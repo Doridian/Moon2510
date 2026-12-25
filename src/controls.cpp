@@ -10,8 +10,6 @@
 #include "renderer.h"
 #include "keeptextures.h"
 
-extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name);
-
 // --- controls ----------------------------------------------------------------------------
 
 Window *Control::construct()
@@ -170,17 +168,17 @@ int Control::own_double_clicked(int x, int y, int keys)
     return send(WM_LBUTTONDBLCLK, MAKELPARAM(x, y));
 }
 
-int Control::own_key_pressed(int key, int b)
+int Control::own_key_pressed(int key, int keys)
 {
     return send(WM_KEYDOWN, key);
 }
 
-int Control::own_key_released(int key, int b)
+int Control::own_key_released(int key, int keys)
 {
     return send(WM_KEYUP, key);
 }
 
-int Control::FUN_0062b7e0(int a)
+int Control::take_focus(int a)
 {
     parent()->set_focus_child(this, a);
     return 1;
@@ -205,7 +203,6 @@ void Control::set_text(const WideText *text)
 {
     set_shown_text(text->buffer->text);
 }
-
 
 Window *Control::own_window_at(int x, int y)
 {
@@ -278,7 +275,7 @@ int LabelledControl::own_set_shown_text(const WCHAR *text)
     return 1;
 }
 
-const WCHAR *LabelledControl::FUN_0062baa0()
+const WCHAR *LabelledControl::own_get_shown_text()
 {
     return label.buffer->text;
 }
@@ -344,7 +341,7 @@ Class_0073bc08 *Class_0073bc08::construct()
     return this;
 }
 
-int Class_0073bc08::FUN_0062bda0(int x, int y, int keys)
+int Class_0073bc08::own_contains(int x, int y, int keys)
 {
     return 0x10f;
 }
@@ -356,7 +353,7 @@ MessageText *MessageText::construct()
     return this;
 }
 
-unsigned MessageText::FUN_0062bdf0()
+unsigned MessageText::own_text_flags()
 {
     return (control_flags & 0x1000000 | 0x800000) >> 18 | set_as(control_flags);
 }
@@ -794,12 +791,12 @@ int Button::own_set_shown_text(const WCHAR *text)
 }
 
 // The text of the button in it, a copy; its own without one
-STATIC_TEXT(g_combo_button_text, FUN_0062d750)
+STATIC_TEXT(g_combo_button_text, destruct_combo_button_text)
 extern "C" BYTE g_own_get_shown_text_statics;  // whether it's made
 
 const WCHAR *Button::own_get_shown_text()
 {
-    START_STATIC(g_combo_button_text, g_own_get_shown_text_statics, 1, FUN_0062d750)
+    START_STATIC(g_combo_button_text, g_own_get_shown_text_statics, 1, destruct_combo_button_text)
     if (inner_button) {
         g_combo_button_text.assign(inner_button->get_shown_text());
         return g_combo_button_text.chars();
@@ -906,12 +903,12 @@ int Button::own_mouse_moved(int x, int y, int keys)
     return -1;
 }
 
-int Button::own_key_pressed(int key, int b)
+int Button::own_key_pressed(int key, int keys)
 {
     return press_by_key(key);
 }
 
-int Button::own_key_released(int key, int b)
+int Button::own_key_released(int key, int keys)
 {
     return left_released((screen_place.right + screen_place.left) / 2,
                          (screen_place.bottom + screen_place.top) / 2, 0);

@@ -1,5 +1,5 @@
 // The levels, the players and the game: made, put in their places and
-// destroyed (0x468ec0 to 0x469b20)
+// destroyed.
 #include <windows.h>
 #include "player.h"
 #include "game.h"
@@ -14,7 +14,7 @@ extern "C" int g_level_in_file;
 extern "C" int g_is_one_level_file;
 extern "C" int g_statistics_race;
 extern "C" int g_statistics_lost;
-extern "C" int DAT_00767b34;
+extern "C" int g_all_due_next_tick;
 
 extern "C" int is_one_level_file()
 {
@@ -33,7 +33,7 @@ static __forceinline void take_out(Player *player)
         forget_map_player(player);
     for (int i = 0; i < 4; i++)
         if (g_levels[i])
-            g_levels[i]->FUN_0055d320(player);
+            g_levels[i]->player_removed(player);
     clear_banner(player);
 }
 
@@ -64,7 +64,7 @@ extern "C" int __stdcall destroy_player(Player *player)
 }
 
 // The game destroyed
-extern "C" int __stdcall FUN_00468fd0(int)
+extern "C" int __stdcall destroy_interface(int)
 {
     if (!g_interface)
         return 0;
@@ -76,9 +76,9 @@ extern "C" int __stdcall FUN_00468fd0(int)
 // A level put in its place, if that's free and its edges are whole cells of
 // 16 tiles within the map; the players and the game are told. number is the
 // player told apart from the others, for any but the surface
-extern "C" int __stdcall FUN_00469000(Level *level, int index, int number)
+extern "C" int __stdcall place_level(Level *level, int index, int number)
 {
-    DAT_00767b34 = 1;
+    g_all_due_next_tick = 1;
     g_mission_records.set_size(0, -1, 1);
     g_statistics_race = 0;
     g_statistics_lost = 0;
@@ -109,21 +109,21 @@ extern "C" int __stdcall FUN_00469000(Level *level, int index, int number)
     int told = index ? number : -1;
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->FUN_0046d030(level, told < 0 ? 0 : i == told ? 1 : 2);
+            g_players[i]->level_added(level, told < 0 ? 0 : i == told ? 1 : 2);
     if (g_interface)
         g_interface->show_level_if_none(level);
     make_level_cameras(level);
     if (!g_map_level)
         show_map_level(level);
-    level->FUN_00561440();
+    level->find_players_parts();
     return 1;
 }
 
-extern "C" void __stdcall FUN_00469980(Level *level, int a);
+extern "C" void __stdcall tell_level_destroyed(Level *level, int everything_goes);
 
 // A level destroyed, or all of them; the current one is what it was, or the
 // last there is
-extern "C" int __stdcall FUN_004691d0(Level *level, int a)
+extern "C" int __stdcall destroy_level(Level *level, int everything_goes)
 {
     Level *current = g_current_level;
     int done = 0;
@@ -132,12 +132,12 @@ extern "C" int __stdcall FUN_004691d0(Level *level, int a)
         Level *each = g_levels[i];
         if ((each == level && level) || (!level && each)) {
             g_current_level = each;
-            each->FUN_00561450();
-            FUN_00469980(g_levels[i], a);
+            each->forget_players_parts();
+            tell_level_destroyed(g_levels[i], everything_goes);
             g_current_level = g_levels[i];
-            g_current_level->FUN_0055cdb0();
+            g_current_level->empty_grid();
             if (g_levels[i])
-                g_levels[i]->FUN_0055bdd0(1);
+                g_levels[i]->own_deleting_destructor(1);
             g_levels[i] = 0;
             done = 1;
         }
@@ -173,18 +173,18 @@ extern "C" Level *__stdcall level_at_tile(int x, int y)
     return 0;
 }
 
-extern "C" Level *__stdcall FUN_00469370(int width, int height)
+extern "C" Level *__stdcall make_flat_level(int width, int height)
 {
     return flat_level(width, height, CALLS_DESTROY);
 }
 
-extern "C" Player *__stdcall FUN_00469510(int number, int colour, int race, int kind, int b, int c,
-                                          const WCHAR *name)
+extern "C" Player *__stdcall make_game_player(int number, int colour, int race, int kind, int shown,
+                                              int outlives_level, const WCHAR *name)
 {
-    return make_player(number, colour, race, kind, b, c, name, false);
+    return make_player(number, colour, race, kind, shown, outlives_level, name, false);
 }
 
-extern "C" GameInterface *__stdcall FUN_004695b0(Player *player, int level)
+extern "C" GameInterface *__stdcall make_interface_for(Player *player, int level)
 {
     return make_game(player, level);
 }
@@ -202,7 +202,7 @@ static __forceinline View *a_view(int index)
 }
 
 // The level a view's camera looks at (-1 for the current view), or 0
-extern "C" Level *__stdcall FUN_00469880(int index)
+extern "C" Level *__stdcall level_in_view(int index)
 {
     if (index < -1 || index >= 3)
         return 0;
@@ -214,12 +214,12 @@ extern "C" Level *__stdcall FUN_00469880(int index)
 
 extern "C" int g_saves_itself;          // whether the game saves itself, and
 extern "C" int g_minutes_between_saves;  // after how many minutes
-extern "C" int DAT_00767b3c;            // the menus' ticks
+extern "C" int g_menu_ticks;            // the menus' ticks
 
-extern "C" int FUN_00464b20();          // the game saved by itself (src/saved.cpp)
-extern "C" int __stdcall FUN_005715a0();
-extern "C" int __stdcall FUN_00571440(int bits);
-extern "C" void FUN_004b55c0();
+extern "C" int autosave_game();         // the game saved by itself (src/saved.cpp)
+extern "C" int __stdcall save_last_when_due();
+extern "C" int __stdcall tick_campaign(int bits);
+extern "C" void age_search_budgets();
 
 // The index in g_levels of the level a view's camera looks at
 static __forceinline int level_of(const View *view)
@@ -233,44 +233,44 @@ static __forceinline int level_of(const View *view)
 extern "C" int __stdcall tick_world(unsigned bits)
 {
     if (g_game_state >= GAME_EDITOR) {
-        DAT_00767b3c++;
+        g_menu_ticks++;
         g_current_level = g_interface->get_part()->get_level();
         g_interface->update_interface(bits);
-        if (DAT_00767b3c % 11 == 0)
+        if (g_menu_ticks % 11 == 0)
             update_map(0);
         if (get_view(-1) && g_levels[level_of(get_view(-1))])
-            g_current_level = FUN_00469880(-1);
+            g_current_level = level_in_view(-1);
         return 0;
     }
     g_world_tick++;
     if (g_saves_itself && g_minutes_between_saves && g_ticks_a_second
         && g_world_tick % (unsigned)(g_ticks_a_second * g_minutes_between_saves * 60) == 0)
-        FUN_00464b20();
-    FUN_005715a0();
-    int changed = DAT_00767b34;
+        autosave_game();
+    save_last_when_due();
+    int changed = g_all_due_next_tick;
     if (g_world_tick % 21 == 0)
         bits |= 2;
     if (changed)
         bits |= 6;
     if (g_world_tick % 19 == 0 || changed)
         bits |= 1;
-    FUN_004b55c0();
+    age_search_budgets();
     int i;
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->FUN_0046df20(bits);
-    FUN_00571440(bits);
+            g_players[i]->tick(bits);
+    tick_campaign(bits);
     for (i = 0; i < 4; i++) {
         if (g_levels[i]) {
             g_current_level = g_levels[i];
-            g_current_level->FUN_00561460(bits);
+            g_current_level->tick(bits);
         }
     }
     g_current_level = g_interface->get_part()->get_level();
     g_interface->update_interface(bits);
     if (changed) {
         redraw_map_area(-1, -1, -1, -1, -1, 1);
-        DAT_00767b34 = 0;
+        g_all_due_next_tick = 0;
     }
     if (g_world_tick % 11 == 0)
         update_map(0);
@@ -279,13 +279,13 @@ extern "C" int __stdcall tick_world(unsigned bits)
     return 0;
 }
 
-extern "C" void FUN_00469920()
+extern "C" void make_all_due_next_tick()
 {
-    DAT_00767b34 = 1;
+    g_all_due_next_tick = 1;
 }
 
 // The time of day set, in 256 parts: the next time it comes
-extern "C" void __stdcall FUN_00469930(int time)
+extern "C" void __stdcall set_time_of_day(int time)
 {
     unsigned part = time * 64;
     g_world_tick = (g_world_tick & 0x3fff) < part
@@ -295,27 +295,27 @@ extern "C" void __stdcall FUN_00469930(int time)
 }
 
 // What's told that a level is going; the players that go with it destroyed
-extern "C" void __stdcall FUN_00469980(Level *level, int a)
+extern "C" void __stdcall tell_level_destroyed(Level *level, int everything_goes)
 {
     int i;
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->LS_0046e880(level, a);
+            g_players[i]->forget_tab_units_in(level, everything_goes);
     if (g_map_level == level)
         forget_map_level(level);
-    FUN_00658c30(level);
-    FUN_005fca60();
+    level_closed_in_views(level);
+    forget_camera_objects();
     if (g_interface)
-        g_interface->level_destroyed(level, a);
+        g_interface->level_destroyed(level, everything_goes);
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->FUN_0046d0d0(level, a);
+            g_players[i]->level_removed(level, everything_goes);
     for (i = 0; i < 16; i++)
-        if (g_players[i] && !g_players[i]->field_50)
+        if (g_players[i] && !g_players[i]->outlives_level)
             destroy_player(g_players[i]);
 }
 
-extern "C" void __stdcall FUN_00469a00(Player *player)
+extern "C" void __stdcall put_in_player(Player *player)
 {
     put_in(player);
 }

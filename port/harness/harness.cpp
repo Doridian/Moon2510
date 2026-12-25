@@ -152,8 +152,8 @@ void device_tick(unsigned tick);        // device.cpp
 void pages_frame();                     // pages.cpp
 
 // The interface, for a frame, on the main thread
-extern "C" void __real_FUN_00657ec0(int ticks);
-extern "C" void __wrap_FUN_00657ec0(int ticks)
+extern "C" void __real_tick_view_controls(int ticks);
+extern "C" void __wrap_tick_view_controls(int ticks)
 {
     if (g_timed)
         g_timer.call(g_timer.window, 0x113, g_timer.id, 0);
@@ -162,7 +162,7 @@ extern "C" void __wrap_FUN_00657ec0(int ticks)
     files_frame();
     same_game_frame();
     pages_frame();
-    __real_FUN_00657ec0(ticks);
+    __real_tick_view_controls(ticks);
 }
 
 void pictures_before_frame();           // pictures.cpp

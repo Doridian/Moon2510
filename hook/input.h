@@ -20,7 +20,7 @@ enum InputKind {
     INPUT_BUTTON,       // a mouse button: 0 left, 1 right, 2 middle; and 1 down, 0 up
     INPUT_KEY,          // a key, by DirectInput's code; and 1 down, 0 up
     INPUT_CAMERA,       // the camera put: E2150_CAMERA's five
-    INPUT_STATISTICS,   // the statistics opened, as a campaign's end does (0x571440)
+    INPUT_STATISTICS,   // the statistics opened, as a campaign's end does (tick_campaign)
     INPUT_WHEEL,        // the mouse's wheel turned: 120 a notch, up above 0
 };
 

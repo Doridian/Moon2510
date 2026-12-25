@@ -2,8 +2,8 @@
 // of an entry of the parameters, which says what the entry makes
 // (docs/FORMATS.md, "Value 0 is the kind of object the entry makes"). A class
 // has its base's bits, so an object is of a kind if all of the kind's bits are
-// there. Named after our classes, by which each makes (src/kinds.cpp); those of what isn't understood are missing
-// (0x4c00101, a vehicle: HarvesterVehicle).
+// there. Named after our classes, by which each makes (src/kinds.cpp); more of them are in
+// src/objectkindmore.h.
 #ifndef E2150_OBJECTKIND_H
 #define E2150_OBJECTKIND_H
 

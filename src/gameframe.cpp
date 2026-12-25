@@ -19,6 +19,7 @@
 #include "serial.h"
 #include "stream.h"
 #include "turnflags.h"
+#include "playercontrol.h"
 
 #pragma inline_depth(255)
 
@@ -26,9 +27,9 @@ extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
 extern "C" const GUID g_no_guid;        // no id
 extern "C" int *g_command_objects;      // the objects a command is for (src/orders.cpp),
-extern "C" int DAT_0076cbc0;            // and how many there's room for
-extern "C" const CursorTable::Values DAT_0072e914;
-extern "C" const CursorTable::Values DAT_0072e9e0;
+extern "C" int g_command_objects_room;  // and how many there's room for
+extern "C" const CursorTable::Values g_cursors_before_selection;
+extern "C" const CursorTable::Values g_no_cursors;
 extern "C" int __stdcall is_command_before(const MenuCommand *a, const MenuCommand *b);
 extern "C" void forget_gift_amount();   // the money given: the first amount again
 
@@ -231,10 +232,10 @@ GameInterface *GameInterface::construct()
     set_vftable(this, &GameInterface::vftable);
 
     chosen_group = -1;
-    field_338 = -1;
+    ticks_to_first_refresh = -1;
     building_to_order = -1;
     part = 0;
-    field_20 = 1;
+    is_first_update = 1;
     mouse_state = 0;
     drag_keys = 0;
     click_command = 2;
@@ -255,15 +256,15 @@ GameInterface *GameInterface::construct()
     shown_wind_x = NOT_SHOWN;
     pressed_x = -1;
     pressed_y = -1;
-    field_27c = 0;
+    ticks_to_refresh_pages = 0;
     offer_ticks_left = 0;
     shown_money = -1;
     shown_source_power = -1;
     shown_minute = 0xff;
     shown_hour = 0xff;
-    field_284 = 15;
+    ticks_to_refresh_commands = 15;
     field_288 = 0;
-    field_218 = 0;
+    is_putting_building = 0;
     has_building_to_order = 0;
     right_button_down = 0;
     clicked_frame = g_frame_count - 10000;
@@ -277,7 +278,7 @@ GameInterface *GameInterface::construct()
     waiting_size = 0;
     encoded = 0;
     encoded_room = 0;
-    field_3ac = 0;
+    own_pause_count = 0;
     paused_by_own = 0;
     levels_to_refresh = 0;
     changed_levels = 0;
@@ -331,7 +332,7 @@ void GameInterface::destruct()
     if (g_command_objects)
         deallocate(g_command_objects);
     g_command_objects = 0;
-    DAT_0076cbc0 = 0;
+    g_command_objects_room = 0;
 
     for (i = PLAYERS - 1; i >= 0; i--)
         files_by_player[i].file_ids.destruct();
@@ -387,7 +388,7 @@ void GameInterface::destruct()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-void GameInterface::FUN_0047c130()
+void GameInterface::game_loaded()
 {
     if (part)
         make_selection_tabs();
@@ -398,7 +399,7 @@ void GameInterface::FUN_0047c130()
     if (g_turn_flags & TURNS_NETWORK) {
         for (int i = 0; i < PLAYERS; i++) {
             forget_files(&files_by_player[i]);
-            if (g_players[i] && g_players[i]->control == 1)
+            if (g_players[i] && g_players[i]->control == PLAYER_PERSON)
                 files_by_player[i].is_awaited = 1;
         }
         sends_commands = 0;
@@ -424,9 +425,9 @@ int GameInterface::own_read(Stream *stream)
         return 0;
     stream->read_object((CountedObject **)&part);
     for (i = 0; i < LEVELS; i++)
-        STREAM_PART(selected[i], FUN_00497040);
+        STREAM_PART(selected[i], read_orders);
     read_value(stream, level_index);
-    read_value(stream, field_20);
+    read_value(stream, is_first_update);
     STREAM_PART(groups, read);
     read_value(stream, chosen_group);
     read_order_marks(stream, &order_marks);
@@ -439,7 +440,7 @@ int GameInterface::own_read(Stream *stream)
     read_value(stream, order_cursor_shown);
     read_value(stream, click_place_kind);
     read_value(stream, click_command);
-    read_value(stream, field_218);
+    read_value(stream, is_putting_building);
     read_value(stream, has_building_to_order);
     read_entry_id(stream, &building_to_order);
     read_value(stream, pressed_x);
@@ -452,9 +453,9 @@ int GameInterface::own_read(Stream *stream)
     STREAM_PART(kept_views, read);
     for (i = 0; i < 4; i++)
         read_value(stream, next_unit_indices[i]);
-    read_value(stream, field_27c);
+    read_value(stream, ticks_to_refresh_pages);
     read_value(stream, offer_ticks_left);
-    read_value(stream, field_284);
+    read_value(stream, ticks_to_refresh_commands);
     read_value(stream, field_288);
     read_value(stream, recording_state);
     read_value(stream, shown_tab);
@@ -494,7 +495,7 @@ int GameInterface::own_write(Stream *stream)
     for (i = 0; i < LEVELS; i++)
         STREAM_PART(selected[i], write);
     write_value(stream, level_index);
-    write_value(stream, field_20);
+    write_value(stream, is_first_update);
     STREAM_PART(groups, write);
     write_value(stream, chosen_group);
     write_order_marks(stream, &order_marks);
@@ -507,7 +508,7 @@ int GameInterface::own_write(Stream *stream)
     write_value(stream, order_cursor_shown);
     write_value(stream, click_place_kind);
     write_value(stream, click_command);
-    write_value(stream, field_218);
+    write_value(stream, is_putting_building);
     write_value(stream, has_building_to_order);
     write_entry_id(stream, building_to_order);
     write_value(stream, pressed_x);
@@ -516,13 +517,13 @@ int GameInterface::own_write(Stream *stream)
     STREAM_PART(drag_to, write);
     write_value(stream, drag_camera_direction);
     write_value(stream, right_button_down);
-    STREAM_PART(selection_commands, read_commands);
+    STREAM_PART(selection_commands, write_commands);
     STREAM_PART(kept_views, write);
     for (i = 0; i < 4; i++)
         write_value(stream, next_unit_indices[i]);
-    write_value(stream, field_27c);
+    write_value(stream, ticks_to_refresh_pages);
     write_value(stream, offer_ticks_left);
-    write_value(stream, field_284);
+    write_value(stream, ticks_to_refresh_commands);
     write_value(stream, field_288);
     write_value(stream, recording_state);
     write_value(stream, shown_tab);
@@ -736,25 +737,25 @@ void GameInterface::choose_cursors()
     cursors.construct();
     switch (mouse_state) {
     case 0: {
-        selected[level_index].FUN_00495e80();
+        selected[level_index].drop_dead();
         if (selected[level_index].array) {
             int index = -1;
             selected[level_index].next(&index);
             CActive *vehicle = (CActive *)selected[level_index].array->elements[index];
             if (vehicle->player_part()
                 && vehicle->player_part()->player->player_bit == part->player->player_bit) {
-                this->cursors.cursors = DAT_0072e914;
+                this->cursors.cursors = g_cursors_before_selection;
                 index = -1;
                 while (List<Inline>::next_live(selected[level_index].array, index)) {
-                    cursors.cursors = DAT_0072e914;
+                    cursors.cursors = g_cursors_before_selection;
                     ((CActive *)selected[level_index].array->elements[index])
                         ->set_cursors(&cursors);
-                    this->cursors.FUN_0045c270(&cursors);
+                    this->cursors.take_higher_ranked(&cursors);
                 }
                 break;
             }
         }
-        this->cursors.cursors = DAT_0072e9e0;
+        this->cursors.cursors = g_no_cursors;
         break;
     }
     case 1:

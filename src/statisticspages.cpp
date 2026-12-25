@@ -7,23 +7,24 @@
 #include "globals.h"
 #include "index.h"
 #include "names.h"
+#include "controlflags.h"
 
-extern "C" float g_screen_scale;        // the interface's scale, across
 extern "C" HINSTANCE g_instance;        // the program's texts
 
 extern "C" void __stdcall name_by_race(WideText *name, int race);
 // The computer's players' picture, the parameters' own: whether there's one
-extern "C" int __stdcall FUN_00494330(ByteText *out);
+extern "C" int __stdcall find_picture_file(ByteText *out);
 extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directory,
                                               const char *name, ...);
 // A text cut into lines of a width: how many
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
+extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int most,
                                    int b);
 
 #pragma inline_depth(255)
 
 // The larger of two, as the library's max has it
-static __forceinline const int &larger_of(const int &a, const int &b) { return a < b ? b : a; }
+static __forceinline const int &larger_of(const int &first,
+                                          const int &second) { return first < second ? second : first; }
 
 // --- the players' names ---------------------------------------------------------
 
@@ -63,7 +64,8 @@ void StatisticsDialog::show_player_names()
         TextControl *name = (TextControl *)allocate_cleared(sizeof(TextControl));
         name = name ? name->construct() : 0;
         name->make_text(g_player_name_text.chars(), 0x9000000c, &where, this, 0x6042, look);
-        name->control_flags = (statistics.elements[i].field_134 + 1) << 8 | name->control_flags & ~0x3f00;
+        name->control_flags = (statistics.elements[i].player_colour + 1) << 8
+                              | name->control_flags & ~CONTROL_VARIANT;
         name->update();
     }
 }
@@ -107,10 +109,10 @@ extern "C" void __stdcall show_player_picture(const PartStatistics *part, Dialog
     START_STATIC(g_player_picture_name_text, g_show_player_picture_statics, 1,
                  destruct_player_picture_name_text)
     g_player_picture_name_text.assign(L"");
-    if (memcmp(&part->field_13c, &g_no_guid, sizeof(GUID)) != 0) {
+    if (memcmp(&part->picture, &g_no_guid, sizeof(GUID)) != 0) {
         ByteText file;
         WideText wide;
-        g_index.name_of_id(&file, (const GUID *)&part->field_13c);
+        g_index.name_of_id(&file, (const GUID *)&part->picture);
         file.to_wide(&wide);
         g_player_picture_name_text.ref(&wide);
         wide.release();
@@ -118,9 +120,9 @@ extern "C" void __stdcall show_player_picture(const PartStatistics *part, Dialog
         file.release();
         file.buffer = 0;
     }
-    if (!g_player_picture_name_text.buffer->length && part->field_124) {
+    if (!g_player_picture_name_text.buffer->length && part->player_is_shown) {
         START_STATIC(g_player_picture_name, g_show_player_picture_statics, 2, destruct_player_picture_name)
-        if (FUN_00494330(&g_player_picture_name)) {
+        if (find_picture_file(&g_player_picture_name)) {
             WideText wide;
             g_player_picture_name.to_wide(&wide);
             g_player_picture_name_text.ref(&wide);
@@ -182,14 +184,14 @@ static __forceinline int width_of(const WideText &text, Look *look)
 }
 
 // The bar of a player's number, or none
-static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int i, int control, int j)
+static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int line, int control, int player)
 {
-    if (page->graph_lines.elements[i].line_bits & 1) {
+    if (page->graph_lines.elements[line].line_bits & 1) {
         ProgressBar *made = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
         made = made ? made->construct() : 0;
         made->make_progress_bar(0x90800000, &bar, page, control + 0x6e80, 0);
         made->set_range(0, 100);
-        made->set_value(page->graph_lines.elements[i].grown_shares.elements[j]);
+        made->set_value(page->graph_lines.elements[line].grown_shares.elements[player]);
         page->bars.set_at_grow(page->bars.count, made);
     } else {
         int index = page->bars.count;
@@ -199,20 +201,22 @@ static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int i, int co
 }
 
 // The number itself, in the player's colour
-static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int i,
-                                     int control, int j)
+static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int line,
+                                     int control, int player)
 {
     TextControl *number = (TextControl *)allocate_cleared(sizeof(TextControl));
     number = number ? number->construct() : 0;
     // The number of units of a kind the player never had is a dash
-    if (page->graph_lines.elements[i].line_bits & 0x20
-        && !page->graph_lines.elements[i].numbers.elements[j])
+    if (page->graph_lines.elements[line].line_bits & 0x20
+        && !page->graph_lines.elements[line].numbers.elements[player])
         g_widest_number_text.assign(L'-');
     else
-        format_wide(&g_widest_number_text, L"%d", page->graph_lines.elements[i].grown_numbers.elements[j]);
+        format_wide(&g_widest_number_text, L"%d",
+                    page->graph_lines.elements[line].grown_numbers.elements[player]);
     number->make_text(g_widest_number_text.chars(), 0x90000001, &place, page, control + 0x6f00,
                       number_look);
-    number->control_flags = (page->statistics->elements[j].field_134 + 1) << 8 | number->control_flags & ~0x3f00;
+    number->control_flags = (page->statistics->elements[player].player_colour + 1) << 8
+                            | number->control_flags & ~CONTROL_VARIANT;
     number->update();
     int index = page->texts.count;
     page->texts.set_size(index + 1);
@@ -233,13 +237,13 @@ static __forceinline void place_picture(RECT &title, int line_height, int width,
 
 // The place of a column's name, on two lines where it's too wide
 static __forceinline void place_name(StatisticsPage *page, RECT &title, Look *look,
-                                     int line_height, int i, int width, int y, int middle,
+                                     int line_height, int line, int width, int y, int middle,
                                      int &column)
 {
     if (wrap_text(&g_widest_number_text, width, look, 2, 0) > 1) {
         title.top = y - scaled(0.0f) / 2;
         title.bottom = title.top + line_height * 2;
-        if (page->graph_lines.elements[i].line_bits & 0x40) {
+        if (page->graph_lines.elements[line].line_bits & 0x40) {
             SIZE size = measure_text(g_widest_number_text.chars(), 0, look->found_font_first(0),
                                      -1, 0);
             if (size.cx > width) {
@@ -261,7 +265,7 @@ static __forceinline void count_columns(StatisticsPage *page, int &columns, int 
     int i, in_group = 0, left = 0, shown = 0, count = page->graph_lines.count;
     for (i = 0; i < count; i++) {
         if (!page->graph_lines.elements[i].is_shown) {
-            left = page->graph_lines.elements[i].field_10;
+            left = page->graph_lines.elements[i].group_columns;
             in_group = 1;
             continue;
         }
@@ -357,11 +361,12 @@ void StatisticsPage::make_lines()
         g_widest_number_text.ref(&graph_lines.elements[i].text);
         if (!graph_lines.elements[i].is_shown) {
             title.left = x;
-            title.right = (narrow_width - scaled(-3.0f)) * graph_lines.elements[i].field_10 - scaled(3.0f)
+            title.right = (narrow_width - scaled(-3.0f)) * graph_lines.elements[i].group_columns
+                - scaled(3.0f)
                 + x;
             title.top = y;
             title.bottom = y + line_height;
-            left = graph_lines.elements[i].field_10;
+            left = graph_lines.elements[i].group_columns;
             in_group = 1;
         } else if (!in_group) {
             column = width;
@@ -458,7 +463,7 @@ STATIC_TEXT(g_statistics_units_build_text, destruct_statistics_units_build_text)
 STATIC_TEXT(g_statistics_units_destroyed_text, destruct_statistics_units_destroyed_text)
 STATIC_TEXT(g_statistics_units_lost_text, destruct_statistics_units_lost_text)
 STATIC_TEXT(g_statistics_experience_text, destruct_statistics_experience_text)
-STATIC_TEXT(DAT_00780990, FUN_0051ea00)
+STATIC_TEXT(g_statistics_unfilled_text, destruct_statistics_unfilled_text)
 STATIC_TEXT(g_statistics_destroyed_total_in_statisticspages_1_text,
             destruct_statistics_destroyed_total_in_statisticspages_1_text)
 STATIC_TEXT(g_statistics_destroyed_total_in_statisticspages_2_text,
@@ -493,7 +498,7 @@ struct New_line {
         line().is_shown = shown;
         line().line_bits = bits;
         line().number_kind = what;
-        line().field_10 = names;
+        line().group_columns = names;
         line().whole_line = whole;
         line().statistics_index = player;
     }
@@ -518,7 +523,7 @@ static __forceinline void add_line(GraphLineArray &lines, New_line &made)
     added.is_shown = line.is_shown;
     added.line_bits = line.line_bits;
     added.number_kind = line.number_kind;
-    added.field_10 = line.field_10;
+    added.group_columns = line.group_columns;
     added.whole_line = line.whole_line;
     added.statistics_index = line.statistics_index;
     copy_words(added.numbers, line.numbers);
@@ -557,7 +562,8 @@ static __forceinline void add_unit_lines(StatisticsPage *page, unsigned &bits, i
                  destruct_statistics_units_lost_text)
     START_STATIC(g_statistics_experience_text, g_make_statistics_page_statics_3, 0x40,
                  destruct_statistics_experience_text)
-    START_STATIC(DAT_00780990, g_make_statistics_page_statics_3, 0x80, FUN_0051ea00)
+    START_STATIC(g_statistics_unfilled_text, g_make_statistics_page_statics_3, 0x80,
+                 destruct_statistics_unfilled_text)
     if (!g_statistics_units_build_text.buffer->length) {
         look_up_text(&g_statistics_units_build_text, "translateStatisticsUnitsBuild");
         look_up_text(&g_statistics_units_destroyed_text, "translateStatisticsUnitsDestroyed");

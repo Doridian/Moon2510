@@ -48,7 +48,7 @@ static __forceinline bool open_land(ObjectStream &land, const char *name, const 
 }
 
 // The grids of the level's land read from its file
-int Level::FUN_0055d5b0(const char *file)
+int Level::read_land_grids(const char *file)
 {
     ByteText name;
     name.init();
@@ -87,11 +87,11 @@ int Level::FUN_0055d5b0(const char *file)
 }
 
 // The grids read: the land's, and how much each number has changed since
-int Level::FUN_0055d9a0(Stream *stream, const char *name)
+int Level::read_changed_grids(Stream *stream, const char *name)
 {
     int left = edges.left, top = edges.top;
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
-    if (!FUN_0055d5b0(name))
+    if (!read_land_grids(name))
         return 0;
     show_loading_step(2);
     int x, y;
@@ -126,7 +126,7 @@ int Level::FUN_0055d9a0(Stream *stream, const char *name)
 }
 
 // The grids written: how much each number has changed since the land's file
-int Level::FUN_0055e070(Stream *stream, const char *file)
+int Level::write_grid_changes(Stream *stream, const char *file)
 {
     int left = edges.left, top = edges.top;
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
@@ -183,13 +183,13 @@ int Level::FUN_0055e070(Stream *stream, const char *file)
 
 // The objects told that the game goes on once it's read: those that aren't
 // vehicles first
-void Level::FUN_0055e7b0()
+void Level::finish_loading()
 {
     int left = edges.left, top = edges.top;
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
     work_out_tiles(0x80000003);
     show_loading_step(7);
-    weather.FUN_0056dcf0();
+    weather.make_cells_again();
     int x, y;
     for (y = top >> 2; y < (height + top) >> 2; y++)
         for (x = left >> 2; x < (width + left) >> 2; x++) {
@@ -274,7 +274,8 @@ int Level::work_out_tiles(int bits)
         int first = edges.top >> 2;
         int last = (edges.bottom - 1) >> 2;
         for (y = first; y <= last; y++)
-            memset(&DAT_0088a0a0[y * GRID_WIDTH + column], 0, columns * sizeof DAT_0088a0a0[0]);
+            memset(&g_object_counts_by_cell[y * GRID_WIDTH + column], 0, columns
+                   * sizeof g_object_counts_by_cell[0]);
         for (y = first; y <= last; y++)
             memset(&g_player_stakes[y * GRID_WIDTH + column], 0, columns * sizeof(WORD));
         for (y = first; y <= last; y++)
@@ -307,7 +308,7 @@ int Level::ground_changed(const RECT *tiles, int layer)
         return 1;
     if (ground_changed_in(this, *tiles, layer)) {
         show_loading_step(8);
-        FUN_00562dc0(tiles, layer);
+        remake_regions(tiles, layer);
     } else
         show_loading_step(8);
     show_loading_step(9);
@@ -347,7 +348,7 @@ int Level::ground_changed(const RECT *tiles, int layer)
             }
         show_loading_step(10);
     }
-    int shown = FUN_00618500(tiles, layer);
+    int shown = find_ground_normal_scales(tiles, layer);
     if (layer == 0)
         show_loading_step(11);
     return shown;

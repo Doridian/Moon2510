@@ -9,7 +9,7 @@
 #include "levels.h"
 
 
-void Player::LS_00475560(CountedObject *unit, int added, int place)
+void Player::change_special_tab(CountedObject *unit, int added, int place)
 {
     int count = special_tab_units.count;
     int i;
@@ -28,7 +28,7 @@ void Player::LS_00475560(CountedObject *unit, int added, int place)
     }
 }
 
-void Player::LS_00475760(int number, PlayerPart *part)
+void Player::buy_sight_of(int number, PlayerPart *part)
 {
     if (g_players[number] && !(player_bit & g_players[number]->lent_views)
         && part->money >= 5000) {
@@ -44,11 +44,11 @@ void Player::LS_00475760(int number, PlayerPart *part)
         for (i = 0; i < 4; i++)
             if (player->parts[i])
                 player->parts[i]->lent_view = player->lent_views;
-        FUN_00469920();
+        make_all_due_next_tick();
     }
 }
 
-void Player::LS_00475810()
+void Player::tick_lent_views()
 {
     for (int i = 0; i < 16; i++)
         if (lent_view_ticks[i] > 0 && --lent_view_ticks[i] == 0) {

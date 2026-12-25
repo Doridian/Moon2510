@@ -29,11 +29,11 @@ extern "C" int is_paused()
 
 extern "C" int g_mouse_is_ignored;      // while 1 the mouse's messages are ignored
 extern "C" void (__cdecl *g_window_activated)();  // called as the window is made active,
-extern "C" void (__cdecl *DAT_00a66eb0)();      // and as it no longer is
+extern "C" void (__cdecl *g_window_deactivated)();  // and as it no longer is
 
 extern "C" void __stdcall take_input(int active);
-extern "C" void __stdcall FUN_00681360(int request, int done, int first);
-extern "C" void __stdcall FUN_006816e0(int socket, int event, int done);
+extern "C" void __stdcall host_address_found(int request, int done, int first);
+extern "C" void __stdcall socket_is_ready(int socket, int event, int done);
 
 
 // What Winsock tells the window (docs/PLATFORM.md): a host's address found,
@@ -42,14 +42,14 @@ const UINT WM_HOST_FIRST = WM_USER + 1;
 const UINT WM_HOST_SECOND = WM_USER + 2;
 const UINT WM_SOCKET = WM_USER + 3;
 
-LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
+LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     switch (message) {
     case WM_ACTIVATE:
-        if (LOWORD(a) == WA_INACTIVE && SetForegroundWindow(window))
+        if (LOWORD(wparam) == WA_INACTIVE && SetForegroundWindow(window))
             return 0;
-        take_input(LOWORD(a) != WA_INACTIVE);
-        switch ((int)a) {
+        take_input(LOWORD(wparam) != WA_INACTIVE);
+        switch ((int)wparam) {
         case WA_ACTIVE:
             if (g_window_activated)
                 g_window_activated();
@@ -59,15 +59,15 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
                 g_window_activated();
             break;
         case WA_INACTIVE:
-            if (DAT_00a66eb0)
-                DAT_00a66eb0();
+            if (g_window_deactivated)
+                g_window_deactivated();
             break;
         }
         return 0;
     case WM_CLOSE:
         return 0;
     case WM_SYSCOMMAND:
-        if (a == SC_SCREENSAVE)
+        if (wparam == SC_SCREENSAVE)
             return 1;
         break;
     case WM_MOUSEMOVE:
@@ -84,25 +84,25 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
             return 0;
         break;
     case WM_POWERBROADCAST:
-        if (a == PBT_APMQUERYSUSPEND)
+        if (wparam == PBT_APMQUERYSUSPEND)
             return BROADCAST_QUERY_DENY;
         break;
     case WM_DEVICECHANGE:
-        g_index.device_changed(a, b);
+        g_index.device_changed(wparam, lparam);
         break;
     case WM_HOST_FIRST:
     case WM_HOST_SECOND:
-        FUN_00681360(a, HIWORD(b) == 0, message == WM_HOST_FIRST);
+        host_address_found(wparam, HIWORD(lparam) == 0, message == WM_HOST_FIRST);
         break;
     case WM_SOCKET:
-        FUN_006816e0(a, b, HIWORD(b) == 0);
+        socket_is_ready(wparam, lparam, HIWORD(lparam) == 0);
         break;
     }
-    return DefWindowProcA(window, message, a, b);
+    return DefWindowProcA(window, message, wparam, lparam);
 }
 
 extern "C" int g_greatest_frame_rate;   // frames a second
-extern "C" int DAT_00740f1c;            // and the second rate
+extern "C" int g_least_frame_rate;      // and the second rate
 extern "C" int g_ticks_a_second;        // ticks a second
 extern "C" volatile __int64 g_shortest_frame_interval;  // their intervals
 extern "C" volatile __int64 g_longest_frame_interval;
@@ -123,23 +123,23 @@ extern "C" void __stdcall set_tick_rate(int rate)
 extern "C" void __stdcall set_frame_rates(int rate, int second)
 {
     g_greatest_frame_rate = rate;
-    DAT_00740f1c = second;
+    g_least_frame_rate = second;
     MAKE_INTERVAL(g_shortest_frame_interval, rate)
     MAKE_INTERVAL(g_longest_frame_interval, second)
 }
 
 // The second interval none, or as its rate has it
-extern "C" void __stdcall FUN_0040b340(int none)
+extern "C" void __stdcall set_frame_limit_off(int none)
 {
     if (none)
         g_longest_frame_interval = 0;
     else
-        MAKE_INTERVAL(g_longest_frame_interval, DAT_00740f1c)
+        MAKE_INTERVAL(g_longest_frame_interval, g_least_frame_rate)
 }
 
 // The tick's interval made longer by thousandths, kept within so many
 // thousandths of what the rate has; the interval
-extern "C" __int64 __stdcall FUN_0040b3a0(int change, int limit)
+extern "C" __int64 __stdcall adjust_tick_length(int change, int limit)
 {
     if (!g_clock_rate)
         measure_clock_rate();
@@ -159,13 +159,13 @@ extern "C" __int64 __stdcall FUN_0040b3a0(int change, int limit)
     return g_tick_length;
 }
 
-extern "C" int DAT_00759f4c;            // where the window is
-extern "C" int DAT_00759f50;
+extern "C" int g_window_x;              // where the window is
+extern "C" int g_window_y;
 
 extern "C" void __stdcall move_window_called(int x, int y)
 {
-    DAT_00759f4c = x;
-    DAT_00759f50 = y;
+    g_window_x = x;
+    g_window_y = y;
     MoveWindow(g_hMainWindow, x, y, 640, 480, FALSE);
 }
 

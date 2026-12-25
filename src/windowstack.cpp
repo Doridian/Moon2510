@@ -347,7 +347,7 @@ void Window::add_piece_across(ScreenPictureArray *out, const RECT *rect, const R
 
 // --- the windows shown --------------------------------------------------------------------
 
-extern "C" int FUN_00667cc0()
+extern "C" int clear_focus_window()
 {
     clear_slot(g_focus_window);
     return 1;
@@ -360,7 +360,7 @@ extern "C" int LSDAT_00a60188;
 
 // All taken from the screen, and the looks, the fonts, the sounds and the
 // textures given back
-extern "C" int FUN_00667d00()
+extern "C" int close_all_windows()
 {
     int i = g_shown_windows.count - 1;
     while (i >= 0)
@@ -385,37 +385,37 @@ extern "C" int FUN_00667d00()
     return 1;
 }
 
-extern "C" BYTE DAT_00a3c98d;           // the angle of the meshes in the buttons, on every frame
+extern "C" BYTE g_interface_mesh_angle;  // the angle of the meshes in the buttons, on every frame
 extern "C" int g_view_turn;
 
-extern "C" void FUN_0062f3f0()
+extern "C" void turn_interface_meshes()
 {
-    DAT_00a3c98d += 0x16;
-    g_view_turn = DAT_00a3c98d;
+    g_interface_mesh_angle += 0x16;
+    g_view_turn = g_interface_mesh_angle;
 }
 
 extern "C" DWORD g_flash_colour;
-extern "C" DWORD DAT_009db8b4;
+extern "C" DWORD g_flash_frame;
 extern "C" int g_image_over_view;
 
 // The windows drawn, a layer (slot 8) at a time from the lowest: from the last
 // one that covers all below it (slot 9)
-extern "C" void FUN_00667f40()
+extern "C" void draw_shown_windows()
 {
     int more = 1;
     int i;
     int start;
     unsigned layer;
     unsigned first = start = layer = 0;
-    FUN_0062f3f0();
-    DAT_009db8b4 = g_flash_colour;
+    turn_interface_meshes();
+    g_flash_frame = g_flash_colour;
     g_image_over_view = 0;
     __try {
         while (more) {
             more = 0;
             for (i = 0; i < g_shown_windows.size(); i++) {
                 if ((unsigned)g_shown_windows.at(i)->layer() == layer) {
-                    if (g_shown_windows.at(i)->FUN_0049bd90_s9()) {
+                    if (g_shown_windows.at(i)->covers_all_below()) {
                         start = i;
                         first = layer;
                     }
@@ -446,7 +446,7 @@ extern "C" void FUN_00667f40()
 extern "C" DWORD g_frame_count;         // the ticks
 
 // Every frame, from the topmost
-extern "C" int __stdcall tick_windows(int a)
+extern "C" int __stdcall tick_windows(int unused)
 {
     KeptWindow window;
     for (int i = g_shown_windows.count - 1; i >= 0; i--) {
@@ -510,7 +510,7 @@ __forceinline Window *topmost(int x, int y)
 
 // The mouse moved: the cursor there, 0x24 over none and 0x25 for a window that
 // says 0x10f
-extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
+extern "C" int __stdcall mouse_moved_to(int x, int y, int keys)
 {
     KeptWindow window(g_focus_window);
     if ((window.window && g_focus_has_mouse) || window.set(topmost(x, y))) {
@@ -526,7 +526,7 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
 }
 
 // A window's own for the mouse's buttons: nothing done, and -1 for it
-extern "C" int __stdcall LS_0067b000(int x, int y, int keys)
+extern "C" int __stdcall pass_mouse_by(int x, int y, int keys)
 {
     return -1;
 }
@@ -541,21 +541,21 @@ extern "C" int __stdcall LS_0067b000(int x, int y, int keys)
         return 0;                                                               \
     }
 
-MOUSE(FUN_00668340, left_pressed)
-MOUSE(FUN_00668400, left_released)
-MOUSE(FUN_006684c0, right_pressed)
-MOUSE(FUN_00668580, right_released)
-MOUSE(FUN_00668640, pressed_anywhere)
-MOUSE(FUN_00668700, double_clicked)
-MOUSE(LS_0067ba20, middle_pressed)      // the middle one pressed
-MOUSE(LS_0067bad0, middle_released)     // and released
-MOUSE(LS_0067bce0, right_pressed_anywhere)  // the right one pressed anywhere
-MOUSE(LS_0067bd90, right_double_clicked)  // and its double click
-MOUSE(LS_0067be40, middle_pressed_anywhere)  // the middle one's
-MOUSE(LS_0067bef0, middle_double_clicked)  // and its double click
+MOUSE(send_left_press, left_pressed)
+MOUSE(send_left_release, left_released)
+MOUSE(send_right_press, right_pressed)
+MOUSE(send_right_release, right_released)
+MOUSE(send_press_anywhere, pressed_anywhere)
+MOUSE(send_double_click, double_clicked)
+MOUSE(send_middle_press, middle_pressed)  // the middle one pressed
+MOUSE(send_middle_release, middle_released)  // and released
+MOUSE(send_right_press_anywhere, right_pressed_anywhere)  // the right one pressed anywhere
+MOUSE(send_right_double_click, right_double_clicked)  // and its double click
+MOUSE(send_middle_press_anywhere, middle_pressed_anywhere)  // the middle one's
+MOUSE(send_middle_double_click, middle_double_clicked)  // and its double click
 
 // Its wheel turned
-extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys)
+extern "C" int __stdcall wheel_turned_at(int x, int y, int turned, int keys)
 {
     KeptWindow window(g_focus_window);
     if ((window.window && g_focus_has_mouse) || window.set(topmost(x, y)))
@@ -566,15 +566,15 @@ extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys)
 // A key, pressed or released: to the one with the keys, or without one to those
 // that aren't hidden until one takes it
 #define KEY(name, slot)                                                         \
-    extern "C" int __stdcall name(int key, int b)                               \
+    extern "C" int __stdcall name(int key, int keys)                            \
     {                                                                           \
         KeptWindow window(g_focus_window);                                      \
         if (window.window)                                                      \
-            return window->slot(key, b);                                \
+            return window->slot(key, keys);                             \
         for (int i = g_shown_windows.count - 1; i >= 0; i--) {                  \
             if (g_shown_windows.elements[i]->state() >= 0) {                    \
                 window.set(g_shown_windows.elements[i]);                        \
-                if (window->slot(key, b))                               \
+                if (window->slot(key, keys))                            \
                     return 1;                                                   \
             }                                                                   \
         }                                                                       \
@@ -595,7 +595,7 @@ __forceinline int find_shown(Window *window)
 }
 
 // One taken from them, and the keys given to the topmost left, if it's open,
-// over its own middle and wants them (its text's bit 16)
+// over its own middle and takes them (0x10000 of its text_flags)
 extern "C" void __stdcall remove_shown_window(Window *window)
 {
     int i;

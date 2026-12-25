@@ -45,7 +45,7 @@ inline void destruct_elements(LineCharactersArray *elements, int count)
 __forceinline void add_number(LineCharacters &characters, int number)
 {
     int index = characters.count;
-    characters.FUN_00496090(index + 1, -1, 1);
+    characters.set_size(index + 1, -1, 1);
     characters.elements[index] = number;
 }
 
@@ -75,8 +75,8 @@ __forceinline void remove_numbers(A &array, int index)
 class __declspec(novtable) WordLineArrayBase {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual WordLineArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
 
     __forceinline WordLineArrayBase()
@@ -125,8 +125,8 @@ inline void destruct_elements(TabCharacters *elements, int count)
 class __declspec(novtable) TabCharactersArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual TabCharactersArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     __forceinline TabCharactersArray()
@@ -162,14 +162,14 @@ public:
 // by: its left ('l'), its right ('r') or its middle ('c')
 struct TextTab {
     int tab_place;
-    WORD field_4;
+    WORD side;
 };
 
 class __declspec(novtable) TextTabArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual TextTabArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
     __forceinline TextTabArray()
@@ -206,8 +206,8 @@ public:
     };
 
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual BrokenLineTable *deleting_destructor(unsigned flags);   // the deleting destructor
 
     BrokenLineTable *construct(int block);      // the constructor

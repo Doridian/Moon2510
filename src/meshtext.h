@@ -1,5 +1,5 @@
 // What a mesh's text source says (the .msh files' other form), as the readers
-// of 0x601000 to 0x603fff keep it until its nodes are made
+// in src/meshtext.cpp keep it until its nodes are made
 #ifndef E2150_MESHTEXT_H
 #define E2150_MESHTEXT_H
 
@@ -82,15 +82,15 @@ struct TextVertex {
     void set(int position, int coordinate, int normal, int number)
     {
         position_index = position;
-        field_4 = coordinate;
-        field_8 = normal;
-        field_c = number;
+        coordinate_index = coordinate;
+        normal_index = normal;
+        this->number = number;
     }
 
     int position_index;
-    int field_4;
-    int field_8;
-    int field_c;
+    int coordinate_index;
+    int normal_index;
+    int number;
 };
 
 class __declspec(novtable) TextVertexArray {

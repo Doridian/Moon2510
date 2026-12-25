@@ -1,9 +1,8 @@
 // The transports, units (src/unit.h) that fly: the one between a player's
-// base and its mission (Transport, 0x154 bytes; constructor 0x556e70),
-// which the player holds at +0x158, those between buildings (MoneyTransport)
-// and BuildingTransport, on their base FlyingTransport. Their slots are written
-// by tools/vtable.py (007398f0 0072b6fc); src/transport.cpp has their
-// functions.
+// base and its mission (Transport), which the player holds; those that bring
+// money or an object from one building to another (MoneyTransport); and those
+// that come with a building and put it up (BuildingTransport). FlyingTransport
+// is the base of all three. Their functions are in src/transport.cpp.
 #ifndef E2150_TRANSPORT_H
 #define E2150_TRANSPORT_H
 
@@ -19,7 +18,7 @@ class Vehicle;
 // By tile, y first: bit 15 a transport's over it
 extern "C" WORD g_heights_taken[256][256];
 
-// Their base (0x108 bytes, kind 0x40101; constructor 0x553f00). The tile one
+// Their base (0x108 bytes, kind 0x40101). The tile one
 // is over has bit 15 of g_heights_taken's.
 class FlyingTransport : public CActive {
 public:
@@ -28,26 +27,26 @@ public:
     static const Vftable vftable;
 
     FlyingTransport *construct();       // the constructor
-    FlyingTransport *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    FlyingTransport *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                    // the destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    void own_put_from_save();           // slot 291
-    int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
-    void own_leave_map(int a);          // slot 16: off the map
-    void own_set_cursors(CursorTable *values);  // slot 350: what's drawn with, as at first
-    BYTE FUN_005541a0();                // slot 293: its +0x105
-    void FUN_005541b0();                // slot 355: 0x7fff of slot 300's
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    void own_put_from_save();
+    int own_make_from_entry(unsigned entry);  // made of an entry
+    void own_leave_map(int how);        // off the map
+    void own_set_cursors(CursorTable *values);  // what's drawn with, as at first
+    BYTE own_rotor_angle();             // its engine's turn
+    void own_disable();                 // harm enough to destroy it
     void put_at(const Position *position, const BYTE *angles);              // put there,
                                         // its speed its entry's
     void fly_to(const Position *position, const BYTE *angles);              // to go there
     int tick_down();                    // a tick down: whether it isn't there yet
     void rise();                        // to rise 0x1000, to 0x1f00 at most
-    int FUN_005543f0();                 // a tick up: whether it isn't there yet
+    int tick_rise();                    // a tick up: whether it isn't there yet
     void animate_landing(int way);      // a tick of its engine: 1 up, 0 on the ground,
                                         // -1 down
 
-    // A tick of +0x68 (tick_down, 0x5543f0): 10 less, to 0
+    // A tick of its cover: 10 less, to 0
     __forceinline void fade()
     {
         BYTE value = cover;
@@ -70,7 +69,7 @@ public:
     BYTE unknown_fd[3];
     int speed;                          // its speed
     BYTE engine_flags;                  // its entry's value 0x80: bit 1 its engine turns
-                                        // (+0x105), bit 2 its third animation runs with
+                                        // (engine_angle), bit 2 its third animation runs with
                                         // it, and it flies forward as it rises
     BYTE engine_angle;                  // the turn of its engine
     BYTE unknown_106[2];
@@ -83,18 +82,18 @@ public:
     static const Vftable vftable;
 
     MoneyTransport *construct();        // the constructor
-    MoneyTransport *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    void own_leave_map(int a);          // slot 16: off the map
-    void own_release_all();             // slot 14
-    void own_be_destroyed();            // slot 61
-    void FUN_00556660(const Position *position, const BYTE *angles);        // slot 363: moved
-    int own_tick(int a);                // slot 40: a tick
+    MoneyTransport *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    void own_leave_map(int how);        // off the map
+    void own_release_all();             // let go of by a level
+    void own_be_destroyed();          
+    void own_move_to(const Position *position, const BYTE *angles);         // moved
+    int own_tick(int bits);             // a tick
     void send_to_building(Building *building);      // sent to a building
-    void FUN_00556d00(int ticks);       // to wait
-    void FUN_00556d20(Building *building);          // made at a building, with its money
-    void FUN_00556e60();                // off now
+    void wait_ticks(int ticks);         // to wait
+    void begin_at(Building *building);              // made at a building, with its money
+    void fly_off();                     // off now
 
     int state;                          // its state: 1 and 4 down to the building, 6 and 7
                                         // on it, 2 and 5 up, 3 waiting, 8 as it's made, 9
@@ -108,38 +107,38 @@ public:
 // One that comes with a building and puts it up (0x14c bytes, kind
 // 0x1040101), up to two more like it with it
 // The pool of the lights (src/pool.cpp)
-extern "C" void *__stdcall FUN_00460b30(unsigned size);
+extern "C" void *__stdcall allocate_building_beam(unsigned size);
 
 class BuildingTransport : public FlyingTransport {
 public:
     static const Vftable vftable;
 
     BuildingTransport *construct();     // the constructor
-    BuildingTransport *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    void own_release_all();             // slot 14
-    int own_tick(int a);                // slot 40: a tick
+    BuildingTransport *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    void own_release_all();             // let go of by a level
+    int own_tick(int bits);             // a tick
     // Sent with a building's entry to stand at a tile, for a building or 0; the four are
-    // its own values (0x42d920). How many went: 3 or 1, or 0 where it can't stand
-    int FUN_00555b30(int x, int y, int direction, int entry, Building *from,
-                     int a, int b, int c, int d);
-    void own_be_destroyed();            // slot 61: destroyed: ordered again, the others off
-    int FUN_00555a50();                 // whether the building can stand where it's to
-    // Sent with an order's vehicle to a place: what 0x472340 counts, none if
-    // it's 0 or less
-    int FUN_00555b30(int x, int y, int angle, int entry, CountedObject *orderer,
-                     int a, int b, int c, int d);
-    void FUN_005561f0(const Position *position, const BYTE *angles,
-                      Building *building, int how);         // to help another put one up,
-                                        // or (how is 2, its +0x10c) take one away
-    void FUN_005562e0(const Position *position, const BYTE *angles);        // slot 363: moved
+    // its own values. How many went: 3 or 1, or 0 where it can't stand
+    int give_order(int x, int y, int direction, int entry, Building *from,
+                   int joined_x, int joined_y, int other_x, int other_y);
+    void own_be_destroyed();            // destroyed: ordered again, the others off
+    int can_put_down();                 // whether the building can stand where it's to
+    // Sent with an order's vehicle to a place: as many as its order takes,
+    // none if that's 0 or less
+    int give_order(int x, int y, int angle, int entry, CountedObject *orderer,
+                   int joined_x, int joined_y, int other_x, int other_y);
+    void begin_with_building(const Position *position, const BYTE *angles,
+                             Building *building, int how);  // to help another put one up,
+                                        // or (how is 2) take one away
+    void own_move_to(const Position *position, const BYTE *angles);         // moved
 
     // Its light let go of; none is the null object
     __forceinline void drop_light(CountedObject *const &none)
     {
         if (beam)
-            beam->FUN_00417250();
+            beam->end_beam();
         clear(beam, none);
     }
 
@@ -166,13 +165,13 @@ public:
     {
         Building *from = transported_building;
         int entry = building_to_place->entry_id;
-        player_part()->FUN_004ce330(stands, building_x, building_y, 0, building_heading, entry, from);
+        player_part()->order_arrived(stands, building_x, building_y, 0, building_heading, entry, from);
     }
     // Whether the one that was to be taken away is
     __forceinline void told_taken(int taken)
     {
         Building *from = transported_building;
-        player_part()->FUN_004ce330(taken, building_x, building_y, 0, building_heading, -1, from);
+        player_part()->order_arrived(taken, building_x, building_y, 0, building_heading, -1, from);
     }
 
     // Whether it has the building it's to take away, still there
@@ -181,12 +180,12 @@ public:
     // Its light made anew, on a building
     __forceinline void light_on(Building *const &building)
     {
-        BuildingBeam *light = (BuildingBeam *)FUN_00460b30(sizeof(BuildingBeam));
+        BuildingBeam *light = (BuildingBeam *)allocate_building_beam(sizeof(BuildingBeam));
         light = light ? light->construct() : 0;
         let_go(beam);
         beam = light;
         beam->make_from_entry(entry_values[0x88 / 4]);
-        beam->FUN_00416e90(this, building);
+        beam->link_objects(this, building);
     }
 
     // And the AI
@@ -194,7 +193,7 @@ public:
     {
         Building *from = transported_building;
         int entry = building_to_place->entry_id;
-        player_part()->FUN_004cc8e0(building_x, building_y, 0, building_heading, entry, from);
+        player_part()->event_for_ai(building_x, building_y, 0, building_heading, entry, from);
     }
 
     // Off, with another, after a time, with a building to take away or 0
@@ -213,7 +212,7 @@ public:
     }
 
     int state;                          // its state: 1 down, 2 there, 3 off, 4 helping
-                                        // another (0x5561f0)
+                                        // another
     int order_kind;                     // whether it was ordered from a building: 1 to bring
                                         // it another, 2 to take it away
     int has_order;                      // 1 the one that has the building's order
@@ -227,10 +226,10 @@ public:
     int building_x;                     // where that stands: its tile
     int building_y;
     int building_heading;               // and its heading
-    int field_13c;                      // and four values for one of kind 0x1b (0x42d920)
-    int field_140;
-    int field_144;
-    int field_148;
+    int joined_wall_x;                  // and four values for one of kind 0x1b
+    int joined_wall_y;
+    int other_wall_x;
+    int other_wall_y;
 };
 
 class Transport : public FlyingTransport {
@@ -238,36 +237,36 @@ public:
     static const Vftable vftable;
 
     Transport *construct();             // the constructor
-    Transport *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
-    void own_put_from_save();           // slot 291: on the map: its tile's bits
-    void own_leave_map(int a);          // slot 16: off the map
-    void own_release_all();             // slot 14
-    void own_leave_level(Level *level);         // slot 15: a level going
-    void own_be_destroyed();            // slot 61: destroyed, with its vehicles
-    int own_give_command(UnitCommand *command);  // slot 346: a command given
-    void FUN_005588d0(Position *position, int *heading);        // slot 330: where it is
+    Transport *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    void own_put_from_save();           // on the map: its tile's bits
+    void own_leave_map(int how);        // off the map
+    void own_release_all();             // let go of by a level
+    void own_leave_level(Level *level);         // a level going
+    void own_be_destroyed();            // destroyed, with its vehicles
+    int own_give_command(UnitCommand *command);  // a command given
+    void own_place_and_facing(Position *position, int *heading);  // where it is
     void come_down_to(Building *building);          // put at a building of kind 0x1d
-    int FUN_005589d0();                 // whether it can take another vehicle on
-    int FUN_00558a00();                 // its entry's values 0x8c and 0x90 apart
-    void FUN_00558a20(Vehicle *vehicle); // one of its vehicles put down and
-                                        // sent to +0x144
-    int FUN_00558b70();                 // on its way (its slot 40 having returned 1)
+    int can_take_vehicle();             // whether it can take another vehicle on
+    int loading_frames();               // its entry's values 0x8c and 0x90 apart
+    void put_vehicle_down(Vehicle *vehicle); // one of its vehicles put down and
+                                        // sent to unloading_place
+    int come_to_destination();          // on its way (its tick having returned 1)
     void carry_out_command(UnitCommand *command);   // the commands 0x111 (off, with its
                                         // vehicles) and 0x112 (to another level)
 
-    void FUN_0055a0a0(PlayerPart *part);        // given to another part, its vehicles too
-    void find_unloading_place();        // +0x144 found again: a building's beside it, or a
+    void give_to_part(PlayerPart *part);        // given to another part, its vehicles too
+    void find_unloading_place();        // unloading_place found again: a building's beside it, or a
                                         // free tile
     int take_heights(int height);       // the bits of its tile's heights moved to a height:
                                         // 0 if it's taken
-    int own_tick(int a);                // slot 40: a tick
-    void own_add_script_commands(SelectionCommandArray *menu);  // slot 361: its commands added to a menu
-    MenuCommand LS_0055cd60(int level);         // the command that sends it to a level
-    int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
-    int FUN_0055a2b0();                 // and up and away
-    int FUN_0055a4a0(CountedObject **object);   // the next vehicle waiting for it, held:
+    int own_tick(int bits);             // a tick
+    void own_add_script_commands(SelectionCommandArray *menu);  // its commands added to a menu
+    MenuCommand command_to_level(int level);    // the command that sends it to a level
+    int tick_down();                    // a tick down to its place: whether it isn't there yet
+    int tick_up();                      // and up and away
+    int find_waiting_vehicle(CountedObject **object);  // the next vehicle waiting for it, held:
                                         // whether there's one
     void move_aside();                  // to another tile, as others wait lower here
 
@@ -275,7 +274,7 @@ public:
     __forceinline CountedObject *waiting_one()
     {
         CountedObject *found = 0;
-        if (FUN_0055a4a0(&found)) {
+        if (find_waiting_vehicle(&found)) {
             CountedObject *object = found;
             let_go(found);
             return object;
@@ -304,7 +303,7 @@ public:
         --animation_frames_left;
         set_frame(3, animation_step + animation_frames[3]);
     }
-    // Its tile's bits under its lowest (+0x108) set, and cleared
+    // Its tile's bits under its lowest set, and cleared
     __forceinline void take_tile()
     {
         if (lowest_height_bit != -1) {
@@ -367,7 +366,7 @@ public:
                                         // on and back, 2 full, 3 looking for a vehicle, 4 to
                                         // 6 taking it on; and in state 4: 7 to 10 one out
     UnitCommand *following_command;     // a command to follow then, held
-    PlayerPart *destination_part;       // the part whose level it's going to (0x558cf0)
+    PlayerPart *destination_part;       // the part whose level it's going to
     VehicleArray carried_vehicles;      // its vehicles
     MapObject *carried_object;          // held
     Position unloading_place;           // where its vehicles go (Building::get_exit_target at a building)

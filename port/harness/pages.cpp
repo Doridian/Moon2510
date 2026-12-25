@@ -14,12 +14,16 @@
 //   close           the window's close button, as if it were clicked once
 //   player I        the number of the session's player at place I, or -
 //   put out I       that player put out of the session, by the host's program
+//   escape at PAGE  Escape as soon as that page shows, before its first tick: a slow machine's player
+//                   can be as quick
+//   stand SECONDS   the program's frames stand still for so long; its connection doesn't
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+#include <time.h>
 #include <unistd.h>
 #include "../platform/window.h"     // (before windows.h, whose max is a macro)
 
@@ -77,15 +81,20 @@ static std::string player_at(int index, bool put_out)
     return name;
 }
 
+static int g_page_to_escape = -1;
+static int g_stands;                    // seconds
+
+static int shown_page() { return g_view_layout < 4 || !g_main_menu_dialog ? -1 : g_panels_shown.bits >> 8 & 0xff; }
+
 static std::string answer(const std::string &asked)
 {
     size_t space = asked.find(' ');
     std::string what = asked.substr(0, space), rest = space == std::string::npos ? "" : asked.substr(space + 1);
     if (what == "page") {
-        if (g_view_layout < 4 || !g_main_menu_dialog)
+        if (shown_page() < 0)
             return "-";
         char number[16];
-        sprintf(number, "%#x", g_panels_shown.bits >> 8 & 0xff);
+        sprintf(number, "%#x", shown_page());
         return number;
     }
     if (what == "text")
@@ -101,6 +110,14 @@ static std::string answer(const std::string &asked)
         return player_at(atoi(rest.c_str()), false);
     if (what == "put" && !rest.compare(0, 4, "out "))
         return player_at(atoi(rest.c_str() + 4), true);
+    if (what == "escape" && !rest.compare(0, 3, "at ")) {
+        g_page_to_escape = (int)strtol(rest.c_str() + 3, 0, 0);
+        return "will";
+    }
+    if (what == "stand") {
+        g_stands = atoi(rest.c_str());
+        return "will";
+    }
     if (what == "close") {
         platform::Event event = {};
         event.kind = platform::Event::Close;
@@ -139,6 +156,16 @@ void pages_frame()
             fprintf(stderr, "harness: MOON_PAGES: %s\n", strerror(errno));
             _exit(1);
         }
+    }
+    if (g_page_to_escape >= 0 && shown_page() == g_page_to_escape) {
+        g_page_to_escape = -1;
+        g_main_menu_dialog->message(WM_KEYUP, 0, VK_ESCAPE);
+    }
+    if (g_stands) {
+        // (sleep can be cut short by a signal of the hub's library)
+        for (time_t end = time(0) + g_stands; time(0) < end;)
+            sleep(1);
+        g_stands = 0;
     }
     char some[4096];
     for (ssize_t size; (size = read(asks, some, sizeof some)) > 0;)

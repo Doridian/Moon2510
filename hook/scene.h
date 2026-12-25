@@ -8,7 +8,7 @@
 
 class MapObject;
 
-// The camera put, as E2150_CAMERA puts it (0x5725c0): x, y, height, the two
+// The camera put, as E2150_CAMERA puts it (native_put_camera): x, y, height, the two
 // angles, then 1 for the tunnels, and the level's index
 const WORD VIEWED = 0xFFF7;
 // The weather: its kind, then what the script native takes after its mission:

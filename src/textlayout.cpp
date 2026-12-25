@@ -1,7 +1,6 @@
 // A window's text made into its image: its lines (src/text.cpp breaks them),
 // and in each its characters, the pictures and the marks between '<' and '>'
-// (src/textlayout.h). Only in Lost Souls: the first game has less of it at
-// 0x662b90.
+// (src/textlayout.h). Only in Lost Souls: the first game has less of it.
 //
 // The marks here, besides src/text.cpp's: "<r", "<g" and "<b", a number and
 // ">" a part of the colour, "<0x" and eight digits the whole of it, "<*>" the
@@ -26,7 +25,6 @@ extern "C" float g_texture_edge_far;
 
 extern "C" int g_frame_count;           // the moment, in ticks
 
-extern "C" Sound *__stdcall load_sound(const char *name);       // a sound, a reference held
 
 // A text's lines, added to an array, and its size; and one line's size
 extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
@@ -147,7 +145,7 @@ int ParagraphLayout::begin_line_with_word(int width, int wrapped)
             {
                 LineCharacters &first = line->elements[0];
                 int before = first.count;
-                first.FUN_00496090(word->count + before, -1, 1);
+                first.set_size(word->count + before, -1, 1);
                 int *from = word->elements;
                 int *to = &first.elements[before];
                 for (int count = word->count; count; count--)
@@ -324,7 +322,7 @@ __forceinline void add_character(WindowLook *image, ScreenPicture *character)
 static __forceinline void note_tab(WindowLook *image, TextTabArray *tabs,
                                    TabCharactersArray &texts, int tab)
 {
-    if (tab >= 0 && tabs->elements[tab].field_4 != 'l')
+    if (tab >= 0 && tabs->elements[tab].side != 'l')
         add_number(texts.elements[tab], image->characters.count - 1);
 }
 
@@ -808,7 +806,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                             } else {
                                 TextTab added;
                                 added.tab_place = second;
-                                added.field_4 = is_side(kind) ? kind : 'l';
+                                added.side = is_side(kind) ? kind : 'l';
                                 index = tabs->count;
                                 tabs->set_size(index + 1, -1, 1);
                                 tabs->elements[index] = added;
@@ -934,14 +932,14 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
     // The texts of the tabs that go by their right or their middle
     if (tabs) {
         for (int i = 0; i < tabs->count; i++) {
-            if (tabs->elements[i].field_4 == 'r' && texts.elements[i].count) {
+            if (tabs->elements[i].side == 'r' && texts.elements[i].count) {
                 TextTab next;
                 if (i < tabs->count - 1)
                     next = tabs->elements[i + 1];
                 else {
                     RECT inside = inner_place();
                     next.tab_place = inside.right - inside.left;
-                    next.field_4 = 'l';
+                    next.side = 'l';
                 }
                 LineCharacters &moved = texts.elements[i];
                 int by = next.tab_place
@@ -949,14 +947,14 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 for (int j = 0; j < texts.elements[i].count; j++)
                     OffsetRect(&image->characters.elements[texts.elements[i].elements[j]]->screen_rect, by, 0);
             }
-            if (tabs->elements[i].field_4 == 'c' && texts.elements[i].count) {
+            if (tabs->elements[i].side == 'c' && texts.elements[i].count) {
                 TextTab next;
                 if (i < tabs->count - 1)
                     next = tabs->elements[i + 1];
                 else {
                     RECT inside = inner_place();
                     next.tab_place = inside.right - inside.left;
-                    next.field_4 = 'l';
+                    next.side = 'l';
                 }
                 LineCharacters &moved = texts.elements[i];
                 int by = next.tab_place

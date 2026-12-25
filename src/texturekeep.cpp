@@ -8,7 +8,7 @@
 
 #pragma inline_depth(255)
 
-extern "C" BYTE DAT_009dc39c;           // bit 0 once they're let go of
+extern "C" BYTE g_ended_kept_textures;  // bit 0 once they're let go of
 
 static __forceinline void construct_elements(Texture **elements, int count)
 {
@@ -44,11 +44,11 @@ static __forceinline void let_go(Texture **elements, int count)
             give_up(*elements);
 }
 
-extern "C" void __cdecl FUN_005ec750()
+extern "C" void __cdecl destruct_kept_textures()
 {
-    if (DAT_009dc39c & 1)
+    if (g_ended_kept_textures & 1)
         return;
-    DAT_009dc39c |= 1;
+    g_ended_kept_textures |= 1;
     set_vftable(&g_kept_textures, &TextureArray::vftable);
     if (g_kept_textures.elements) {
         let_go(g_kept_textures.elements, g_kept_textures.count);
@@ -58,12 +58,12 @@ extern "C" void __cdecl FUN_005ec750()
     set_vftable(&g_kept_textures, &ArrayRoot::vftable);
 }
 
-extern "C" void FUN_005ec720()
+extern "C" void construct_kept_textures()
 {
     set_vftable(&g_kept_textures, &TextureArray::vftable);
     g_kept_textures.elements = 0;
     g_kept_textures.count = g_kept_textures.room = g_kept_textures.grow_by = 0;
-    atexit(FUN_005ec750);
+    atexit(destruct_kept_textures);
 }
 
 TextureArray *TextureArray::deleting_destructor(unsigned flags)

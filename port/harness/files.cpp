@@ -21,10 +21,10 @@
 #include "../../src/turnparts.h"
 #include "../runtime/samegame.h"
 
-extern "C" Class_0068fbf0 g_session_players;
+extern "C" SessionMachineArray g_session_players;
 extern "C" DWORD g_own_player;
-extern "C" int __stdcall FUN_006970f0(FileStream *file, int player);    // sent to a player
-extern "C" int __stdcall stop_transfer(int number);
+extern "C" int __stdcall send_open_file(FileStream *file, int player);  // sent to a player
+extern "C" int __stdcall begin_transfer(int number);
 extern "C" int __stdcall await_file(int number, int machine, const char *name);
 extern "C" int __stdcall give_up_transfer(int number, int machine);
 
@@ -107,11 +107,11 @@ static int test_files(int runs)
     moon_sends_files = true;
     TurnTransport *before = g_turn_transport;
     g_turn_transport = &transport;
-    static Type_0068fbf0 players[2];
+    static SessionMachine players[2];
     g_session_players.elements = players;
     g_session_players.count = g_session_players.room = 2;
-    g_session_players.elements[0].field_0 = g_own_player = 0x100;
-    g_session_players.elements[1].field_0 = 0x200;
+    g_session_players.elements[0].number = g_own_player = 0x100;
+    g_session_players.elements[1].number = 0x200;
     int bad = 0, whole = 0, refused = 0;
     for (int run = 0; run < runs; run++) {
         srand(run);
@@ -123,12 +123,12 @@ static int test_files(int runs)
         fwrite(sent.data(), 1, sent.size(), file);
         fclose(file);
         g_parts.clear();
-        stop_transfer(run);                 // a number there isn't
+        begin_transfer(run);                // a number there isn't
         FileStream *stream = (FileStream *)allocate_cleared(sizeof(FileStream));
-        int number = FUN_006970f0(stream->construct_opened(source, MODE_READ, 0, -1), 1);
-        stop_transfer(number);
+        int number = send_open_file(stream->construct_opened(source, MODE_READ, 0, -1), 1);
+        begin_transfer(number);
         FileSending *sender = g_transfers.elements[g_transfers.count - 1];
-        while (FUN_006976e0(sender) > 0)
+        while (send_next_file_part(sender) > 0)
             ;
         sender->message_on_way = 0;
         give_up_transfer(number, g_own_player);
@@ -147,7 +147,7 @@ static int test_files(int runs)
             // (a block of its own, for the sanitizer)
             BYTE *bytes = (BYTE *)malloc(part.size() - 12);
             memcpy(bytes, part.data() + 12, part.size() - 12);
-            good = FUN_006978a0(receiver, bytes, (int)part.size() - 12);
+            good = take_file_part(receiver, bytes, (int)part.size() - 12);
             free(bytes);
             over = good && receiver->parts_done == -1;
             if (!good || over)

@@ -32,26 +32,29 @@ extern "C" float g_depth_scale;         // z * scale + offset: the part of the d
 extern "C" float g_depth_offset;
 extern "C" int show_full_screen();
 extern "C" int __stdcall size_window_called(int width, int height);
-extern "C" int FUN_005c21a0(int width, int height, int bits, int cooperation);
-extern "C" void __stdcall FUN_005f4bf0(HWND window);    // OpenGL's devices found,
-extern "C" void __stdcall FUN_005f0960(int window);     // and that stopped
+extern "C" int set_display_mode(int width, int height, int bits, int cooperation);
+extern "C" void __stdcall find_opengl_devices(HWND window);  // OpenGL's devices found,
+extern "C" void __stdcall stop_opengl(int window);      // and that stopped
 extern "C" int show_in_window();
 // src/opengl.cpp's that are taken as they are
-extern "C" void __stdcall FUN_005f0b00(Texture *texture, const MeshFaceArray *faces, int mask);
-extern "C" int __stdcall FUN_005f24d0(const MeshNode *node);
-extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color, float unused);
-extern "C" int __stdcall FUN_005f3510(const MeshNode *node);
-extern "C" int __stdcall FUN_00621cd0(const MeshNode *node);
-extern "C" int __stdcall FUN_005f3940(const MeshFaceArray *faces);
-extern "C" void __stdcall FUN_005f4e90(const MeshNode *node, float u, float u_scale, float v, float v_scale);
-extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int resources);
-extern "C" void __stdcall FUN_005f6fa0(float near_z, float far_z);
-extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                       float top, float right, float bottom);
-extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                       float top, float right, float bottom, const Colour *color, int fogged);
-extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                       float top, float right, float bottom, float alpha, int fogged);
+extern "C" void __stdcall opengl_draw_faces(Texture *texture, const MeshFaceArray *faces, int mask);
+extern "C" int __stdcall opengl_project_near_lights(const MeshNode *node);
+extern "C" int __stdcall opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
+extern "C" int __stdcall opengl_project_sun_alone(const MeshNode *node);
+extern "C" int __stdcall opengl_project_near_lights_sse(const MeshNode *node);
+extern "C" int __stdcall opengl_mouse_on_faces(const MeshFaceArray *faces);
+extern "C" void __stdcall opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
+                                                        float v_scale);
+extern "C" void __stdcall opengl_draw_terrain(int a, int arrows, int terrains, int resources);
+extern "C" void __stdcall opengl_set_depth_part(float near_z, float far_z);
+extern "C" void __stdcall opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                                      float top, float right, float bottom);
+extern "C" void __stdcall opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                                       float top, float right, float bottom,
+                                                       const Colour *color, int fogged);
+extern "C" void __stdcall opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                                           float top, float right, float bottom, float alpha,
+                                                           int fogged);
 extern void (*moon_take_corner)(const float *place, const float *colour, int has_alpha, float fog,
                                 const float *in_texture);
 // port/platform/windows_programs.cpp's
@@ -477,8 +480,8 @@ void __stdcall draw_rectangle(float left, float right, float top, float bottom, 
 void __stdcall draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
     // Kept for the frame's end, or left out: nothing is drawn, which it does
-    if (texture->texture_flags & 0x80 || (!g_draw_flag_40_faces && texture->texture_flags & 0x40)) {
-        FUN_005f0b00(texture, faces, mask);
+    if (texture->texture_flags & 0x80 || (!g_draws_unlit_faces && texture->texture_flags & 0x40)) {
+        opengl_draw_faces(texture, faces, mask);
         return;
     }
     g_triangles_asked += faces->count;
@@ -705,17 +708,17 @@ void fill_table()
     g_set_gamma = set_gamma;
 
     // src/opengl.cpp's own
-    g_set_depth_part = FUN_005f6fa0;
-    g_project_near_lights = FUN_005f24d0;
-    g_project_near_lights_sse = FUN_00621cd0;
-    g_project_one_colour = FUN_005f30e0;
-    g_project_sun_alone = FUN_005f3510;
-    g_map_texture_from_above = FUN_005f4e90;
-    g_mouse_on_faces = FUN_005f3940;
-    g_draw_terrain = FUN_005f50d0;
-    g_lay_texture_on_cells = FUN_005f7130;
-    g_draw_ground_rectangle = FUN_005f7770;
-    g_draw_lit_ground_rectangle = FUN_005f7de0;
+    g_set_depth_part = opengl_set_depth_part;
+    g_project_near_lights = opengl_project_near_lights;
+    g_project_near_lights_sse = opengl_project_near_lights_sse;
+    g_project_one_colour = opengl_project_one_colour;
+    g_project_sun_alone = opengl_project_sun_alone;
+    g_map_texture_from_above = opengl_map_texture_from_above;
+    g_mouse_on_faces = opengl_mouse_on_faces;
+    g_draw_terrain = opengl_draw_terrain;
+    g_lay_texture_on_cells = opengl_lay_texture_on_cells;
+    g_draw_ground_rectangle = opengl_draw_ground_rectangle;
+    g_draw_lit_ground_rectangle = opengl_draw_lit_ground_rectangle;
     moon_take_corner = take_corner;
     g_glBegin = no_begin;
     g_glEnd = no_end;
@@ -761,12 +764,12 @@ using namespace render;
 
 // Its devices found. Whether there's one shows only by opening it; without one
 // it's OpenGL's that are found
-extern "C" void FUN_005e4490()
+extern "C" void find_glide_devices()
 {
     if (!platform::draw_natively(true) || !open_device()) {
         platform::draw_natively(false);
         log_line("OpenGL draws instead");
-        FUN_005f4bf0(g_hMainWindow);
+        find_opengl_devices(g_hMainWindow);
         return;
     }
     GraphicsDevice *found = (GraphicsDevice *)allocate_cleared(sizeof(GraphicsDevice));
@@ -780,13 +783,13 @@ extern "C" void FUN_005e4490()
 }
 
 // Its start, on the window: 0 if it can't be
-extern "C" int __stdcall FUN_005e4a20(const GraphicsDevice *found, HWND window)
+extern "C" int __stdcall start_glide_device(const GraphicsDevice *found, HWND window)
 {
     unsigned width = found->mode->width, height = found->mode->height;
     if (!device && (!platform::draw_natively(true) || !open_device()))
         return 0;
     if (found->is_whole_screen) {
-        FUN_005c21a0((int)width, (int)height, found->mode->pixel_bits, 8);
+        set_display_mode((int)width, (int)height, found->mode->pixel_bits, 8);
         show_full_screen();
     } else {
         ShowWindow(window, SW_SHOWNORMAL);
@@ -807,7 +810,7 @@ extern "C" int __stdcall FUN_005e4a20(const GraphicsDevice *found, HWND window)
 }
 
 // Its stop, and the window back in its place if asked
-extern "C" void __stdcall FUN_005daba0(int window)
+extern "C" void __stdcall stop_glide(int window)
 {
     stop();
     if (window)

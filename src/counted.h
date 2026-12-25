@@ -18,7 +18,7 @@ inline void set_vftable(void *object, const Vftable *table)
 
 class Stream;
 
-// The base (constructor 0x6ffbe0: the vtable, field_4 0, field_8 1). A
+// The base, made with one reference and no flags. A
 // class deriving from it declares only the slots after these: its own
 // functions in these slots are called through the base's names.
 class CountedObject {
@@ -105,8 +105,8 @@ static __forceinline void clear(T *&slot, CountedObject *none)
     slot = (T *)none;
 }
 
-// A counted object held: its constructor (0x5fff60) clears it, its
-// destructor (0x497010) releases it as the game does inline
+// A counted object held: its constructor clears it, its destructor releases it
+// as the game does inline
 struct HeldCounted {
     void construct();                   // the constructor: none
     CountedObject *get();               // the object
@@ -143,8 +143,7 @@ inline HeldCounted *holder(CountedObject *&slot)
     return (HeldCounted *)&slot;
 }
 
-// The root of the AI's and the missions' classes, counted at +4 (vtable
-// 0x73d16c, four slots; constructor 0x6ffce0)
+// The root of the computer's and the missions' classes, its references at +4
 class CountedRoot {
 public:
     virtual unsigned class_bits();      // the kind
@@ -167,9 +166,8 @@ public:
     int references;                     // the references
 };
 
-// A counted object's root with its references at +4 (vtable 0x73d168, one
-// slot; constructor inline, 0x6ffc90 out of line): an archive's id, a
-// camera
+// A counted object's root with its references at +4 and one slot: an archive's
+// id, a camera
 class Counted {
 public:
     virtual Counted *deleting_destructor(unsigned flags);  // the deleting destructor

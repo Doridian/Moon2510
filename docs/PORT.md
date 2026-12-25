@@ -124,6 +124,9 @@ says which).
   mostly, or to the directory `MOON_USER` names. Nothing else is in there:
   the game's index goes through all of it at the start. The install is only
   read. A link to a directory in either isn't gone into, and the log says so.
+- Of a network game the log has when it began and ended, who came and left, and what
+  stuttered (`port/runtime/pacelog.cpp`): "a frame took" is this machine, "the turns stood
+  still" while its frames went on is another player's or the network.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
   `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
   "Vulkan"): what's asked for is kept for the next time.
@@ -236,7 +239,7 @@ machine code and does the same. One is left out, and the program says so:
 The game has no JPEG pictures to read. A `.tex` can hold them (format
 0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
 the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
-does: all are 0x8888. Nothing else in `src/` uses the library. So `FUN_005c2850`
+does: all are 0x8888. Nothing else in `src/` uses the library. So `load_image_library`
 keeps saying it isn't there, and the port needs no JPEG library unless it's to
 read other people's `.tex` files. For that, `stb_image` or libjpeg-turbo does:
 nothing needs Intel's exact pixels.

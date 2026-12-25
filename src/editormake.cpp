@@ -12,10 +12,9 @@
 #include "mission.h"
 
 extern "C" HINSTANCE g_instance;            // the texts' module
-extern "C" const char g_empty_text[];
 
-extern "C" Level *__stdcall FUN_00469370(int width, int height);
-extern "C" int __stdcall FUN_00478740(const char *text);
+extern "C" Level *__stdcall make_flat_level(int width, int height);
+extern "C" int __stdcall make_object_command(const char *text);
 
 // The resources' two parts of the file's name
 enum { NAME_DIRECTORY = 0x1400, NAME_FILE = 0x1405 };
@@ -93,9 +92,9 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
     // The number at its name's end, by tens: which button it belongs to
     int button = atoi(line + strlen(line) - 2) / 10 - 1;
     if (sort & SORT_GROUP_A)
-        strcpy(group_a_names[button].field_0[group_a_counts[button]++], line);
+        strcpy(group_a_names[button].names[group_a_counts[button]++], line);
     else if (sort & SORT_GROUP_B)
-        strcpy(group_b_names[button].field_0[group_b_counts[button]++], line);
+        strcpy(group_b_names[button].names[group_b_counts[button]++], line);
     else if (sort & SORT_BY_RACE_A) {
         if (race < 0)
             race = 0;
@@ -107,7 +106,7 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
     } else if (sort & SORT_SINGLE) {
         if (race <= 0)
             race = 1;
-        strcpy(field_e08[race - 1].field_0[field_f70[race - 1]++], line);
+        strcpy(single_names[race - 1].names[single_counts[race - 1]++], line);
     } else if (sort & SORT_NOBODYS)
         add_name(neutral_objects, line);
     else if (sort & SORT_LAID) {
@@ -120,7 +119,7 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
                 break;
         strcpy(laid_entry_names[race], line);
     } else if (sort & SORT_ARTEFACT)
-        add_name(field_10ac, line);
+        add_name(artefacts, line);
 }
 
 // A line of the file: an entry's name, with what a unit has after it
@@ -142,7 +141,7 @@ __forceinline void MapEditor::take_entry(const char *line)
     else if ((kind & START_POINTS) == START_POINTS) {
         int point = values_of(g_parameters.find_entry(line))[VALUE_POINT_KIND].word;
         if (point == 0)
-            field_1100 = point_entry = g_parameters.find_entry(line);
+            starting_point_entry = point_entry = g_parameters.find_entry(line);
         else if (point == 1)
             point_entry = g_parameters.find_entry(line);
     } else
@@ -189,7 +188,7 @@ __forceinline void MapEditor::read_entries(IndexedFile &file)
 static __forceinline void make_random_level(int width, int height)
 {
     int corners[4] = {3, 3, 3, 3};
-    FUN_00469370(width, height);
+    make_flat_level(width, height);
     RECT edges = g_current_level->edges;
     WORD tiles[16];
     int count = tiles_for_corners(corners, 0, tiles, 0);
@@ -216,9 +215,9 @@ int MapEditor::make_windows(int width, int height, int random)
     }
     group_b_pressed = 0;
     group_a_pressed = 0;
-    field_f70[0] = 0;
-    field_f70[1] = 0;
-    field_f70[2] = 0;
+    single_counts[0] = 0;
+    single_counts[1] = 0;
+    single_counts[2] = 0;
     single = 0;
     memset(laid_entry_names, 0, sizeof laid_entry_names);
     laid = 0;
@@ -226,23 +225,23 @@ int MapEditor::make_windows(int width, int height, int random)
         g_paint_over_kinds[i] = 1;
     IndexedFile file;                       // (open until it all is made)
     read_entries(file);
-    FUN_00478740(g_empty_text);
+    make_object_command(g_empty_text);
     UnitCommand *command = new_command();
     command->type = COMMAND_BEGIN;
     queue_command(command);
 
     clear(chosen, 0);
     object_line = -1;
-    DAT_00a66a20 = 0;
+    g_paints_blocked_ground = 0;
     field_8cc = 0;
     memset(g_kept_heights, 0, sizeof g_kept_heights);
-    clear(field_e04, 0);
+    clear(last_joined_building, 0);
     noise_force = 10;
     laid_brush = 2;
     g_brush_size = 2;
     heights_brush = 2;
     kinds_brush = g_brush_size;
-    field_8e8 = 0;
+    alive_share = 0;
     player = 0;
     life = 100;
     g_editor_kinds_set = 3;
@@ -254,7 +253,7 @@ int MapEditor::make_windows(int width, int height, int random)
     menu = made ? made->construct(LoadMenuA(0, MAKEINTRESOURCE(MENU_EDITOR))) : 0;
     g_flooded_area.left = g_flooded_area.top = 1000;
     g_flooded_area.right = g_flooded_area.bottom = 0;
-    FUN_00469510(0, 0, 1, 0, 0, 0, 0);
+    make_game_player(0, 0, 1, 0, 0, 0, 0);
     show_part(g_players[0]->part_in(0));
     g_edited_player = 0;
     g_current_level->work_out_tiles(0);
@@ -265,7 +264,7 @@ int MapEditor::make_windows(int width, int height, int random)
     shows_tunnels = 0;
     is_marking = 0;
     page = 0;
-    field_f94 = 0;
+    only_marks_tunnels = 0;
     resources = 0;
     field_8f8 = 0;
     g_editor_singleplayer = 0;

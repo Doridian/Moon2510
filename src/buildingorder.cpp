@@ -2,6 +2,7 @@
 // given: the scripts', the panel's, another player's.
 #include <windows.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "command.h"
 #include "level.h"
 #include "player.h"
@@ -10,6 +11,7 @@
 #include "mesh.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "objectkind.h"
 
 // The slot's own, for what no class of units knows: 0
 extern "C" int __stdcall FUN_005463a0(UnitCommand *command);
@@ -28,11 +30,11 @@ static __forceinline Level *level_of(Building *building)
 // The weather it makes sent to a tile: which of them, 0 to 5
 static __forceinline void send_weather(Building *building, BYTE x, BYTE y, int which)
 {
-    building->field_2ec[0] = x;
-    building->field_2ec[1] = y;
-    building->field_2ec[2] = which;
+    building->weather_order[0] = x;
+    building->weather_order[1] = y;
+    building->weather_order[2] = which;
     building->state_ticks = 0;
-    building->state = 0x27;
+    building->state = STATE_WEATHER_STARTS;
     if (building->mesh->frames(2) > 0)
         building->animation_frames[2] = 0;
     building->set_changed();
@@ -57,7 +59,7 @@ static __forceinline void super_attack(Building *building, UnitCommand *command)
         || building->building_kind == BUILDING_PLASMA_CONTROL
         || building->building_kind == BUILDING_SILO
         || building->building_kind == BUILDING_PLASMA_CANNON)
-        building->FUN_0042f0c0(command->parameters[0], command->parameters[1],
+        building->shoot_at_tile(command->parameters[0], command->parameters[1],
             command->parameters[2]);
 }
 
@@ -94,7 +96,8 @@ static __forceinline void set_suppliers_response(Building *building, UnitCommand
 static __forceinline void switch_transport_centre(Building *building)
 {
     if (building->building_kind == BUILDING_TRANSPORT_CENTER
-        && building->player_part()->FUN_004cf3e0(building, building->is_transport_centre_active == 0))
+        && building->player_part()->choose_transport_centre(building, building->is_transport_centre_active
+                                                            == 0))
         building->is_transport_centre_active = building->is_transport_centre_active == 0;
     building->set_changed();
 }
@@ -106,13 +109,13 @@ static __forceinline void turn_on_or_off(Building *building, UnitCommand *comman
         if (building->is_to_be_on)
             building->switch_off();
         else
-            building->FUN_0041d550();
+            building->switch_on();
     } else if (command->parameters[0] == 0) {
         if (building->is_to_be_on)
             building->switch_off();
     } else if (command->parameters[0] == 1) {
         if (!building->is_to_be_on)
-            building->FUN_0041d550();
+            building->switch_on();
     }
     building->set_changed();
 }
@@ -135,15 +138,15 @@ static __forceinline void remove_cloud(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL)
         return;
-    if (!level_of(building)->FUN_00568160() && !level_of(building)->FUN_00568150())
+    if (!level_of(building)->can_rain() && !level_of(building)->can_snow())
         return;
-    if (!level_of(building)->FUN_00568100())
+    if (!level_of(building)->is_bad_weather())
         return;
-    if (building->state != 0x26)
+    if (building->state != STATE_WEATHER_READY)
         return;
     BYTE y = command->parameters[1];
     BYTE x = command->parameters[0];
-    if (!level_of(building)->FUN_00568130(x, y))
+    if (!level_of(building)->is_tile_in_effect(x, y))
         return;
     send_weather(building, x, y, 5);
 }
@@ -152,8 +155,9 @@ static __forceinline void call_transporter(Building *building)
 {
     if (building->building_kind != BUILDING_TRANSPORT_CENTER)
         return;
-    if (building->is_transport_centre_active && building->player_part()->player->FUN_00472f60(building))
-        building->player_part()->player->FUN_00472ff0(building);
+    if (building->is_transport_centre_active
+        && building->player_part()->player->can_call_transport_to(building))
+        building->player_part()->player->call_transport_to(building);
     building->set_changed();
 }
 
@@ -171,9 +175,9 @@ static __forceinline void stop_headquarters_ai(Building *building)
 {
     if (building->building_kind != BUILDING_HEADQUARTERS)
         return;
-    if (building->field_2ef != -1) {
-        building->player_part()->FUN_004cfa80((BYTE)building->field_2ef, 0);
-        building->field_2ef = -1;
+    if (building->headquarters_ai != -1) {
+        building->player_part()->set_ai_bit((BYTE)building->headquarters_ai, 0);
+        building->headquarters_ai = -1;
     }
     building->set_changed();
 }
@@ -185,10 +189,10 @@ static __forceinline void attack(Building *building, UnitCommand *command)
         MapObject *part = building->child(i);
         if (!part)
             continue;
-        if (has_kind(part, 0x102))
+        if (has_kind(part, OBJECT_WEAPON))
             ((Weapon *)part)->fire_at_object(command->target_object, -1, -1);
         MapObject *upper = part->child(0);
-        if (upper && has_kind(upper, 0x102))
+        if (upper && has_kind(upper, OBJECT_WEAPON))
             ((Weapon *)upper)->fire_at_object(command->target_object, -1, -1);
     }
 }
@@ -200,11 +204,11 @@ static __forceinline void attack_point(Building *building, UnitCommand *command)
         MapObject *part = building->child(i);
         if (!part)
             continue;
-        if (has_kind(part, 0x102))
+        if (has_kind(part, OBJECT_WEAPON))
             ((Weapon *)part)->fire_at_tile(command->parameters[0], command->parameters[1],
                                            command->parameters[2], 1, -1);
         MapObject *upper = part->child(0);
-        if (upper && has_kind(upper, 0x102))
+        if (upper && has_kind(upper, OBJECT_WEAPON))
             ((Weapon *)upper)->fire_at_tile(command->parameters[0], command->parameters[1],
                                             command->parameters[2], 1, -1);
     }
@@ -244,7 +248,7 @@ static __forceinline void put_money_by(Building *building)
             return;
     } else
         amount = 2000;
-    building->player_part()->FUN_004c9150(amount);
+    building->player_part()->take_money(amount);
     if (!building->money)
         building->set_changed();
     building->money += amount;
@@ -277,7 +281,7 @@ static __forceinline void take_from_space_station(Building *building)
 {
     if (building->building_kind != BUILDING_SPACE_STATION)
         return;
-    int amount = building->money_to_go - building->field_28c;
+    int amount = building->money_to_go - building->money_being_sent;
     if (amount < 1)
         return;
     if (amount > 5000)
@@ -289,15 +293,15 @@ static __forceinline void take_from_space_station(Building *building)
 // Blowing itself up in 5 seconds, begun or stopped
 static __forceinline void blow_up_or_stop(Building *building)
 {
-    if (building->building_flags & 4)
+    if (building->building_flags & BUILDING_COLLAPSES)
         return;
-    if (building->building_flags & 1) {
+    if (building->building_flags & BUILDING_DESTROYS_ITSELF) {
         building->ticks_to_destruction = 0x7fff;
-        building->building_flags &= ~1;
+        building->building_flags &= ~BUILDING_DESTROYS_ITSELF;
     } else {
-        building->building_flags |= 1;
+        building->building_flags |= BUILDING_DESTROYS_ITSELF;
         building->ticks_to_destruction = (WORD)g_ticks_a_second * 5;
-        building->building_flags &= ~8;
+        building->building_flags &= ~BUILDING_IS_SOLD;
     }
     building->set_changed();
 }
@@ -305,26 +309,26 @@ static __forceinline void blow_up_or_stop(Building *building)
 // Being sold in 5 seconds, begun or stopped
 static __forceinline void sell_or_stop(Building *building)
 {
-    if (building->building_flags & 4)
+    if (building->building_flags & BUILDING_COLLAPSES)
         return;
-    if (building->building_flags & 8) {
+    if (building->building_flags & BUILDING_IS_SOLD) {
         building->ticks_to_destruction = 0x7fff;
-        building->building_flags &= ~8;
+        building->building_flags &= ~BUILDING_IS_SOLD;
     } else {
-        building->building_flags |= 8;
+        building->building_flags |= BUILDING_IS_SOLD;
         building->ticks_to_destruction = (WORD)g_ticks_a_second * 5;
-        building->building_flags &= ~1;
+        building->building_flags &= ~BUILDING_DESTROYS_ITSELF;
     }
     building->set_changed();
 }
 
-// What a weather control can do, each once it has waited long enough (state 0x25)
-// or is ready (0x26)
+// What a weather control can do, each once it has waited long enough
+// (STATE_WEATHER_CHARGES) or is ready (STATE_WEATHER_READY)
 static __forceinline void make_rain(Building *building, UnitCommand *command)
 {
-    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568160())
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_rain())
         return;
-    if (building->state != 0x25 && building->state != 0x26)
+    if (building->state != STATE_WEATHER_CHARGES && building->state != STATE_WEATHER_READY)
         return;
     if (building->state_ticks < 9000)
         return;
@@ -333,9 +337,9 @@ static __forceinline void make_rain(Building *building, UnitCommand *command)
 
 static __forceinline void make_snow(Building *building, UnitCommand *command)
 {
-    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568150())
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_snow())
         return;
-    if (building->state != 0x25 && building->state != 0x26)
+    if (building->state != STATE_WEATHER_CHARGES && building->state != STATE_WEATHER_READY)
         return;
     if (building->state_ticks < 9000)
         return;
@@ -344,29 +348,29 @@ static __forceinline void make_snow(Building *building, UnitCommand *command)
 
 static __forceinline void make_storm(Building *building, UnitCommand *command)
 {
-    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568160())
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_rain())
         return;
-    if (!level_of(building)->FUN_00568160())
+    if (!level_of(building)->can_rain())
         return;
-    if (building->state != 0x26)
+    if (building->state != STATE_WEATHER_READY)
         return;
     send_weather(building, command->parameters[0], command->parameters[1], 2);
 }
 
 static __forceinline void make_meteors(Building *building, UnitCommand *command)
 {
-    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568180())
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_rain_meteors())
         return;
-    if (building->state != 0x26)
+    if (building->state != STATE_WEATHER_READY)
         return;
     send_weather(building, command->parameters[0], command->parameters[1], 3);
 }
 
 static __forceinline void make_wind(Building *building, UnitCommand *command)
 {
-    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_005681a0())
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->can_have_wind())
         return;
-    if (building->state != 0x25 && building->state != 0x26)
+    if (building->state != STATE_WEATHER_CHARGES && building->state != STATE_WEATHER_READY)
         return;
     if (building->state_ticks < 9000)
         return;
@@ -411,7 +415,7 @@ int Building::own_give_command(UnitCommand *command)
         ::set_lights(this, command);
         return 1;
     case 0x39:
-        LS_004353d0(command->parameters[0]);
+        set_weapons_seek_targets(command->parameters[0]);
         set_changed();
         return 1;
     case COMMAND_BUILDING_SUPER_ATTACK:
@@ -420,7 +424,7 @@ int Building::own_give_command(UnitCommand *command)
     case COMMAND_BUILDING_ADD_PART:
         if (values()->carried_building_entry == -1)
             return 1;
-        FUN_0041df00(command->parameters[0], command->parameters[1], command->parameters[3]);
+        add_carried_building(command->parameters[0], command->parameters[1], command->parameters[3]);
         set_changed();
         return 1;
     case COMMAND_SET_TELEPORT_DESTINATION:
@@ -445,7 +449,7 @@ int Building::own_give_command(UnitCommand *command)
         take_from_space_station(this);
         return 1;
     case COMMAND_UPGRADE_ALL_WEAPONS:
-        FUN_004113b0();
+        improve_weapons();
         return 1;
     case COMMAND_BUILDING_TURN_ON_OFF:
         turn_on_or_off(this, command);
@@ -462,7 +466,7 @@ int Building::own_give_command(UnitCommand *command)
     case COMMAND_PRODUCE:
         if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
             || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE)
-            FUN_0042ea30(command->parameter, command->parameters[0]);
+            change_production_queue(command->parameter, command->parameters[0]);
         return 1;
     case COMMAND_CREATE_RAIN:
         make_rain(this, command);
@@ -494,7 +498,7 @@ int Building::own_give_command(UnitCommand *command)
     case COMMAND_HEADQUARTERS_AI:
         if (building_kind != BUILDING_HEADQUARTERS)
             return 1;
-        FUN_00434a60(command->parameters[0]);
+        start_headquarters_ai(command->parameters[0]);
         set_changed();
         return 1;
     case COMMAND_HEADQUARTERS_AI_STOP:
@@ -518,7 +522,7 @@ int Building::own_give_command(UnitCommand *command)
     case 0x149:
         if (building_kind != BUILDING_HEADQUARTERS)
             return 1;
-        player_part()->LS_004cff70(command->type - 0x13a);
+        player_part()->buy_sight_of(command->type - COMMAND_SPY_PLAYER_0);
         set_changed();
         return 1;
     default:

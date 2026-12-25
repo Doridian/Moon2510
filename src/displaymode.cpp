@@ -8,23 +8,23 @@ extern "C" IDirectDraw2 *g_direct_draw_2;  // this one,
 extern "C" IDirectDraw *g_direct_draw;  // and what it's from
 extern "C" HRESULT g_direct_draw_result;  // what the last call gave
 extern "C" HWND g_game_window;          // the game's window
-extern "C" const GUID DAT_0072b588;     // IID_IDirectDraw2
+extern "C" const GUID g_direct_draw_2_id;  // IID_IDirectDraw2
 
 // DirectDrawCreate, by the executable's own thunk
-extern "C" HRESULT __stdcall FUN_0071d204(GUID *device, IDirectDraw **object, IUnknown *outer);
+extern "C" HRESULT __stdcall direct_draw_create(GUID *device, IDirectDraw **object, IUnknown *outer);
 
-extern "C" int __stdcall FUN_005c21a0(int width, int height, int bits, int cooperation)
+extern "C" int __stdcall set_display_mode(int width, int height, int bits, int cooperation)
 {
     if (!g_direct3d_draw) {
         if (!g_direct_draw_2) {
             if (g_direct_draw)
                 g_direct_draw->Release();
             g_direct_draw = 0;
-            g_direct_draw_result = FUN_0071d204(0, &g_direct_draw, 0);
+            g_direct_draw_result = direct_draw_create(0, &g_direct_draw, 0);
             if (g_direct_draw_result < 0)
                 return 1;
             IDirectDraw2 *found = 0;
-            g_direct_draw->QueryInterface(DAT_0072b588, (void **)&found);
+            g_direct_draw->QueryInterface(g_direct_draw_2_id, (void **)&found);
             if (g_direct_draw_2)
                 g_direct_draw_2->Release();
             g_direct_draw_2 = found;

@@ -19,14 +19,14 @@ extern "C" OwnedHandle g_not_paused_event;  // the ticks go on
 extern "C" volatile __int64 g_next_tick_time;   // when the next is due
 extern "C" __int64 game_clock();        // the clock
 extern "C" int g_clock_rate;            // the clock's counts a millisecond
-extern "C" void FUN_005f9de0();         // the cameras, for a frame
+extern "C" void move_pushed_cameras();  // the cameras, for a frame
 extern "C" void __stdcall draw_screen(int still);
 void moon_show_later(bool later);       // port/platform/windows_programs.cpp
 void moon_show();
 
 // What drawing moves on by itself
 extern "C" int g_weather_moves;         // whether the time goes on in it
-extern "C" BYTE DAT_00a3c98d;           // the angle of the meshes in the buttons
+extern "C" BYTE g_interface_mesh_angle;  // the angle of the meshes in the buttons
 extern "C" int g_view_turn;
 extern "C" int g_logo_ticks_left;       // how much longer the logo is shown
 extern "C" float g_frames_a_second;     // how many frames a second, which the rain falls by
@@ -62,9 +62,9 @@ static void draw_again()
     Kept<int> next_record(g_next_frame_record), first_record(g_first_frame_record);
     Kept<int> next_index(g_next_frame_index), first_index(g_first_frame_index);
     Kept<float> rate(g_frames_a_second), distance(g_draw_distance);
-    Kept<BYTE> angle(DAT_00a3c98d);
+    Kept<BYTE> angle(g_interface_mesh_angle);
     g_weather_moves = 0;
-    DAT_00a3c98d -= 0x16;               // (it adds that before the first is drawn)
+    g_interface_mesh_angle -= 0x16;     // (it adds that before the first is drawn)
     moon_random_again(true);
     moon_point_ahead(true);
     draw_screen(1);
@@ -77,7 +77,7 @@ static int64_t draw_between()
 {
     WaitForSingleObject(g_tick_mutex.handle, INFINITE);
     int64_t held = platform::clock_now();
-    FUN_005f9de0();
+    move_pushed_cameras();
     moon_show_later(true);
     draw_again();
     moon_frames_between++;

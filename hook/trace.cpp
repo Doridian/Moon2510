@@ -13,7 +13,7 @@
 
 extern "C" int __stdcall tick_world(unsigned flags);    // the world tick
 extern "C" unsigned g_world_tick;
-extern "C" DWORD DAT_00767b3c;
+extern "C" DWORD g_menu_ticks;
 extern "C" int g_game_state;
 // The generators' states: signed, as the game shifts them arithmetically
 // (0x6d1f10)
@@ -331,7 +331,7 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     frames_after_tick();
     TickRecord r;
     r.worldTicks = g_world_tick;
-    r.otherTicks = DAT_00767b3c;
+    r.otherTicks = g_menu_ticks;
     r.state = g_game_state;
     r.random[0] = g_random_state;
     r.random[1] = g_second_random_state;

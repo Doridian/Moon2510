@@ -10,10 +10,10 @@
 #include "editorcontrols.h"
 #include "editorpoints.h"
 
-extern "C" const char DAT_007543f8[];   // "translateEditorStartPointPlayer"
-extern "C" const char DAT_00754780[];   // "translateEditorMarkPoint"
+extern "C" const char g_editor_start_point_player_key[];  // "translateEditorStartPointPlayer"
+extern "C" const char g_editor_mark_point_key[];  // "translateEditorMarkPoint"
 extern "C" const WCHAR LSDAT_007735cc[];    // %s %d
-extern "C" const WCHAR DAT_0075476c[];  // %s: %d (%d,%d,%d)
+extern "C" const WCHAR g_marked_point_format[];  // %s: %d (%d,%d,%d)
 
 const int MARKERS = 0x400;              // a marker's number is less
 
@@ -48,7 +48,7 @@ static __forceinline void list_starts(LIST list, WideText &line, const int &sele
     WideText text;
     list->clear();
     text.init();
-    look_up_text(&text, DAT_007543f8);
+    look_up_text(&text, g_editor_start_point_player_key);
     add_starts(list, line, text);
     list->select_line(points_up_to(g_current_level, selected));
     text.release();
@@ -63,13 +63,13 @@ static __forceinline void add_markers(LIST list, Level *level, WideText &line, c
     lines.construct_empty();
     memset(line_of, -1, sizeof line_of);
     list->clear();
-    PointTable::Entry *next = level->FUN_00562a70();
+    PointTable::Entry *next = level->first_numbered_point();
     while (next) {
         unsigned number, z;
         int x, y;
         WORD w;
-        next = level->FUN_00562a80(next, &number, &x, &y, &z, &w);
-        format_wide(&line, DAT_0075476c, text.buffer->text, number, x, y, z);
+        next = level->next_numbered_point(next, &number, &x, &y, &z, &w);
+        format_wide(&line, g_marked_point_format, text.buffer->text, number, x, y, z);
         line_of[number] = lines.count;
         lines.add(line.buffer->text);
     }
@@ -85,7 +85,7 @@ static __forceinline void list_markers(LIST list, Level *level, WideText &line, 
     WideText text;
     WideTextArray lines;
     text.init();
-    look_up_text(&text, DAT_00754780);
+    look_up_text(&text, g_editor_mark_point_key);
     add_markers(list, level, line, text, lines);
     list->select_line(marker_line(selected));
     lines.destruct();

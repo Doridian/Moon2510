@@ -13,8 +13,8 @@
 #include "ai.h"
 
 // An element of a list let go of, in the three forms the game's code has:
-// inline, by the element's destructor (0x497010), and by its deleting
-// destructor (0x404820, its flags 0)
+// inline, by the element's destructor, and by its deleting
+// destructor with its flags 0
 struct Inline {
     static __forceinline void let_go(CountedObject **element)
     {

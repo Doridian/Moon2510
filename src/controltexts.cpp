@@ -90,7 +90,7 @@ extern "C" int __stdcall key_of_text(const WCHAR *text)
     return -1;
 }
 
-void Control::LS_00638340(ByteText *out)
+void Control::get_byte_text(ByteText *out)
 {
     char bytes[MAX_PATH];
     wide_to_bytes(bytes, get_shown_text(), MAX_PATH);
@@ -118,7 +118,7 @@ LabelledControl *LabelledControl::construct()
 }
 
 // A slider's and a scroll bar's
-RangeControl *RangeControl::LS_0063ca50()
+RangeControl *RangeControl::construct()
 {
     construct_control(this);
     thumb = 0;

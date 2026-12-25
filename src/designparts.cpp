@@ -16,6 +16,8 @@
 #include "unitbase.h"
 #include "widgets.h"
 #include "race.h"
+#include "selectedtext.h"
+#include "ninemeshes.h"
 
 #pragma inline_depth(255)
 
@@ -29,22 +31,14 @@ extern "C" float g_animbutton_speed_phi;
 
 // The buildings of the player's that make units (src/itempages.cpp)
 extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
-extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b);
-extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
-                                                  Mesh **meshes, int page);
+extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int *weapon, int *flies);
+extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *record,
+                                                        Mesh **meshes, int page);
 
 // A function's own static text, let go of beside the others (src/design.cpp)
 #define TEXT_ELSEWHERE(text, destroyed)                                         \
     extern "C" WideText text;                                                   \
     extern "C" void destroyed();
-
-// Nine meshes, held while a picture is given them
-static __forceinline void drop_meshes(Mesh **end)
-{
-    for (int i = 9; i; i--)
-        if (*--end)
-            (*end)->release_reference();
-}
 
 // An array of counted objects emptied, inline
 static __forceinline void empty_objects(ObjectArray &array)
@@ -101,7 +95,7 @@ void ConstructionDialog::refresh_model(MapObject *object)
         button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
         button->set_turning(0.1f, 0.0f, 0.0f);
-    if (((CActive *)object)->FUN_00411370()) {
+    if (((CActive *)object)->is_changing_weapon()) {
         START_STATIC(g_building_state_upgrading_in_designparts_1_text, g_refresh_model_statics, 1,
                      destruct_building_state_upgrading_in_designparts_1_text)
         look_up(g_building_state_upgrading_in_designparts_1_text, "translateBuildingStateUpgrading");
@@ -116,7 +110,7 @@ void ConstructionDialog::refresh_model(MapObject *object)
 
 // The player's buildings that can make units, by their entries, and the
 // vehicles of a race
-extern "C" void __stdcall FUN_00505480(ObjectArray *models)
+extern "C" void __stdcall list_changeable_models(ObjectArray *models)
 {
     find_unit_makers(models);
     if (g_interface->get_part()->player->research->best_entries[6].count <= 0)
@@ -140,7 +134,7 @@ extern "C" void __stdcall FUN_00505480(ObjectArray *models)
             add(models, object);
     }
     if (g_interface->get_part()->player->race == RACE_LC) {
-        list = g_interface->get_part()->FUN_004cb640();
+        list = g_interface->get_part()->get_laser_walls();
         index = -1;
         while (List<Inline>::next_live(*list, index))
             add(models, (*list)->elements[index]);
@@ -155,7 +149,7 @@ void ConstructionDialog::list_models_again(int keep)
         shown_hit_points.count = 0;
     if (shown_shields.count > 0)
         shown_shields.count = 0;
-    FUN_00505480(&g_models_shown);
+    list_changeable_models(&g_models_shown);
     int i, count = g_models_shown.count;
     for (i = 0; i < count;) {
         if (((Building *)g_models_shown.elements[i])->FUN_00434710())
@@ -208,12 +202,12 @@ void ConstructionDialog::list_models_again(int keep)
 void ConstructionDialog::close_model_controls()
 {
     int i, count;
-    CLOSE_CONTROLS(field_370)
-    CLOSE_CONTROLS(field_384)
-    CLOSE_CONTROLS(field_398)
+    CLOSE_CONTROLS(model_name_texts)
+    CLOSE_CONTROLS(model_number_texts)
+    CLOSE_CONTROLS(model_condition_texts)
     CLOSE_CONTROLS(model_state_texts)
     CLOSE_CONTROLS(model_hit_point_bars)
-    CLOSE_CONTROLS(field_3d4)
+    CLOSE_CONTROLS(model_lone_hit_point_bars)
     CLOSE_CONTROLS(model_shield_bars)
     CLOSE_TIPS(model_tips)
     CLOSE_CONTROLS(model_button_list)
@@ -255,7 +249,7 @@ void ConstructionDialog::show_models_from(int model)
         unsigned kept = building->flags & 8;
         int base = g_interface->get_part()->is_base == 1;
         show_model(i - first_model, &g_shown_model_name_text, number, base, unmanned, unpowered,
-                   kept, building->FUN_00411370(),
+                   kept, building->is_changing_weapon(),
                    shown_hit_points.elements[i] * 100 / building->max_hp(), shield, meshes,
                    look);
     }
@@ -270,9 +264,6 @@ void ConstructionDialog::show_models_from(int model)
 #define LOOK_NAME 52
 #define LOOK_SHIELD_BAR 68              // the bars' looks: of shields
 #define LOOK_BAR 69                     // and of hit points
-
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
-                                   int b);
 
 template <class T>
 static __forceinline T *made(T *memory, T *(T::*construct)())
@@ -367,14 +358,14 @@ void ConstructionDialog::show_part(int column, unsigned row, WideText *name,
         TextControl *shown = new_text();
         shown->make_text(g_part_name_text.chars(), 0x9000000c, &text, button->mesh_window,
                          part_columns * row + 0x6a00 + column, g_looks[LOOK_NAME]);
-        add_control(field_320, (Control *)shown);
+        add_control(part_name_texts, (Control *)shown);
         RECT under = { 0, 0, 0, 0 };
         button->place_inside_frame(&under);
         under.top = under.bottom - line;
         TextControl *price = new_text();
         price->make_text(cost->chars(), 0x9000000c, &under, button->mesh_window,
                          part_columns * row + 0x6a80 + column, g_looks[LOOK_NAME]);
-        field_334.add((Control *)price);
+        part_cost_texts.add((Control *)price);
         return;
     }
     START_STATIC(g_part_tip_text, g_show_part_statics, 1, destruct_part_tip_text)
@@ -434,8 +425,8 @@ void ConstructionDialog::show_parts_from(int column)
                 name_of(parts.elements[i], g_shown_part_name_text);
                 look = entry_meshes(parts.elements[i], meshes, 1);
             }
-            if (field_234.elements[i] >= 0)
-                format_wide(&g_shown_part_count_text, L"%d", field_234.elements[i]);
+            if (part_costs.elements[i] >= 0)
+                format_wide(&g_shown_part_count_text, L"%d", part_costs.elements[i]);
             else
                 empty_text(g_shown_part_count_text);
             show_part(at, row, &g_shown_part_name_text, &g_shown_part_count_text, meshes, look);
@@ -680,7 +671,7 @@ void ConstructionDialog::design_changed(int kind, int places, int dropped)
         ProductionRecord record;
         record.construct_from_design(&shown_design);
         int weapon, b;
-        int unit = FUN_00475710(&record, &weapon, &b);
+        int unit = kind_of_record(&record, &weapon, &b);
         if (unit != script_unit_kind || weapon != script_has_weapon || b != script_flies) {
             script_unit_kind = unit;
             script_has_weapon = weapon;
@@ -727,12 +718,12 @@ void ConstructionDialog::show_unit_design(MapObject *object)
     list_part_kinds(&shown_design);
     chosen_part_kind = -1;
     show_design_picture(&shown_design);
-    int cost, time, a, b, c, d;
-    get_record_values(&changed_object_record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h, k;
-    g_interface->get_part()->player->research->FUN_0052b390(&changed_object_record, &e, &f, &g, &h, &k);
-    show_protection_text(1, a, b, c, d);
-    show_weapon_text(1, e, f, g, h, k);
+    int cost, time, hit_points, shield, armour, speed;
+    get_record_values(&changed_object_record, &cost, &time, &hit_points, &shield, &armour, &speed);
+    int damage, range, shoots_at_air, ammunition, mines;
+    g_interface->get_part()->player->research->get_record_weapon_values(&changed_object_record, &damage, &range, &shoots_at_air, &ammunition, &mines);
+    show_protection_text(1, hit_points, shield, armour, speed);
+    show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
     show_cost(1, 0);
     show_time(0, -1);
     name_of(g_designed_object->entry_id, g_unit_design_name_text);
@@ -750,7 +741,7 @@ void ConstructionDialog::show_unit_design(MapObject *object)
     changed_record_id = -1;
     {
         VehicleDesign empty;
-        original_design.FUN_00503460(empty.construct());
+        original_design.assign(empty.construct());
         empty.design_name.release();
     }
     if (part_kinds.count > 0)
@@ -759,7 +750,7 @@ void ConstructionDialog::show_unit_design(MapObject *object)
 
 // --- the models' buttons -----------------------------------------------------------------
 
-extern "C" int DAT_00746590;           // whether the models' numbers are shown
+extern "C" int g_shows_building_numbers;  // whether the models' numbers are shown
 
 TEXT_ELSEWHERE(g_model_name_text, destruct_model_name_text)
 TEXT_ELSEWHERE(g_model_tip_text, destruct_model_tip_text)
@@ -810,14 +801,14 @@ static __forceinline void add_life_bars(ConstructionDialog *dialog, int index, i
                            dialog->models_across + 0x6d80 + index, g_looks[LOOK_BAR]);
     bar->set_range(0, 100);
     bar->set_value(hp);
-    add_control(dialog->field_3d4, bar);
+    add_control(dialog->model_lone_hit_point_bars, bar);
 }
 
 // The number of the group it's in
 static __forceinline void add_number(ConstructionDialog *dialog, int index, int number, int base,
                                      MeshButton *button, RECT &text)
 {
-    if (number != -1 && DAT_00746590) {
+    if (number != -1 && g_shows_building_numbers) {
         if (base) {
             START_STATIC(g_interface_our_base_prefix_in_designparts_text, g_show_model_statics, 0x40,
                          destruct_interface_our_base_prefix_in_designparts_text)
@@ -828,7 +819,7 @@ static __forceinline void add_number(ConstructionDialog *dialog, int index, int 
             format_wide(&g_model_name_text, L"%d", number);
     } else
         empty_text(g_model_name_text);
-    add_control(dialog->field_384, (Control *)put_text(g_model_name_text.chars(), 0x90000002, &text,
+    add_control(dialog->model_number_texts, (Control *)put_text(g_model_name_text.chars(), 0x90000002, &text,
                                                button, index + 0x6c00));
 }
 
@@ -864,8 +855,8 @@ void ConstructionDialog::show_model(int index, WideText *name, int number, int b
         text.right = place.right;
         text.top = place.top;
         text.bottom = place.top + lines * line;
-        add_control(field_370, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
-                                                   button, index + 0x6b80));
+        add_control(model_name_texts, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
+                                                          button, index + 0x6b80));
         text.left = place.left;
         text.right = place.right;
         text.top = place.top + lines * line;
@@ -882,8 +873,8 @@ void ConstructionDialog::show_model(int index, WideText *name, int number, int b
             g_model_name_text.ref(&g_building_disabled_in_designparts_1_text);
         } else
             empty_text(g_model_name_text);
-        add_control(field_398, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
-                                                   button, index + 0x6c80));
+        add_control(model_condition_texts, (Control *)put_text(g_model_name_text.chars(), 0x9000000c, &text,
+                                                               button, index + 0x6c80));
     } else {
         START_STATIC(g_model_tip_text, g_show_model_statics, 2, destruct_model_tip_text)
         g_model_tip_text.ref(name);
@@ -981,12 +972,12 @@ void ConstructionDialog::show_record(int id)
     list_part_kinds(&shown_design);
     chosen_part_kind = -1;
     show_design_picture(&shown_design);
-    int cost, time, a, b, c, d;
-    get_record_values(record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h, k;
-    g_interface->get_part()->player->research->FUN_0052b390(record, &e, &f, &g, &h, &k);
-    show_protection_text(1, a, b, c, d);
-    show_weapon_text(1, e, f, g, h, k);
+    int cost, time, hit_points, shield, armour, speed;
+    get_record_values(record, &cost, &time, &hit_points, &shield, &armour, &speed);
+    int damage, range, shoots_at_air, ammunition, mines;
+    g_interface->get_part()->player->research->get_record_weapon_values(record, &damage, &range, &shoots_at_air, &ammunition, &mines);
+    show_protection_text(1, hit_points, shield, armour, speed);
+    show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
     show_cost(1, cost);
     show_time(1, time);
     Control *name = (Control *)control(0x6029);
@@ -996,7 +987,7 @@ void ConstructionDialog::show_record(int id)
     can_change = 0;
     add_button->set_shown(0);
     change_button->set_shown(0);
-    script_unit_kind = FUN_00475710(record, &script_has_weapon, &script_flies);
+    script_unit_kind = kind_of_record(record, &script_has_weapon, &script_flies);
     list_scripts(shown_design.script_id);
     close_part_controls();
     changes_record = 0;
@@ -1013,8 +1004,8 @@ void ConstructionDialog::show_record(int id)
 // --- the unit changed --------------------------------------------------------------------
 
 extern "C" CommandArray g_design_commands; // the orders to change
-extern "C" void FUN_00504f80();
-extern "C" BYTE DAT_00780d24;
+extern "C" void destruct_design_commands();
+extern "C" BYTE g_change_unit_to_design_statics;
 
 static __forceinline void empty_orders()
 {
@@ -1035,8 +1026,8 @@ static __forceinline UnitCommand *change_place(int bits, int place, const int &e
     UnitCommand *command = make_command(0x157);
     command->parameters[0] = bits;
     command->parameters[1] = place;
-    command->field_1c = equipment;
-    command->field_20 = upper;
+    command->entry = equipment;
+    command->second_entry = upper;
     hold(command->target_object, unit);
     return command;
 }
@@ -1048,10 +1039,10 @@ void ConstructionDialog::change_unit_to_design()
     ProductionRecord record;
     record.construct();
     CountedObject *unit = 0;
-    if (!(DAT_00780d24 & 1)) {
-        DAT_00780d24 |= 1;
+    if (!(g_change_unit_to_design_statics & 1)) {
+        g_change_unit_to_design_statics |= 1;
         start_array(g_design_commands);
-        atexit(FUN_00504f80);
+        atexit(destruct_design_commands);
     }
     empty_orders();
     if (g_designed_object) {
@@ -1160,7 +1151,7 @@ void ConstructionDialog::list_parts_of_kind(int kind)
     NumberArray &parts = this->parts;
     if (parts.count > 0)
         parts.count = 0;
-    NumberArray &costs = field_234;
+    NumberArray &costs = part_costs;
     if (costs.count > 0)
         costs.count = 0;
     if (kind == -2) {
@@ -1252,7 +1243,7 @@ extern "C" BYTE g_show_protection_text_statics;
         whole.append(line.buffer->text);                                        \
     }
 
-void ConstructionDialog::show_protection_text(int shown, int a, int b, int c, int d)
+void ConstructionDialog::show_protection_text(int shown, int hit_points, int shield, int armour, int speed)
 {
     if (!shown) {
         protection_text->set_shown(0);
@@ -1265,16 +1256,16 @@ void ConstructionDialog::show_protection_text(int shown, int a, int b, int c, in
     int first = 1;
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_hp_text, g_show_protection_text_statics,
              4, destruct_constructor_hp_text,
-             "translateConstructorHP", a)
+             "translateConstructorHP", hit_points)
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_shield_text,
              g_show_protection_text_statics, 8, destruct_constructor_shield_text,
-             "translateConstructorShield", b)
+             "translateConstructorShield", shield)
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_armour_text,
              g_show_protection_text_statics, 0x10, destruct_constructor_armour_text,
-             "translateConstructorArmour", c)
+             "translateConstructorArmour", armour)
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_speed_text,
              g_show_protection_text_statics, 0x20, destruct_constructor_speed_text,
-             "translateConstructorSpeed", d)
+             "translateConstructorSpeed", speed)
     protection_text->set_text(&g_protection_text);
 }
 
@@ -1290,7 +1281,7 @@ TEXT_ELSEWHERE(g_constructor_ammo_text, destruct_constructor_ammo_text)
 STATIC_TEXT(g_constructor_ammo_miner_text, destruct_constructor_ammo_miner_text)
 extern "C" BYTE g_show_weapon_text_statics, g_show_weapon_text_statics_2;
 
-void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d, int e)
+void ConstructionDialog::show_weapon_text(int shown, int damage, int range, int shoots_at_air, int ammunition, int mines)
 {
     if (!shown) {
         weapon_text->set_shown(0);
@@ -1304,15 +1295,15 @@ void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d,
     int first = 1;
     ADD_LINE(g_weapon_text, g_weapon_line_text, g_constructor_damage_text, g_show_weapon_text_statics, 8,
              destruct_constructor_damage_text,
-             "translateConstructorDamage", a)
+             "translateConstructorDamage", damage)
     ADD_LINE(g_weapon_text, g_weapon_line_text, g_constructor_range_text, g_show_weapon_text_statics, 0x10,
              destruct_constructor_range_text,
-             "translateConstructorRange", b)
-    if (c != -1) {
+             "translateConstructorRange", range)
+    if (shoots_at_air != -1) {
         if (!first)
             g_weapon_text.append(L'\n');
         first = 0;
-        if (c) {
+        if (shoots_at_air) {
             START_STATIC(g_constructor_shoot_to_air_yes_text, g_show_weapon_text_statics, 0x20,
                          destruct_constructor_shoot_to_air_yes_text)
             look_up(g_constructor_shoot_to_air_yes_text, "translateConstructorShootToAirYes");
@@ -1330,20 +1321,20 @@ void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d,
                     g_shoot_to_air_text.buffer->text);
         g_weapon_text.append(g_weapon_line_text.buffer->text);
     }
-    if (d != -1 && e != -1) {
+    if (ammunition != -1 && mines != -1) {
         if (!first)
             g_weapon_text.append(L'\n');
         START_STATIC(g_constructor_ammo_miner_text, g_show_weapon_text_statics_2, 1,
                      destruct_constructor_ammo_miner_text)
         look_up(g_constructor_ammo_miner_text, "translateConstructorAmmoMiner");
-        format_wide(&g_weapon_line_text, g_constructor_ammo_miner_text.buffer->text, d, e);
+        format_wide(&g_weapon_line_text, g_constructor_ammo_miner_text.buffer->text, ammunition, mines);
         g_weapon_text.append(g_weapon_line_text.buffer->text);
-    } else if (d != -1 || e != -1) {
+    } else if (ammunition != -1 || mines != -1) {
         if (!first)
             g_weapon_text.append(L'\n');
         START_STATIC(g_constructor_ammo_text, g_show_weapon_text_statics_2, 2, destruct_constructor_ammo_text)
         look_up(g_constructor_ammo_text, "translateConstructorAmmo");
-        format_wide(&g_weapon_line_text, g_constructor_ammo_text.buffer->text, d != -1 ? d : e);
+        format_wide(&g_weapon_line_text, g_constructor_ammo_text.buffer->text, ammunition != -1 ? ammunition : mines);
         g_weapon_text.append(g_weapon_line_text.buffer->text);
     }
     weapon_text->set_text(&g_weapon_text);
@@ -1353,7 +1344,7 @@ void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d,
 
 // The tips of the panels' pages turned on, the page shown's only, or off and
 // closed: while a dialog is over them
-extern "C" void __stdcall FUN_0050a480(int shown)
+extern "C" void __stdcall show_panel_tips(int shown)
 {
     for (int panel = 0; panel < 2; panel++) {
         TabControl *tabs;
@@ -1413,7 +1404,8 @@ TEXT_ELSEWHERE(g_tab_production_civil_long_in_designparts_text,
                destruct_tab_production_civil_long_in_designparts_text)
 TEXT_ELSEWHERE(g_tab_production_civil_short_in_designparts_text,
                destruct_tab_production_civil_short_in_designparts_text)
-extern "C" BYTE DAT_00780c48, DAT_00780c24;
+extern "C" BYTE g_make_production_page_in_designparts_statics,
+g_make_production_page_in_designparts_statics_2;
 
 // A kind's two names
 #define NAMES(a, bit_a, destroyed_a, key_a, b, bit_b, destroyed_b, key_b, guard) \
@@ -1437,35 +1429,35 @@ int ProductionItemPage::make_production_page(TabControl *tabs, int index, unsign
               destruct_tab_production_land_long_in_designparts_text, "translateTabProductionLandLong",
               g_tab_production_land_short_in_designparts_text, 2,
               destruct_tab_production_land_short_in_designparts_text, "translateTabProductionLandShort",
-              DAT_00780c48)
+              g_make_production_page_in_designparts_statics)
         break;
     case 2:
         NAMES(g_tab_production_water_long_in_designparts_text, 4,
               destruct_tab_production_water_long_in_designparts_text, "translateTabProductionWaterLong",
               g_tab_production_water_short_in_designparts_text, 8,
               destruct_tab_production_water_short_in_designparts_text, "translateTabProductionWaterShort",
-              DAT_00780c48)
+              g_make_production_page_in_designparts_statics)
         break;
     case 4:
         NAMES(g_tab_production_air_long_in_designparts_text, 0x10,
               destruct_tab_production_air_long_in_designparts_text, "translateTabProductionAirLong",
               g_tab_production_air_short_in_designparts_text, 0x20,
               destruct_tab_production_air_short_in_designparts_text, "translateTabProductionAirShort",
-              DAT_00780c48)
+              g_make_production_page_in_designparts_statics)
         break;
     case 0x10:
         NAMES(g_tab_production_military_long_in_designparts_text, 0x40,
               destruct_tab_production_military_long_in_designparts_text, "translateTabProductionMilitaryLong",
               g_tab_production_military_short_in_designparts_text,
               0x80, destruct_tab_production_military_short_in_designparts_text,
-              "translateTabProductionMilitaryShort", DAT_00780c48)
+              "translateTabProductionMilitaryShort", g_make_production_page_in_designparts_statics)
         break;
     case 0x20:
         NAMES(g_tab_production_civil_long_in_designparts_text, 1,
               destruct_tab_production_civil_long_in_designparts_text, "translateTabProductionCivilLong",
               g_tab_production_civil_short_in_designparts_text, 2,
               destruct_tab_production_civil_short_in_designparts_text, "translateTabProductionCivilShort",
-              DAT_00780c24)
+              g_make_production_page_in_designparts_statics_2)
         break;
     }
     int made = make_item_page(tabs, index, &name, &name_short);
@@ -1509,7 +1501,7 @@ void ProductionItemPage::refill()
             record_ids.add(records->elements[i].record_id);
             g_production_record_text.ref(&records->elements[i].record_name);
             if (level) {
-                if (g_interface->FUN_0048e330(&records->elements[i])) {
+                if (g_interface->is_later_record(&records->elements[i])) {
                     WideText tip, second;
                     tip.init();
                     second.init();
@@ -1579,7 +1571,7 @@ const MeshPose *ProductionItemPage::own_get_item_meshes(int index, Mesh **meshes
     PlayerPart *part = g_interface->get_part();
     ProductionRecord *record = part->player->research->record_by_id(record_ids.elements[index]);
     if (record)
-        return FUN_004e47c0(record, meshes, 1);
+        return load_record_meshes(record, meshes, 1);
     return 0;
 }
 

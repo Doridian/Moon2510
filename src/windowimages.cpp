@@ -1,5 +1,5 @@
 // A window's images made: which of those it keeps is right for its state, its
-// text and its caret, or another (its slot 4), what's selected of its text and
+// text and its caret, or another, what's selected of its text and
 // the caret, and one piece of a texture put in a place.
 #include <windows.h>
 #include <stdlib.h>
@@ -90,7 +90,7 @@ static __forceinline int line_end(const WindowLook *look, int line)
 
 // The caret and what's selected, of an edited text. The caret's character and
 // the first and the last selected are the low, the next and the third ten bits
-// of the window's slot 13, all ones for none
+// of the window's caret_and_selection, all ones for none
 int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
 {
     RECT place = inner_place();

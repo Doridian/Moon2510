@@ -3,9 +3,10 @@
 #include <windows.h>
 #include <math.h>
 #include "scene.h"
+#include "meshflags.h"
 
 extern "C" int g_texture_clock;         // the frame, which is the clock the textures move by
-extern "C" int DAT_009dd088;            // whether a triangle's corners have a colour each
+extern "C" int g_can_colour_corners;    // whether a triangle's corners have a colour each
 
 extern "C" Texture *g_mesh_snow_texture;    // the snow over the meshes
 extern "C" Texture *g_white_flare_texture;  // a flare, white,
@@ -69,7 +70,7 @@ static __forceinline void draw_snow(MeshNode *node)
     g_map_texture_from_above(node, 0.0f, 1.0f, 0.0f, 1.0f);
     int image = g_texture_image_index;
     g_texture_image_index = g_image_over_view;
-    g_draw_faces(g_mesh_snow_texture, &node->faces, 2);
+    g_draw_faces(g_mesh_snow_texture, &node->faces, FACE_LOOKS_UP);
     g_texture_image_index = image;
 }
 
@@ -86,15 +87,15 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
     }
     g_texture_clock = frame_of(this, first_node.animation);
     do {
-        for (int closed = node->node_flags & 0xff; closed; closed--)
+        for (int closed = node->node_flags & NODE_LEVELS_CLOSED; closed; closed--)
             pop_matrix();
-        if (node->node_flags & 0x800) {
+        if (node->node_flags & NODE_OPENS_LEVEL) {
             push_matrix();
-            if (node->node_flags & 0x100) {
+            if (node->node_flags & NODE_FACES_CAMERA) {
                 move(node->position[0], node->position[1], node->position[2]);
                 face_camera();
             } else {
-                if (node->node_flags & 0x200) {
+                if (node->node_flags & NODE_IS_BARREL) {
                     Matrix matrix;
                     int barrel = -g_barrel_tilt & 0xff;
                     float tilt_sine = g_sines[barrel];
@@ -112,7 +113,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                 } else {
                     move_from_x(node->position);
                 }
-                if (node->node_flags & 0x400)
+                if (node->node_flags & NODE_IS_ROTOR)
                     turn_part();
                 if (node->rotations.count)
                     g_node_to_map.multiply(
@@ -136,13 +137,15 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
 
         if (g_project_vertices(node))
             under_mouse |= g_mouse_on_faces(&node->faces);
-        g_draw_faces(node->texture, &node->faces, 1);
-        if (g_graph_mesh_snow && (unsigned)g_image_over_view > 0 && !(node->texture->texture_flags & 0xa8)
+        g_draw_faces(node->texture, &node->faces, FACE_DRAWN);
+        if (g_graph_mesh_snow && (unsigned)g_image_over_view > 0
+            && !(node->texture->texture_flags
+                 & (TEXTURE_HAS_ALPHA | TEXTURE_MOVES | TEXTURE_MOVES_BY_QUARTERS))
             && !node->texture->second_mask) {
             draw_snow(node);
         }
 
-        if (node->node_flags & 0xf000) {
+        if (node->node_flags & NODE_SPOTS) {
             // What's on the node's spots, each with what's on it, two deep
             int snow = g_image_over_view;
             g_image_over_view = 0;
@@ -151,7 +154,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     short x = mesh_slots[4 + i].point[0];
                     short y = mesh_slots[4 + i].point[1];
                     short z = mesh_slots[4 + i].point[2];
-                    if (!(node->node_flags & 0x1000 << i))
+                    if (!(node->node_flags & NODE_FIRST_SPOT << i))
                         continue;
                     MapObject *part = object->mounted_object(i);
                     if (!part)
@@ -178,7 +181,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     g_node_to_map.rows[3][2] = z * (1 / 256.0f);
                     turn_to(part);
                     g_barrel_tilt = part->tilt;
-                    g_view_turn = part->FUN_00546c40();
+                    g_view_turn = part->rotor_angle_drawn();
                     from_the_last();
                     mesh->animation_places = frames_of(part);
                     if (mesh->draw(0))
@@ -341,7 +344,7 @@ void GeometryMesh::draw_spot_beams(const MapObject *object)
         scale_color(color, g_graph_mesh_spot_mul);
         scale_color(color, g_colour_scale);
         Texture *texture;
-        if (!DAT_009dd088) {
+        if (!g_can_colour_corners) {
             color.parts[0] = g_colour_scale;
             color.parts[1] = g_colour_scale;
             color.parts[2] = g_colour_scale;

@@ -41,7 +41,9 @@ enum BuildingKind {
     BUILDING_MINE_LC = 0x1f,                    // the third race's own mine (its entry is LCBMR),
     BUILDING_MINE_TRANSPORT_LC = 0x20,          // mine that's a transport base too (LCBSR),
     BUILDING_FACTORY_LC = 0x21,                 // and factory (LCBBF)
-    BUILDING_UNDER_COPULA = 0x23,               // one that a copula stands on (0x427540)
+    BUILDING_OF_ANOTHER_RACE = 0x22,            // taken over by a player of another race: it only
+                                                // stands there (Building::kind_before is its own)
+    BUILDING_UNDER_COPULA = 0x23,               // one that a copula stands on
     BUILDING_WALL = 0x24
 };
 

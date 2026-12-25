@@ -2,14 +2,14 @@
 // (docs/HOOK.md, "Orders"): the orders SAVE_ORDER and LOAD_ORDER.
 //
 // The save is made on the tick thread between two ticks, as the game makes
-// its autosave (0x464b20, 0x465870, both from the world tick). The load is
-// the main thread's, as from the load dialog (0x5221d0): it draws, makes a
+// its autosave (autosave_game, save_restart_game, both from the world tick). The load is
+// the main thread's, as from the load dialog (files_dialog_procedure): it draws, makes a
 // window of its own, and stops the tick thread and waits for it (run_tick_thread),
 // then starts a new one. So the tick thread leaves it to a timer that the
 // main thread's message pump runs. It holds the ticks first, as the dialog
 // does (pause_game), and gives up its own: no tick runs between the order and
 // the loaded game's first. A tick thread told to stop while it's in a tick
-// wouldn't give back its semaphore (0x40ab40), and the new one would wait
+// wouldn't give back its semaphore (run_ticks), and the new one would wait
 // for it for good.
 #include <windows.h>
 #include "saves.h"
@@ -21,7 +21,7 @@
 extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a);
 extern "C" int __stdcall load_game_called(const char *file, int a);
 extern "C" int save_quick_game();                   // a quick save
-extern "C" int __stdcall FUN_00465980(int mission); // the save at a mission's end
+extern "C" int __stdcall save_at_mission_end(int mission); // the save at a mission's end
 extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *saved);   // when it was
 extern "C" int __stdcall set_game_paused(int paused);  // the ticks held, or let run (0)
 
@@ -41,7 +41,7 @@ void save_game(int how)
     if (how == SAVE_QUICK) {
         result("quick save", save_quick_game());
     } else if (how == SAVE_MISSION) {
-        result("mission's save", FUN_00465980(1));
+        result("mission's save", save_at_mission_end(1));
     } else {
         result("save", save_game_called(SAVE, L"replay", 0));
         SYSTEMTIME now;

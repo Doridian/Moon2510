@@ -140,6 +140,7 @@ void TreeMesh::draw_smoke(const TimedEffect *effect)
     draw_corners(this, corners, &color, left, top, right, bottom, fog);
 }
 
+// A picture lying in the plane of its node, not turned to the camera
 int TreeMesh::draw_flat_explosion(const TimedEffect *effect)
 {
     g_unlit_brightness = 1.0f;

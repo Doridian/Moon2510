@@ -10,7 +10,7 @@
 #include "mesh.h"
 #include "widgets.h"
 
-extern "C" const char DAT_007544a0[];   // %s # %s %s %s %s
+extern "C" const char g_editor_line_format[];  // %s # %s %s %s %s
 
 // A mesh put in a place that holds one
 static __forceinline Mesh *hold_mesh(Mesh *&place, const char *name)
@@ -55,7 +55,7 @@ static __forceinline int first_word(const ByteTextArray *lines, const int &line,
 // How an entry is shown: the values of the one its value 3 says, five numbers
 static __forceinline const float *shown_look(const ParameterValue *values)
 {
-    return (const float *)g_parameters.values_by_id((g_parameters.FUN_004ba710(3) & 0xffff0000)
+    return (const float *)g_parameters.values_by_id((g_parameters.special_entry_id(3) & 0xffff0000)
                                                    + values[3].word);
 }
 

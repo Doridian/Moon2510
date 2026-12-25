@@ -1,5 +1,5 @@
 // OpenGL's entry points as the game calls them: through the slots that
-// LoadOpenGL (0x5c2750) fills from opengl32.dll by g_OpenGLProcs' (name,
+// LoadOpenGL fills from opengl32.dll by g_OpenGLProcs' (name,
 // slot) pairs. Only the slots the OpenGL renderer uses are declared, each
 // named after its string (config/symbols.tsv).
 #ifndef E2150_OPENGLPROCS_H

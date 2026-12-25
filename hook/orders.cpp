@@ -1,14 +1,14 @@
 // Orders by tick, for the replay harness (docs/HOOK.md, "Orders").
 //
 // In a single-player game the interface applies an order to the selection
-// as soon as it's given (GameInterface::give_command calls 0x4c9fb0), from its own thread, at
-// no particular point of a tick. The multiplayer encoding (GameInterface::encode_command) can't
+// as soon as it's given (GameInterface::give_command calls PlayerPart::order_command), from its own thread,
+// at no particular point of a tick. The multiplayer encoding (GameInterface::encode_command) can't
 // carry it either: it names units by an ID they only have in a multiplayer
 // game. The harness gives orders its own way, at a tick boundary, on the
 // tick thread, as a script native does: a command for each unit, through
 // the unit's vtable +0x568.
 //
-// - E2150_ORDERS_OUT=FILE: the probe on GameInterface::give_command's call of 0x4c9fb0 takes
+// - E2150_ORDERS_OUT=FILE: the probe on GameInterface::give_command's call of PlayerPart::order_command takes
 //   the order (its type, its parameters, and the units, each held) instead
 //   of applying it. Before the next world tick the order is written to
 //   FILE, with the units by their place in the grid, and given.
@@ -68,7 +68,7 @@ static void copy(void *to, const void *from, DWORD size)
         *d++ = *f++;
 }
 
-// 0x49178e: the interface's call of 0x4c9fb0 in a single-player game.
+// 0x49178e: the interface's call of PlayerPart::order_command in a single-player game.
 extern "C" void __fastcall probe_order(void *controller, int, UnitCommand *command, Selection **units)
 {
     if (g_out == INVALID_HANDLE_VALUE || !command || !units || !*units) {

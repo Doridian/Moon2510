@@ -109,7 +109,7 @@ static __forceinline TextControl *new_label()
 }
 
 // The keys of a command added to its tip's text
-extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int a);
+extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int named);
 
 // A text shared with a new empty one
 static __forceinline void empty_text(WideText &text)

@@ -9,11 +9,6 @@
 #include "renderer.h"
 #include "widgets.h"
 
-// Added to the edges of a rectangle's part of a texture, as src/text.cpp
-// does: without a filter and with one
-extern "C" float g_texture_edge_offset[2];
-extern "C" float g_texture_far_edge_offset[2];
-
 // The part of the texture shown is four numbers, from 0 to 1: from left to
 // right, then from top to bottom
 int Window::set_tiled_image(Texture *texture, const ShownPart *part,

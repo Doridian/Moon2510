@@ -6,7 +6,7 @@
 #include "controls.h"
 #include "pages.h"
 
-int ListControl::LS_006436b0(int line, ByteText *text)
+int ListControl::get_byte_line(int line, ByteText *text)
 {
     Text held;
     int length;
@@ -28,7 +28,7 @@ int ListControl::LS_006436b0(int line, ByteText *text)
     return length;
 }
 
-int ListControl::LS_006437e0(FileNameArray *lines)
+int ListControl::add_byte_lines(FileNameArray *lines)
 {
     for (int i = 0; i < lines->count; i++) {
         ByteText bytes;

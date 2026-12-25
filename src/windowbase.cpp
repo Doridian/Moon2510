@@ -6,7 +6,7 @@
 #include "looks.h"
 #include "renderer.h"
 
-extern "C" int __stdcall FUN_0065c660(const char *file);    // the looks read
+extern "C" int __stdcall read_looks_file(const char *file);  // the looks read
 
 // Rooms that are kept and only grow: one for a text's characters, one more
 extern "C" WCHAR *g_text_characters_room;
@@ -15,7 +15,7 @@ extern "C" void *LSDAT_00a60184;
 extern "C" int LSDAT_00a60188;
 
 // The looks, the sounds, the textures and the fonts let go of
-extern "C" void LS_0066eab0()
+extern "C" void release_looks()
 {
     g_look_array.set_size(0, -1, 1);
     g_look_sounds.set_size(0, -1, 1);
@@ -38,7 +38,7 @@ extern "C" void LS_0066eab0()
 
 // Another file of looks, if it is one (its value in the index): all windows
 // closed, and what there was let go of
-extern "C" int __stdcall FUN_00667dc0(const char *file)
+extern "C" int __stdcall open_looks_file(const char *file)
 {
     IndexRecord entry;
     entry.construct();
@@ -70,7 +70,7 @@ extern "C" int __stdcall FUN_00667dc0(const char *file)
         g_text_room_length = 0;
     }
     g_text_characters_room = 0;
-    return FUN_0065c660(file);
+    return read_looks_file(file);
 }
 
 // Room for this many characters
@@ -114,7 +114,7 @@ extern "C" void __stdcall put_window_lowest(Window *window)
 }
 
 // The place in the screen's middle for something of this size
-extern "C" RECT *__stdcall LS_0067c6a0(RECT *out, const SIZE *size, int)
+extern "C" RECT *__stdcall centred_on_screen(RECT *out, const SIZE *size, int)
 {
     int width = size->cx;
     int left = ((int)g_screen_width_float - width) / 2;

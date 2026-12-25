@@ -31,10 +31,10 @@ Three words are used about each part:
 | Subject | The seam | What must be the same |
 | --- | --- | --- |
 | window | `CreateMainWindow` and five small functions in `src/winmain.cpp`, `WindowProc` | nothing |
-| frames and ticks | `FUN_0040a980`, `FUN_0040ab40`, `run_tick_thread`, `set_game_paused` | one tick at a time, never beside a frame |
+| frames and ticks | `run_frames`, `run_ticks`, `run_tick_thread`, `set_game_paused` | one tick at a time, never beside a frame |
 | clock | `game_clock`, `measure_clock_rate` | nothing: only how often ticks come |
 | input | `tick_input`, which calls `mouse_message` | nothing: orders reach a tick as data |
-| sound | `start_sound`, `FUN_00674a20` and what the threads share | nothing |
+| sound | `start_sound`, `run_sound` and what the threads share | nothing |
 | files | `FileStream`, `NameIndex::add_matching_in_directory` | which copy of a name wins, every byte |
 | settings | `SettingsKey` | nothing |
 | text | `GameFont` | nothing; the layout follows the metrics |
@@ -52,9 +52,9 @@ Three words are used about each part:
 | 0x40a9e0 `show_in_window` | with a frame, 640 by 480 inside | `SetWindowLongA`, `SetWindowPos`, `GetSystemMetrics` |
 | 0x40aa50 `size_window_called` | that large inside | `AdjustWindowRect`, `MoveWindow` |
 | 0x40aae0 `show_full_screen` | over the whole screen | `SetWindowLongA`, `ShowWindow` |
-| 0x40ab20 `FUN_0040a950` | shown, and in front | `ShowWindow`, `UpdateWindow`, `SetForegroundWindow` |
+| 0x40ab20 `show_main_window` | shown, and in front | `ShowWindow`, `UpdateWindow`, `SetForegroundWindow` |
 | 0x40b7a0 `move_window_called` | moved to a place | `MoveWindow` |
-| 0x40b350 `FUN_0040b060` | the messages waiting handled | `PeekMessageA`, `DispatchMessageA` |
+| 0x40b350 `dispatch_waiting_messages` | the messages waiting handled | `PeekMessageA`, `DispatchMessageA` |
 | 0x40b3b0 `WindowProc` | the messages | `DefWindowProcA` |
 
 There's one window, `g_hMainWindow`. WinMain (0x409a90) destroys it and
@@ -66,7 +66,7 @@ messages:
 
 | Message | What it does |
 | --- | --- |
-| `WM_ACTIVATE` | takes the devices or lets go of them (`take_input`), and calls `g_window_activated` or `DAT_00a66eb0`, which only Glide's backend sets. As the window goes inactive it first tries to come back to the front, and does nothing more if it can |
+| `WM_ACTIVATE` | takes the devices or lets go of them (`take_input`), and calls `g_window_activated` or `g_window_deactivated`, which only Glide's backend sets. As the window goes inactive it first tries to come back to the front, and does nothing more if it can |
 | `WM_CLOSE` | ignored: the game ends by its own menus, through `PostQuitMessage` |
 | `WM_SYSCOMMAND` | refuses the screen saver |
 | `WM_POWERBROADCAST` | refuses to have the machine suspended |
@@ -79,13 +79,13 @@ A second procedure stands in front of it for the input method
 
 The drawing (0x5e2760 `draw_screen`) does nothing while the window isn't in
 front (`GetForegroundWindow`). Ticks and sound go on.
-0x719020 `FUN_00700ef0` asks once for `SetThreadExecutionState`, so that
+0x719020 `set_execution_state` asks once for `SetThreadExecutionState`, so that
 neither the display nor the machine sleeps. Before WinMain, the code at
 0x40b800 makes a named mutex, and ends the program if there was one: the
 game runs once at a time.
 
 **The seam** is those functions, with an `SDL_Window` for the handle and
-`SDL_PollEvent` in `FUN_0040b060` and `FUN_0040a980`. All of it is free. A
+`SDL_PollEvent` in `dispatch_waiting_messages` and `run_frames`. All of it is free. A
 port should not take the foreground back by force, and should let the window
 be closed.
 
@@ -97,9 +97,9 @@ be closed.
 
 | Thread | Started by | What it does |
 | --- | --- | --- |
-| the main one | | messages, input, the interface, the drawing: `FUN_0040a980` (0x40ab60) |
-| the ticks' | 0x40b210 `run_tick_thread` | the simulation: `FUN_0040ab40` (0x40ad30) |
-| the sounds' | 0x686e30 `start_sound` | the mixing: `FUN_00674a20` (0x689800), at the highest priority |
+| the main one | | messages, input, the interface, the drawing: `run_frames` (0x40ab60) |
+| the ticks' | 0x40b210 `run_tick_thread` | the simulation: `run_ticks` (0x40ad30) |
+| the sounds' | 0x686e30 `start_sound` | the mixing: `run_sound` (0x689800), at the highest priority |
 | the network's | 0x6ad4e0 | the turns of a game over the network: 0x6aee30. Beyond the seam |
 
 DirectSound, DirectShow and DirectPlay have threads of their own. None calls
@@ -109,7 +109,7 @@ into the game's code that we've read.
 
 | Object | | Held by |
 | --- | --- | --- |
-| `g_tick_mutex`, a semaphore of 1 | **the world**: a frame or a tick, never both | `FUN_0040a980` around a frame, `FUN_0040ab40` around its ticks |
+| `g_tick_mutex`, a semaphore of 1 | **the world**: a frame or a tick, never both | `run_frames` around a frame, `run_ticks` around its ticks |
 | `g_not_paused_event`, an event | set while the game goes on; reset, it's paused | waited for by the ticks' thread |
 | `g_tick_thread_end`, an event | set: the ticks' thread is to end, or has | waited for beside both of the above |
 | `g_channels_semaphore`, a semaphore of 1 | the sounds' channels | 0x6874d0, 0x6875f0, 0x688fa0, 0x689530, 0x6896b0, the sounds' thread |
@@ -123,20 +123,20 @@ sound thread that never lets go stops the whole game (docs/RUNNING.md,
 
 A frame reads and writes the interface, the cameras and the world's objects
 without any other lock. The world's semaphore is all that makes it safe.
-`FUN_0040a980` and `FUN_0040ab40` also read each other's 64-bit times
+`run_frames` and `run_ticks` also read each other's 64-bit times
 (`g_last_frame_start`, `g_next_tick_time`) without it, in two halves on i386; in the
 port they are atomics.
 
 ### The order of things
 
 A frame holds the world and does, in this order: the interface
-(`FUN_00657ec0`, which reads the devices), the cameras (`FUN_005f9de0`), the
+(`tick_view_controls`, which reads the devices), the cameras (`move_pushed_cameras`), the
 drawing (`draw_screen`), and the sounds while the ticks stand still. Then it
 lets go, and sleeps for what's left of the shortest time between two frames
 (`g_shortest_frame_interval`).
 
 A tick holds the world and does: the console's orders for the ticks, the
-network's (`FUN_00699a20`), the sounds, the camera's part, and
+network's (`tick_turns`), the sounds, the camera's part, and
 `tick_world`, the simulation itself. `g_next_tick_time` moves on by one
 interval. When it's behind the clock the thread goes on without letting go,
 until the frame has waited for the longest time allowed (`g_longest_frame_interval`).
@@ -181,12 +181,12 @@ between, is free, and the replays pin the clock to be rid of it
 | Function | | Calls |
 | --- | --- | --- |
 | 0x683b00 `init_direct_input` | the devices opened | `DirectInputCreateA` (version 7, or 3), `GetKeyboardState` |
-| 0x683f60 `FUN_0066e960` | closed, and the three locks put back | `keybd_event` |
+| 0x683f60 `close_direct_input` | closed, and the three locks put back | `keybd_event` |
 | 0x684060 `take_input` | taken, or let go of | `Acquire`, `GetDeviceState` |
 | 0x684270 `tick_input` | all that's come since, once a frame | `GetDeviceData`, `SetCursorPos` |
 | 0x6845d0 `mouse_button_event` | one of the mouse's events | |
 | 0x6848c0 `keyboard_event` | one of the keyboard's | |
-| 0x684d70 `FUN_0066f700` | a key's number and its characters | `MapVirtualKeyA`, `TranslateMessage`, `PeekMessageA` |
+| 0x684d70 `characters_of_key` | a key's number and its characters | `MapVirtualKeyA`, `TranslateMessage`, `PeekMessageA` |
 
 The mouse is held alone (`DISCL_EXCLUSIVE`), the keyboard isn't, both only
 while the window is in front, with room for 256 events. The two devices'
@@ -203,7 +203,7 @@ wheel's turns are added up as the device gives them.
 
 **The keyboard** gives DirectInput's scan codes, and the commands' keys are
 kept by them, in the players' files too (`src/keys.h`,
-`src/optionkeys.cpp`). `FUN_0066f700` adds Windows' number for the key
+`src/optionkeys.cpp`). `characters_of_key` adds Windows' number for the key
 and the character it gives in the current layout, in 8 bits, by handing
 itself a `WM_KEYDOWN` and looking for the `WM_CHAR` that comes of it. The
 number pad's keys and the arrows come from two tables of the game's.
@@ -240,12 +240,12 @@ what a replay records.
 | Function | | Calls |
 | --- | --- | --- |
 | 0x686e30 `start_sound` | started: rate, kind, channels | `DirectSoundCreate`, `CreateSemaphoreA`, `SetThreadPriority` |
-| 0x689800 `FUN_00674a20` | the thread | `Sleep`, `CoInitialize` |
-| 0x687b50 `FUN_00672b00` | our mixing written into the buffer | `GetCurrentPosition`, `Lock`, `Unlock` |
-| `FUN_006732b0` | or one buffer for each sound | the same |
+| 0x689800 `run_sound` | the thread | `Sleep`, `CoInitialize` |
+| 0x687b50 `fill_mixed_buffer` | our mixing written into the buffer | `GetCurrentPosition`, `Lock`, `Unlock` |
+| `refill_track_buffer` | or one buffer for each sound | the same |
 | 0x6874d0 `play_repeated`, 0x6875f0 `play_on_channel` | a sound played | |
 | 0x688fa0 `play_frame_sounds` | what's heard of the level | |
-| 0x689530 `play_track_next`, 0x6896b0 `FUN_006748c0` | a track chosen, and started | `_findfirst` |
+| 0x689530 `play_track_next`, 0x6896b0 `tick_track` | a track chosen, and started | `_findfirst` |
 
 **The format** is 16 bits, two channels, at 22050 or 44100 a second (the
 settings' `Frequency`; nothing else is taken). The buffer loops and holds
@@ -262,7 +262,7 @@ there is one at a time.
 
 **The mixers** (`choose_mixers`) are the original's assembly, for MMX, for
 SSE or plain, chosen by the processor and the setting `MixerType`. The plain
-one, `FUN_006729b0` (0x687a40), is in `src/`: it adds the 16-bit samples
+one, `mix_without_mmx` (0x687a40), is in `src/`: it adds the 16-bit samples
 times their volumes in 32 bits and keeps the high 16, without a limit. The
 others haven't been read.
 
@@ -275,26 +275,26 @@ wind are two sounds of their own, held from the start.
 `src/soundfiles.cpp` through the game's streams.
 
 **The music** is read as it plays, by `StreamedTrack`. 0x684fb0
-(`FUN_0066f990`, not written) opens the file with DirectShow's filters, made
+(`open_with_direct_show`, not written) opens the file with DirectShow's filters, made
 one by one with `CoCreateInstance`. The filters give PCM, or through
 `acmStreamOpen` ACM turns what they give into the mixer's format.
-0x685b90 (`FUN_006709d0`, not written) reads the next piece. The file has to
+0x685b90 (`own_loop_position`, not written) reads the next piece. The file has to
 be a file of its own, not an archive's member. `src/music.cpp` chooses it.
 
 **The seam** can be put in either of two places. The higher one is better:
 
-- **the calls the rest makes**: `start_sound`, `FUN_00672360`,
+- **the calls the rest makes**: `start_sound`, `shut_down_sound`,
   `play_repeated`, `play_on_channel`, `play_track_next`, `stop_track_at_once`,
-  `say_unit_message`, `say_part_message`, `play_sound`, `LS_00689fb0`. The
+  `say_unit_message`, `say_part_message`, `play_sound`, `play_sound_of_kind`. The
   channels and the mixer below them stay ours, and the mixer is called from
   an `SDL_AudioStream`'s callback in place of the thread. `g_channels_semaphore`
   becomes a mutex, held only while the channels are read;
-- **DirectSound's buffer**: only `FUN_00672b00` writes there, but its
+- **DirectSound's buffer**: only `fill_mixed_buffer` writes there, but its
   280 ms would stay.
 
-For the tracks, `own_load_file` (opened) and `FUN_006709d0` (the next piece)
+For the tracks, `own_load_file` (opened) and `own_loop_position` (the next piece)
 are all that a decoder has to replace. minimp3 reads Layer II and III.
-The kind with one buffer for each sound (`FUN_006732b0`) isn't needed.
+The kind with one buffer for each sound (`refill_track_buffer`) isn't needed.
 
 As good: the volumes, the sides and the order of taking a channel. Free: the
 rest. Nothing in a tick asks whether a sound plays, but `play_frame_sounds` and
@@ -360,7 +360,7 @@ save makes anew: both take their places at the end, or neither
 One thing goes elsewhere: 0x6ae370 makes a file in `GetTempPathA`'s
 directory, for the network.
 
-`FUN_006f6230` copies with `CopyFileA`, `delete_file_called` deletes.
+`copy_indexed_file` copies with `CopyFileA`, `delete_file_called` deletes.
 
 **The seam** is `FileStream`'s six functions, `add_matching_in_directory` (the walk),
 `add_file` (a file's time and size), `make_directories_called`, and the four calls
@@ -415,12 +415,12 @@ context, a GDI font and the glyphs' places in its textures.
 
 | Function | | Calls |
 | --- | --- | --- |
-| 0x66e190 `FUN_0065c660` | the look's file read | `CreateCompatibleDC` |
+| 0x66e190 `read_looks_file` | the look's file read | `CreateCompatibleDC` |
 | 0x66f400 `load` | a font made | `CreateFontA`, `GetTextMetricsA` |
-| 0x66f940 `LS_0066f940` | the widths of 65,535 characters | `GetCharWidthW` |
+| 0x66f940 `get_font_widths` | the widths of 65,535 characters | `GetCharWidthW` |
 | 0x670290 `draw_glyphs` | a glyph drawn, when it's first needed | `TextOutW`, `GetDIBits`, `BitBlt` |
 | 0x670980 `draw_character` | a glyph's part of the texture | `GetTextCharacterExtra` |
-| 0x623aa0 `FUN_00619000` | the small font of the console's text | `CreateFontA`, `TextOutA`, `GetBitmapBits` |
+| 0x623aa0 `make_console_textures` | the small font of the console's text | `CreateFontA`, `TextOutA`, `GetBitmapBits` |
 
 Only four numbers of Windows' decide how a text is laid out:
 
