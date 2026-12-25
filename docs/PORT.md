@@ -13,15 +13,14 @@ end give them again.
 - **Built by gcc for i386 it plays the original's games tick for tick**: a
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
-- It's drawn by the original's OpenGL backend, on a window of X11's: the same
-  calls and the same picture as the original's ("The pictures"). What isn't written is a stub that says its name and stops.
-- **It can be tried** ("Playing it"). Not yet: films, JPEG
-  pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
-  with.
+- It's drawn by the original's OpenGL backend, on a window of X11's, with the
+  same calls and the same picture as the original's ("The pictures"), or by
+  Vulkan ("Vulkan"). What isn't written is a stub that says its name.
+- **It can be played** ("Playing it"), in a window or on the whole screen. Not
+  yet: films and JPEG pictures. A 32-bit SDL3 wasn't there to build with.
 - **Games of several over a network** work, hosted and joined from the menu
   (docs/NETPLAY.md, "The port's connection").
-- **Built by gcc for x86-64** it plays the skirmish, the mission, the tutorial
-  and the two saved games tick for tick too ("64 bits").
+- **Built by gcc for x86-64** it plays all of them tick for tick too ("64 bits").
 - What's wrong in the 32-bit build is the port's, what's wrong only in the
   other is 64 bits'.
 
