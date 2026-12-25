@@ -6,14 +6,21 @@
 
 namespace platform {
 
-static GLuint drawn;                    // what's drawn on in the window's place, 0: the window
-static WindowSize drawn_size;
-static bool bound;                      // the game draws on it
+// What's drawn on in the window's place: a picture of the game's size
+static struct {
+    GLuint buffer;                      // 0: there's none
+    GLuint parts[2];                    // its colours, its depth and stencil
+    WindowSize size;
+    WindowSize refused;                 // the size this OpenGL couldn't make last
+} picture_buffer;
+static bool bound;                      // the game draws on it, not on the window
 
 static struct {
     PFNGLGENFRAMEBUFFERSPROC gen;
+    PFNGLDELETEFRAMEBUFFERSPROC drop;
     PFNGLBINDFRAMEBUFFERPROC bind;
     PFNGLGENRENDERBUFFERSPROC gen_part;
+    PFNGLDELETERENDERBUFFERSPROC drop_part;
     PFNGLBINDRENDERBUFFERPROC bind_part;
     PFNGLRENDERBUFFERSTORAGEPROC store_part;
     PFNGLFRAMEBUFFERRENDERBUFFERPROC put_part;
@@ -36,13 +43,26 @@ static bool find(const char *name, Function *&to)
     return to != nullptr;
 }
 
+static bool find_functions()
+{
+    return find("glGenFramebuffers", gl.gen) && find("glDeleteFramebuffers", gl.drop)
+        && find("glBindFramebuffer", gl.bind) && find("glGenRenderbuffers", gl.gen_part)
+        && find("glDeleteRenderbuffers", gl.drop_part) && find("glBindRenderbuffer", gl.bind_part)
+        && find("glRenderbufferStorage", gl.store_part)
+        && find("glFramebufferRenderbuffer", gl.put_part)
+        && find("glCheckFramebufferStatus", gl.check) && find("glBlitFramebuffer", gl.copy)
+        && find("glPushAttrib", gl.push) && find("glPopAttrib", gl.pop)
+        && find("glDisable", gl.disable) && find("glClearColor", gl.colour)
+        && find("glColorMask", gl.mask) && find("glClear", gl.clear);
+}
+
 static bool same(WindowSize a, WindowSize b) { return a.width == b.width && a.height == b.height; }
 
 // A context's own size is the window's as it's first made current, which may
 // be on its way to another
 void scaled_start(WindowSize picture)
 {
-    drawn = 0;
+    picture_buffer = {};                // (the one before went with its context)
     bound = false;
     if (!find("glViewport", gl.view) || !find("glScissor", gl.scissor))
         return;
@@ -50,25 +70,28 @@ void scaled_start(WindowSize picture)
     gl.scissor(0, 0, picture.width, picture.height);
 }
 
-static bool make(WindowSize size)
+static void delete_buffer()
 {
-    static bool said;
-    if (!find("glGenFramebuffers", gl.gen) || !find("glBindFramebuffer", gl.bind)
-        || !find("glGenRenderbuffers", gl.gen_part) || !find("glBindRenderbuffer", gl.bind_part)
-        || !find("glRenderbufferStorage", gl.store_part)
-        || !find("glFramebufferRenderbuffer", gl.put_part)
-        || !find("glCheckFramebufferStatus", gl.check) || !find("glBlitFramebuffer", gl.copy)
-        || !find("glPushAttrib", gl.push) || !find("glPopAttrib", gl.pop)
-        || !find("glDisable", gl.disable) || !find("glClearColor", gl.colour)
-        || !find("glColorMask", gl.mask) || !find("glClear", gl.clear)) {
-        if (!said)
-            log_line("this OpenGL can't draw the picture in another size");
-        said = true;
+    if (!picture_buffer.buffer)
+        return;
+    gl.drop(1, &picture_buffer.buffer);
+    gl.drop_part(2, picture_buffer.parts);
+    picture_buffer.buffer = 0;
+}
+
+static bool make_buffer(WindowSize size)
+{
+    if (same(size, picture_buffer.refused))
+        return false;                   // said once, not each frame
+    picture_buffer.refused = size;
+    if (!find_functions()) {
+        log_line("this OpenGL can't draw the picture in another size");
         return false;
     }
-    GLuint parts[2];
-    gl.gen(1, &drawn);
-    gl.bind(GL_FRAMEBUFFER, drawn);
+    delete_buffer();
+    GLuint *parts = picture_buffer.parts;
+    gl.gen(1, &picture_buffer.buffer);
+    gl.bind(GL_FRAMEBUFFER, picture_buffer.buffer);
     gl.gen_part(2, parts);
     gl.bind_part(GL_RENDERBUFFER, parts[0]);
     gl.store_part(GL_RENDERBUFFER, GL_RGBA8, size.width, size.height);
@@ -79,10 +102,11 @@ static bool make(WindowSize size)
     if (gl.check(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         log_line("this OpenGL can't draw the picture in another size (%x)", gl.check(GL_FRAMEBUFFER));
         gl.bind(GL_FRAMEBUFFER, 0);
-        drawn = 0;
+        delete_buffer();
         return false;
     }
-    drawn_size = size;
+    picture_buffer.size = size;
+    picture_buffer.refused = {};
     return true;
 }
 
@@ -104,17 +128,18 @@ void scaled_frame(WindowSize picture, WindowSize window)
     gl.clear(GL_COLOR_BUFFER_BIT);
     gl.copy(0, 0, picture.width, picture.height, left, bottom, left + width, bottom + height,
             GL_COLOR_BUFFER_BIT, GL_LINEAR);
-    gl.bind(GL_FRAMEBUFFER, drawn);     // (whose state is given back)
+    gl.bind(GL_FRAMEBUFFER, picture_buffer.buffer);    // (whose state is given back)
     gl.pop();
 }
 
 void scaled_next(WindowSize picture, WindowSize window)
 {
     bool wanted = !same(picture, window);
-    if (wanted && (!drawn || !same(drawn_size, picture)) && !make(picture))
+    if (wanted && (!picture_buffer.buffer || !same(picture_buffer.size, picture))
+        && !make_buffer(picture))
         wanted = false;
     if (wanted || bound)
-        gl.bind(GL_FRAMEBUFFER, wanted ? drawn : 0);
+        gl.bind(GL_FRAMEBUFFER, wanted ? picture_buffer.buffer : 0);
     bound = wanted;
 }
 
