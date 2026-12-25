@@ -184,41 +184,7 @@ Class_0068fbf0 *Class_0068fbf0::deleting_destructor(unsigned flags)
     return destroy_elements_array(this, &Class_0073ccb0::vftable, flags);
 }
 
-// DirectPlay's own messages, as it documents them
-struct Message {
-    DWORD type;
-};
-enum {
-    MESSAGE_CREATED = 3,
-    MESSAGE_DESTROYED = 5,
-    MESSAGE_HOST = 0x101,           // this machine is the session's host from now on
-    MESSAGE_DATA = 0x102,           // a machine's data was set
-    MESSAGE_CHAT = 0x109,
-    MESSAGE_SENT = 0x10d,           // one of the messages sent went, or failed
-};
-struct MachineMessage : Message {
-    DWORD kind;                     // 1: a player, not a group
-    DWORD id;
-    int field_c[5];
-    const WCHAR *name;              // when it's created
-    int field_24[3];
-    DWORD flags;                    // when it's destroyed: 0x100 for the server's player
-};
-struct DataMessage : Message {
-    DWORD kind;
-    DWORD id;
-};
-struct ChatMessage : Message {
-    int field_4[4];
-    const ChatText *chat;
-};
-struct SentMessage : Message {
-    DWORD from;
-    DWORD to;
-    int field_c[4];
-    int number;
-    LONG result;
-};
+#include "turnmessages.h"
 
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
 extern "C" HANDLE g_lines_mutex;        // held by who uses the others' lines
