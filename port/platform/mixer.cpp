@@ -156,34 +156,46 @@ void Mixer::advance(Channel &channel, int frames)
     channel.ended = true;
 }
 
+// A channel's loudness of 127 as the factor its samples are summed up by, of 65536
+static int factor_of(int loudness) { return (loudness < 0 ? -loudness : loudness) * 255 / 2; }
+
+static void add_sound(int64_t *sums, const int16_t *from, int frames, int left, int right)
+{
+    for (int at = 0; at < frames; at++) {
+        sums[at * 2] += from[at] * left;
+        sums[at * 2 + 1] += from[at] * right;
+    }
+}
+
+// (which is left and right already)
+static void add_track(int64_t *sums, const int16_t *from, int frames, int volume)
+{
+    for (int at = 0; at < frames * 2; at++)
+        sums[at] += from[at] * volume;
+}
+
 void Mixer::mix(int16_t *samples, int frames)
 {
     std::lock_guard<std::mutex> held(lock);
+    const int MOST = 1024;              // frames mixed at a time
     while (frames > 0) {
         // Up to where the next one ends
-        int piece = std::min(frames, 1024);
+        int piece = std::min(frames, MOST);
         for (int i = 0; i < count; i++)
             if (!channels[i].ended)
                 piece = std::min(piece, std::max(channels[i].end() - channels[i].position, 0));
         if (piece > 0) {
-            int64_t sums[1024 * 2];        // 32 channels don't fit in 32 bits
+            int64_t sums[MOST * 2];     // 32 channels don't fit in 32 bits
             memset(sums, 0, sizeof *sums * 2 * piece);
             for (int i = 0; i < count; i++) {
                 Channel &channel = channels[i];
                 if (channel.ended)
                     continue;
                 const int16_t *from = channel.source->samples(channel.position);
-                if (channel.source->is_track()) {
-                    for (int at = 0; at < piece * 2; at++)
-                        sums[at] += from[at] * loudness_of_track;
-                } else {
-                    int left = (channel.left < 0 ? -channel.left : channel.left) * 255 / 2;
-                    int right = (channel.right < 0 ? -channel.right : channel.right) * 255 / 2;
-                    for (int at = 0; at < piece; at++) {
-                        sums[at * 2] += from[at] * left;
-                        sums[at * 2 + 1] += from[at] * right;
-                    }
-                }
+                if (channel.source->is_track())
+                    add_track(sums, from, piece, loudness_of_track);
+                else
+                    add_sound(sums, from, piece, factor_of(channel.left), factor_of(channel.right));
             }
             for (int at = 0; at < piece * 2; at++)
                 samples[at] = (int16_t)std::min<int64_t>(std::max<int64_t>(sums[at] >> 16, -32768), 32767);
