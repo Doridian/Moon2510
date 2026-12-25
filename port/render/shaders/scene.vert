@@ -17,7 +17,12 @@ layout(location = 2) out float out_not_fog;
 
 void main()
 {
-    gl_Position = vec4(place.xy * to_screen.xy + to_screen.zw, place.z, 1.0);
+    // Rounded after the multiplication and after the addition, as OpenGL's matrix
+    // does it: one rounding for both puts some corners on the next 256th of a
+    // pixel, and what's drawn between them is another 255th of a colour
+    precise vec2 scaled = place.xy * to_screen.xy;
+    precise vec2 moved = scaled + to_screen.zw;
+    gl_Position = vec4(moved, place.z, 1.0);
     // Held to 0 to 1 at the corners, not between them, as OpenGL does it
     out_colour = clamp(colour, 0.0, 1.0);
     out_in_texture = in_texture;

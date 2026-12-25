@@ -335,8 +335,10 @@ bool VulkanDevice::draw(const Pass &pass)
             vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 1, 1,
                                     &(sampling = sampler), 0, nullptr);
         if (!i || memcmp(draw.fog_colour, pass.draws[i - 1].fog_colour, sizeof draw.fog_colour)) {
-            // y goes down on Vulkan's picture
-            Common common = {{pass.scale[0], -pass.scale[1], pass.offset[0], -pass.offset[1]},
+            // The picture's first row is the lowest: an edge on the middle of a row
+            // is then given to the same one of the two beside it as by OpenGL,
+            // whose windows count from below
+            Common common = {{pass.scale[0], pass.scale[1], pass.offset[0], pass.offset[1]},
                              {draw.fog_colour[0], draw.fog_colour[1], draw.fog_colour[2], 1}};
             memcpy((char *)submission->common.mapped + place, &common, sizeof common);
             vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 2, 1,
@@ -371,7 +373,7 @@ bool VulkanDevice::read(int left, int top, Size size, uint32_t *pixels)
                    VK_ACCESS_2_TRANSFER_READ_BIT);
     VkBufferImageCopy part = {};
     part.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    part.imageOffset = {left, top, 0};
+    part.imageOffset = {left, picture_size.height - top - size.height, 0};
     part.imageExtent = {(uint32_t)size.width, (uint32_t)size.height, 1};
     vkCmdCopyImageToBuffer(submission->commands, picture.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                            read_back.buffer, 1, &part);
@@ -385,7 +387,10 @@ bool VulkanDevice::read(int left, int top, Size size, uint32_t *pixels)
     if (!end_submission(submission, VK_NULL_HANDLE, VK_NULL_HANDLE)
         || !good(vkWaitForFences(device, 1, &submission->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
         return false;
-    memcpy(pixels, read_back.mapped, bytes);
+    // (the picture's first row is the lowest)
+    const uint32_t *row = (const uint32_t *)read_back.mapped;
+    for (int y = size.height - 1; y >= 0; y--, row += size.width)
+        memcpy(pixels + (size_t)y * size.width, row, size.width * sizeof *pixels);
     return true;
 }
 
