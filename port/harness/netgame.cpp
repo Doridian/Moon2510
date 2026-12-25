@@ -309,7 +309,7 @@ static void look_at_effects()
         if (!one.type || g_world_tick - one.tick < (unsigned)EFFECT_TICKS)
             continue;
         CountedObject *object = FUN_0054c2a0(one.unit);
-        if (object && is_unit(object)) {
+        if (object && is_unit((GridObject *)object)) {
             g_effects[one.type].given++;
             g_effects[one.type].changed += state_of(static_cast<CActive *>(object)) != one.was;
         }

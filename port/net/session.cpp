@@ -867,10 +867,10 @@ int moon_session_join(const char *invite)
     return begin(false);
 }
 
-std::string moon_session_invite()
+int moon_session_invite(char *invite, int size)
 {
     std::lock_guard<std::mutex> lock(g_lock);
-    return g_invite;
+    return snprintf(invite, size, "%s", g_invite.c_str());
 }
 const char *moon_session_error() { return g_error.c_str(); }
 
@@ -940,8 +940,11 @@ static void begin_asked()
         tell(moon_session_error(), host ? "no session could be made" : "the session couldn't be joined");
         return;
     }
-    if (host)
-        moon_invite_to(moon_session_invite().c_str());
+    if (host) {
+        char made[LINK_INVITE_MOST];
+        moon_session_invite(made, sizeof made);
+        moon_invite_to(made);
+    }
     if ((g_turn_flags & 0xf) == TURNS_NETWORK)
         show_menu_page(HOST_PAGE);
     else
