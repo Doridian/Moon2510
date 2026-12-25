@@ -63,7 +63,7 @@ void VulkanDevice::drop_buffer(Buffer *buffer)
 }
 
 bool VulkanDevice::make_image(Image *image, Size size, int levels, VkFormat format, VkImageUsageFlags usage,
-                              VkImageAspectFlags aspect, bool of_pool)
+                              VkImageAspectFlags aspect, bool of_pool, int samples_a_pixel)
 {
     *image = {};
     VkImageCreateInfo make = {VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
@@ -72,7 +72,7 @@ bool VulkanDevice::make_image(Image *image, Size size, int levels, VkFormat form
     make.extent = {(uint32_t)size.width, (uint32_t)size.height, 1};
     make.mipLevels = (uint32_t)levels;
     make.arrayLayers = 1;
-    make.samples = VK_SAMPLE_COUNT_1_BIT;
+    make.samples = (VkSampleCountFlagBits)samples_a_pixel;
     make.tiling = VK_IMAGE_TILING_OPTIMAL;
     make.usage = usage;
     if (vkCreateImage(device, &make, nullptr, &image->image) != VK_SUCCESS)
@@ -211,13 +211,25 @@ void VulkanDevice::change_picture(VkCommandBuffer commands, VkImageLayout to, Vk
 
 // --- the picture ----------------------------------------------------------------------------
 
-bool VulkanDevice::make_picture(Size size)
+// What passes draw on: the depth, and the samples if a pixel has several. The
+// picture is what they come to, after each pass
+bool VulkanDevice::make_attachments(Size size)
+{
+    drop_image(&samples);
+    drop_image(&depth);
+    return make_image(&depth, size, 1, depth_format, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+                      VK_IMAGE_ASPECT_DEPTH_BIT, false, has.samples)
+        && (has.samples == 1
+            || make_image(&samples, size, 1, PICTURE_FORMAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+                          VK_IMAGE_ASPECT_COLOR_BIT, false, has.samples));
+}
+
+bool VulkanDevice::make_picture(Size size, Quality quality)
 {
     wait();
     if (lost)
         return false;
     drop_image(&picture);
-    drop_image(&depth);
     drop_buffer(&read_back);
     picture_size = size;
     picture_is = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -228,9 +240,13 @@ bool VulkanDevice::make_picture(Size size)
         || !make_image(&picture, size, 1, PICTURE_FORMAT,
                        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
                        | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT, false)
-        || !make_image(&depth, size, 1, depth_format, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
-                       VK_IMAGE_ASPECT_DEPTH_BIT, false))
+        || !take_quality(quality))
         return false;
+    // Without the room for them, fewer samples
+    while (!make_attachments(size)) {
+        if (has.samples == 1 || !take_quality({has.samples / 2, has.anisotropy}))
+            return false;
+    }
     VkDescriptorImageInfo is = {VK_NULL_HANDLE, picture.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, picture_set, 0, 0, 1,
                                   VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, &is, nullptr, nullptr};
@@ -281,6 +297,12 @@ bool VulkanDevice::draw(const Pass &pass)
     change_picture(commands, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                    VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                    VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+    const VkPipelineStageFlags2 colours = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    const VkImageLayout colour_layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    if (samples.image)
+        change(commands, &samples, VK_IMAGE_ASPECT_COLOR_BIT, depth_made ? colour_layout : VK_IMAGE_LAYOUT_UNDEFINED,
+               colour_layout, colours, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, colours,
+               VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
     const VkPipelineStageFlags2 tests = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT
         | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
     const VkImageLayout depth_layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
@@ -289,9 +311,15 @@ bool VulkanDevice::draw(const Pass &pass)
            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
 
     VkRenderingAttachmentInfo colour = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
-    colour.imageView = picture.view;
-    colour.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    colour.loadOp = pass.clear_colour ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
+    colour.imageView = samples.image ? samples.view : picture.view;
+    colour.imageLayout = colour_layout;
+    if (samples.image) {
+        colour.resolveMode = VK_RESOLVE_MODE_AVERAGE_BIT;
+        colour.resolveImageView = picture.view;
+        colour.resolveImageLayout = colour_layout;
+    }
+    colour.loadOp = pass.clear_colour || (samples.image && !depth_made) ? VK_ATTACHMENT_LOAD_OP_CLEAR
+        : VK_ATTACHMENT_LOAD_OP_LOAD;
     colour.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     if (pass.clear_colour)
         for (int i = 0; i < 4; i++)
