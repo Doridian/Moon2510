@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
 
 all: check
 
@@ -19,19 +19,9 @@ setup:
 import:
 	tools/import.sh $(if $(GAME),"$(GAME)")
 
-# Lost Souls, unless MOON_GAME=e2150 says the first game (tools/game.py)
-ifneq ($(MOON_GAME),e2150)
 ORIG := orig-lostsouls
 MAP := build/lostsouls/map
 SUMS := lostsouls.sha1
-# its hook DLL isn't built yet: the objects alone
-HOOK := hook-objects
-else
-ORIG := orig
-MAP := build/map
-SUMS := e2150.sha1
-HOOK := hook
-endif
 
 # the import is there and matches its sha1s
 check:
@@ -81,14 +71,6 @@ classes:
 
 classes-check:
 	$(PY) tools/classes.py --check
-
-# Lost Souls' classes beside the first game's: config/lostsouls/class-pairs.tsv, from both classes.tsv, both
-# maps and pairs.tsv (notes kept); and the check that it has every class of both (docs/LOSTSOULS.md)
-class-pairs:
-	$(PY) tools/class_pairs.py
-
-class-pairs-check:
-	python3 -I tools/class_pairs.py --check
 
 # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
 zlib-check:
@@ -215,7 +197,7 @@ frames-check: hook
 
 # our functions run beside the original's in an emulator and compared (docs/HOOK.md, "Running both"):
 # the equiv and fix rows, or FN=NAME|ADDRESS, OBJ=part (src/part.cpp's), STATUS=match SAMPLE=200; V=1, J=jobs
-equivcheck: $(HOOK)
+equivcheck: hook-objects
 	nice -n 10 $(PY) tools/equivcheck.py $(FN) $(if $(OBJ),--obj $(OBJ)) $(if $(STATUS),--status $(STATUS)) \
 		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
 		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))
@@ -334,23 +316,6 @@ par-reads:
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
 
-# which function, vtable and global of Lost Souls is which of the first game's: config/lostsouls/pairs.tsv
-# and pairs-data.tsv, from both executables and maps (docs/LOSTSOULS.md); TEST=1 measures the methods
-pairs:
-	$(PY) tools/pair.py $(if $(TEST),--test)
-
-pairs-check:
-	python3 -I tools/pair.py --check
-	python3 -I tools/shifts.py --check
-
-# the first game's names into config/lostsouls/symbols.tsv through the pairs (make script-bindings for both first)
-pairs-symbols:
-	$(PY) tools/pair.py --symbols
-
-# where the classes' fields went, from the pairs: config/lostsouls/shifts.tsv; AT="ADDRESS ..." one function's instead
-shifts:
-	$(PY) tools/shifts.py $(if $(AT),--at $(AT))
-
 # the tools' type annotations, checked by ty (pyproject.toml, [tool.ty])
 typecheck:
 	.env/bin/ty check
@@ -365,7 +330,7 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard names-check symbols-check objects-check hooks-check pairs-check class-pairs-check
+selftest: guard names-check symbols-check objects-check hooks-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py

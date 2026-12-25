@@ -781,7 +781,7 @@ class Linker:
                             code += [f"call {function}", "addq $8, %rsp"]
                     code += ["ret"]
         lines.append(f"{self.word} 0, 0")
-        digest = next(line.split()[0] for line in game.THIS.sums.read_text().splitlines()
+        digest = next(line.split()[0] for line in game.SUMS.read_text().splitlines()
                       if line.endswith("  " + game.EXE.name))
         lines += [".globl moon_executable", f'moon_executable: .asciz "{game.EXE.name}"',
                   ".globl moon_executable_sha1", f'moon_executable_sha1: .asciz "{digest}"']

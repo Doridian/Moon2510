@@ -53,7 +53,7 @@ from emu import MADE, REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
 
 ROOT = fcompare.ROOT
-OUT = game.THIS.build / "equivcheck"
+OUT = game.BUILD / "equivcheck"
 SRC = ROOT / "src"
 REL32 = 0x14
 # the C runtime's functions that run as they are, in both: they only compute
@@ -212,7 +212,7 @@ def import_sizes() -> dict[str, int]:
     in VC6's import libraries (__imp__F@N; __imp__F: none, it's __cdecl).
     They're kept beside the map, for a machine that has a copy of the build
     but no VC6: without them what lies past an import's arguments counted."""
-    kept = game.THIS.build / "map" / "import_sizes.tsv"
+    kept = game.BUILD / "map" / "import_sizes.tsv"
     default = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "moon2510" / "vc6"
     lib = Path(os.environ.get("VC6_DIR") or default) / "vc98" / "lib"
     out: dict[str, int] = {}
@@ -876,7 +876,7 @@ def mangled(symbol: str) -> tuple[str, list[Width], str] | None:
 def vtables() -> list[tuple[int, int]]:
     """(address, slots) of each class's virtual table (tools/classes.py)."""
     try:
-        lines = (game.THIS.config / "classes.tsv").read_text().splitlines()
+        lines = (game.CONFIG / "classes.tsv").read_text().splitlines()
     except OSError:
         return []
     rows = [line.split("\t") for line in lines if line and not line.startswith("#")]
@@ -3274,7 +3274,7 @@ def use_tree(tree: Path) -> None:
     hook) instead of this one's; the results still go to this one's build/."""
     global SRC, HINTS
     SRC = tree / "src"
-    hook.OBJ = tree / game.THIS.build.relative_to(ROOT) / "hook" / "obj"
+    hook.OBJ = tree / game.BUILD.relative_to(ROOT) / "hook" / "obj"
     config = tree / game.CONFIG.relative_to(ROOT)
     hook.TABLE = config / "hooks.tsv"
     if (config / "equivcheck.tsv").exists():
@@ -3289,27 +3289,25 @@ FIRST_NAME = re.compile(r"FUN_([0-9a-f]{8})$")              # the first game's
 def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
     where = objects()
     rows = hook.load_table()
-    if game.THIS is not game.FIRST:     # what src/ has, in the game's own table or not yet
-        own, taken = {name for _, name, _ in rows}, {a for a, _, _ in rows}
-        rows = sorted(rows + [r for r in hook.placed() if r[1] not in own and (r[0] not in taken or r[1] in where)])
+    own, taken = {name for _, name, _ in rows}, {a for a, _, _ in rows}
+    rows = sorted(rows + [r for r in hook.placed() if r[1] not in own and (r[0] not in taken or r[1] in where)])
     want = set(args.function)
     if want:
         # an address: this game's or, when none of ours is there, the first game's
         numbers = {int(w, 16): w for w in want if re.fullmatch(r"(?:0[xX])?[0-9a-fA-F]{1,8}", w)}
         ours = {a: n for n in where if ADDRESS_NAME.search(n) and (a := game.named(n)) is not None}
         ours.update({a: n for a, n, _ in rows})
-        if game.THIS is not game.FIRST:
-            first = {int(m.group(1), 16): n for n in where if (m := FIRST_NAME.search(n))}
-            first.update({a: n for a, n, _ in hook.read_table(game.FIRST.config / "hooks.tsv")})
-            for a, w in numbers.items():
-                if a in ours:
-                    also = f" (the first game's {a:08x} is {first[a]}: by name)" if a in first else ""
-                    print(f"equivcheck: {w} is {game.NAME}'s address of {ours[a]}{also}")
-                elif a in first:
-                    at = {n: x for x, n in ours.items()}.get(first[a])
-                    where_now = "without a pair" if at is None else f"{at:08x} in {game.NAME}"
-                    print(f"equivcheck: {w} is the first game's address of {first[a]}, {where_now}")
-                    want.add(first[a])
+        first = {int(m.group(1), 16): n for n in where if (m := FIRST_NAME.search(n))}
+        first.update({a: n for a, n, _ in hook.read_table(game.FIRST / "hooks.tsv")})
+        for a, w in numbers.items():
+            if a in ours:
+                also = f" (the first game's {a:08x} is {first[a]}: by name)" if a in first else ""
+                print(f"equivcheck: {w} is Lost Souls' address of {ours[a]}{also}")
+            elif a in first:
+                at = {n: x for x, n in ours.items()}.get(first[a])
+                where_now = "without a pair" if at is None else f"{at:08x} in Lost Souls"
+                print(f"equivcheck: {w} is the first game's address of {first[a]}, {where_now}")
+                want.add(first[a])
         chosen = [r for r in rows if r[1] in want or r[1].split("::")[-1] in want or r[0] in numbers]
         listed = {r[1] for r in chosen}
         # a function of ours that isn't in the table yet: the address is in its name
@@ -3320,7 +3318,7 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
         got = {k for r in chosen for k in (r[1], r[1].split("::")[-1], f"{r[0]:08x}")}
         lost = [w for w in args.function if w not in got and w not in numbers.values()]
         lost += [w for a, w in numbers.items() if f"{a:08x}" not in got
-                 and (game.THIS is game.FIRST or first.get(a) not in got)]
+                 and first.get(a) not in got]
         if chosen and lost:
             print(f"equivcheck: not in config/hooks.tsv or src/: {' '.join(lost)}")
         if not chosen:
@@ -3495,7 +3493,7 @@ def main() -> int:
         show_breaks(jobs, args.breaks, args.jobs, args.tree)
         return 0
     if args.beside:
-        other = args.beside.resolve() / game.THIS.build.relative_to(ROOT) / "hook" / "obj" / "src"
+        other = args.beside.resolve() / game.BUILD.relative_to(ROOT) / "hook" / "obj" / "src"
         for addr, name, _, obj, runs in jobs:
             for line in beside(original(), addr, name, obj, other / obj.name, runs):
                 print(line, flush=True)

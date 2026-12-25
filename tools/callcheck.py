@@ -70,12 +70,12 @@ import names  # noqa: E402
 import tellcheck  # noqa: E402
 import x86flow  # noqa: E402
 
-KNOWN = game.THIS.config / "callcheck.tsv"
-LOGS = game.THIS.build / "equivcheck"
+KNOWN = game.CONFIG / "callcheck.tsv"
+LOGS = game.BUILD / "equivcheck"
 LIBRARY = re.compile(r"_*(mem(cpy|set|cmp|move)|str(len|cpy|cat|cmp)|wcs(len|cpy)|chkstk|alloca_probe|ftol|purecall"
                      r"|abs|labs|a(ll|ull)(mul|div|rem|shl|shr|dvrm)|except_list|SEH_prolog|SEH_epilog|CxxFrameHandler)")
 KINDS = ("missing", "extra", "count")
-DATA = game.THIS.text[1] + 0x20000      # (.rdata lies between the code and it)
+DATA = game.TEXT[1] + 0x20000      # (.rdata lies between the code and it)
 TRIES = 400                     # and how often in one function
 DEEP = 4                        # how many functions inside one another are laid open
 SECTION, SYMBOLS = 0x10000000, 0x20000000       # where our code and what it names are put to be read
@@ -396,7 +396,7 @@ def in_game(addr: int) -> bool:
 
 @functools.lru_cache(maxsize=1)
 def game_regions() -> list[tuple[int, int]]:
-    rows = [line.split("\t") for line in (game.THIS.config / "regions.tsv").read_text().splitlines() if line[:1] != "#"]
+    rows = [line.split("\t") for line in (game.CONFIG / "regions.tsv").read_text().splitlines() if line[:1] != "#"]
     return [(int(c[0], 16), int(c[1], 16)) for c in rows if c[2] == "game"]
 
 
@@ -405,14 +405,14 @@ def slots_of() -> dict[str, set[str]]:
     """A function: the slots that vtables have it in."""
     out: dict[str, set[str]] = defaultdict(set)
     exe = the_exe()
-    for line in (game.THIS.config / "classes.tsv").read_text().splitlines():
+    for line in (game.CONFIG / "classes.tsv").read_text().splitlines():
         c = line.split("\t")
         if line[:1] == "#" or not re.fullmatch("[0-9a-f]{8}", c[0]):
             continue
         table = int(c[0], 16)
         for k in range(2048):
             to = int.from_bytes(exe.data(table + 4 * k, 4), "little")
-            if not game.THIS.text[0] <= to < game.THIS.text[1]:
+            if not game.TEXT[0] <= to < game.TEXT[1]:
                 break
             out[f"{to:08x}"].add(f"slot {4 * k:#x}")
     return out

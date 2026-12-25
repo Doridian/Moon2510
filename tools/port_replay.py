@@ -65,9 +65,9 @@ import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
-OUT = which.THIS.build / "port" / "replay"
-ORIGINALS = which.THIS.build / "port" / "original"
+PROGRAMS = {bits: which.BUILD / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
+OUT = which.BUILD / "port" / "replay"
+ORIGINALS = which.BUILD / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
          "mission", "goals", "natives", "keys", "ed", "mouse", "weapons"]
@@ -177,7 +177,7 @@ class Native:
             shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
-        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig),
+        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.ORIG),
                    "--size", self.size, "--window", "--renderer", self.renderer, *self.options]
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours

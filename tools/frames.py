@@ -77,7 +77,7 @@ PINS = {1: "clock", 2: "pace", 4: "sse"}
 FIRST_TICK = 6145                               # the skirmish's first world tick
 TICKS = "6200,6600,7000,7400,7900"
 # over our base (hook/frames.cpp, E2150_CAMERA)
-CAMERA = "24,96,14,0,20" if replay.LOSTSOULS else "22,24,14,0,20"
+CAMERA = "24,96,14,0,20"
 
 ENUMS = {
     0x0B00: "CURRENT_COLOR", 0x0B44: "CULL_FACE", 0x0B50: "LIGHTING", 0x0B54: "SHADE_MODEL",
@@ -420,7 +420,7 @@ def cmd_capture(args: argparse.Namespace) -> int:
     replay.SPEED[0] = args.speed
     replay.START_ARGS[:] = ["--renderer", "opengl", "--frames", ",".join(map(str, ticks)),
                             "--frames-dir", str(out)]
-    if replay.LOSTSOULS and not args.sse:
+    if not args.sse:
         replay.START_ARGS.append("--no-sse")
     pins = [p for p in (args.pin, "sse" if args.sse else "none") if p != "none"]
     if pins:
@@ -452,7 +452,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     options += ["--sse"] if args.sse else []
     ours = ["--ours"] if args.ours else []
     ours += ["--hooks-off", args.hooks_off] if args.hooks_off else []
-    dirs = [which.THIS.build / "frames" / name for name in ("a", "b")]
+    dirs = [which.BUILD / "frames" / name for name in ("a", "b")]
     runs = [subprocess.Popen([sys.executable, "-I", __file__, "capture", str(d), *options,
                               *(ours if d.name == "b" else [])],
                              env={**os.environ, "E2150_RUN": f"frames-{d.name}"}) for d in dirs]

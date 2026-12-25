@@ -106,7 +106,6 @@ tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
-make pairs          # which function and global of Lost Souls is which of the first game's: config/lostsouls/pairs*.tsv (docs/LOSTSOULS.md); pairs-symbols, shifts
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
 make tellcheck      # signedness, slots and strings that our instructions and the original's don't share, without a run

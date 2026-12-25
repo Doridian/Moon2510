@@ -28,12 +28,11 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIG_EXE = game.EXE
-# $E2150_GHIDRA_DIR: another project directory (with -lostsouls after it for that game), e.g. a copy for a git worktree
+# $E2150_GHIDRA_DIR: another project directory (with -lostsouls after it), e.g. a copy for a git worktree
 # (Ghidra refuses paths with a component starting with a dot, like .claude/)
-PROJECT_DIR = (Path(os.environ["E2150_GHIDRA_DIR"] + ("" if game.NAME == "e2150" else f"-{game.NAME}"))
-               if os.environ.get("E2150_GHIDRA_DIR") else game.THIS.ghidra)
-PROJECT_NAME = game.THIS.project
-PROGRAM_PATH = f"/{game.THIS.exe}"
+PROJECT_DIR = (Path(os.environ["E2150_GHIDRA_DIR"] + "-lostsouls") if os.environ.get("E2150_GHIDRA_DIR") else game.GHIDRA)
+PROJECT_NAME = game.PROJECT
+PROGRAM_PATH = f"/{game.EXE.name}"
 MAP_DIR = game.MAP
 CONFIG = game.CONFIG
 

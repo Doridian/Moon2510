@@ -30,8 +30,8 @@ import wd  # noqa: E402
 
 MAGIC = 0x004E414C   # "LAN\0", 0x6ee0e0 compares it
 VERSION = 1
-WIDE = 2             # Lost Souls': the texts in UTF-16
-VERSIONS = {"e2150": (VERSION,), "lostsouls": (VERSION, WIDE)}[game.NAME]
+WIDE = 2             # the texts in UTF-16
+VERSIONS = (VERSION, WIDE)
 
 
 class FormatError(Exception):
@@ -93,7 +93,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else game.THIS.dump / "lan" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.DUMP / "lan" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     t = parse(f.read_bytes(), str(f))
     out.write_text(json.dumps([[k.decode("latin-1"), t.text(x)] for k, x in t.pairs],

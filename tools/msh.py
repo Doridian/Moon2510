@@ -568,7 +568,7 @@ def main() -> None:
     s = sub.add_parser("obj")
     s.add_argument("files", nargs="+")
     s.add_argument("-f", "--frame", type=int, default=0)
-    s.add_argument("-o", "--output", default=str(game.THIS.dump / "msh"))
+    s.add_argument("-o", "--output", default=str(game.DUMP / "msh"))
     sub.add_parser("check")
     args = ap.parse_args()
     try:

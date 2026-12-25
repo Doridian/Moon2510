@@ -65,8 +65,8 @@ import names  # noqa: E402
 
 STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "lost", "ret")
 WEAK = ("bound", "call", "number", "field")
-KNOWN = game.THIS.config / "tellcheck.tsv"
-OBJECTS = game.THIS.build / "hook" / "obj" / "src"
+KNOWN = game.CONFIG / "tellcheck.tsv"
+OBJECTS = game.BUILD / "hook" / "obj" / "src"
 SIGNED = {"jl", "jle", "jg", "jge", "setl", "setle", "setg", "setge"}
 UNSIGNED = {"jb", "jbe", "ja", "jae", "setb", "setbe", "seta", "setae"}
 EQUAL = {"je", "jne", "sete", "setne"}
@@ -643,7 +643,7 @@ def known() -> dict[tuple[int, str, str], str]:
 def rows() -> dict[str, int]:
     """The functions this game's table has, with their addresses in it."""
     out: dict[str, int] = {}
-    for line in (game.THIS.config / "hooks.tsv").read_text().splitlines():
+    for line in (game.CONFIG / "hooks.tsv").read_text().splitlines():
         c = line.split("\t")
         if len(c) > 2 and not line.startswith("#"):
             out[c[1]] = int(c[0], 16)

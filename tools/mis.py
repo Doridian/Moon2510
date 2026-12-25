@@ -276,7 +276,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else game.THIS.dump / "mis" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.DUMP / "mis" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(as_json(parse(f.read_bytes(), None, str(f))), indent=1))
     print(out)

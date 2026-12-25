@@ -42,7 +42,7 @@ import symbols  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 HOOK = ROOT / "hook"
-OUT = game.THIS.build / "hook"
+OUT = game.BUILD / "hook"
 OBJ = OUT / "obj"
 TABLE = game.CONFIG / "hooks.tsv"
 CLASSES = game.CONFIG / "classes.tsv"
@@ -67,18 +67,15 @@ class HookError(Exception):
 # --- config/hooks.tsv -----------------------------------------------------------
 
 def load_table() -> list[tuple[int, str, str]]:
-    """(address, name, status) from config/hooks.tsv. A game without its own
-    has the first game's, at the addresses the pairs give its functions."""
+    """(address, name, status) from hooks.tsv."""
     if differ := game.pairs_differ():
         raise HookError("the pairs differ: " + "; ".join(differ))
-    if not TABLE.exists() and game.THIS is not game.FIRST:
-        return placed()
     return read_table(TABLE)
 
 
 def placed() -> list[tuple[int, str, str]]:
     """The first game's table, at the addresses the pairs give its functions."""
-    rows = [(game.here(a), n, s) for a, n, s in read_table(game.FIRST.config / "hooks.tsv")]
+    rows = [(game.here(a), n, s) for a, n, s in read_table(game.FIRST / "hooks.tsv")]
     return sorted((a, n, s) for a, n, s in rows if a is not None)
 
 
@@ -108,8 +105,6 @@ def read_table(table: Path) -> list[tuple[int, str, str]]:
 
 def load_probes() -> list[tuple[int, str, str]]:
     """(call site, callee, probe) from config/probes.tsv."""
-    if not PROBES.exists() and game.THIS is not game.FIRST:
-        return []       # call sites have no pairs
     rows: list[tuple[int, str, str]] = []
     last = -1
     for n, line in enumerate(PROBES.read_text().splitlines(), 1):
@@ -634,9 +629,6 @@ def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
             raise HookError(f"{TABLE.name}: {name} is under 5 bytes, with no padding after it for a jump")
     check_together(rows)
     check_compared(rows, exe)
-    stray = sorted(set(ours) - listed)
-    if stray and game.THIS is game.FIRST:   # elsewhere those are left the original's (apart)
-        raise HookError(f"src/ defines functions {TABLE.name} doesn't list: {', '.join(stray)}")
 
 
 def cmd_build(args: argparse.Namespace) -> None:
@@ -651,16 +643,15 @@ def cmd_build(args: argparse.Namespace) -> None:
     address = {ours[name]: addr for addr, name, _ in rows}
     stamp, imports, named = original_addresses()
     ours_at = dict(address)
-    if game.THIS is not game.FIRST:
-        # not all of src/ is this game's yet: every call goes by the original
-        for sym in ours.values():
-            if sym not in ours_at and (at := resolve(sym, imports, named)) is not None:
-                ours_at[sym] = at
-        ours_hook = functions(defined_and_undefined([o for o in hook_objs if o != load])[0])
-        probed = probed_calls(rows, probes, ours, ours_hook, fcompare.Exe())
-        src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name, probed,
-                          lambda name: resolve(name, imports, named)) for o in src_objs]
-        defined, undefined = defined_and_undefined(src_objs)
+    # not all of src/ is in the table: every call goes by the original
+    for sym in ours.values():
+        if sym not in ours_at and (at := resolve(sym, imports, named)) is not None:
+            ours_at[sym] = at
+    ours_hook = functions(defined_and_undefined([o for o in hook_objs if o != load])[0])
+    probed = probed_calls(rows, probes, ours, ours_hook, fcompare.Exe())
+    src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name, probed,
+                      lambda name: resolve(name, imports, named)) for o in src_objs]
+    defined, undefined = defined_and_undefined(src_objs)
     dll_objs = [through_original(o, set(ours_at), OBJ / "bound" / o.name)
                 for o in hook_objs if o != load]
 
@@ -676,9 +667,7 @@ def cmd_build(args: argparse.Namespace) -> None:
             missing.append(name)
         else:
             absolutes[name] = a
-    if missing and game.THIS is game.FIRST:
-        raise HookError("no address for: " + ", ".join(missing))
-    # elsewhere what isn't moved yet may use them, linked but never run
+    # what isn't in the table may use them, linked but never run
     stuck = without_address(src_objs, set(missing))
     bad = [f"{name} ({fcompare.plain(stuck[ours[name]])})" for _, name, _ in rows if ours[name] in stuck]
     if bad:
@@ -727,9 +716,6 @@ def cmd_check(args: argparse.Namespace) -> None:
     rows = load_table()
     load_probes()
     check_together(rows)                # without objects or the game too
-    if not TABLE.exists():
-        print(f"hooks: no {TABLE.relative_to(ROOT)}; {len(rows)} of the first game's functions have a pair")
-        return
     objs = sorted((OBJ / "src").glob("*.obj"))
     if objs:
         defined, undefined = defined_and_undefined(objs)

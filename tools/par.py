@@ -54,7 +54,7 @@ NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4ba7d0)
 # classes' slot 0 constants; a class's bits include its base's.
 KIND_SIZES: dict[int, int] = {
     0x0: 0x38, 0x1: 0x54, 0x2: 0x4c, 0x101: 0x7c, 0x102: 0x94, 0x201: 0x60,
-    0x202: 0xb0 if game.NAME == "e2150" else 0xc0,
+    0x202: 0xc0,
     0x401: 0x54, 0x402: 0x5c, 0x801: 0x60, 0x802: 0x64, 0x1002: 0x4c, 0x10004: 0xe4,
     0x10101: 0x148, 0x10201: 0x60, 0x10401: 0x90, 0x20201: 0x60, 0x20401: 0x5c,
     0x40101: 0x84, 0x40401: 0x98, 0x80101: 0x80, 0x80401: 0x84, 0x100401: 0x54,
@@ -86,18 +86,6 @@ KIND_REFS: dict[int, tuple[int, ...]] = {
 # The kinds' classes: the class whose slot 0 returns the kind
 # (config/classes.tsv). Kind 0 is the map object's, whose slot 0 returns 0.
 KIND_CLASSES: dict[int, str] = {
-    0x0: "00730aec", 0x1: "007372b8", 0x2: "0072f50c", 0x101: "0072b6fc", 0x102: "0072d8d4",
-    0x201: "00733060", 0x202: "00735148", 0x401: "0072eabc", 0x402: "0072e3d8",
-    0x801: "00731624", 0x802: "0073118c", 0x1002: "0073832c", 0x10004: "00732c88",
-    0x10101: "0072c744", 0x10201: "0072cdc4", 0x10401: "00732114", 0x20101: "00733594",
-    0x20201: "00737df8",
-    0x20401: "0072f9b0", 0x40101: "007387c8", 0x40401: "00730438", 0x80101: "00736cf8",
-    0x80401: "007367d0", 0x100401: "0072efe0", 0xc00101: "00732688", 0x1020201: "0072bcf8",
-    0x1020401: "0072fed8", 0x1040101: "00738d7c", 0x1100401: "0073a350",
-    0x1c00101: "007377f4", 0x2040101: "0073933c", 0x2100401: "0072c21c",
-    0x2c00101: "0072d2e4", 0x4040101: "007398f0", 0x4c00101: "00731b44",
-    0x8c00101: "00735bc4", 0x80000000: "00739ec0",
-} if game.NAME == "e2150" else {   # Lost Souls', found the same way; two kinds are new
     0x0: "0074c3a0", 0x1: "00753810", 0x2: "0074abc8", 0x101: "00746770", 0x102: "00748c90",
     0x201: "0074ec48", 0x202: "00751368", 0x401: "0074a080", 0x402: "007498a0", 0x801: "0074d000",
     0x802: "0074cae8", 0x1002: "00755580", 0x10004: "0074e868", 0x10101: "00747940",
@@ -379,7 +367,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else game.THIS.dump / "par" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.DUMP / "par" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(as_json(parse(f.read_bytes(), str(f))), indent=1))
     print(out)

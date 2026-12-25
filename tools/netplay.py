@@ -92,7 +92,7 @@ import port_replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = which.THIS.build / "port" / "net"
+OUT = which.BUILD / "port" / "net"
 KEPT = 100                      # a program's last ticks, kept if they differ
 STALLED = 90                    # seconds without a tick from any program
 
@@ -492,7 +492,7 @@ PLACE = "net"                                 # --place
 
 
 def directory_of(index: int) -> Path:
-    return which.THIS.build / f"run-{PLACE}{index}"
+    return which.BUILD / f"run-{PLACE}{index}"
 
 
 PROGRAM: str | None = None                    # --program
@@ -531,11 +531,11 @@ class Program:
         if RENDERER == "vulkan":
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
+        path = Path(PROGRAM) if PROGRAM else which.BUILD / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
                          + (" --net hub" if OWN_HUB else ""))
-        command = ["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig), "--size", SIZE,
+        command = ["nice", "-n", "10", *under, str(path), "--install", str(which.ORIG), "--size", SIZE,
                    "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]
         if CARD:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours

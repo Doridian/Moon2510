@@ -351,7 +351,7 @@ def png(width: int, height: int, depth: int, rows: bytes, colour: bool = False) 
 def cmd_png(args: argparse.Namespace) -> None:
     for f in args.files:
         land = parse_lnd(Path(f).read_bytes(), None, f)
-        out = (Path(args.output) if args.output else game.THIS.dump / "lnd") / Path(f).stem
+        out = (Path(args.output) if args.output else game.DUMP / "lnd") / Path(f).stem
         out.mkdir(parents=True, exist_ok=True)
         for name, size, grid in land.grids():
             if size == 2:   # little-endian u16 to PNG's big-endian
@@ -446,7 +446,7 @@ def find_level(name: str) -> tuple[Land, TileSet, list[bytes]]:
 
 def cmd_preview(args: argparse.Namespace) -> None:
     land, t, images = find_level(args.name)
-    out = (Path(args.output) if args.output else game.THIS.dump / "lnd") / args.name
+    out = (Path(args.output) if args.output else game.DUMP / "lnd") / args.name
     out.mkdir(parents=True, exist_ok=True)
     (out / "map.png").write_bytes(png(land.width, land.height, 8, map_picture(land, t), True))
     w, h, rows = tile_picture(land, t, images)

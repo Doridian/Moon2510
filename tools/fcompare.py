@@ -29,8 +29,7 @@ in the original the name config/symbols.tsv or the map gives the target. Then:
              the bytes the original has there. A difference: never a match
   NN%        the instructions' similarity (difflib), for a near miss
 
-With MOON_GAME=lostsouls the addresses in our names, which are the first
-game's, are looked up in config/lostsouls/pairs.tsv (game.here).
+The addresses in our names, which are the first game's, are looked up in config/lostsouls/pairs.tsv (game.here).
 """
 from __future__ import annotations
 
@@ -54,8 +53,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXE = game.EXE
 MAP = game.MAP / "functions.tsv"
 SIZES = game.CONFIG / "sizes.tsv"
-HOOKS = game.FIRST.config / "hooks.tsv"     # what the first game had of src/, by its addresses
-IMAGE = game.THIS.image
+HOOKS = game.FIRST / "hooks.tsv"     # what the first game had of src/, by its addresses
+IMAGE = game.IMAGE
 
 
 # --- COFF objects -------------------------------------------------------------
@@ -383,7 +382,7 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
         if at is not None:
             return exe.name(at + val & 0xFFFFFFFF)
         # another game's side shows its own names: ours by the pairs
-        known = exe.addresses(target.name) if game.THIS is not game.FIRST else set()
+        known = exe.addresses(target.name)
         return exe.name(min(known)) if len(known) == 1 else sym
 
     size = exe.sizes.get(addr)
@@ -598,7 +597,7 @@ def main() -> int:
             if a is None and m:
                 a = game.named(plain(fn[0]))   # an address name: the address is in it
             if a is None:
-                print(f"     -            {plain(fn[0])} (" + ("no pair in " + game.NAME if m else
+                print(f"     -            {plain(fn[0])} (" + ("no pair" if m else
                                                                  "not in config/symbols.tsv") + ")")
                 continue
             one(fn, a)

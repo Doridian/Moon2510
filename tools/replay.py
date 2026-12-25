@@ -133,7 +133,7 @@ import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN_PY = ROOT / "tools" / "run.py"
-OUT = which.THIS.build / "replay"
+OUT = which.BUILD / "replay"
 HOOKS = which.CONFIG / "hooks.tsv"
 ORDERS = which.CONFIG / "replay"     # <game>.tsv: a game's orders, if it has any
 TICKS = 2400            # two minutes of game time
@@ -146,64 +146,45 @@ CHECK_SPEED = 4
 START_ARGS: list[str] = []
 
 # (dx, dy) from the top left corner, for the 1024x768 screen run.py sets up
-NEW_PLAYER = (186, 209)         # the players screen: the new player's name
-STARTING = (359, 209)           # skirmish setup: the button opening the starting conditions
-MAP_DEFAULT = (-72, 13)         # from it: the list's first, the map's own
-START = (330, 312)              # the button starting the game
-
-LOSTSOULS = which.NAME == "lostsouls"
-if LOSTSOULS:                   # its menus are laid out a little lower
-    NEW_PLAYER = (186, 222)
-    STARTING = (370, 222)
-    MAP_DEFAULT = (-60, 14)
-    START = (323, 343)
+NEW_PLAYER = (186, 222)         # the players screen: the new player's name
+STARTING = (370, 222)           # skirmish setup: the button opening the starting conditions
+MAP_DEFAULT = (-60, 14)         # from it: the list's first, the map's own
+START = (323, 343)              # the button starting the game
 
 # In the game, from where the cursor is when the map comes up (the corner
 # would scroll the map): the vehicle, then the ground to send it to.
-VEHICLE = (31, -67)
-GROUND = (-112, -61)
-if LOSTSOULS:                   # our builder, and the ground right of it
-    VEHICLE = (20, -110)
-    GROUND = (100, 40)
+VEHICLE = (20, -110)            # our builder,
+GROUND = (100, 40)              # and the ground right of it
 HOLD = "0.25"                   # DirectInput misses a quicker click
 
 # The setup the menus are driven to, as a run's first tick shows it. The
-# skirmish: the first map's races (player 0 ED, player 1 UCS), cells and
-# objects; the menu's own starting conditions draw the races, which can come
-# out the same, and leave out the bases (61 objects). The campaign: its
-# base's three players, cells and objects
+# skirmish: Duel, a builder a side, both UCS; players, cells and objects. The
+# menu's own starting conditions draw the races, which can come out the same.
+# The campaign: its base's three players, cells and objects
 SETUP = {
-    "skirmish": "players=0:2,1:1 cells=0,0-24,24 objects=116:21f642b5",
-    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
-    "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:96aef8fc",
-    "mission": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
+    "skirmish": "players=0:1,1:1 cells=0,0-40,40 objects=2624:ba64f220",
+    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=414:0de2a2f0",
+    "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3",
 }
 SETUP["save"] = SETUP["skirmish"]
 SETUP["savelc"] = SETUP["lc"]
-SETUP["ui"] = SETUP["skirmish"]
-if LOSTSOULS:                   # Duel: a builder a side, both UCS
-    SETUP = {"skirmish": "players=0:1,1:1 cells=0,0-40,40 objects=2624:ba64f220",
-             "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=414:0de2a2f0",
-             "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
-    SETUP["save"] = SETUP["skirmish"]
-    SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
-    SETUP["mouse"] = SETUP["weapons"] = SETUP["skirmish"]
-    SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
-    SETUP["mission"] = SETUP["lc"]
-    SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
-    SETUP["goals"] = SETUP["tutorial"]
+SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
+SETUP["mouse"] = SETUP["weapons"] = SETUP["skirmish"]
+SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
+SETUP["mission"] = SETUP["lc"]
+SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
+SETUP["goals"] = SETUP["tutorial"]
 SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives", "keys",
               "mouse", "weapons")       # the games on the skirmish's menus: no briefings
 TUTORIALS = ("tutorial", "goals")
 GAMES = tuple(SETUP)
 LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1180, "ed": 3350,
-          "mouse": 660, "weapons": 900} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+          "mouse": 660, "weapons": 900}   # ticks a check plays a game for, if more than TICKS: its input goes on
 AFTER = ("keys", "menus")       # played on after the end, by input: the statistics, the menus, the editor
-PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2} if LOSTSOULS else {}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
+PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation
 START_NEW = (187, 59)           # a campaign's menu: Start new game
-TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
+TUTORIAL = (187, 125)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
 MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
@@ -212,13 +193,9 @@ RECORDING = "record"           # the instance of tools/recording.py start
 # Parts of the screen, as magick's crop takes them: what a key or a click
 # changes. Nothing in them moves but the cursor, some 160 pixels of it
 PANEL = "340x470+120+75"        # every menu's left part
-NAME = "100x16+152+324"         # the players screen: where the new player's name starts
-CONDITIONS = "148x15+413+327"   # skirmish setup: the starting conditions chosen,
-CONDITIONS_LIST = "160x100+412+350"     # and their list, open
-if LOSTSOULS:
-    NAME = "100x16+156+348"
-    CONDITIONS = "148x15+445+347"
-    CONDITIONS_LIST = "160x100+442+370"
+NAME = "100x16+156+348"         # the players screen: where the new player's name starts
+CONDITIONS = "148x15+445+347"   # skirmish setup: the starting conditions chosen,
+CONDITIONS_LIST = "160x100+442+370"     # and their list, open
 CURSOR = 400                    # pixels: a change that's more than the cursor's
 SHOWN = 30                      # seconds to wait for a change before trying again
 
@@ -337,7 +314,7 @@ def scratch(name: str) -> Path:
 
 def run_dir() -> Path:
     """run.py's directory for this thread's instance."""
-    return which.THIS.build / (f"run-{instance()}" if instance() else "run")
+    return which.BUILD / (f"run-{instance()}" if instance() else "run")
 
 
 def saved_game() -> Path:

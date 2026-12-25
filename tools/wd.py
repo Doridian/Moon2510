@@ -242,7 +242,7 @@ def parse(data: bytes, what: str = "archive") -> Archive:
 
 def installed() -> list[Path]:
     """The game's archives (tools/game.py), by name."""
-    return sorted((game.THIS.orig / "WDFiles").glob("*.wd"))
+    return sorted((game.ORIG / "WDFiles").glob("*.wd"))
 
 
 def members(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]:
@@ -254,8 +254,8 @@ def members(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]
         for e in arc.entries:
             if want(e.path) and (data := arc.member(e)) is not None:
                 yield p.name, e, data
-    for p in sorted(game.THIS.orig.rglob("*")):
-        rel = p.relative_to(game.THIS.orig)
+    for p in sorted(game.ORIG.rglob("*")):
+        rel = p.relative_to(game.ORIG)
         if want(_key(rel)) and p.is_file():
             yield str(rel.parent), *_loose(p, _key(rel))
 
@@ -545,11 +545,11 @@ def load_index(root: Path) -> Index:
 def loaded(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]:
     """As members, but only the copy the index keeps under each name, by name."""
     archives: dict[Path, Archive] = {}
-    for key, src in sorted(load_index(game.THIS.orig).names.items()):
+    for key, src in sorted(load_index(game.ORIG).names.items()):
         if key.startswith(">") or not want(_b(src.key)):
             continue
         if src.entry is None:
-            yield str(src.file.parent.relative_to(game.THIS.orig)), *_loose(src.file, _b(src.key))
+            yield str(src.file.parent.relative_to(game.ORIG)), *_loose(src.file, _b(src.key))
             continue
         if src.file not in archives:
             archives[src.file] = parse(src.file.read_bytes(), str(src.file))
@@ -599,7 +599,7 @@ def main() -> None:
     s.add_argument("archives", nargs="+")
     s = sub.add_parser("extract")
     s.add_argument("archives", nargs="+")
-    s.add_argument("-o", "--output", default=str(game.THIS.dump / "wd"))
+    s.add_argument("-o", "--output", default=str(game.DUMP / "wd"))
     s = sub.add_parser("build")
     s.add_argument("manifest")
     s.add_argument("-o", "--output", required=True)
@@ -607,9 +607,9 @@ def main() -> None:
     s.add_argument("archives", nargs="*")
     s = sub.add_parser("resolve")
     s.add_argument("names", nargs="+")
-    s.add_argument("--root", default=str(game.THIS.orig))
+    s.add_argument("--root", default=str(game.ORIG))
     s = sub.add_parser("overrides")
-    s.add_argument("--root", default=str(game.THIS.orig))
+    s.add_argument("--root", default=str(game.ORIG))
     args = ap.parse_args()
     try:
         {"list": cmd_list, "extract": cmd_extract, "build": cmd_build, "check": cmd_check,

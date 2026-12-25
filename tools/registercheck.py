@@ -66,7 +66,7 @@ def run(entry: int, code: list[tuple[int, bytes]], orig: equivcheck.Original,
     from unicorn import x86_const as x
 
     uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
-    lo, hi = game.THIS.image
+    lo, hi = game.IMAGE
     uc.mem_map(lo, page(hi - lo + 0xFFF))
     for at, data in code:
         start, end = page(at), page(at + len(data) + 0xFFF)
@@ -168,7 +168,7 @@ def main() -> int:
     for name in (ALLOCATE, *LISTS, *CALLEES):
         at = named(name)
         if at is None:
-            raise SystemExit(f"registercheck: no address for {name} (config/{game.NAME}/pairs.tsv)")
+            raise SystemExit(f"registercheck: no address for {name} (config/lostsouls/pairs.tsv)")
         addresses[at] = name
     lo, hi = orig.text
     code = [(entry, orig.read(entry, orig.exe.sizes[entry]))]

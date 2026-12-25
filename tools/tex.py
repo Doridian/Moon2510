@@ -219,7 +219,7 @@ def main() -> None:
     s.add_argument("files", nargs="+")
     s = sub.add_parser("png")
     s.add_argument("files", nargs="+")
-    s.add_argument("-o", "--output", default=str(game.THIS.dump / "tex"))
+    s.add_argument("-o", "--output", default=str(game.DUMP / "tex"))
     sub.add_parser("check")
     args = ap.parse_args()
     try:

@@ -1,13 +1,10 @@
-"""Which game the tools work on, and where its files are.
+"""The game's files: the player's (orig-lostsouls/), what's derived from them
+(ghidra-lostsouls/, build/lostsouls/, dump/lostsouls/) and what we know of them
+(config/lostsouls/). The tools take the paths from here.
 
-Lost Souls, unless $MOON_GAME says e2150 (Escape from the Blue Planet, the
-first one decompiled, on its way out of here). Each has its own import, Ghidra
-project, map and config; the tools that read them take the paths from here.
-
-The names in src/ carry the first game's addresses (FUN_00462c20). here()
-gives the address of the same thing in the game the tools work on: the same
-one in the first game, and in Lost Souls what config/lostsouls/pairs.tsv and
-pairs-data.tsv pair with it.
+Address names in src/ still carry the first game's addresses, with Lost Souls'
+in those with LS before them: here() gives Lost Souls' for one, from
+config/lostsouls/pairs*.tsv.
 """
 from __future__ import annotations
 
@@ -15,43 +12,25 @@ import functools
 import os
 import re
 from pathlib import Path
-from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
+# $MOON_GAME chose among two games once, and our own scripts may still say it
+if os.environ.get("MOON_GAME") not in (None, "", "lostsouls"):
+    raise SystemExit(f"game: MOON_GAME={os.environ['MOON_GAME']!r}: there's only Lost Souls here")
 
-
-class Game(NamedTuple):
-    exe: str                    # the executable, in orig
-    orig: Path                  # the player's files (make import), ignored by git
-    sums: Path                  # their sha1s
-    ghidra: Path                # the Ghidra project's directory
-    project: str                # and its name
-    build: Path                 # what's derived: map/
-    dump: Path                  # and what's extracted
-    config: Path                # the shared names, regions, classes, hooks
-    text: tuple[int, int]       # .text
-    image: tuple[int, int]      # the loaded executable
-    purecall: int               # the C runtime's _purecall, in vtables' slots without a function
-
-
-GAMES = {
-    "e2150": Game("Earth2150.exe", ROOT / "orig", ROOT / "e2150.sha1", ROOT / "ghidra", "e2150",
-                  ROOT / "build", ROOT / "dump", ROOT / "config",
-                  (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000), 0x0071F1DF),
-    "lostsouls": Game("LostSouls.exe", ROOT / "orig-lostsouls", ROOT / "lostsouls.sha1",
-                      ROOT / "ghidra-lostsouls", "lostsouls", ROOT / "build" / "lostsouls",
-                      ROOT / "dump" / "lostsouls", ROOT / "config" / "lostsouls",
-                      (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000), 0x00736BDF),
-}
-
-NAME = os.environ.get("MOON_GAME") or "lostsouls"
-if NAME not in GAMES:
-    raise SystemExit(f"game: MOON_GAME={NAME!r}: {' or '.join(GAMES)}")
-THIS = GAMES[NAME]
-EXE = THIS.orig / THIS.exe
-MAP = THIS.build / "map"
-CONFIG = THIS.config
-FIRST = GAMES["e2150"]          # whose addresses the names in src/ carry
+ORIG = ROOT / "orig-lostsouls"          # the player's files (make import), ignored by git
+SUMS = ROOT / "lostsouls.sha1"          # their sha1s
+GHIDRA = ROOT / "ghidra-lostsouls"      # the Ghidra project's directory
+PROJECT = "lostsouls"                   # and its name
+BUILD = ROOT / "build" / "lostsouls"    # what's derived
+DUMP = ROOT / "dump" / "lostsouls"      # and what's extracted
+CONFIG = ROOT / "config" / "lostsouls"  # the shared names, regions, classes, hooks
+FIRST = ROOT / "config"                 # the first game's, until the names carry Lost Souls' addresses
+EXE = ORIG / "LostSouls.exe"
+MAP = BUILD / "map"
+TEXT = 0x00401000, 0x0074577A           # .text
+IMAGE = 0x00400000, 0x00AA1000          # the loaded executable
+PURECALL = 0x00736BDF                   # the C runtime's _purecall, in vtables' slots without a function
 
 
 def pair_lists() -> list[dict[int, int]]:
@@ -79,7 +58,7 @@ def pairs_differ() -> list[str]:
 @functools.cache
 def pairs() -> dict[int, int]:
     """The first game's address -> this one's: the first two addresses in
-    each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist;
+    each line of config/lostsouls/pairs.tsv and pairs-data.tsv, if they exist;
     pairs-hand.tsv, found by reading, before both."""
     out: dict[int, int] = {}
     for one in reversed(pair_lists()):
@@ -90,7 +69,7 @@ def pairs() -> dict[int, int]:
 def here(address: int) -> int | None:
     """Where the thing at an address of the first game's is in this one, or
     None if nothing says."""
-    return address if THIS is FIRST else pairs().get(address)
+    return pairs().get(address)
 
 
 def named(name: str) -> int | None:
@@ -106,7 +85,7 @@ def named(name: str) -> int | None:
         return None
     a = int(m.group(2), 16)
     if re.fullmatch(r"(?:thunk_)?LS(?:FUN|DAT|Class|Type)?", m.group(1)):
-        return a if NAME == "lostsouls" else None
+        return a
     return here(a)
 
 
@@ -115,7 +94,7 @@ def old_hook() -> str:
     table that are there, or isn't there; empty if it is. `make objects`
     makes the objects anew and not the DLL, so a game would play another
     table's functions."""
-    made = THIS.build / "hook"
+    made = BUILD / "hook"
     built = [made / "e2150hook.dll", made / "e2150load.exe"]
     if not all(f.exists() for f in built):
         return "no hook DLL: run make hook"
@@ -130,5 +109,4 @@ def old_hook() -> str:
 
 def missing() -> str:
     """What to say when the executable isn't there."""
-    make = f"MOON_GAME={NAME} make import" if THIS is FIRST else "make import"
-    return f"no {EXE.relative_to(ROOT)}: run {make}"
+    return f"no {EXE.relative_to(ROOT)}: run make import"

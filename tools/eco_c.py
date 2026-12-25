@@ -71,11 +71,10 @@ import game  # noqa: E402
 import wd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = game.THIS.build / "eco"
+OUT = game.BUILD / "eco"
 # The compiler's helpers: registered with flag 0 and one argument, but they
 # take only that one (docs/SCRIPTS.md, "Registration").
-HELPERS = {"e2150": {0x547AC0, 0x6D1DD0, 0x6D1E00, 0x6D1E30, 0x6D1E60, 0x6D1ED0},
-           "lostsouls": {0x6CCD70, 0x6E8010, 0x6E8040, 0x6E8070, 0x6E80A0, 0x6E8100}}[game.NAME]
+HELPERS = {0x6CCD70, 0x6E8010, 0x6E8040, 0x6E8070, 0x6E80A0, 0x6E8100}
 REGS = ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")
 SHARED = ("ebx", "esi", "edi")      # in the context
 OWN = ("eax", "ecx", "edx")         # each function's

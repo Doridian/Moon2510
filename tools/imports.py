@@ -67,7 +67,7 @@ def uses() -> list[Use]:
         c = line.split("\t")
         starts.append(int(c[0], 16))
         functions.append((int(c[1]), c[2], c[3]))
-    low, high = game.THIS.text
+    low, high = game.TEXT
     code = pe.get_data(low - pe.OPTIONAL_HEADER.ImageBase, high - low)
     found: dict[tuple[int, int], int] = {}      # (slot, where the user starts) -> sites
     thunks: dict[int, int] = {}

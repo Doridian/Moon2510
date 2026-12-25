@@ -57,7 +57,7 @@ import vulkan_headers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "port"
-OUT = game.THIS.build / "port"
+OUT = game.BUILD / "port"
 
 
 class Done(NamedTuple):

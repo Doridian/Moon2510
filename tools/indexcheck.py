@@ -78,7 +78,7 @@ class Machine:
         self.x = x
         self.orig, self.files = orig, files
         self.uc = uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
-        lo, hi = game.THIS.image
+        lo, hi = game.IMAGE
         uc.mem_map(lo, (hi - lo + 0xFFF) & ~0xFFF)
         for s in orig.exe.pe.sections:
             uc.mem_write(orig.exe.pe.OPTIONAL_HEADER.ImageBase + s.VirtualAddress, s.get_data())
@@ -644,7 +644,7 @@ def main() -> int:
     bad = 0
     stopped: dict[str, int] = {}
     if args.install:
-        root = game.THIS.orig
+        root = game.ORIG
         files = {str(p.relative_to(root)).replace("/", "\\"): File(p.read_bytes(), wd._filetime(p))
                  for p in wd._search(root) if p.name != ".ok"}      # (make import's own mark)
         got = [run(orig, side, files, [], {}) for side in (False, True)]

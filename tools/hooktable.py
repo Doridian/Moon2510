@@ -40,7 +40,7 @@ these two its verdict still has to agree as far as it gets). A family is one
 line, "-" and a pattern as the name (RegisterGoal_*). The table's note says it.
 It's true of the code as it was then: check or read it again when it changes.
 
-After make hook-objects. The first game's table is written by hand.
+After make hook-objects.
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ OUT = game.CONFIG / "hooks-out.tsv"
 PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
 SAME = game.CONFIG / "same.tsv"
-VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
+VERDICTS = game.BUILD / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
 NOTE = 92           # characters of a noted reason at most: the guard refuses a table over 512 KB
 SHORT = 48          # and of the instructions that one lists
@@ -566,8 +566,6 @@ def main() -> int:
     s.add_argument("name", type=names.old)
     s.add_argument("why")
     args = ap.parse_args()
-    if game.THIS is game.FIRST:
-        raise SystemExit("hooktable: MOON_GAME=lostsouls: the first game's table is written by hand")
     return {"check": cmd_check, "write": cmd_write, "read": cmd_read}[args.cmd](args)
 
 

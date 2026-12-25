@@ -70,7 +70,7 @@ import game  # noqa: E402
 import names  # noqa: E402
 import tellcheck  # noqa: E402
 
-KNOWN = game.THIS.config / "constcheck.tsv"
+KNOWN = game.CONFIG / "constcheck.tsv"
 WAYS = ("missing", "extra", "count")
 WEAK = ("number",)
 M32 = 0xFFFFFFFF

@@ -592,8 +592,6 @@ def main() -> int:
     p = sub.add_parser("take")
     p.add_argument("files", nargs="+")
     args = ap.parse_args()
-    if game.THIS is game.FIRST:
-        raise SystemExit("blocks: MOON_GAME=lostsouls")
     match args.cmd:
         case "show":
             return cmd_show(args.name, args.minutes, args.runs, args.all)

@@ -34,7 +34,7 @@ import game  # noqa: E402
 
 EXE = game.EXE
 CLASSES = game.CONFIG / "classes.tsv"
-PURECALL = game.THIS.purecall       # a slot without a function
+PURECALL = game.PURECALL       # a slot without a function
 
 
 class Exe:

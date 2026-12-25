@@ -53,7 +53,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
 
 ROOT = game.ROOT
-CONFIG = game.GAMES["lostsouls"].config
+CONFIG = game.CONFIG
 # one table in several files: the repository takes none over 512 KB (tools/guard.py)
 FILES = {
     "names.tsv": "classes, structs and globals",
@@ -369,11 +369,10 @@ def taken() -> frozenset[str]:
 def developers() -> frozenset[str]:
     """The classes the original's strings name (classes.tsv's name column)."""
     found: set[str] = set()
-    for one in game.GAMES.values():
-        for line in (one.config / "classes.tsv").read_text().splitlines():
-            c = line.split("\t")
-            if line[:1] != "#" and len(c) > 2 and re.fullmatch(r"C[A-Z]\w*", c[1]):
-                found.add(c[1])
+    for line in (CONFIG / "classes.tsv").read_text().splitlines():
+        c = line.split("\t")
+        if line[:1] != "#" and len(c) > 2 and re.fullmatch(r"C[A-Z]\w*", c[1]):
+            found.add(c[1])
     return frozenset(found)
 
 

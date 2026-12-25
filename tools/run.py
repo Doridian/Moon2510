@@ -103,30 +103,18 @@ if INSTANCE and not INSTANCE.replace("-", "").replace("_", "").isalnum():
 SUFFIX = f"-{INSTANCE}" if INSTANCE else ""
 # A git worktree's runs have prefixes of their own: its build/ is its own already
 WORKTREE = f"-{ROOT.name}" if (ROOT / ".git").is_file() else ""
-RUN = game.THIS.build / f"run{SUFFIX}"
+RUN = game.BUILD / f"run{SUFFIX}"
 STATE = RUN / "state.json"
 PREFIX = Path(str(Path(os.environ.get("E2150_WINEPREFIX")
                        or Path.home() / ".local" / "share" / "moon2510" / "wine-game"))
-              + ("" if game.NAME == "e2150" else f"-{game.NAME}") + WORKTREE + SUFFIX)
+              + "-lostsouls" + WORKTREE + SUFFIX)
 WIDTH, HEIGHT = 1024, 768
 DESKTOP = "E2150 - Wine Desktop"  # the title Wine gives /desktop=E2150's window
 
 
-class Install(NamedTuple):
-    """What a game needs to run, and its window."""
-    files: tuple[str, ...]      # what of orig it's run on
-    title: str                  # its main window's (CreateMainWindow, 0x40a790)
-    key: str                    # its key under Software (string resource 0x1f00)
-
-
-INSTALLS = {
-    "e2150": Install(("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video"),
-                     "Earth 2150", r"Software\Topware\Earth 2150\BaseGame"),
-    "lostsouls": Install(("LostSouls.exe", "IJL10.DLL", "Setup.exe", "WDFiles", "Music", "Video",
-                          "Interface", "Language"),
-                         "Lost Souls 2.1", r"Software\Reality Pump\LostSouls\BaseGame"),
-}
-FILES, TITLE, KEY = INSTALLS[game.NAME]
+FILES = ("LostSouls.exe", "IJL10.DLL", "Setup.exe", "WDFiles", "Music", "Video", "Interface", "Language")  # what it's run on
+TITLE = "Lost Souls 2.1"        # its main window's (CreateMainWindow, 0x40a8d0)
+KEY = r"Software\Reality Pump\LostSouls\BaseGame"      # its key (string resource 0x1f00)
 
 
 class State(TypedDict, total=False):
@@ -306,13 +294,13 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
     if not game.EXE.exists():
-        raise SystemExit(f"run: no {game.THIS.orig.name}/ (make import)")
+        raise SystemExit(f"run: no {game.ORIG.name}/ (make import)")
     (RUN / "out").mkdir(parents=True, exist_ok=True)
     for name in FILES:
         link = RUN / name
         if link.is_symlink() or link.exists():
             link.unlink()
-        link.symlink_to(game.THIS.orig / name)
+        link.symlink_to(game.ORIG / name)
     e = env(display)
     if not display:
         e.pop("DISPLAY", None)
@@ -393,7 +381,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     cmd_setup(display=display, renderer=args.renderer, size=args.size,
               kept=bool(args.record_dir), silent=not args.visible, sse=not args.no_sse,
               true_colour=args.true_colour)
-    program = game.THIS.exe
+    program = game.EXE.name
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
     if (args.orders or args.record) and not args.trace:
@@ -414,7 +402,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         if old := game.old_hook():
             raise SystemExit(f"run: {old}")
         for name in ("e2150hook.dll", "e2150load.exe"):
-            built = game.THIS.build / "hook" / name
+            built = game.BUILD / "hook" / name
             (RUN / name).unlink(missing_ok=True)
             shutil.copyfile(built, RUN / name)      # its own: a build would pull the DLL from under a game being played
         program = "e2150load.exe"
@@ -487,7 +475,7 @@ def prefix_process(names: tuple[str, ...]) -> tuple[int, dict[str, str]] | None:
 
 def game_display() -> str | None:
     """The display the game's process has."""
-    found = prefix_process((game.THIS.exe,))
+    found = prefix_process((game.EXE.name,))
     return found[1].get("DISPLAY") if found else None
 
 

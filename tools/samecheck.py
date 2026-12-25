@@ -59,7 +59,7 @@ from emu import CODES, FLOAT, HEAP, IMAGE, ITSELF, M32, OURS, UNKNOWN, World, Ca
 from equivcheck import CantRun, Case, Difference, Loaded, Original, Search  # noqa: E402
 
 ROOT = fcompare.ROOT
-OUT = game.THIS.build / "samecheck"
+OUT = game.BUILD / "samecheck"
 SECOND = OURS[0] + 0x101000         # where the version as it is now is put
 Way = tuple[int, int]
 Values = tuple[int, ...]
@@ -1063,7 +1063,7 @@ def jobs_for(commit: str, wanted: list[str], runs: int, minutes: float, was: Pat
         old = objects_of(changed_files(commit) if was is None else sorted(p.stem for p in was.glob("*.obj")))
         names_ = {}
         for obj in old.values():
-            now = game.THIS.build / "hook" / "obj" / "src" / obj.name
+            now = game.BUILD / "hook" / "obj" / "src" / obj.name
             before, after = equivcheck.codes(obj), equivcheck.codes(now)
             names_.update({n: rows[n][0] for n, h in after.items() if n in before and before[n] != h and n in rows})
             for n in sorted((after.keys() - before.keys()) & rows.keys()):

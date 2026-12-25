@@ -71,7 +71,7 @@ import game  # noqa: E402
 import names as ours  # noqa: E402
 import tellcheck  # noqa: E402
 
-KNOWN = game.THIS.config / "floatcheck.tsv"
+KNOWN = game.CONFIG / "floatcheck.tsv"
 M32 = 0xFFFFFFFF
 WAYS_IN = 24                # how many states a place is looked at with
 DEEP = 60                   # a tree deeper than that isn't followed on (a loop unrolled)
