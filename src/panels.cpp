@@ -12,6 +12,7 @@
 #include "mission.h"
 #include "names.h"
 #include "gamestate.h"
+#include "windowmessages.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_greatest_frame_rate;   // ticks a second
@@ -1016,23 +1017,23 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
             PAGE_PROCEDURE(14, FUN_00693470)
             PAGE_PROCEDURE(15, FUN_00644a00)
         }
-        if (g_main_menu_window && message == 1 && !(page & ~0xe0))
+        if (g_main_menu_window && message == TOLD_OPENED && !(page & ~0xe0))
             show_version();
-        if (g_main_menu_window && message == 2 && !(page & ~0xe0)) {
+        if (g_main_menu_window && message == TOLD_CLOSED && !(page & ~0xe0)) {
             Window *version = g_main_menu_window->control(0x123);
             if (version)
                 g_main_menu_window->remove_child(version);
         }
-        if (g_main_menu_window && message == 0x14) {
+        if (g_main_menu_window && message == TOLD_SLID) {
             if (!(page & ~0xe0))
                 LS_00666f00();
-        } else if (message == 0) {
+        } else if (message == TOLD_USED) {
             if (is_refused(id, lines)) {
                 LEAVE();
                 return 1;
             }
             close_menu(window, id);
-        } else if (message == 2) {
+        } else if (message == TOLD_CLOSED) {
             if (g_panels_shown.bits & 0x400000)
                 PostQuitMessage(0);
             if ((unsigned)param <= 0xff) {
@@ -1049,10 +1050,10 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
                 g_panels_shown.bits &= 0xffff00ff;
                 show_menu_page(0);
             }
-        } else if (message == 0x113) {
+        } else if (message == WM_TIMER) {
             if (g_menu_question_answer != -1) {
                 if (g_menu_question_answer == 6 && g_main_menu_dialog)
-                    menu_page_procedure(g_main_menu_dialog, 0, 0x10a, 0);
+                    menu_page_procedure(g_main_menu_dialog, TOLD_USED, 0x10a, 0);
                 g_menu_question_answer = -1;
             }
         }
@@ -1060,7 +1061,7 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
         LEAVE_INLINE();
         return result;
     }
-    if (message == 0x113) {
+    if (message == WM_TIMER) {
         if (g_message_answer != -1) {
             if (g_message_answer == 6 || g_message_answer == 1) {
                 // The mission given up, or ended
@@ -1083,7 +1084,7 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
         return 1;
     }
     switch (message) {
-    case 0x111:
+    case WM_COMMAND:
         if (id == 0x200a) {
             look_up_text(&text, g_game_state != GAME_EDITOR ? "translateMenuEndMissionQuestion"
                                                   : "translateMenuEndEditorQuestion");
@@ -1102,7 +1103,7 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
             open_briefing(1);
         }
         break;
-    case 0:
+    case TOLD_USED:
         take_bar_button(id);
         break;
     }

@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "views.h"
 #include "gamestate.h"
+#include "windowmessages.h"
 
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall remove_shown_window(Window *window);       // taken off the screen
@@ -332,13 +333,13 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
     style |= 0x20;
     // One that doesn't slide in is there at once
     if (!(dialog_flags & 0x40000) && dialog_flags & 0x8000)
-        message(0x14, result, 0);
+        message(TOLD_SLID, result, 0);
     return 1;
 }
 
 extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param)
 {
-    if (message == 0) {
+    if (message == TOLD_USED) {
         if (window->dialog_flags & 0x20000)
             pause_game(is_paused() == 0);
         if (window->result_place)
@@ -604,7 +605,7 @@ int Dialog::own_right_released(int x, int y, int keys)
 int Dialog::own_pressed_anywhere(int x, int y, int keys)
 {
     HAND_ON(pressed_anywhere)
-    if (!message(0x210, 0, MAKELPARAM(x, y)))
+    if (!message(TOLD_PRESSED_ANYWHERE, 0, MAKELPARAM(x, y)))
         return 0;
     return 1;
 }

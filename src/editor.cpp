@@ -13,6 +13,7 @@
 #include "mission.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "windowmessages.h"
 
 extern "C" int __stdcall redraw_level(Level *level, int what);          // a level drawn again
 extern "C" int __stdcall editor_load_bmp_command(const char *text);
@@ -536,14 +537,14 @@ extern "C" const GUID g_no_guid;        // no id
 // game's own levels') isn't taken, unless the console's variable allows it
 extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
-    if (message == 0) {
+    if (message == TOLD_USED) {
         if (id == 2) {
             dialog->close(-1);
             return default_dialog_procedure(dialog, message, id, param);
         }
         if (id != 1)
             return default_dialog_procedure(dialog, message, id, param);
-    } else if (message != 0x501 || id != 0x46c || param != 1)
+    } else if (message != EN_MAXTEXT || id != 0x46c || param != 1)
         return default_dialog_procedure(dialog, message, id, param);
     WideText name;
     name.init();

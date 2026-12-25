@@ -7,6 +7,7 @@
 #include "string.h"
 #include "controls.h"
 #include "widgets.h"
+#include "windowmessages.h"
 
 extern "C" const char DAT_00754418[];   // teren%d
 extern "C" const char g_empty_text[];   // no text
@@ -73,7 +74,7 @@ static __forceinline void show_eighth(Dialog *dialog)
 extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
-    case 0:
+    case TOLD_USED:
         switch ((unsigned)id) {
         case 1: {
             New_map *map = (New_map *)allocate_cleared(sizeof(New_map));
@@ -130,7 +131,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
             break;
         }
         break;
-    case 1: {
+    case TOLD_OPENED: {
         Slider *height = (Slider *)dialog->control(0x492);
         height->set_range(0, 0x3200, 0);
         height->field_88 = 0x100;
@@ -153,7 +154,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
         name.release();
         break;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_new_map_command)
             queue_command(g_new_map_command);
         break;
@@ -166,7 +167,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
 extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
-    case 0:
+    case TOLD_USED:
         switch ((unsigned)id) {
         case 1: {
             int kinds = chosen_kinds(dialog);
@@ -209,7 +210,7 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
             break;
         }
         break;
-    case 1: {
+    case TOLD_OPENED: {
         Slider *height = (Slider *)dialog->control(0x492);
         height->set_range(0, 0x1ffe, 0);
         height->field_88 = 0x1ff;
@@ -240,13 +241,13 @@ extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned messag
         tiles.release();
         break;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_kinds_command)
             queue_command(g_kinds_command);
         else
             ground_changed_in(g_current_level, g_current_level->edges, 0);
         break;
-    case 0x114:
+    case WM_HSCROLL:
         g_current_level->map_base_height = param;
         if (g_map_level == g_current_level)
             redraw_map_area(-1, -1, -1, -1, -1, 1);

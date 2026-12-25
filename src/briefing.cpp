@@ -18,6 +18,7 @@
 #include "widgets.h"
 #include "window.h"
 #include "controlflags.h"
+#include "windowmessages.h"
 
 // --- the briefing -----------------------------------------------------------
 
@@ -289,7 +290,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int id, 
     WideText text;
     text.init();
     switch (message) {
-    case 1:
+    case TOLD_OPENED:
         fill_briefing(dialog, param);
         g_shown_briefing_bits |= BRIEFING_OPEN;
         if (!is_paused()) {
@@ -297,7 +298,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int id, 
             pause_game(!is_paused());
         }
         break;
-    case 0:
+    case TOLD_USED:
         switch ((unsigned)id) {
         case IDOK:
             dialog->close(-1);
@@ -364,7 +365,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int id, 
             FUN_006253a0(dialog);
         }
         break;
-    case 2:
+    case TOLD_CLOSED:
         g_shown_briefing_bits &= ~BRIEFING_OPEN;
         if (g_shown_briefing_bits & BRIEFING_PAUSED) {
             pause_game(!is_paused());

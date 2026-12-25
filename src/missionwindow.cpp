@@ -17,6 +17,7 @@
 #include "views.h"
 #include "widgets.h"
 #include "port.h"
+#include "windowmessages.h"
 
 // g_mission_window_state's bits
 enum {
@@ -271,7 +272,7 @@ extern "C" int FUN_0066b870()
 extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 1: {
+    case TOLD_OPENED: {
         RECT rect = { 0, 0, 0, 0 };
         Text text;
         rect = window->shown_place_called();
@@ -312,7 +313,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
         }
         break;
     }
-    case 0:
+    case TOLD_USED:
         if (id == BUTTON) {
             if (g_mission_window_state & MISSION_CHOOSE) {
                 window->close(-1);
@@ -324,7 +325,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
             }
         }
         break;
-    case 2: {
+    case TOLD_CLOSED: {
         if (g_mission_window_state & MISSION_CHOOSE) {
             g_mission_window_state = g_mission_window_state & ~MISSION_CHOOSE | MISSION_OPEN;
         } else if (g_mission_window_state & MISSION_END) {
@@ -356,7 +357,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
 extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 2:
+    case TOLD_CLOSED:
         g_mission_window_state &= ~(MISSION_WINDOW | MISSION_OPEN);
         if (g_chosen_mission >= 0) {
             start_chosen_mission(g_chosen_mission);
@@ -368,7 +369,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
         }
         g_chosen_mission = -1;
         break;
-    case 1:
+    case TOLD_OPENED:
         FUN_0066cc90(window);
         if (!is_paused()) {
             g_mission_window_state |= MISSION_PAUSED;
@@ -376,7 +377,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
         }
         g_mission_window_state |= MISSION_OPEN;
         break;
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case PICKED: {
             MeshButton *globe = (MeshButton *)window->control(GLOBE);
@@ -415,7 +416,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
             break;
         }
         break;
-    case 0x11:                          // a line of a list chosen
+    case TOLD_LINE_CHOSEN:                          // a line of a list chosen
         if (id == MISSIONS)
             choose_mission(window, param);
         break;

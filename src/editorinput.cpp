@@ -1,5 +1,6 @@
 // What the mouse and the keys do in the map editor.
 #include <windows.h>
+#include <commctrl.h>
 #include <stdio.h>
 #include "editor.h"
 #include "points.h"
@@ -11,6 +12,7 @@
 #include "window.h"
 #include "commandnumbers.h"
 #include "objectkind.h"
+#include "windowmessages.h"
 
 extern "C" const char g_number_format[];  // %d
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down
@@ -294,13 +296,13 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
 {
     char text[8];
     switch (message) {
-    case 0:                             // a button
+    case TOLD_USED:                             // a button
         button_pressed(window, id);
         break;
-    case 5:
+    case TOLD_COMBO_CHOSEN:
         combo_chosen(window, id);
         break;
-    case 0x11:                          // a line of a list
+    case TOLD_LINE_CHOSEN:                          // a line of a list
         if (id != 0x528)
             break;
         if (g_editor_bits & 0x400) {
@@ -354,15 +356,15 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
             show_chosen();
         }
         break;
-    case 0x110:
+    case WM_INITDIALOG:
         if (param == 1)
             fill_panel();
         break;
-    case 0x111:                         // the menu
+    case WM_COMMAND:                         // the menu
         menu_command(id);
         break;
-    case 0x114:                         // a slider: a brush's size or force
-    case 0x115: {
+    case WM_HSCROLL:                         // a slider: a brush's size or force
+    case WM_VSCROLL: {
         RECT none = {0, 0, 0, 0};
         move_marks(none);
         switch (id) {
@@ -390,7 +392,7 @@ int MapEditor::window_message(Dialog *window, unsigned message, int id, int para
         }
         break;
     }
-    case (unsigned)-0x228:              // the panel's tabs
+    case TCN_SELCHANGING:              // the panel's tabs
         if (id == 0x210d)
             show_page_called(window, param);
         break;

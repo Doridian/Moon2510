@@ -1,6 +1,8 @@
 // The dialog that builds, changes and makes units (src/dialog.h's
 // ConstructionDialog) made and destroyed, laid out, and kept up with the
 // buildings, the units and the records
+#include <windows.h>
+#include <commctrl.h>
 #include "dialog.h"
 #include "dialogtext.h"
 #include "game.h"
@@ -11,6 +13,7 @@
 #include "pagetools.h"
 #include "port.h"
 #include "controlflags.h"
+#include "windowmessages.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" float g_screen_scale;        // the interface's scale
@@ -984,7 +987,7 @@ static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
     if (dialog->kind_tabs) {
         ItemPage *page;
         for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)
-            page->page_message(2, id, param);
+            page->page_message(TOLD_CLOSED, id, param);
     }
     empty_calling(g_models_shown);
     dialog->shown_hit_points.clear();
@@ -1031,7 +1034,7 @@ static __forceinline void release_right(ConstructionDialog *dialog, int id, int 
     }
     if (dialog->kind_tabs && dialog->kind_tabs->current()
         && is_at(TEMPORARY(dialog->kind_tabs->inner_place()), position))
-        ((ItemPage *)dialog->kind_tabs->current())->page_message(0x205, id, position);
+        ((ItemPage *)dialog->kind_tabs->current())->page_message(WM_RBUTTONUP, id, position);
 }
 
 // A key pressed
@@ -1064,7 +1067,7 @@ static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
             ((ItemPage *)dialog->kind_tabs->current())->scroll_forward(0);
         return;
     }
-    default_dialog_procedure(dialog, 0x101, id, key);
+    default_dialog_procedure(dialog, WM_KEYUP, id, key);
 }
 
 extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned message, int control_id,
@@ -1073,7 +1076,7 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
     ConstructionDialog *dialog = (ConstructionDialog *)window;
     int i;
     switch (message) {
-    case 0:                             // a control
+    case TOLD_USED:                             // a control
         if (commands_are_blocked() && control_id != 0x602d)
             return 1;
         switch (control_id) {
@@ -1129,7 +1132,7 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
         default: {
             unsigned id = control_id;
             if (dialog->kind_tabs && (id == 0x6010 || id == 0x6011 || (id >= 0x6200 && id < 0x6280)))
-                ((ItemPage *)dialog->kind_tabs->current())->page_message(0, id, param);
+                ((ItemPage *)dialog->kind_tabs->current())->page_message(TOLD_USED, id, param);
             else if (id >= 0x6900 && control_id < dialog->kind_buttons.count + 0x6900) {
                 dialog->chosen_part_kind = control_id - 0x6900;
                 dialog->show_parts();
@@ -1140,24 +1143,24 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
             return 1;
         }
         }
-    case 2:
+    case TOLD_CLOSED:
         closed(dialog, control_id, param);
         return 1;
-    case 0x101:
+    case WM_KEYUP:
         press_key(dialog, control_id, param);
         return 1;
-    case 0x203:
+    case WM_LBUTTONDBLCLK:
         choose_part_at(dialog, param);
         return 1;
-    case 5:
-    case 0x300:                         // the name edited
+    case TOLD_COMBO_CHOSEN:
+    case EN_CHANGE:                         // the name edited
         if (!commands_are_blocked())
             dialog->check_design_changed();
         return 1;
-    case 0x205:
+    case WM_RBUTTONUP:
         release_right(dialog, control_id, param);
         return 1;
-    case (unsigned)-0x228: {            // another tab
+    case TCN_SELCHANGING: {            // another tab
         if (dialog->kind_tabs) {
             ItemPage *page;
             for (i = 0; (page = (ItemPage *)dialog->kind_tabs->page(i)) != 0; i++)

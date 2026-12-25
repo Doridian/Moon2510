@@ -3,6 +3,7 @@
 #include <windows.h>
 #include "editor.h"
 #include "editorwidgets.h"
+#include "windowmessages.h"
 
 extern "C" const char g_editor_player_key[];  // "translateEditorPlayer"
 extern "C" const char DAT_00748784[];   // "translateRaceUCS"
@@ -149,17 +150,17 @@ static __forceinline void take_choices(Dialog *window)
 extern "C" int __stdcall players_window_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 0:                             // a button
+    case TOLD_USED:                             // a button
         if (id == 1) {
             take_choices(window);
             window->close(-1);
         } else if (id == 2)
             window->close(-1);
         break;
-    case 1:                             // made: the parameter is how many players there are
+    case TOLD_OPENED:                             // made: the parameter is how many players there are
         make_controls(window, param);
         break;
-    case 2:                             // closed
+    case TOLD_CLOSED:                             // closed
         if (g_players_command)
             queue_command(g_players_command);
         break;

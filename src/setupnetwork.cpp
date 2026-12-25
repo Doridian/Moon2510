@@ -14,6 +14,7 @@
 #include "game.h"
 #include "turnflags.h"
 #include "controlflags.h"
+#include "windowmessages.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
@@ -246,7 +247,7 @@ BYTE GameSetup::show_received_lines(Dialog *page)
         lines.destruct();
         return 1;
     }
-    page->message(0, 0x85, 0);
+    page->message(TOLD_USED, 0x85, 0);
     return 0;
 }
 
@@ -258,7 +259,7 @@ BYTE GameSetup::guest_tick(Dialog *page)
         now();
         lose(6);
         now();
-        page->message(0, 0x85, 0);
+        page->message(TOLD_USED, 0x85, 0);
         return 0;
     }
     if (now() - last_sent >= 30000000) {            // 3 seconds
@@ -552,7 +553,7 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
         if (!::send_to_others(bytes, size)) {
             deallocate(bytes);
             lose(6);
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             if (transfer_window) {
                 transfer_window->close(-1);
                 transfer_window = 0;
@@ -1757,7 +1758,7 @@ int GameSetup::read_guest_messages(Dialog *page)
         size = receive();
         if (!size) {
             lose(6);
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             return 0;
         }
         bytes = message_buffer;
@@ -1800,7 +1801,7 @@ int GameSetup::read_guest_messages(Dialog *page)
 #ifdef PORT
             moon_host_has_left();
 #endif
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             close_transfer();
             return 0;
         case STATE_WAITS:
@@ -1889,7 +1890,7 @@ int GameSetup::FUN_00649500(Dialog *page, const SessionSettings *game, int *miss
     *missing = missing_kind = moon_what_is_missing(game, missing_kind);
     if (missing_kind & LEAVES) {
         lose(6);
-        page->message(0, 0x85, 0);
+        page->message(TOLD_USED, 0x85, 0);
         return 0;
     }
 #endif
@@ -1952,7 +1953,7 @@ int GameSetup::ask_for_missing_file(Dialog *page)
             flags = 0x200;
             close_transfer();
             end_reason = 6;
-            page->message(0, 0x85, 0);
+            page->message(TOLD_USED, 0x85, 0);
             return 0;
         }
         bytes = message_buffer;
@@ -2070,7 +2071,7 @@ int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int
         flags = 0x200;
     }
     end_reason = 6;
-    page->message(0, 0x85, 0);
+    page->message(TOLD_USED, 0x85, 0);
     close_transfer();
     return 0;
 }
@@ -2599,7 +2600,7 @@ BYTE GameSetup::leave_session(Dialog *page)
                      coded_text(&room, g_session_room_name.buffer->text, 4)->buffer->text);
         room.release();
         FUN_00685330(line.buffer->text);
-        page->message(0, 0xc, 0);
+        page->message(TOLD_USED, 0xc, 0);
         line.release();
     }
     if (g_turn_flags & 0x400000)

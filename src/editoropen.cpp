@@ -10,6 +10,7 @@
 #include "misheader.h"
 #include "names.h"
 #include "entryname.h"
+#include "windowmessages.h"
 
 extern "C" HINSTANCE g_instance;
 extern "C" UnitCommand *g_open_map_command;  // the command the dialog gives as it's closed
@@ -241,13 +242,13 @@ extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int i
     other_key.init();
     int result = 1;
     switch (message) {
-    case 1: {
+    case TOLD_OPENED: {
         FullMissionHeader header;
         header.construct();
         g_open_map_command = 0;
         int listed = list_maps(path, pattern, title, header, key, other_key);
         if (listed == MAPS_LISTED) {
-            dialog->message(0, BUTTON_BY_FILE, 0);
+            dialog->message(TOLD_USED, BUTTON_BY_FILE, 0);
             ((Button *)dialog->control(BUTTON_BY_FILE))->set_checked(1);
             dialog->set_shown(5);
         }
@@ -258,13 +259,13 @@ extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int i
         }
         break;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_open_map_command)
             queue_command(g_open_map_command);
         g_map_titles.set_size(0, -1, 1);
         g_map_files.set_size(0, -1, 1);
         break;
-    case 0:
+    case TOLD_USED:
     case WM_LBUTTONDBLCLK:
         switch (id) {
         case BUTTON_OPEN:

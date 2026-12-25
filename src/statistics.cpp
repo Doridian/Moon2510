@@ -1,6 +1,8 @@
 // The statistics after a game (src/dialog.h's StatisticsDialog): the picture
 // behind them, their tabs, and pages whose numbers and bars grow for two
 // seconds when they're shown.
+#include <windows.h>
+#include <commctrl.h>
 #include "dialog.h"
 #include "dialogtext.h"
 #include "globals.h"
@@ -9,6 +11,7 @@
 #include "port.h"
 #include "race.h"
 #include "gamestate.h"
+#include "windowmessages.h"
 
 extern "C" int g_game_state;            // the game's state: 4 in the menus
 extern "C" int g_has_music;             // the console's setting for play_music_command
@@ -280,15 +283,15 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, 
 {
     StatisticsDialog *dialog = (StatisticsDialog *)window;
     switch (message) {
-    case 1:
+    case TOLD_OPENED:
         return 1;
-    case 2:
+    case TOLD_CLOSED:
         if (dialog->tabs) {
             for (int i = 0;; i++) {
                 StatisticsPage *page = (StatisticsPage *)dialog->tabs->page(i);
                 if (!page)
                     break;
-                page->page_told(2, id, param);
+                page->page_told(TOLD_CLOSED, id, param);
             }
         }
         if (g_game_state >= GAME_NONE) {
@@ -305,28 +308,28 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, 
             make_game_screen(g_screen_width, g_screen_height, g_look_scheme.buffer->text, 0);
         }
         return 1;
-    case 0:
+    case TOLD_USED:
         if (id != 0x6041) {
-            if (!((StatisticsPage *)dialog->tabs->current())->page_told(0, id, param))
-                return default_dialog_procedure(dialog, 0, id, param);
+            if (!((StatisticsPage *)dialog->tabs->current())->page_told(TOLD_USED, id, param))
+                return default_dialog_procedure(dialog, TOLD_USED, id, param);
             return 1;
         }
         close_with_picture(dialog);
         return 1;
-    case 0x101:
+    case WM_KEYUP:
         if ((BYTE)param == 0x1b)
             close_with_picture(dialog);
         else
-            default_dialog_procedure(dialog, 0x101, id, param);
+            default_dialog_procedure(dialog, WM_KEYUP, id, param);
         return 1;
-    case 0xfffffdd8:
+    case TCN_SELCHANGING:
         if (dialog->tabs->page_index != param) {
             leave((StatisticsPage *)dialog->tabs->current());
             if (param < dialog->tabs->pages.count && dialog->tabs->pages.elements[param])
                 enter((StatisticsPage *)dialog->tabs->page(param));
         }
         return 1;
-    case 0x113:
+    case WM_TIMER:
         ((StatisticsPage *)dialog->tabs->current())->grow_numbers();
         return 1;
     default:
@@ -457,9 +460,9 @@ static __forceinline int next_page(StatisticsPage *page)
 int StatisticsPage::page_told(unsigned message, int id, int param)
 {
     switch (message) {
-    case 0:
+    case TOLD_USED:
         return 1;
-    case 0x205:
+    case WM_RBUTTONUP:
         if (g_right_button_switches_tab) {
             // The next page, or the first after the last
             int next = next_page(this);

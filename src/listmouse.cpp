@@ -6,8 +6,8 @@
 #include "widgets.h"
 #include "controls.h"
 #include "controlflags.h"
+#include "windowmessages.h"
 
-const int SELECTED = 0x11;              // told its window: a line pressed or gone to
 
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
@@ -77,7 +77,7 @@ int ListControl::own_wheel_turned(int x, int y, int turned, int keys)
 __forceinline void ListControl::mark(int line, int select)
 {
     set_line_selected(line, select);
-    tell_parent(SELECTED, line);
+    tell_parent(TOLD_LINE_CHOSEN, line);
 }
 
 // Every line up to the one so far past a given one that isn't as asked for
@@ -113,7 +113,7 @@ int ListControl::own_left_pressed(int x, int y, int keys)
             line = first_line + index;
             if ((selected_line < 0 ? -1 : selected_line) != line)
                 select_line(line);
-            tell_parent(SELECTED, line);
+            tell_parent(TOLD_LINE_CHOSEN, line);
             break;
         case LIST_SELECTS_MANY:
             mark(first_line + index, marked(first_line + index) == 0);
@@ -149,7 +149,7 @@ int ListControl::own_left_pressed(int x, int y, int keys)
                 if (!selected_marks.elements[line]) {
                     set_line_selected(line, 1);
                     // looked up again: the window told of the line may have scrolled
-                    tell_parent(SELECTED, first_line + index);
+                    tell_parent(TOLD_LINE_CHOSEN, first_line + index);
                 }
             }
             break;
@@ -221,7 +221,7 @@ int ListControl::own_key_pressed(int key, int keys)
             line = last;
         if (line != -1) {
             select_line(line);
-            tell_parent(SELECTED, selected_line);
+            tell_parent(TOLD_LINE_CHOSEN, selected_line);
         }
     } else if ((control_flags & LIST_SELECTION) == LIST_SELECTS_RANGES) {
         if (keys & MK_SHIFT) {

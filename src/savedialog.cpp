@@ -7,6 +7,7 @@
 #include "playerdir.h"
 #include "stream.h"
 #include "gamestate.h"
+#include "windowmessages.h"
 
 extern "C" int g_game_state;            // the game's state: 4 in the menus
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
@@ -178,10 +179,10 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, 
 {
     FilesDialog *dialog = (FilesDialog *)window;
     switch (message) {
-    case 1:
+    case TOLD_OPENED:
         dialog->fill_list();
         return 1;
-    case 2:
+    case TOLD_CLOSED:
         if (dialog->paused_game && is_paused()) {
             dialog->paused_game = 0;
             pause_game(0);
@@ -201,7 +202,7 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, 
             }
         }
         return 1;
-    case 0:
+    case TOLD_USED:
         switch ((unsigned)id) {
         case 2:
             dialog->is_new_file = 1;
@@ -224,7 +225,7 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, 
         }
         }
         return 1;
-    case 0x203:
+    case WM_LBUTTONDBLCLK:
         if (id == 0x559 && dialog->file_list->selection() != -1) {
             if (!dialog->is_loading)
                 dialog->save_chosen();
@@ -232,11 +233,11 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, 
                 dialog->load_chosen();
         }
         return 1;
-    case 0x113:
+    case WM_TIMER:
         if (!dialog->do_answered())
-            default_dialog_procedure(dialog, 0x113, id, param);
+            default_dialog_procedure(dialog, WM_TIMER, id, param);
         return 1;
-    case 0x101: {
+    case WM_KEYUP: {
         unsigned key = param & 0xff;
         if (key == 8) {
             int index = dialog->file_list->selection();
@@ -256,10 +257,10 @@ extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, 
             if (!dialog->is_loading)
                 dialog->save_chosen();
         } else
-            default_dialog_procedure(dialog, 0x101, id, param);
+            default_dialog_procedure(dialog, WM_KEYUP, id, param);
         return 1;
     }
-    case 0x11:
+    case TOLD_LINE_CHOSEN:
         if (id == 0x559 && !dialog->is_loading) {
             int index = dialog->file_list->selection();
             if (index != -1) {

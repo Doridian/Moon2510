@@ -8,6 +8,7 @@
 #include "controls.h"
 #include "port.h"
 #include "controlflags.h"
+#include "windowmessages.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
 extern "C" int g_mouse_position;
@@ -1816,7 +1817,7 @@ int EditControl::own_pressed_anywhere(int x, int y, int keys)
 {
     int captured;
     if (parent()->focus_child(&captured) == this
-        && tell_window(WM_PARENTNOTIFY, MAKELONG(x, y)))
+        && tell_window(TOLD_PRESSED_ANYWHERE, MAKELONG(x, y)))
         return 1;
     return 0;
 }
@@ -2038,7 +2039,7 @@ int EditControl::own_key_pressed(int key, int keys)
     int character = key & 0xffff00;
     if ((character < 0x2000 || character > 0xff00) && character != 0xd00 && character != 0x900) {
         key &= 0xff;
-        if (!tell_window(0x106, key)) {
+        if (!tell_window(WM_SYSCHAR, key)) {
             before.release();
             text.release();
             return 0;
@@ -2114,11 +2115,11 @@ int EditControl::own_key_pressed(int key, int keys)
             text.release();
             return 0;
         }
-        if ((!(control_flags & EDIT_DIGITS) || typed >= '0' && typed <= '9') && tell_window(0x102, typed)
+        if ((!(control_flags & EDIT_DIGITS) || typed >= '0' && typed <= '9') && tell_window(WM_CHAR, typed)
             && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
             if (typed == '\r') {
                 if (!(control_flags & EDIT_LINES)) {
-                    tell_window(0x501, 1);
+                    tell_window(EN_MAXTEXT, 1);
                     before.release();
                     text.release();
                     return 1;
@@ -2134,11 +2135,11 @@ int EditControl::own_key_pressed(int key, int keys)
             byte = (char)typed;
             MultiByteToWideChar(CP_ACP, 0, &byte, -1, &typed, 1);
             if ((!(control_flags & EDIT_DIGITS) || typed >= '0' && typed <= '9')
-                && tell_window(0x102, typed)
+                && tell_window(WM_CHAR, typed)
                 && (typed >= ' ' && typed <= 0xffff || typed == '\t' || typed == '\r')) {
                 if (typed == '\r') {
                     if (!(control_flags & EDIT_LINES)) {
-                        tell_window(0x501, 1);
+                        tell_window(EN_MAXTEXT, 1);
                         before.release();
                         text.release();
                         return 1;
@@ -2761,20 +2762,20 @@ int ComboBox::select_line(int line)
 
 int ComboBox::list_told(int message, int param)
 {
-    if (message == 0x11) {
+    if (message == TOLD_LINE_CHOSEN) {
         edit->set_shown_text(list->text(param < 0 ? -1 - param : param));
         if (param >= 0)
             set_focus(0);
-        send(WM_SIZE, param);
+        send(TOLD_COMBO_CHOSEN, param);
     }
     return 1;
 }
 
 int ComboBox::text_told(int message, int param)
 {
-    if (message != WM_PARENTNOTIFY) {
+    if (message != TOLD_PRESSED_ANYWHERE) {
         send(message, 0);
-        send(WM_SIZE, 0);
+        send(TOLD_COMBO_CHOSEN, 0);
     } else
         button_told(0, param);
     return 1;

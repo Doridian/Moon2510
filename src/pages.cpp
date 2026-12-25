@@ -16,6 +16,7 @@
 #include "buildingkind.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "windowmessages.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const g_null_object_pages = 0;
@@ -1216,7 +1217,7 @@ int BuildingsPage::make_buildings_page(TabControl *tabs, int index)
 int BuildingsPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
-    case 2:
+    case TOLD_CLOSED:
         empty_objects(g_page_buildings);
         shown_hit_points.clear();
         shown_shields.clear();
@@ -1664,7 +1665,7 @@ int VehiclesPage::make_vehicles_page(TabControl *tabs, int index)
 int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
-    case 0x11: {
+    case TOLD_LINE_CHOSEN: {
         int line = sort_list->selection();
         int old = chosen_sort;
         if (line != -1 && line < listed_sorts.count) {
@@ -1680,7 +1681,7 @@ int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned posit
             refill();
         return 1;
     }
-    case 2:
+    case TOLD_CLOSED:
         if (g_interface)
             g_interface->vehicles_sort = chosen_sort;
         for (int i = 0; i < 14; i++) {
