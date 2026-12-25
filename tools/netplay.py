@@ -5,6 +5,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--boxes ID:LINE,...] [--orders] [--cheat N] [--draw]
+             [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
              [--shot DIR] [--under N:COMMAND]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
@@ -20,7 +21,12 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     orders by chance, which go through the turns. --cheat: program N
                     gives an order the others don't get, so the traces must differ:
                     whether this check can fail. --draw: every frame is drawn, not
-                    one in a second. --shot: the screens at the
+                    one in a second. --leave: program N leaves the game after so
+                    many ticks; --cut: its connection breaks then. The others
+                    have to go on, and stay the same, under a new host if it was
+                    the first. --hub-goes: the hub goes with it, as one in the
+                    host's program does: the others have to be told that the host
+                    has left. --shot: the screens at the
                     end. --under: one program run under a debugger,
                     1:'gdb -batch -x SCRIPT --args'
 
@@ -110,6 +116,7 @@ class Hub:
         self.description = b""
         self.order = itertools.count()
         self.began = time.monotonic()
+        self.left: list[int] = []
         self.counts = {"sure": 0, "unsure": 0, "lost": 0, "bytes": 0, "largest": 0}
         self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.socket.bind(path)
@@ -273,6 +280,7 @@ class Hub:
             self.done(counted)
         if why != PUT_OUT:
             member.waiting.clear()
+        self.left.append(member.number)
         self.say(f"player {member.number} is gone: " + {LEFT: "it left", PUT_OUT: "the host put it out",
                                                         CUT: "its connection ended"}[why])
         self.tell(GONE, member.number, why)
@@ -286,6 +294,16 @@ class Hub:
         with self.changed:
             self.gone(member, why)
             member.over = True
+            self.changed.notify_all()
+
+    def end(self) -> None:
+        """The hub gone in good order, as it goes with the host's program."""
+        with self.changed:
+            self.say("the hub ends")
+            for member in list(self.members.values()):
+                self.put(member, frame(EVENT, LOST, 0, 3))
+                member.over = True
+            self.members.clear()
             self.changed.notify_all()
 
     def cut(self, number: int) -> None:
@@ -363,6 +381,7 @@ class Comparison:
         self.changed = threading.Condition()
         self.waiting: dict[int, dict[int, tuple[trace.Tick, bytes]]] = {}   # by tick and program
         self.reading = set(range(len(paths)))
+        self.left: set[int] = set()
         self.had = [0] * len(paths)             # ticks come,
         self.last = [0] * len(paths)            # and the last one's number
         self.kept: list[deque[bytes]] = [deque(maxlen=KEPT) for _ in paths]
@@ -396,9 +415,18 @@ class Comparison:
             for world in list(self.waiting):
                 self.look(world)
 
+    def without(self, index: int) -> None:
+        """A program that has left isn't waited for, and what it does isn't looked at."""
+        with self.changed:
+            self.reading.discard(index)
+            self.left.add(index)
+            for world in sorted(self.waiting):
+                self.waiting[world].pop(index, None)
+                self.look(world)
+
     def take(self, index: int, tick: trace.Tick, raw: bytes) -> None:
         with self.changed:
-            if self.difference:
+            if self.difference or index in self.left:
                 return
             if self.had[index] and tick.world != self.last[index] + 1:
                 self.difference = f"program {index} goes from tick {self.last[index]} to {tick.world}"
@@ -462,11 +490,21 @@ def wait(programs: list[Program], what: str, ready: Callable[[], object], limit:
         time.sleep(0.2)
 
 
+def told_of_the_host(programs: list[Program]) -> int:
+    """Whether each says that the host has left."""
+    def told() -> bool:
+        return all("The host has left" in (p.directory / "log.txt").read_text(errors="replace") for p in programs)
+    wait(programs, "the others told that the host has left", told, 30)
+    print("netplay: all the others were told that the host has left")
+    return 0
+
+
 def play(args: argparse.Namespace) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     bits = [int(b) for b in args.bits.split(",")]
     bits += bits[-1:] * (args.players - len(bits))
     programs: list[Program] = []
+    wanted = args.ticks
     with tempfile.TemporaryDirectory(prefix="netplay") as directory:
         path = f"{directory}/hub"
         traces = Comparison([trace_of(i) for i in range(args.players)])
@@ -500,15 +538,34 @@ def play(args: argparse.Namespace) -> int:
             wait(programs, "the game", begun, 180)
             print(f"netplay: {args.players} programs play")
             last, since = [0], time.monotonic()
-            while traces.same < args.ticks and not traces.difference:
+            leaves, leaves_at = (int(n) for n in (args.leave or args.cut or "-1:0").split(":"))
+            while traces.same < wanted and not traces.difference:
                 for program in programs:
                     program.check()
+                if leaves >= 0 and args.cut and leaves not in traces.left and traces.same >= leaves_at:
+                    hub.cut(leaves + 1)
+                if leaves >= 0 and leaves + 1 in hub.left and leaves not in traces.left:
+                    traces.without(leaves)
+                    print(f"netplay: program {leaves} has left after {traces.same} ticks", flush=True)
+                    if args.hub_goes:
+                        hub.end()
+                        return told_of_the_host(programs[1:]) | traces.tell(leaves_at)
+                    if len(programs) - 1 < 2:
+                        goes_on = traces.had[1 - leaves] + args.ticks - leaves_at
+                        wait(programs[1 - leaves:2 - leaves], "the game goes on alone",
+                             lambda: traces.had[1 - leaves] >= goes_on, 300)
+                        print(f"netplay: program {1 - leaves} goes on alone: {traces.had[1 - leaves]} ticks")
+                        wanted = 0
+                elif len(hub.left) > (leaves >= 0):
+                    raise Failed(f"player {hub.left[-1]} is gone, which nobody asked for")
                 if traces.had != last:
                     last, since = list(traces.had), time.monotonic()
                 elif time.monotonic() - since > STALLED:
                     raise Failed(f"no tick for {STALLED} seconds, after {last}")
                 time.sleep(0.5)
             failed = 0
+            if leaves >= 0 and leaves not in traces.left:
+                raise Failed(f"program {leaves} hasn't left")
         except (Failed, KeyboardInterrupt) as e:
             print(f"netplay: {e}")
             failed = 1
@@ -520,7 +577,7 @@ def play(args: argparse.Namespace) -> int:
             for program in programs:
                 program.stop()
             print("netplay: the hub: " + ", ".join(f"{v} {k}" for k, v in hub.counts.items()))
-    return failed | traces.tell(args.ticks)
+    return failed | traces.tell(wanted)
 
 
 def main() -> int:
@@ -537,6 +594,9 @@ def main() -> int:
     ap.add_argument("--boxes")
     ap.add_argument("--orders", action="store_true")
     ap.add_argument("--cheat", type=int)
+    ap.add_argument("--leave")
+    ap.add_argument("--cut")
+    ap.add_argument("--hub-goes", action="store_true")
     ap.add_argument("--draw", action="store_true")
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")

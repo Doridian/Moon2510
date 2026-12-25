@@ -16,6 +16,8 @@
 //                      same are the programs of one run
 //   MOON_NET_DRAWN=MS  a level's picture is drawn once in so many milliseconds only:
 //                      without a graphics card it's what takes the time
+//   MOON_NET_LEAVE=TICKS  the game is left after so many ticks, as with a yes to the
+//                      question whether to
 //   MOON_NET_CHEAT=1   its moves are given in this program only, not through the
 //                      turns: the traces must differ then
 #include <windows.h>
@@ -37,6 +39,7 @@
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
+extern "C" int __stdcall FUN_00657b80(const WCHAR *text);  // the game ended, after a text if there's one
 extern "C" int g_view_layout;           // 4 and up: no level is shown
 
 static int number(const char *name, int none)
@@ -183,6 +186,22 @@ static void play_by_chance()
     next = g_world_tick + ORDER_TICKS;
 }
 
+static void leave_in_time()
+{
+    static const int ticks = number("MOON_NET_LEAVE", 0);
+    static unsigned first;
+    static bool left;
+    if (!ticks || left || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING))
+        return;
+    if (!first)
+        first = g_world_tick;
+    if (g_world_tick - first < (unsigned)ticks)
+        return;
+    left = true;
+    say("the game is left\n");
+    FUN_00657b80(0);
+}
+
 bool net_game_draws()
 {
     static const DWORD between = number("MOON_NET_DRAWN", 0);
@@ -223,6 +242,7 @@ static void choose_boxes(Dialog *page)
 void net_game_frame()
 {
     play_by_chance();
+    leave_in_time();
     static const int wanted = number("MOON_NET_START", 0);
     static const int map = number("MOON_NET_MAP", -1);
     static bool chosen, started;
