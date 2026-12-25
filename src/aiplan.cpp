@@ -2003,15 +2003,31 @@ static __forceinline int wanted_mines(PartAi *ai)
     return wanted;
 }
 
-// A command to a unit about a building, at no place
-static __forceinline void send_to(CountedObject *unit, int type, Building *building)
+// A command about a building, at no place
+static __forceinline UnitCommand *command_about(int type, Building *building)
 {
     UnitCommand *command = make_command(type);
     command->parameters[0] = 0;
     command->parameters[1] = 0;
     command->parameters[2] = 0;
     hold(command->target_object, (CountedObject *)building);
+    return command;
+}
+
+// One to a unit
+static __forceinline void send_to(CountedObject *unit, int type, Building *building)
+{
+    UnitCommand *command = command_about(type, building);
     ((CActive *)unit)->give_command(command);
+    release(command);
+}
+
+// And to one in a list, looked up once the command is made
+static __forceinline void send_to(const VehicleArray &units, int index, int type,
+                                  Building *building)
+{
+    UnitCommand *command = command_about(type, building);
+    ((CActive *)units.elements[index])->give_command(command);
     release(command);
 }
 
@@ -2071,9 +2087,9 @@ void PartAi::FUN_00581020()
             mine = (mine + 1) % mines;
             refinery = (refinery + 1) % refineries;
             if (((CActive *)field_5c.elements[i])->FUN_0049bd90_s209() != to)
-                send_to(field_5c.elements[i], 0x1c, to);
+                send_to(field_5c, i, 0x1c, to);
             if (((CActive *)field_5c.elements[i])->FUN_0049bd90_s204() != from)
-                send_to(field_5c.elements[i], 0x1a, from);
+                send_to(field_5c, i, 0x1a, from);
         }
         return;
     }
@@ -2102,7 +2118,7 @@ void PartAi::FUN_00581020()
             Building *to = numbered_by_call(part, refinery + 0x70000);
             refinery = (refinery + 1) % refineries;
             if (((CActive *)field_5c.elements[i])->FUN_0049bd90_s183() != to)
-                send_to(field_5c.elements[i], 0x1c, to);
+                send_to(field_5c, i, 0x1c, to);
         }
         return;
     }

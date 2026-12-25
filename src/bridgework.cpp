@@ -370,8 +370,9 @@ static __forceinline BYTE begin_bridge(BuilderVehicle *vehicle)
         clear(vehicle->field_1a0, 0);
         return 0;
     }
+    int part_entry = (vehicle->values()->field_d0 & 0xffff0000) + piece;
     Scenery *part = make_part();
-    part->make_from_entry((vehicle->values()->field_d0 & 0xffff0000) + piece);
+    part->make_from_entry(part_entry);
     if (UNPAID(vehicle, part)) {
         part->give_up();
         return 1;

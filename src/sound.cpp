@@ -610,8 +610,8 @@ void Channel::destruct()
 static __forceinline void take_out(unsigned index)
 {
     if (index < DAT_00a3d9a4 - 1) {
-        Channel kept = g_channels[index];
         Channel &last = g_channels[DAT_00a3d9a4 - 1];
+        Channel kept = g_channels[index];
         g_channels[index].FUN_00675750(&last);
         last.FUN_00675750(&kept);
     }

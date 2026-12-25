@@ -96,10 +96,10 @@ int Class_0073c0b0::LS_0063e1b0(const RECT *rect, Look *look, Window *control,
     return 1;
 }
 
-__forceinline ScreenPicture *copied_rectangle(const ScreenPicture *const &other)
+__forceinline ScreenPicture *copied_rectangle(const Class_0073c8c0 *of, int index)
 {
     ScreenPicture *made = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
-    return made ? made->LS_0066ec20(other) : 0;
+    return made ? made->LS_0066ec20(of->elements[index]) : 0;
 }
 
 __forceinline void append(Class_0073c8c0 *rectangles, ScreenPicture *rectangle)
@@ -147,7 +147,7 @@ int Class_0073c0b0::LS_0063e270(WindowLook *made, const WindowLook *of)
     made->field_8 = state;
     if (of) {
         for (int i = 0; i < of->field_c.count; i++)
-            append(&made->field_c, copied_rectangle(of->field_c.elements[i]));
+            append(&made->field_c, copied_rectangle(&of->field_c, i));
         return 1;
     }
     RECT place = screen_place;

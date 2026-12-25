@@ -71,6 +71,23 @@ int Window::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RECT *piec
     return made->LS_0066eda0(shown, texture, (WORD)number, 0xffffffff, 0, 1, 0, 0, 0, 0);
 }
 
+// A line of a text as it's looked at: where its characters end, and its first and
+// last in the text; each looked up when it's asked for
+static __forceinline int line_at(const WindowLook *look, int line)
+{
+    return look->field_2c.elements[line];
+}
+
+static __forceinline int line_start(const WindowLook *look, int line)
+{
+    return line_at(look, line) >> 10 & 0x3ff;
+}
+
+static __forceinline int line_end(const WindowLook *look, int line)
+{
+    return line_at(look, line) >> 20 & 0x3ff;
+}
+
 // The caret and what's selected, of an edited text. The caret's character and
 // the first and the last selected are the low, the next and the third ten bits
 // of the window's slot 13, all ones for none
@@ -131,14 +148,12 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
     GameFont *font = look->called_font_first((WORD)state);
     int before = 0;                     // the characters of the lines above
     for (i = 0; i < made->field_2c.count; i++) {
-        int line = made->field_2c.elements[i];
-        if (line < 0)
+        if (line_at(made, i) < 0)
             continue;
-        int start = line >> 10 & 0x3ff;
-        int end = line >> 20 & 0x3ff;
         if (caret != 0x3ff
-            && ((start < caret && end >= caret) || (caret == start && line & 0x40000000))) {
-            at = made->characters.elements[before - start + caret]->screen_rect;
+            && ((line_start(made, i) < caret && line_end(made, i) >= caret)
+                || (caret == line_start(made, i) && line_at(made, i) & 0x40000000))) {
+            at = made->characters.elements[before - line_start(made, i) + caret]->screen_rect;
             ScreenPicture *shown = font->FUN_0065e970(
                 '|', at.left - (font->field_52064 < 0 ? font->field_52064 : 0),
                 font->line_height * i + made->field_28, &place, color, 10, 0, 0, 0);
@@ -146,16 +161,18 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
                 made->field_58 = shown;
         }
         if (first <= last || last == 0x3ff || first == 0x3ff) {
-            if (first == 0x3ff || first <= start)
+            if (first == 0x3ff || first <= line_start(made, i))
                 at = made->characters.elements[before]->screen_rect;
-            else if (first <= end)
-                at = made->characters.elements[before - start + first]->screen_rect;
+            else if (first <= line_end(made, i))
+                at = made->characters.elements[before - line_start(made, i) + first]->screen_rect;
             else
                 at.top = at.bottom = 0;
-            if (end < last)
-                at.right = made->characters.elements[(line & 0x3ff) - 1]->screen_rect.left;
-            else if (start < last)
-                at.right = made->characters.elements[before - start + last]->screen_rect.left;
+            if (line_end(made, i) < last)
+                at.right =
+                    made->characters.elements[(line_at(made, i) & 0x3ff) - 1]->screen_rect.left;
+            else if (line_start(made, i) < last)
+                at.right = made->characters.elements[before - line_start(made, i) + last]
+                               ->screen_rect.left;
             else
                 at.top = at.bottom = 0;
             const int *values = look->held_values(0, 1);
@@ -169,7 +186,7 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
                 }
             }
         }
-        before = line & 0x3ff;
+        before = line_at(made, i) & 0x3ff;
     }
     return 1;
 }

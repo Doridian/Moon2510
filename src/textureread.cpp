@@ -112,8 +112,9 @@ extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, 
     array_set_size(images, count);
     for (unsigned i = 0; i < count; i++) {
         Type_00619e40 one;
+        TextureImage *image = &images->elements[i];
         if (!file.read(&one, sizeof one)->good() || one.field_0 != TEX || one.field_4 != 1
-            || !images->elements[i].FUN_0061a2b0(one.field_8, &file)) {
+            || !image->FUN_0061a2b0(one.field_8, &file)) {
             file.FUN_006f5910();
             return 0;
         }

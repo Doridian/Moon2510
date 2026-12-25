@@ -222,6 +222,13 @@ static __forceinline Dialog *new_window(unsigned style, const RECT *rect,
     return made ? made->FUN_00626e10(style, rect, look) : 0;
 }
 
+// One of the bars between the views: slid in as the panels shown say
+static __forceinline Dialog *new_bar(const RECT *rect, Look *look)
+{
+    Dialog *made = (Dialog *)allocate_cleared(sizeof *made);
+    return made ? made->FUN_00626e10((g_panels_shown.bits & 0x80) << 21 | 0x400001, rect, look) : 0;
+}
+
 static __forceinline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
@@ -844,9 +851,9 @@ extern "C" int FUN_00651a10()
         other.right = other_look->width;
         other.bottom = g_screen_height / 3;
     }
-    take_window(DAT_00a3d214, new_window((g_panels_shown.bits & 0x80) << 21 | 0x400001, &line, look));
+    take_window(DAT_00a3d214, new_bar(&line, look));
     DAT_00a3d214->set_procedure(FUN_00654da0, 0, 0, 0);
-    take_window(DAT_00a3d210, new_window((g_panels_shown.bits & 0x80) << 21 | 0x400001, &other, other_look));
+    take_window(DAT_00a3d210, new_bar(&other, other_look));
     DAT_00a3d210->set_procedure(FUN_00654da0, 0, 0, 0);
     line.left += (line.right - line.left - grip->width) / 2;
     line.right = grip->width + line.left;
@@ -1580,11 +1587,16 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
             view = new_view();
             g_views[1]
                 = view ? view->construct(1, cameras[1], 0, g_panels_shown.bits >> 7 & 1, 0) : 0;
-            view = new_view();
-            g_views[2] = view ? view->construct(2, cameras[2],
-                                                g_current_level ? level_index(g_current_level) : 0,
-                                                g_panels_shown.bits >> 7 & 1, 0)
-                                   : 0;
+            if (g_current_level) {
+                view = new_view();
+                g_views[2] = view ? view->construct(2, cameras[2], level_index(g_current_level),
+                                                    g_panels_shown.bits >> 7 & 1, 0)
+                                  : 0;
+            } else {
+                view = new_view();
+                g_views[2]
+                    = view ? view->construct(2, cameras[2], 0, g_panels_shown.bits >> 7 & 1, 0) : 0;
+            }
         } else if (g_interface) {
             int first = 0;
             if (g_current_level)
@@ -2059,7 +2071,8 @@ extern "C" int FUN_00651d20()
         rect.bottom = rect.top;
         rect.top -= tall;
     }
-    Dialog *line = new_window(0x10400001, &rect, g_looks[2]);
+    Dialog *line = (Dialog *)allocate_cleared(sizeof *line);
+    line = line ? line->FUN_00626e10(0x10400001, &rect, g_looks[2]) : 0;
     line->set_procedure(console_line_procedure, 0, 1, 0);
     if (--line->references == 0)
         line->deleting_destructor(1);

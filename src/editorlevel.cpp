@@ -272,7 +272,7 @@ int MapEditor::check_starting_points(int a)
         missing[0] = 0;
         for (i = 0; i < 16; i++)
             if (g_players[i]
-                && !(level->header.starting_points[i].field_4 & 1 && FUN_006c5360(i))) {
+                && !(g_current_level->header.starting_points[i].field_4 & 1 && FUN_006c5360(i))) {
 #ifdef PORT                              // whose swprintf has 32-bit characters
                 char number[8];
                 sprintf(number, "%d,", i);

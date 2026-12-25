@@ -274,7 +274,8 @@ int Class_0072cdc4::FUN_00439d20()
         animation_frames[2] = frame;
     if (field_74 <= 0) {
         if (field_8c >= field_90) {
-            field_70->set_seen_by(FUN_00477df0());
+            Scenery *built = field_70;
+            built->set_seen_by(FUN_00477df0());
             if (entry_values[0x54 / 4] & BRIDGE)
                 field_70->FUN_004be510(high_byte(position.x), high_byte(position.y),
                                        heading, field_94, field_98);

@@ -28,7 +28,6 @@ Lost Souls only, for its class table.
 from __future__ import annotations
 
 import argparse
-import difflib
 import functools
 import itertools
 import struct
@@ -61,10 +60,11 @@ class Call:
     """A call, and the displacements of what's loaded before and after it."""
 
     def __init__(self, ins: x86flow.Ins, before: set[int], after: set[int],
-                 ever: set[int], last: set[int], next_: set[int]) -> None:
+                 ever: set[int], last: set[int], next_: set[int], consts: set[int]) -> None:
         self.ins, self.before, self.after = ins, before, after      # along straight code
         self.ever = ever                                            # along any way to it
         self.last, self.next = last, next_                          # and along any from the calls before, and to those after it
+        self.consts = consts                                        # small numbers pushed for it, along straight code
 
     def key(self, ours: bool) -> Key:
         t = self.ins.target()
@@ -118,8 +118,18 @@ def calls(f: x86flow.Flow) -> list[Call]:
                 left += to.get(a, [])
         return out
 
+    def pushed(p: int) -> set[int]:
+        out: set[int] = set()
+        for _ in range(FAR):
+            if len(before[p]) != 1 or f.ins[before[p][0]].name == "call":
+                break
+            p = before[p][0]
+            if f.ins[p].name == "push" and f.ins[p].ops[0].type == x86.X86_OP_IMM and 0 <= f.ins[p].ops[0].imm < 1 << 16:
+                out.add(f.ins[p].ops[0].imm)
+        return out
+
     return [Call(i, along(i.addr, True), along(i.addr, False), anywhere(i.addr, before, True),
-                 anywhere(i.addr, before, False), anywhere(i.addr, after, False)) for i in ins if i.name == "call"]
+                 anywhere(i.addr, before, False), anywhere(i.addr, after, False), pushed(i.addr)) for i in ins if i.name == "call"]
 
 
 class Callees:
@@ -176,6 +186,35 @@ def late(x: Call, y: Call) -> set[int]:
         | (x.last - x.next) & (y.next - y.last)
 
 
+def alike(x: Call, y: Call) -> float:
+    """How much two calls have around them in common: 0 to 1."""
+    both = [(x.last, y.last), (x.next, y.next), (x.consts, y.consts)]
+    return sum(len(p & q) / len(p | q) if p | q else 1 for p, q in both) / len(both)
+
+
+def pairs(one: list[Call], two: list[Call]) -> list[tuple[Call, Call]]:
+    """The calls of both, side by side: the same callee, in the same order, and of several ways to do it the one where
+    what's around them is most alike. Where ways end alike a compiler makes one call of two, so the number of calls to
+    a callee doesn't tell which is which."""
+    k1, k2 = [c.key(False) for c in one], [c.key(True) for c in two]
+    best = [[0.0] * (len(two) + 1) for _ in range(len(one) + 1)]
+    for n in range(len(one) - 1, -1, -1):
+        for m in range(len(two) - 1, -1, -1):
+            skip = max(best[n + 1][m], best[n][m + 1])
+            best[n][m] = max(skip, best[n + 1][m + 1] + 0.5 + alike(one[n], two[m])) if k1[n] == k2[m] else skip
+    out = []
+    n = m = 0
+    while n < len(one) and m < len(two):
+        if best[n][m] == best[n + 1][m]:
+            n += 1
+        elif best[n][m] == best[n][m + 1]:
+            m += 1
+        else:
+            out.append((one[n], two[m]))
+            n, m = n + 1, m + 1
+    return out
+
+
 def beside(a: x86flow.Flow, b: x86flow.Flow, at: tuple[int, int], symbols: dict[int, str]) -> list[str]:
     """The code around a call of each, side by side."""
     sides = []
@@ -195,20 +234,18 @@ def candidates(callees: Callees, address: int, name: str, obj: Path, code: bool,
     b = x86flow.Flow(ours.read, ours.entry, lambda x: any(lo <= x < hi for lo, hi in ours.text))
     one, two = calls(a), calls(b)
     out: list[str] = []
-    pairs = difflib.SequenceMatcher(None, [c.key(False) for c in one], [c.key(True) for c in two], False)
-    for n, m, size in pairs.get_matching_blocks():
-        for x, y in zip(one[n:n + size], two[m:m + size]):
-            found = [(how, d) for how, ds in (("later", late(x, y)), ("earlier", late(y, x))) for d in sorted(ds)]
-            told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: ours reads +{d:x} {how}, over {why}"
-                    for how, d in found if (why := callees.why(x.key(False), d))]
-            if again:
-                both = x.ever & y.ever
-                told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: only {who} reads +{d:x} again, over {why}"
-                        for who, ds in (("the original", x.next - y.next), ("ours", y.next - x.next)) for d in sorted(ds & both)
-                        if SMALL <= d < 1 << 31 and (why := callees.stores(x.key(False), d))]
-            out += told
-            if told and code:
-                out += [*beside(a, b, (x.ins.addr, y.ins.addr), ours.symbols), ""]
+    for x, y in pairs(one, two):
+        found = [(how, d) for how, ds in (("later", late(x, y)), ("earlier", late(y, x))) for d in sorted(ds)]
+        told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: ours reads +{d:x} {how}, over {why}"
+                for how, d in found if (why := callees.why(x.key(False), d))]
+        if again:
+            both = x.ever & y.ever
+            told = [f"   +{x.ins.addr - address:x} | +{y.ins.addr - ours.entry:x}: only {who} reads +{d:x} again, over {why}"
+                    for who, ds in (("the original", x.next - y.next), ("ours", y.next - x.next)) for d in sorted(ds & both)
+                    if SMALL <= d < 1 << 31 and (why := callees.stores(x.key(False), d))]
+        out += told
+        if told and code:
+            out += [*beside(a, b, (x.ins.addr, y.ins.addr), ours.symbols), ""]
     return out
 
 
