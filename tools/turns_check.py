@@ -9,11 +9,13 @@ several machines over a made-up network, natively (port/tests/turns/).
         order it was given, and in the rough games all of them. And N in which
         one machine sends what makes no sense: the others mustn't break, and
         stay in step while an honest one decides. And N in which one's world is
-        another from some time on, which has to be found, and never otherwise
+        another from some time on, which has to be found, and never otherwise.
+        And the made ones, each of a few events
   turns_check.py --mends [NAME...]
         takes each mend of the original's faults out again (the code after
         `#ifdef PORT  // mend: NAME`), or the named: some game has to go wrong
-        without it. 100 games of each kind, and if that shows nothing up to N
+        without it that goes right with it. A made one (port/tests/turns/
+        made_games.h), or else of 100 random ones of each kind, up to N
   turns_check.py --original N
         plays N games without any mend beside the original in the emulator:
         the same orders and the same messages (needs the game, see
@@ -36,7 +38,9 @@ import port  # noqa: E402
 TEST = port.PORT / "tests" / "turns"
 QUEUE = ["turnqueue", "turns", "turnthread"]
 UNDER = ["gamesetup", "strings", "widestrings", "collection", "arrays", "window"]
-KINDS = ("", "rough", "hostile", "drifting")
+RANDOM_KINDS = ("", "rough", "hostile", "drifting")
+KINDS = (*RANDOM_KINDS, "made")
+MADE_MOST = 100         # more than there are: port/tests/turns/made_games.h
 MEND = re.compile(r"#(ifdef|ifndef) PORT\s+// mend: (\w+)")
 # The queue reads numbers wherever they are in a message, as the original
 # does, and copies nothing from nowhere
@@ -124,6 +128,48 @@ def play(program: Path, first: int, count: int, kind: str, pool: ThreadPoolExecu
     return [line for text in pool.map(one, parts) for line in text.splitlines() if line.startswith("game ")]
 
 
+def show_mends(args: argparse.Namespace, pool: ThreadPoolExecutor) -> int:
+    """Each mend taken out: the games that go wrong without it, and don't with all."""
+    whole = build(set(), "all", args.cxx, args.bits, True, pool)
+    if bad := play(whole, 0, MADE_MOST, "made", pool):
+        print("turns: with all mends\n    " + "\n    ".join(bad))
+        return 1
+
+    def shown(program: Path, first: int, count: int, kind: str) -> list[str]:
+        # (a game that goes wrong with all mends as well says nothing of this one)
+        return [w for w in play(program, first, count, kind, pool)
+                if not play(whole, int(w[5:].split(":")[0]), 1, kind, pool)]
+
+    made_for = re.findall(r'^\{"(\w+)"', (TEST / "made_games.h").read_text(), re.M)
+    if stray := set(made_for) - set(mends()):
+        print(f"turns: made games for no mend: {', '.join(sorted(stray))}")
+        return 1
+    unshown = []
+    for name in args.mends or mends():
+        program = build({name}, f"without-{name}", args.cxx, args.bits, True, pool)
+        if name in made_for:
+            wrong_one = [w for w in shown(program, 0, MADE_MOST, "made") if w.split(": ")[1] == name]
+            print(f"without {name}: its made game goes "
+                  + (f"wrong, and right with it: {wrong_one[0][:200]}" if wrong_one else "right"), flush=True)
+            if not wrong_one:
+                unshown.append(name)
+            continue
+        played, count = 0, min(100, args.runs)
+        wrong: dict[str, list[str]] = {}
+        while played < args.runs and not any(wrong.values()):
+            wrong = {kind: shown(program, args.first + played, count, kind) for kind in RANDOM_KINDS}
+            played += count
+            count = min(2 * count, args.runs - played)
+        print(f"without {name}: right with it and wrong without, of {played} games of each kind: "
+              + ", ".join(f"{len(w)} {kind or 'plain'}" for kind, w in wrong.items())
+              + "".join(f"\n    {kind or 'plain'} {w[0][:150]}" for kind, w in wrong.items() if w), flush=True)
+        if not any(wrong.values()):
+            unshown.append(name)
+    if unshown:
+        print(f"turns: nothing goes wrong without {', '.join(unshown)}")
+    return bool(unshown)
+
+
 def beside_original(program: Path, first: int, count: int, jobs: int, pool: ThreadPoolExecutor) -> int:
     """The same games by the original, in tools/queuecheck.py's emulator."""
     import multiprocessing
@@ -189,32 +235,18 @@ def main() -> int:
             return beside_original(build(set(mends()), "as-original", args.cxx, args.bits, False, pool), args.first,
                                    args.original, args.jobs, pool)
         if args.mends is not None:
-            unshown = []
-            for name in args.mends or mends():
-                program = build({name}, f"without-{name}", args.cxx, args.bits, True, pool)
-                played, count = 0, min(100, args.runs)
-                wrong: list[list[str]] = []
-                while played < args.runs and not any(wrong):
-                    wrong = [play(program, args.first + played, count, kind, pool) for kind in KINDS[:3]]
-                    played += count
-                    count = min(2 * count, args.runs - played)
-                print(f"without {name}: of {played} games each {len(wrong[0])}, {len(wrong[1])} rough and"
-                      f" {len(wrong[2])} hostile ones go wrong"
-                      + "".join(f"\n    {w[0][:150]}" for w in wrong if w), flush=True)
-                if not any(wrong):
-                    unshown.append(name)
-            if unshown:
-                print(f"turns: nothing goes wrong without {', '.join(unshown)}")
-            return bool(unshown)
+            return show_mends(args, pool)
         program = build(set(), "all", args.cxx, args.bits, True, pool)
         if args.story is not None:
             return subprocess.run([str(program), "--story", *([f"--{args.kind}"] if args.kind else []), str(args.story), "1"],
                                   env={"ASAN_OPTIONS": "detect_leaks=0"}, check=False).returncode
         bad = 0
         for kind in KINDS:
-            wrong = play(program, args.first, args.runs, kind, pool)
+            wrong = play(program, 0, MADE_MOST, kind, pool) if kind == "made" else play(
+                program, args.first, args.runs, kind, pool)
             bad += len(wrong)
-            print(f"turns: {args.runs} {kind + ' ' if kind else ''}games at {args.bits} bits, {len(wrong)} go wrong")
+            played = "the" if kind == "made" else str(args.runs)
+            print(f"turns: {played} {kind + ' ' if kind else ''}games at {args.bits} bits, {len(wrong)} go wrong")
             for line in wrong[:10]:
                 print("  " + line[:300])
         return bool(bad)

@@ -1,7 +1,7 @@
 // A network game's turns played by several machines over a made-up network
 // (docs/NETPLAY.md): `tools/turns_check.py` builds this and runs it.
 //
-//   turns [--rough | --hostile | --drifting] [--lines | --story] FIRST COUNT
+//   turns [--rough | --hostile | --drifting | --made] [--lines | --story] FIRST COUNT
 //
 // Each game is a process of its own, so that one that crashes or never ends
 // is told of as well.
@@ -73,6 +73,8 @@ int main(int count, char **arguments)
             kind = Game::HOSTILE;
         else if (!strcmp(arguments[i], "--drifting"))
             kind = Game::DRIFTING;
+        else if (!strcmp(arguments[i], "--made"))
+            kind = Game::MADE;
         else if (!strcmp(arguments[i], "--lines"))
             lines = true;
         else if (!strcmp(arguments[i], "--story"))
@@ -83,9 +85,12 @@ int main(int count, char **arguments)
     setvbuf(stdout, 0, _IOLBF, 0);
     int bad = 0;
     for (int i = 0; i < numbers[1]; i++) {
+        const char *name = kind == Game::MADE ? Game::made_name(numbers[0] + i) : "";
+        if (!name)
+            break;
         std::string answer = play(numbers[0] + i, kind, lines, story);
         if (!answer.empty()) {
-            printf("game %d: %s\n", numbers[0] + i, answer.c_str());
+            printf("game %d: %s%s%s\n", numbers[0] + i, name, *name ? ": " : "", answer.c_str());
             bad++;
         }
     }

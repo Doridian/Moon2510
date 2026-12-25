@@ -70,6 +70,9 @@ extern "C" int (__stdcall *DAT_00a3e918)();     // this one's orders carried out
 extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *a);  // what to send
 
 extern "C" void show_waiting_for();     // who is waited for shown
+#ifdef PORT                                 // mend: waited
+extern "C" void wait_for_others();
+#endif
 // Sent through DirectPlay: to (0 for all), and whether it must arrive
 extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int sure);
 extern "C" int __stdcall FUN_0067d650(int a);
@@ -216,6 +219,9 @@ extern "C" int __stdcall FUN_00699880(int pause)
                 g_interface->resume_or_refresh(1);
         } else {
             g_turn_flags |= TURNS_GO_ON;
+#ifdef PORT                                 // mend: waited
+            wait_for_others();              // src/turnqueue.cpp
+#endif
         }
     }
     g_turn_flags &= ~TURNS_PAUSE_ASKED;

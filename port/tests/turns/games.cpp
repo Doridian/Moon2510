@@ -1,11 +1,23 @@
 #include "games.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <tuple>
 #include "../../../src/turnflags.h"
 #include "../../../src/turnmessages.h"
 #include "../../../src/turnparts.h"
+
+static std::string text(const char *format, ...) __attribute__((format(printf, 1, 2)));
+static std::string text(const char *format, ...)
+{
+    char line[400];
+    va_list arguments;
+    va_start(arguments, format);
+    vsnprintf(line, sizeof line, format, arguments);
+    va_end(arguments);
+    return line;
+}
 
 bool Planned::operator<(const Planned &other) const
 {
@@ -16,7 +28,11 @@ Game::Game(unsigned seed, Kind kind, bool story)
     : random(seed), rough(kind != AS_ORIGINAL), story(story)
 {
     int count;
-    if (rough) {
+    if (kind == MADE) {
+        made = true;
+        count = plan_made(seed);
+        loss = 0;
+    } else if (rough) {
         count = random.one_of({2, 3, 4, 5, 8});
         loss = random.one_of({0.0, 0.1, 0.4});
         delay = random.one_of({5.0, 40.0, 200.0, 400.0});
@@ -29,7 +45,9 @@ Game::Game(unsigned seed, Kind kind, bool story)
         machines.emplace_back(new Machine(this, i, count));
     host = machines[0].get();
     real_clock = rough;
-    if (rough)
+    if (made)
+        plan_length(12000);
+    else if (rough)
         plan_rough(count);
     else
         plan(count);
@@ -128,12 +146,59 @@ void Game::plan_rough(int count)
     planned.push_back({now + 2 * length + 60000, "end", 0, 0});
 }
 
+// --- the made ones -----------------------------------------------------------------
+
+struct MadeGame {
+    const char *name;                       // the mend's that it goes wrong without
+    int machines;
+    double delay;
+    std::vector<Planned> planned;           // from the start on, in milliseconds
+};
+// Nothing that needn't arrive comes from one to another for so long; the rest comes after it
+static int link_for(int to, int milliseconds) { return to | milliseconds << 4; }
+
+static const MadeGame MADE_GAMES[] = {
+#include "made_games.h"
+};
+
+const char *Game::made_name(int which)
+{
+    return which >= 0 && which < (int)(sizeof MADE_GAMES / sizeof *MADE_GAMES) ? MADE_GAMES[which].name : 0;
+}
+
+int Game::plan_made(int which)
+{
+    const MadeGame &game = MADE_GAMES[which];
+    for (Planned event : game.planned) {
+        event.when += now;
+        if (event.what == "lies")
+            hostile = event.who;
+        planned.push_back(event);
+    }
+    delay = game.delay;
+    return game.machines;
+}
+void Game::plan_length(double length) { planned.push_back({now + 2 * length + 60000, "end", 0, 0}); }
+
 // --- between the machines ---------------------------------------------------------
 
 void Game::deliver(Machine *to, unsigned from, const Bytes &bytes, bool sure)
 {
     if (to->gone)
         return;
+    if (made) {
+        double when = now + delay;
+        for (auto &machine : machines) {
+            auto until = cut.find({machine->number, to->number});
+            if (machine->id == from && until != cut.end() && until->second > now) {
+                if (!sure)
+                    return;
+                when = until->second + delay;
+            }
+        }
+        to->arriving.push_back({when, ++sequence, from, bytes});
+        return;
+    }
     if (!sure && random.fraction() < loss)
         return;
     double when = now + delay * (0.5 + random.fraction());
@@ -159,6 +224,21 @@ void Game::send(Machine *from, unsigned to, const Bytes &bytes, bool sure)
         return;
     if (story)
         tell(from, to, bytes, sure);
+    if (made && from->number == hostile && bytes.size() >= 12 && ((const int *)bytes.data())[1] == PART_STATE
+        && ((const int *)bytes.data())[2] == STATE_HAS) {
+        // A turn far ahead with an order of 2's, and then what an honest one tells at the end
+        int parts[] = {0, PART_STATE, STATE_HAS, 8 + 10, 1000, 10, 50};
+        Bytes lie((const char *)parts, sizeof parts);
+        lie += Bytes("\2x", 2);
+        const int rest[] = {8, -1, 1};
+        lie += Bytes((const char *)rest, sizeof rest);
+        int size = (int)lie.size();
+        lie.replace(0, 4, (const char *)&size, 4);
+        for (auto &machine : machines)
+            if (machine->id == to)
+                deliver(machine.get(), from->id, lie, sure);
+        return;
+    }
     if (hostile >= 0) {
         if (last_sent.size() == 32)
             last_sent.erase(last_sent.begin());
@@ -336,6 +416,15 @@ void Game::happens(const Planned &planned)
         message.id = planned.value;
         message.name = name;
         deliver_own(who, &message, sizeof message);
+    } else if (what == "big order") {
+        who->order(who->tag() + Bytes(planned.value, 'x'));
+    } else if (what == "cut") {
+        cut[{planned.who, planned.value & 15}] = now + (planned.value >> 4);
+    } else if (what == "stands") {
+        still = host->turn();
+    } else if (what == "stood") {
+        if (host->turn() != still)
+            complaint = text("machine %d went from turn %d to %d in a pause", host->number, still, host->turn());
     } else if (what == "drift") {
         who->drift = 1;
     } else if (what == "silent") {
@@ -380,17 +469,6 @@ void Game::play()
 }
 
 // --- what's asked of a game -------------------------------------------------------------
-
-static std::string text(const char *format, ...) __attribute__((format(printf, 1, 2)));
-static std::string text(const char *format, ...)
-{
-    char line[400];
-    va_list arguments;
-    va_start(arguments, format);
-    vsnprintf(line, sizeof line, format, arguments);
-    va_end(arguments);
-    return line;
-}
 
 // What each player's orders came to, as the machines still there carried them
 // out: all it gave, in its order, each once. The last ones of a player that has gone may
@@ -465,6 +543,8 @@ std::string Game::wrong()
             }
             fprintf(stderr, "\n");
         }
+    if (!complaint.empty())
+        return complaint;
     if (hostile >= 0 && (host_changed || hostile == 0))
         return "";                          // what it says may count: they needn't agree
     Machine *before = 0;

@@ -19,6 +19,7 @@
 #include "objectkind.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
+#include "../port/runtime/worldsum.h"
 #endif
 
 #pragma inline_depth(255)
@@ -365,6 +366,7 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
 #ifdef PORT
     if (!moon_order_is_good(bytes, size, player))
         return;
+    moon_note_order(bytes, size, player);
 #endif
     if (size > waiting_size) {
         if (waiting_bytes)

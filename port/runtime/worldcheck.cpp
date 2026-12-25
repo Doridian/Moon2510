@@ -36,14 +36,14 @@ KEPT int g_last_turn;
 
 int place_of(int turn) { return turn / TURNS_BETWEEN % PLACES; }
 
-void send_sums(const SumsAtTurn &own)
+void send_sums(const SumsAtTurn &own, DWORD to)
 {
     BYTE message[8 + sizeof own];
     int size = sizeof message, code = PART_SUMS;
     memcpy(message, &size, 4);
     memcpy(message + 4, &code, 4);
     memcpy(message + 8, &own, sizeof own);
-    g_turn_transport->SendEx(g_own_player, g_deciding_player, NEED_NOT_ARRIVE, message, size, 0, 0, 0, 0);
+    g_turn_transport->SendEx(g_own_player, to, NEED_NOT_ARRIVE, message, size, 0, 0, 0, 0);
 }
 
 void compare_with(int index)
@@ -55,12 +55,10 @@ void compare_with(int index)
         const SumsAtTurn &own = g_own_sums[i], &other = g_other_sums[machine][i];
         if (!own.turn || own.turn != other.turn || !memcmp(&own.sums, &other.sums, sizeof own.sums))
             continue;
-        unsigned levels = 0;
-        for (int level = 0; level < WORLD_LEVELS; level++)
-            if (own.sums.levels[level] != other.sums.levels[level])
-                levels |= 1 << level;
         g_is_told[machine] = true;
-        moon_tell_worlds_differ(index, own.turn, levels);
+        moon_tell_worlds_differ(index, own.turn, own.sums, other.sums);
+        if (!(g_turn_flags & TURNS_FOLLOWS))
+            send_sums(own, g_session_players.elements[index].field_0);
         return;
     }
 }
@@ -82,7 +80,7 @@ void moon_turn_carried_out(int turn)
     own.turn = turn;
     moon_sum_world(&own.sums);
     if (g_turn_flags & TURNS_FOLLOWS) {
-        send_sums(own);
+        send_sums(own, g_deciding_player);
         return;
     }
     for (int i = 0; i < g_session_players.count; i++)
@@ -97,10 +95,15 @@ bool moon_take_world_sums(const BYTE *message, DWORD size, DWORD from)
     Bytes all(message, (int)size);
     if (size > sizeof sums + 8 || !all.take(&length) || !all.take(&code) || code != PART_SUMS)
         return false;
-    if (g_turn_flags & TURNS_FOLLOWS || !all.take_whole(&sums) || all.left || sums.turn <= 0)
+    bool follows = g_turn_flags & TURNS_FOLLOWS;
+    if (!all.take_whole(&sums) || all.left || sums.turn <= 0 || follows && from != g_deciding_player)
         return true;                    // for nobody: sent before a takeover, or made up
-    for (int i = 0; i < g_session_players.count; i++)
-        if (g_session_players.elements[i].field_0 == from && g_session_players.elements[i].machine_number < MACHINES)
+    for (int i = 0; i < g_session_players.count; i++) {
+        if (g_session_players.elements[i].field_0 == from && g_session_players.elements[i].machine_number < MACHINES) {
             g_other_sums[g_session_players.elements[i].machine_number][place_of(sums.turn)] = sums;
+            if (follows)
+                compare_with(i);
+        }
+    }
     return true;
 }

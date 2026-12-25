@@ -223,6 +223,19 @@ static __forceinline bool goes_on() { return WaitForSingleObject(g_not_paused_ev
                                      == WAIT_OBJECT_0; }
 static __forceinline void go_on() { SetEvent(g_not_paused_event.handle); }
 
+#ifdef PORT                                 // mend: waited
+// The game stood in a pause, which is over, and stands on until the others have
+// every turn. The original doesn't count that as waiting for them: one that
+// never comes isn't put out then, and the game stands for good
+extern "C" void wait_for_others()
+{
+    if (!goes_on() && !(g_turn_flags & TURNS_WAITING)) {
+        g_turn_flags |= TURNS_WAITING;
+        heard_now();
+    }
+}
+#endif
+
 // MFC's RemoveAt and InsertAt
 static __forceinline void remove_at(TurnOrdersArray *array, int index, int count)
 {
@@ -602,10 +615,11 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
     if (ahead > most)
         ahead = most;
     ahead += g_turn_number * g_ticks_a_turn;
-#ifdef PORT                                 // mend: paused
+#ifdef PORT                                 // mend: asked
     // While the game stands, no turn after the one that's waited at is asked
-    // for. In a pause that turn is one long past, and the original asks for
-    // none: if the first turn after the pause is lost, the game stands for good
+    // for. That one may be long past: in a pause, or when a machine that isn't
+    // as far takes over. The original asks for none then, and if the next turn
+    // is lost the game stands, in the second case for good
     int last = g_next_order_numbers[0] > g_turn_number ? g_next_order_numbers[0] : g_turn_number;
     if (g_turn_flags & (TURNS_PAUSED | TURNS_WAITING) && ahead >= last * g_ticks_a_turn)
         ahead = (last + 1) * g_ticks_a_turn;
@@ -1205,12 +1219,10 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
             g_turn_flags |= TURNS_WAITED_FOR;
             break;
         case STATE_PAUSE:
-            // The state's own second byte, always 0, where what's sent is at 4
-#ifdef PORT                                 // mend: pause
-            if (message[4]) {
-#else
+            // The state's own second byte, always 0, where what's sent is at 4.
+            // That is only ever 0 as well: a machine that follows is paused
+            // as soon as it asks for it, and tells only that it goes on
             if (message[1]) {
-#endif
                 g_turn_flags |= TURNS_PAUSED;
             } else if (g_turn_flags & TURNS_PAUSED) {
                 g_turn_flags &= ~(TURNS_PAUSED | TURNS_PAUSE_ASKED);
@@ -1219,6 +1231,9 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                     show_text();
                 if (g_turn_flags & TURNS_WAITING || last >= 0) {
                     g_turn_flags |= TURNS_GO_ON;
+#ifdef PORT                                 // mend: waited
+                    wait_for_others();
+#endif
                 } else {
                     g_turn_flags &= ~TURNS_WAITED_FOR;
                     g_ticks_start_now = 1;
@@ -1566,6 +1581,13 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
         if (!g_turns.count && g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_PAUSED)) {
 #endif
             g_turn_flags &= ~TURNS_WAITED_FOR;
+#ifdef PORT                                 // mend: stands
+            // Not in a takeover, which ends with it. The original goes on here
+            // too: one that stands before a turn it hasn't got, and takes over
+            // as the next machine goes, then thinks that it has it, asks the
+            // others only for those after it and makes this one of its own orders
+            if (!(g_turn_flags & TURNS_STOPPED))
+#endif
             go_on();
         }
         if (g_turn_flags & TURNS_NEW)

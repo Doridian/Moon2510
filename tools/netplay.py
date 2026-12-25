@@ -5,7 +5,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
              [--boxes ID:LINE,...]
-             [--orders] [--cheat N] [--garbage N] [--program PATH] [--shot DIR] [--under N:COMMAND] [--compare]
+             [--orders] [--cheat N] [--garbage N] [--program PATH] [--files N] [--shot DIR] [--under N:COMMAND] [--compare]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -21,7 +21,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     gives an order the others don't get, so the traces must differ:
                     whether this check can fail. --garbage: program N gives orders that make no
                     sense, which mustn't harm any program (port/harness/garbage.cpp).
-                    --program: another build than --bits' (link --sanitize). --shot: the screens at the end. --under: one program run
+                    --program: another build than --bits' (link --sanitize). --files: no game: one
+                    program sends itself N files, whole and changed (port/harness/files.cpp). --shot: the screens at the end. --under: one program run
                     under a debugger, 1:'gdb -batch -x SCRIPT --args'. --compare: only the traces
                     there are, build/<game>/port/net/N.trace
 
@@ -456,6 +457,19 @@ def play(args: argparse.Namespace) -> int:
     return failed
 
 
+def files(args: argparse.Namespace) -> int:
+    """The files' test, in one program."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    program = Program(0, int(args.bits.split(",")[0]), 1, [], {"MOON_TEST_FILES": str(args.files)}, [])
+    try:
+        ended = program.process.wait(600)
+    finally:
+        program.stop()
+    print("\n".join(line for line in (program.directory / "log.txt").read_text(errors="replace").splitlines()
+                    if not line.startswith("moon2510: ")))
+    return ended
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--players", type=int, default=2)
@@ -472,6 +486,7 @@ def main() -> int:
     ap.add_argument("--cheat", type=int)
     ap.add_argument("--garbage", type=int)
     ap.add_argument("--program")
+    ap.add_argument("--files", type=int)
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     ap.add_argument("--compare", action="store_true")
@@ -481,6 +496,8 @@ def main() -> int:
     PROGRAM = args.program
     if args.compare:
         return compare([OUT / f"{i}.trace" for i in range(args.players)], 1)
+    if args.files is not None:
+        return files(args)
     return play(args)
 
 
