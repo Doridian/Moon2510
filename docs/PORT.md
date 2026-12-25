@@ -806,6 +806,10 @@ edge is on the middle of one. Both widths draw the very same. Against Mesa's
 OpenGL, which computes in software, a fifth to a third of the skirmish's pixels
 differ, nearly all by 1: compare on the same card.
 
+After a lost card, or when there's no room for all textures, the ground can be
+a little less sharp than before: the game uploads a texture from the level of
+detail on that it asks for just then, and had kept a finer one.
+
 In a player's saved battle at 1920x1200 the thread that draws works 2.3 ms
 a frame with Vulkan and 4.2 ms with OpenGL (64 bits; 2.9 and 5.5 ms at 32 bits).
 
