@@ -1,5 +1,5 @@
 // The text over the picture: a page of characters the console and the
-// scripts' prints write to, drawn when Display.Show is set (0x619000)
+// scripts' prints write to, drawn when Display.Show is set
 #ifndef E2150_SCREEN_H
 #define E2150_SCREEN_H
 

@@ -12,7 +12,7 @@ CellArray *CellArray::construct_called()
     return construct();
 }
 
-// Whether a number is below another (0x55ba10 stores it in DAT_0078a03c)
+// Whether a number is below another: the order an array of numbers is sorted in
 extern "C" int __stdcall FUN_0056cbd0(const unsigned *a, unsigned b)
 {
     return *a < b;

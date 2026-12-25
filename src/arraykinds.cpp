@@ -217,7 +217,6 @@ void GoalArray::FUN_005b5870(int size, int grow, int release)
 
 // --- saved --------------------------------------------------------------------
 
-extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string);
 
 // Strings read one by one, each added at the end: its text copied, or its
 // buffer shared

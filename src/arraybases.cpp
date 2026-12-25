@@ -9,10 +9,10 @@
 #include "collection.h"
 #include "research.h"
 #include "string.h"
+#include "selectedtext.h"
 
 #pragma inline_depth(255)
 
-extern "C" void __stdcall destruct_strings(ByteText *elements, int count); // strings let go of
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
 // The deleting destructor of an array's base (src/arrays.h)
@@ -76,7 +76,7 @@ UnitListArray *UnitListArray::construct()
     return this;
 }
 
-// --- arrays 0x471870 keeps between its calls ---------------------------------
+// --- arrays that a row ordered from orbit is worked out in (src/orbitrow.cpp) --
 
 extern "C" CommandArray g_row_commands;   // commands
 extern "C" PositionArray g_row_tiles;     // tiles
@@ -103,7 +103,6 @@ void __cdecl FUN_00472030()
 
 // --- a reference made once and let go of when the game ends --------------------
 
-extern "C" CountedObject *g_selected_object;
 extern "C" BYTE DAT_00781410;           // bit 0 once it's let go of
 
 void __cdecl FUN_004d2fb0()

@@ -24,8 +24,8 @@
 class __declspec(novtable) Class_00731054 {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual Class_00731054 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -38,8 +38,8 @@ public:
 class __declspec(novtable) Class_00731074 {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual Class_00731074 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -62,7 +62,7 @@ static __forceinline A *delete_array(A *array, const Vftable *base, T *elements,
 }
 
 // Objects held as their holders let go of them: by CountedObject::release_reference, and by the
-// holder's destructor, 0x497010
+// holder's destructor
 struct ReleasedOutside {
     CountedObject *field_0;
 };

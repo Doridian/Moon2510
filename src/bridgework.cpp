@@ -17,14 +17,13 @@
 #pragma inline_depth(255)
 
 extern "C" Level *g_current_level;              // the current level
-extern "C" WORD g_ground_height[256][256];      // the ground's height, by a tile's corner
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 extern "C" WORD g_tunnel_heights[256][256];     // the tunnels', 0x200 more where there's none
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look
 extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
 
 // A tile or a corner of the map view drawn again
-extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" int __stdcall redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer);
 // The bridge's part on a tile, held; what was in the slot is let go of
 extern "C" void __stdcall bridge_part_at(int x, int y, int layer, Scenery **part);
 // The piece and the angle of a wall for a tile, with the tile that's next, and

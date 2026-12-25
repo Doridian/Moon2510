@@ -1,7 +1,7 @@
 // The options' page of keys: two lists side by side, the commands' names and
 // the keys they have (the window's children 0x537 and 0x51b),
 // and a key given to a command by pressing it. The window itself is
-// 0x405650's, which isn't written.
+// src/options.cpp's.
 #include <windows.h>
 #include "widgets.h"
 #include "string.h"

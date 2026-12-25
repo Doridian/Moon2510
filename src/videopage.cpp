@@ -1,6 +1,6 @@
 // The videos' page, the main menu's and the one the game opens itself: the
 // films there are in a list, the one that's shown, with a slider for where in
-// it, and what's said in it as text (0x679470 to 0x67be00).
+// it, and what's said in it as text.
 #include <windows.h>
 #include <io.h>
 #include <math.h>
@@ -75,8 +75,6 @@ extern "C" int g_network_films_shown;   // and a network's game
 extern "C" ByteTextArrayInUse g_film_names; // the videos seen
 
 extern "C" int g_game_state;            // the game's state: 2 a network's, 4 the main menu
-extern "C" Level *g_levels[4];                  // the levels
-extern "C" RunningScript *g_campaign_script; // the campaign's script
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
 extern "C" int g_has_music;             // whether there's music
@@ -87,8 +85,6 @@ extern "C" int __stdcall show_menu_page(int page);
 extern "C" void __stdcall play_music_command(int on);  // the music
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, int id, int param);
 
 static __forceinline MoviePlayer &movie_of(Dialog *window)

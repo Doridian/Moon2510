@@ -122,9 +122,9 @@ int LaterOrders::write_orders(Stream *stream)
     return 1;
 }
 
-void LaterOrders::take_records(int race, int a)
+void LaterOrders::take_records(int race, int is_on)
 {
-    field_c = a;
+    field_c = is_on;
     this->race = race;
     field_4 = 1;
     copy_records(&records, &g_kept_records[race]);
@@ -275,7 +275,6 @@ PartStatistics *PartStatistics::construct()
     return this;
 }
 
-extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string);
 
 extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record)
 {

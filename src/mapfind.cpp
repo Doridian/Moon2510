@@ -7,10 +7,8 @@
 #include "building.h"
 #include "lists.h"
 #include "mapfind.h"
+#include "buildingkind.h"
 #include "objectkind.h"
-
-// By tile, y first: the layers' bits for the shots and mines on it
-extern "C" WORD g_heights_taken[256][256];
 
 // What stands on a tile's layer (PlacedObject::set_footprint_tiles's three bits; 4 a building),
 static __forceinline int standing(DWORD tile, int layer)
@@ -184,7 +182,7 @@ extern "C" PlacedObject *__stdcall FUN_005492d0(int x, int y, int layer)
             if (!IS_A(object, OBJECT_BUILDING))
                 continue;
             int kind = ((Building *)object)->building_kind;
-            if (kind != 0x10 && kind != 0x19)
+            if (kind != BUILDING_TELEPORT && kind != BUILDING_TUNNEL_ENTRANCE)
                 continue;
             if (object->is_one_tile) {
                 if (!is_at(object, x, y, layer))
@@ -248,8 +246,8 @@ extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **
     let_go(object);
 }
 
-// The vehicle there that stands on it: of those with 0x18, 0x20 or 0x28 in
-// their values' +0x98, only the ones with bit 18 or 19 of +4
+// The vehicle there that stands on it: of those of the kinds of chassis 3 to 5
+// (bits 3 to 5 of value 38), only the ones with bit 18 or 19 of their flags
 extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;

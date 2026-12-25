@@ -116,7 +116,7 @@ int Level::FUN_0045ca40()
 {
     return 0x4004;
 }
-// (its constructor, 0x55bae0, takes two arguments, both 0 here)
+// (its constructor takes two arguments, both 0 here)
 extern "C" ObjectMaker DAT_0075f5c0;
 extern "C" CountedObject *FUN_0045ca20()
 {

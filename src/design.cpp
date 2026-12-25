@@ -16,7 +16,6 @@
 #include "objectkind.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
-extern "C" float g_screen_scale;        // the screen's width in 640ths
 
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
@@ -24,7 +23,7 @@ extern "C" MapObject *g_designed_object;
 extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
                                                   Mesh **meshes, int page);
 // The scripts of a kind of unit: their ids and their names
-extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray *ids,
+extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
                                        WideTextArrayInUse *names);
 
 // A mesh held: let go of
@@ -209,32 +208,32 @@ int ConstructionDialog::repair_rate(const ParameterValue *values)
     return 0;
 }
 
-void ConstructionDialog::get_record_values(ProductionRecord *record, int *cost, int *time, int *a, int *b,
-                                           int *c, int *d)
+void ConstructionDialog::get_record_values(ProductionRecord *record, int *cost, int *time, int *hit_points, int *shield,
+                                           int *armour, int *speed)
 {
     PlayerResearch::add_up_costs(record);
     *cost = record->cost;
     *time = record->build_ticks;
     if (record->product != -1) {
         const ParameterValue *values = values_of(record->product);
-        *a = values[0x38 / 4].word;
+        *hit_points = values[0x38 / 4].word;
         if (values[0x64 / 4].word != -1) {
             if (record->shield != -1)
-                *b = values_of((values[0x64 / 4].word & 0xffff0000) + record->shield)[1].word;
+                *shield = values_of((values[0x64 / 4].word & 0xffff0000) + record->shield)[1].word;
             else
-                *b = 0;
+                *shield = 0;
         } else
-            *b = -1;
-        *c = values[0x40 / 4].word;
+            *shield = -1;
+        *armour = values[0x40 / 4].word;
         if ((values[0].word & OBJECT_VEHICLE) == OBJECT_VEHICLE)
-            *d = repair_rate(values);
+            *speed = repair_rate(values);
         else
-            *d = -1;
+            *speed = -1;
     } else {
-        *a = 0;
-        *b = -1;
-        *c = 0;
-        *d = is_for_buildings ? -1 : 0;
+        *hit_points = 0;
+        *shield = -1;
+        *armour = 0;
+        *speed = is_for_buildings ? -1 : 0;
     }
 }
 
@@ -279,20 +278,20 @@ void ConstructionDialog::show_design(int picture)
     ProductionRecord record;
     record.construct_from_design(&shown_design);
     int cost, time;
-    int a, b, c, d;
-    get_record_values(&record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h, k;
+    int hit_points, shield, armour, speed;
+    get_record_values(&record, &cost, &time, &hit_points, &shield, &armour, &speed);
+    int damage, range, shoots_at_air, ammunition, mines;
     PlayerPart *part = g_interface->get_part();
-    part->player->research->FUN_0052b390(&record, &e, &f, &g, &h, &k);
+    part->player->research->FUN_0052b390(&record, &damage, &range, &shoots_at_air, &ammunition, &mines);
     if (is_for_buildings == 0) {
-        show_protection_text(1, a, b, c, d);
-        show_weapon_text(1, e, f, g, h, k);
+        show_protection_text(1, hit_points, shield, armour, speed);
+        show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
         show_cost(1, cost);
         show_time(1, time);
     } else {
         cost = change_cost();
-        show_protection_text(1, a, b, c, d);
-        show_weapon_text(1, e, f, g, h, k);
+        show_protection_text(1, hit_points, shield, armour, speed);
+        show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
         show_cost(1, cost);
         show_time(0, -1);
     }

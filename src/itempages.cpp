@@ -15,6 +15,7 @@
 #include "looks.h"
 #include "port.h"
 #include "gamestate.h"
+#include "selectedtext.h"
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
@@ -22,11 +23,7 @@ extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
 extern "C" Building *g_production_building;  // the building whose production is shown
 extern "C" CountedObject *g_page_builder;   // or the object that builds
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
-                                   int b);      // a text cut to a width (src/selection.cpp)
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 
-extern "C" float g_screen_scale;        // the interface's scale
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down,
 extern "C" BYTE g_right_shift_key;      // and the right one
 
@@ -296,7 +293,7 @@ int ItemPage::page_message(unsigned message, unsigned id, unsigned position)
     return 0;
 }
 
-// The player's buildings into the page's list, by their +0xc
+// A building put into the page's list before another
 static __forceinline void insert_before(ObjectArray *list, int index, CountedObject *object)
 {
     insert_at(list, index, object);
@@ -337,8 +334,6 @@ extern "C" void __stdcall find_unit_makers(ObjectArray *buildings)
 // --- the panel of what's made -----------------------------------------------
 
 extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall LS_00635430(Dialog *window, unsigned message, int id, int param);
-
 // The panel's messages (Windows' numbers): made (1), let go of (2), drawn
 // again as the options have changed (0x14), and its tabs' page chosen
 // (-0x228); the rest goes to the page shown
@@ -400,7 +395,7 @@ extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsign
     if (panel->page_tabs && panel->page_tabs->current() && panel->shown_kind &&
         ((ItemPage *)panel->page_tabs->current())->page_message(message, id, param))
         return 1;
-    return LS_00635430(panel, message, id, param);
+    return default_dialog_procedure(panel, message, id, param);
 }
 
 // Where the panel is for an object kept: the page shown, and the first item

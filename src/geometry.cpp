@@ -173,7 +173,7 @@ __forceinline bool MeshNode::write_vertices(Stream *stream)
     return write_elements(stream, elements, blocks);
 }
 
-// A node and the ones after it, as 0x607910 reads them
+// A node and the ones after it written, as they're read
 int MeshNode::write(Stream *stream)
 {
     if (!write_vertices(stream))

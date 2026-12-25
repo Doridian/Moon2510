@@ -14,7 +14,6 @@ enum {
 };
 
 extern "C" Level *g_current_level;              // the current level
-extern "C" WORD g_ground_height[256][256];      // the ground's height,
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 
 // The player's part it's of, read and written
@@ -95,9 +94,9 @@ void ConstructionSite::own_release_all()
 
 // --- on the map -------------------------------------------------------------
 
-int ConstructionSite::own_put_at_tile(int x, int y, unsigned layer, int facing, int a)
+int ConstructionSite::own_put_at_tile(int x, int y, unsigned layer, int facing, int how)
 {
-    PlacedObject::own_put_at_tile(x, y, layer, facing, a);
+    PlacedObject::own_put_at_tile(x, y, layer, facing, how);
     if (!(entry_values[0x54 / 4] & BRIDGE)) {
         if (layer == 0)
             position.z = (layer << 13) + g_ground_height[y][x];
@@ -106,7 +105,7 @@ int ConstructionSite::own_put_at_tile(int x, int y, unsigned layer, int facing, 
     } else {
         position.z = bridge_height;
     }
-    if (a & 1)
+    if (how & 1)
         set_footprint_tiles(4, -1, -1, -1, -1);
     if (entry_values[0x54 / 4] & WALL)
         choose_wall_pieces_beside();

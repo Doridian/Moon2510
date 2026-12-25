@@ -10,7 +10,6 @@
 #include "renderer.h"
 #include "keeptextures.h"
 
-extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name);
 
 // --- controls ----------------------------------------------------------------------------
 
@@ -170,12 +169,12 @@ int Control::own_double_clicked(int x, int y, int keys)
     return send(WM_LBUTTONDBLCLK, MAKELPARAM(x, y));
 }
 
-int Control::own_key_pressed(int key, int b)
+int Control::own_key_pressed(int key, int keys)
 {
     return send(WM_KEYDOWN, key);
 }
 
-int Control::own_key_released(int key, int b)
+int Control::own_key_released(int key, int keys)
 {
     return send(WM_KEYUP, key);
 }
@@ -906,12 +905,12 @@ int Button::own_mouse_moved(int x, int y, int keys)
     return -1;
 }
 
-int Button::own_key_pressed(int key, int b)
+int Button::own_key_pressed(int key, int keys)
 {
     return press_by_key(key);
 }
 
-int Button::own_key_released(int key, int b)
+int Button::own_key_released(int key, int keys)
 {
     return left_released((screen_place.right + screen_place.left) / 2,
                          (screen_place.bottom + screen_place.top) / 2, 0);

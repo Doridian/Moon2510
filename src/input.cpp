@@ -244,7 +244,7 @@ extern "C" void LS_00683a00()
 
 // --- the devices ---------------------------------------------------------------
 
-// The input, made with the program's other parts (0x409920): nothing of its own
+// The input, made with the program's other parts: nothing of its own
 class ProgramInput {
 public:
     ProgramInput *FUN_0066e4c0();

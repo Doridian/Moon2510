@@ -23,6 +23,7 @@
 #include "turnflags.h"
 #include "race.h"
 #include "objectkind.h"
+#include "selectedtext.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -36,7 +37,7 @@ extern "C" int g_camera_direction;      // the current camera's record
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall show_production_panel(int a);
+extern "C" void __stdcall show_production_panel(int show);
 
 // Whether an object is of a kind
 static __forceinline int is_kind(CountedObject *object, unsigned kind)
@@ -292,13 +293,13 @@ extern "C" void destruct_command_add_unit_to_special_tab_text();
 
 // A command added to those what's selected can be given
 static __forceinline void add_command(SelectionCommandArray *commands, int number, const WCHAR *text,
-                                      int value, const WCHAR *description, int c = 0)
+                                      int value, const WCHAR *description, int is_special = 0)
 {
     MenuCommand command;
     command.command_type = number;
     command.has_second_name = 0;
     command.field_8 = 0;
-    command.field_c = c;
+    command.field_c = is_special;
     command.field_10 = 1;
     put(command.command_name, text);
     command.parameter = 0;
@@ -797,14 +798,15 @@ int GameInterface::FUN_00481e10(MapObject *over)
                 EITHER(0x34, 0x33)
             else
                 EITHER(0x17, 0x16)
-        } else if (either(building->building_kind, 0xa, 0x1f)) {
+        } else if (either(building->building_kind, BUILDING_REFINERY, BUILDING_MINE_LC)) {
             if (building->values()->field_f4 & 0x11)
                 EITHER(0x2a, 0x29)
             else if (building->values()->field_f4 & 0x20)
                 EITHER(0x2c, 0x2b)
             else
                 EITHER(0x17, 0x16)
-        } else if (either(building->building_kind, 0xb, 0x20)) {
+        } else if (either(building->building_kind, BUILDING_RESOURCE_TRANSPORT_BASE,
+                          BUILDING_MINE_TRANSPORT_LC)) {
             if (building->values()->field_f4 & 0x11)
                 EITHER(0x30, 0x2f)
             else if (building->values()->field_f4 & 0x20)
@@ -886,9 +888,6 @@ extern "C" int g_building_tips_shown;   // whether buildings have tips
 extern "C" int g_mouse_slack;           // how far the mouse can move and still be on one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
-extern "C" float g_screen_scale;        // the interface's scale
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
-                                   int b);      // a text broken into lines
 
 STATIC_TEXT(g_cursor_tip_text, destruct_cursor_tip_text)
 extern "C" BYTE g_cursor_over_object_statics;
@@ -1028,9 +1027,9 @@ static __forceinline void name_of(int id, WideText &name)
 }
 
 // Whether the mouse has stayed near where it was
-static __forceinline int apart(int a, int b)
+static __forceinline int apart(int first, int second)
 {
-    int apart = a - b;
+    int apart = first - second;
     if (apart < 0)
         apart = -apart;
     return apart;
@@ -1150,7 +1149,7 @@ void GameInterface::give_up_mouse_action(int orders)
     chosen_group = -1;
 }
 
-// Whether any tile of a cell is shown: 0x4819a0's test, by cell_corner_bits
+// Whether any tile of a cell is shown, by cell_corner_bits
 static __forceinline int shown(int x, int y)
 {
     int left = x * 4;
@@ -1418,7 +1417,7 @@ int GameInterface::left_released_on_map(const Position *position, int b)
 }
 
 // The orders the mouse gives, by the cursor shown: over a tile and over an
-// object. 2 is none, 0x34 the one chosen (+0x1e4).
+// object. 2 is none, 0x34 the one chosen (click_command).
 struct Type_0072e86c {
     WORD field_0;                       // over a tile
     WORD field_2;                       // over an object
@@ -1611,8 +1610,8 @@ static __forceinline int allowed(int number, int layer)
     return fits_layer(entry->layers, layer);
 }
 
-// What the mouse shows the place of ordered there: by +0x1e0, a tile, a line
-// or two tiles, a building
+// What the mouse shows the place of ordered there: by click_place_kind, a tile, a
+// line or two tiles, a building
 void GameInterface::order_building_put()
 {
     switch (click_place_kind) {
@@ -1723,8 +1722,8 @@ void GameInterface::order_building_put()
         }                                                                       \
     }
 
-// Whether another of the building just put is held: while the key for it's
-// down for the race 3, and for the others while +0x238 is set
+// Whether another of the building just put is held: for the Lunar Corporation
+// while the key for it's down, and for the others while recording_state is set
 __forceinline int GameInterface::more()
 {
     if (part->player->race != RACE_LC)
@@ -1792,7 +1791,7 @@ int GameInterface::right_clicked_on_map(const Position *position, int a)
 {
     if (stopped())
         return 1;
-    if (selection_commands.index_of(7) != -1) {
+    if (selection_commands.index_of(COMMAND_MOVE) != -1) {
         UnitCommand *command = make_command(COMMAND_MOVE);
         command->parameters[0] = high_byte(position->x);
         command->parameters[1] = high_byte(position->y);

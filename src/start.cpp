@@ -1,4 +1,4 @@
-// Games started (0x463370 to 0x464a60): a campaign, one from the dialogs'
+// Games started: a campaign, one from the dialogs'
 // settings, the editor's flat level; and the hash tables set up at the start
 #include <windows.h>
 #include "gamestart.h"
@@ -140,7 +140,7 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned b, int c, int d);
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index, int number);
 
 // A random number, 0 to 0x7fff
 static __forceinline int random()

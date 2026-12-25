@@ -44,8 +44,8 @@ class Type_00474ad0;
     class __declspec(novtable) name {                                       \
     public:                                                                 \
         virtual unsigned class_bits();                                      \
-        virtual int read(int a);                                            \
-        virtual int write(int a);                                           \
+        virtual int read(int stream);                                            \
+        virtual int write(int stream);                                           \
         virtual name *destructor(unsigned flags);                           \
                                                                             \
         static const Vftable vftable;                                       \
@@ -72,8 +72,8 @@ class Class_00730a98 { public: static const Vftable vftable; };
 class __declspec(novtable) RectangleArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual RectangleArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -108,7 +108,7 @@ extern "C" Stream *__stdcall FUN_0046b730(Stream *stream,
 extern "C" Stream *__stdcall FUN_0046b830(Stream *stream,
                                           OrderedVehicle *order);                  // and read
 
-// The array of the vehicles waiting (0x14 bytes; a player's +0xb8)
+// The array of a player's vehicles waiting (0x14 bytes)
 class __declspec(novtable) WaitingVehicleArray {
 public:
     virtual unsigned class_bits();
@@ -154,7 +154,7 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsi
     return array;
 }
 
-// The values of files in the index (0x4639f0)
+// The values of files in the index
 class __declspec(novtable) FileValueArray {
 public:
     virtual unsigned class_bits();

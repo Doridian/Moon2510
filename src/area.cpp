@@ -12,11 +12,10 @@
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
-extern "C" WORD g_sight_shown_bit;      // the players whose view is shown
 extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
                                         // something in it
 extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
-extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int a, int b);
+extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
 
 // The distances' measure: the longer side and half the shorter
 static __forceinline int length(int x, int y)
@@ -24,9 +23,9 @@ static __forceinline int length(int x, int y)
     return x < y ? x / 2 + y : y / 2 + x;
 }
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int distance)
 {
-    return a < 0 ? -a : a;
+    return distance < 0 ? -distance : distance;
 }
 
 static __forceinline int cells(int radius)

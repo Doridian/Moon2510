@@ -10,7 +10,7 @@
 #include "index.h"
 
 struct CrashHandler {
-    CrashHandler *construct(int a); // the constructor: Windows is to tell it
+    CrashHandler *construct(int argument); // the constructor: Windows is to tell it
     void destruct();                    // the destructor (src/setup.cpp)
 };
 
@@ -64,9 +64,9 @@ extern "C" void __stdcall name_place(DWORD offset);
 extern "C" void __stdcall LS_0070b1f0(DWORD offset);
 extern "C" void __cdecl write_log_line(const char *format, ...);
 
-CrashHandler *CrashHandler::construct(int a)
+CrashHandler *CrashHandler::construct(int argument)
 {
-    DAT_00a66eb4 = a;
+    DAT_00a66eb4 = argument;
     SetUnhandledExceptionFilter(FUN_006f3350);
     return this;
 }

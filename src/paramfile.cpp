@@ -797,8 +797,8 @@ static __forceinline const GUID &id_of(const char *name)
     return id;
 }
 
-// The two of a .par file loaded, for a saved game (0x466e10); whether it has
-// a value
+// The value and the id the index has for a .par file, which a saved game keeps;
+// whether it has a value
 extern "C" int __stdcall FUN_004b9f90(const ByteText *file, GUID *id, int *value)
 {
     ByteText name;

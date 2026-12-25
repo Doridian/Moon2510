@@ -12,7 +12,6 @@ extern "C" int g_missing_files_state;   // 0 the menu isn't drawn yet, 1 it is, 
 extern "C" const char LSDAT_007713b8[]; // every file of a directory
 extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
-extern "C" Look **g_looks;                  // the looks
 
 enum {
     DIRECTORY_1 = 0x1900,               // the texts in the program: the two directories,

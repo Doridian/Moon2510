@@ -336,21 +336,21 @@ public:
     void give_research_command(int item);  // 0x116: a research item queued
     void give_research_out_command(int item);  // 0x117
     void give_research_hold_command(int item);  // 0x118
-    void FUN_0048d450(int a, BYTE b);   // 0x105
-    void FUN_0048d4c0(int a);          // 0x15
+    void FUN_0048d450(int record_id, BYTE is_added);   // 0x105
+    void FUN_0048d4c0(int player_number);          // 0x15
     void offer_alliance(int other);    // 0x11f: an alliance with the player offered
     void make_neutral(int other);      // 0x11e: the player made neutral
     void make_enemy(int other);        // 0x11d: and an enemy
     void answer_alliance_offer(int other, int accept);  // 0x120: the player's offer answered
-    void FUN_0048e050(int a);          // 0x121
-    void FUN_0048e0b0(int a, int b);   // 0x122
-    void FUN_0048e120(TransportOrder a); // 0x123
-    void FUN_0048e1a0(int a);           // 0x126
-    void FUN_0048e240(int a, int b);    // 0x11a
-    void FUN_0048e2c0(int a);           // 0x119
-    void FUN_004865d0(int a);           // 0x9e
-    void FUN_00486640(int a);           // 0x9f
-    void FUN_004866b0(BYTE a);          // 0xa0
+    void FUN_0048e050(int player_number);          // 0x121
+    void FUN_0048e0b0(int player_number, int amount);   // 0x122
+    void FUN_0048e120(TransportOrder script_id); // 0x123
+    void FUN_0048e1a0(int entry_id);           // 0x126
+    void FUN_0048e240(int record_id, int other_id);    // 0x11a
+    void FUN_0048e2c0(int record_id);           // 0x119
+    void FUN_004865d0(int ticks);           // 0x9e
+    void FUN_00486640(int ticks);           // 0x9f
+    void FUN_004866b0(BYTE machine);          // 0xa0
     void make_game_faster();            // 0x9b: the game faster
     void make_game_slower();            // 0x9c: slower
     void make_game_normal_speed();      // 0x9d: at its usual speed

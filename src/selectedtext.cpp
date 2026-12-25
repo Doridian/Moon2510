@@ -1,6 +1,5 @@
 // The selection's panel (src/pages.h, SelectionPage): what's selected named,
-// texts broken into lines, its messages, and the panel brought up to date
-// (0x4d5780 to 0x4e3fa0; Lost Souls' 0x4d6380 to 0x4e3710)
+// texts broken into lines, its messages, and the panel brought up to date.
 #include <windows.h>
 #include <string.h>
 #include "pagetools.h"
@@ -14,11 +13,10 @@
 #include "port.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "selectedtext.h"
+#include "options.h"
 
-extern "C" CountedObject *g_selected_object;  // the one shown, counted
-extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
-extern "C" int g_command_tips_shown;    // interface.: the commands' tips,
 extern "C" int g_shortcuts_in_tips;     // the keys in them,
 extern "C" int DAT_00746590;            // the buildings' numbers
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
@@ -86,10 +84,9 @@ static __forceinline void add_word(const WideText *word)
 
 // A text broken with line feeds, between its words, so that no line is wider
 // than this in a look's font, in at most so many lines (-1: as many as it
-// takes); how many it makes. Its own line feeds stay. a: it's measured with
-// bit 6
+// takes); how many it makes. Its own line feeds stay
 extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
-                                   int most, int a)
+                                   int most_lines, int marked)
 {
     if (!(DAT_00781194 & 1)) {
         DAT_00781194 |= 1;
@@ -99,7 +96,7 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
     }
     GameFont *font = look->called_font_first(0);
     forget_words();
-    unsigned flags = a ? 0x40 : 0;
+    unsigned flags = marked ? 0x40 : 0;       // TEXT_MARKED (src/text.cpp)
     if (measure_text(text->buffer->text, flags, font, -1, 0).cx <= width) {
         forget_words();
         return 1;
@@ -130,7 +127,7 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
         int at = g_broken_words.elements[i].find('\n', -1);
         if (at == -1) {
             int wide = measure_text(g_broken_words.elements[i].buffer->text, flags, font, -1, 0).cx;
-            if ((x > 0 ? space : 0) + wide + x > width && (most == -1 || lines < most)) {
+            if ((x > 0 ? space : 0) + wide + x > width && (most_lines == -1 || lines < most_lines)) {
                 if (text->buffer->length > 0) {
                     lines++;
                     text->append(L"\n");
@@ -149,7 +146,7 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
             WideText part;
             g_broken_words.elements[i].left(&part, at);
             int wide = measure_text(part.buffer->text, flags, font, -1, 0).cx;
-            if ((x > 0 ? space : 0) + wide + x > width && (most == -1 || lines < most)) {
+            if ((x > 0 ? space : 0) + wide + x > width && (most_lines == -1 || lines < most_lines)) {
                 if (text->buffer->length > 0) {
                     lines++;
                     text->append(L"\n");
@@ -198,11 +195,10 @@ STATIC_TEXT(g_command_name_text, destruct_command_name_text)
 STATIC_TEXT(g_command_keys_text, destruct_command_keys_text)
 STATIC_TEXT(g_other_command_name_text, destruct_other_command_name_text)
 STATIC_TEXT(g_other_command_keys_text, destruct_other_command_keys_text)
-extern "C" BYTE g_refresh_command_texts_statics;
 
 // The commands' buttons' texts, as the commands have them now: short, or
 // pressed; and with a, their tips
-void SelectionPage::refresh_command_texts(int a)
+void SelectionPage::refresh_command_texts(int tips_too)
 {
     START_STATIC(g_former_command_text, g_refresh_command_texts_statics, 1, destruct_former_command_text)
     int changed = 0;
@@ -223,7 +219,7 @@ void SelectionPage::refresh_command_texts(int a)
             if (same(command->command_name, g_former_command_text.buffer->text))
                 continue;
             button->set_text(&command->command_name);
-            if (!a || !g_command_tips_shown)
+            if (!tips_too || !g_command_tips_shown)
                 continue;
             NAME_WITH_KEYS(command, g_command_name_text, 2, destruct_command_name_text, g_command_keys_text,
                            4, destruct_command_keys_text)
@@ -231,7 +227,7 @@ void SelectionPage::refresh_command_texts(int a)
             if (same(command->second_name, g_former_command_text.buffer->text))
                 continue;
             button->set_text(&command->second_name);
-            if (!a || !g_command_tips_shown)
+            if (!tips_too || !g_command_tips_shown)
                 continue;
             NAME_WITH_KEYS(command, g_other_command_name_text, 8, destruct_other_command_name_text,
                            g_other_command_keys_text, 0x10, destruct_other_command_keys_text)
@@ -244,7 +240,6 @@ void SelectionPage::refresh_command_texts(int a)
 STATIC_TEXT(g_object_description_text, destruct_object_description_text)
 STATIC_TEXT(g_interface_our_base_prefix_in_selectedtext_text,
             destruct_interface_our_base_prefix_in_selectedtext_text)
-extern "C" BYTE g_show_object_texts_statics;
 
 // The texts and bars of an object
 void SelectionPage::show_object_texts(CountedObject *object)
@@ -389,23 +384,23 @@ void SelectionPage::refresh()
                 }
             }
         } else if (!field_1d9) {
-            int state, hp, shield, b, armour, c, d, e, f, g;
-            get_object_values((MapObject *)g_selected_object, &state, &hp, &shield, &b, &armour, &c, &d, &e,
-                              &f, &g);
-            if (shown_state != state || shown_hit_points != hp || shown_shield != shield || field_230 != b
-                || shown_armour != armour || field_238 != c || field_23c != d || field_240 != e
-                || field_244 != f || field_248 != g) {
+            int state, hp, shield, max_shield, armour, damage, range, ammo, mines, resources;
+            get_object_values((MapObject *)g_selected_object, &state, &hp, &shield, &max_shield, &armour, &damage, &range, &ammo,
+                              &mines, &resources);
+            if (shown_state != state || shown_hit_points != hp || shown_shield != shield || field_230 != max_shield
+                || shown_armour != armour || field_238 != damage || field_23c != range || field_240 != ammo
+                || field_244 != mines || field_248 != resources) {
                 shown_state = state;
                 shown_hit_points = hp;
                 shown_shield = shield;
-                field_230 = b;
+                field_230 = max_shield;
                 shown_armour = armour;
-                field_238 = c;
-                field_23c = d;
-                field_240 = e;
-                field_244 = f;
-                field_248 = g;
-                show_values(state, hp, shield, b, armour, c, d, e, f, g);
+                field_238 = damage;
+                field_23c = range;
+                field_240 = ammo;
+                field_244 = mines;
+                field_248 = resources;
+                show_values(state, hp, shield, max_shield, armour, damage, range, ammo, mines, resources);
             }
         } else {
             int hp, most, count, ammo;
@@ -583,7 +578,6 @@ STATIC_TEXT(g_tab_buildings_tip_text, destruct_tab_buildings_tip_text)
 STATIC_TEXT(g_tab_platoons_tip_in_selectedtext_1_text, destruct_tab_platoons_tip_in_selectedtext_1_text)
 STATIC_TEXT(g_tab_selection_tip_text, destruct_tab_selection_tip_text)
 STATIC_TEXT(g_tab_platoons_tip_in_selectedtext_2_text, destruct_tab_platoons_tip_in_selectedtext_2_text)
-extern "C" BYTE DAT_0078115c;
 
 #define TAB_TIP(text, bit, destroyed, key)                                     \
     FORMAT(text, DAT_0078115c, bit, destroyed, key)                            \
@@ -642,8 +636,6 @@ void SelectionPage::make_tab_tips()
 STATIC_TEXT(g_command_group_default_text, destruct_command_group_default_text)
 STATIC_TEXT(g_command_tip_text, destruct_command_tip_text)
 STATIC_TEXT(g_command_tip_keys_text, destruct_command_tip_keys_text)
-extern "C" BYTE g_show_commands_from_statics;
-extern "C" float g_screen_scale;        // the interface's scale
 extern "C" WORD g_later_commands[8];    // the commands that have buttons elsewhere
 
 static __forceinline Button *new_button()
@@ -799,8 +791,6 @@ STATIC_TEXT(g_transporter_count_units_long_text, destruct_transporter_count_unit
 STATIC_TEXT(g_transporter_count_units_short_text, destruct_transporter_count_units_short_text)
 STATIC_TEXT(g_transporter_money_inside_long_text, destruct_transporter_money_inside_long_text)
 STATIC_TEXT(g_transporter_money_inside_short_text, destruct_transporter_money_inside_short_text)
-extern "C" BYTE g_refresh_transporter_text_statics;
-extern "C" BYTE DAT_007811a0;
 
 // The text shown at the end of its page, in place of the one there was
 #define SHOW_TEXT(text_)                                                       \

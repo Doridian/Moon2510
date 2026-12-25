@@ -5,9 +5,6 @@
 #include "terrain.h"
 #include "view.h"
 
-extern "C" CameraRecord g_camera_record;   // the current camera's record
-extern "C" float g_picture_edge_offset[2];  // what's added to a left and a top, and to a right and a
-extern "C" float g_picture_far_edge_offset[2];  // bottom, by the filter (src/looks.cpp)
 extern "C" float g_texture_edge_near;   // how much a texture's part is moved off its edges, in
 extern "C" float g_texture_edge_far;    // 32nds of a pixel
 extern "C" int g_nearer_is_smaller;

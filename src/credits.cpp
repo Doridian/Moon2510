@@ -160,7 +160,7 @@ static __forceinline void pass_line(int &at)
 }
 
 // The window behind the credits: its text scrolled up by a timer
-extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_CREATE:
@@ -187,7 +187,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
         break;
     case WM_KEYDOWN:
     case WM_LBUTTONUP:
-        if (((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
+        if (((BYTE)param == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
             dialog->close(-1);
             if (g_credits_background) {
                 if (g_credits_background->is_window_open())
@@ -260,7 +260,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
         }
         break;
     }
-    return default_dialog_procedure(dialog, message, a, b);
+    return default_dialog_procedure(dialog, message, id, param);
 }
 
 extern "C" int __stdcall make_credits_controls(Dialog *dialog)

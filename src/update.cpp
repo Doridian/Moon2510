@@ -24,11 +24,11 @@ extern "C" HINSTANCE g_instance;
 extern "C" const GUID g_null_id;        // no id
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall show_production_panel(int a);
-extern "C" void __stdcall show_map(int a);
-extern "C" void __stdcall show_selection_panel(int a);
+extern "C" void __stdcall show_production_panel(int show);
+extern "C" void __stdcall show_map(int shown);
+extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall show_lasting_text(const WCHAR *text, int a);  // the console's text shown
+extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);  // the console's text shown
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
 extern "C" void __stdcall list_object_ids(IdArray *ids);
 extern "C" int g_shows_temperature;     // whether the temperature's shown,
@@ -291,7 +291,6 @@ void GameInterface::refresh_status_line()
 
 // --- the wind ---------------------------------------------------------------
 
-extern "C" const int g_arc_tangents[257];  // arc tangents, by the tangent in 256ths
 
 // The angle from a point to another: 0 up, 0x40 right (as in src/effects.cpp)
 static __forceinline int angle_to(int x, int y)
@@ -470,7 +469,7 @@ static __forceinline void drop_at(ListSlot *slot, int i)
         delete_object_array(&slot->array);
 }
 
-// In the levels whose bits are set in +0x2d4, what's selected now that an
+// In the levels whose bits are set in changed_levels, what's selected now that an
 // object may be another player's: of several, those of others are no longer;
 // one alone stays, selected again
 void GameInterface::refresh_levels()
@@ -519,7 +518,7 @@ void GameInterface::refresh_levels()
 
 // --- each tick --------------------------------------------------------------
 
-// The window at +0x334 closed and what it was for let go of, inline
+// The tip over a building closed and the building let go of, inline
 __forceinline void GameInterface::close_window()
 {
     if (building_tip_shown > 0) {
