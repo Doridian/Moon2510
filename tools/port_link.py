@@ -42,9 +42,9 @@ NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
 # Pairs (one global, another kept apart from it that it reaches into) that do no harm
 OVERLAPS_READ = {
     # of the ids only the last is read, and it lies behind all three
-    ("g_archive_ids", "DAT_00757544"),
-    ("g_archive_ids", "LSDAT_00776328"),
-    ("g_archive_ids", "DAT_0075759c"),
+    ("LSDAT_00776274", "DAT_00757544"),
+    ("LSDAT_00776274", "LSDAT_00776328"),
+    ("LSDAT_00776274", "DAT_0075759c"),
 }
 
 
@@ -578,7 +578,7 @@ class Linker:
             owner = e
             if e.address < across_end:
                 # Ours has two things where the original has one: what's written to one isn't in the other
-                if (across, e.symbol) not in OVERLAPS_READ:
+                if (names.old(across), names.old(e.symbol)) not in OVERLAPS_READ:
                     raise LinkError(f"{across} reaches into {e.symbol}, which is kept apart from it: "
                                     f"use {e.symbol} for that part, or add the pair to OVERLAPS_READ")
                 self.note("globals kept apart from one that reaches into them", f"{e.symbol}, {across}")
