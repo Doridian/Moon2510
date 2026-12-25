@@ -506,8 +506,12 @@ def cmd_link(args: argparse.Namespace) -> int:
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
+    # -rdynamic is for the names in a crash's log. The game's globals aren't given out with
+    # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
+    private = out / "private.ver"
+    private.write_text("{ local: g_*; };\n")
     try:
-        linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
+        linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except port_link.LinkError as e:
         print(f"port: {e}")

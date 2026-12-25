@@ -114,7 +114,15 @@ don't load (`GLIBC_... not found`).
 Players at 32 and at 64 bits can play together, if both built the same sources.
 
 The program is `build/lostsouls/port/g++-64/moon2510-x11`; `--install DIR`
-names the install (`orig-lostsouls` with `make port-play`).
+names the install (`orig-lostsouls` with `make port-play`). It's X11's alone:
+under Wayland it goes through XWayland. For a window of Wayland's own there's
+the build with SDL3, `moon2510-sdl` beside it, at 64 bits only:
+
+```
+.env/bin/python tools/port.py link --bits 64 --window sdl --again
+```
+
+`moon2510` without either, which `make port` builds, has no window at all.
 
 - Settings (`moon2510.ini`), players, saved games and the log
   (`moon2510.log`, the one before it `moon2510.log.old`) go to
@@ -558,7 +566,10 @@ The program is built from `port/platform/*.cpp` and one of three directories
   where it was written. `make platform-check` tries it with SDL's drivers
   that show and play nothing. Under Xvfb its window, a compatibility context,
   the keys and the mouse worked; full screen and a real sound device are
-  untried.
+  untried. Under Wayland (Weston, drawn in software) it comes to the main menu
+  with OpenGL; Vulkan showed nothing there, and why isn't known. A window there
+  only gets the keyboard once it has a picture, and the game only draws with
+  the keyboard, so until it first has it `window_focused()` says it does.
 
 - `x11/`, with Xlib and GLX, what `make port-play` uses, and for the 32-bit build where there's no SDL3 of that
   width: one window, a compatibility context, the keys and the mouse, sound by
@@ -614,7 +625,8 @@ ragged without it.
 there. Else Liberation Sans (SIL Open Font License 1.1), made with Arial's
 widths, which is also what Wine takes. FIXEDSYS gets Liberation Mono, at the
 size that is 8 wide. They're looked for by file name: in `fonts` in the
-user's directory, then in the user's and the system's font directories.
+user's directory, then in the user's and the system's font directories
+(NixOS' too, where `fonts.fontDir.enable` is set).
 Without any the player is told, and the characters are boxes. Nothing is
 shipped yet; packages can depend on the fonts or carry them with their
 licence, and then they get an entry in NOTICES.md.

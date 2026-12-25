@@ -85,6 +85,7 @@ void search_all()
     }
     search("/usr/local/share/fonts", 4);
     search("/usr/share/fonts", 4);
+    search("/run/current-system/sw/share/X11/fonts", 4);        // NixOS (fonts.fontDir.enable)
 }
 
 int rounded(FT_Pos value) { return (int)((value + 32) >> 6); }
