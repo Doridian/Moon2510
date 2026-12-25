@@ -4,7 +4,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
 
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
-             [--boxes ID:LINE,...] [--orders] [--cheat N] [--draw]
+             [--kind N] [--boxes ID:LINE,...] [--give-up N:TICKS] [--orders] [--cheat N] [--draw]
              [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
              [--kinds] [--garbage N] [--program PATH] [--files N]
              [--shot DIR] [--under N:COMMAND] [--hub|--server]
@@ -41,6 +41,10 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     for programs linked with --net hub; --loss, --delay and
                     --jitter are then of UDP's packets, of the guests' connections,
                     and the hub always goes with the first program.
+                    --kind: the kind of game, by its line. --give-up: program
+                    N's buildings destroy themselves after so many ticks. The game
+                    has to end, with a defeat for it and a victory for the others
+                    (of a kind that's lost with the last building).
                     --server: the same with the hub as a program of its own
                     (make hub), so that the game goes on when the host leaves.
                     --place: another name for the programs' directories (net), so
@@ -730,6 +734,8 @@ def play(args: argparse.Namespace) -> int:
             extra = {"MOON_NET_START": str(args.players)}
             if args.map is not None:
                 extra["MOON_NET_MAP"] = str(args.map)
+            if args.kind is not None:
+                extra["MOON_NET_KIND"] = str(args.kind)
             if args.boxes:
                 extra["MOON_NET_BOXES"] = args.boxes
             own = [{"MOON_NET_ORDERS": str(args.seed * 100 + i + 1)} if args.orders else {}
@@ -744,6 +750,8 @@ def play(args: argparse.Namespace) -> int:
                 own[args.cheat]["MOON_NET_CHEAT"] = "1"
             if args.leave:
                 own[int(args.leave.split(":")[0])]["MOON_NET_LEAVE"] = args.leave.split(":")[1]
+            if args.give_up:
+                own[int(args.give_up.split(":")[0])]["MOON_NET_GIVE_UP"] = args.give_up.split(":")[1]
             extra.update(own[0])
             if isinstance(hub, ServerHub):
                 # Who joins first is the host
@@ -821,25 +829,43 @@ def play(args: argparse.Namespace) -> int:
                 for line in hub.rates():
                     print(f"netplay: {line}")
     effects(args)
-    return failed | refused(args) | traces.tell(wanted)
+    return failed | ended(args) | refused(args) | traces.tell(wanted)
 
 
 def effects(args: argparse.Namespace) -> None:
     """What the programs last said of whether orders change something (--orders)."""
     given: dict[int, list[int]] = {}
+    if not args.orders:
+        return
     for i in range(args.players):
-        last: dict[int, tuple[int, int]] = {}
+        last: dict[int, tuple[int, int, int]] = {}
         log = directory_of(i) / "hook.log"
-        for kind, looked, changed in re.findall(r"effect of (\S+): (\d+) looked at, (\d+) changed", log.read_text(errors="replace")):
-            last[int(kind, 16)] = int(looked), int(changed)
-        for number, (looked, changed) in last.items():
-            total = given.setdefault(number, [0, 0])
-            total[0] += looked
-            total[1] += changed
+        for kind, *counts in re.findall(r"effect of (\S+): (\d+) looked at, (\d+) changed, (\d+) taken up",
+                                        log.read_text(errors="replace")):
+            last[int(kind, 16)] = int(counts[0]), int(counts[1]), int(counts[2])
+        for number, those in last.items():
+            total = given.setdefault(number, [0, 0, 0])
+            for at, count in enumerate(those):
+                total[at] += count
+        made = len(re.findall("has come out of a factory", log.read_text(errors="replace")))
+        print(f"netplay: program {i}: {made} units have come out of its factories")
     if given:
-        looked, changed = given.pop(1, [0, 0])
+        looked, changed, _ = given.pop(1, [0, 0, 0])
         print(f"netplay: something changed within 100 ticks at {changed} of {looked} units taken by chance, and at those ordered: "
-              + ", ".join(f"{kind:#x} {changed} of {looked}" for kind, (looked, changed) in sorted(given.items())))
+              + ", ".join(f"{kind:#x} {changed} of {looked}, taken up {taken}" for kind, (looked, changed, taken) in sorted(given.items())))
+
+
+def ended(args: argparse.Namespace) -> int:
+    """Whether the game that was given up has ended for each as it should."""
+    if not args.give_up:
+        return 0
+    loser, failed = int(args.give_up.split(":")[0]), 0
+    for i in range(args.players):
+        log = (directory_of(i) / "hook.log").read_text(errors="replace")
+        said = re.findall(r"tick (\d+): the game ends for this player: (\w+)", log)
+        print(f"netplay: program {i}: " + (f"{said[0][1]} at tick {said[0][0]}" if said else "the game hasn't ended"))
+        failed |= not said or said[0][1] != ("defeat" if i == loser else "victory")
+    return int(failed)
 
 
 def refused(args: argparse.Namespace) -> int:
@@ -878,6 +904,8 @@ def main() -> int:
     ap.add_argument("--delay", type=float, default=0)
     ap.add_argument("--jitter", type=float, default=0)
     ap.add_argument("--map", type=int)
+    ap.add_argument("--kind", type=int)
+    ap.add_argument("--give-up")
     ap.add_argument("--boxes")
     ap.add_argument("--orders", action="store_true")
     ap.add_argument("--cheat", type=int)

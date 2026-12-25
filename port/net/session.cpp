@@ -299,6 +299,14 @@ Line shown_name_of(DWORD player)
     return twice ? name + line_of((" (" + std::to_string(player) + ")").c_str()) : name;
 }
 
+// Whether the host has closed the session: it says so in the description, then puts
+// everybody out (GameSetup::leave_session)
+bool is_over()
+{
+    BYTE described[LINK_DESCRIPTION_MOST];
+    return link_description(described, sizeof described) > 0 && described[0] == '3';
+}
+
 void take_event(const LinkEvent &event, const Bytes &bytes)
 {
     DWORD player = event.player == LINK_ALL ? 0 : game_number(event.player);
@@ -371,7 +379,7 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
         break;
     case LINK_LOST:
         platform::note("the network: the session is over (%d)", event.value);
-        g_ended = event.value;
+        g_ended = event.value == 2 && is_over() ? 3 : event.value;
         g_state.clear();
         add_news(news_of(MESSAGE_DATA, 1));
         break;

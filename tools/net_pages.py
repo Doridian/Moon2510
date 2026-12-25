@@ -15,7 +15,7 @@ wrong, and joins:
   blanks around it
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
-- the host leaves: the guest is told that it has, and both can begin again
+- the host leaves, after a question whether to, as somebody has joined: the guest is told that it has, and both can begin again
 
 --shots: a picture of each page. No invite is ever printed.
 """
@@ -37,6 +37,7 @@ PLAYERS, SESSIONS, SESSIONS_AGAIN, HOSTS, GUESTS = "0x81", "0x84", "0x85", "0x86
 NAME, ENTER = 0x4d9, 0x84                       # on the players' page: a new name, and on
 REACHABLE, REACH_SAID, HOST, INVITE, PASTE, JOIN, SAID = range(0x5f0, 0x5f7)
 HOSTS_INVITE, COPY, HOSTS_REACH = range(0x5f8, 0x5fb)
+YES, NO = 6, 7                                  # a question's buttons
 WAIT = 60
 
 
@@ -50,7 +51,7 @@ class Menu:
     def __init__(self, index: int, bits: int, shots: Path | None) -> None:
         directory = netplay.directory_of(index)
         pipe = directory.with_name(directory.name + ".pages")
-        self.name, self.shots = ("host", "guest")[index], shots
+        self.name, self.shots, self.speed = ("host", "guest")[index], shots, 0.0
         for path in (pipe, Path(f"{pipe}.said")):
             path.unlink(missing_ok=True)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -84,26 +85,38 @@ class Menu:
     def input(self, *arguments: str) -> None:
         subprocess.run(["xdotool", *arguments], env={**os.environ, "DISPLAY": self.program.display}, check=True)
 
-    def click(self, control: int) -> None:
+    def pointer(self) -> list[int]:
+        return [int(n) for n in self.ask("mouse").split()]
+
+    def move(self, x: int, y: int) -> list[int]:
+        """The mouse moved, and where the game's own pointer is some frames later."""
+        before = self.pointer()
+        self.input("mousemove_relative", "--", str(x), str(y))
+        for _ in range(40):
+            time.sleep(0.05)
+            if (there := self.pointer()) != before:
+                time.sleep(0.05)
+                return self.pointer()
+        return there
+
+    def click(self, control: int, where: str = "place") -> None:
+        if not self.speed:
+            # The pointer goes further than the mouse, by how large the screen is
+            before = self.pointer()
+            self.speed = max(0.5, abs(self.move(-20, 0)[0] - before[0]) / 20)
         place, before = "", None
         while place != before:          # (pages slide in)
-            place, before = self.ask(f"place {control}"), place
+            place, before = self.ask(f"{where} {control}"), place
             time.sleep(0.5)
         if place == "-":
             self.shot("stuck")
             raise Bad(f"the {self.name}'s page has no {control:#x} that shows")
-        # The game has a pointer of its own, which the mouse's motion moves, 1.6 times as
-        # far and some frames later
         for _ in range(20):
-            wanted, there = ([int(n) for n in text.split()] for text in (place, self.ask("mouse")))
-            by = [max(-300, min(300, int((w - t) / 1.6))) for w, t in zip(wanted, there, strict=True)]
+            wanted, there = [int(n) for n in place.split()], self.pointer()
+            by = [max(-300, min(300, int((w - t) / self.speed))) for w, t in zip(wanted, there, strict=True)]
             if by == [0, 0]:
                 break
-            self.input("mousemove_relative", "--", str(by[0]), str(by[1]))
-            for _ in range(30):
-                time.sleep(0.05)
-                if self.ask("mouse") != f"{there[0]} {there[1]}":
-                    break
+            self.move(*by)
         else:
             raise Bad(f"the {self.name}'s pointer doesn't get to {control:#x}")
         self.input("mousedown", "1")
@@ -189,11 +202,11 @@ def play(host: Menu, guest: Menu) -> None:
     guest.says_of(other(invite, "key"), "no good any more")
     guest.says_of(re.sub(r":\d+/", ":9/", invite), "Nobody answers")
     guest.shot("nobody")
-    # By the keyboard: the field emptied, the invite pasted, and Enter
+    # By the keyboard: all in the field selected, the invite pasted over it, and Enter
     guest.ask(f"copy   {invite} ")
     guest.click(INVITE)
-    guest.input("key", "--delay", "80", "End", *["BackSpace"] * len(guest.ask(f"text {INVITE}")))
-    guest.wait("the field to be empty", lambda: guest.ask(f"text {INVITE}") in ("", "-"))
+    guest.input("key", "ctrl+a")
+    time.sleep(0.5)
     guest.input("key", "ctrl+v")
     guest.wait("the invite in its field", lambda: guest.ask(f"text {INVITE}").strip() == invite)
     guest.shot("invite")
@@ -221,7 +234,19 @@ def play(host: Menu, guest: Menu) -> None:
     host.wait("the guest again", lambda: host.ask("player 1") != "-")
     print("net_pages: the guest is in the session again, by the new invite", flush=True)
 
+    # The others would lose it, so the page asks first: no by a click, then yes
     host.input("key", "Escape")
+    time.sleep(1.5)
+    host.shot("question")
+    if host.ask("page") != HOSTS:
+        raise Bad("the host's page goes without a question")
+    host.click(NO, "box")
+    time.sleep(1)
+    if host.ask("page") != HOSTS or host.ask("player 1") == "-":
+        raise Bad("the session is closed after a no")
+    host.input("key", "Escape")
+    time.sleep(1.5)
+    host.click(YES, "box")
     host.page(SESSIONS_AGAIN)
     guest.told_on_the_way_back("The host has left")
     guest.shot("host-left")

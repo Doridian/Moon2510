@@ -17,6 +17,9 @@
 #include "../port/runtime/received.h"
 #endif
 
+#ifdef PORT
+void moon_host_has_left();              // the page for sessions says so (port/net/pages.cpp)
+#endif
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" int DAT_00a3d158;            // how often the host told the others of the state
@@ -1751,6 +1754,9 @@ int GameSetup::read_guest_messages(Dialog *page)
             flags = 0;
             g_players_changed = 0;
             end_reason = 6;
+#ifdef PORT
+            moon_host_has_left();
+#endif
             page->message(0, 0x85, 0);
             close_transfer();
             return 0;

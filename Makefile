@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check turns-check setup-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check
 
 all: check
 
@@ -367,6 +367,23 @@ hub:
 	$(PY) tools/hub.py build --bits 64 --bits 32
 hub-check:
 	$(PY) tools/hub.py check --bits 64 --bits 32
+
+# whole network games among native programs on this machine, and the menu's pages for them;
+# needs tools/port.py link --window x11 --harness --net hub at both widths (docs/NETPLAY.md,
+# "Playing it here"). The last one has a program cheat, and has to fail
+NETPLAY := $(PY) tools/netplay.py --speed 12
+net-check: hub
+	$(NETPLAY) --hub --bits 32,64 --orders --ticks 4000 --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3 \
+	    --loss 5 --delay 40 --jitter 60
+	$(NETPLAY) --hub --bits 64,32 --kinds
+	$(NETPLAY) --server --bits 64,32 --players 4 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
+	$(NETPLAY) --server --bits 64,32 --orders --ticks 2500 --cut 0:800
+	$(PY) tools/net_pages.py --bits 64,32
+	! $(NETPLAY) --hub --bits 32,64 --orders --cheat 1 --ticks 1500
+
+# the classes that VC6 and g++ at 32 bits lay out differently (docs/PORT.md)
+port-vc6:
+	$(PY) tools/port_vc6.py
 
 # the platform layer's tests, headless at 64 and 32 bits, and its SDL3 side where SDL3 is (docs/PORT.md)
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)

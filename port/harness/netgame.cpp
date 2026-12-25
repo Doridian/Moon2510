@@ -4,6 +4,8 @@
 //
 //   MOON_NET_START=N   the host starts when N players are ready, itself counted
 //   MOON_NET_MAP=N     the map's line, from 0
+//   MOON_NET_KIND=N    the kind of game, by its line, before the map; what the lines are
+//                      is written, too
 //   MOON_NET_BOXES=ID:LINE,...  lines chosen in the page's boxes, by their numbers
 //                      (src/setuppage.h, src/gamesetup.h), after the map
 //
@@ -20,6 +22,8 @@
 //                      without a graphics card it's what takes the time
 //   MOON_NET_LEAVE=TICKS  the game is left after so many ticks, as with a yes to the
 //                      question whether to
+//   MOON_NET_GIVE_UP=TICKS  after so many ticks each of the player's buildings is
+//                      ordered to destroy itself, so that the game comes to its end
 //   MOON_NET_CHEAT=1   its moves are given in this program only, not through the
 //                      turns: the traces must differ then
 //   MOON_NET_KINDS=FILE  instead of a game played: an order of each kind there can be, with
@@ -27,7 +31,8 @@
 //                      and what arrives from each; none is carried out, as most parameters
 //                      make no sense. In a single player's game what's given goes to the
 //                      same three functions that it arrives at (PlayerPart's, wrapped here)
-#include <set>                          // (before windows.h, whose max is a macro)
+#include <algorithm>                    // (before windows.h, whose max is a macro)
+#include <set>
 #include <windows.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -35,6 +40,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../net/link.h"
+#include "../platform/windows_objects.h"
 #include "../net/session.h"
 #include "../../src/setuppage.h"
 #include "../../src/network.h"
@@ -46,6 +52,7 @@
 #include "../../src/objectkind.h"
 #include "../../src/research.h"
 #include "../../src/state.h"
+#include "../../src/vehicle.h"
 #include "../../hook/trace.h"
 #include "../../hook/world.h"
 
@@ -278,10 +285,11 @@ struct Looked {
     unsigned tick;
     int unit;                           // its number, and how it was
     unsigned was;
+    bool taken;                         // whether it had that command at some time since
 };
 static Looked g_looked[2 * EFFECT_TICKS / ORDER_TICKS + 4];
 const int NO_ORDER = 1;                 // units looked at in the same way without one
-static struct { int given, changed; } g_effects[0x168];
+static struct { int given, changed, taken; } g_effects[0x168];
 
 // What an order can change of the unit it's for, in one number
 static unsigned state_of(CActive *unit)
@@ -308,11 +316,18 @@ static unsigned state_of(CActive *unit)
 static void look_at_effects()
 {
     for (Looked &one : g_looked) {
+        CountedObject *has = one.type ? FUN_0054c2a0(one.unit) : 0;
+        if (has && is_unit((GridObject *)has)) {
+            const UnitCommand *command = is_kind_of((GridObject *)has, OBJECT_VEHICLE)
+                ? (const UnitCommand *)static_cast<Vehicle *>(has)->command_in_hand.get() : 0;
+            one.taken |= command && command->type == one.type;
+        }
         if (!one.type || g_world_tick - one.tick < (unsigned)EFFECT_TICKS)
             continue;
         CountedObject *object = FUN_0054c2a0(one.unit);
         if (object && is_unit((GridObject *)object)) {
             g_effects[one.type].given++;
+            g_effects[one.type].taken += one.taken;
             g_effects[one.type].changed += state_of(static_cast<CActive *>(object)) != one.was;
         }
         one.type = 0;
@@ -323,7 +338,7 @@ static void look_later(int type, CActive *unit)
 {
     for (Looked &one : g_looked)
         if (!one.type) {
-            one = {type, g_world_tick, number_of(unit), state_of(unit)};
+            one = {type, g_world_tick, number_of(unit), state_of(unit), false};
             return;
         }
 }
@@ -350,8 +365,8 @@ static void say_effects()
     char said[100];
     for (int type = 0; type < 0x168; type++)
         if (g_effects[type].given) {
-            sprintf(said, "effect of %#x: %d looked at, %d changed\n", type, g_effects[type].given,
-                    g_effects[type].changed);
+            sprintf(said, "effect of %#x: %d looked at, %d changed, %d taken up\n", type, g_effects[type].given,
+                    g_effects[type].changed, g_effects[type].taken);
             say(said);
         }
 }
@@ -394,7 +409,6 @@ static void give_some_order()
             give_each_kind(vehicles);
         return;
     }
-    look_at_effects();
     look_for_made(vehicles);
     static int orders;
     if (orders++ % 100 == 0) {
@@ -529,6 +543,54 @@ static void watch_the_turns()
     say(said);
 }
 
+// Its buildings, one order each, as a second one would stop it again
+static void give_up_in_time()
+{
+    static const int ticks = number("MOON_NET_GIVE_UP", 0);
+    static unsigned first;
+    static std::set<int> given;
+    static WORD cells[GRID_WIDTH * GRID_WIDTH];
+    if (!ticks || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING) || !g_interface || !g_interface->part)
+        return;
+    if (!first)
+        first = g_world_tick;
+    if (g_world_tick - first < (unsigned)ticks)
+        return;
+    for (int c = grid_cells(cells); c-- > 0;) {
+        const CellArray *cell = grid_cell(cells[c]);
+        for (int i = 0; cell && i < cell->count; i++) {
+            GridObject *object = (GridObject *)cell->elements[i];
+            if (!object || !(object->flags & 1) || !is_unit(object) || !is_kind_of(object, OBJECT_BUILDING))
+                continue;
+            CActive *building = static_cast<CActive *>(static_cast<CountedObject *>(object));
+            if (building->player_part() != g_interface->part || !given.insert(number_of(building)).second)
+                continue;
+            g_interface->select_only(building, 0);
+            UnitCommand *command = make_command(COMMAND_BUILDING_AUTODESTRUCTION);
+            g_interface->give_command(command, 0);
+            release(command);
+            return;                     // (one a frame)
+        }
+    }
+}
+
+// Victory and Defeat, the script natives, leave these marks in the player's part
+// (src/natives_player.cpp)
+static void say_how_it_ends()
+{
+    static bool could_end;
+    if (g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING) || !g_interface || !g_interface->part)
+        return;
+    bool can_end = (g_interface->part->get_ai()->features_2 & 0x80000000) != 0;
+    if (could_end && !can_end) {
+        char said[100];
+        sprintf(said, "tick %u: the game ends for this player: %s\n", g_world_tick,
+                g_interface->part->get_level()->mission->field_78 ? "victory" : "defeat");
+        say(said);
+    }
+    could_end = can_end;
+}
+
 static void leave_in_time()
 {
     static const int ticks = number("MOON_NET_LEAVE", 0);
@@ -596,8 +658,11 @@ static void choose_boxes(Dialog *page)
 void net_game_frame()
 {
     watch_the_turns();
+    look_at_effects();
     play_by_chance();
     leave_in_time();
+    give_up_in_time();
+    say_how_it_ends();
     static const int wanted = number("MOON_NET_START", 0);
     static const int map = number("MOON_NET_MAP", -1);
     static bool chosen, started;
@@ -606,6 +671,16 @@ void net_game_frame()
         return;
     if (!chosen) {
         chosen = true;
+        static const int kind = number("MOON_NET_KIND", -1);
+        ComboBox *kinds = (ComboBox *)page->control(KINDS_ID);
+        for (int i = 0; kind >= 0 && i < kinds->list->texts.count; i++) {
+            std::string line = platform::utf8_of(kinds->list->texts.elements[i].chars());
+            say(("kind of game " + std::to_string(i) + ": " + line + "\n").c_str());
+        }
+        if (kind >= 0) {
+            kinds->select_line(kind);
+            page->message(5, KINDS_ID, kind);
+        }
         if (map >= 0) {
             ((ListControl *)page->control(MAPS_ID))->select_line(map);
             page->message(0x11, MAPS_ID, map);
@@ -613,12 +688,25 @@ void net_game_frame()
         choose_boxes(page);
         return;
     }
-    int ready = 0;
+    // The start puts out whoever has no place, which happens when the map has fewer
+    // places than there are players (match_places in src/setupnetwork.cpp)
+    int ready = 0, without_place = 0;
     WaitForSingleObject(g_turns_mutex, INFINITE);
-    for (int i = 0; i < g_session_players.count; i++)
-        ready += g_session_players.elements[i].player_flags == 7;
+    for (int i = 0; i < g_session_players.count; i++) {
+        const SessionPlayer &player = g_session_players.elements[i];
+        if (player.player_flags != 7)
+            continue;
+        ready++;
+        without_place += std::find(g_game_setup.place_numbers, g_game_setup.place_numbers + GameSetup::PLACES,
+                                   player.number) == g_game_setup.place_numbers + GameSetup::PLACES;
+    }
     ReleaseSemaphore(g_turns_mutex, 1, 0);
-    if (ready < wanted)
+    static int told;
+    if (ready >= wanted && without_place != told) {
+        told = without_place;
+        say((std::to_string(told) + " of the players have no place on this map\n").c_str());
+    }
+    if (ready < wanted || without_place)
         return;
     started = true;
     say("the network game starts\n");

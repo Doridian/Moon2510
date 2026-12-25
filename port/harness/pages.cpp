@@ -5,6 +5,7 @@
 //   page            the page's number, or - without one
 //   text ID         a control's text, or - if it isn't there
 //   place ID        the middle of a control on the screen, or - if it can't be seen
+//   box ID          the same of the topmost window, such as a question's box
 //   mouse           where the game's own pointer is
 //   clipboard       what's in the clipboard
 //   copy TEXT       the clipboard filled
@@ -24,6 +25,7 @@
 #include "../../src/widgets.h"
 #include "../../src/network.h"
 #include "../../src/gamesetup.h"
+#include "../../src/looks.h"
 #include "../../src/state.h"
 #include "../platform/windows_objects.h"
 
@@ -44,9 +46,9 @@ static std::string text_of(int id)
     return made;
 }
 
-static std::string place_of(int id)
+static std::string place_of(Dialog *window, int id)
 {
-    Window *control = g_main_menu_dialog ? g_main_menu_dialog->control(id) : 0;
+    Window *control = window ? window->control(id) : 0;
     if (!control || (control->window_flags & 0x80))
         return "-";
     const RECT &place = control->screen_place;
@@ -82,7 +84,10 @@ static std::string answer(const std::string &asked)
     if (what == "text")
         return text_of((int)strtol(rest.c_str(), 0, 0));
     if (what == "place")
-        return place_of((int)strtol(rest.c_str(), 0, 0));
+        return place_of(g_main_menu_dialog, (int)strtol(rest.c_str(), 0, 0));
+    if (what == "box")
+        return place_of(g_shown_windows.count ? (Dialog *)g_shown_windows.elements[g_shown_windows.count - 1] : 0,
+                        (int)strtol(rest.c_str(), 0, 0));
     if (what == "mouse")
         return std::to_string(g_mouse_position / 8) + " " + std::to_string(g_mouse_position_y / 8);
     if (what == "player")

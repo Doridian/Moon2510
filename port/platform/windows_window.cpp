@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+int (*platform::ask_before_closing)();
+
 using namespace platform;
 
 static char the_window;                 // its handle is this one's address
@@ -147,6 +149,8 @@ BOOL PeekMessageA(MSG *message, HWND, UINT, UINT, UINT)
     Event event;
     while (next_window_event(&event)) {
         if (event.kind == Event::Close) {
+            if (ask_before_closing && ask_before_closing())
+                continue;
             // The original's window doesn't close; ours does, as the game's
             // own way out would have it
             PostQuitMessage(0);

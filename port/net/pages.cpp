@@ -16,10 +16,13 @@
 #include "../../src/window.h"
 #include "../../src/widgets.h"
 #include "../../src/gamesetup.h"
+#include "../../src/turns.h"
 #include "../platform/windows_objects.h"
 
 extern "C" Dialog *g_main_menu_dialog;
 extern "C" int g_view_layout;               // the menu is shown from 4 on
+extern "C" DWORD g_turn_flags;
+extern "C" PlayersArray g_session_players;
 
 enum {
     PLAYERS_PAGE = 0x81,                // where the player was chosen: back to it
@@ -298,8 +301,64 @@ extern "C" int __stdcall FUN_00640f60(Dialog *page, unsigned message, int id, in
     return network_page(page, message, id, param);
 }
 
+// --- the question before a session with others in it is closed ---------------------------------
+
+enum { NOT_ANSWERED = -1, CLOSES_WINDOW = 1 };
+static int g_answer = NOT_ANSWERED;     // the question's box writes it
+static int g_asked_for;                 // what's to be done after a yes: a button's id, or CLOSES_WINDOW
+static bool g_answered_yes;
+
+static bool others_would_lose_it()
+{
+    // (6, not 7: the page goes by itself, because the session is lost)
+    return (g_turn_flags & 0xf) == TURNS_NETWORK && !(g_turn_flags & TURNS_RUNNING) && g_view_layout >= 4
+        && g_game_setup.session_page && g_game_setup.end_reason == 7 && g_session_players.count > 1;
+}
+
+static void ask_whether(int after)
+{
+    static const char QUESTION[] = "Others have joined this game. Close it for everybody?";
+    std::vector<WCHAR> wide(QUESTION, QUESTION + sizeof QUESTION);
+    g_answer = NOT_ANSWERED;
+    g_asked_for = after;
+    show_message_box(wide.data(), MB_YESNO | MB_DEFBUTTON2, 0, &g_answer, g_looks[58], 0, 0);
+}
+
+// A second click closes the window whatever happens
+static int ask_before_closing()
+{
+    if (!others_would_lose_it() || g_asked_for == CLOSES_WINDOW)
+        return 0;
+    ask_whether(CLOSES_WINDOW);
+    return 1;
+}
+
+static void look_at_answer()
+{
+    if (g_answer == NOT_ANSWERED)
+        return;
+    bool yes = g_answer == IDYES;
+    int after = g_asked_for;
+    g_answer = NOT_ANSWERED;
+    g_asked_for = 0;
+    if (!yes)
+        return;
+    if (after == CLOSES_WINDOW) {
+        PostQuitMessage(0);
+    } else if (g_main_menu_dialog && g_game_setup.session_page) {
+        g_answered_yes = true;
+        g_main_menu_dialog->message(0, after, 0);
+        g_answered_yes = false;
+    }
+}
+
 int moon_host_page_chosen(int id)
 {
+    if (id == SESSIONS_PAGE && !g_answered_yes && others_would_lose_it()) {
+        if (!g_asked_for)
+            ask_whether(id);
+        return 1;
+    }
     if (id != COPY)
         return 0;
     char invite[LINK_INVITE_MOST + 1];
@@ -321,6 +380,9 @@ static void show_invite_there_is(Dialog *page)
     put_text(page, HOSTS_REACH, moon_session_reachable() ? FROM_OUTSIDE : ONLY_HERE);
 }
 
+// The host has said so itself, on its page, and the guest's page is about to go
+void moon_host_has_left() { g_said = "The host has left, and the game is over with it."; }
+
 int moon_pages_session_over(const char *why)
 {
     if (g_view_layout < 4 || !g_main_menu_dialog)
@@ -330,7 +392,9 @@ int moon_pages_session_over(const char *why)
         if (!g_game_setup.session_page || (g_game_setup.flags & 0x100))
             return 0;
         g_said = why;
+        g_answered_yes = true;          // (there's nobody left to ask for)
         g_main_menu_dialog->message(0, SESSIONS_PAGE, 0);
+        g_answered_yes = false;
         return 1;
     }
     say(why);
@@ -339,6 +403,8 @@ int moon_pages_session_over(const char *why)
 
 void moon_pages_frame()
 {
+    platform::ask_before_closing = ask_before_closing;
+    look_at_answer();
     if (g_view_layout < 4)
         return;
     if (g_main_menu_dialog)

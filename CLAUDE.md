@@ -114,6 +114,7 @@ make tellcheck      # signedness, slots and strings that our instructions and th
 tools/recording.py start  # play the original yourself, recorded into scratch/recordings/; `check` plays it again with ours and without (docs/HOOK.md)
 make hub            # the network game's hub (port/net/hub, Go): the library beside the native program, moon2510-hub
 make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
+make net-check      # whole network games among native programs here, and the menu's pages for them (docs/NETPLAY.md)
 make turns-check    # a network game's turns in the port, several machines natively, each mend shown (docs/NETPLAY.md)
 make setup-check    # the port's checks of what other machines send before a game, with changed messages
 make replay-check   # seven games with our functions and without, two of them saved and loaded, traced tick for tick (~4 min)
