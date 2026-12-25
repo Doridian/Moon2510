@@ -29,7 +29,7 @@ extern "C" void __stdcall FUN_00518410(WideText *name, int race);
 extern "C" void __stdcall FUN_005186e0(WideText *text, int colour);
 
 // What another player is to the one shown: 0 offered an alliance, 1 an
-// ally, 2 an enemy, 3 neutral
+// ally, 2 neutral, 3 an enemy
 static __forceinline int standing(int number)
 {
     Player *player = g_interface->get_part()->player;
