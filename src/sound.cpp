@@ -26,7 +26,7 @@
 #include "lists.h"
 #include "player.h"
 #include "settings.h"
-#include "sound.h"
+#include "playing.h"
 #include "string.h"
 #include "game.h"
 #include "state.h"
@@ -291,12 +291,10 @@ extern "C" void __stdcall set_volume(int volume);
 extern "C" void __stdcall FUN_00673bd0(int played);
 extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again);
 extern "C" int __stdcall play_repeated(int owner, Sound *sound, int left, int right);
-extern "C" int __stdcall play_track_next(const char *file);
 extern "C" void __stdcall FUN_00674880(WAVEFORMATEX *format);
 extern "C" void FUN_006748c0();
 extern "C" unsigned __stdcall FUN_00674a20(void *);
 extern "C" int __stdcall FUN_00675630(const char *name);
-extern "C" int __stdcall stop_track_at_once();
 extern "C" StreamedTrack *__stdcall FUN_00670d10(const char *file);
 extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right);
 extern "C" int LS_00686da0();

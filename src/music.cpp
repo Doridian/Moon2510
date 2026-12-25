@@ -11,6 +11,7 @@
 #include "names.h"
 #include "console.h"
 #include "gamestate.h"
+#include "playing.h"
 
 // A music entry's values (0x4c bytes). The group's first is the menus', one
 // for each race follows. Tracks are named by their file.
@@ -43,9 +44,6 @@ extern "C" volatile int g_track_repeats;  // the track is played again when it e
 extern "C" volatile int g_track_to_stop;  // it's to stop
 extern "C" volatile int g_track_plays;  // one plays
 
-extern "C" int __stdcall play_track_next(const char *file);  // once the one that plays has faded
-extern "C" void __stdcall stop_track_at_once();
-extern "C" void __stdcall play_race_music(int race);
 
 // The music group's entry of a race (1 to 3); and of the menus
 static __forceinline const MusicValues *tracks_of(const int &race)

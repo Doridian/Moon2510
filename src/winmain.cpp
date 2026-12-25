@@ -18,7 +18,8 @@
 #include "console.h"
 #include "messages.h"
 #include "screen.h"
-#include "turnflags.h"
+#include "turns.h"
+#include "playing.h"
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b);
 
@@ -145,14 +146,11 @@ extern "C" void __stdcall FUN_0040a950(int show)
 // What a frame does
 extern "C" void __stdcall FUN_00657ec0(int ticks);      // the mouse and the keys move the views,
 extern "C" void FUN_005f9de0();                         // pushed cameras move on,
-extern "C" void __stdcall draw_screen(int a);           // and the screen is drawn
-extern "C" int __stdcall play_frame_sounds(int start);  // the sounds heard: in each tick, or in a
-                                                        // frame while there are none
-// What a tick does
-extern "C" int __stdcall FUN_00699a20(int);             // the network's turns (src/turns.cpp),
+extern "C" void __stdcall draw_screen(int a);           // and the screen is drawn;
+                                                        // play_frame_sounds while no ticks run
+// What a tick does, after the network's turns (FUN_00699a20) and the sounds
 extern "C" void LS_00604e50();                          // cameras on their way,
 extern "C" int __stdcall tick_world(unsigned bits);     // and the world
-extern "C" void __stdcall set_turn_length(__int64 interval);
 
 static __forceinline int is_set(const OwnedHandle &event)
 {
@@ -468,9 +466,6 @@ extern "C" void heed_mouse();
 extern "C" int __cdecl FUN_0046a400();                      // no game yet
 extern "C" void __stdcall FUN_0064f0c0(int width, int height);  // the screen's size set
 extern "C" void FUN_0065cf90();
-extern "C" int __stdcall start_sound(unsigned frequency, int type, unsigned hardware,
-                                     unsigned software);    // src/sound.cpp
-extern "C" void FUN_00672360();
 extern "C" void end_cameras();
 extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int FUN_00695d70();                              // the page to go to at the end opened

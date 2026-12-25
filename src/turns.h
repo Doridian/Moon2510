@@ -42,4 +42,17 @@ struct Class_0068fbf0 {
     int grow_by;                    // the step it grows by
 };
 
+// What the rest of the game calls: see there. src/turns.cpp:
+extern "C" int __stdcall FUN_00699610(BYTE *message, int size);     // an order queued
+extern "C" int __stdcall FUN_00699880(int pause);
+extern "C" int __stdcall FUN_00699970(const WCHAR *text);           // shown at the turn's end
+extern "C" int __stdcall FUN_00699a20(int);                         // a tick of the turns
+extern "C" int __stdcall take_other_lines(WideTextArray *out);      // what the others have said
+extern "C" void __stdcall set_ticks_a_turn(int ticks);
+extern "C" int __stdcall set_turn_length(__int64 interval);         // from a tick's, by the clock
+extern "C" int __stdcall send_game_line(int result);                // the result, for the lobby
+// and src/turnthread.cpp:
+extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
+extern "C" WideText *__stdcall FUN_006985e0(WideText *out, const WCHAR *text, int own);
+
 #endif
