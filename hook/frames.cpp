@@ -624,8 +624,9 @@ static bool number(const char *&p, int &n)
     return true;
 }
 
-// What's pinned, with frames to record or without: the input by frame
-// (hook/input.cpp) wants the clock's alone
+// What's pinned and where the camera goes, with frames to record or without:
+// the input by frame (hook/input.cpp) wants the clock's alone, and the port's
+// pictures (port/harness/pictures.cpp) both
 static void pins_install()
 {
     char text[64];
@@ -642,6 +643,12 @@ static void pins_install()
             while (*p && p[1] && *p != ',')
                 p++;
         }
+    if (GetEnvironmentVariableA("E2150_CAMERA", text, sizeof text)) {
+        p = text;
+        for (i = 0; i < 5 && number(p, g_camera[i]); i++)
+            ;
+        g_cameraSet = i == 5;
+    }
     // The clock at the game's address, for its callers, and ours, which our
     // functions call directly. game_clock here is neither: a thunk to the
     // game's address (tools/hook.py, through_original).
@@ -709,12 +716,6 @@ void frames_install()
     if (GetEnvironmentVariableA("E2150_FRAMES_BATCH", text, sizeof text)) {
         p = text;
         number(p, g_told);
-    }
-    if (GetEnvironmentVariableA("E2150_CAMERA", text, sizeof text)) {
-        p = text;
-        for (i = 0; i < 5 && number(p, g_camera[i]); i++)
-            ;
-        g_cameraSet = i == 5;
     }
     wsprintfA(line, "hook: %d frames to record, pins %lu%s\r\n", g_wantedCount, g_pins,
               g_cameraSet ? ", the camera put" : "");

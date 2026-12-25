@@ -40,6 +40,10 @@ void show_cursor(bool) {}
 void keep_awake(bool) {}
 Lights keyboard_lights() { return {true, false, false}; }
 
+NativeWindow native_window() { return {NativeWindow::Nothing, nullptr, 0}; }
+bool draw_natively(bool on) { return !on; }
+WindowSize window_inside() { return inside; }
+
 // An OpenGL that takes everything and draws nothing, so that the original's
 // renderer runs as it does with one
 bool make_context(int, int) { return made; }

@@ -22,7 +22,17 @@ unsigned context_thread;                // the one that draws, 0 without a conte
 
 }
 
+static void (*shows)();                 // moon_draw_with's
+
 bool moon_draws_here() { return !context_thread || current_thread() == context_thread; }
+
+// A renderer that isn't OpenGL draws, by this thread, and shows its frames by
+// this function (port/render/); 0: no longer
+void moon_draw_with(void (*show)())
+{
+    shows = show;
+    context_thread = show ? current_thread() : 0;
+}
 
 namespace {
 
@@ -110,7 +120,7 @@ bool show_later, to_show;               // see moon_show_later
 
 void finish()
 {
-    if (!show_later)
+    if (!show_later && !shows)
         ((void (*)())gl_function("glFinish"))();
 }
 
@@ -120,6 +130,10 @@ BOOL swap_buffers(HDC)
         return FALSE;
     if (show_later) {
         to_show = true;
+        return TRUE;
+    }
+    if (shows) {
+        shows();
         return TRUE;
     }
     show_frame();
@@ -198,6 +212,8 @@ std::string library_name(LPCSTR file)
 }
 
 }
+
+bool moon_show_frame() { return swap_buffers(0) != FALSE; }     // what's drawn, now or by moon_show
 
 extern bool moon_mouse_counts;          // game_input.cpp: it's the replay
 

@@ -101,7 +101,7 @@ int show_film(const char *) { return 0; }       // one shown,
 int restore_window_after_film() { return 0; }   // and the window back
 
 // --- the other renderers -------------------------------------------------------------
-// Direct3D's and Glide's find no device: OpenGL's is the only one
+// Direct3D's finds no device. Glide's place is the port's own renderer's (port/render/)
 
 // The screen's mode set: the monitor keeps its own, and the picture is drawn
 // as large as fits (1: it's done)
@@ -113,7 +113,6 @@ int FUN_005c21a0(int width, int height, int, int)
 int FUN_005c14b0() { return 0; }                // Direct3D started,
 void FUN_005c1bf0() {}                          // its devices found,
 void release_direct3d() {}                      // its objects let go of
-void FUN_005e4490() {}                          // Glide's found
 
 }
 
