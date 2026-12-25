@@ -39,6 +39,9 @@ On Linux, with an install of Lost Souls and these:
   tables out of your copy of the game with it)
 - Go 1.26 or later, for multiplayer; without it everything else still builds
 
+With Nix, NixOS included, `nix develop` opens a shell with the compiler, the
+libraries and Go in it (`flake.nix`): run the `make port` commands in there.
+
 ```
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
 export MOON_GAME=lostsouls
