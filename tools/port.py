@@ -301,7 +301,8 @@ def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, i
         # one whose size isn't known there (an array's of no given length)
         lines = {int(n) for n in re.findall(rf"^{re.escape(str(probe))}:(\d+):\d+: error", r.stderr, re.M)}
         if not lines:
-            return {}
+            raise SystemExit(f"port: {source.name}: the sizes of its globals can't be asked for: "
+                             + r.stderr.strip()[:1000])
         names = [n for i, n in enumerate(names, 2) if i not in lines]
     if not names:
         return {}
@@ -345,8 +346,9 @@ def text_size(data: bytes) -> int | None:
 def cmd_missing(args: argparse.Namespace) -> int:
     import hook
     import port_facts
-    compile_all(args.cxx, args.bits)
+    done = compile_all(args.cxx, args.bits)
     out = objects(args.cxx, args.bits)
+    source_of = {object_of(out, d.source).stem: str(d.source.relative_to(ROOT).with_suffix("")) for d in done}
     defined: set[str] = set()
     users: dict[str, list[str]] = {}
     for obj in sorted(out.glob("*.o")):
@@ -391,7 +393,8 @@ def cmd_missing(args: argparse.Namespace) -> int:
     for symbol in kinds.get("data", []):
         if re.fullmatch(r"\w+", plain[symbol]):
             for user in users[symbol]:
-                wanted.setdefault(user, []).append(symbol)
+                if user in source_of:
+                    wanted.setdefault(source_of[user], []).append(symbol)
     sizes: dict[str, int] = {}
     with ThreadPoolExecutor(game.JOBS) as pool:
         for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1]),

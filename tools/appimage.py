@@ -43,8 +43,8 @@ TOOLS = {
 }
 
 
-def run(*command: str | Path, **more: object) -> str:
-    done = subprocess.run(["nice", "-n", "10", *command], check=False, stdout=subprocess.PIPE, text=True, **more)  # type: ignore[call-overload]
+def run(*command: str | Path, cwd: Path | None = None, env: dict[str, str] | None = None) -> str:
+    done = subprocess.run(["nice", "-n", "10", *command], check=False, stdout=subprocess.PIPE, text=True, cwd=cwd, env=env)
     if done.returncode:
         raise SystemExit(f"appimage: {' '.join(map(str, command[:6]))} ... ended with {done.returncode}")
     return done.stdout

@@ -2,7 +2,7 @@
 # as old as still gets updates, so that the program asks for no newer C library
 # than anybody has (2.28), with a new gcc. What that gcc's C++ library has over the
 # old one's goes into the program, so it runs with any since then.
-FROM docker.io/library/almalinux:8.10
+FROM docker.io/library/almalinux:8.10@sha256:768bedc30fe0a536adb0a65d2eddb7caad364e514fbddd0ae9e026975f590342
 # (the i686 ones: tools/port.py asks the compiler how the original's 32 bits lay things out)
 RUN dnf -y --setopt=install_weak_deps=0 install gcc-toolset-14-gcc-c++ \
         glibc-devel.i686 gcc-toolset-14-libstdc++-devel.x86_64 gcc-toolset-14-libstdc++-devel.i686 \

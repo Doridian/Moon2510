@@ -53,7 +53,7 @@ class Sections:
         pe = pefile.PE(str(path), fast_load=True)
         base = pe.OPTIONAL_HEADER.ImageBase
         self.parts = [(base + s.VirtualAddress, s.get_data()) for s in pe.sections
-                      if s.Name.rstrip(b"\0") in (b".text", b".rdata", b".data")]
+                      if getattr(s, "Name", b"").rstrip(b"\0") in (b".text", b".rdata", b".data")]
         self.keys: dict[bytes, tuple[int, int]] = {}
         for n, (_, data) in enumerate(self.parts):
             for i in range(0, len(data) - KEY + 1, STEP):
