@@ -2,17 +2,21 @@
 // saves, and never that it failed.
 #include <stdlib.h>
 #include "../platform/files.h"
+#include "../platform/windows_objects.h"
 #include "../../src/messages.h"
 #include "../../src/views.h"
 #include "../../src/window.h"
 #include "runtime.h"
 
-// A line where it's played, a box where there is no place for lines
+static const char SEE_LOG[] = " See moon2510.log for details.";
+
+// A line where it's played, a box where there is no place for lines. A file's
+// name is in the bytes the game gave it, of its code page
 static void tell(const std::string &bytes)
 {
     std::vector<WCHAR> text;            // (not a wstring: the library's characters have 32 bits)
     for (unsigned char c : bytes)
-        text.push_back(c);
+        text.push_back((WCHAR)platform::wide_of(c));
     text.push_back(0);
     if (!show_message(text.data()))
         show_message_box(text.data(), 0, 0, 0, g_looks[58], 0, 0);
@@ -37,15 +41,15 @@ void moon_tell_given_up()
             }
             continue;
         }
-        static const char *const LEFT[] = {
-            "The one from before is still there.", "There is none from before.",
-            "Only a part of it is new: save it again under another name."
+        static const char *const LEFT[] = {     // by GivenUp's OldOne, NoneBefore, Half
+            " Your previous version has been kept.", "",
+            " It is incomplete now. Please save it again under a different name."
         };
-        tell("\"" + name + "\" couldn't be saved. " + LEFT[note.left] + " moon2510.log says why.");
+        tell("\"" + name + "\" could not be saved." + LEFT[note.left] + SEE_LOG);
     }
     if (game)
-        tell(std::string("The game couldn't be saved.") + (kept ? " The one saved there before is kept." : "")
-             + " moon2510.log says why.");
+        tell(std::string("The game could not be saved.") + (kept ? " Your previous save has been kept." : "")
+             + SEE_LOG);
     else if (start)
-        tell("The game was saved, but not all that belongs to it. moon2510.log says why.");
+        tell(std::string("The game was saved, but some of its data could not be written.") + SEE_LOG);
 }

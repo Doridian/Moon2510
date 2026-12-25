@@ -1,7 +1,6 @@
 #include "files.h"
 #include "error.h"
 #include <algorithm>
-#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -75,13 +74,18 @@ bool take_given_up(GivenUp *note)
     return true;
 }
 
-static thread_local bool together, one_failed;
-static thread_local std::vector<Written> waiting;      // what files_together holds back,
-static thread_local std::vector<Written> gone;         // and what of it failed already
+// What this thread writes between files_together and files_placed
+static thread_local struct {
+    bool open = false;                  // it's between the two now
+    bool one_failed = false;            // so none of them takes its place
+    std::vector<Written> waiting;       // closed and whole, for their places at the end
+    std::vector<Written> given_up;      // what failed already, for one note at the end
+} group;
 
+// Where to read a file: one that waits is beside its place yet
 static std::string as_it_is_now(const std::string &path)
 {
-    for (const Written &file : waiting)
+    for (const Written &file : group.waiting)
         if (file.named == path)
             return file.beside;
     return path;
@@ -214,7 +218,7 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
         // A link to a directory may lead out of this one, or round and round:
         // the game's index goes into all there are
         if (info.directory && !lstat(name.c_str(), &own) && S_ISLNK(own.st_mode)) {
-            log_line("a link to a directory, not gone into: %s", name.c_str());
+            log_line("skipped a link to another directory: %s", name.c_str());
             continue;
         }
         entries->push_back(info);
@@ -291,6 +295,8 @@ bool File::open(const char *path, Mode mode)
         if (!access(place.c_str(), F_OK) && access(place.c_str(), W_OK))
             return false;               // one that's only to be read
         beside = place + UNFINISHED;
+        // (written twice in a group: the first time is forgotten)
+        std::vector<Written> &waiting = group.waiting;
         for (size_t i = waiting.size(); i-- > 0;)
             if (waiting[i].place == place) {
                 ::close(waiting[i].handle);
@@ -329,7 +335,7 @@ bool File::write(const void *data, int64_t size)
         if (put < 0 && errno == EINTR)
             continue;
         if (put <= 0) {
-            log_line("not written: %s: %s", place.c_str(), put ? strerror(errno) : "nothing taken");
+            log_line("could not write %s: %s", place.c_str(), put ? strerror(errno) : "no data was accepted");
             failed = true;
             return false;
         }
@@ -348,28 +354,36 @@ int64_t File::size() const
 
 bool File::flush() { return !fsync(handle); }
 
-// Written files onto the disk and into their places: all of them, or none if
-// one isn't good. What was there before then stays, and the new ones go. A
-// program that ends in here leaves whole files, old or new.
-static bool put_in_place(const std::vector<Written> &files, bool good)
+// Closes written files, all that was written on the disk: false if one isn't
+// good, or wasn't before
+static bool finish(const std::vector<Written> &files, bool good)
 {
     for (const Written &file : files) {
         struct stat old;
         if (good && !stat(file.place.c_str(), &old))
             fchmod(file.handle, old.st_mode & 07777);
         if (good && fsync(file.handle) && errno != EINVAL) {        // (a file system without it)
-            log_line("not written: %s: %s", file.place.c_str(), strerror(errno));
+            log_line("could not write %s: %s", file.place.c_str(), strerror(errno));
             good = false;
         }
         if (::close(file.handle) && good) {
-            log_line("not closed: %s: %s", file.place.c_str(), strerror(errno));
+            log_line("could not close %s: %s", file.place.c_str(), strerror(errno));
             good = false;
         }
     }
+    return good;
+}
+
+// Written files into their places: all of them, or none if one isn't good.
+// What was there before then stays, and the new ones go. A program that ends
+// in here leaves whole files, old or new.
+static bool put_in_place(const std::vector<Written> &files, bool good)
+{
+    good = finish(files, good);
     const Written *placed = nullptr;
     for (const Written &file : files) {
         if (good && rename(file.beside.c_str(), file.place.c_str())) {
-            log_line("not put in its place: %s: %s", file.place.c_str(), strerror(errno));
+            log_line("could not replace %s: %s", file.place.c_str(), strerror(errno));
             good = false;
         }
         if (good) {
@@ -377,15 +391,15 @@ static bool put_in_place(const std::vector<Written> &files, bool good)
             continue;
         }
         unlink(file.beside.c_str());
-        log_line(access(file.place.c_str(), F_OK) ? "given up, and there was none before: %s"
-                                                  : "given up, the one before is kept: %s",
+        log_line(access(file.place.c_str(), F_OK) ? "not saved: %s (there is no earlier version)"
+                                                  : "not saved: %s (the earlier version was kept)",
                  file.place.c_str());
     }
     if (!good && placed)
-        log_line("half saved: %s is the new one, what belongs to it isn't", placed->place.c_str());
+        log_line("only partly saved: %s was replaced, the files that belong to it were not", placed->place.c_str());
     if (!good && !files.empty()) {
-        if (together)
-            gone.insert(gone.end(), files.begin(), files.end());    // (told of once, at the end)
+        if (group.open)
+            group.given_up.insert(group.given_up.end(), files.begin(), files.end());
         else
             leave_note(files, placed != nullptr);
     }
@@ -394,19 +408,19 @@ static bool put_in_place(const std::vector<Written> &files, bool good)
 
 void files_together()
 {
-    together = true;
-    one_failed = false;
-    gone.clear();
+    group.open = true;
+    group.one_failed = false;
+    group.given_up.clear();
 }
 
 bool files_placed()
 {
     std::vector<Written> files;
-    files.swap(waiting);
-    together = false;
-    if (files.empty() && !gone.empty())
-        leave_note(gone, false);
-    return put_in_place(files, !one_failed);
+    files.swap(group.waiting);
+    group.open = false;
+    if (files.empty() && !group.given_up.empty())
+        leave_note(group.given_up, false);
+    return put_in_place(files, !group.one_failed);
 }
 
 bool File::close()
@@ -419,9 +433,9 @@ bool File::close()
         return !::close(file.handle);
     beside.clear();
     if (failed)
-        one_failed = true;              // (what it belongs to goes with it)
-    if (together && !failed) {
-        waiting.push_back(file);
+        group.one_failed = true;        // (what it belongs to goes with it)
+    if (group.open && !failed) {
+        group.waiting.push_back(file);
         return true;
     }
     return put_in_place({file}, !failed);

@@ -93,6 +93,115 @@ int bits_for(int steps)
     return bits;
 }
 
+// A frame's bands, as its header has them, and what comes before their samples
+struct Bands {
+    int channels;
+    int count;                          // how many there are
+    int bound;                          // from this one on the two channels share their samples
+    bool low;                           // the tables for few bits
+    int steps[2][32];                   // by channel and band: 0, nothing of it is there
+    float scales[2][32][3];             // for each third of the frame
+
+    explicit Bands(const Layer2Header &header, unsigned mode, unsigned mode_extension);
+    void read_steps(Bits &bits);
+    void read_scales(Bits &bits);
+    void read_samples(Bits &bits, int third, float samples[2][3][32]) const;
+};
+
+Bands::Bands(const Layer2Header &header, unsigned mode, unsigned mode_extension)
+    : channels(header.channels), steps(), scales()
+{
+    int each = header.bitrate / channels;
+    low = each <= 48000;
+    if (low)
+        count = header.rate == 32000 ? 12 : 8;
+    else
+        count = each <= 80000 || header.rate == 48000 ? 27 : 30;
+    const unsigned JOINT_STEREO = 1;
+    bound = mode == JOINT_STEREO ? std::min(((int)mode_extension + 1) * 4, count) : channels == 2 ? count : 0;
+}
+
+void Bands::read_steps(Bits &bits)
+{
+    for (int band = 0; band < count; band++) {
+        const int *table;
+        int wide;
+        if (low) {
+            table = STEPS_LOW;
+            wide = band < 2 ? 4 : 3;
+        } else if (band < 11) {
+            table = band < 3 ? STEPS_FIRST : STEPS_MIDDLE;
+            wide = 4;
+        } else {
+            table = band < 23 ? STEPS_HIGH : STEPS_LAST;
+            wide = band < 23 ? 3 : 2;
+        }
+        steps[0][band] = table[bits.take(wide)];
+        steps[1][band] = band < bound ? table[bits.take(wide)] : steps[0][band];
+    }
+}
+
+void Bands::read_scales(Bits &bits)
+{
+    int shared[2][32] = {};             // which of the three parts share a scale
+    for (int band = 0; band < count; band++)
+        for (int c = 0; c < channels; c++)
+            if (steps[c][band])
+                shared[c][band] = (int)bits.take(2);
+    const float *scale = tables().scale;
+    for (int band = 0; band < count; band++)
+        for (int c = 0; c < channels; c++) {
+            if (!steps[c][band])
+                continue;
+            float *into = scales[c][band];
+            into[0] = scale[bits.take(6)];
+            switch (shared[c][band]) {
+            case 0:
+                into[1] = scale[bits.take(6)];
+                into[2] = scale[bits.take(6)];
+                break;
+            case 1:
+                into[1] = into[0];
+                into[2] = scale[bits.take(6)];
+                break;
+            case 2:
+                into[1] = into[2] = into[0];
+                break;
+            case 3:
+                into[1] = into[2] = scale[bits.take(6)];
+                break;
+            }
+        }
+}
+
+// The next three samples of each band
+void Bands::read_samples(Bits &bits, int third, float samples[2][3][32]) const
+{
+    for (int band = 0; band < count; band++)
+        for (int c = 0; c < (band < bound ? channels : 1); c++) {
+            int each = steps[c][band];
+            if (!each)
+                continue;
+            int codes[3];
+            if (each == 3 || each == 5 || each == 9) {
+                int code = (int)bits.take(each == 3 ? 5 : each == 5 ? 7 : 10);
+                for (int i = 0; i < 3; i++) {
+                    codes[i] = code % each;
+                    code /= each;
+                }
+            } else {
+                for (int i = 0; i < 3; i++)
+                    codes[i] = (int)bits.take(bits_for(each));
+            }
+            for (int i = 0; i < 3; i++) {
+                float value = (float)(2 * codes[i] - (each - 1)) / each;
+                samples[c][i][band] = value * scales[c][band][third];
+                if (band >= bound && channels == 2)
+                    samples[1][i][band] = value * scales[1][band][third];
+            }
+        }
+}
+
 }
 
 bool layer2_header(const uint8_t *data, Layer2Header *header)
@@ -145,99 +254,19 @@ bool Layer2Decoder::decode(const uint8_t *frame, int size, float *samples)
     Layer2Header header;
     if (size < 4 || !layer2_header(frame, &header) || header.size > size)
         return false;
-    int channels = header.channels;
-    int mode = frame[3] >> 6;
-    int each = header.bitrate / channels;
-    int limit;                          // how many bands there are
-    bool low = false;
-    if (each <= 48000) {
-        limit = header.rate == 32000 ? 12 : 8;
-        low = true;
-    } else {
-        limit = each <= 80000 || header.rate == 48000 ? 27 : 30;
-    }
-    // From this band on the two channels share their samples
-    int bound = mode == 1 ? std::min(((frame[3] >> 4 & 3) + 1) * 4, limit) : channels == 2 ? limit : 0;
-
     Bits bits(frame + 4, header.size - 4);
     if (!(frame[1] & 1))
         bits.take(16);                  // the checksum, not looked at
-    int steps[2][32] = {};
-    for (int band = 0; band < limit; band++) {
-        const int *table;
-        int wide;
-        if (low) {
-            table = STEPS_LOW;
-            wide = band < 2 ? 4 : 3;
-        } else if (band < 11) {
-            table = band < 3 ? STEPS_FIRST : STEPS_MIDDLE;
-            wide = 4;
-        } else {
-            table = band < 23 ? STEPS_HIGH : STEPS_LAST;
-            wide = band < 23 ? 3 : 2;
-        }
-        steps[0][band] = table[bits.take(wide)];
-        steps[1][band] = band < bound ? table[bits.take(wide)] : steps[0][band];
-    }
-    int shared[2][32] = {};             // which of the three parts share a scale
-    for (int band = 0; band < limit; band++)
-        for (int c = 0; c < channels; c++)
-            if (steps[c][band])
-                shared[c][band] = (int)bits.take(2);
-    float scales[2][32][3] = {};
-    for (int band = 0; band < limit; band++)
-        for (int c = 0; c < channels; c++) {
-            if (!steps[c][band])
-                continue;
-            const float *scale = tables().scale;
-            float *into = scales[c][band];
-            into[0] = scale[bits.take(6)];
-            switch (shared[c][band]) {
-            case 0:
-                into[1] = scale[bits.take(6)];
-                into[2] = scale[bits.take(6)];
-                break;
-            case 1:
-                into[1] = into[0];
-                into[2] = scale[bits.take(6)];
-                break;
-            case 2:
-                into[1] = into[2] = into[0];
-                break;
-            case 3:
-                into[1] = into[2] = scale[bits.take(6)];
-                break;
-            }
-        }
-
+    Bands bands(header, frame[3] >> 6, frame[3] >> 4 & 3);
+    bands.read_steps(bits);
+    bands.read_scales(bits);
+    int channels = header.channels;
     for (int group = 0; group < 12; group++) {
-        float bands[2][3][32] = {};
-        for (int band = 0; band < limit; band++)
-            for (int c = 0; c < (band < bound ? channels : 1); c++) {
-                int count = steps[c][band];
-                if (!count)
-                    continue;
-                int codes[3];
-                if (count == 3 || count == 5 || count == 9) {
-                    int code = (int)bits.take(count == 3 ? 5 : count == 5 ? 7 : 10);
-                    for (int i = 0; i < 3; i++) {
-                        codes[i] = code % count;
-                        code /= count;
-                    }
-                } else {
-                    for (int i = 0; i < 3; i++)
-                        codes[i] = (int)bits.take(bits_for(count));
-                }
-                for (int i = 0; i < 3; i++) {
-                    float value = (float)(2 * codes[i] - (count - 1)) / count;
-                    bands[c][i][band] = value * scales[c][band][group / 4];
-                    if (band >= bound && channels == 2)
-                        bands[1][i][band] = value * scales[1][band][group / 4];
-                }
-            }
+        float values[2][3][32] = {};
+        bands.read_samples(bits, group / 4, values);
         for (int i = 0; i < 3; i++)
             for (int c = 0; c < channels; c++)
-                synthesize(c, bands[c][i], samples + (group * 3 + i) * 32 * channels + c, channels);
+                synthesize(c, values[c][i], samples + (group * 3 + i) * 32 * channels + c, channels);
     }
     return !bits.over();
 }
@@ -275,6 +304,11 @@ Resampler::Resampler(int from, int to)
     next = 0;
 }
 
+static int16_t in_16_bits(float value)
+{
+    return (int16_t)lrintf(std::min<float>(std::max<float>(value * 32768, -32768.0f), 32767.0f));
+}
+
 void Resampler::convert(const float *samples, int frames, std::vector<int16_t> *out)
 {
     kept.insert(kept.end(), samples, samples + 2 * frames);
@@ -287,8 +321,8 @@ void Resampler::convert(const float *samples, int frames, std::vector<int16_t> *
             left += row[i] * from[i * 2];
             right += row[i] * from[i * 2 + 1];
         }
-        out->push_back((int16_t)lrintf(std::min<float>(std::max<float>(left * 32768, -32768.0f), 32767.0f)));
-        out->push_back((int16_t)lrintf(std::min<float>(std::max<float>(right * 32768, -32768.0f), 32767.0f)));
+        out->push_back(in_16_bits(left));
+        out->push_back(in_16_bits(right));
     }
     int64_t done = std::min(next / up, have);
     kept.erase(kept.begin(), kept.begin() + done * 2);

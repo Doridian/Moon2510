@@ -403,11 +403,11 @@ extern "C" void (__stdcall *g_map_texture_from_above)(const MeshNode *node, floa
 #ifdef PORT
 // How far right, or up, a triangle's vertex may be for the triangle to be drawn.
 // The original says 2000 pixels whatever the picture's size, and one that's
-// wider lost what was at its right. A larger one has the room beyond its edge
-// that 2000 leaves one of 1024.
+// wider lost what was at its right. A larger one than its 1024 has the room
+// beyond its edge that 2000 leaves that.
 inline float farthest_drawn(unsigned size)
 {
-    return size <= 2000 ? 2000.0f : size + (2000.0f - 1024.0f);
+    return size <= 1024 ? 2000.0f : size + (2000.0f - 1024.0f);
 }
 #endif
 

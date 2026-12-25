@@ -1,6 +1,9 @@
 // The C runtime's functions over 16-bit characters (port/include/msvc.h),
 // which the system's, of 32 bits, can't stand in for. The locale is C's.
 #include <windows.h>
+#undef min
+#undef max
+#include <string>
 
 extern "C" {
 
@@ -68,18 +71,22 @@ wchar_t *moon_wcsnset(wchar_t *text, wchar_t value, size_t count)
     return text;
 }
 
+// A copy for the C library to read numbers from, whose characters are all ASCII
+static std::string ascii_of(const wchar_t *text)
+{
+    std::string copy;
+    for (; *text; text++)
+        copy += (unsigned)*text < 128 ? (char)*text : '?';
+    return copy;
+}
+
 int32_t moon_wcstol(const wchar_t *text, wchar_t **end, int base)
 {
-    // A number's characters are all ASCII: the C library reads it from a copy
-    size_t length = moon_wcslen(text);
-    char *copy = (char *)malloc(length + 1);
-    for (size_t i = 0; i <= length; i++)
-        copy[i] = (unsigned)text[i] < 128 ? (char)text[i] : '?';
+    std::string copy = ascii_of(text);
     char *after;
-    long long value = strtoll(copy, &after, base);
+    long long value = strtoll(copy.c_str(), &after, base);
     if (end)
-        *end = (wchar_t *)text + (after - copy);
-    free(copy);
+        *end = (wchar_t *)text + (after - copy.c_str());
     return value > INT32_MAX ? INT32_MAX : value < INT32_MIN ? INT32_MIN : (int32_t)value;
 }
 
@@ -113,23 +120,17 @@ wchar_t *int_to_text(int value, wchar_t *text, int base)
     return text;
 }
 
-// The game reads only numbers with it: a copy in ASCII does
+// The game reads only numbers with it
 int moon_swscanf(const wchar_t *text, const wchar_t *format, ...)
 {
-    size_t length = moon_wcslen(text), format_length = moon_wcslen(format);
-    char *copy = (char *)malloc(length + format_length + 2);
-    for (size_t i = 0; i <= length; i++)
-        copy[i] = (unsigned)text[i] < 128 ? (char)text[i] : '?';
-    char *plain = copy + length + 1;
-    for (size_t i = 0; i <= format_length; i++)
-        plain[i] = (char)format[i];
     va_list arguments;
     va_start(arguments, format);
-    int read = vsscanf(copy, plain, arguments);
+    int read = vsscanf(ascii_of(text).c_str(), ascii_of(format).c_str(), arguments);
     va_end(arguments);
-    free(copy);
     return read;
 }
+
+// --- formatted texts ---------------------------------------------------------------
 
 // A formatted text's characters, as many as fit, all counted
 struct Text {
@@ -142,122 +143,175 @@ struct Text {
             text[length] = c;
         length++;
     }
+    void pad(char with, size_t from, int to)
+    {
+        for (size_t i = from; i < (size_t)to; i++)
+            add(with);
+    }
 };
 
-// -1 where the text doesn't fit, then without an end; %s and %c are wide,
-// %S and %hs, %C and %hc narrow
+// (in a struct, a function can take from a caller's list at both widths)
+struct Arguments {
+    va_list list;
+};
+
+// What a % and the characters after it ask for
+struct Field {
+    char plain[64] = "%";               // the same for the C library's printf, as far as it's read
+    size_t plain_length = 1;
+    bool left = false;
+    bool zero = false;
+    int width = 0;
+    int precision = -1;                 // -1: none is given
+    bool narrow = false;                // h
+    bool wide = false;                  // l
+    bool longer = false;                // I64
+    char kind = 0;                      // the letter; 0: the format ends before it
+};
+
+static int read_digits(const wchar_t *&format)
+{
+    int value = 0;
+    for (; *format >= '0' && *format <= '9'; format++)
+        value = value * 10 + *format - '0';
+    return value;
+}
+
+// From behind the %, to behind the letter
+static Field read_field(const wchar_t *&format, Arguments &arguments)
+{
+    Field field;
+    for (; *format && strchr("-+ #0", (char)*format) && *format < 128; format++) {
+        field.left |= *format == '-';
+        field.zero |= *format == '0';
+        if (field.plain_length < 8)
+            field.plain[field.plain_length++] = (char)*format;
+    }
+    if (*format == '*') {
+        format++;
+        field.width = va_arg(arguments.list, int);
+        if (field.width < 0) {
+            field.left = true;
+            field.plain[field.plain_length++] = '-';
+            field.width = -field.width;
+        }
+    } else {
+        field.width = read_digits(format);
+    }
+    if (*format == '.') {
+        format++;
+        if (*format == '*') {
+            format++;
+            field.precision = va_arg(arguments.list, int);
+        } else {
+            field.precision = read_digits(format);
+        }
+    }
+    for (;; format++) {
+        if (*format == 'h') {
+            field.narrow = true;
+        } else if (*format == 'l') {
+            field.wide = true;
+        } else if (*format == 'I' && format[1] == '6' && format[2] == '4') {
+            field.longer = true;
+            format += 2;
+        } else {
+            break;
+        }
+    }
+    field.kind = (char)*format;
+    if (*format)
+        format++;
+    return field;
+}
+
+// %s and %c are wide, %S and %hs, %C and %hc narrow
+static void add_characters(Text &out, const Field &field, Arguments &arguments)
+{
+    bool bytes = !field.wide && (field.narrow || field.kind == 'S' || field.kind == 'C');
+    const wchar_t *from = 0;
+    const char *from_bytes = 0;
+    wchar_t single = 0;
+    size_t count = 1;
+    if (field.kind == 'c' || field.kind == 'C') {
+        single = (wchar_t)va_arg(arguments.list, int);
+        if (bytes)
+            single &= 0xff;
+        from = &single;
+    } else if (bytes) {
+        from_bytes = va_arg(arguments.list, const char *);
+        if (!from_bytes)
+            from_bytes = "(null)";
+        count = strnlen(from_bytes, (size_t)field.precision);
+    } else {
+        from = va_arg(arguments.list, const wchar_t *);
+        if (!from)
+            from = L"(null)";
+        for (count = 0; count < (size_t)field.precision && from[count];)
+            count++;
+    }
+    if (!field.left)
+        out.pad(field.zero ? '0' : ' ', count, field.width);
+    for (size_t i = 0; i < count; i++)
+        out.add(from ? from[i] : (wchar_t)(unsigned char)from_bytes[i]);
+    if (field.left)
+        out.pad(' ', count, field.width);
+}
+
+// Numbers, as the C library writes them; a letter that's none as it is
+static void add_number(Text &out, Field &field, Arguments &arguments)
+{
+    char *plain = field.plain;
+    size_t length = field.plain_length;
+    char kind = field.kind;
+    if (field.width)
+        length += snprintf(plain + length, 16, "%d", field.width);
+    if (field.precision >= 0)
+        length += snprintf(plain + length, 16, ".%d", field.precision);
+    snprintf(plain + length, 8, field.longer && strchr("diouxX", kind) ? "ll%c" : "%c", kind);
+    char made[512];
+    if (strchr("diouxX", kind)) {
+        if (field.longer) {
+            snprintf(made, sizeof made, plain, va_arg(arguments.list, long long));
+        } else {
+            int value = va_arg(arguments.list, int);
+            if (field.narrow)
+                value = kind == 'd' || kind == 'i' ? (int)(short)value : (int)(unsigned short)value;
+            snprintf(made, sizeof made, plain, value);
+        }
+    } else if (strchr("eEfgG", kind)) {
+        snprintf(made, sizeof made, plain, va_arg(arguments.list, double));
+    } else if (kind == 'p') {
+        snprintf(made, sizeof made, "%08X", (unsigned)(uintptr_t)va_arg(arguments.list, void *));
+    } else {
+        made[0] = kind;
+        made[1] = 0;
+    }
+    for (const char *at = made; *at; at++)
+        out.add((unsigned char)*at);
+}
+
+// -1 where the text doesn't fit, then without an end
 int moon_vsnwprintf(wchar_t *text, size_t size, const wchar_t *format, va_list given)
 {
-    va_list arguments;
-    va_copy(arguments, given);
+    Arguments arguments;
+    va_copy(arguments.list, given);
     Text out = {text, size, 0};
     while (*format) {
         if (*format != '%') {
             out.add(*format++);
             continue;
         }
-        char one[64] = "%";
-        size_t length = 1;
-        int left = 0, zero = 0, width = 0, precision = -1, narrow = 0, wide = 0, longer = 0;
-        for (format++; *format && strchr("-+ #0", (char)*format) && *format < 128; format++) {
-            left |= *format == '-';
-            zero |= *format == '0';
-            if (length < 8)
-                one[length++] = (char)*format;
-        }
-        if (*format == '*') {
-            width = va_arg(arguments, int);
-            format++;
-            if (width < 0) {
-                left = 1;
-                one[length++] = '-';
-                width = -width;
-            }
-        } else
-            for (; *format >= '0' && *format <= '9'; format++)
-                width = width * 10 + *format - '0';
-        if (*format == '.') {
-            precision = 0;
-            if (*++format == '*') {
-                precision = va_arg(arguments, int);
-                format++;
-            } else
-                for (; *format >= '0' && *format <= '9'; format++)
-                    precision = precision * 10 + *format - '0';
-        }
-        for (;; format++) {
-            if (*format == 'h')
-                narrow = 1;
-            else if (*format == 'l')
-                wide = 1;
-            else if (*format == 'I' && format[1] == '6' && format[2] == '4') {
-                longer = 1;
-                format += 2;
-            } else
-                break;
-        }
-        char kind = (char)*format;
-        if (!*format)
-            break;
         format++;
-        if (kind == 's' || kind == 'S' || kind == 'c' || kind == 'C') {
-            int bytes = !wide && (narrow || kind == 'S' || kind == 'C');
-            const wchar_t *from = 0;
-            const char *from_bytes = 0;
-            wchar_t single[2] = {0, 0};
-            size_t count = 1;
-            if (kind == 'c' || kind == 'C') {
-                single[0] = (wchar_t)va_arg(arguments, int);
-                if (bytes)
-                    single[0] &= 0xff;
-                from = single;
-            } else if (bytes) {
-                from_bytes = va_arg(arguments, const char *);
-                if (!from_bytes)
-                    from_bytes = "(null)";
-                count = strnlen(from_bytes, (size_t)precision);
-            } else {
-                from = va_arg(arguments, const wchar_t *);
-                if (!from)
-                    from = L"(null)";
-                for (count = 0; count < (size_t)precision && from[count];)
-                    count++;
-            }
-            for (size_t i = count; !left && i < (size_t)width; i++)
-                out.add(zero ? '0' : ' ');
-            for (size_t i = 0; i < count; i++)
-                out.add(from ? from[i] : (wchar_t)(unsigned char)from_bytes[i]);
-            for (size_t i = count; left && i < (size_t)width; i++)
-                out.add(' ');
-            continue;
-        }
-        if (width)
-            length += snprintf(one + length, 16, "%d", width);
-        if (precision >= 0)
-            length += snprintf(one + length, 16, ".%d", precision);
-        char made[512];
-        if (strchr("diouxX", kind)) {
-            snprintf(one + length, 8, longer ? "ll%c" : "%c", kind);
-            if (longer)
-                snprintf(made, sizeof made, one, va_arg(arguments, long long));
-            else {
-                int value = va_arg(arguments, int);
-                snprintf(made, sizeof made, one, narrow ? kind == 'd' || kind == 'i' ? (int)(short)value
-                         : (int)(unsigned short)value : value);
-            }
-        } else if (strchr("eEfgG", kind)) {
-            snprintf(one + length, 8, "%c", kind);
-            snprintf(made, sizeof made, one, va_arg(arguments, double));
-        } else if (kind == 'p') {
-            snprintf(made, sizeof made, "%08X", (unsigned)(uintptr_t)va_arg(arguments, void *));
-        } else {
-            made[0] = kind;
-            made[1] = 0;
-        }
-        for (const char *at = made; *at; at++)
-            out.add((unsigned char)*at);
+        Field field = read_field(format, arguments);
+        if (!field.kind)
+            break;
+        if (strchr("sScC", field.kind))
+            add_characters(out, field, arguments);
+        else
+            add_number(out, field, arguments);
     }
-    va_end(arguments);
+    va_end(arguments.list);
     if (out.length < size)
         text[out.length] = 0;
     return out.length > size ? -1 : (int)out.length;

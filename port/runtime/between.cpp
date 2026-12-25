@@ -37,35 +37,49 @@ extern "C" int g_next_frame_index;
 int moon_frames = 20;
 int moon_frames_between;
 
-// How long it had the turn
+namespace {
+
+// A global that has its value back when this goes
+template <class Value>
+class Kept {
+public:
+    explicit Kept(Value &global) : global(global), before(global) {}
+    ~Kept() { global = before; }
+    Kept(const Kept &) = delete;
+    Kept &operator=(const Kept &) = delete;
+
+private:
+    Value &global;
+    const Value before;
+};
+
+}
+
+// The original's last frame drawn again, and nothing moved on by it
+static void draw_again()
+{
+    Kept<int> weather_moves(g_weather_moves), view_turn(g_view_turn), logo(g_logo_ticks_left);
+    Kept<int> next_record(g_next_frame_record), first_record(g_first_frame_record);
+    Kept<int> next_index(g_next_frame_index), first_index(g_first_frame_index);
+    Kept<float> rate(g_frames_a_second), distance(g_draw_distance);
+    Kept<BYTE> angle(DAT_00a3c98d);
+    g_weather_moves = 0;
+    DAT_00a3c98d -= 0x16;               // (it adds that before the first is drawn)
+    moon_random_again(true);
+    moon_point_ahead(true);
+    draw_screen(1);
+    moon_point_ahead(false);
+    moon_random_again(false);
+}
+
+// A frame between, and how long it had the turn, which the ticks wait for
 static int64_t draw_between()
 {
     WaitForSingleObject(g_tick_mutex.handle, INFINITE);
     int64_t held = platform::clock_now();
     FUN_005f9de0();
-    int time_on = g_weather_moves, turned = g_view_turn, logo = g_logo_ticks_left;
-    int counted = g_next_frame_record, first_counted = g_first_frame_record;
-    int timed = g_next_frame_index, first_timed = g_first_frame_index;
-    float rate = g_frames_a_second, land = g_draw_distance;
-    BYTE angle = DAT_00a3c98d;
-    g_weather_moves = 0;
-    DAT_00a3c98d -= 0x16;               // (it adds that before the first is drawn)
-    moon_random_again(true);
-    moon_point_ahead(true);
     moon_show_later(true);
-    draw_screen(1);
-    moon_point_ahead(false);
-    moon_random_again(false);
-    g_weather_moves = time_on;
-    DAT_00a3c98d = angle;
-    g_view_turn = turned;
-    g_logo_ticks_left = logo;
-    g_next_frame_record = counted;
-    g_first_frame_record = first_counted;
-    g_next_frame_index = timed;
-    g_first_frame_index = first_timed;
-    g_frames_a_second = rate;
-    g_draw_distance = land;
+    draw_again();
     moon_frames_between++;
     ReleaseSemaphore(g_tick_mutex.handle, 1, 0);
     held = platform::clock_now() - held;

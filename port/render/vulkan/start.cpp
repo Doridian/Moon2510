@@ -197,7 +197,15 @@ bool VulkanDevice::make_device()
     queues.pQueuePriorities = &first;
     VkPhysicalDeviceVulkan13Features features = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
     features.dynamicRendering = features.synchronization2 = VK_TRUE;
+    VkPhysicalDeviceFeatures2 there = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+    VkPhysicalDeviceFeatures plain = {};
+    vkGetPhysicalDeviceFeatures2(card, &there);
+    if (there.features.samplerAnisotropy) {
+        plain.samplerAnisotropy = VK_TRUE;
+        most_anisotropy = (int)properties.limits.maxSamplerAnisotropy;
+    }
     VkDeviceCreateInfo make = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &features};
+    make.pEnabledFeatures = &plain;
     make.queueCreateInfoCount = 1;
     make.pQueueCreateInfos = &queues;
     make.enabledExtensionCount = 1;
@@ -252,6 +260,14 @@ bool VulkanDevice::make_layouts()
     if (vkAllocateDescriptorSets(device, &take, &picture_set) != VK_SUCCESS)
         return false;
     take.pSetLayouts = &sampler_layout;
+    for (VkDescriptorSet &one : sampler_sets)
+        if (vkAllocateDescriptorSets(device, &take, &one) != VK_SUCCESS)
+            return false;
+    return make_samplers();
+}
+
+bool VulkanDevice::make_samplers()
+{
     for (int i = 0; i <= SAMPLINGS; i++) {
         bool smooth = i == SAMPLINGS || i & 1, repeats = i < SAMPLINGS && i & 2;
         VkSamplerCreateInfo one = {VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
@@ -260,8 +276,11 @@ bool VulkanDevice::make_layouts()
         one.addressModeU = one.addressModeV = one.addressModeW
             = repeats ? VK_SAMPLER_ADDRESS_MODE_REPEAT : VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         one.maxLod = VK_LOD_CLAMP_NONE;
-        if (vkCreateSampler(device, &one, nullptr, &samplers[i]) != VK_SUCCESS
-            || vkAllocateDescriptorSets(device, &take, &sampler_sets[i]) != VK_SUCCESS)
+        one.anisotropyEnable = smooth && i < SAMPLINGS && has.anisotropy > 1;
+        one.maxAnisotropy = (float)has.anisotropy;
+        vkDestroySampler(device, samplers[i], nullptr);
+        samplers[i] = VK_NULL_HANDLE;
+        if (vkCreateSampler(device, &one, nullptr, &samplers[i]) != VK_SUCCESS)
             return false;
         VkDescriptorImageInfo is = {samplers[i], VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
         VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, sampler_sets[i], 0, 0, 1,
@@ -304,7 +323,7 @@ VkShaderModule VulkanDevice::make_shader(const uint32_t *code, size_t size)
 
 // The scene's with a look, the window's without
 VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fragment, VkPipelineLayout layout,
-                                       const Look *look, VkFormat format)
+                                       const Look *look, VkFormat format, int samples_a_pixel)
 {
     VkPipelineShaderStageCreateInfo stages[2] = {{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO},
                                                  {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO}};
@@ -337,7 +356,7 @@ VkPipeline VulkanDevice::make_pipeline(VkShaderModule vertex, VkShaderModule fra
     raster.cullMode = VK_CULL_MODE_NONE;        // the game leaves out what faces away itself
     raster.lineWidth = 1.0f;
     VkPipelineMultisampleStateCreateInfo samples = {VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO};
-    samples.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+    samples.rasterizationSamples = (VkSampleCountFlagBits)samples_a_pixel;
     VkPipelineDepthStencilStateCreateInfo depths = {VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
     if (look) {
         depths.depthTestEnable = VK_TRUE;       // (without the test nothing would be written)
@@ -391,7 +410,8 @@ bool VulkanDevice::make_scene_pipelines()
     bool all = vertex && fragment;
     for (int i = 0; i < LOOKS && all; i++) {
         Look look = {(Blend)(i / 4), (i & 1) != 0, (i & 2) != 0, false, false};
-        looks[i] = make_pipeline(vertex, fragment, scene_layout, &look, PICTURE_FORMAT);
+        vkDestroyPipeline(device, looks[i], nullptr);
+        looks[i] = make_pipeline(vertex, fragment, scene_layout, &look, PICTURE_FORMAT, has.samples);
         all = looks[i] != VK_NULL_HANDLE;
     }
     vkDestroyShaderModule(device, vertex, nullptr);
@@ -399,12 +419,26 @@ bool VulkanDevice::make_scene_pipelines()
     return all;
 }
 
+// Nothing may be left to draw with those there are
+bool VulkanDevice::take_quality(Quality wanted)
+{
+    VkSampleCountFlags can = properties.limits.framebufferColorSampleCounts
+        & properties.limits.framebufferDepthSampleCounts;
+    while (wanted.samples > 1 && !(can & (VkSampleCountFlags)wanted.samples))
+        wanted.samples /= 2;
+    wanted.anisotropy = std::max(1, std::min(wanted.anisotropy, most_anisotropy));
+    Quality had = has;
+    has = wanted;
+    return (had.anisotropy == has.anisotropy || make_samplers())
+        && (had.samples == has.samples || make_scene_pipelines());
+}
+
 bool VulkanDevice::make_shown_pipeline(VkFormat format)
 {
     VkShaderModule vertex = make_shader(shown_vert, sizeof shown_vert);
     VkShaderModule fragment = make_shader(shown_frag, sizeof shown_frag);
     vkDestroyPipeline(device, shown, nullptr);
-    shown = vertex && fragment ? make_pipeline(vertex, fragment, shown_layout, nullptr, format) : VK_NULL_HANDLE;
+    shown = vertex && fragment ? make_pipeline(vertex, fragment, shown_layout, nullptr, format, 1) : VK_NULL_HANDLE;
     vkDestroyShaderModule(device, vertex, nullptr);
     vkDestroyShaderModule(device, fragment, nullptr);
     return shown != VK_NULL_HANDLE;
@@ -450,6 +484,7 @@ VulkanDevice::~VulkanDevice()
         drop_buffer(&read_back);
         drop_image(&picture);
         drop_image(&depth);
+        drop_image(&samples);
         for (VkDescriptorPool one : texture_pools)
             vkDestroyDescriptorPool(device, one, nullptr);
         vkDestroyDescriptorPool(device, own_pool, nullptr);
