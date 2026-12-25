@@ -168,8 +168,8 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
 
 static void put_text(Dialog *page, int id, const char *text)
 {
-    std::vector<WCHAR> wide(text, text + strlen(text));
-    wide.push_back(0);
+    std::vector<WCHAR> wide(strlen(text) + 1);
+    MultiByteToWideChar(CP_ACP, 0, text, -1, wide.data(), (int)wide.size());
     page->set_text(id, wide.data());
 }
 
@@ -432,7 +432,8 @@ static void show_invite_there_is(Dialog *page)
 }
 
 // The host has said so itself, on its page, and the guest's page is about to go
-void moon_host_has_left() { g_said = "The host has left, and the game is over with it."; }
+void moon_left_because(const char *why) { g_said = why; }
+void moon_host_has_left() { moon_left_because("The host has left, and the game is over with it."); }
 
 int moon_pages_session_over(const char *why)
 {

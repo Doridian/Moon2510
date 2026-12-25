@@ -8,6 +8,7 @@
 #include <zlib.h>
 #include "received.h"
 #include "received_bytes.h"
+#include "samegame.h"
 
 namespace {
 
@@ -90,6 +91,15 @@ bool is_file_name(const Bytes &name)
     return true;
 }
 
+// A name in a line of the page's: without ends of lines, or marks of a colour
+bool can_be_shown(const Bytes &name)
+{
+    for (int i = 0; i < name.left; i++)
+        if (name.at[i] < ' ' || name.at[i] == '<' || name.at[i] == '>')
+            return false;
+    return true;
+}
+
 bool told_is_good(Bytes *state)
 {
     int player, told;
@@ -135,6 +145,11 @@ bool host_state_is_good(Bytes state, int first_scripts)
     GUID program;
     int times_sent, game_state, places[PLACES], choices, scripts, files;
     BYTE races[PLACES];
+    GameSums sums;
+    Bytes map(state.at, 0), kind(state.at, 0);
+    if (!state.take_whole(&sums) || !take_text(&state, &map) || !can_be_shown(map) || !take_text(&state, &kind)
+        || !can_be_shown(kind))
+        return false;
     if (!state.take_whole(&program) || !state.take(&times_sent) || !state.take(&game_state)
         || !state.take_whole(&places) || !state.take_whole(&races)
         || !state.take(&choices) || choices < 0 || choices > CHOICES_MOST || choices > state.left)
@@ -201,6 +216,11 @@ bool moon_guest_message_is_good(const BYTE *message, int size, int player)
 bool moon_host_state_is_good(const BYTE *state, int size, int scripts)
 {
     std::vector<BYTE> said = unpacked(state, size);
+    // Another version can have the rest otherwise
+    if (said.size() >= PROGRAM_SUM && memcmp(said.data(), moon_program_sum, PROGRAM_SUM)) {
+        moon_tell_other_program(said.data());
+        return false;
+    }
     if (host_state_is_good(Bytes(said.data(), (int)said.size()), scripts))
         return true;
     moon_refused("the host's state makes no sense: %d bytes", size);

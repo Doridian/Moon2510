@@ -507,13 +507,16 @@ class Program:
     """A native program in the game."""
 
     def __init__(self, index: int, bits: int, speed: int, arguments: list[str], extra: dict[str, str],
-                 under: list[str], draw: bool) -> None:
+                 under: list[str], draw: bool, files: dict[str, bytes] | None = None) -> None:
         self.index = index
         self.directory = directory_of(index)
         self.trace = trace_of(index)
         shutil.rmtree(self.directory, ignore_errors=True)
         user = self.directory / "out"
         user.mkdir(parents=True)
+        for name, content in (files or {}).items():     # of its player's own
+            (user / name).parent.mkdir(parents=True, exist_ok=True)
+            (user / name).write_bytes(content)
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0", f"{SIZE}x24",
                                         "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,

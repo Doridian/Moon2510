@@ -1,0 +1,371 @@
+// The sums of the game's files, sent with the host's state and compared (samegame.h)
+#include <algorithm>
+#include <map>
+#include <string>
+#include <vector>
+#include <windows.h>
+#include "runtime.h"
+#include "samegame.h"
+#include "../net/pages.h"
+#include "../platform/error.h"
+#include "../../src/index.h"
+#include "../../src/names.h"
+#include "../../src/params.h"
+#include "../../src/gamesetup.h"
+#include "../../src/network.h"
+#include "../../src/sessiongame.h"
+#include "../../src/stream.h"
+#include "../../src/turnlink.h"
+#undef min
+#undef max
+
+extern "C" void __stdcall list_object_ids(IdArray *ids);        // the units' scripts
+extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
+extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" ParameterDatabase g_parameters;
+
+
+bool moon_sends_files = false;
+
+#ifndef MOON_PROGRAM_SUM                // tools/port.py, which makes the programs, says it
+#define MOON_PROGRAM_SUM 0
+#endif
+BYTE moon_program_sum[PROGRAM_SUM] = {MOON_PROGRAM_SUM};
+
+namespace {
+
+GameSums g_hosts;                       // the host's, as they were read last,
+std::string g_hosts_map, g_hosts_kind;  // and what its map and its kind of game are called
+std::string g_lack;                     // what was said last of what this machine lacks, or ""
+
+// --- the sums ----------------------------------------------------------------------
+
+std::string sum_of(const std::string &bytes)
+{
+    char digits[41];
+    moon_sha1(bytes.data(), bytes.size(), digits);
+    return digits;
+}
+
+void put(BYTE *sum, const std::string &bytes)
+{
+    std::string digits = sum_of(bytes);
+    for (int i = 0; i < SUM; i++)
+        sum[i] = (BYTE)strtol(digits.substr(2 * i, 2).c_str(), 0, 16);
+}
+
+std::string shown(const BYTE *sum, int size = SUM)
+{
+    std::string digits;
+    char two[3];
+    for (int i = 0; i < size; i++) {
+        sprintf(two, "%02x", sum[i]);
+        digits += two;
+    }
+    return digits;
+}
+
+// A file as the game reads it, wherever the index has it
+std::string content_of(const char *name)
+{
+    std::string all;
+    IndexedFile file;
+    file.construct_called();
+    char first;
+    if (file.open(name, MODE_READ))
+        while (file.read_byte(&first)->good()) {
+            all += first;
+            all.append((const char *)file.buffer + file.buffer_position, file.buffer_end - file.buffer_position);
+            file.buffer_position = file.buffer_end;
+        }
+    file.destruct_called();
+    return all;
+}
+
+std::string name_of(const GUID &id)
+{
+    ByteText text;
+    text.init();
+    g_index.name_of_id(&text, &id);
+    std::string name = text.buffer->text;
+    text.release();
+    return name;
+}
+
+// Files' names and what's in them, in an order that the index's doesn't change
+std::string all_of(std::vector<std::string> names)
+{
+    std::map<std::string, std::string> sums;
+    for (const std::string &name : names) {
+        std::string lower;
+        for (char c : name)
+            lower += c == '/' ? '\\' : (char)tolower((unsigned char)c);
+        sums[lower] = sum_of(content_of(name.c_str()));
+    }
+    std::string all;
+    for (const auto &one : sums)
+        all += one.first + ' ' + one.second + '\n';
+    return all;
+}
+
+std::vector<std::string> matching(const char *pattern)
+{
+    std::vector<std::string> names;
+    ByteText name;
+    name.init();
+    int search = g_index.find_first(pattern, &name);
+    if (search >= 0) {
+        do
+            names.push_back(name.buffer->text);
+        while (!g_index.find_next(search, &name));
+        g_index.find_close(search);
+    }
+    name.release();
+    return names;
+}
+
+std::string content_of_ids(const GUID *ids, int count)
+{
+    std::string all;
+    for (int i = 0; i < count; i++)
+        all += ids[i] == g_no_guid ? "none" : sum_of(content_of(name_of(ids[i]).c_str()));
+    return all;
+}
+
+// What's the same for every map, looked at once: the program has read most of it by then.
+// The models count, as a shot starts where a model's muzzle is. Players' own scripts for
+// units do, too: with one that others haven't got, their units would do something else
+const GameSums &of_the_files()
+{
+    static GameSums sums;
+    static bool is_known;
+    if (is_known)
+        return sums;
+    is_known = true;
+    memcpy(sums.program, moon_program_sum, sizeof sums.program);
+    std::vector<std::string> names;
+    for (int i = 0; i < g_parameters.loaded_files.count; i++)
+        names.push_back(g_parameters.loaded_files.elements[i].buffer->text);
+    put(sums.parameters, all_of(names));
+    IdArray scripts;
+    scripts.elements = 0;
+    scripts.count = scripts.room = scripts.grow_by = 0;
+    set_vftable(&scripts, &IdArray::vftable);
+    list_object_ids(&scripts);
+    names.clear();
+    for (int i = 0; i < scripts.count; i++)
+        names.push_back(name_of(scripts.elements[i]));
+    destruct_ids(&scripts);
+    put(sums.unit_scripts, all_of(names));
+    put(sums.models, all_of(matching(">.msh")));
+    names = matching("Terrains\\*.dat");
+    for (const std::string &name : matching("Terrains\\*.atd"))
+        names.push_back(name);
+    put(sums.terrains, all_of(names));
+    platform::log_line("the game's files: parameters %s, units' scripts %s, models %s, terrains %s; the program %s",
+                       shown(sums.parameters).c_str(), shown(sums.unit_scripts).c_str(), shown(sums.models).c_str(),
+                       shown(sums.terrains).c_str(), shown(sums.program, 4).c_str());
+    return sums;
+}
+
+enum { KIND, MAP, GROUND, FIRST_COMPUTER };     // the places of a game's ids
+
+GameSums sums_of(const SessionSettings *game)
+{
+    GameSums sums = of_the_files();
+    if (game->file_ids.count < FIRST_COMPUTER + game->field_4)
+        return sums;                    // (nothing is chosen yet)
+    const GUID *ids = game->file_ids.elements;
+    put(sums.kind, content_of_ids(ids + KIND, 1));
+    put(sums.map, content_of_ids(ids + MAP, 2));
+    put(sums.computers, content_of_ids(ids + FIRST_COMPUTER, game->field_4));
+    return sums;
+}
+
+// What the page's list calls the map or the kind, and its file: "Title" (File), without
+// directory and ending
+std::string shown_name(const std::string &title, const GUID &id)
+{
+    std::string name = name_of(id);
+    name.erase(0, name.rfind('\\') + 1);
+    name.erase(std::min(name.rfind('.'), name.size()));
+    std::string shown = title.empty() || title == name ? '"' + name + '"' : '"' + title + "\" (" + name + ')';
+    for (char &c : shown)
+        if ((unsigned char)c < ' ' || c == '<' || c == '>')     // (marks of colours, in a line)
+            c = '?';
+    return shown.substr(0, 250);
+}
+
+// A title in this machine's language, from what a file has for it
+std::string title_of(const char *key)
+{
+    WideText wide;
+    wide.init();
+    look_up_text(&wide, key);
+    ByteText bytes;
+    wide.to_bytes(&bytes);
+    std::string title = bytes.buffer->text;
+    bytes.release();
+    wide.release();
+    return title;
+}
+
+std::string map_name(const GUID &id)
+{
+    FullMissionHeader header;
+    header.construct();
+    std::string title = read_map_header(&id, &header, 0) ? title_of(header.land_name.buffer->text) : "";
+    header.tile_set_file.release();
+    header.land_name.release();
+    header.header.mission_name.release();
+    return shown_name(title, id);
+}
+
+std::string kind_name(const GUID &id)
+{
+    IndexRecord entry;
+    entry.init();
+    std::string title = g_index.find_file(name_of(id).c_str(), &entry) ? title_of(entry.entry_name.buffer->text) : "";
+    entry.destruct();
+    return shown_name(title, id);
+}
+
+void write_text(Stream *stream, const std::string &text)
+{
+    int length = (int)text.size();
+    stream->write(&length, sizeof length);
+    stream->write(text.data(), length);
+}
+
+std::string read_text(Stream *stream)
+{
+    int length = 0;
+    stream->read(&length, sizeof length);
+    std::string text(length, 0);        // (looked at by setupcheck.cpp)
+    stream->read(&text[0], length);
+    return text;
+}
+
+// --- what's said --------------------------------------------------------------------
+
+enum { LINE_MOST = 56 };                // characters that the page's list has room for
+
+struct Said {
+    std::string here;                   // on this machine
+    std::vector<std::string> others;    // lines to the others, after this player's name
+};
+
+Said said_of(int missing)
+{
+    const std::string by_hand = "It has to be copied to my computer by hand.";
+    bool differs = missing & DIFFERS;
+    if (missing & 1)
+        return {"The kind of game " + g_hosts_kind + (differs ? " on this computer isn't the host's." : " isn't on this computer.")
+                    + " Copy its script by hand, and start the program again.",
+                {(differs ? "I have another kind of game " : "I haven't got the kind of game ") + g_hosts_kind + ".", by_hand}};
+    if (missing & (2 | 4))
+        return {"The map " + g_hosts_map + (differs ? " on this computer isn't the host's." : " isn't on this computer.")
+                    + " Copy its .mis and .lnd into the folder Levels by hand, and start the program again.",
+                {(differs ? "I have another map " : "I haven't got the map ") + g_hosts_map + ".", by_hand}};
+    return {std::string("The scripts of the host's computer players ") + (differs ? "aren't the ones here." : "aren't on this computer.")
+                + " Copy them by hand, and start the program again.",
+            {std::string("I have ") + (differs ? "other" : "no") + " scripts for your computer players.",
+             "They have to be copied to my computer by hand."}};
+}
+
+struct Wide : WideText {
+    explicit Wide(const std::string &bytes)
+    {
+        ByteText text;
+        text.make(bytes.c_str());
+        text.to_wide(this);
+        text.release();
+    }
+    ~Wide() { release(); }
+};
+
+void say(const Said &said)
+{
+    platform::log_line("the session: %s", said.here.c_str());
+    // The list doesn't wrap its lines
+    std::string left = said.here;
+    while (!left.empty()) {
+        size_t end = left.size() <= LINE_MOST ? left.size() : left.rfind(' ', LINE_MOST);
+        if (end == std::string::npos || !end)
+            end = LINE_MOST;
+        send_line_to_players(Wide(left.substr(0, end)).buffer->text, 0, 0);     // (to nobody: it's shown here)
+        left.erase(0, left[end] == ' ' ? end + 1 : end);
+    }
+    for (const std::string &line : said.others) {
+        Wide text(line);
+        ChatText chat = {sizeof chat};
+        chat.text = text.buffer->text;
+        g_turn_transport->SendChatMessage(g_own_player, 0, 0, &chat);
+    }
+}
+
+// What of the files that all games have isn't the host's, in words
+std::string files_that_differ(const GameSums &own)
+{
+    static const struct {
+        BYTE (GameSums::*sum)[SUM];
+        const char *name;
+    } all[] = {{&GameSums::parameters, "the parameters"}, {&GameSums::unit_scripts, "the units' scripts"},
+               {&GameSums::models, "the models"}, {&GameSums::terrains, "the terrains"}};
+    std::string names;
+    for (const auto &one : all)
+        if (memcmp(own.*one.sum, g_hosts.*one.sum, SUM))
+            names += (names.empty() ? "" : ", ") + std::string(one.name);
+    return names;
+}
+
+}
+
+// --- the host's state ------------------------------------------------------------------
+
+void moon_write_sums(Stream *stream, const SessionSettings *game)
+{
+    GameSums sums = sums_of(game);
+    bool is_chosen = game->file_ids.count >= FIRST_COMPUTER;
+    stream->write(&sums, sizeof sums);
+    write_text(stream, is_chosen ? map_name(game->file_ids.elements[MAP]) : "");
+    write_text(stream, is_chosen ? kind_name(game->file_ids.elements[KIND]) : "");
+}
+
+void moon_read_sums(Stream *stream)
+{
+    stream->read(&g_hosts, sizeof g_hosts);
+    g_hosts_map = read_text(stream);
+    g_hosts_kind = read_text(stream);
+}
+
+int moon_what_is_missing(const SessionSettings *game, int missing)
+{
+    GameSums own = sums_of(game);
+    std::string files = files_that_differ(own);
+    if (!files.empty()) {
+        std::string why = "This game's files aren't the host's: " + files + " differ.";
+        g_lack.clear();
+        say({why, {"I can't join: my game's files aren't yours:", files + "."}});
+        moon_left_because((why + " All players need the same ones.").c_str());
+        return DIFFERS | LEAVES;
+    }
+    if (!missing)
+        missing = memcmp(own.kind, g_hosts.kind, SUM) ? 1 | DIFFERS : memcmp(own.map, g_hosts.map, SUM) ? 2 | DIFFERS
+            : memcmp(own.computers, g_hosts.computers, SUM) ? 8 | DIFFERS : 0;
+    Said said = missing ? said_of(missing) : Said();
+    if (missing && said.here != g_lack)
+        say(said);
+    g_lack = said.here;
+    return missing;
+}
+
+const char *moon_what_was_missing() { return g_lack.c_str(); }
+
+void moon_tell_other_program(const BYTE *program)
+{
+    std::string why = "The host has another version of the program: " + shown(program, 4) + ", and this one is "
+        + shown(moon_program_sum, 4) + ".";
+    say({why, {"I can't join: I have another version of the program,", shown(moon_program_sum, 4) + "."}});
+    moon_left_because((why + " All players need the same one.").c_str());
+}

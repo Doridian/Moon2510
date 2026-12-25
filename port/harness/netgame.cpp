@@ -4,6 +4,8 @@
 //
 //   MOON_NET_START=N   the host starts when N players are ready, itself counted
 //   MOON_NET_MAP=N     the map's line, from 0
+//   MOON_NET_MAP_FILE=NAME  or the map whose file's name has that in it;
+//   MOON_NET_MAP_LATE=1  it's chosen only as the host starts, just before
 //   MOON_NET_KIND=N    the kind of game, by its line, before the map; what the lines are
 //                      is written, too
 //   MOON_NET_BOXES=ID:LINE,...  lines chosen in the page's boxes, by their numbers
@@ -716,6 +718,23 @@ static void choose_boxes(Dialog *page)
     }
 }
 
+static void choose_map(Dialog *page, int line)
+{
+    if (const char *wanted = getenv("MOON_NET_MAP_FILE"))
+        for (int i = 0; i < g_game_setup.map_ids.count; i++) {
+            ByteText name;
+            name.init();
+            g_index.name_of_id(&name, &g_game_setup.map_ids.elements[i]);
+            if (strstr(name.buffer->text, wanted))
+                line = i;
+            name.release();
+        }
+    if (line < 0)
+        return;
+    ((ListControl *)page->control(MAPS_ID))->select_line(line);
+    page->message(0x11, MAPS_ID, line);
+}
+
 // Each frame, on the main thread
 void net_game_frame()
 {
@@ -727,6 +746,7 @@ void net_game_frame()
     say_how_it_ends();
     static const int wanted = number("MOON_NET_START", 0);
     static const int map = number("MOON_NET_MAP", -1);
+    static const bool late = getenv("MOON_NET_MAP_LATE") != 0;
     static bool chosen, started;
     Dialog *page = g_game_setup.session_page;
     if (!wanted || started || !page || (g_turn_flags & 0xf) != TURNS_NETWORK || !g_turns_mutex)
@@ -744,10 +764,8 @@ void net_game_frame()
             page->message(5, KINDS_ID, kind);
             say_choices(page);
         }
-        if (map >= 0) {
-            ((ListControl *)page->control(MAPS_ID))->select_line(map);
-            page->message(0x11, MAPS_ID, map);
-        }
+        if (!late)
+            choose_map(page, map);
         choose_boxes(page);
         return;
     }
@@ -772,6 +790,8 @@ void net_game_frame()
     if (ready < wanted || without_place)
         return;
     started = true;
+    if (late)
+        choose_map(page, map);
     say("the network game starts\n");
     page->message(0, 0x108, 0);
 }

@@ -19,6 +19,7 @@
 #include "../../src/turns.h"
 #include "../../src/turnlink.h"
 #include "../../src/turnparts.h"
+#include "../runtime/samegame.h"
 
 extern "C" Class_0068fbf0 g_session_players;
 extern "C" DWORD g_own_player;
@@ -103,6 +104,7 @@ static int test_files(int runs)
     // (the directories of a path are made by its backslashes, as the index has them)
     const int GOOD_NAMES = 2;
     static TestTransport transport;
+    moon_sends_files = true;
     TurnTransport *before = g_turn_transport;
     g_turn_transport = &transport;
     static Type_0068fbf0 players[2];

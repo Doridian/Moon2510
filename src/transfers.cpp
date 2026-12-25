@@ -11,6 +11,7 @@
 #include "index.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
+#include "../port/runtime/samegame.h"
 #endif
 
 extern "C" Class_0068fbf0 g_session_players;  // the machines
@@ -117,6 +118,10 @@ extern "C" int __stdcall FUN_006970f0(FileStream *file, int player);
 // A file, by its id, sent to a player, by its index: the transfer's number
 extern "C" int __stdcall send_file_to_player(const GUID *id, int player)
 {
+#ifdef PORT                                 // whoever asks
+    if (!moon_sends_files)
+        return -1;
+#endif
     ByteText name;
     ByteText path;
     int made = 0;                   // which of the two there are
@@ -223,6 +228,10 @@ extern "C" FileSending *__stdcall FUN_006973a0()
 // A file from another player awaited under a transfer's number, by a name or 0
 extern "C" int __stdcall await_file(int number, int machine, const char *name)
 {
+#ifdef PORT
+    if (!moon_sends_files)
+        return 0;
+#endif
     char directory[MAX_PATH];
     char path[MAX_PATH];
     GetTempPathA(MAX_PATH, directory);

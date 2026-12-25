@@ -37,6 +37,7 @@ MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -166,6 +167,19 @@ def object_of(out: Path, source: Path) -> Path:
     return out / f"{'' if source.parent.name == 'src' else source.parent.name + '.'}{source.stem}.o"
 
 
+def program_sum() -> bytes:
+    """The sha1 of the sources that a program is made from, which programs that play
+    together must have in common (port/runtime/samegame.cpp). The same for every
+    build of them: neither the bits, the window nor the harness are in it."""
+    said = hashlib.sha1()
+    files = [f for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")]
+    files += [f for f in PORT.rglob("*") if f.suffix in (".h", ".cpp", ".txt", ".tsv")
+              and not {"harness", "tests", "hub"} & set(f.relative_to(PORT).parts)]
+    for file in sorted(files, key=lambda f: f.relative_to(ROOT).as_posix()):
+        said.update(file.relative_to(ROOT).as_posix().encode() + b"\0" + file.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return said.digest()
+
+
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
                 harness: bool = False, net: str = "") -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
@@ -174,6 +188,10 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
     out.mkdir(parents=True, exist_ok=True)
     headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
                   if f.suffix in (".h", ".txt"))
+    program = out / "program_sum.h"
+    made = f"#define MOON_PROGRAM_SUM {', '.join(f'0x{b:02x}' for b in program_sum())}\n"
+    if not program.exists() or program.read_text() != made:
+        program.write_text(made)
     # The flags the objects there were compiled with: others, and none counts
     given = " ".join([*flags(cxx, bits), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
     stamp = out / "flags"
@@ -182,10 +200,13 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
 
     def one(source: Path) -> Done:
         obj = object_of(out, source)
-        if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
+        knows_sum = source == PORT / "runtime" / "samegame.cpp"
+        newest = max(headers, source.stat().st_mtime, program.stat().st_mtime if knows_sum else 0)
+        if again and obj.exists() and obj.stat().st_mtime > newest:
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(program)] if knows_sum else []),
+                            *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)

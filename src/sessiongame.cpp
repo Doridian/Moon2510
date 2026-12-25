@@ -6,6 +6,9 @@
 #include "misheader.h"
 #include "names.h"
 #include "serial.h"
+#ifdef PORT
+#include "../port/runtime/samegame.h"
+#endif
 
 extern "C" GUID g_program_id;           // the program's id: another one is another version
 extern "C" int DAT_00a3d158;            // sent with it
@@ -23,6 +26,9 @@ static __forceinline void write_int(Stream *stream, int value)
 
 int SessionSettings::FUN_0063b7f0(Stream *stream)
 {
+#ifdef PORT
+    moon_write_sums(stream, this);
+#endif
     stream->write(&g_program_id, sizeof g_program_id);
     write_int(stream, DAT_00a3d158);
     write_int(stream, session_state);
@@ -47,6 +53,9 @@ int SessionSettings::FUN_0063b7f0(Stream *stream)
 
 int SessionSettings::FUN_0063b960(Stream *stream)
 {
+#ifdef PORT
+    moon_read_sums(stream);
+#endif
     stream->read(&g_program_id, sizeof g_program_id);
     stream->read(&DAT_00a3d158, sizeof DAT_00a3d158);
     stream->read(&session_state, sizeof session_state);

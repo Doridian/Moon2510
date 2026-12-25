@@ -146,6 +146,7 @@ void net_game_frame();                  // netgame.cpp
 bool net_game_draws();
 void garbage_frame();                   // garbage.cpp
 void files_frame();                     // files.cpp
+void same_game_frame();                 // samegame.cpp
 void pages_frame();                     // pages.cpp
 
 // The interface, for a frame, on the main thread
@@ -157,6 +158,7 @@ extern "C" void __wrap_FUN_00657ec0(int ticks)
     net_game_frame();
     garbage_frame();
     files_frame();
+    same_game_frame();
     pages_frame();
     __real_FUN_00657ec0(ticks);
 }

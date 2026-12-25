@@ -9,6 +9,8 @@ int moon_host_page_chosen(int id);
 // The session is over, and why: 1 if the guest's page has given way to the one for sessions,
 // which says it; 0 if there's no page to say it on
 int moon_pages_session_over(const char *why);
+// The page for sessions, which the guest's is about to give way to, says why (in the game's code page)
+void moon_left_because(const char *why);
 // Each frame, on the main thread
 void moon_pages_frame();
 

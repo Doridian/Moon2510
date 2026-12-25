@@ -21,6 +21,7 @@
 #include "../platform/error.h"
 #include "../platform/windows_objects.h"
 #include "../runtime/runtime.h"
+#include "../runtime/samegame.h"
 #include "../../src/network.h"
 #include "../../src/gamesetup.h"
 #include "../../src/mission.h"
@@ -1111,9 +1112,12 @@ void moon_net_frame()
     }
     if (ended) {
         g_page_due = false;
-        const char *why = ended == 3 ? "The host has left, and the game is over with it."
+        std::string said = ended == 3 ? "The host has left, and the game is over with it."
             : ended == 2 ? "The host has put you out. For you the game is over."
             : "The connection to the others was lost. For you the game is over.";
+        if (ended == 2 && !(g_turn_flags & TURNS_RUNNING) && *moon_what_was_missing())
+            said = std::string("The host has put you out. ") + moon_what_was_missing();
+        const char *why = said.c_str();
         if (moon_pages_session_over(why))
             platform::log_line("%s", why);
         else
