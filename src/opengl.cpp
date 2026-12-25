@@ -2173,6 +2173,28 @@ struct CellVertex {
     float texture_coordinates[2];
 };
 
+// A corner of the terrain's triangles goes out: to OpenGL, or to the port's own
+// renderer while that one draws (port/render/), whose glBegin and glEnd do nothing
+#ifdef PORT
+void (*moon_take_corner)(const float *place, const float *colour, int has_alpha, float fog,
+                         const float *in_texture);
+static void send_corner(const CellVertex &v, int faded)
+{
+    if (moon_take_corner) {
+        moon_take_corner(v.screen_point.parts, v.colour.parts, faded, v.fog, v.texture_coordinates);
+    } else if (faded) {
+        SEND_FADED(v);
+    } else {
+        SEND(v);
+    }
+}
+#define SEND_CORNER(v) send_corner(v, 0)
+#define SEND_FADED_CORNER(v) send_corner(v, 1)
+#else
+#define SEND_CORNER(v) SEND(v)
+#define SEND_FADED_CORNER(v) SEND_FADED(v)
+#endif
+
 // A cell's two triangles: its corners are 0, then 1 along x, 2 along y and
 // 3 both, cut from 1 to 2 or from 0 to 3
 #define CELL_BY(send, cut, corners) \
@@ -2196,7 +2218,7 @@ struct CellVertex {
     g_glEnd(); \
     g_triangles_asked += 2; \
     g_triangles_drawn += 2
-#define CELL(cut, corners) CELL_BY(SEND, cut, corners)
+#define CELL(cut, corners) CELL_BY(SEND_CORNER, cut, corners)
 
 extern "C" void __stdcall FUN_005f8c60(CellVertex *corners, int x, int y, int cut, int which)
 {
@@ -2364,7 +2386,7 @@ __forceinline float in_range(float depth)
 // A corner sent in one colour
 #define SEND_IN(v, red, green, blue) \
     v.colour.set(red, green, blue);  \
-    SEND(v)
+    SEND_CORNER(v)
 
 // The ground of the cells in sight. First what light each corner gets, and
 // which cells have the same at more corners; then the cells.
@@ -2754,7 +2776,7 @@ extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, 
                 corner(&corners[3], at + g_drawn_row_length + 1);
                 CLEAR_FOG(corners, fogged);
                 TURNED_UV(MIRRORED, rounded, rounded);
-                CELL_BY(SEND_FADED, g_cell_tiles[j][i] & 0x8000, corners);
+                CELL_BY(SEND_FADED_CORNER, g_cell_tiles[j][i] & 0x8000, corners);
             }
         }
     }
@@ -2784,7 +2806,7 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
                 LIT(corners[1], at + g_drawn_row_length);
                 LIT(corners[2], at + 1);
                 LIT(corners[3], at + g_drawn_row_length + 1);
-                CELL_BY(SEND_FADED, g_cell_tiles[j][i] & 0x8000, corners);
+                CELL_BY(SEND_FADED_CORNER, g_cell_tiles[j][i] & 0x8000, corners);
             }
         }
     }
