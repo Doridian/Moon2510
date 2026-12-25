@@ -96,10 +96,10 @@ int ProgressThumb::make_progress_thumb(const RECT *rect, Look *look, Window *con
     return 1;
 }
 
-__forceinline ScreenPicture *copied_rectangle(const ScreenPicture *const &other)
+__forceinline ScreenPicture *copied_rectangle(const ScreenPictureArray *of, int index)
 {
     ScreenPicture *made = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
-    return made ? made->construct_like(other) : 0;
+    return made ? made->construct_like(of->elements[index]) : 0;
 }
 
 __forceinline void append(ScreenPictureArray *rectangles, ScreenPicture *rectangle)
@@ -147,7 +147,7 @@ int ProgressThumb::LS_0063e270(WindowLook *made, const WindowLook *of)
     made->state = state;
     if (of) {
         for (int i = 0; i < of->pieces.count; i++)
-            append(&made->pieces, copied_rectangle(of->pieces.elements[i]));
+            append(&made->pieces, copied_rectangle(&of->pieces, i));
         return 1;
     }
     RECT place = screen_place;

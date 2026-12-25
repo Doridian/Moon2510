@@ -497,7 +497,8 @@ void GameInterface::put_in_building_group(CActive *vehicle, Building *building)
         && ((CActive *)groups.elements[group].objects.elements[0])->is_selected()) {
         if (level_of(vehicle) == level_index) {
             give_up_mouse_action(0);
-            if (part == vehicle->player_part())
+            PlayerPart *own = part;
+            if (vehicle->player_part() == own)
                 select(vehicle, 1, level_index);
             show_selection_again(1, 0, 0);
             chosen_group = group - 0x10000;

@@ -24,7 +24,10 @@ static __forceinline Button *new_button()
     return button ? button->construct() : 0;
 }
 
-static __forceinline void make_label(const WCHAR *text, unsigned flags, const RECT &place, Window *window)
+// Its window by reference: a page's field is looked up once the label is made
+template <class WINDOW>
+static __forceinline void make_label(const WCHAR *text, unsigned flags, const RECT &place,
+                                     WINDOW *const &window)
 {
     TextControl *label = (TextControl *)allocate_cleared(sizeof(TextControl));
     label = label ? label->construct() : 0;

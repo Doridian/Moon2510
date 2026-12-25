@@ -341,11 +341,15 @@ int Player::FUN_00472f60(MapObject *object)
     if (transport) {
         Transport *transport = this->transport;
         PlayerPart *part = object->player_part();
-        if (transport->player_part() != part
-            && (this->transport->waiting() || this->transport->leaving()
-                || (this->transport->transport_state == 2
-                    && this->transport->destination_part != object->player_part())))
-            return 1;
+        if (transport->player_part() != part) {
+            if (this->transport->waiting() || this->transport->leaving())
+                return 1;
+            if (this->transport->transport_state == 2) {
+                PlayerPart *its_own = this->transport->destination_part;
+                if (its_own != object->player_part())
+                    return 1;
+            }
+        }
     }
     return 0;
 }
@@ -924,9 +928,11 @@ void Player::FUN_00472bf0(CActive *transport)
 int Player::FUN_00473090(Building *building)
 {
     if (transport) {
-        if ((transport->transport_state == 0 || transport->transport_state == 2)
-            && transport->destination_part == building->player_part() && building->FUN_004346d0())
-            return 1;
+        if (transport->transport_state == 0 || transport->transport_state == 2) {
+            PlayerPart *its_own = transport->destination_part;
+            if (its_own == building->player_part() && building->FUN_004346d0())
+                return 1;
+        }
         Transport *transport = this->transport;
         if (transport->transport_state == 1) {
             PlayerPart *part = building->player_part();

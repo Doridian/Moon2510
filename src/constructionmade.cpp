@@ -508,8 +508,8 @@ static __forceinline void remake_record(ConstructionDialog *dialog)
     if (scripts)
         script = scripts->list->selection();
     dialog->show_record(dialog->chosen_record_id);
-    ProductionRecord *record =
-        g_interface->get_part()->player->research->record_by_id(dialog->chosen_record_id);
+    Player *player = g_interface->get_part()->player;
+    ProductionRecord *record = player->research->record_by_id(dialog->chosen_record_id);
     int changed = 0;
     if (record) {
         if (old.shield != record->shield) {
