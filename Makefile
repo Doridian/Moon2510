@@ -351,6 +351,7 @@ selftest: guard names-check symbols-check objects-check hooks-check pairs-check 
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
+	python3 -I tools/shaders.py check
 
 # the platform layer's tests, headless at 64 and 32 bits, and its SDL3 side where SDL3 is (docs/PORT.md)
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)

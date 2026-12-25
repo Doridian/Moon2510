@@ -213,3 +213,7 @@ What's different:
   while the depth is written.
 - The original's OpenGL reads the screen back with the two middle lines of an
   even number exchanged (0x5f6e30). The port's two renderers put that right.
+- The original leaves out triangles with a corner further right or down than
+  pixel 2000 (`INSIDE` in `src/opengl.cpp`). On a wide picture that's the
+  compass and the smoke there, so the port's limit grows with the picture
+  above that (`farthest_drawn`, `src/renderer.h`).

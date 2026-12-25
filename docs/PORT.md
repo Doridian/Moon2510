@@ -114,7 +114,7 @@ names the install (`orig-lostsouls` with `make port-play`).
   the game's index goes through all of it at the start. The install is only
   read. A link to a directory in either isn't gone into, and the log says so.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
-  `--window`, `--frames 20`: what's asked for is kept for the next time.
+  `--window`, `--frames 20`, `--renderer vulkan`: what's asked for is kept for the next time.
   Without any the picture is the largest usual size that leaves the monitor
   some room, or the monitor's own over the whole screen. The window can be
   made any size: the picture keeps its own, and is drawn as large as fits.
@@ -514,8 +514,8 @@ type's numbers round once its list is made.
 
 - docs/RENDERER.md: the renderer's table of functions. The original's OpenGL
   backend (`src/opengl.cpp`) is written and compiles. Running it on a
-  compatibility context gives pictures to compare before the OpenGL 3.3 one
-  exists.
+  compatibility context gives the pictures that the port's own renderer is
+  compared with ("Vulkan").
 - docs/PLATFORM.md (written on the branch `platform`): window, clock, input,
   sound, files, settings, text, clipboard, films. The port replaces whole
   functions of the game's there. It shouldn't imitate Windows, except for
@@ -535,7 +535,7 @@ neither SDL nor Windows in them:
 | `threads.h` | semaphores, signals (Windows' events), threads, waiting for any of several |
 | `files.h` | the game's paths: `G:` is the player's install, never written, `U:` the user's own directory; case ignored |
 | `settings.h` | the registry's keys and values, the player's in an .ini file |
-| `window.h` | the one window, what's pressed in it, OpenGL's context, the clipboard |
+| `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `error.h` | message boxes, the log |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
@@ -752,6 +752,63 @@ VC6 keeps some values in memory as a `float` where gcc goes on with the x87's
 `MOON_GO_ON=1` makes a function that isn't written say so once and give 0,
 instead of stopping.
 
+### Vulkan
+
+`--renderer vulkan` (kept for the next time, like the others; `--renderer
+opengl` goes back) draws with the port's own renderer, `port/render/`. It takes
+Glide's place among the game's three: the setting `RendererType` is 2, and the
+three functions of Glide's that the game calls are ours. Without a Vulkan 1.3
+driver the log says why, and OpenGL draws.
+
+| Part | What |
+| --- | --- |
+| `renderer.cpp` | the game's table of functions (docs/RENDERER.md): triangles gathered, textures, states. Nothing of Vulkan |
+| `device.h` | all that it needs of a graphics card, and all that WebGPU would have to fill in |
+| `vulkan/` | that by Vulkan, whose library is looked for as the program runs |
+| `without/` | that where Vulkan's headers can't be had: it says so, and OpenGL draws |
+| `shaders/` | two pairs, in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
+
+- What isn't drawing is `src/opengl.cpp`'s own code for both: the transforms,
+  what's under the mouse, the terrain. A corner of the terrain's goes to
+  whichever draws (`moon_take_corner`).
+- Triangles are drawn in the game's order. Those that come one after the other
+  with the same texture and state are one draw; none is moved to join others.
+- All is drawn on a picture of the game's size, which is then laid on the
+  window. So the window's size, or that it's hidden, changes nothing for the
+  game, and what it reads back is always there.
+- Vulkan's headers aren't in the repository: `tools/vulkan_headers.py` fetches
+  them once, checked, as `tools/port.py` builds. Changing a shader takes `glslc`
+  or `glslangValidator`; building doesn't. `tools/shaders.py check` says whether
+  `shaders.h` is up to date.
+
+For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
+check of what's done at the same time; each thing they say is a line of the
+log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame,
+`MOON_VULKAN_MEMORY=N` leaves N MB for textures, and
+`MOON_VULKAN_LIBRARY=FILE` looks for another library.
+
+`tools/port_replay.py --renderer vulkan` plays its games so, always with
+those layers, and fails on whatever they say. `--card` is needed for the
+picture to be shown at all: in a gamescope without a screen, on the graphics
+card, where OpenGL's can be made too. `--pictures DIR --scene NAME,...` makes
+the pictures of `tools/frames.py`'s scenes, and `tools/frames.py pictures A B`
+says what differs between two such directories.
+
+Against OpenGL on the same card (NVIDIA, 1024x768, all ten scenes, 150
+pictures, 25 December 2026): the traces are the same, the validation layers say
+nothing, and 0.007 to 0.017 % of a scene's pixels differ, by 1 of 255 (2 in some of
+the effects', and one pixel of all by 40). So little is the last bit of the
+drivers' own arithmetic with floats. It takes two things to come so near: a
+corner's place is rounded after its multiplication and after its addition, as
+OpenGL's matrix does it, not once for both; and the picture's first row is
+the lowest, as in OpenGL's windows, which decides between two rows when an
+edge is on the middle of one. Both widths draw the very same. Against Mesa's
+OpenGL, which computes in software, a fifth to a third of the skirmish's pixels
+differ, nearly all by 1: compare on the same card.
+
+In a player's saved battle at 1920x1200 the thread that draws works 2.3 ms
+a frame with Vulkan and 4.2 ms with OpenGL (64 bits; 2.9 and 5.5 ms at 32 bits).
+
 ## The order
 
 1. `make` the CMake build where there's a CMake, and put both widths in CI.
@@ -767,7 +824,7 @@ instead of stopping.
 6. The window, the input and the original's OpenGL backend. First pictures,
    against `make frames-check`'s. *Begun*: the menus and a match are drawn.
 7. 64 bits: the saves' blocks, the numbers. The same replays.
-8. Sound, films, the OpenGL 3.3 renderer, settings, packages.
+8. Sound, films, the Vulkan renderer ("Vulkan"), settings, packages.
 
 ## For a quiet moment
 
