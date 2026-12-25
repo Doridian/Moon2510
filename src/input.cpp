@@ -12,6 +12,7 @@
 #include "keys.h"
 #include "settings.h"
 #include "string.h"
+#include "angles.h"
 
 // Through the game's import table (docs/HOOK.md)
 extern "C" __declspec(dllimport) HRESULT WINAPI DirectInputCreateA(HINSTANCE instance, DWORD version,
@@ -194,11 +195,6 @@ public:
         bit = 1;                                                                \
     else                                                                        \
         bit = 0;
-
-static __forceinline int magnitude(int value)
-{
-    return value < 0 ? -value : value;
-}
 
 // --- its statics -------------------------------------------------------------
 

@@ -275,7 +275,6 @@ PartStatistics *PartStatistics::construct()
     return this;
 }
 
-
 extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record)
 {
     read_many(stream, record->money_by_reason, 15);

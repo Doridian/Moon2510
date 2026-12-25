@@ -354,7 +354,7 @@ extern "C" void __stdcall play_music_command(int value);  // the music's
 extern "C" int __stdcall FUN_005fb620(int setting);     // a renderer's setting: whether it's on,
 extern "C" void __stdcall FUN_005fb650(int setting);    // on
 extern "C" void __stdcall FUN_005fb680(int setting);    // and off
-extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b);
+extern "C" void __stdcall FUN_0064f0f0(int bar_below, DWORD panel_place, int items_left);
 extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int __stdcall FUN_0065a8e0(int rate);
 extern "C" void __stdcall set_ticks_a_turn(int ticks);      // the command 0xac's

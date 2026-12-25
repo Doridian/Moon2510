@@ -10,6 +10,7 @@
 #include "research.h"
 #include "string.h"
 #include "selectedtext.h"
+#include "arraysizes.h"
 
 #pragma inline_depth(255)
 
@@ -120,14 +121,6 @@ void __cdecl FUN_004d2f90()
 }
 
 // --- saved games ---------------------------------------------------------------
-
-template <class A>
-static __forceinline void write_sizes(Stream *stream, A *array)
-{
-    int size = array->count;
-    stream->write(&size, sizeof size);
-    write_value(stream, array->grow_by);
-}
 
 // The references' array written: each object by Stream::write_object
 int ObjectArray::write(Stream *stream)

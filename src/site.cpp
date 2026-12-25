@@ -6,6 +6,7 @@
 #include "objects.h"
 #include "player.h"
 #include "serial.h"
+#include "levels.h"
 
 // Of its entry's value 0x54 (src/scenery.cpp's)
 enum {
@@ -13,7 +14,6 @@ enum {
     BRIDGE = 0x100
 };
 
-extern "C" Level *g_current_level;              // the current level
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 
 // The player's part it's of, read and written

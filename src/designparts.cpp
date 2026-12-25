@@ -17,6 +17,7 @@
 #include "widgets.h"
 #include "race.h"
 #include "selectedtext.h"
+#include "ninemeshes.h"
 
 #pragma inline_depth(255)
 
@@ -38,14 +39,6 @@ extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record
 #define TEXT_ELSEWHERE(text, destroyed)                                         \
     extern "C" WideText text;                                                   \
     extern "C" void destroyed();
-
-// Nine meshes, held while a picture is given them
-static __forceinline void drop_meshes(Mesh **end)
-{
-    for (int i = 9; i; i--)
-        if (*--end)
-            (*end)->release_reference();
-}
 
 // An array of counted objects emptied, inline
 static __forceinline void empty_objects(ObjectArray &array)
@@ -271,7 +264,6 @@ void ConstructionDialog::show_models_from(int model)
 #define LOOK_NAME 52
 #define LOOK_SHIELD_BAR 68              // the bars' looks: of shields
 #define LOOK_BAR 69                     // and of hit points
-
 
 template <class T>
 static __forceinline T *made(T *memory, T *(T::*construct)())

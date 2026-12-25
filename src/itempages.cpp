@@ -16,9 +16,10 @@
 #include "port.h"
 #include "gamestate.h"
 #include "selectedtext.h"
+#include "newcontrols.h"
+#include "state.h"
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
-extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
 extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
 extern "C" Building *g_production_building;  // the building whose production is shown
@@ -26,12 +27,6 @@ extern "C" CountedObject *g_page_builder;   // or the object that builds
 
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down,
 extern "C" BYTE g_right_shift_key;      // and the right one
-
-static __forceinline ProgressBar *new_bar()
-{
-    ProgressBar *bar = (ProgressBar *)allocate_cleared(sizeof *bar);
-    return bar ? bar->construct() : 0;
-}
 
 // --- the pages of items -----------------------------------------------------
 

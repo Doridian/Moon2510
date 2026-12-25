@@ -16,12 +16,12 @@
 #include "playerdir.h"
 #include "turnflags.h"
 #include "objectkind.h"
+#include "names.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_interface_show_map_at_start;  // two settings
 extern "C" int g_interface_show_panel_at_start;
 extern "C" HINSTANCE g_instance;
-extern "C" const GUID g_null_id;        // no id
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall show_production_panel(int show);
@@ -35,7 +35,6 @@ extern "C" int g_shows_temperature;     // whether the temperature's shown,
 extern "C" int g_shows_time;            // and the time
 extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file
                                         // of a player's colour read, by its name
-
 
 // --- the player's files -----------------------------------------------------
 
@@ -290,7 +289,6 @@ void GameInterface::refresh_status_line()
 }
 
 // --- the wind ---------------------------------------------------------------
-
 
 // The angle from a point to another: 0 up, 0x40 right (as in src/effects.cpp)
 static __forceinline int angle_to(int x, int y)

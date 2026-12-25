@@ -10,7 +10,6 @@
 #include "renderer.h"
 #include "keeptextures.h"
 
-
 // --- controls ----------------------------------------------------------------------------
 
 Window *Control::construct()
@@ -204,7 +203,6 @@ void Control::set_text(const WideText *text)
 {
     set_shown_text(text->buffer->text);
 }
-
 
 Window *Control::own_window_at(int x, int y)
 {

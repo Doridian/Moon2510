@@ -8,8 +8,8 @@
 #include "scene.h"
 #include "terrain.h"
 #include "port.h"
+#include "treepicture.h"
 
-extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 
 // What a colour is as the backend has them, with an alpha of 1

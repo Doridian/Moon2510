@@ -14,6 +14,7 @@
 #include "widgets.h"
 #include "designstart.h"
 #include "objectkind.h"
+#include "ninemeshes.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 
@@ -62,14 +63,6 @@ extern "C" BYTE DAT_00780cf4, g_refresh_change_buttons_statics, g_show_time_stat
 static __forceinline const ParameterValue *values_of(int id)
 {
     return g_parameters.values(id);
-}
-
-// Nine meshes, held while a picture is given them
-static __forceinline void drop_meshes(Mesh **end)
-{
-    for (int i = 9; i; i--)
-        if (*--end)
-            (*end)->release_reference();
 }
 
 // --- the texts let go of at exit ---------------------------------------------------

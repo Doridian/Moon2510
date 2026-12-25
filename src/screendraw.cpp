@@ -20,6 +20,7 @@
 #include "gamestate.h"
 #include "port.h"
 #include "options.h"
+#include "state.h"
 #ifdef PORT
 #include "wide.h"
 #endif
@@ -48,7 +49,6 @@ extern "C" int measure_clock_rate();                // its rate measured
 
 extern "C" HWND g_game_window;          // the game's window
 extern "C" int g_frame_count;           // the tick
-extern "C" int g_game_state;            // the game's state: 4 and up, no game is shown
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" ByteText g_shared_empty_text;  // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel

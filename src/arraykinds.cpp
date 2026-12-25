@@ -217,7 +217,6 @@ void GoalArray::FUN_005b5870(int size, int grow, int release)
 
 // --- saved --------------------------------------------------------------------
 
-
 // Strings read one by one, each added at the end: its text copied, or its
 // buffer shared
 int FileNameArray::FUN_005246a0(Stream *stream)

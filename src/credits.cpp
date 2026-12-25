@@ -7,6 +7,7 @@
 #include "looks.h"
 #include "names.h"
 #include "stream.h"
+#include "lookpiece.h"
 
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
@@ -80,17 +81,6 @@ static __forceinline const RECT &called_piece(Look *look, int index)
     HeldReference found;
     found.held = 0;
     look->states.find_state(0, &found.held);
-    const RECT &piece = found.held->pieces[index];
-    found.let_go_called();
-    return piece;
-}
-
-// The same, the state looked up inline
-static __forceinline const RECT &found_piece(Look *look, int index)
-{
-    HeldReference found;
-    found.held = 0;
-    look->states.find(0, found);
     const RECT &piece = found.held->pieces[index];
     found.let_go_called();
     return piece;

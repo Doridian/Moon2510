@@ -14,24 +14,10 @@
 #include "stream.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "orbitorders.h"
+#include "levels.h"
 
 #pragma inline_depth(255)
-
-extern "C" Level *g_current_level;          // the level whose part is in turn
-
-static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
-{
-    for (; count; count--, elements++)
-        elements->deleting_destructor(0);
-}
-
-static __forceinline void construct_elements(OrderedVehicle *elements, int count)
-{
-    memset((void *)elements, 0, count * sizeof *elements);
-    for (; count; count--, elements++)
-        if (elements)
-            elements->construct_empty();
-}
 
 // A slot set to an object, held, and the one before let go of
 template <class T>
@@ -164,14 +150,6 @@ OrderedVehicle *OrderedVehicle::FUN_00474cd0(const OrderedVehicle *from)
 void OrderedVehicleArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
-}
-
-// An order made in a function let go of, inline
-static __forceinline void destruct(OrderedVehicle *order)
-{
-    set_vftable(order, &OrbitOrderVtable::vftable);
-    let_go(order->ordered_by);
-    let_go(order->command);
 }
 
 // One added at the end, inline

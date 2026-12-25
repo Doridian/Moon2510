@@ -21,6 +21,7 @@
 #include "widgets.h"
 #include "views.h"
 #include "port.h"
+#include "messages.h"
 
 #pragma inline_depth(255)
 
@@ -46,7 +47,6 @@ extern "C" ByteTextArrayInUse g_film_names;  // the videos seen
 extern "C" ScreenState g_panels_shown;       // the page shown, and the race it's for
 extern "C" HINSTANCE g_instance;
 extern "C" int g_profile_kind;              // the player's kind
-extern "C" int g_most_messages;             // the messages there can be,
 extern "C" int g_message_ticks;             // and the ticks each stays
 extern "C" int g_delete_player_answer;      // whether to delete a player: the answer
 extern "C" BYTE g_ended_profile_statics;    // bits: the statics that are gone already

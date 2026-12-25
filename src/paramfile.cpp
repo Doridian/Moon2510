@@ -11,6 +11,7 @@
 #include "names.h"
 #include "window.h"
 #include "objectkind.h"
+#include "state.h"
 
 // The arrays while they're given back: only the vtables their destructors
 // store
@@ -24,8 +25,6 @@ public:
 };
 
 // What an item's cost and time are divided by
-extern "C" int g_research_divisor;
-extern "C" int DAT_00748e9c;
 
 const int PAR_MAGIC = 0x524150;         // "PAR"
 const int PAR_VERSION = 0x99;

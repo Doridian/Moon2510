@@ -18,6 +18,9 @@
 #include "views.h"
 #include "widgets.h"
 #include "gamestate.h"
+#include "newcontrols.h"
+#include "lookpiece.h"
+#include "state.h"
 
 #pragma inline_depth(255)
 
@@ -74,7 +77,6 @@ extern "C" int g_skirmish_films_shown;  // a skirmish,
 extern "C" int g_network_films_shown;   // and a network's game
 extern "C" ByteTextArrayInUse g_film_names; // the videos seen
 
-extern "C" int g_game_state;            // the game's state: 2 a network's, 4 the main menu
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
 extern "C" int g_has_music;             // whether there's music
@@ -120,17 +122,6 @@ static __forceinline void clear_names(ByteTextArrayInUse &names)
         destruct_strings(names.elements, names.count);
         names.count = 0;
     }
-}
-
-// One of the pieces of a look's first state, that let go of by a call
-static __forceinline const RECT &found_piece(Look *look, int index)
-{
-    HeldReference found;
-    found.held = 0;
-    look->states.find(0, found);
-    const RECT &piece = found.held->pieces[index];
-    found.let_go_called();
-    return piece;
 }
 
 // The frame of a look around a place
@@ -538,12 +529,6 @@ extern "C" int __stdcall show_chosen_film(Dialog *window)
     g_shown_film = -1;
     name.destroy();
     return 0;
-}
-
-static __forceinline Button *new_button()
-{
-    Button *button = (Button *)allocate_cleared(sizeof *button);
-    return button ? button->construct() : 0;
 }
 
 static __forceinline void list_films(const ByteTextArrayInUse *films, WideText &title, ByteText &key,

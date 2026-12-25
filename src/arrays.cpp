@@ -7,6 +7,7 @@
 #include "player.h"
 #include "command.h"
 #include "transport.h"
+#include "arraysizes.h"
 
 #pragma inline_depth(255)
 
@@ -267,15 +268,6 @@ void MoneyTransferArray::set_size_called(int size, int grow, int release)
 }
 
 // --- saved games ------------------------------------------------------------------------
-
-// The array's size and the step it grows by, ahead of its elements
-template <class A>
-__forceinline void write_sizes(Stream *stream, A *array)
-{
-    int size = array->count;
-    stream->write(&size, sizeof size);
-    write_value(stream, array->grow_by);
-}
 
 int PartStatisticsArray::FUN_0046a430(Stream *stream)
 {

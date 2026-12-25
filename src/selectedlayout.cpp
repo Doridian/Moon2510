@@ -7,6 +7,8 @@
 #include "window.h"
 #include "selectedtext.h"
 #include "options.h"
+#include "angles.h"
+#include "newcontrols.h"
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit; bit 16:
                                         // the narrow ones
@@ -15,18 +17,6 @@ extern "C" void __stdcall FUN_004d53e0(const RECT *all, int width, int height, i
 
 STATIC_TEXT(g_interface_button_width_text, destruct_interface_button_width_text)
 extern "C" BYTE g_make_controls_statics_4;
-
-static __forceinline Button *new_button()
-{
-    Button *button = (Button *)allocate_cleared(sizeof *button);
-    return button ? button->construct() : 0;
-}
-
-static __forceinline ProgressBar *new_bar()
-{
-    ProgressBar *bar = (ProgressBar *)allocate_cleared(sizeof *bar);
-    return bar ? bar->construct() : 0;
-}
 
 static __forceinline ListControl *new_list()
 {
@@ -38,11 +28,6 @@ static __forceinline MeshButton *new_picture()
 {
     MeshButton *picture = (MeshButton *)allocate_cleared(sizeof *picture);
     return picture ? picture->construct() : 0;
-}
-
-static __forceinline int magnitude(int distance)
-{
-    return distance < 0 ? -distance : distance;
 }
 
 // As many buttons as there's room for in a length, one after another with

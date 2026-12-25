@@ -15,6 +15,7 @@
 #include "objectkind.h"
 #include "selectedtext.h"
 #include "options.h"
+#include "newcontrols.h"
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
 extern "C" int g_shortcuts_in_tips;     // the keys in them,
@@ -638,12 +639,6 @@ STATIC_TEXT(g_command_group_default_text, destruct_command_group_default_text)
 STATIC_TEXT(g_command_tip_text, destruct_command_tip_text)
 STATIC_TEXT(g_command_tip_keys_text, destruct_command_tip_keys_text)
 extern "C" WORD g_later_commands[8];    // the commands that have buttons elsewhere
-
-static __forceinline Button *new_button()
-{
-    Button *button = (Button *)allocate_cleared(sizeof *button);
-    return button ? button->construct() : 0;
-}
 
 static __forceinline int elsewhere(WORD command)
 {

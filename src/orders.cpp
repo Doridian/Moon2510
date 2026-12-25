@@ -15,6 +15,7 @@
 #include "pages.h"
 #include "commandnumbers.h"
 #include "turnflags.h"
+#include "messages.h"
 
 // Bits of the game running; 2: it's one of several machines, 0: and not the
 // one that decides (what's said to every machine and GameInterface::switch_pause act only
@@ -31,7 +32,6 @@ extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message
 extern "C" void FUN_0065a860();         // the speed, up, down and as at first
 extern "C" void FUN_0065a890();
 extern "C" void FUN_0065a8c0();
-extern "C" int __stdcall show_message(const WCHAR *text);
 
 // A part's player's number, inline
 static inline int player_number(const PlayerPart *part)

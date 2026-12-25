@@ -590,18 +590,6 @@ int SelectionCommandArray::read(Stream *stream)
     return 1;
 }
 
-// A text written: its length and its characters, 0 without any
-static __forceinline void write_name(Stream *stream, const WCHAR *text)
-{
-    if (text) {
-        int length = wcslen(text);
-        write_value(stream, length);
-        if (length)
-            write_bytes(stream, text, length * sizeof(WCHAR));
-    } else
-        write_value(stream, 0);
-}
-
 int SelectionCommandArray::read_commands(Stream *stream)
 {
     write_size(this, stream);
@@ -612,11 +600,11 @@ int SelectionCommandArray::read_commands(Stream *stream)
         write_value(stream, command.field_8);
         write_value(stream, command.field_c);
         write_value(stream, command.field_10);
-        write_name(stream, command.command_name.buffer->text);
+        write_length_text(stream, command.command_name.buffer->text);
         write_value(stream, command.parameter);
-        write_name(stream, command.second_name.buffer->text);
+        write_length_text(stream, command.second_name.buffer->text);
         write_value(stream, command.key);
-        write_name(stream, command.description.buffer->text);
+        write_length_text(stream, command.description.buffer->text);
     }
     return 1;
 }

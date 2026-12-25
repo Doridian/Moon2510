@@ -9,6 +9,7 @@
 #include "lists.h"
 #include "arrays.h"
 #include "objectkind.h"
+#include "angles.h"
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
@@ -21,11 +22,6 @@ extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bott
 static __forceinline int length(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
-}
-
-static __forceinline int magnitude(int distance)
-{
-    return distance < 0 ? -distance : distance;
 }
 
 static __forceinline int cells(int radius)
