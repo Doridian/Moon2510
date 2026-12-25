@@ -1,5 +1,6 @@
 // No box to show: it goes to the log, and the answer is the one that gives up
 #include "../error.h"
+#include "../window.h"
 
 namespace platform {
 
@@ -16,6 +17,12 @@ Answer ask(const char *title, const char *text, Choices choices)
     default:
         return Answer::Cancel;
     }
+}
+
+bool ask_folder(const char *title, const char *text, std::string *)
+{
+    log_line("%s: %s", title, text);
+    return false;
 }
 
 }

@@ -28,5 +28,6 @@ void test_game_input();
 void test_resources();
 void test_font();
 void test_gdi();
+void test_steam();
 
 #endif

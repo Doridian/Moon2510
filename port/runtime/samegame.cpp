@@ -374,6 +374,19 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
     return missing;
 }
 
+const WCHAR *moon_version_shown(const WCHAR *before)
+{
+    static WCHAR text[12];
+    if (original_pixels())
+        return text;
+    // (what the original shows may end in a blank)
+    size_t length = wcslen(before);
+    std::string ours = (length && before[length - 1] == ' ' ? "- " : " - ") + shown(moon_program_sum, 4);
+    for (size_t i = 0; i <= ours.size(); i++)
+        text[i] = (WCHAR)ours[i];
+    return text;
+}
+
 const char *moon_what_was_missing()
 {
     static std::string words;
