@@ -150,10 +150,8 @@ static __forceinline void play_page_music(int page)
 static __forceinline void show_image(ImageControl *image, const RECT *rect, int number)
 {
     ByteText path;
-    WideText wide;
-    resource_name(&path, 0x1607, g_empty_text, (const char *)(size_t)number)->to_wide(&wide);
-    image->FUN_0062bec0(wide.buffer->text, 0x90000032, 0xd8f3, rect, DAT_00a3d208, 0xffff);
-    wide.release();
+    image->LS_00638c90(resource_name(&path, 0x1607, g_empty_text, (const char *)(size_t)number),
+                       0x90000032, 0xd8f3, rect, DAT_00a3d208, 0xffff);
     path.release();
 }
 

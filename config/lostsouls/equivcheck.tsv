@@ -4491,3 +4491,12 @@
 006422b0	[[[[ecx+0]+18]()+0]+9c]>out arg0	1,1,0	whether the mouse is taken: written before it's compared
 006422b0	[[ecx+0]+9c]>out arg0	1,1,0	
 006cfce0	run	0073d415,0073d54d,0073cd76	the parts of the library's ceil, which only compute
+006da210	size 005655a0 arg5	2	a word: its only store through it (0056563f)
+00542b10	run	00538400	a mark let go of, inline in ours
+0068b970	run	0068bf00	a part's end, inline in the original
+006cc2f0	size 00565130 arg0	10	the four corners' kinds
+006cc2f0	size 00565130 arg2	20	sixteen tiles at most
+006cc2f0	[[00788c30]+8]	2,1	the edges
+006cc2f0	[[00788c30]+c]	2,1	
+006cc2f0	[[00788c30]+10]	4,5	
+006cc2f0	[[00788c30]+14]	4,5	
