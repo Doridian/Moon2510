@@ -7,8 +7,10 @@ this is the compiler.
 ## The compiler
 
 The game was built with Visual C++ 6 (Rich header, docs/LAYOUT.md): its
-C++ and zlib with **12.00.8447**, the C runtime's objects with
-**12.00.8168**. Discs of Visual Studio 6 carry different builds:
+C++ and zlib with **12.00.9044**, the C runtime's objects with
+**12.00.8047**. Ours is the release build, 12.00.8168, which differs from
+9044 ("How near ours comes", below). Discs of Visual Studio 6 carry
+different builds:
 
 | disc | `VC98/BIN/CL.EXE` |
 | --- | --- |
@@ -22,77 +24,111 @@ and is never committed. It needs `7z` or `bsdtar` for an ISO. Then
 `tools/vc6.sh` runs `cl` (or `vc6.sh link ...`) under Wine, in its own
 32-bit prefix under `$VC6_DIR`, headless.
 
-12.00.8447 is a later build, from one of the Visual Studio 6 service
-packs. We don't need it for the first game: nothing we have shows it
-compiling anything differently from 8168. All 39 of zlib's functions
-(below) and over 4,700 of the game's come out byte for byte. So where a
-function of ours has the same operations in other registers, look for
-another way to write it before putting it down to the compiler.
-
-Lost Souls was compiled with 12.00.9044, which does differ, and which no
-flag of 8168 stands in for: docs/LOSTSOULS.md, "The compiler".
+The Rich header has 183 C++ objects of product 49 and 10 C objects of
+product 48, build 9044, and one MASM object of product 42, build 8803. The
+public lists of these numbers call 48 and 49 "Utc12_2", C and C++, a second
+branch of VC6's compiler, and 42 MASM 6.15. That fits Visual C++ 6 with
+Service Pack 5 and the Processor Pack, which brought MASM 6.15. Not
+verified: we have neither that compiler nor a document of Microsoft's that
+names its build.
 
 ### The flags, from zlib
 
 zlib 1.1.3 is open source and the game built it with its own compiler and
 settings, so it pins the flags: `make zlib-check` (`tools/zlib_check.py`)
-fetches it (sha256-pinned, into `build/zlib/`), compiles it through
-`vc6.sh`, and compares every zlib function `config/symbols.tsv` names.
+fetches it (sha256-pinned, into `build/zlib/`), compiles it through `vc6.sh`,
+and compares every zlib function `config/lostsouls/symbols.tsv` names.
 
 - `/O2 /Oy-`: optimised for speed, frame pointers kept. Without `/Oy-`
   no function is the same.
 - `/Ob2`: any suitable function is inlined, not only those marked. The
   game has `init_block` in `_tr_init` and `inflate_blocks_reset` in
-  `inflate_blocks_free`. Without it 14 of the 39 functions differ (until
-  December 2026 we took those 14 for 8447's doing). The game's own code
+  `inflate_blocks_free`. Without it 5 matches fewer. The game's own code
   isn't built so (below).
 - `/Gz`: `__stdcall` by default. zlib's internal `local` functions return
-  with `ret N` in the game, so all of zlib was built this way. The game's
-  own code wasn't (below).
+  with `ret N` in the game, so all of zlib was built this way. Without it 3
+  match. The game's own code wasn't (below).
 - `ZLIB_DLL` and `_WINDOWS`: zlib's exports declared `WINAPI`.
-- No `/G6`: with it 7 of the 39 match. `/G3`, `/G4`, `/G5` and `/GB` all
-  give the same code.
+- No `/G6`: with it 7 match.
 
-With these, **all 39 of zlib's functions match byte for byte under
-12.00.8168**.
+With these, **21 of zlib's 39 functions match byte for byte under
+12.00.8168**, 16% of their bytes. The source is the same, so the rest is the
+compiler alone: they are reported as equivalents.
 
 ### The game's own flags
 
 **`cl /O2 /Oy-`**, with the default calling convention (`/Gd`), and no
 `/GX`. The evidence:
 
-- Calling convention: about 12,000 of the game's call sites clean the
-  stack after the call (`call; add esp, N`), so free functions are
-  `__cdecl`. Its `ret N` functions are member functions (`__thiscall`).
-  `/Gz` was zlib's own setting.
+- Calling convention: 13,569 of the game's calls clean the stack after
+  them (`call; add esp, N`), so free functions are `__cdecl`. Its `ret N`
+  functions are member functions (`__thiscall`). `/Gz` was zlib's own
+  setting.
 - Frame pointers: every game function that touches its stack has an `ebp`
-  frame. The ~2,200 without one are leaf functions that never touch the
-  stack (VC6 builds no frame for those even with `/Oy-`); only 2 address
+  frame, 5,945 of 8,781. The others are leaf functions that never touch the
+  stack (VC6 builds no frame for those even with `/Oy-`); only 4 address
   locals through `esp`.
-- Exceptions: no C++ exception handling (no `__CxxFrameHandler`, no
-  throw, no RTTI). The 32 exception frames are SEH (`__try`) frames, all
-  registering `_except_handler3`.
+- Exceptions: no C++ exception handling in the game's code (no
+  `__CxxFrameHandler`, no throw, no RTTI). Its exception frames are SEH
+  (`__try`) frames, registering `_except_handler3`.
 - Optimisation: three small game functions written in C++ and compiled
   with VC6 (a reference-count release that deletes through a virtual
-  destructor at 0040bb50, a member setter dispatching on its argument at
-  00410bf0, a table lookup at 00403080). With `/O2 /Oy-`, the first two
-  match byte for byte. Without `/Oy-` the setter differs; with `/O1`
-  both do. `/Ox` gives the same code here, and `/O2` is VC6's release
-  default. The table lookup has the same instructions with registers and
-  blocks swapped, which comes from how the C++ is written, not from the
-  flags.
-
-- Inlining: `/Ob1`, `/O2`'s own. With `/Ob2` 314 of our matches are
-  lost and none is gained.
-- Each other flag was tried on all of `src/` (the 4,716 functions with
-  the original's bytes): `/Os`, `/Oa`, `/Ow`, `/Oi-`, `/Op`, `/GX` and
-  `/G6` lose from 63 to 4,017 matches. Five functions match only with one
-  of them (0x0042f870 without `/Oy-`, 0x0050c830 with `/Os`, 0x00553f00,
-  0x005546e0 and 0x00556310 with `/G6`), but what's around them doesn't,
-  so it's their source that isn't right yet.
+  destructor at 0040be20, a member setter dispatching on its argument at
+  00410b70, a table lookup at 004034a0). With `/O2 /Oy-` all three match
+  byte for byte. Without `/Oy-` the setter differs; with `/O1` the first
+  two do. `/Ox` gives the same code here, and `/O2` is VC6's release
+  default.
+- Inlining: `/Ob1`, `/O2`'s own.
+- No SSE, MMX or 3DNow! of the compiler's: the SSE in the game region is in
+  five functions, written by hand (docs/RENDERER.md, "The SSE functions").
 
 Per-file differences are possible (a file built with other settings), and
 will show up as a file whose functions all miss the same way.
+
+### How near ours comes
+
+What 9044 does otherwise than 8168, found by comparing 314 functions whose
+source is the same in both (a few of these are a buffer of another size, so
+the source's doing after all):
+
+- it doesn't test a value again that it has tested (86): the second null
+  test before a `delete` is gone, for example, and so is a `test` after an
+  instruction that set the flags (9);
+- it drops loads whose result nobody uses, which 8168 keeps when they come
+  from an inline function (23), and keeps more locals in registers (25);
+- it orders instructions differently (56): a `push` or `lea` goes above the
+  `mov` of `this` into `esi`;
+- a call just before the return becomes `pop` and `jmp` (9), with the old
+  `pop` and `ret` left behind it, unreached;
+- it reads a byte or word where 8168 reads all 4 bytes (3), and picks other
+  registers or another order of an address's (6).
+
+So an equivalent function whose only differences are these is finished: write
+that as its reason. Where the difference is anything else, it's in the source.
+How often the bytes can come out the same goes by size:
+
+| bytes | functions compared | byte for byte |
+| --- | --- | --- |
+| under 32 | 663 | 99% |
+| 32 to 63 | 730 | 95% |
+| 64 to 127 | 327 | 78% |
+| 128 to 255 | 209 | 49% |
+| 256 to 511 | 104 | 29% |
+| 512 and more | 19 | 11% |
+
+No flag of 8168 comes nearer. On zlib, where only the compiler differs, every
+documented code generation flag, and the back end's own through `/d2`
+(`noblend`, `p6gj`, `loopopt`, `Loop0` to `Loop255`, `nolock`, `bzalign`,
+`ehopt`, `noehopt`, `basic`, `ide`, `vol1`, `A1`, `off`, `stkfill`,
+`fastcap`, `cap`), give 21 matches or fewer, and most don't change the
+code. On `src/` the documented flags and `noblend`, `p6gj`, `loopopt`,
+`Loop32`, `nolock`, `bzalign`, `ehopt` and `noehopt` give as many matches as
+plain `/O2 /Oy-` or fewer; `/G6` has 7 that it hasn't, `/Oa` one, but they
+lose 786 and 129.
+
+The exact compiler would let the bytes decide for the larger functions, where
+now they rarely can. `tools/get_vc6.sh` takes a copy of its `VC98` as it does
+the disc's.
 
 ## The comparer
 
@@ -129,18 +165,14 @@ What has made VC6's output match so far (`src/`, docs/HOOK.md):
 - **Locals change register allocation.** The same expression with an
   index read once into a local (`int n = player->field_1c;`) or read
   twice from the object can compile with different registers; try both
-  (0x587b60 matched only with the local; 0x5909c0 only with `goal + 1` in
+  (0x589bb0 matched only with the local; 0x593860 only with `goal + 1` in
   a local, which changed the order of an address's two registers).
-- **A whole-word load before a byte store is an `int` in between.**
-  0x586af0 loads a player's number (`int`) as a word and stores its low
-  byte; `(BYTE)player->field_1c` loads only the byte. It matched with the
-  number read through an inline function returning `int`.
 - **A signed compare on a pointer is an `int` loop.** VC6 turns `for (i =
   0; i < 4; i++) if (a[i] == x) ...` into a pointer walking `a`, compared
   with `jl` against the array's end; a loop over a pointer compares with
   `jb`. When the index is then moved into `eax` at a separate exit, the
-  loop was an inline function returning it (0x5906f0's level lookup,
-  which 0x4c8270 and 0x5903d0 inline too). The comparer names the
+  loop was an inline function returning it (0x5935a0's level lookup,
+  which 0x4c8b80 and 0x5932a0 inline too). The comparer names the
   array's end by the address after it (`g_current_level` for the end of
   `g_levels[4]`), which is the same address.
 - **A method is a member function** of its class, named by its address

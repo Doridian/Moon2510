@@ -899,7 +899,7 @@
 00735f66	func	sprintf	the multithreaded VC6 CRT's sprintf: LIBCMT.LIB's sprintf.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 00736285	func	exit	VC6's CRT: ends the program after the message at the start's checks
 0073635e	func	_initterm	called by the CRT startup with the bounds of each initializer table (__xc_a..__xc_z and three others), and calls every entry
-00736470	func	_except_handler3	the handler every one of the game's 32 SEH frames registers (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
+00736470	func	_except_handler3	the handler that the SEH frames register, at 37 places, 19 of them the game's (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
 007368a5	func	wcslen	the multithreaded VC6 CRT's wcslen: LIBCMT.LIB's wcslen.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 007368d0	func	_strnicmp	the multithreaded VC6 CRT's _strnicmp: LIBCMT.LIB's strnicmp.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 007369d1	func	atol	the multithreaded VC6 CRT's atol: just before atoi (00736a5c) in atox.obj, as atox.c has them, and what atoi calls
