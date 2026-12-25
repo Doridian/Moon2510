@@ -11,6 +11,7 @@
 #include "entryname.h"
 #include "player.h"
 #include "objectkind.h"
+#include "researchlists.h"
 
 // An entry's values, by its id
 static __forceinline const ParameterValue *values(int id)
@@ -212,8 +213,7 @@ VehicleDesign *VehicleDesign::construct()
 }
 
 // From a record: what it's built on and what's in its places, with what
-// each place takes (the entry's +0x6c on) and what the equipment in it does
-// (the equipment's +0x40)
+// each place takes and what the equipment in it does
 VehicleDesign *VehicleDesign::construct_from_record(const ProductionRecord *record)
 {
     init_name();
@@ -380,17 +380,17 @@ PlayerResearch *PlayerResearch::construct()
         ::construct(held_back_buildings_by_level[i]);
     for (i = 0; i < 4; i++)
         disabled_buildings_by_level[i].FUN_004381b0();
-    ::construct(best_entries[0]);
-    ::construct(best_entries[1]);
-    ::construct(best_entries[2]);
-    ::construct(best_entries[3]);
-    ::construct(best_entries[4]);
-    ::construct(best_entries[5]);
-    ::construct(best_entries[6]);
-    records[0].construct();
-    records[1].construct();
-    records[2].construct();
-    records[3].construct();
+    ::construct(best_entries[BEST_VEHICLES]);
+    ::construct(best_entries[BEST_SHIPS]);
+    ::construct(best_entries[BEST_FLIERS]);
+    ::construct(best_entries[BEST_WEAPONS]);
+    ::construct(best_entries[BEST_EQUIPMENT]);
+    ::construct(best_entries[BEST_AMMUNITION]);
+    ::construct(best_entries[BEST_SHIELDS]);
+    records[RECORDS_ARMED].construct();
+    records[RECORDS_UNARMED].construct();
+    records[RECORDS_SHIPS].construct();
+    records[RECORDS_GONE].construct();
     *(const Vftable *volatile *)this = &vftable;
     player = 0;
     race = 0;
@@ -449,15 +449,15 @@ void PlayerResearch::take_over_research(Player *other)
             disabled_buildings_by_level[i].empty();
         }
     }
-    best_entries[0].copy(from->best_entries[0]);
-    best_entries[1].copy(from->best_entries[1]);
-    best_entries[2].copy(from->best_entries[2]);
-    best_entries[3].copy(from->best_entries[3]);
-    best_entries[4].copy(from->best_entries[4]);
-    best_entries[5].copy(from->best_entries[5]);
-    best_entries[6].set_size(from->best_entries[6].count);
-    SortedNumberArray::copy_elements(best_entries[6].elements, from->best_entries[6].elements,
-                                     from->best_entries[6].count);
+    best_entries[BEST_VEHICLES].copy(from->best_entries[BEST_VEHICLES]);
+    best_entries[BEST_SHIPS].copy(from->best_entries[BEST_SHIPS]);
+    best_entries[BEST_FLIERS].copy(from->best_entries[BEST_FLIERS]);
+    best_entries[BEST_WEAPONS].copy(from->best_entries[BEST_WEAPONS]);
+    best_entries[BEST_EQUIPMENT].copy(from->best_entries[BEST_EQUIPMENT]);
+    best_entries[BEST_AMMUNITION].copy(from->best_entries[BEST_AMMUNITION]);
+    best_entries[BEST_SHIELDS].set_size(from->best_entries[BEST_SHIELDS].count);
+    SortedNumberArray::copy_elements(best_entries[BEST_SHIELDS].elements, from->best_entries[BEST_SHIELDS].elements,
+                                     from->best_entries[BEST_SHIELDS].count);
 }
 
 void PlayerResearch::finish_item(int item)
@@ -500,42 +500,42 @@ next:   ;
 
 int PlayerResearch::best_entry_of_group(int id)
 {
-    int i = find_in_group(best_entries[5], id);
+    int i = find_in_group(best_entries[BEST_AMMUNITION], id);
     if (i != -1)
-        return best_entries[5].elements[i];
+        return best_entries[BEST_AMMUNITION].elements[i];
     return -1;
 }
 
 int PlayerResearch::best_shield(int id)
 {
-    int i = find_in_group(best_entries[6], id);
+    int i = find_in_group(best_entries[BEST_SHIELDS], id);
     if (i != -1)
-        return best_entries[6].elements[i];
+        return best_entries[BEST_SHIELDS].elements[i];
     return -1;
 }
 
 int PlayerResearch::best_part(int id)
 {
-    int i = find_in_group(best_entries[3], id);
+    int i = find_in_group(best_entries[BEST_WEAPONS], id);
     if (i != -1)
-        return best_entries[3].elements[i];
-    i = find_in_group(best_entries[4], id);
+        return best_entries[BEST_WEAPONS].elements[i];
+    i = find_in_group(best_entries[BEST_EQUIPMENT], id);
     if (i != -1)
-        return best_entries[4].elements[i];
+        return best_entries[BEST_EQUIPMENT].elements[i];
     return -1;
 }
 
 int PlayerResearch::best_chassis(int id)
 {
-    int i = find_in_group(best_entries[0], id);
+    int i = find_in_group(best_entries[BEST_VEHICLES], id);
     if (i != -1)
-        return best_entries[0].elements[i];
-    i = find_in_group(best_entries[2], id);
+        return best_entries[BEST_VEHICLES].elements[i];
+    i = find_in_group(best_entries[BEST_FLIERS], id);
     if (i != -1)
-        return best_entries[2].elements[i];
-    i = find_in_group(best_entries[1], id);
+        return best_entries[BEST_FLIERS].elements[i];
+    i = find_in_group(best_entries[BEST_SHIPS], id);
     if (i != -1)
-        return best_entries[1].elements[i];
+        return best_entries[BEST_SHIPS].elements[i];
     return -1;
 }
 
@@ -564,27 +564,27 @@ int PlayerResearch::add_or_find_record(ProductionRecord *record)
 void PlayerResearch::remove_record(int id)
 {
     int i, count;
-    count = records[0].count;
+    count = records[RECORDS_ARMED].count;
     for (i = 0; i < count; i++) {
-        if (records[0].elements[i].record_id == id) {
-            records[3].add_called(records[0].elements[i]);
-            records[0].remove_at(i);
+        if (records[RECORDS_ARMED].elements[i].record_id == id) {
+            records[RECORDS_GONE].add_called(records[RECORDS_ARMED].elements[i]);
+            records[RECORDS_ARMED].remove_at(i);
             return;
         }
     }
-    count = records[1].count;
+    count = records[RECORDS_UNARMED].count;
     for (i = 0; i < count; i++) {
-        if (records[1].elements[i].record_id == id) {
-            records[3].add_called(records[1].elements[i]);
-            records[1].remove_at(i);
+        if (records[RECORDS_UNARMED].elements[i].record_id == id) {
+            records[RECORDS_GONE].add_called(records[RECORDS_UNARMED].elements[i]);
+            records[RECORDS_UNARMED].remove_at(i);
             return;
         }
     }
-    count = records[2].count;
+    count = records[RECORDS_SHIPS].count;
     for (i = 0; i < count; i++) {
-        if (records[2].elements[i].record_id == id) {
-            records[3].add(records[2].elements[i]);
-            records[2].remove_at(i);
+        if (records[RECORDS_SHIPS].elements[i].record_id == id) {
+            records[RECORDS_GONE].add(records[RECORDS_SHIPS].elements[i]);
+            records[RECORDS_SHIPS].remove_at(i);
             return;
         }
     }
@@ -593,18 +593,18 @@ void PlayerResearch::remove_record(int id)
 ProductionRecord *PlayerResearch::record_like(const ProductionRecord *record)
 {
     int i, count;
-    count = records[0].count;
+    count = records[RECORDS_ARMED].count;
     for (i = 0; i < count; i++)
-        if (records[0].elements[i].makes_the_same(record))
-            return &records[0].elements[i];
-    count = records[1].count;
+        if (records[RECORDS_ARMED].elements[i].makes_the_same(record))
+            return &records[RECORDS_ARMED].elements[i];
+    count = records[RECORDS_UNARMED].count;
     for (i = 0; i < count; i++)
-        if (records[1].elements[i].makes_the_same(record))
-            return &records[1].elements[i];
-    count = records[2].count;
+        if (records[RECORDS_UNARMED].elements[i].makes_the_same(record))
+            return &records[RECORDS_UNARMED].elements[i];
+    count = records[RECORDS_SHIPS].count;
     for (i = 0; i < count; i++)
-        if (records[2].elements[i].makes_the_same(record))
-            return &records[2].elements[i];
+        if (records[RECORDS_SHIPS].elements[i].makes_the_same(record))
+            return &records[RECORDS_SHIPS].elements[i];
     return 0;
 }
 
@@ -618,28 +618,28 @@ ProductionRecord *PlayerResearch::record_like_design(const VehicleDesign *design
 
 ProductionRecord *PlayerResearch::FUN_0052d2b0(int id)
 {
-    return records[0].find(id);
+    return records[RECORDS_ARMED].find(id);
 }
 
 ProductionRecord *PlayerResearch::FUN_0052d300(int id)
 {
-    return records[1].find(id);
+    return records[RECORDS_UNARMED].find(id);
 }
 
 ProductionRecord *PlayerResearch::FUN_0052d350(int id)
 {
-    return records[2].find(id);
+    return records[RECORDS_SHIPS].find(id);
 }
 
 ProductionRecord *PlayerResearch::record_by_id(int id)
 {
-    ProductionRecord *found = records[0].find(id);
+    ProductionRecord *found = records[RECORDS_ARMED].find(id);
     if (found)
         return found;
-    found = records[1].find(id);
+    found = records[RECORDS_UNARMED].find(id);
     if (found)
         return found;
-    found = records[2].find(id);
+    found = records[RECORDS_SHIPS].find(id);
     if (found)
         return found;
     return 0;
@@ -649,8 +649,8 @@ void PlayerResearch::list_fitting_equipment(unsigned fits, NumberArray *out)
 {
     if (out->count > 0)
         out->count = 0;
-    int first = best_entries[3].count;
-    int count = best_entries[4].count + first;
+    int first = best_entries[BEST_WEAPONS].count;
+    int count = best_entries[BEST_EQUIPMENT].count + first;
     int in_first = 1;
     int k = 0;
     for (int i = 0; i < count; i++, k++) {
@@ -658,7 +658,7 @@ void PlayerResearch::list_fitting_equipment(unsigned fits, NumberArray *out)
             in_first = 0;
             k = 0;
         }
-        int id = in_first ? best_entries[3].elements[k] : best_entries[4].elements[k];
+        int id = in_first ? best_entries[BEST_WEAPONS].elements[k] : best_entries[BEST_EQUIPMENT].elements[k];
         if (fits_together(g_parameters.values(id)[15].word, fits))
             out->add(id);
     }
@@ -668,9 +668,9 @@ unsigned PlayerResearch::best_shield_for(int id)
 {
     const ParameterValue *entry = g_parameters.values(id);
     if (entry[25].word != (unsigned)-1) {
-        int i = find_in_group(best_entries[6], entry[25].word);
-        if (i != -1 && best_entries[6].elements[i] != -1) {
-            return min((unsigned)best_entries[6].elements[i] & 0xffff, entry[26].word);
+        int i = find_in_group(best_entries[BEST_SHIELDS], entry[25].word);
+        if (i != -1 && best_entries[BEST_SHIELDS].elements[i] != -1) {
+            return min((unsigned)best_entries[BEST_SHIELDS].elements[i] & 0xffff, entry[26].word);
         }
     }
     return (unsigned)-1;
@@ -782,36 +782,36 @@ needed:
                 int sort = group->record_kind(id);
                 if (sort == 1) {
                     if (id & 0xffff) {
-                        int i = best_entries[0].index_of_called((id & 0xffff0000) - 1 + (id & 0xffff));
+                        int i = best_entries[BEST_VEHICLES].index_of_called((id & 0xffff0000) - 1 + (id & 0xffff));
                         if (i != -1)
-                            best_entries[0].elements[i] = id;
+                            best_entries[BEST_VEHICLES].elements[i] = id;
                     } else
-                        best_entries[0].insert(id);
-                    bring_designs_up_to_level(&records[0], id, 1);
-                    bring_designs_up_to_level(&records[1], id, 1);
+                        best_entries[BEST_VEHICLES].insert(id);
+                    bring_designs_up_to_level(&records[RECORDS_ARMED], id, 1);
+                    bring_designs_up_to_level(&records[RECORDS_UNARMED], id, 1);
                 } else if (sort == 2) {
                     if (id & 0xffff) {
-                        int i = best_entries[1].index_of_called((id & 0xffff0000) - 1 + (id & 0xffff));
+                        int i = best_entries[BEST_SHIPS].index_of_called((id & 0xffff0000) - 1 + (id & 0xffff));
                         if (i != -1)
-                            best_entries[1].elements[i] = id;
+                            best_entries[BEST_SHIPS].elements[i] = id;
                     } else
-                        best_entries[1].insert(id);
-                    bring_designs_up_to_level(&records[2], id, 1);
+                        best_entries[BEST_SHIPS].insert(id);
+                    bring_designs_up_to_level(&records[RECORDS_SHIPS], id, 1);
                 } else if (sort == 3) {
-                    put_entry(best_entries[2], id);
-                    bring_designs_up_to_level(&records[0], id, 1);
-                    bring_designs_up_to_level(&records[1], id, 1);
+                    put_entry(best_entries[BEST_FLIERS], id);
+                    bring_designs_up_to_level(&records[RECORDS_ARMED], id, 1);
+                    bring_designs_up_to_level(&records[RECORDS_UNARMED], id, 1);
                 }
                 break;
             }
             case 2:
-                put_entry(best_entries[3], id);
-                bring_designs_up_to_level(&records[0], id, 2);
-                bring_designs_up_to_level(&records[1], id, 2);
-                bring_designs_up_to_level(&records[2], id, 2);
+                put_entry(best_entries[BEST_WEAPONS], id);
+                bring_designs_up_to_level(&records[RECORDS_ARMED], id, 2);
+                bring_designs_up_to_level(&records[RECORDS_UNARMED], id, 2);
+                bring_designs_up_to_level(&records[RECORDS_SHIPS], id, 2);
                 break;
             case 3:
-                put_entry(best_entries[5], id);
+                put_entry(best_entries[BEST_AMMUNITION], id);
                 break;
             case 4:
                 replace_by_next_level(&building_entries, id);
@@ -825,13 +825,13 @@ needed:
                 }
                 break;
             case 6:
-                put_entry(best_entries[4], id);
-                bring_designs_up_to_level(&records[0], id, 6);
-                bring_designs_up_to_level(&records[1], id, 6);
-                bring_designs_up_to_level(&records[2], id, 6);
+                put_entry(best_entries[BEST_EQUIPMENT], id);
+                bring_designs_up_to_level(&records[RECORDS_ARMED], id, 6);
+                bring_designs_up_to_level(&records[RECORDS_UNARMED], id, 6);
+                bring_designs_up_to_level(&records[RECORDS_SHIPS], id, 6);
                 break;
             case 7:
-                put_entry(best_entries[6], id);
+                put_entry(best_entries[BEST_SHIELDS], id);
                 break;
             }
 next:       ;
@@ -856,17 +856,17 @@ void PlayerResearch::start_research(Player *player, int race)
         held_back_buildings_by_level[i].set_size_called(0, -1, 1);
         disabled_buildings_by_level[i].set_size_called(0, -1, 1);
     }
-    best_entries[0].set_size_called(0, -1, 1);
-    best_entries[1].set_size_called(0, -1, 1);
-    best_entries[2].set_size_called(0, -1, 1);
-    best_entries[3].set_size_called(0, -1, 1);
-    best_entries[4].set_size_called(0, -1, 1);
-    best_entries[5].set_size_called(0, -1, 1);
-    best_entries[6].set_size_called(0, -1, 1);
-    records[0].set_size(0, -1, 1);
-    records[1].set_size(0, -1, 1);
-    records[2].set_size(0, -1, 1);
-    records[3].set_size(0, -1, 1);
+    best_entries[BEST_VEHICLES].set_size_called(0, -1, 1);
+    best_entries[BEST_SHIPS].set_size_called(0, -1, 1);
+    best_entries[BEST_FLIERS].set_size_called(0, -1, 1);
+    best_entries[BEST_WEAPONS].set_size_called(0, -1, 1);
+    best_entries[BEST_EQUIPMENT].set_size_called(0, -1, 1);
+    best_entries[BEST_AMMUNITION].set_size_called(0, -1, 1);
+    best_entries[BEST_SHIELDS].set_size_called(0, -1, 1);
+    records[RECORDS_ARMED].set_size(0, -1, 1);
+    records[RECORDS_UNARMED].set_size(0, -1, 1);
+    records[RECORDS_SHIPS].set_size(0, -1, 1);
+    records[RECORDS_GONE].set_size(0, -1, 1);
     int count = g_parameters.items.count;
     for (i = 0; i < count; i++) {
         ResearchItem *it = &g_parameters.items.elements[i];
@@ -890,21 +890,21 @@ void PlayerResearch::start_research(Player *player, int race)
         case 1:
             switch (group->record_kind(id)) {
             case 1:
-                best_entries[0].insert(id);
+                best_entries[BEST_VEHICLES].insert(id);
                 break;
             case 2:
-                best_entries[1].insert(id);
+                best_entries[BEST_SHIPS].insert(id);
                 break;
             case 3:
-                best_entries[2].insert(id);
+                best_entries[BEST_FLIERS].insert(id);
                 break;
             }
             break;
         case 2:
-            best_entries[3].insert(id);
+            best_entries[BEST_WEAPONS].insert(id);
             break;
         case 3:
-            best_entries[5].insert(id);
+            best_entries[BEST_AMMUNITION].insert(id);
             break;
         case 4:
             building_entries.insert_called(id);
@@ -918,10 +918,10 @@ void PlayerResearch::start_research(Player *player, int race)
             }
             break;
         case 6:
-            best_entries[4].insert(id);
+            best_entries[BEST_EQUIPMENT].insert(id);
             break;
         case 7:
-            best_entries[6].insert(id);
+            best_entries[BEST_SHIELDS].insert(id);
             break;
         }
     }
@@ -1116,33 +1116,33 @@ unsigned __stdcall PlayerResearch::list_flags_of_record(const ProductionRecord *
     ParameterGroup *group = &g_parameters.groups.elements[record->product >> 16];
     switch (group->record_kind(record->product)) {
     case 3:
-        bits = 4;
+        bits = RECORD_FLIER;
         break;
     case 2:
-        bits = 2;
+        bits = RECORD_SHIP;
         break;
     case 1:
     default:
-        bits = 1;
+        bits = RECORD_VEHICLE;
         break;
     }
     if ((group->entries[record->product & 0xffff].values->word & OBJECT_MINELAYER) == OBJECT_MINELAYER)
-        bits |= 0x10;
+        bits |= RECORD_ARMED;
     else
-        bits |= 0x20;
+        bits |= RECORD_UNARMED;
     for (int i = 0; i < 4; i++) {
         if (record->places[i].equipment == -1)
             continue;
         if (g_parameters.groups.elements[record->places[i].equipment >> 16].entry_type == 2)
-            bits = bits & 0xf | 0x10;
-        else if (!(bits & 0x10))
-            bits |= 0x20;
+            bits = bits & 0xf | RECORD_ARMED;
+        else if (!(bits & RECORD_ARMED))
+            bits |= RECORD_UNARMED;
         if (record->places[i].entry_in_equipment == -1)
             continue;
         if (g_parameters.groups.elements[record->places[i].entry_in_equipment >> 16].entry_type == 2)
-            bits = bits & 0xf | 0x10;
-        else if (!(bits & 0x10))
-            bits |= 0x20;
+            bits = bits & 0xf | RECORD_ARMED;
+        else if (!(bits & RECORD_ARMED))
+            bits |= RECORD_UNARMED;
     }
     return bits;
 }
@@ -1197,17 +1197,17 @@ int PlayerResearch::add_record(ProductionRecord *record)
     add_up_costs(record);
     record->kind_flags = list_flags_of_record(record);
     switch (record->kind_flags & 0xf) {
-    case 2:
-        records[2].insert_at_grown(0, *record);
+    case RECORD_SHIP:
+        records[RECORDS_SHIPS].insert_at_grown(0, *record);
         break;
-    case 1:
-    case 4:
+    case RECORD_VEHICLE:
+    case RECORD_FLIER:
         switch (record->kind_flags & 0xf0) {
-        case 0x10:
-            records[0].insert_at(0, *record);
+        case RECORD_ARMED:
+            records[RECORDS_ARMED].insert_at(0, *record);
             break;
-        case 0x20:
-            records[1].insert_at(0, *record);
+        case RECORD_UNARMED:
+            records[RECORDS_UNARMED].insert_at(0, *record);
             break;
         }
         break;
@@ -1218,47 +1218,47 @@ int PlayerResearch::add_record(ProductionRecord *record)
 int PlayerResearch::change_record(ProductionRecord *record)
 {
     int i, list;
-    list = 0x10;
-    i = records[0].index_of(record->record_id);
+    list = RECORD_ARMED;
+    i = records[RECORDS_ARMED].index_of(record->record_id);
     if (i == -1) {
-        list = 0x20;
-        i = records[1].index_of(record->record_id);
+        list = RECORD_UNARMED;
+        i = records[RECORDS_UNARMED].index_of(record->record_id);
     }
     if (i == -1) {
-        list = 2;
-        i = records[2].index_of(record->record_id);
+        list = RECORD_SHIP;
+        i = records[RECORDS_SHIPS].index_of(record->record_id);
     }
     if (i == -1)
         return 1;
     record->kind_flags = list_flags_of_record(record);
     add_up_costs(record);
     if (record->kind_flags & list) {
-        if (list == 2)
-            records[2].elements[i] = *record;
-        else if (list == 0x10)
-            records[0].elements[i] = *record;
-        else if (list == 0x20)
-            records[1].elements[i] = *record;
+        if (list == RECORD_SHIP)
+            records[RECORDS_SHIPS].elements[i] = *record;
+        else if (list == RECORD_ARMED)
+            records[RECORDS_ARMED].elements[i] = *record;
+        else if (list == RECORD_UNARMED)
+            records[RECORDS_UNARMED].elements[i] = *record;
         return 1;
     }
-    if (list == 2)
-        records[2].remove_at(i);
-    else if (list == 0x10)
-        records[0].remove_at(i);
-    else if (list == 0x20)
-        records[1].remove_at(i);
+    if (list == RECORD_SHIP)
+        records[RECORDS_SHIPS].remove_at(i);
+    else if (list == RECORD_ARMED)
+        records[RECORDS_ARMED].remove_at(i);
+    else if (list == RECORD_UNARMED)
+        records[RECORDS_UNARMED].remove_at(i);
     switch (record->kind_flags & 0xf) {
-    case 2:
-        records[2].insert_at_called(0, *record);
+    case RECORD_SHIP:
+        records[RECORDS_SHIPS].insert_at_called(0, *record);
         break;
-    case 1:
-    case 4:
+    case RECORD_VEHICLE:
+    case RECORD_FLIER:
         switch (record->kind_flags & 0xf0) {
-        case 0x10:
-            records[0].insert_at_called(0, *record);
+        case RECORD_ARMED:
+            records[RECORDS_ARMED].insert_at_called(0, *record);
             break;
-        case 0x20:
-            records[1].insert_at_called(0, *record);
+        case RECORD_UNARMED:
+            records[RECORDS_UNARMED].insert_at_called(0, *record);
             break;
         }
         break;
@@ -1270,21 +1270,21 @@ int PlayerResearch::change_record(ProductionRecord *record)
 void PlayerResearch::move_record(int id, int other)
 {
     ProductionRecordArray *list;
-    int from = records[0].index_of(id), to;
+    int from = records[RECORDS_ARMED].index_of(id), to;
     if (from != -1) {
-        list = &records[0];
-        to = records[0].index_of(other);
+        list = &records[RECORDS_ARMED];
+        to = records[RECORDS_ARMED].index_of(other);
     } else {
-        from = records[1].index_of(id);
+        from = records[RECORDS_UNARMED].index_of(id);
         if (from != -1) {
-            list = &records[1];
-            to = records[1].index_of(other);
+            list = &records[RECORDS_UNARMED];
+            to = records[RECORDS_UNARMED].index_of(other);
         } else {
-            from = records[2].index_of(id);
+            from = records[RECORDS_SHIPS].index_of(id);
             if (from == -1)
                 return;
-            list = &records[2];
-            to = records[2].index_of(other);
+            list = &records[RECORDS_SHIPS];
+            to = records[RECORDS_SHIPS].index_of(other);
         }
     }
     if (to == -1)

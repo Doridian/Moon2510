@@ -18,8 +18,9 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "race.h"
-#include "objectkind.h"
+#include "objectkindmore.h"
 #include "aifeatures.h"
+#include "researchlists.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -817,7 +818,7 @@ static __forceinline void add_inline(A *array, const E &entry)
 void ResearchAi::add_equipment(ParameterGroup *group, unsigned id)
 {
     ParameterValue *values = group->entry((WORD)id)->values;
-    if ((values->word & 0x802) == 0x802) {
+    if (MAKES_A(values, OBJECT_EQUIPMENT)) {
         EquipmentResearch entry;
         memset(&entry, 0, sizeof entry);
         entry.equipment_kind = value(values, 19);
@@ -829,11 +830,11 @@ void ResearchAi::add_equipment(ParameterGroup *group, unsigned id)
         EquipmentResearch entry;
         memset(&entry, 0, sizeof entry);
         entry.entry_id = id;
-        if ((values->word & 0x202) == 0x202)
+        if (MAKES_A(values, OBJECT_REPAIR_PART))
             entry.equipment_kind = 0;
-        else if ((values->word & 0x402) == 0x402)
+        else if (MAKES_A(values, OBJECT_WORKING_MOUNT))
             entry.equipment_kind = 1;
-        else if ((values->word & 0x2002) == 0x2002)
+        else if (MAKES_A(values, OBJECT_TRANSPORTER_MOUNT))
             return;
         else if ((values->word & 2) == 2)
             return;
@@ -880,7 +881,7 @@ void ResearchAi::add_chassis(ParameterGroup *group, unsigned id)
         entry.chassis_kinds |= 0x100;
     else if (MAKES_A(values, OBJECT_BUILDER))
         entry.chassis_kinds |= 0x200;
-    else if ((values->word & 0x4c00101) == 0x4c00101)
+    else if (MAKES_A(values, OBJECT_HARVESTER))
         entry.chassis_kinds |= 0x400;
     else if (MAKES_A(values, OBJECT_SUPPLY_VEHICLE))
         entry.chassis_kinds |= 0x800;
@@ -905,7 +906,8 @@ static __forceinline int next_random()
     return (g_random_state >> 16) & 0x7fff;
 }
 
-// Three rates of a weapon's entry, by how it fires (+0x78)
+// A weapon entry's fire_rate, burst_time and lasting_fire_rate (WeaponResearch), by how
+// many shots go at a time
 static __forceinline unsigned rate_of(ParameterValue *values)
 {
     switch (value(values, 30)) {
@@ -1103,7 +1105,7 @@ int ResearchAi::record_for_role(int role, int update)
 }
 
 // The scripts the records are given: the first while the computer plays
-// (its player's +0x48 is 2)
+// (Player::control is 2)
 extern "C" const GUID DAT_00748e08, DAT_00748d68;
 extern "C" const GUID DAT_00748e18, DAT_00748d78;
 extern "C" const GUID DAT_00748e28, DAT_00748d88;
@@ -1126,12 +1128,12 @@ extern "C" const GUID DAT_00748e58, DAT_00748db8;
     record.destruct_called();                                                               \
     return id;
 
-// The last vehicle there is of a kind (0x2c00101)
+// The last builder there is
 int ResearchAi::FUN_00575b40(int id)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
     for (int i = made->count - 1; i >= 0; i--) {
         if (MAKES_A(values_of(made->elements[i]), OBJECT_BUILDER)) {
             record.product = made->elements[i];
@@ -1147,15 +1149,15 @@ int ResearchAi::FUN_00575b40(int id)
     return -1;
 }
 
-// The first there is of two kinds (0x4c00101, 0x8c00101), and the last (0x1c00101)
+// The first harvester
 int ResearchAi::FUN_00575ca0(int id)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
     int count = made->count;
     for (int i = 0; i < count; i++) {
-        if ((values_of(made->elements[i])->word & 0x4c00101) == 0x4c00101) {
+        if (MAKES_A(values_of(made->elements[i]), OBJECT_HARVESTER)) {
             record.product = made->elements[i];
             record.places[0].equipment = 0xffffffff;
             if (player->control == 2)
@@ -1169,11 +1171,12 @@ int ResearchAi::FUN_00575ca0(int id)
     return -1;
 }
 
+// The first mine layer
 int ResearchAi::FUN_00575e10(int id)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
     int count = made->count;
     for (int i = 0; i < count; i++) {
         if (MAKES_A(values_of(made->elements[i]), OBJECT_MINELAYER)) {
@@ -1190,11 +1193,12 @@ int ResearchAi::FUN_00575e10(int id)
     return -1;
 }
 
+// The last supply vehicle, a flier
 int ResearchAi::FUN_00575f80(int id)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *made = &player->get_research()->best_entries[2];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_FLIERS];
     for (int i = made->count - 1; i >= 0; i--) {
         if (MAKES_A(values_of(made->elements[i]), OBJECT_SUPPLY_VEHICLE)) {
             record.product = made->elements[i];
@@ -1222,16 +1226,15 @@ static __forceinline unsigned first_of(SortedNumberArray *parts, unsigned kind, 
     return 0xffffffff;
 }
 
-// The first there is that a part fits: a part of kind 0x402, of kind 0x202,
-// and of kind 0x802 whose +0x4c has one of the bits
+// The first vehicle that a carrier's equipment (kind 0x402) fits
 int ResearchAi::FUN_005760e0(int id)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *parts = &player->get_research()->best_entries[4];
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
+    SortedNumberArray *parts = &player->get_research()->best_entries[BEST_EQUIPMENT];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
     ParameterValue *values;
-    int part = first_of(parts, 0x402, values);
+    int part = first_of(parts, OBJECT_WORKING_MOUNT, values);
     if (part != -1) {
         int count = made->count;
         for (int i = 0; i < count; i++) {
@@ -1251,7 +1254,7 @@ int ResearchAi::FUN_005760e0(int id)
     return -1;
 }
 
-// What a part of kind 0x202 is worth in a role, by the bits of its value 19
+// What a repairer's part is worth in a role, by the bits of its value 19
 static __forceinline int worth_in_role(unsigned bits, int role)
 {
     int worth = 0;
@@ -1279,18 +1282,19 @@ static __forceinline unsigned first_for_role(SortedNumberArray *parts, int role,
     int count = parts->count;
     for (int i = 0; i < count; i++) {
         values = values_of(parts->elements[i]);
-        if ((values->word & 0x202) == 0x202 && worth_in_role(value(values, 19), role))
+        if (MAKES_A(values, OBJECT_REPAIR_PART) && worth_in_role(value(values, 19), role))
             return parts->elements[i];
     }
     return 0xffffffff;
 }
 
+// The first vehicle that the first equipment of use in the role fits (kind 0x202)
 int ResearchAi::FUN_005762b0(int id, int role)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *parts = &player->get_research()->best_entries[4];
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
+    SortedNumberArray *parts = &player->get_research()->best_entries[BEST_EQUIPMENT];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
     ParameterValue *values;
     int part = first_for_role(parts, role, values);
     if (part != -1) {
@@ -1312,15 +1316,15 @@ int ResearchAi::FUN_005762b0(int id, int role)
     return -1;
 }
 
-// The same of kind 0x2002, for the role 15
+// The first flier that a transporter's equipment (kind 0x2002) fits
 int ResearchAi::LS_00578170(int id)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *parts = &player->get_research()->best_entries[4];
-    SortedNumberArray *made = &player->get_research()->best_entries[2];
+    SortedNumberArray *parts = &player->get_research()->best_entries[BEST_EQUIPMENT];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_FLIERS];
     ParameterValue *values;
-    int part = first_of(parts, 0x2002, values);
+    int part = first_of(parts, OBJECT_TRANSPORTER_MOUNT, values);
     if (part != -1) {
         int count = made->count;
         for (int i = 0; i < count; i++) {
@@ -1340,17 +1344,19 @@ int ResearchAi::LS_00578170(int id)
     return -1;
 }
 
+// The first vehicle that equipment (kind 0x802) fits which does one of the things: a
+// bit each, 2 a radar, 4 a screamer, 8 a shadow
 int ResearchAi::choose_record_of_kinds(int id, unsigned kinds)
 {
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *parts = &player->get_research()->best_entries[4];
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
+    SortedNumberArray *parts = &player->get_research()->best_entries[BEST_EQUIPMENT];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
     int count = parts->count;
     for (int i = 0; i < count; i++) {
         int part = parts->elements[i];
         ParameterValue *values = values_of(part);
-        if ((values->word & 0x802) == 0x802 && (kinds & value(values, 19))) {
+        if (MAKES_A(values, OBJECT_EQUIPMENT) && (kinds & value(values, 19))) {
             int others = made->count;
             for (int j = 0; j < others; j++) {
                 unsigned mask = value_of(made->elements[j], 27);
@@ -1401,7 +1407,7 @@ int ResearchAi::accepts_alliance_with(int player)
 void ResearchAi::choose_parts_for_slot(CActive *unit, int slot, unsigned *first,
                                        unsigned *second, int wanted_targets)
 {
-    SortedNumberArray *parts = &player->get_research()->best_entries[3];
+    SortedNumberArray *parts = &player->get_research()->best_entries[BEST_WEAPONS];
     *first = 0xffffffff;
     *second = 0xffffffff;
     unsigned mask = unit->entry_values[27 + slot];
@@ -1427,7 +1433,7 @@ void ResearchAi::choose_parts_for_slot(CActive *unit, int slot, unsigned *first,
 int ResearchAi::choose_weapon_for_mask(unsigned mask, unsigned *worth, int chance,
                                        int wanted_targets)
 {
-    SortedNumberArray *made = &player->get_research()->best_entries[3];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_WEAPONS];
     int chosen = -1;
     *worth = 0;
     for (int i = 0; i < made->count; i++) {
@@ -2075,18 +2081,18 @@ int PartAi::FUN_0057b690(int unused, int building_number, int role)
     Building *building;
     ListSlot *list;
     int i;
-    if (record->kind_flags & 0x20) {
+    if (record->kind_flags & RECORD_UNARMED) {
         list = buildings_of(part);
         i = -1;
-        building = free_building(list, i, 5, 0x21);
-    } else if (record->kind_flags & 2) {
+        building = free_building(list, i, BUILDING_BASE, BUILDING_FACTORY_LC);
+    } else if (record->kind_flags & RECORD_SHIP) {
         list = buildings_of(part);
         i = -1;
-        building = free_building(list, i, 7);
+        building = free_building(list, i, BUILDING_WATER_BASE);
     } else {
         list = buildings_of(part);
         i = -1;
-        building = free_building(list, i, 6, 0x21);
+        building = free_building(list, i, BUILDING_FACTORY, BUILDING_FACTORY_LC);
     }
     if (!building)
         return 0;
@@ -2342,7 +2348,7 @@ PlayerPart *PartAi::enemy_part()
     return 0;
 }
 
-// An element let go of by its deleting destructor (0x404820, its flags 0),
+// An element let go of by its deleting destructor (its flags 0),
 // and the rest moved down
 template <class A>
 static __forceinline void remove_by_deleting(A *array, int index)
@@ -2632,7 +2638,7 @@ int PartAi::units_in_groups(UnitListArray *groups)
 extern "C" const GUID DAT_00748e68, DAT_00748de8, DAT_00748dc8, g_vehicle_script_ids;
 
 // The best chassis for the role with the best the player has for its mounts:
-// role 0xb of its third list, 0xd of its second, 8 only of some
+// a flier's of its third list, a ship's of its second, an armed vehicle's only of some
 int ResearchAi::choose_armed_record(int id, int role)
 {
     int shields = 0;
@@ -2643,12 +2649,12 @@ int ResearchAi::choose_armed_record(int id, int role)
     }
     ProductionRecord record;
     record.construct();
-    SortedNumberArray *made = &player->get_research()->best_entries[0];
-    SortedNumberArray *parts = &player->get_research()->best_entries[3];
+    SortedNumberArray *made = &player->get_research()->best_entries[BEST_VEHICLES];
+    SortedNumberArray *parts = &player->get_research()->best_entries[BEST_WEAPONS];
     if (role == ROLE_ARMED_FLIER)
-        made = &player->get_research()->best_entries[2];
+        made = &player->get_research()->best_entries[BEST_FLIERS];
     else if (role == ROLE_ARMED_SHIP)
-        made = &player->get_research()->best_entries[1];
+        made = &player->get_research()->best_entries[BEST_SHIPS];
     unsigned best = 0;
     int armed = 0;                      // (the original's: kept from one to the next without mounts)
     int found = 0;
@@ -2671,7 +2677,7 @@ int ResearchAi::choose_armed_record(int id, int role)
         }
         unsigned kind = value(values, 0);
         if ((kind & OBJECT_MINELAYER) == OBJECT_MINELAYER
-            || (kind & OBJECT_BUILDER) == OBJECT_BUILDER || (kind & 0x4c00101) == 0x4c00101
+            || (kind & OBJECT_BUILDER) == OBJECT_BUILDER || (kind & OBJECT_HARVESTER) == OBJECT_HARVESTER
             || (kind & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE || role == ROLE_ARMED_VEHICLE
             && !value(values, 0x1f)) {
             tried.destruct_called();

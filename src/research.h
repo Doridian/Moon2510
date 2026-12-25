@@ -1,5 +1,6 @@
-// A player's research and production (PlayerResearch, the player's +0x54):
-// which research items it has, and the records of what it can produce.
+// A player's research and production: which research items it has and the records of
+// what it can produce (PlayerResearch, Player::get_research), and the items it has
+// queued to be researched (ResearchQueue, Player::research_queue).
 #ifndef E2150_RESEARCH_H
 #define E2150_RESEARCH_H
 
@@ -27,7 +28,7 @@ static inline void destruct_elements(ProductionRecord *elements, int count)
 
 // An array of words kept sorted (0x18 bytes; constructor SortedNumberArray::FUN_004381b0, which
 // sets the order to is_less's): NumberArray's slots and fields, and
-// the order its binary searches use (PlayerResearch::research_item's, PlayerResearch::finish_item's)
+// the order its binary searches use
 class SortedNumberArray : public NumberArray {
 public:
     // True while element < value; __stdcall, as its callers don't pop
@@ -39,7 +40,7 @@ public:
     // The constructor, given its order; and with is_less's (SortedNumberArray::FUN_004381b0)
     SortedNumberArray *construct(int (__stdcall *order)(const int *element, int value));
     SortedNumberArray *FUN_004381b0();
-    void destruct();                    // the destructor
+    void destruct();
     int insert_called(int value);       // the value added in its place: its index
     int index_of_called(int value);     // index_of, out of line
 
@@ -166,20 +167,20 @@ public:
     static const Vftable vftable;
 };
 
-// The records (the shape of MFC's CArray, vtable 0x735110)
+// The records (the shape of MFC's CArray)
 class __declspec(novtable) ProductionRecordArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(Stream *stream);                   // read from a stream
-    virtual int write(Stream *stream);                  // written to one
-    virtual ProductionRecordArray *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
+    virtual ProductionRecordArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
     typedef ProductionRecord Element;
 
-    void set_size(int size, int grow, int release);         // MFC's SetSize
-    void destruct_called();             // the destructor
+    void set_size(int size, int grow, int release);
+    void destruct_called();
 
     // A record's index by its id, or -1
     __forceinline int index_of(int id)
@@ -277,35 +278,34 @@ public:
     }
     __forceinline void destruct();
 
-    ProductionRecord *elements;          // the elements
-    int count;                          // how many
+    ProductionRecord *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
-// A player's research and production (0x2b0 bytes; constructor PlayerResearch::construct,
-// the player's 0x46b990 makes it)
+// A player's research and production, for the whole game (0x2b0 bytes)
 class PlayerResearch {
 public:
     virtual unsigned class_bits();
-    virtual int own_read(Stream *stream);               // read from a stream
-    virtual int own_write(Stream *stream);              // written to one
-    virtual PlayerResearch *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int own_read(Stream *stream);
+    virtual int own_write(Stream *stream);
+    virtual PlayerResearch *deleting_destructor(unsigned flags);
 
-    PlayerResearch *construct();        // the constructor
-    void destruct();                    // the destructor
+    PlayerResearch *construct();
+    void destruct();
     void begin_level(int level);        // the level's buildings begun: building_entries's, none
-                                        // held back (Player::FUN_0046d030)
+                                        // held back
     void end_level(int level);          // the level's emptied, or every level's (-1)
-    void FUN_005294e0();                // does nothing (Player::FUN_0046df20 calls it)
+    void FUN_005294e0();                // does nothing
     void finish_item(int item);         // the item into researched_items, what it needed for
     void open_group_entries(int item);  // and what it makes possible
-    // An entry into one of field_1b4's arrays: the first of its group is
+    // An entry into one of the best_entries: the first of its group is
     // added, a later one takes the place of the one before it
     static void __stdcall replace_by_next_level(SortedNumberArray *array, unsigned id);
-    // What a record's equipment adds up to by FUN_00455750 (each -1 for
-    // nothing): the first and last sums, the others the most of any; the
-    // last starts from the entry's own value 52
+    // What a record's weapons are good for, -1 for nothing: the harm they do, how far
+    // they shoot, whether they can hit what flies, and the ammunition they hold; and
+    // the mines it carries
     void FUN_0052b390(const ProductionRecord *record, int *hits, int *distance, int *flying,
                       int *ammunition, int *mines);
     // A record as a player can make it, with its own entries of the same
@@ -313,10 +313,11 @@ public:
     static int __stdcall improve_record(PlayerResearch *player, const ProductionRecord *from,
                                         ProductionRecord *to);
     static void __stdcall make_design_name(VehicleDesign *design);  // its name, from its entries
-    static void __stdcall add_up_costs(ProductionRecord *record);   // its field_10 and field_14
-    static unsigned __stdcall list_flags_of_record(const ProductionRecord *record);  // its researched_items
-    // The player's best entry of the id's group, or -1, in field_1b4: the
-    // one of 5, the one of 6, 3 then 4, and 0, 2 then 1
+    static void __stdcall add_up_costs(ProductionRecord *record);   // its cost and build_ticks
+    static unsigned __stdcall list_flags_of_record(const ProductionRecord *record);  // its
+                                        // kind_flags
+    // The player's best entry of the id's group, or -1: of the ammunition, the shields,
+    // the weapons and equipment, and what units are built on
     int best_entry_of_group(int id);
     int best_shield(int id);
     int best_part(int id);
@@ -335,11 +336,11 @@ public:
     unsigned best_shield_for(int id);   // the shield a unit's entry can have, or -1
     int has_needed_items(int item);     // whether it has every item the item needs
     void research_item(int item);       // the item researched: into researched_items
-    void start_research(Player *player, int race);          // its player set (Player::FUN_0046ce50)
+    void start_research(Player *player, int race);          // its player set
     // The records changed for a new entry of a group: 1 what they make,
     // 7 their shields, else what's in their places
     void bring_designs_up_to_level(ProductionRecordArray *records, unsigned id, int kind);
-    void take_over_research(Player *other);     // the other player's (Player::FUN_0046f960)
+    void take_over_research(Player *other);     // the other player's too
     // The four by what a unit has: a shield's and ammunition's by its own
     // and its weapon's values, a part's, a kind's
     __forceinline int better_shield(DWORD *values) { return best_shield(values[0x64 / 4]); }
@@ -348,53 +349,53 @@ public:
     __forceinline int better_kind(unsigned id) { return best_chassis(id); }
     int add_or_find_record(ProductionRecord *record);  // a production record added: its id, or
                                         // the id of the one like it there is
-    int change_record(ProductionRecord *record);  // one changed: what PlayerPart::change_designs is told
-    void remove_record(int id);         // one gone: moved to field_260[3]
+    int change_record(ProductionRecord *record);  // one changed
+    void remove_record(int id);         // one gone: moved to records[3]
     void move_record(int id, int other);    // one moved to the other's place
-    void enable_building(int level, const char *name, int enabled);  // EnableBuilding's
-    void enable_research(const char *name, int enabled);  // EnableResearch's
+    void enable_building(int level, const char *name, int enabled);
+    void enable_research(const char *name, int enabled);
 
     static const Vftable vftable;
 
     Player *player;                     // its player, held by none
     int race;                           // its player's race: finish_item and open_group_entries take
                                         // the items and groups of it, or of none
-    // The research items it has, by their index (g_parameters's items):
-    // AddResearch's research_item adds one here, taking it out of open_items or
-    // held_back_open_items (finish_item)
-    SortedNumberArray researched_items;
-    SortedNumberArray open_items;
-    SortedNumberArray held_back_open_items;
-    SortedNumberArray held_back_items;
-    SortedNumberArray building_entries;
-    int level_begun[4];
-    SortedNumberArray buildings_by_level[4];
+    // Research items, by their index (g_parameters's)
+    SortedNumberArray researched_items;  // those it has
+    SortedNumberArray open_items;       // those it could research now
+    SortedNumberArray held_back_open_items;  // and could but for a script's EnableResearch
+    SortedNumberArray held_back_items;  // all that one holds back
+    // Buildings, by their entry's id
+    SortedNumberArray building_entries;  // those it can build by its research
+    int level_begun[4];                 // for each level: whether the player is in it,
+    SortedNumberArray buildings_by_level[4];  // and what it can build there
     SortedNumberArray held_back_buildings_by_level[4];
     SortedNumberArray disabled_buildings_by_level[4];
+    // The best entry it has of each group, by what the group is for (BestEntries,
+    // src/researchlists.h)
     SortedNumberArray best_entries[7];
     int next_record_id;
-    ProductionRecordArray records[4];   // the production records (record_by_id searches them)
+    // The production records (RecordLists, src/researchlists.h): those armed, the others,
+    // ships', and those that are gone
+    ProductionRecordArray records[4];
 };
 
 class Stream;
 
-// An entry of a player's research queue (0x2c bytes; Player::FUN_0046e880 makes one)
+// An entry of a player's research queue (0x2c bytes)
 struct ResearchQueueEntry {
     int item_index;                     // the research item, by its index
-    BYTE queue_state;                   // 0 waiting, 1 held (Player::FUN_0046ec50 toggles it; not
-                                        // numbered), 2 being researched (Player::begin_research_entry)
+    BYTE queue_state;                   // ResearchQueueState (src/researchlists.h)
     BYTE unknown_05[3];
-    int paid;                           // what's been paid for it: its cost less this is
-                                        // what's left (Player::begin_research_entry)
-    int paid_by_part[4];                // what each of the player's parts paid: Player::FUN_0046ea90
-                                        // gives it back to each part there is
-    int cost;                           // its cost (the item's ResearchItem::get_cost)
-    int time_left;                      // its time at the player's rate (Player::FUN_0046f0d0); the
-                                        // rate's change scales it (Player::labs_changed)
-    int whole_time;                     // the same, scaled the same
+    int paid;                           // what's been paid for it
+    int paid_by_part[4];                // and by each of the player's parts, which gets it
+                                        // back if it's taken out
+    int cost;
+    int time_left;                      // its time at the rate of the player's laboratories,
+                                        // and scaled as that changes
+    int whole_time;                     // the same from its beginning
     int queue_number;                   // its number in the queue from 1, or -1 if held
 
-    // Inline in Player::FUN_0046e880, which then clears paid_by_part again itself
     ResearchQueueEntry()
     {
         item_index = -1;
@@ -410,9 +411,8 @@ struct ResearchQueueEntry {
     ResearchQueueEntry *construct();    // the constructor, out of line: every field
 };
 
-// A player's research queue (the shape of MFC's CArray, vtable 0x730a48;
-// the player's +0x114): Player::FUN_0046e880 adds an item and the ones it needs,
-// AddResearch's Player::FUN_0046e170 takes one out
+// A player's research queue (the shape of MFC's CArray). Player's functions in
+// src/research.cpp add an item with the ones it needs, and take one out
 class ResearchQueue {
 public:
     typedef ResearchQueueEntry Element;
@@ -420,12 +420,12 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_00473dc0(Stream *stream);           // read from a stream
     virtual int FUN_00473f60(Stream *stream);           // written to one
-    virtual ResearchQueue *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ResearchQueue *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
-    void destruct();                    // the destructor
-    void set_size(int size, int grow, int release);  // MFC's SetSize
+    void destruct();
+    void set_size(int size, int grow, int release);
     // MFC's Add, inline
     __forceinline void add(const ResearchQueueEntry &entry)
     {
@@ -465,8 +465,8 @@ public:
         count -= 1;
     }
 
-    ResearchQueueEntry *elements;       // the elements
-    int count;                          // how many
+    ResearchQueueEntry *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };

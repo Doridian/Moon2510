@@ -352,7 +352,7 @@ extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
         g_statistics_open = 0;
         FUN_0050a480(1);
         return 1;
-    case 0x101: {                       // a key let go
+    case WM_KEYUP: {
         if ((char)param == VK_ESCAPE)
             goto close;
         if (commands_are_blocked())
@@ -380,7 +380,7 @@ extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
                 ((LabPage *)dialog->tabs->current())->scroll_down(0);
             return 1;
         }
-        default_dialog_procedure(dialog, 0x101, id, param);
+        default_dialog_procedure(dialog, WM_KEYUP, id, param);
         return 1;
     }
     case (unsigned)-552:                // another page
@@ -544,7 +544,7 @@ static __forceinline void take_key(ResearchTree *dialog, int id, int param)
         dialog->refresh_scroll_buttons();
         return;
     }
-    default_dialog_procedure(dialog, 0x101, id, param);
+    default_dialog_procedure(dialog, WM_KEYUP, id, param);
 }
 
 extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
@@ -712,10 +712,10 @@ extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
         g_statistics_open = 0;
         FUN_0050a480(1);
         return 1;
-    case 0x101:                       // a key let go
+    case WM_KEYUP:
         take_key(dialog, id, param);
         return 1;
-    case 0x205:                       // the right button let go: out of the queue
+    case WM_RBUTTONUP:                  // out of the queue
         take_out_of_queue(dialog, param);
         return 1;
     }
