@@ -4,7 +4,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
 
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
-             [--shot DIR] [--under N:COMMAND] [--compare]
+             [--boxes ID:LINE,...]
+             [--orders] [--cheat N] [--shot DIR] [--under N:COMMAND] [--compare]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -14,7 +15,11 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     messages are lost; --delay and --jitter: how long each takes,
                     and up to how much more, by which unsure ones pass each other;
                     all by --seed. --map: the map, by its line in the host's list.
-                    --shot: the screens at the end. --under: one program run
+                    --boxes: lines chosen in the boxes of its page
+                    (port/harness/netgame.cpp). --orders: each program gives its units
+                    orders by chance, which go through the turns. --cheat: program N
+                    gives an order the others don't get, so the traces must differ:
+                    whether this check can fail. --shot: the screens at the end. --under: one program run
                     under a debugger, 1:'gdb -batch -x SCRIPT --args'. --compare: only the traces
                     there are, build/<game>/port/net/N.trace
 
@@ -396,10 +401,17 @@ def play(args: argparse.Namespace) -> int:
             extra = {"MOON_NET_START": str(args.players)}
             if args.map is not None:
                 extra["MOON_NET_MAP"] = str(args.map)
+            if args.boxes:
+                extra["MOON_NET_BOXES"] = args.boxes
+            own = [{"MOON_NET_ORDERS": str(args.seed * 100 + i + 1)} if args.orders else {}
+                   for i in range(args.players)]
+            if args.cheat is not None:
+                own[args.cheat]["MOON_NET_CHEAT"] = "1"
+            extra.update(own[0])
             programs.append(Program(0, bits[0], args.speed, ["--host", path], extra, under.get(0, [])))
             wait(programs, "the host at the hub", lambda: hub.host, 60)
             for i in range(1, args.players):
-                programs.append(Program(i, bits[i], args.speed, ["--join", f"test:{path}"], {},
+                programs.append(Program(i, bits[i], args.speed, ["--join", f"test:{path}"], own[i],
                                         under.get(i, [])))
             wait(programs, "all at the hub", lambda: len(hub.members) == args.players, 60)
 
@@ -448,6 +460,9 @@ def main() -> int:
     ap.add_argument("--delay", type=float, default=0)
     ap.add_argument("--jitter", type=float, default=0)
     ap.add_argument("--map", type=int)
+    ap.add_argument("--boxes")
+    ap.add_argument("--orders", action="store_true")
+    ap.add_argument("--cheat", type=int)
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     ap.add_argument("--compare", action="store_true")
