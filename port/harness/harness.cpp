@@ -165,6 +165,8 @@ extern "C" void __wrap_FUN_00657ec0(int ticks)
     __real_FUN_00657ec0(ticks);
 }
 
+void pictures_before_frame();           // pictures.cpp
+
 // A frame drawn. In a recording played, only one a second is
 extern "C" void probe_draw(int still);
 extern "C" void __real_draw_screen(int still);
@@ -176,6 +178,7 @@ extern "C" void __wrap_draw_screen(int still)
     if (!net_game_draws())
         return;
     inside = true;
+    pictures_before_frame();
     probe_draw(still);
     inside = false;
 }

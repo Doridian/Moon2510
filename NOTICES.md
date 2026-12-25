@@ -19,6 +19,7 @@ when it comes in.
 | webtransport-go 0.14.0 (Marten Seemann) | as quic-go | MIT |
 | httpsfv 1.1.1 (Kévin Dunglas) | as quic-go | BSD, 3 clauses |
 | golang.org/x/crypto 0.61.0, net 0.65.0, sys 0.51.0, text 0.45.0, and Go's own runtime and library (the Go authors) | as quic-go; Go's own from the Go that builds it | BSD, 3 clauses |
+| Vulkan-Headers 1.3.296 (The Khronos Group) | not in the repository: `tools/vulkan_headers.py` downloads the ones that are used (a pinned commit, sha256 each) into `build/vulkan-headers/`, and port/render/vulkan/ is compiled with them | Apache License 2.0 or MIT |
 
 Whoever passes on a built `libmoon2510-net.so` or `moon2510-hub` has to pass on
 these licences' texts with it (`go mod download` puts each in its module's directory).

@@ -11,6 +11,9 @@ int moon_host_page_chosen(int id);
 int moon_pages_session_over(const char *why);
 // The page for sessions, which the guest's is about to give way to, says why (in the game's code page)
 void moon_left_because(const char *why);
+// Why a session couldn't be made or joined, for a player; what the connection says itself goes
+// to the log, without addresses
+const char *moon_words_for(const char *error);
 // Each frame, on the main thread
 void moon_pages_frame();
 

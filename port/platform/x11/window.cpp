@@ -36,6 +36,7 @@ static bool buttons[3];
 static WindowSize inside;               // the window's size
 static WindowSize picture;              // the game's
 static bool wanted, mapped;             // to be shown, and shown
+static bool natively;                   // drawn on without a context
 static bool full;                       // over the whole screen
 static bool focused;
 static bool held;                       // the mouse is to be the window's own,
@@ -124,7 +125,8 @@ static void push_key(XKeyEvent *from, bool down)
     event.windows_key = american_key(event.key);
     char text[4];
     KeySym name;
-    if (XLookupString(from, text, sizeof text, &name, nullptr) == 1 && down)
+    // (Delete is a character to X11, and none to Windows)
+    if (XLookupString(from, text, sizeof text, &name, nullptr) == 1 && down && text[0] != 0x7f)
         event.text[0] = (unsigned char)text[0];
     if (name >= XK_a && name <= XK_z)
         event.windows_key = (int)(name - XK_a) + 'A';
@@ -501,7 +503,7 @@ void close_window()
     display = nullptr;
     visual = nullptr;
     window = None;
-    focused = held = grabbed = let_go = wanted = mapped = full = false;
+    focused = held = grabbed = let_go = wanted = mapped = natively = full = false;
     memset(pressed, 0, sizeof pressed);
     memset(buttons, 0, sizeof buttons);
 }
@@ -528,7 +530,7 @@ static void map_window()
     mapped = true;
 }
 
-// (a window without a context is shown once it has one)
+// (a window that nothing draws on is shown once something does)
 void show_window(bool shown)
 {
     if (!window)
@@ -539,10 +541,25 @@ void show_window(bool shown)
         XUnmapWindow(display, window);
         XFlush(display);
         mapped = false;
-    } else if (context && !mapped) {
+    } else if ((context || natively) && !mapped) {
         map_window();
     }
 }
+
+NativeWindow native_window()
+{
+    return {window ? NativeWindow::X11 : NativeWindow::Nothing, display, window};
+}
+
+bool draw_natively(bool on)
+{
+    natively = on && window;
+    if (natively && wanted && !mapped)
+        map_window();
+    return natively == on;
+}
+
+WindowSize window_inside() { return window ? inside : WindowSize{0, 0}; }
 
 void size_window(int width, int height)
 {

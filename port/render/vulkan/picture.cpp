@@ -1,0 +1,397 @@
+// The picture the game is drawn on, passes, and reading it back.
+#include "vulkan.h"
+#include "../../platform/error.h"
+#include <algorithm>
+#include <string.h>
+
+namespace render {
+
+// --- memory, buffers and images ---------------------------------------------------------
+
+// Whether it worked. What fails while the game is drawn is the card lost, or as
+// bad: what's there can't be trusted to be whole any more
+bool VulkanDevice::good(VkResult result, const char *what)
+{
+    if (result == VK_SUCCESS)
+        return true;
+    if (!lost)
+        platform::log_line("Vulkan: %s failed (%d)%s", what, (int)result,
+                           result == VK_ERROR_DEVICE_LOST ? ": the card is lost" : "");
+    lost = true;
+    return false;
+}
+
+int VulkanDevice::memory_type(uint32_t allowed, VkMemoryPropertyFlags wanted)
+{
+    for (uint32_t i = 0; i < memories.memoryTypeCount; i++)
+        if (allowed >> i & 1 && (memories.memoryTypes[i].propertyFlags & wanted) == wanted)
+            return (int)i;
+    return -1;
+}
+
+// One the program writes and reads directly
+bool VulkanDevice::make_buffer(Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage)
+{
+    *buffer = {};
+    VkBufferCreateInfo make = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, nullptr, 0, size, usage};
+    if (vkCreateBuffer(device, &make, nullptr, &buffer->buffer) != VK_SUCCESS)
+        return false;
+    VkMemoryRequirements wanted;
+    vkGetBufferMemoryRequirements(device, buffer->buffer, &wanted);
+    // Read back from memory that's quick to read, where there is some
+    const VkMemoryPropertyFlags plain = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    int type = usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT
+        ? memory_type(wanted.memoryTypeBits, plain | VK_MEMORY_PROPERTY_HOST_CACHED_BIT) : -1;
+    if (type < 0)
+        type = memory_type(wanted.memoryTypeBits, plain);
+    VkMemoryAllocateInfo take = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, wanted.size, (uint32_t)type};
+    if (type < 0 || vkAllocateMemory(device, &take, nullptr, &buffer->memory) != VK_SUCCESS
+        || vkBindBufferMemory(device, buffer->buffer, buffer->memory, 0) != VK_SUCCESS
+        || vkMapMemory(device, buffer->memory, 0, VK_WHOLE_SIZE, 0, &buffer->mapped) != VK_SUCCESS) {
+        drop_buffer(buffer);
+        return false;
+    }
+    buffer->size = size;
+    return true;
+}
+
+void VulkanDevice::drop_buffer(Buffer *buffer)
+{
+    vkDestroyBuffer(device, buffer->buffer, nullptr);
+    vkFreeMemory(device, buffer->memory, nullptr);
+    *buffer = {};
+}
+
+bool VulkanDevice::make_image(Image *image, Size size, int levels, VkFormat format, VkImageUsageFlags usage,
+                              VkImageAspectFlags aspect, bool of_pool)
+{
+    *image = {};
+    VkImageCreateInfo make = {VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+    make.imageType = VK_IMAGE_TYPE_2D;
+    make.format = format;
+    make.extent = {(uint32_t)size.width, (uint32_t)size.height, 1};
+    make.mipLevels = (uint32_t)levels;
+    make.arrayLayers = 1;
+    make.samples = VK_SAMPLE_COUNT_1_BIT;
+    make.tiling = VK_IMAGE_TILING_OPTIMAL;
+    make.usage = usage;
+    if (vkCreateImage(device, &make, nullptr, &image->image) != VK_SUCCESS)
+        return false;
+    VkMemoryRequirements wanted;
+    vkGetImageMemoryRequirements(device, image->image, &wanted);
+    int type = memory_type(wanted.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    VkResult bound = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+    if (type >= 0 && of_pool) {
+        image->piece = pool.take(wanted, (uint32_t)type);
+        if (image->piece.block)
+            bound = vkBindImageMemory(device, image->image, image->piece.block->memory, image->piece.place);
+    } else if (type >= 0) {
+        VkMemoryAllocateInfo take = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, wanted.size, (uint32_t)type};
+        if (vkAllocateMemory(device, &take, nullptr, &image->memory) == VK_SUCCESS)
+            bound = vkBindImageMemory(device, image->image, image->memory, 0);
+    }
+    VkImageViewCreateInfo view = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+    view.image = image->image;
+    view.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    view.format = format;
+    view.subresourceRange = {aspect, 0, (uint32_t)levels, 0, 1};
+    if (bound != VK_SUCCESS || vkCreateImageView(device, &view, nullptr, &image->view) != VK_SUCCESS) {
+        drop_image(image);
+        return false;
+    }
+    return true;
+}
+
+void VulkanDevice::drop_image(Image *image)
+{
+    vkDestroyImageView(device, image->view, nullptr);
+    vkDestroyImage(device, image->image, nullptr);
+    vkFreeMemory(device, image->memory, nullptr);
+    if (image->piece.block)
+        pool.give_back(image->piece);
+    *image = {};
+}
+
+// --- what's given to the card -------------------------------------------------------------
+
+void VulkanDevice::finish(Submission *submission)
+{
+    for (Buffer &buffer : submission->uploads)
+        drop_buffer(&buffer);
+    submission->uploads.clear();
+    for (uint32_t texture : submission->textures)
+        drop_texture(texture);
+    submission->textures.clear();
+    submission->given = false;
+}
+
+Submission *VulkanDevice::start_submission()
+{
+    if (lost)
+        return nullptr;
+    last_submission = (last_submission + 1) % SUBMISSIONS;
+    Submission *next = &submissions[last_submission];
+    if (next->given && !good(vkWaitForFences(device, 1, &next->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
+        return nullptr;
+    finish(next);
+    VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    if (!good(vkResetCommandPool(device, next->pool, 0), "starting anew")
+        || !good(vkBeginCommandBuffer(next->commands, &begin), "starting to record"))
+        return nullptr;
+    return next;
+}
+
+bool VulkanDevice::end_submission(Submission *submission, VkSemaphore wait, VkSemaphore signal)
+{
+    if (!good(vkEndCommandBuffer(submission->commands), "recording")
+        || !good(vkResetFences(device, 1, &submission->done), "starting anew"))
+        return false;
+    VkCommandBufferSubmitInfo commands = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
+    commands.commandBuffer = submission->commands;
+    VkSemaphoreSubmitInfo before = {VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
+    before.semaphore = wait;
+    before.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkSemaphoreSubmitInfo after = {VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
+    after.semaphore = signal;
+    after.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    VkSubmitInfo2 all = {VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
+    all.commandBufferInfoCount = 1;
+    all.pCommandBufferInfos = &commands;
+    all.waitSemaphoreInfoCount = wait != VK_NULL_HANDLE;
+    all.pWaitSemaphoreInfos = &before;
+    all.signalSemaphoreInfoCount = signal != VK_NULL_HANDLE;
+    all.pSignalSemaphoreInfos = &after;
+    if (!good(vkQueueSubmit2(queue, 1, &all, submission->done), "giving the card its work"))
+        return false;
+    submission->given = true;
+    // (what was let go of may still have been drawn with in this one)
+    submission->textures.insert(submission->textures.end(), waiting_textures.begin(), waiting_textures.end());
+    waiting_textures.clear();
+    return true;
+}
+
+void VulkanDevice::wait()
+{
+    if (lost || !good(vkDeviceWaitIdle(device), "waiting for the card"))
+        return;
+    for (Submission &one : submissions)
+        finish(&one);
+}
+
+void VulkanDevice::change(VkCommandBuffer commands, Image *image, VkImageAspectFlags aspect, VkImageLayout from,
+                          VkImageLayout to, VkPipelineStageFlags2 after, VkAccessFlags2 written,
+                          VkPipelineStageFlags2 before, VkAccessFlags2 used, int levels)
+{
+    VkImageMemoryBarrier2 one = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+    one.srcStageMask = after;
+    one.srcAccessMask = written;
+    one.dstStageMask = before;
+    one.dstAccessMask = used;
+    one.oldLayout = from;
+    one.newLayout = to;
+    one.srcQueueFamilyIndex = one.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    one.image = image->image;
+    one.subresourceRange = {aspect, 0, (uint32_t)levels, 0, 1};
+    VkDependencyInfo all = {VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    all.imageMemoryBarrierCount = 1;
+    all.pImageMemoryBarriers = &one;
+    vkCmdPipelineBarrier2(commands, &all);
+}
+
+void VulkanDevice::change_picture(VkCommandBuffer commands, VkImageLayout to, VkPipelineStageFlags2 before,
+                                  VkAccessFlags2 used)
+{
+    change(commands, &picture, VK_IMAGE_ASPECT_COLOR_BIT, picture_is, to, picture_after, picture_written, before,
+           used);
+    picture_is = to;
+    picture_after = before;
+    picture_written = used & VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
+}
+
+// --- the picture ----------------------------------------------------------------------------
+
+bool VulkanDevice::make_picture(Size size)
+{
+    wait();
+    if (lost)
+        return false;
+    drop_image(&picture);
+    drop_image(&depth);
+    drop_buffer(&read_back);
+    picture_size = size;
+    picture_is = VK_IMAGE_LAYOUT_UNDEFINED;
+    picture_after = picture_written = 0;
+    depth_made = false;
+    if ((uint32_t)size.width > properties.limits.maxImageDimension2D
+        || (uint32_t)size.height > properties.limits.maxImageDimension2D
+        || !make_image(&picture, size, 1, PICTURE_FORMAT,
+                       VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
+                       | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT, false)
+        || !make_image(&depth, size, 1, depth_format, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+                       VK_IMAGE_ASPECT_DEPTH_BIT, false))
+        return false;
+    VkDescriptorImageInfo is = {VK_NULL_HANDLE, picture.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, picture_set, 0, 0, 1,
+                                  VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, &is, nullptr, nullptr};
+    vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+    return true;
+}
+
+// The shaders' numbers that whole draws have in common (scene.vert)
+struct Common {
+    float to_screen[4];
+    float fog_colour[4];
+};
+
+bool VulkanDevice::draw(const Pass &pass)
+{
+    Submission *submission = start_submission();
+    if (!submission)
+        return false;
+    // How many times the fog's colour changes: a Common for each
+    uint32_t commons = 1;
+    for (uint32_t i = 1; i < pass.draw_count; i++)
+        commons += memcmp(pass.draws[i].fog_colour, pass.draws[i - 1].fog_colour, sizeof pass.draws->fog_colour) != 0;
+    VkDeviceSize step = std::max<VkDeviceSize>(sizeof(Common), properties.limits.minUniformBufferOffsetAlignment);
+    VkDeviceSize vertices = pass.vertex_count * sizeof(Vertex);
+    auto grown = [this](Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage) {
+        if (size <= buffer->size)
+            return true;
+        drop_buffer(buffer);
+        return good(make_buffer(buffer, size + size / 2, usage) ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY,
+                    "making a buffer");
+    };
+    VkDeviceSize common_had = submission->common.size;
+    if (!grown(&submission->vertices, std::max<VkDeviceSize>(vertices, 1 << 16), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
+        || !grown(&submission->common, commons * step, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT))
+        return false;
+    if (submission->common.size != common_had) {
+        VkDescriptorBufferInfo is = {submission->common.buffer, 0, sizeof(Common)};
+        VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, submission->common_set, 0, 0,
+                                      1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, nullptr, &is, nullptr};
+        vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+    }
+    if (vertices)
+        memcpy(submission->vertices.mapped, pass.vertices, vertices);
+
+    VkCommandBuffer commands = submission->commands;
+    record_uploads(commands);
+    submission->uploads.swap(waiting_buffers);
+    change_picture(commands, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                   VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                   VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+    const VkPipelineStageFlags2 tests = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT
+        | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+    const VkImageLayout depth_layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    change(commands, &depth, depth_aspect, depth_made ? depth_layout : VK_IMAGE_LAYOUT_UNDEFINED, depth_layout, tests,
+           VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, tests,
+           VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+
+    VkRenderingAttachmentInfo colour = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+    colour.imageView = picture.view;
+    colour.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    colour.loadOp = pass.clear_colour ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
+    colour.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    if (pass.clear_colour)
+        for (int i = 0; i < 4; i++)
+            colour.clearValue.color.float32[i] = std::min(std::max(pass.clear_colour[i], 0.0f), 1.0f);
+    VkRenderingAttachmentInfo depths = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+    depths.imageView = depth.view;
+    depths.imageLayout = depth_layout;
+    depths.loadOp = pass.clears_depth || !depth_made ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
+    depths.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    depths.clearValue.depthStencil.depth = 1.0f;
+    depth_made = true;
+    VkRect2D whole = {{0, 0}, {(uint32_t)picture_size.width, (uint32_t)picture_size.height}};
+    VkRenderingInfo about = {VK_STRUCTURE_TYPE_RENDERING_INFO};
+    about.renderArea = whole;
+    about.layerCount = 1;
+    about.colorAttachmentCount = 1;
+    about.pColorAttachments = &colour;
+    about.pDepthAttachment = &depths;
+    vkCmdBeginRendering(commands, &about);
+    VkViewport view = {0, 0, (float)picture_size.width, (float)picture_size.height, 0, 1};
+    vkCmdSetViewport(commands, 0, 1, &view);
+    vkCmdSetScissor(commands, 0, 1, &whole);
+    VkDeviceSize start = 0;
+    vkCmdBindVertexBuffers(commands, 0, 1, &submission->vertices.buffer, &start);
+
+    VkPipeline pipeline = VK_NULL_HANDLE;
+    VkDescriptorSet texture = VK_NULL_HANDLE, sampling = VK_NULL_HANDLE;
+    uint32_t place = 0;
+    for (uint32_t i = 0; i < pass.draw_count; i++) {
+        const Draw &draw = pass.draws[i];
+        const Look &look = draw.look;
+        VkPipeline wanted = looks[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
+        if (wanted != pipeline)
+            vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline = wanted);
+        VkDescriptorSet its = textures[(draw.texture ? draw.texture : white) - 1].set;
+        if (its != texture)
+            vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 0, 1, &(texture = its), 0,
+                                    nullptr);
+        VkDescriptorSet sampler = sampler_sets[look.repeats * 2 + look.smooth];
+        if (sampler != sampling)
+            vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 1, 1,
+                                    &(sampling = sampler), 0, nullptr);
+        if (!i || memcmp(draw.fog_colour, pass.draws[i - 1].fog_colour, sizeof draw.fog_colour)) {
+            // The picture's first row is the lowest: an edge on the middle of a row
+            // is then given to the same one of the two beside it as by OpenGL,
+            // whose windows count from below
+            Common common = {{pass.scale[0], pass.scale[1], pass.offset[0], pass.offset[1]},
+                             {draw.fog_colour[0], draw.fog_colour[1], draw.fog_colour[2], 1}};
+            memcpy((char *)submission->common.mapped + place, &common, sizeof common);
+            vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, scene_layout, 2, 1,
+                                    &submission->common_set, 1, &place);
+            place += (uint32_t)step;
+        }
+        vkCmdDraw(commands, draw.count, 1, draw.first, 0);
+    }
+    vkCmdEndRendering(commands);
+    return end_submission(submission, VK_NULL_HANDLE, VK_NULL_HANDLE);
+}
+
+bool VulkanDevice::read(int left, int top, Size size, uint32_t *pixels)
+{
+    VkDeviceSize bytes = (VkDeviceSize)size.width * size.height * 4;
+    if (left < 0 || top < 0 || size.width <= 0 || size.height <= 0 || left + size.width > picture_size.width
+        || top + size.height > picture_size.height || picture_is == VK_IMAGE_LAYOUT_UNDEFINED) {
+        memset(pixels, 0, bytes);
+        return !lost;
+    }
+    Submission *submission = start_submission();
+    if (!submission)
+        return false;
+    if (read_back.size < bytes) {
+        wait();
+        drop_buffer(&read_back);
+        if (!good(make_buffer(&read_back, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT) ? VK_SUCCESS
+                  : VK_ERROR_OUT_OF_HOST_MEMORY, "making a buffer"))
+            return false;
+    }
+    change_picture(submission->commands, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT,
+                   VK_ACCESS_2_TRANSFER_READ_BIT);
+    VkBufferImageCopy part = {};
+    part.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    part.imageOffset = {left, picture_size.height - top - size.height, 0};
+    part.imageExtent = {(uint32_t)size.width, (uint32_t)size.height, 1};
+    vkCmdCopyImageToBuffer(submission->commands, picture.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                           read_back.buffer, 1, &part);
+    VkMemoryBarrier2 for_us = {VK_STRUCTURE_TYPE_MEMORY_BARRIER_2, nullptr, VK_PIPELINE_STAGE_2_COPY_BIT,
+                               VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_HOST_BIT,
+                               VK_ACCESS_2_HOST_READ_BIT};
+    VkDependencyInfo all = {VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    all.memoryBarrierCount = 1;
+    all.pMemoryBarriers = &for_us;
+    vkCmdPipelineBarrier2(submission->commands, &all);
+    if (!end_submission(submission, VK_NULL_HANDLE, VK_NULL_HANDLE)
+        || !good(vkWaitForFences(device, 1, &submission->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
+        return false;
+    // (the picture's first row is the lowest)
+    const uint32_t *row = (const uint32_t *)read_back.mapped;
+    for (int y = size.height - 1; y >= 0; y--, row += size.width)
+        memcpy(pixels + (size_t)y * size.width, row, size.width * sizeof *pixels);
+    return true;
+}
+
+}

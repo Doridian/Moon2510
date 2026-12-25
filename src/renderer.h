@@ -400,6 +400,17 @@ extern "C" int (__stdcall *g_project_one_colour)(const MeshNode *node, const Col
 extern "C" void (__stdcall *g_map_texture_from_above)(const MeshNode *node, float u, float u_scale,
                                                       float v, float v_scale);
 
+#ifdef PORT
+// How far right, or up, a triangle's vertex may be for the triangle to be drawn.
+// The original says 2000 pixels whatever the picture's size, and one that's
+// wider lost what was at its right. A larger one has the room beyond its edge
+// that 2000 leaves one of 1024.
+inline float farthest_drawn(unsigned size)
+{
+    return size <= 2000 ? 2000.0f : size + (2000.0f - 1024.0f);
+}
+#endif
+
 // Triangles, each vertex a point on the screen (x, y, z), its colour, u, v,
 // and, in most, its fog: 255 none, 0 all fog (Direct3D puts it in the
 // specular colour's alpha). OpenGL ignores it. Not drawn if a vertex is far off

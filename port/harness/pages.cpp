@@ -9,6 +9,9 @@
 //   mouse           where the game's own pointer is
 //   clipboard       what's in the clipboard
 //   copy TEXT       the clipboard filled
+//   invite TEXT     the host's page has this for the session's invite; without TEXT the
+//                   session's again
+//   close           the window's close button, as if it were clicked once
 //   player I        the number of the session's player at place I, or -
 //   put out I       that player put out of the session, by the host's program
 #include <errno.h>
@@ -44,6 +47,9 @@ static std::string text_of(int id)
     if (g_main_menu_dialog && g_main_menu_dialog->control(id) && g_main_menu_dialog->get_wide_text(id, &text))
         made = platform::utf8_of(text.chars());
     text.release();
+    for (char &c : made)
+        if (c == '\n')
+            c = ' ';                    // (an answer is one line)
     return made;
 }
 
@@ -95,6 +101,19 @@ static std::string answer(const std::string &asked)
         return player_at(atoi(rest.c_str()), false);
     if (what == "put" && !rest.compare(0, 4, "out "))
         return player_at(atoi(rest.c_str() + 4), true);
+    if (what == "close") {
+        platform::Event event = {};
+        event.kind = platform::Event::Close;
+        platform::push_event(event);
+        return "asked";
+    }
+    if (what == "invite") {
+        // The host's page shows this one, or the session's again
+        static std::string instead;
+        instead = rest;
+        moon_session_invite_instead = instead.empty() ? 0 : instead.c_str();
+        return "shown";
+    }
     if (what == "clipboard")
         return platform::clipboard_text();
     if (what == "copy")

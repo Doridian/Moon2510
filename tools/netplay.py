@@ -88,6 +88,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
 import port  # noqa: E402
+import port_replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -496,6 +497,8 @@ def directory_of(index: int) -> Path:
 
 PROGRAM: str | None = None                    # --program
 OWN_HUB = False                               # --hub
+RENDERER = "opengl"                           # what draws, and whether on the graphics card
+CARD = False                                  # (tools/net_pages.py; as in port_replay.py)
 SIZE = "1024x768"                             # of the displays
 
 
@@ -517,27 +520,47 @@ class Program:
         for name, content in (files or {}).items():     # of its player's own
             (user / name).parent.mkdir(parents=True, exist_ok=True)
             (user / name).write_bytes(content)
+        self.screen: subprocess.Popen[bytes] | None = None
+        self.display = "" if CARD else self.start_screen()
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
+             "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
+             "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
+             "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
+        if not CARD:
+            e |= {"LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "1"}
+        if RENDERER == "vulkan":
+            e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
+        own = "-hub" if OWN_HUB else ""
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
+        if not path.exists():
+            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
+                         + (" --net hub" if OWN_HUB else ""))
+        command = ["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig), "--size", SIZE,
+                   "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]
+        if CARD:
+            for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
+                e.pop(screen)
+            command = [*port_replay.on_the_card(*SIZE.split("x")), *command]
+        with open(self.directory / "log.txt", "wb") as log:
+            self.process = subprocess.Popen(command, env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                            start_new_session=True)
+        for _ in range(100 if CARD else 0):
+            if display := port_replay.display_of(self.process.pid, path):
+                self.display = display
+                break
+            time.sleep(0.2)
+        if CARD and not self.display:
+            self.stop()
+            raise Failed("gamescope made no display")
+
+    def start_screen(self) -> str:
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0", f"{SIZE}x24",
                                         "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:
-            self.display = f":{f.readline().strip()}"
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
-             "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "1",
-             "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
-             "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
-             "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
-        own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
-        if not path.exists():
-            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
-                         + (" --net hub" if OWN_HUB else ""))
-        with open(self.directory / "log.txt", "wb") as log:
-            self.process = subprocess.Popen(["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig),
-                                             "--size", SIZE, "--window", "--name", f"player{index + 1}",
-                                             *arguments], env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+            return f":{f.readline().strip()}"
 
     def is_host(self) -> bool:
         return "part in the session is 0x4" in (self.directory / "log.txt").read_text(errors="replace")
@@ -555,17 +578,21 @@ class Program:
 
     def picture(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
+        if CARD:
+            port_replay.window_picture(self.display, str(path))
+            return
         subprocess.run(["import", "-window", "root", str(path)], env={**os.environ, "DISPLAY": self.display},
                        check=False)
 
     def stop(self) -> None:
         for process in (self.process, self.screen):
-            if process.poll() is None:
-                process.send_signal(signal.SIGTERM)
+            if process and process.poll() is None:
+                ours = process.pid if process is self.process else 0    # the session we gave it: gamescope's too
+                os.killpg(ours, signal.SIGTERM) if ours else process.send_signal(signal.SIGTERM)
                 try:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
-                    process.kill()
+                    os.killpg(ours, signal.SIGKILL) if ours else process.kill()
 
 
 class Comparison:

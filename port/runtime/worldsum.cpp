@@ -240,8 +240,7 @@ void moon_tell_worlds_differ(int index, int turn, const WorldSums &own, const Wo
     g_session_players.elements[index].field_4.to_wide(&name);
     WideText line;
     line.init();
-    format_wide(&line, L"The game of %s has come apart from the host's (tick %d): they no longer play the same battle.",
-                name.buffer->text, own.tick);
+    format_wide(&line, L"%s is out of sync.", name.buffer->text);
     send_line_to_players(line.buffer->text, 0, 0xffff);
     line.destroy();
     name.destroy();

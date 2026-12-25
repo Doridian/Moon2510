@@ -14,6 +14,8 @@ int moon_session_join(const char *invite);
 // (as good as a key to the session: for the player's eyes, never for the log)
 int moon_session_invite(char *invite, int size);
 const char *moon_session_error();
+// For tests: an invite that's shown and copied in place of the session's, or 0
+extern const char *moon_session_invite_instead;
 // For tests: where every session listens instead, whatever is asked for, or 0
 extern const char *moon_session_listens_only_at;
 int moon_session_reachable();           // whether the hub made here listens for other machines, too

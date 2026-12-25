@@ -49,11 +49,11 @@ MAP = "Made for a test"
 MAP_ID, GROUND_ID, SAVED_ID, OTHER_ID, SCRIPT_ID = (bytes([n]) * 16 for n in range(0x51, 0x56))
 SAVED = {"Players/Somebody/A game.sav": SAVED_ID, "Players/Somebody/Another.sav": OTHER_ID}
 WORDS = {
-    "missing": (f"({MAP}) isn't on this computer.", "I haven't got the map"),
+    "missing": (f"({MAP}) isn't on this computer.", "I don't have the map"),
     "differs": (f"({MAP}) on this computer isn't the host's.", "I have another file of the map"),
-    "parameters": ("This game's files aren't the host's: the parameters differ.", "my game's files aren't yours"),
-    "scripts": ("This game's files aren't the host's: the units' scripts differ.", "my game's files aren't yours"),
-    "program": ("The host has another version of the program", "I have another version of the program"),
+    "parameters": ("Your game files differ from the host's: parameters.", "my game files differ from yours"),
+    "scripts": ("Your game files differ from the host's: units' scripts.", "my game files differ from yours"),
+    "program": ("The host has another version of Moon2510", "I have another version of Moon2510"),
 }
 WORDS["late"] = WORDS["missing"]
 
@@ -180,7 +180,7 @@ def somebody_differs(it: Session, files: Files) -> None:
         raise Bad("the one that differs plays")
     if it.name in ("missing", "differs", "late"):
         it.wait("the first told why it's out",
-                lambda: any("The host has put you out." in line and WORDS[it.name][0] in line
+                lambda: any("You were removed from the game." in line and WORDS[it.name][0] in line
                             for line in it.log(1).splitlines()), 30)
 
 

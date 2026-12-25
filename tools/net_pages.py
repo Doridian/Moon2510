@@ -1,6 +1,7 @@
 """The menu's pages for playing over a network, used as players use them.
 
   net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR] [--size WxH]
+               [--renderer opengl|vulkan] [--card]
 
 Two native programs (programs linked with --net hub: `tools/port.py link --bits N
 --window x11 --harness --net hub`), each on a hidden display of its own, without
@@ -13,10 +14,14 @@ wrong, and joins:
   another certificate, one with a key that isn't this session's
 - the real one, copied by the host's button, pasted and sent off by the keyboard, with
   blanks around it
+- changed by single keys; long ones, and one that has to be shortened, shown and joined by
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
-- the host leaves, after a question whether to, as somebody has joined: the guest is told that it has, and both can begin again
+- the host leaves, by Escape, the Back button or the window's close button, after a question
+  whether to, as somebody has joined: the guest is told, and both can begin again
 
+--renderer and --card: what draws, and on the graphics card (as port_replay.py has
+them; Vulkan's pictures are only seen with --card).
 --shots: a picture of each page. No invite is ever printed.
 """
 from __future__ import annotations
@@ -100,10 +105,15 @@ class Menu:
         return there
 
     def click(self, control: int, where: str = "place") -> None:
-        if not self.speed:
+        for _ in range(10):
+            if self.speed:
+                break
             # The pointer goes further than the mouse, by how large the screen is
+            # (it may start in the corner, and gamescope loses the first movements)
             before = self.pointer()
-            self.speed = max(0.5, abs(self.move(-20, 0)[0] - before[0]) / 20)
+            self.speed = abs(self.move(-20 if before[0] > 200 else 20, 0)[0] - before[0]) / 20
+        else:
+            raise Bad(f"the {self.name}'s pointer doesn't move")
         place, before = "", None
         while place != before:          # (pages slide in)
             place, before = self.ask(f"{where} {control}"), place
@@ -127,6 +137,10 @@ class Menu:
     def paste(self, text: str) -> None:
         self.ask("copy " + text.strip("\n"))
         self.click(PASTE)
+
+    def invite(self, control: int) -> str:
+        """What a field for an invite shows, without the ends of its lines."""
+        return self.ask(f"text {control}").replace(" ", "")
 
     def shot(self, name: str) -> None:
         if self.shots:
@@ -167,38 +181,85 @@ def other(invite: str, part: str) -> str:
     return start + "#" + (changed(digest) if part == "hash" else digest) + "." + (changed(key) if part == "key" else key)
 
 
+def with_addresses(invite: str, count: int, address: str) -> str:
+    """The invite with as many addresses, the others only to be shown."""
+    return invite + f",{address}" * (count - 1)
+
+
+def long_invites(host: Menu, guest: Menu, invite: str) -> None:
+    """The longest usual invite shows whole in both fields; the longest there is, shortened, is
+    copied and joined by whole."""
+    usual = with_addresses(invite.replace("127.0.0.1", "192.168.100.100"), 3, "[2001:db8:1111:2222:3333:4444:5555:6666]:52510")
+    host.ask(f"invite {usual}")
+    host.wait("the longer invite", lambda: host.invite(HOSTS_INVITE) == usual, 5)
+    host.shot("long-invite")
+    guest.paste(usual)                  # (never joined by: these addresses are elsewhere)
+    guest.wait("the longer invite", lambda: guest.invite(INVITE) == usual, 5)
+    guest.shot("long-invite")
+    longest = with_addresses(invite, 8, "[0000:0000:0000:0000:0000:0000:0000:0001]:52510")
+    host.ask(f"invite {longest}")
+    host.wait("the longest invite, shortened", lambda: "..." in host.invite(HOSTS_INVITE), 5)
+    host.shot("longest-invite")
+    host.click(COPY)
+    if host.ask("clipboard") != longest:
+        raise Bad("the shortened invite isn't copied whole")
+    host.ask("invite")
+    guest.paste(longest)
+    guest.wait("the longest invite, shortened", lambda: "..." in guest.invite(INVITE), 5)
+    guest.shot("longest-invite")
+    print("net_pages: long invites show, and the longest is shortened and copied whole", flush=True)
+
+
+def typed(guest: Menu, invite: str) -> None:
+    """The field changed by single keys, also where its lines end."""
+    guest.paste(invite)
+    guest.click(INVITE)
+    line = guest.ask(f"text {INVITE}").strip().index(" ")
+    guest.input("key", "Prior")
+    guest.input("key", "--repeat", str(line + 1), "--delay", "60", "Right")
+    guest.input("key", "--delay", "60", "BackSpace")
+    guest.wait("a character less", lambda: guest.invite(INVITE) == invite[:line - 1] + invite[line:], 5)
+    guest.input("type", "--delay", "80", invite[line - 1])
+    guest.wait("the character again", lambda: guest.invite(INVITE) == invite, 5)
+    guest.input("key", "Prior")
+    guest.input("key", "--repeat", str(line + 1), "--delay", "60", "Right")
+    guest.input("key", "--delay", "60", "Delete")
+    guest.wait("another less", lambda: guest.invite(INVITE) == invite[:line] + invite[line + 1:], 5)
+    print("net_pages: the invite is changed by single keys", flush=True)
+
+
 def play(host: Menu, guest: Menu) -> None:
     host.enter()
     host.shot("sessions")
-    if "Only programs on this computer" not in host.ask(f"text {REACH_SAID}"):
+    if "Only this computer" not in host.ask(f"text {REACH_SAID}"):
         raise Bad("the page doesn't begin with this computer only")
     host.click(REACHABLE)
-    if "over the network" not in (said := host.ask(f"text {REACH_SAID}")) or "UDP port 2510" not in said:
+    if "Players need your invite" not in (said := host.ask(f"text {REACH_SAID}")) or "UDP port 2510" not in said:
         raise Bad("the page doesn't say that others can reach it")
     host.shot("reachable")
     # Such a session's page; the harness has it on 127.0.0.1 all the same
     host.click(HOST)
     host.page(HOSTS)
     host.wait("who can join", lambda: "UDP port 2510" in host.ask(f"text {HOSTS_REACH}"))
-    if not host.ask(f"text {HOSTS_INVITE}").startswith("https://127.0.0.1:"):
+    if not host.invite(HOSTS_INVITE).startswith("https://127.0.0.1:"):
         raise Bad("a test's session is at another address than 127.0.0.1")
     time.sleep(3)
     host.shot("reachable-session")
     host.input("key", "Escape")         # nobody has joined: no question
     host.page(SESSIONS_AGAIN)
     host.click(REACHABLE)
-    if "Only programs on this computer" not in host.ask(f"text {REACH_SAID}"):
+    if "Only this computer" not in host.ask(f"text {REACH_SAID}"):
         raise Bad("the choice can't be taken back")
     host.click(HOST)
     host.page(HOSTS)
-    host.wait("its invite", lambda: "#" in host.ask(f"text {HOSTS_INVITE}"))
+    host.wait("its invite", lambda: "#" in host.invite(HOSTS_INVITE))
     host.click(COPY)
-    host.wait("a word that it's copied", lambda: host.ask(f"text {HOSTS_REACH}") == "Copied.", 2)
+    host.wait("a word that it's copied", lambda: host.ask(f"text {HOSTS_REACH}") == "Invite copied.", 2)
     host.shot("copied")
     invite = host.ask("clipboard")
-    if invite != host.ask(f"text {HOSTS_INVITE}") or not invite.startswith("https://127.0.0.1:"):
+    if invite != host.invite(HOSTS_INVITE) or not invite.startswith("https://127.0.0.1:"):
         raise Bad("what's copied isn't the invite of a hub on 127.0.0.1")
-    host.wait("who can join again", lambda: "Only programs on this computer" in host.ask(f"text {HOSTS_REACH}"), 10)
+    host.wait("who can join again", lambda: "Only this computer" in host.ask(f"text {HOSTS_REACH}"), 10)
     host.shot("session")
     print("net_pages: the host has a session and its invite in the clipboard", flush=True)
 
@@ -208,28 +269,41 @@ def play(host: Menu, guest: Menu) -> None:
     guest.click(ENTER)
     guest.page(SESSIONS)
     guest.click(JOIN)
-    guest.wait("a word on an empty invite", lambda: "Paste the invite" in guest.ask(f"text {SAID}"))
-    guest.says_of("hello", "no invite")
-    guest.says_of(other(invite, "hash"), "a game that's over")
-    guest.says_of(other(invite, "key"), "no good any more")
+    guest.wait("a word on an empty invite", lambda: "Paste an invite" in guest.ask(f"text {SAID}"))
+    guest.says_of("hello", "not a valid invite")
+    guest.says_of(other(invite, "hash"), "has expired")
+    guest.says_of(other(invite, "key"), "has expired")
     guest.paste(re.sub(r":\d+/", ":9/", invite))
     if guest.ask(f"text {SAID}") not in ("", "-"):
         raise Bad("what was said of the last invite still stands beside another one")
     guest.click(JOIN)
     guest.wait("a word that it connects", lambda: "Connecting" in guest.ask(f"text {SAID}"), 5)
     guest.shot("connecting")
-    guest.wait("'Nobody answers'", lambda: "Nobody answers" in guest.ask(f"text {SAID}"))
+    guest.wait("'Could not reach the host'", lambda: "Could not reach the host" in guest.ask(f"text {SAID}"))
     print(f"net_pages: the guest is told: {guest.ask(f'text {SAID}')}", flush=True)
     guest.shot("nobody")
+    typed(guest, invite)
+    long_invites(host, guest, invite)
+    # The shortened one is joined by whole: its first address is the host's
+    guest.click(JOIN)
+    guest.page(GUESTS)
+    host.wait("the guest", lambda: host.ask("player 1") != "-")
+    print("net_pages: the guest is in the session by an invite that shows shortened", flush=True)
+    guest.input("key", "Escape")
+    guest.page(SESSIONS_AGAIN)
+    host.wait("the guest to be gone", lambda: host.ask("player 1") == "-")
     # By the keyboard: all in the field selected, the invite pasted over it, and Enter
     guest.ask(f"copy   {invite} ")
     guest.click(INVITE)
-    guest.input("key", "ctrl+a")
-    time.sleep(0.5)
-    guest.input("key", "ctrl+v")
-    guest.wait("the invite in its field", lambda: guest.ask(f"text {INVITE}") == invite)
+    if netplay.CARD:        # (gamescope passes simulated keys on without Control's state)
+        guest.input("key", "--delay", "100", "shift+Insert")
+    else:
+        guest.input("key", "ctrl+a")
+        time.sleep(0.5)
+        guest.input("key", "ctrl+v")
+    guest.wait("the invite in its field", lambda: guest.invite(INVITE) == invite)
     if guest.ask(f"text {SAID}") not in ("", "-"):
-        raise Bad("'Nobody answers' still stands beside another invite")
+        raise Bad("'Could not reach the host' still stands beside another invite")
     guest.shot("invite")
     guest.input("key", "Return")
     guest.page(GUESTS)
@@ -240,15 +314,15 @@ def play(host: Menu, guest: Menu) -> None:
 
     if (did := host.ask("put out 1")) != "put out":
         raise Bad(f"the guest can't be put out: {did}")
-    host.wait("another invite", lambda: host.ask(f"text {HOSTS_INVITE}") not in ("", invite))
+    host.wait("another invite", lambda: host.invite(HOSTS_INVITE) not in ("", invite))
     host.click(COPY)
     then = host.ask("clipboard")
-    if then == invite or then != host.ask(f"text {HOSTS_INVITE}"):
+    if then == invite or then != host.invite(HOSTS_INVITE):
         raise Bad("the invite that's copied is the old one")
-    guest.told_on_the_way_back("put you out")
+    guest.told_on_the_way_back("removed from the game")
     guest.shot("put-out")
     print("net_pages: the guest is put out, and the host's page has another invite", flush=True)
-    guest.says_of(invite, "no good any more")
+    guest.says_of(invite, "has expired")
     guest.paste(then)
     guest.click(JOIN)
     guest.page(GUESTS)
@@ -265,6 +339,13 @@ def play(host: Menu, guest: Menu) -> None:
     time.sleep(1)
     if host.ask("page") != HOSTS or host.ask("player 1") == "-":
         raise Bad("the session is closed after a no")
+    for how in (lambda: host.click(int(SESSIONS_AGAIN, 0)), lambda: host.ask("close")):
+        how()
+        time.sleep(1.5)
+        host.click(NO, "box")
+        time.sleep(1)
+        if host.ask("page") != HOSTS or host.ask("player 1") == "-":
+            raise Bad("the session is closed after a no to the button's question, or the window's")
     host.input("key", "Escape")
     time.sleep(1.5)
     host.click(YES, "box")
@@ -286,8 +367,11 @@ def main() -> int:
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--size", default=netplay.SIZE)
+    ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
+    ap.add_argument("--card", action="store_true")
     args = ap.parse_args()
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
+    netplay.RENDERER, netplay.CARD = args.renderer, args.card
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     bits = [int(b) for b in args.bits.split(",")]
     menus: list[Menu] = []

@@ -275,14 +275,14 @@ Said said_of(int missing)
     bool differs = missing & DIFFERS;
     if (missing & 1)
         return {"The kind of game " + g_hosts_kind + (differs ? " on this computer isn't the host's." : " isn't on this computer."),
-                "Copy its script by hand, and start the program again.",
-                {differs ? "I have another file of the kind of game" : "I haven't got the kind of game", g_hosts_kind + ".", by_hand}};
+                "Copy its script here, then restart the game.",
+                {differs ? "I have another file of the kind of game" : "I don't have the kind of game", g_hosts_kind + ".", by_hand}};
     if (missing & (2 | 4))
         return {"The map " + g_hosts_map + (differs ? " on this computer isn't the host's." : " isn't on this computer."),
-                "Copy its .mis and .lnd into the folder Levels by hand, and start the program again.",
-                {differs ? "I have another file of the map" : "I haven't got the map", g_hosts_map + ".", by_hand}};
+                "Copy its .mis and .lnd files into the folder Levels, then restart the game.",
+                {differs ? "I have another file of the map" : "I don't have the map", g_hosts_map + ".", by_hand}};
     return {std::string("The scripts of the host's computer players ") + (differs ? "aren't the ones here." : "aren't on this computer."),
-            "Copy them by hand, and start the program again.",
+            "Copy them here, then restart the game.",
             {std::string("I have ") + (differs ? "other" : "no") + " scripts for your computer players.",
              "They have to be copied to my computer by hand."}};
 }
@@ -324,8 +324,8 @@ std::string files_that_differ(const GameSums &own)
     static const struct {
         BYTE (GameSums::*sum)[SUM];
         const char *name;
-    } all[] = {{&GameSums::parameters, "the parameters"}, {&GameSums::unit_scripts, "the units' scripts"},
-               {&GameSums::models, "the models"}, {&GameSums::terrains, "the terrains"}};
+    } all[] = {{&GameSums::parameters, "parameters"}, {&GameSums::unit_scripts, "units' scripts"},
+               {&GameSums::models, "models"}, {&GameSums::terrains, "terrains"}};
     std::string names;
     for (const auto &one : all)
         if (memcmp(own.*one.sum, g_hosts.*one.sum, SUM))
@@ -358,10 +358,10 @@ int moon_what_is_missing(const SessionSettings *game, int missing)
     GameSums own = sums_of(game);
     std::string files = files_that_differ(own);
     if (!files.empty()) {
-        std::string why = "This game's files aren't the host's: " + files + " differ.";
+        std::string why = "Your game files differ from the host's: " + files + ".";
         g_lack.clear();
-        say({why, "", {"I can't join: my game's files aren't yours:", files + "."}});
-        moon_left_because((why + " All players need the same ones.").c_str());
+        say({why, "", {"I can't join, my game files differ from yours:", files + "."}});
+        moon_left_because((why + " All players need the same files.").c_str());
         return DIFFERS | LEAVES;
     }
     if (!missing)
@@ -383,8 +383,8 @@ const char *moon_what_was_missing()
 
 void moon_tell_other_program(const BYTE *program)
 {
-    std::string why = "The host has another version of the program: " + shown(program, 4) + ", and this one is "
+    std::string why = "The host has another version of Moon2510: " + shown(program, 4) + ", yours is "
         + shown(moon_program_sum, 4) + ".";
-    say({why, "", {"I can't join: I have another version of the program,", shown(moon_program_sum, 4) + "."}});
-    moon_left_because((why + " All players need the same one.").c_str());
+    say({why, "", {"I can't join, I have another version of Moon2510:", shown(moon_program_sum, 4) + "."}});
+    moon_left_because((why + " All players need the same version.").c_str());
 }

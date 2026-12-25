@@ -832,7 +832,7 @@ static int begin(bool host)
     g_session_players.set_size(0, -1, 1);
     g_turn_flags = (g_turn_flags & ~0xf) | TURNS_NETWORK | (host ? 0 : TURNS_FOLLOWS);
     if (!make_host_player(host)) {
-        g_error = "The session was lost.";
+        g_error = "the connection was lost";
         FUN_0067d650(0);
         return 0;
     }
@@ -897,10 +897,12 @@ int moon_session_join(const char *invite)
     return begin(false);
 }
 
+const char *moon_session_invite_instead;
+
 int moon_session_invite(char *invite, int size)
 {
     std::lock_guard<std::mutex> lock(g_lock);
-    return snprintf(invite, size, "%s", g_invite.c_str());
+    return snprintf(invite, size, "%s", moon_session_invite_instead ? moon_session_invite_instead : g_invite.c_str());
 }
 const char *moon_session_error() { return g_error.c_str(); }
 
@@ -1042,12 +1044,12 @@ static void begin_asked()
     Characters name = wide((const BYTE *)g_name.data(), g_name.size());
     if (!load_profile(name.data(), SKIRMISH_PLAYER)
         && !(create_profile(name.data(), SKIRMISH_PLAYER) && load_profile(name.data(), SKIRMISH_PLAYER))) {
-        tell("The player's file can't be made.", "the player's file can't be made");
+        tell("Could not create the player.", "the player's file can't be made");
         return;
     }
     bool host = g_hosts;
     if (!(host ? moon_session_host(g_listen.c_str()) : moon_session_join(g_joined.c_str()))) {
-        tell(moon_session_error(), host ? "no session could be made" : "the session couldn't be joined");
+        tell(moon_words_for(moon_session_error()), host ? "no session could be made" : "the session couldn't be joined");
         return;
     }
     if (host) {
@@ -1082,13 +1084,14 @@ static void tell_of_new_host()
         if (!(g_turn_flags & TURNS_RUNNING))
             return;
         if (g_host == own_number()) {
-            said = u"The host has left. The game goes on, and this computer is its host now.";
+            said = u"The host has left. You are the new host.";
         } else {
-            said = u"The host has left. The game goes on, and its host is now ";
+            said = u"The host has left. New host: ";
             said += name_of(g_host);
-            said += u'.';
         }
     }
+    platform::log_line("the network: the host has left, this machine is %s", g_host == own_number()
+                       ? "the new one" : "a guest of the new one");
     show_message((const WCHAR *)said.c_str());
 }
 
@@ -1112,11 +1115,11 @@ void moon_net_frame()
     }
     if (ended) {
         g_page_due = false;
-        std::string said = ended == 3 ? "The host has left, and the game is over with it."
-            : ended == 2 ? "The host has put you out. For you the game is over."
-            : "The connection to the others was lost. For you the game is over.";
+        std::string said = ended == 3 ? "The host has left the game."
+            : ended == 2 ? "You were removed from the game."
+            : "Connection lost.";
         if (ended == 2 && !(g_turn_flags & TURNS_RUNNING) && *moon_what_was_missing())
-            said = std::string("The host has put you out. ") + moon_what_was_missing();
+            said += std::string(" ") + moon_what_was_missing();
         const char *why = said.c_str();
         if (moon_pages_session_over(why))
             platform::log_line("%s", why);

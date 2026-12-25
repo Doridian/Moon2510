@@ -454,7 +454,7 @@ What a player is told of the session's end or change:
 | | told | the game |
 |---|---|---|
 | a guest leaves | the original's line | goes on |
-| the host leaves, and the hub stays | that line, then that it goes on, and who the host is now | goes on |
+| the host leaves, and the hub stays | that line, then that the host has left and who the new one is | goes on |
 | the host leaves, and the hub was in its program | the host has left | is over |
 | the host puts this player out, or a machine is 45 seconds behind | put out | is over for this player |
 | the connection breaks for 20 seconds | the connection is lost | is over for this player |
@@ -475,8 +475,13 @@ invite, a button that copies it and who can join.
   2510, always the same one because a router may have to be told of it. The choice isn't
   kept for the next start.
 - Joining asks on a thread of its own, as it can take 15 seconds.
-- The page says why a session couldn't be joined, and why one has ended. What it has no
-  words of its own for, it says in the hub's.
+- The page says why a session couldn't be joined, and why one has ended, in short
+  words of its own (`moon_words_for`). What the hub's library said goes to the log,
+  without the addresses in it.
+- An invite is shown over several lines, broken anywhere: the game breaks a text at
+  blanks only, so the page puts ends of lines into it and takes them out again. The
+  fields have room for one with three addresses. A longer one is shortened in its middle, but
+  copied and joined by whole.
 - The host's page follows the invite: once somebody is put out there's
   another, and the old one is no good.
 - Control and V pastes, in every text field of the port. Enter joins, Escape goes back.
@@ -548,7 +553,10 @@ isn't compared any more.
 vehicles attack each other, and the other has to find and destroy the last.
 
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
-invite, a good one, a player put out, the new invite, the host that leaves.
+invite, a good one, long ones, one changed by single keys, a player put out, the new
+invite, the host that leaves. `--shots DIR` takes pictures; `--card --renderer vulkan` has
+Vulkan draw them. There every session listens on 127.0.0.1, also with other computers
+allowed on the page.
 
 **Whether it can fail** is a check of its own: `--cheat N` has program N give its
 orders to its own world only. The traces must differ, and do, at the first tick
@@ -743,7 +751,7 @@ a machine has to itself: the interface, the second random numbers.
 
 A follower sends 36 bytes to the machine that decides, which compares them with
 its own of the same turn (`port/runtime/worldcheck.cpp`). When they differ, all
-players are told whose game it is and at which tick, once. Both machines' logs
+players are told once whose game it is. The tick is in the log. Both machines' logs
 get both sums of each level and the last 64 orders. The game goes on: nobody is
 put out for it.
 
