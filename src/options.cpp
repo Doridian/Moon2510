@@ -27,6 +27,201 @@
 #include "port.h"
 #include "address.h"
 #include "gamestate.h"
+#include "options.h"
+
+// The options' bits (Options, src/keys.h), by what take_options asks and
+// apply_options sets.
+// Options::graphics_bits
+enum {
+    OPTION_BLACK_FOG_OF_WAR = 0x1,
+    OPTION_FOGGY_FOG_OF_WAR = 0x2,
+    OPTION_FOG = 0x4,
+    OPTION_TUNNEL_WALLS = 0x8,
+    OPTION_TRANSPARENT_WALLS = 0x10,
+    OPTION_MESH_SHADOWS = 0x20,
+    OPTION_SHADOWS = 0x40,
+    OPTION_RAIN = 0x80,
+    OPTION_SNOW = 0x100,
+    OPTION_LAMP_SPOTS = 0x400,
+    OPTION_MIP_MAPS = 0x1000,
+    OPTION_SIDES_UNLIT = 0x2000
+};
+// Options::interface_bits; the panels' places as src/itempages.cpp has them
+enum {
+    OPTION_COMPASS = 0x1,
+    OPTION_DISTANCE_BY_SLOPE = 0x2,
+    OPTION_AUTO_FLIP = 0x4,
+    OPTION_BAR_ABOVE = 0x10,
+    OPTION_ITEMS_LEFT_OR_ABOVE = 0x20,
+    OPTION_PANELS_MOVED = 0x40,
+    OPTION_ORDERS_SHOWN = 0x80,
+    OPTION_MOUSE_REVERSED = 0x100,
+    OPTION_SCHEME_CHANGED = 0x10000,
+    OPTION_DISTANCE_WARNED = 0x20000
+};
+// Options::shown_in_game
+enum {
+    SHOWN_HIT_POINTS = 0x1,
+    SHOWN_SHIELD = 0x2,
+    SHOWN_ELECTRONICS = 0x4,
+    SHOWN_AMMUNITION = 0x8,
+    SHOWN_EXPERIENCE = 0x10,
+    SHOWN_TEMPERATURE = 0x20,
+    SHOWN_BARS_UNDER_MOUSE = 0x40,
+    SHOWN_DRAG_FOLLOWS_CAMERA = 0x100,
+    SHOWN_COMMAND_TIPS = 0x200,
+    SHOWN_RESEARCH_TIPS = 0x400,
+    SHOWN_ONLY_USABLE_ARROWS = 0x800,
+    SHOWN_ITEM_TIPS = 0x1000,
+    SHOWN_PAUSE_IN_CONSTRUCTION = 0x4000,
+    SHOWN_PAUSE_IN_RESEARCH = 0x8000,
+    SHOWN_PAUSE_IN_UPGRADE = 0x10000,
+    SHOWN_CLOCK = 0x20000,
+    SHOWN_OUTSIDE_TEMPERATURE = 0x40000,
+    SHOWN_SAVES_ITSELF = 0x80000,
+    SHOWN_PANEL_HIT_POINTS = 0x100000,
+    SHOWN_PANEL_SHIELD = 0x200000,
+    SHOWN_BUILDING_TIPS = 0x400000,
+    SHOWN_DAMAGED_SELECTION = 0x800000
+};
+// Options::sound_bits
+enum {
+    OPTION_MUSIC = 0x2,
+    OPTION_SPEAKERS_STRAIGHT = 0x4,
+    OPTION_FEWER_MESSAGES = 0x8
+};
+// Options::talk_bits, as src/videopage.cpp has them
+enum {
+    TALKS_LARGE = 0x1,
+    TALKS_WITH_TEXT = 0x2
+};
+
+// The controls' ids, by the page: many are used on several. By what each sets
+enum { OPTIONS_TABS = 0x4ee };
+// The graphics'
+enum {
+    RAIN_BOX = 0x2418,
+    SNOW_BOX = 0x2419,
+    WALLS_BOX = 0x2414,
+    TRANSPARENT_WALLS_BOX = 0x4ec,
+    BLACK_FOG_OF_WAR_BUTTON = 0x4ed,
+    FOGGY_FOG_OF_WAR_BUTTON = 0x4ee,
+    FOG_BOX = 0x4eb,
+    LAMP_SPOTS_BOX = 0x2417,
+    MESH_SHADOWS_BOX = 0x2415,
+    SHADOWS_BOX = 0x2416,
+    MIP_MAPS_BOX = 0x241b,
+    SIDES_UNLIT_BOX = 0x241a,
+    VIEW_DISTANCE_SLIDER = 0x4fa,
+    CAMERA_DISTANCE_SLIDER = 0x4fe,
+    TUNNEL_LIGHT_SLIDER = 0x4fb
+};
+// The gamma's, in the window itself or on the graphics' page
+enum {
+    GAMMA_TIED_BOX = 0x4fd,
+    RED_SLIDER = 0x4fc,
+    GREEN_SLIDER = 0x495,
+    BLUE_SLIDER = 0x496,
+    FIRST_GAMMA_BUTTON = 0x4ff,
+    GAMMA_FRAME = 0x598
+};
+// The interface's
+enum {
+    BAR_ABOVE_BUTTON = 0x2407,
+    BAR_BELOW_BUTTON = 0x2408,
+    ITEMS_LEFT_OR_ABOVE_BUTTON = 0x2405,
+    ITEMS_RIGHT_OR_BELOW_BUTTON = 0x2406,
+    PANEL_ABOVE_BUTTON = 0x2401,
+    PANEL_BELOW_BUTTON = 0x2402,
+    PANEL_LEFT_BUTTON = 0x2403,
+    PANEL_RIGHT_BUTTON = 0x2404,
+    AUTO_FLIP_BOX = 0x241e,
+    COMPASS_BOX = 0x241c,
+    DISTANCE_BY_SLOPE_BOX = 0x241d,
+    MOST_MESSAGES_SLIDER = 0x4ec,
+    MESSAGE_TICKS_SLIDER = 0x4ea,
+    SCHEMES_BOX = 0x4eb
+};
+// What's shown in the game
+enum {
+    HIT_POINTS_BOX = 0x240c,
+    SHIELD_BOX = 0x240d,
+    ELECTRONICS_BOX = 0x240f,
+    AMMUNITION_BOX = 0x2410,
+    EXPERIENCE_BOX = 0x2411,
+    TEMPERATURE_BOX = 0x240e,
+    BARS_UNDER_MOUSE_BOX = 0x2413,
+    DAMAGED_SELECTION_BOX = 0x59a,
+    DRAG_FOLLOWS_BUTTON = 0x2415,
+    DRAG_STAYS_BUTTON = 0x2409,
+    COMMAND_TIPS_BOX = 0x2414,
+    RESEARCH_TIPS_BOX = 0x2416,
+    ONLY_USABLE_ARROWS_BOX = 0x2417,
+    ORDERS_SHOWN_BOX = 0x241f,
+    ITEM_TIPS_BUTTON = 0x2418,
+    NO_ITEM_TIPS_BUTTON = 0x240a,
+    OUTSIDE_TEMPERATURE_BUTTON = 0x570,
+    CLOCK_BUTTON = 0x56f,
+    NO_CLOCK_BUTTON = 0x56e,
+    PAUSE_IN_CONSTRUCTION_BOX = 0x56d,
+    PAUSE_IN_RESEARCH_BOX = 0x419,
+    PAUSE_IN_UPGRADE_BOX = 0x41a,
+    SAVES_ITSELF_BOX = 0x574,
+    PANEL_HIT_POINTS_BOX = 0x575,
+    PANEL_SHIELD_BOX = 0x577,
+    BUILDING_TIPS_BOX = 0x2419,
+    SAVE_INTERVAL_SLIDER = 0x95c
+};
+// The keys'
+enum {
+    KEY_NAMES_LIST = 0x537,
+    KEYS_LIST = 0x51b,
+    FIRST_KEYS_BUTTON = 0x538
+};
+// The speeds' and the mouse's
+enum {
+    GAME_RATE_SLIDER = 0x2409,
+    EDGE_SCROLL_SLIDER = 0x240a,
+    KEY_SCROLL_SLIDER = 0x240b,
+    WHEEL_ZOOM_SLIDER = 0x240c,
+    MOUSE_REVERSED_BOX = 0x240d
+};
+// The sound's
+enum {
+    MUSIC_SLIDER = 0x4f4,
+    UNITS_SLIDER = 0x4f5,
+    SPEECH_SLIDER = 0x4f6,
+    EFFECTS_SLIDER = 0x4f7,
+    INTERFACE_SLIDER = 0x4fa,
+    WEATHER_SLIDER = 0x4fd,
+    MUSIC_BOX = 0x4f9,
+    SPEAKERS_STRAIGHT_BOX = 0x4fc,
+    FEWER_MESSAGES_BOX = 0x4fe,
+    TALKS_LARGE_BOX = 0x555,
+    TALKS_WITH_TEXT_BOX = 0x4fb
+};
+// A network game's
+enum {
+    TICKS_A_TURN_SLIDER = 0x4f9
+};
+// The pages themselves, dialogs of the texts' module, and the window
+enum {
+    OPTIONS_WINDOW = 0x3ca0,
+    GRAPHICS_PAGE = 0x454,
+    INTERFACE_PAGE = 0x3ca1,
+    GAME_PAGE = 0x3c9f,
+    KEYS_PAGE = 0x3ca9,
+    CONTROLS_PAGE = 0x3ca2,
+    SOUND_PAGE = 0x3ca4,
+    NETWORK_PAGE = 0x3ca3
+};
+// ScreenState's bits that are options (src/views.h)
+enum {
+    SCREEN_BAR_BELOW = 8,
+    SCREEN_ITEMS_LEFT_OR_ABOVE = 4,
+    SCREEN_AUTO_FLIP = 0x40000,
+    SCREEN_COMPASS = 0x80000
+};
 
 // An array of strings again, with a vtable of its own
 class SchemeNameList : public ByteTextList {
@@ -101,13 +296,6 @@ extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
 extern "C" int g_draws_lamp_spots;      // the lamps' spots are drawn (Graph.Mesh.Spots)
 extern "C" int g_shadows_on;
 extern "C" int DAT_007501c8;
-extern "C" int g_shows_temperature_bar;  // which bars a unit has when it's selected: this, armour,
-extern "C" int g_shows_experience_bar;
-extern "C" int g_shows_ammunition_bar;  // ammunition,
-extern "C" int g_shows_electronics_bar;
-extern "C" int g_shows_shield_bar;
-extern "C" int g_shows_hit_points_bar;  // hit points
-extern "C" int g_shows_damaged_selection;  // and one of Lost Souls' own
 extern "C" int g_side_colours_unlit;    // the sides' colours aren't lit:
 extern "C" Texture *g_second_side_texture;  // the second texture of them,
 extern "C" Texture *g_first_side_texture;   // and the first
@@ -126,7 +314,6 @@ extern "C" float g_edge_scroll_speed;   // how fast the mouse at an edge moves a
 extern "C" float g_key_scroll_speed;    // how fast the commands' keys do
 extern "C" float g_wheel_zoom_speed;    // how fast the wheel zooms
 extern "C" int g_mouse_reversed;        // the mouse is turned round (interface.ReverseMouse)
-extern "C" int g_command_tips_shown;    // the commands' tips are shown
 extern "C" int g_saves_itself;          // whether the game saves itself, and
 extern "C" int g_minutes_between_saves;  // after how many minutes
 extern "C" int g_track_volume;          // the volumes: the music's
@@ -167,10 +354,10 @@ extern "C" void __stdcall play_music_command(int value);  // the music's
 extern "C" int __stdcall FUN_005fb620(int setting);     // a renderer's setting: whether it's on,
 extern "C" void __stdcall FUN_005fb650(int setting);    // on
 extern "C" void __stdcall FUN_005fb680(int setting);    // and off
-extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b);
+extern "C" void __stdcall FUN_0064f0f0(int bar_below, DWORD panel_place, int items_left);
 extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int __stdcall FUN_0065a8e0(int rate);
-extern "C" void __stdcall set_ticks_a_turn(int a);      // the command 0xac's
+extern "C" void __stdcall set_ticks_a_turn(int ticks);      // the command 0xac's
 extern "C" int FUN_006501e0();
 extern "C" void __stdcall move_mission_button(int first, int level);
 extern "C" int is_paused();             // whether the game is paused
@@ -181,30 +368,30 @@ extern "C" void __stdcall take_options(Options *options)
 {
     memset(options, 0, sizeof *options);
     options->graphics_bits = 0;
-    if (graph_setting(7))
-        options->graphics_bits |= 8;
-    if (graph_setting(8))
-        options->graphics_bits |= 0x10;
-    if (graph_setting(0))
-        options->graphics_bits |= 0x80;
-    if (graph_setting(1))
-        options->graphics_bits |= 0x100;
-    if (graph_setting(9))
-        options->graphics_bits |= 4;
-    if (graph_setting(10))
-        options->graphics_bits |= 0x40;
-    if (graph_setting(13))
-        options->graphics_bits |= 0x1000;
+    if (graph_setting(GRAPH_WALL))
+        options->graphics_bits |= OPTION_TUNNEL_WALLS;
+    if (graph_setting(GRAPH_WALL_TRANSPARENT))
+        options->graphics_bits |= OPTION_TRANSPARENT_WALLS;
+    if (graph_setting(GRAPH_RAIN))
+        options->graphics_bits |= OPTION_RAIN;
+    if (graph_setting(GRAPH_SNOW))
+        options->graphics_bits |= OPTION_SNOW;
+    if (graph_setting(GRAPH_FOG))
+        options->graphics_bits |= OPTION_FOG;
+    if (graph_setting(GRAPH_SHADOWS))
+        options->graphics_bits |= OPTION_SHADOWS;
+    if (graph_setting(GRAPH_MIPMAP_LEVEL))
+        options->graphics_bits |= OPTION_MIP_MAPS;
     if (g_side_colours_unlit)
-        options->graphics_bits |= 0x2000;
+        options->graphics_bits |= OPTION_SIDES_UNLIT;
     if (g_shadows_on)
-        options->graphics_bits |= 0x20;
+        options->graphics_bits |= OPTION_MESH_SHADOWS;
     if (g_draws_lamp_spots)
-        options->graphics_bits |= 0x400;
+        options->graphics_bits |= OPTION_LAMP_SPOTS;
     if (g_fog_mode == 1)
-        options->graphics_bits |= 1;
+        options->graphics_bits |= OPTION_BLACK_FOG_OF_WAR;
     else if (g_fog_mode == 2)
-        options->graphics_bits |= 2;
+        options->graphics_bits |= OPTION_FOGGY_FOG_OF_WAR;
     options->gamma_red = g_gamma_red;
     options->gamma_green = g_gamma_green;
     options->gamma_blue = g_gamma_blue;
@@ -213,75 +400,75 @@ extern "C" void __stdcall take_options(Options *options)
     options->greatest_camera_distance = g_greatest_camera_distance;
     options->interface_bits = 0;
     strcpy(options->scheme_name, g_look_scheme.chars());
-    if (!(g_panels_shown.bits & 8))
-        options->interface_bits |= 0x10;
-    if (g_panels_shown.bits & 4)
-        options->interface_bits |= 0x20;
+    if (!(g_panels_shown.bits & SCREEN_BAR_BELOW))
+        options->interface_bits |= OPTION_BAR_ABOVE;
+    if (g_panels_shown.bits & SCREEN_ITEMS_LEFT_OR_ABOVE)
+        options->interface_bits |= OPTION_ITEMS_LEFT_OR_ABOVE;
     options->panel_place = g_panels_shown.bits & 3;
-    if (g_panels_shown.bits & 0x40000)
-        options->interface_bits |= 4;
-    if (g_panels_shown.bits & 0x80000)
-        options->interface_bits |= 1;
+    if (g_panels_shown.bits & SCREEN_AUTO_FLIP)
+        options->interface_bits |= OPTION_AUTO_FLIP;
+    if (g_panels_shown.bits & SCREEN_COMPASS)
+        options->interface_bits |= OPTION_COMPASS;
     if (g_orders_shown)
-        options->interface_bits |= 0x80;
+        options->interface_bits |= OPTION_ORDERS_SHOWN;
     if (g_distance_follows_slope)
-        options->interface_bits |= 2;
+        options->interface_bits |= OPTION_DISTANCE_BY_SLOPE;
     options->most_messages = g_most_messages;
     options->message_ticks = g_message_ticks;
     options->shown_in_game = 0;
     if (g_shows_hit_points_bar)
-        options->shown_in_game |= 1;
+        options->shown_in_game |= SHOWN_HIT_POINTS;
     if (g_shows_shield_bar)
-        options->shown_in_game |= 2;
+        options->shown_in_game |= SHOWN_SHIELD;
     if (g_shows_electronics_bar)
-        options->shown_in_game |= 4;
+        options->shown_in_game |= SHOWN_ELECTRONICS;
     if (g_shows_ammunition_bar)
-        options->shown_in_game |= 8;
+        options->shown_in_game |= SHOWN_AMMUNITION;
     if (g_shows_experience_bar)
-        options->shown_in_game |= 0x10;
+        options->shown_in_game |= SHOWN_EXPERIENCE;
     if (g_shows_temperature_bar)
-        options->shown_in_game |= 0x20;
+        options->shown_in_game |= SHOWN_TEMPERATURE;
     if (g_shows_damaged_selection)
-        options->shown_in_game |= 0x800000;
+        options->shown_in_game |= SHOWN_DAMAGED_SELECTION;
     if (drag_follows_camera() == 1)
-        options->shown_in_game |= 0x100;
+        options->shown_in_game |= SHOWN_DRAG_FOLLOWS_CAMERA;
     if (DAT_007501c8)
-        options->shown_in_game |= 0x40;
+        options->shown_in_game |= SHOWN_BARS_UNDER_MOUSE;
     if (g_command_tips_shown)
-        options->shown_in_game |= 0x200;
+        options->shown_in_game |= SHOWN_COMMAND_TIPS;
     if (g_research_tips_shown)
-        options->shown_in_game |= 0x400;
+        options->shown_in_game |= SHOWN_RESEARCH_TIPS;
     if (g_hide_unusable_arrows)
-        options->shown_in_game |= 0x800;
+        options->shown_in_game |= SHOWN_ONLY_USABLE_ARROWS;
     if (g_items_have_tips)
-        options->shown_in_game |= 0x1000;
+        options->shown_in_game |= SHOWN_ITEM_TIPS;
     if (FUN_004912b0())
-        options->shown_in_game |= 0x40000;
+        options->shown_in_game |= SHOWN_OUTSIDE_TEMPERATURE;
     else if (FUN_00491380())
-        options->shown_in_game |= 0x20000;
+        options->shown_in_game |= SHOWN_CLOCK;
     else
-        options->shown_in_game &= ~0x60000;
+        options->shown_in_game &= ~(SHOWN_CLOCK | SHOWN_OUTSIDE_TEMPERATURE);
     if (FUN_004913a0())
-        options->shown_in_game |= 0x4000;
+        options->shown_in_game |= SHOWN_PAUSE_IN_CONSTRUCTION;
     if (FUN_004913c0())
-        options->shown_in_game |= 0x8000;
+        options->shown_in_game |= SHOWN_PAUSE_IN_RESEARCH;
     if (FUN_004913e0())
-        options->shown_in_game |= 0x10000;
+        options->shown_in_game |= SHOWN_PAUSE_IN_UPGRADE;
     if (g_saves_itself)
-        options->shown_in_game |= 0x80000;
+        options->shown_in_game |= SHOWN_SAVES_ITSELF;
     options->minutes_between_saves = g_minutes_between_saves;
     if (g_hit_point_bars_shown)
-        options->shown_in_game |= 0x100000;
+        options->shown_in_game |= SHOWN_PANEL_HIT_POINTS;
     if (g_shield_bars_shown)
-        options->shown_in_game |= 0x200000;
+        options->shown_in_game |= SHOWN_PANEL_SHIELD;
     if (FUN_00491400())
-        options->shown_in_game |= 0x400000;
+        options->shown_in_game |= SHOWN_BUILDING_TIPS;
     options->edge_scroll_speed = g_edge_scroll_speed;
     options->key_scroll_speed = g_key_scroll_speed;
     options->game_rate = g_ticks_a_second;
     options->wheel_zoom_speed = g_wheel_zoom_speed;
     if (g_mouse_reversed)
-        options->interface_bits |= 0x100;
+        options->interface_bits |= OPTION_MOUSE_REVERSED;
     options->sound_bits = 0;
     options->music_volume = g_track_volume;
     options->unit_volume = g_unit_volume;
@@ -290,11 +477,11 @@ extern "C" void __stdcall take_options(Options *options)
     options->interface_volume = g_interface_volume;
     options->weather_volume = g_weather_volume;
     if (g_has_music)
-        options->sound_bits |= 2;
+        options->sound_bits |= OPTION_MUSIC;
     if (FUN_005fb620(0))
-        options->sound_bits |= 4;
+        options->sound_bits |= OPTION_SPEAKERS_STRAIGHT;
     if (g_speaks_fewer_messages)
-        options->sound_bits |= 8;
+        options->sound_bits |= OPTION_FEWER_MESSAGES;
     options->ticks_a_turn = g_ticks_a_turn;
     options->field_60 = g_ticks_between_messages;
     options->talk_bits = g_talk_options & 3;
@@ -351,17 +538,17 @@ static __forceinline void set_music(int volume)
 // Options put into force
 extern "C" void __stdcall apply_options(Options *options)
 {
-    if (options->graphics_bits & 1)
+    if (options->graphics_bits & OPTION_BLACK_FOG_OF_WAR)
         set_fog_mode(1);
-    else if (options->graphics_bits & 2)
+    else if (options->graphics_bits & OPTION_FOGGY_FOG_OF_WAR)
         set_fog_mode(2);
-    set_terrain(7, options->graphics_bits & 8);
-    set_terrain(8, options->graphics_bits & 0x10);
-    set_terrain(0, options->graphics_bits & 0x80);
-    set_terrain(1, options->graphics_bits & 0x100);
-    set_terrain(9, options->graphics_bits & 4);
-    set_terrain(13, options->graphics_bits & 0x1000);
-    g_side_colours_unlit = options->graphics_bits & 0x2000;
+    set_terrain(GRAPH_WALL, options->graphics_bits & OPTION_TUNNEL_WALLS);
+    set_terrain(GRAPH_WALL_TRANSPARENT, options->graphics_bits & OPTION_TRANSPARENT_WALLS);
+    set_terrain(GRAPH_RAIN, options->graphics_bits & OPTION_RAIN);
+    set_terrain(GRAPH_SNOW, options->graphics_bits & OPTION_SNOW);
+    set_terrain(GRAPH_FOG, options->graphics_bits & OPTION_FOG);
+    set_terrain(GRAPH_MIPMAP_LEVEL, options->graphics_bits & OPTION_MIP_MAPS);
+    g_side_colours_unlit = options->graphics_bits & OPTION_SIDES_UNLIT;
     if (g_side_colours_unlit) {
         g_first_side_texture->texture_flags |= 0x40;
         g_second_side_texture->texture_flags |= 0x40;
@@ -369,30 +556,31 @@ extern "C" void __stdcall apply_options(Options *options)
         g_first_side_texture->texture_flags &= ~0x40;
         g_second_side_texture->texture_flags &= ~0x40;
     }
-    set_terrain(10, options->graphics_bits & 0x40);
-    g_shadows_on = (options->graphics_bits & 0x20) != 0;
-    g_draws_lamp_spots = (options->graphics_bits & 0x400) != 0;
+    set_terrain(GRAPH_SHADOWS, options->graphics_bits & OPTION_SHADOWS);
+    g_shadows_on = (options->graphics_bits & OPTION_MESH_SHADOWS) != 0;
+    g_draws_lamp_spots = (options->graphics_bits & OPTION_LAMP_SPOTS) != 0;
     set_options_gamma(options);
     set_tunnels(options->tunnel_light);
     g_draw_distance = 0.5f;
     g_least_view_distance = (float)options->least_view_distance;
     g_greatest_camera_distance = options->greatest_camera_distance;
-    if (g_game_state != GAME_EDITOR && options->interface_bits & 0x40) {
-        FUN_0064f0f0(!(options->interface_bits & 0x10), options->panel_place, options->interface_bits & 0x20);
-        options->interface_bits &= ~0x40;
+    if (g_game_state != GAME_EDITOR && options->interface_bits & OPTION_PANELS_MOVED) {
+        FUN_0064f0f0(!(options->interface_bits & OPTION_BAR_ABOVE), options->panel_place,
+                     options->interface_bits & OPTION_ITEMS_LEFT_OR_ABOVE);
+        options->interface_bits &= ~OPTION_PANELS_MOVED;
     }
     g_most_messages = options->most_messages;
     g_message_ticks = options->message_ticks;
-    if (options->interface_bits & 4)
-        g_panels_shown.bits |= 0x40000;
+    if (options->interface_bits & OPTION_AUTO_FLIP)
+        g_panels_shown.bits |= SCREEN_AUTO_FLIP;
     else
-        g_panels_shown.bits &= ~0x40000;
-    if (options->interface_bits & 1)
-        g_panels_shown.bits |= 0x80000;
+        g_panels_shown.bits &= ~SCREEN_AUTO_FLIP;
+    if (options->interface_bits & OPTION_COMPASS)
+        g_panels_shown.bits |= SCREEN_COMPASS;
     else
-        g_panels_shown.bits &= ~0x80000;
-    g_orders_shown = options->interface_bits & 0x80;
-    if (options->interface_bits & 2) {
+        g_panels_shown.bits &= ~SCREEN_COMPASS;
+    g_orders_shown = options->interface_bits & OPTION_ORDERS_SHOWN;
+    if (options->interface_bits & OPTION_DISTANCE_BY_SLOPE) {
         g_distance_follows_slope = 1;
         g_distance_share = 1.0f;
         g_slope_share = 20.0f;
@@ -403,52 +591,52 @@ extern "C" void __stdcall apply_options(Options *options)
         g_slope_share = 0.0001f;
         g_distance_slope_limit = 10.0f;
     }
-    if (options->interface_bits & 0x10000) {
+    if (options->interface_bits & OPTION_SCHEME_CHANGED) {
         g_look_scheme.assign(options->scheme_name);
         if (g_look_scheme.is(g_interface_name) || g_look_scheme.is(g_empty_text))
             g_look_scheme.assign(g_interface_ucs_name);
         if (g_game_state < GAME_NONE)
             make_game_screen(g_screen_width, g_screen_height, g_look_scheme.chars(), 0);
-        options->interface_bits &= ~0x10000;
+        options->interface_bits &= ~OPTION_SCHEME_CHANGED;
     }
-    g_shows_hit_points_bar = options->shown_in_game & 1;
-    g_shows_shield_bar = options->shown_in_game & 2;
-    g_shows_electronics_bar = options->shown_in_game & 4;
-    g_shows_ammunition_bar = options->shown_in_game & 8;
-    g_shows_experience_bar = options->shown_in_game & 0x10;
-    g_shows_temperature_bar = options->shown_in_game & 0x20;
-    g_shows_damaged_selection = options->shown_in_game & 0x800000;
-    FUN_004911d0((options->shown_in_game & 0x100) != 0);
-    DAT_007501c8 = (options->shown_in_game & 0x40) != 0;
-    g_command_tips_shown = options->shown_in_game & 0x200;
-    g_research_tips_shown = options->shown_in_game & 0x400;
-    g_hide_unusable_arrows = options->shown_in_game & 0x800;
-    g_items_have_tips = options->shown_in_game & 0x1000;
-    FUN_00491390(options->shown_in_game & 0x4000);
-    FUN_004913b0(options->shown_in_game & 0x8000);
-    FUN_004913d0(options->shown_in_game & 0x10000);
-    if (options->shown_in_game & 0x40000) {
+    g_shows_hit_points_bar = options->shown_in_game & SHOWN_HIT_POINTS;
+    g_shows_shield_bar = options->shown_in_game & SHOWN_SHIELD;
+    g_shows_electronics_bar = options->shown_in_game & SHOWN_ELECTRONICS;
+    g_shows_ammunition_bar = options->shown_in_game & SHOWN_AMMUNITION;
+    g_shows_experience_bar = options->shown_in_game & SHOWN_EXPERIENCE;
+    g_shows_temperature_bar = options->shown_in_game & SHOWN_TEMPERATURE;
+    g_shows_damaged_selection = options->shown_in_game & SHOWN_DAMAGED_SELECTION;
+    FUN_004911d0((options->shown_in_game & SHOWN_DRAG_FOLLOWS_CAMERA) != 0);
+    DAT_007501c8 = (options->shown_in_game & SHOWN_BARS_UNDER_MOUSE) != 0;
+    g_command_tips_shown = options->shown_in_game & SHOWN_COMMAND_TIPS;
+    g_research_tips_shown = options->shown_in_game & SHOWN_RESEARCH_TIPS;
+    g_hide_unusable_arrows = options->shown_in_game & SHOWN_ONLY_USABLE_ARROWS;
+    g_items_have_tips = options->shown_in_game & SHOWN_ITEM_TIPS;
+    FUN_00491390(options->shown_in_game & SHOWN_PAUSE_IN_CONSTRUCTION);
+    FUN_004913b0(options->shown_in_game & SHOWN_PAUSE_IN_RESEARCH);
+    FUN_004913d0(options->shown_in_game & SHOWN_PAUSE_IN_UPGRADE);
+    if (options->shown_in_game & SHOWN_OUTSIDE_TEMPERATURE) {
         show_temperature(1);
         show_time(0);
-    } else if (options->shown_in_game & 0x20000) {
+    } else if (options->shown_in_game & SHOWN_CLOCK) {
         show_temperature(0);
         show_time(1);
     } else {
         show_temperature(0);
         show_time(0);
     }
-    g_saves_itself = options->shown_in_game & 0x80000;
+    g_saves_itself = options->shown_in_game & SHOWN_SAVES_ITSELF;
     g_minutes_between_saves = options->minutes_between_saves;
     if (g_minutes_between_saves <= 0)
         g_minutes_between_saves = 5;
-    g_hit_point_bars_shown = options->shown_in_game & 0x100000;
-    g_shield_bars_shown = options->shown_in_game & 0x200000;
-    FUN_004913f0(options->shown_in_game & 0x400000);
+    g_hit_point_bars_shown = options->shown_in_game & SHOWN_PANEL_HIT_POINTS;
+    g_shield_bars_shown = options->shown_in_game & SHOWN_PANEL_SHIELD;
+    FUN_004913f0(options->shown_in_game & SHOWN_BUILDING_TIPS);
     FUN_0065a8e0(options->game_rate);
     g_edge_scroll_speed = options->edge_scroll_speed;
     g_key_scroll_speed = options->key_scroll_speed;
     g_wheel_zoom_speed = options->wheel_zoom_speed;
-    g_mouse_reversed = options->interface_bits & 0x100;
+    g_mouse_reversed = options->interface_bits & OPTION_MOUSE_REVERSED;
     set_music(options->music_volume);
     g_unit_volume = options->unit_volume;
     g_speech_volume = options->speech_volume;
@@ -456,12 +644,12 @@ extern "C" void __stdcall apply_options(Options *options)
     g_interface_volume = options->interface_volume;
     g_weather_volume = options->weather_volume;
     LSDAT_00a60fb4 = (options->sound_bits & 0x40) != 0;
-    play_music_command(options->sound_bits & 2);
-    if (options->sound_bits & 4)
+    play_music_command(options->sound_bits & OPTION_MUSIC);
+    if (options->sound_bits & OPTION_SPEAKERS_STRAIGHT)
         FUN_005fb650(0);
     else
         FUN_005fb680(0);
-    g_speaks_fewer_messages = options->sound_bits & 8;
+    g_speaks_fewer_messages = options->sound_bits & OPTION_FEWER_MESSAGES;
     if (g_ticks_a_turn != options->ticks_a_turn) {
         if (g_game_state < GAME_NONE && g_interface)
             g_interface->FUN_004865d0(options->ticks_a_turn);
@@ -486,7 +674,7 @@ extern "C" void __stdcall FUN_004080b0(Stream *stream)
     Options options;
     stream->read(&options, sizeof options);
     if (stream->good()) {
-        options.interface_bits |= 0x10040;
+        options.interface_bits |= OPTION_SCHEME_CHANGED | OPTION_PANELS_MOVED;
         if (options.ticks_a_turn > 50)
             options.ticks_a_turn = 50;
         apply_options(&options);
@@ -579,7 +767,7 @@ extern "C" void FUN_004054b0()
 {
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     if (window)
-        window = window->construct_from_resource(MAKEINTRESOURCE(0x3ca0), 0);
+        window = window->construct_from_resource(MAKEINTRESOURCE(OPTIONS_WINDOW), 0);
     Options *options = (Options *)allocate_cleared(sizeof(Options));
     take_options(options);
     window->set_procedure(options_message, ADDRESS_WORD(options), 1, 0);
@@ -620,7 +808,7 @@ static __forceinline void limit(int &value)
 
 // A slider of the gamma moved: the two others with it, if they're tied
 #define MOVED(window, moved, other, other_id, third, third_id)                  \
-    if (button(window, 0x4fd)->is_checked()) {                                  \
+    if (button(window, GAMMA_TIED_BOX)->is_checked()) {                                  \
         other += param - moved;                                                 \
         limit(other);                                                           \
         slider(window, other_id)->set_value(other);                             \
@@ -654,208 +842,208 @@ static __forceinline void give_up_key(ListControl *names, ListControl *keys,
 // controls are
 static __forceinline void fill_graphics_page(Dialog *page)
 {
-    button(page, 0x2418)->set_checked(g_options->graphics_bits & 0x80);
-    button(page, 0x2419)->set_checked(g_options->graphics_bits & 0x100);
-    button(page, 0x2414)->set_checked(g_options->graphics_bits & 8);
-    button(page, 0x4ec)->set_checked(g_options->graphics_bits & 0x10);
-    button(page, 0x4ed)->set_checked(g_options->graphics_bits & 1);
-    button(page, 0x4ee)->set_checked(g_options->graphics_bits & 2);
-    button(page, 0x4eb)->set_checked(g_options->graphics_bits & 4);
-    button(page, 0x2417)->set_checked(g_options->graphics_bits & 0x400);
-    button(page, 0x2415)->set_checked(g_options->graphics_bits & 0x20);
-    button(page, 0x2416)->set_checked(g_options->graphics_bits & 0x40);
-    button(page, 0x241b)->set_checked(g_options->graphics_bits & 0x1000);
-    button(page, 0x241a)->set_checked(g_options->graphics_bits & 0x2000);
-    slider(page, 0x4fa)->set_range(0, 255, 0);
-    slider(page, 0x4fa)->set_value(g_options->least_view_distance > 255 ? 255
+    button(page, RAIN_BOX)->set_checked(g_options->graphics_bits & OPTION_RAIN);
+    button(page, SNOW_BOX)->set_checked(g_options->graphics_bits & OPTION_SNOW);
+    button(page, WALLS_BOX)->set_checked(g_options->graphics_bits & OPTION_TUNNEL_WALLS);
+    button(page, TRANSPARENT_WALLS_BOX)->set_checked(g_options->graphics_bits & OPTION_TRANSPARENT_WALLS);
+    button(page, BLACK_FOG_OF_WAR_BUTTON)->set_checked(g_options->graphics_bits & OPTION_BLACK_FOG_OF_WAR);
+    button(page, FOGGY_FOG_OF_WAR_BUTTON)->set_checked(g_options->graphics_bits & OPTION_FOGGY_FOG_OF_WAR);
+    button(page, FOG_BOX)->set_checked(g_options->graphics_bits & OPTION_FOG);
+    button(page, LAMP_SPOTS_BOX)->set_checked(g_options->graphics_bits & OPTION_LAMP_SPOTS);
+    button(page, MESH_SHADOWS_BOX)->set_checked(g_options->graphics_bits & OPTION_MESH_SHADOWS);
+    button(page, SHADOWS_BOX)->set_checked(g_options->graphics_bits & OPTION_SHADOWS);
+    button(page, MIP_MAPS_BOX)->set_checked(g_options->graphics_bits & OPTION_MIP_MAPS);
+    button(page, SIDES_UNLIT_BOX)->set_checked(g_options->graphics_bits & OPTION_SIDES_UNLIT);
+    slider(page, VIEW_DISTANCE_SLIDER)->set_range(0, 255, 0);
+    slider(page, VIEW_DISTANCE_SLIDER)->set_value(g_options->least_view_distance > 255 ? 255
                                                                    : g_options->least_view_distance);
-    slider(page, 0x4fe)->set_range(10, 30, 0);
-    slider(page, 0x4fe)->set_value((int)g_options->greatest_camera_distance);
-    slider(page, 0x4fb)->set_range(0, 100, 0);
-    slider(page, 0x4fb)->set_value((int)(g_options->tunnel_light * 100.0f));
+    slider(page, CAMERA_DISTANCE_SLIDER)->set_range(10, 30, 0);
+    slider(page, CAMERA_DISTANCE_SLIDER)->set_value((int)g_options->greatest_camera_distance);
+    slider(page, TUNNEL_LIGHT_SLIDER)->set_range(0, 100, 0);
+    slider(page, TUNNEL_LIGHT_SLIDER)->set_value((int)(g_options->tunnel_light * 100.0f));
 }
 
 // The gamma's three sliders, tied to begin with; hidden if the renderer has none
 static __forceinline void fill_gamma(Dialog *window, Dialog *page)
 {
     if (g_can_set_gamma) {
-        button(window, 0x4fd)->set_checked(1);
-        slider(page, 0x4fc)->set_range(5, 100, 0);
-        slider(page, 0x4fc)->set_value((int)(g_options->gamma_red * 25.0f));
-        slider(page, 0x495)->set_range(5, 100, 0);
-        slider(page, 0x495)->set_value((int)(g_options->gamma_green * 25.0f));
-        slider(page, 0x496)->set_range(5, 100, 0);
-        slider(page, 0x496)->set_value((int)(g_options->gamma_blue * 25.0f));
+        button(window, GAMMA_TIED_BOX)->set_checked(1);
+        slider(page, RED_SLIDER)->set_range(5, 100, 0);
+        slider(page, RED_SLIDER)->set_value((int)(g_options->gamma_red * 25.0f));
+        slider(page, GREEN_SLIDER)->set_range(5, 100, 0);
+        slider(page, GREEN_SLIDER)->set_value((int)(g_options->gamma_green * 25.0f));
+        slider(page, BLUE_SLIDER)->set_range(5, 100, 0);
+        slider(page, BLUE_SLIDER)->set_value((int)(g_options->gamma_blue * 25.0f));
         g_red_slider = (int)(g_options->gamma_red * 25.0f);
         g_green_slider = (int)(g_options->gamma_green * 25.0f);
         g_blue_slider = (int)(g_options->gamma_blue * 25.0f);
     } else {
-        hide(window, 0x598);
-        hide(window, 0x4fc);
-        hide(window, 0x495);
-        hide(window, 0x496);
-        hide(window, 0x4fd);
-        hide(window, 0x4ff);
+        hide(window, GAMMA_FRAME);
+        hide(window, RED_SLIDER);
+        hide(window, GREEN_SLIDER);
+        hide(window, BLUE_SLIDER);
+        hide(window, GAMMA_TIED_BOX);
+        hide(window, FIRST_GAMMA_BUTTON);
     }
 }
 
 static __forceinline void fill_interface_page(Dialog *page)
 {
-    if (g_options->interface_bits & 0x10)
-        button(page, 0x2407)->set_checked(1);
+    if (g_options->interface_bits & OPTION_BAR_ABOVE)
+        button(page, BAR_ABOVE_BUTTON)->set_checked(1);
     else
-        button(page, 0x2408)->set_checked(1);
-    if (g_options->interface_bits & 0x20)
-        button(page, 0x2405)->set_checked(1);
+        button(page, BAR_BELOW_BUTTON)->set_checked(1);
+    if (g_options->interface_bits & OPTION_ITEMS_LEFT_OR_ABOVE)
+        button(page, ITEMS_LEFT_OR_ABOVE_BUTTON)->set_checked(1);
     else
-        button(page, 0x2406)->set_checked(1);
+        button(page, ITEMS_RIGHT_OR_BELOW_BUTTON)->set_checked(1);
     switch (g_options->panel_place) {
     case 0:
-        button(page, 0x2401)->set_checked(1);
+        button(page, PANEL_ABOVE_BUTTON)->set_checked(1);
         break;
     case 1:
-        button(page, 0x2402)->set_checked(1);
+        button(page, PANEL_BELOW_BUTTON)->set_checked(1);
         break;
     case 2:
-        button(page, 0x2403)->set_checked(1);
+        button(page, PANEL_LEFT_BUTTON)->set_checked(1);
         break;
     case 3:
-        button(page, 0x2404)->set_checked(1);
+        button(page, PANEL_RIGHT_BUTTON)->set_checked(1);
         break;
     }
-    if (g_options->interface_bits & 4)
-        button(page, 0x241e)->set_checked(1);
-    if (g_options->interface_bits & 1)
-        button(page, 0x241c)->set_checked(1);
-    if (g_options->interface_bits & 2)
-        button(page, 0x241d)->set_checked(1);
-    slider(page, 0x4ec)->set_range(1, 16, 0);
-    slider(page, 0x4ec)->set_value(g_options->most_messages);
-    slider(page, 0x4ea)->set_range(1, 600, 0);
-    slider(page, 0x4ea)->set_value(g_options->message_ticks);
+    if (g_options->interface_bits & OPTION_AUTO_FLIP)
+        button(page, AUTO_FLIP_BOX)->set_checked(1);
+    if (g_options->interface_bits & OPTION_COMPASS)
+        button(page, COMPASS_BOX)->set_checked(1);
+    if (g_options->interface_bits & OPTION_DISTANCE_BY_SLOPE)
+        button(page, DISTANCE_BY_SLOPE_BOX)->set_checked(1);
+    slider(page, MOST_MESSAGES_SLIDER)->set_range(1, 16, 0);
+    slider(page, MOST_MESSAGES_SLIDER)->set_value(g_options->most_messages);
+    slider(page, MESSAGE_TICKS_SLIDER)->set_range(1, 600, 0);
+    slider(page, MESSAGE_TICKS_SLIDER)->set_value(g_options->message_ticks);
 }
 
 static __forceinline void fill_game_page(Dialog *page)
 {
-    button(page, 0x240c)->set_checked(g_options->shown_in_game & 1);
-    button(page, 0x240d)->set_checked(g_options->shown_in_game & 2);
-    button(page, 0x240f)->set_checked(g_options->shown_in_game & 4);
-    button(page, 0x2410)->set_checked(g_options->shown_in_game & 8);
-    button(page, 0x2411)->set_checked(g_options->shown_in_game & 0x10);
-    button(page, 0x240e)->set_checked(g_options->shown_in_game & 0x20);
-    button(page, 0x2413)->set_checked(g_options->shown_in_game & 0x40);
-    button(page, 0x59a)->set_checked(g_options->shown_in_game & 0x800000);
-    if (g_options->shown_in_game & 0x100)
-        button(page, 0x2415)->set_checked(1);
+    button(page, HIT_POINTS_BOX)->set_checked(g_options->shown_in_game & SHOWN_HIT_POINTS);
+    button(page, SHIELD_BOX)->set_checked(g_options->shown_in_game & SHOWN_SHIELD);
+    button(page, ELECTRONICS_BOX)->set_checked(g_options->shown_in_game & SHOWN_ELECTRONICS);
+    button(page, AMMUNITION_BOX)->set_checked(g_options->shown_in_game & SHOWN_AMMUNITION);
+    button(page, EXPERIENCE_BOX)->set_checked(g_options->shown_in_game & SHOWN_EXPERIENCE);
+    button(page, TEMPERATURE_BOX)->set_checked(g_options->shown_in_game & SHOWN_TEMPERATURE);
+    button(page, BARS_UNDER_MOUSE_BOX)->set_checked(g_options->shown_in_game & SHOWN_BARS_UNDER_MOUSE);
+    button(page, DAMAGED_SELECTION_BOX)->set_checked(g_options->shown_in_game & SHOWN_DAMAGED_SELECTION);
+    if (g_options->shown_in_game & SHOWN_DRAG_FOLLOWS_CAMERA)
+        button(page, DRAG_FOLLOWS_BUTTON)->set_checked(1);
     else
-        button(page, 0x2409)->set_checked(1);
-    button(page, 0x2414)->set_checked(g_options->shown_in_game & 0x200);
-    button(page, 0x2416)->set_checked(g_options->shown_in_game & 0x400);
-    button(page, 0x2417)->set_checked(g_options->shown_in_game & 0x800);
-    if (g_options->interface_bits & 0x80)
-        button(page, 0x241f)->set_checked(1);
-    if (g_options->shown_in_game & 0x1000)
-        button(page, 0x2418)->set_checked(1);
+        button(page, DRAG_STAYS_BUTTON)->set_checked(1);
+    button(page, COMMAND_TIPS_BOX)->set_checked(g_options->shown_in_game & SHOWN_COMMAND_TIPS);
+    button(page, RESEARCH_TIPS_BOX)->set_checked(g_options->shown_in_game & SHOWN_RESEARCH_TIPS);
+    button(page, ONLY_USABLE_ARROWS_BOX)->set_checked(g_options->shown_in_game & SHOWN_ONLY_USABLE_ARROWS);
+    if (g_options->interface_bits & OPTION_ORDERS_SHOWN)
+        button(page, ORDERS_SHOWN_BOX)->set_checked(1);
+    if (g_options->shown_in_game & SHOWN_ITEM_TIPS)
+        button(page, ITEM_TIPS_BUTTON)->set_checked(1);
     else
-        button(page, 0x240a)->set_checked(1);
-    if (g_options->shown_in_game & 0x40000)
-        button(page, 0x570)->set_checked(1);
-    else if (g_options->shown_in_game & 0x20000)
-        button(page, 0x56f)->set_checked(1);
+        button(page, NO_ITEM_TIPS_BUTTON)->set_checked(1);
+    if (g_options->shown_in_game & SHOWN_OUTSIDE_TEMPERATURE)
+        button(page, OUTSIDE_TEMPERATURE_BUTTON)->set_checked(1);
+    else if (g_options->shown_in_game & SHOWN_CLOCK)
+        button(page, CLOCK_BUTTON)->set_checked(1);
     else
-        button(page, 0x56e)->set_checked(1);
-    if (g_options->shown_in_game & 0x4000)
-        button(page, 0x56d)->set_checked(1);
-    if (g_options->shown_in_game & 0x8000)
-        button(page, 0x419)->set_checked(1);
-    if (g_options->shown_in_game & 0x10000)
-        button(page, 0x41a)->set_checked(1);
+        button(page, NO_CLOCK_BUTTON)->set_checked(1);
+    if (g_options->shown_in_game & SHOWN_PAUSE_IN_CONSTRUCTION)
+        button(page, PAUSE_IN_CONSTRUCTION_BOX)->set_checked(1);
+    if (g_options->shown_in_game & SHOWN_PAUSE_IN_RESEARCH)
+        button(page, PAUSE_IN_RESEARCH_BOX)->set_checked(1);
+    if (g_options->shown_in_game & SHOWN_PAUSE_IN_UPGRADE)
+        button(page, PAUSE_IN_UPGRADE_BOX)->set_checked(1);
 }
 
 static __forceinline void fill_controls_page(Dialog *page)
 {
-    slider(page, 0x2409)->set_range(5, 50, 0);
-    slider(page, 0x2409)->set_value(g_options->game_rate);
-    slider(page, 0x2409)->field_8c = 5;
-    slider(page, 0x2409)->field_88 = 5;
-    slider(page, 0x240a)->set_range(58, 240, 0);
-    slider(page, 0x240a)->set_value((int)(g_options->edge_scroll_speed * 100.0f + 0.5f));
-    slider(page, 0x240b)->set_range(1, 16, 0);
-    slider(page, 0x240b)->set_value((int)(g_options->key_scroll_speed * 4.0f + 0.5f));
-    slider(page, 0x240c)->set_range(1, 100, 0);
-    slider(page, 0x240c)->set_value((int)(g_options->wheel_zoom_speed * 26.6f - 5.6f));
-    button(page, 0x240d)->set_checked(g_options->interface_bits & 0x100);
+    slider(page, GAME_RATE_SLIDER)->set_range(5, 50, 0);
+    slider(page, GAME_RATE_SLIDER)->set_value(g_options->game_rate);
+    slider(page, GAME_RATE_SLIDER)->field_8c = 5;
+    slider(page, GAME_RATE_SLIDER)->field_88 = 5;
+    slider(page, EDGE_SCROLL_SLIDER)->set_range(58, 240, 0);
+    slider(page, EDGE_SCROLL_SLIDER)->set_value((int)(g_options->edge_scroll_speed * 100.0f + 0.5f));
+    slider(page, KEY_SCROLL_SLIDER)->set_range(1, 16, 0);
+    slider(page, KEY_SCROLL_SLIDER)->set_value((int)(g_options->key_scroll_speed * 4.0f + 0.5f));
+    slider(page, WHEEL_ZOOM_SLIDER)->set_range(1, 100, 0);
+    slider(page, WHEEL_ZOOM_SLIDER)->set_value((int)(g_options->wheel_zoom_speed * 26.6f - 5.6f));
+    button(page, MOUSE_REVERSED_BOX)->set_checked(g_options->interface_bits & OPTION_MOUSE_REVERSED);
 }
 
 static __forceinline void fill_sound_page(Dialog *page)
 {
-    slider(page, 0x4f4)->set_range(0, 255, 0);
-    slider(page, 0x4f4)->set_value(g_options->music_volume);
-    slider(page, 0x4f5)->set_range(0, 255, 0);
-    slider(page, 0x4f5)->set_value(g_options->unit_volume);
-    slider(page, 0x4f6)->set_range(0, 255, 0);
-    slider(page, 0x4f6)->set_value(g_options->speech_volume);
-    slider(page, 0x4f7)->set_range(0, 255, 0);
-    slider(page, 0x4f7)->set_value(g_options->effects_volume);
-    slider(page, 0x4fa)->set_range(0, 255, 0);
-    slider(page, 0x4fa)->set_value(g_options->interface_volume);
-    slider(page, 0x4fd)->set_range(0, 255, 0);
-    slider(page, 0x4fd)->set_value(g_options->weather_volume);
-    button(page, 0x4f9)->set_checked(g_options->sound_bits & 2);
-    button(page, 0x4fc)->set_checked(g_options->sound_bits & 4);
-    button(page, 0x4fe)->set_checked(g_options->sound_bits & 8);
-    button(page, 0x555)->set_checked(g_options->talk_bits & 1);
-    button(page, 0x4fb)->set_checked(g_options->talk_bits & 2);
+    slider(page, MUSIC_SLIDER)->set_range(0, 255, 0);
+    slider(page, MUSIC_SLIDER)->set_value(g_options->music_volume);
+    slider(page, UNITS_SLIDER)->set_range(0, 255, 0);
+    slider(page, UNITS_SLIDER)->set_value(g_options->unit_volume);
+    slider(page, SPEECH_SLIDER)->set_range(0, 255, 0);
+    slider(page, SPEECH_SLIDER)->set_value(g_options->speech_volume);
+    slider(page, EFFECTS_SLIDER)->set_range(0, 255, 0);
+    slider(page, EFFECTS_SLIDER)->set_value(g_options->effects_volume);
+    slider(page, INTERFACE_SLIDER)->set_range(0, 255, 0);
+    slider(page, INTERFACE_SLIDER)->set_value(g_options->interface_volume);
+    slider(page, WEATHER_SLIDER)->set_range(0, 255, 0);
+    slider(page, WEATHER_SLIDER)->set_value(g_options->weather_volume);
+    button(page, MUSIC_BOX)->set_checked(g_options->sound_bits & OPTION_MUSIC);
+    button(page, SPEAKERS_STRAIGHT_BOX)->set_checked(g_options->sound_bits & OPTION_SPEAKERS_STRAIGHT);
+    button(page, FEWER_MESSAGES_BOX)->set_checked(g_options->sound_bits & OPTION_FEWER_MESSAGES);
+    button(page, TALKS_LARGE_BOX)->set_checked(g_options->talk_bits & TALKS_LARGE);
+    button(page, TALKS_WITH_TEXT_BOX)->set_checked(g_options->talk_bits & TALKS_WITH_TEXT);
 }
 
 static __forceinline void take_graphics_page(Dialog *window, Dialog *page)
 {
     g_options->graphics_bits = 0;
-    if (button(page, 0x2418)->is_checked())
-        g_options->graphics_bits |= 0x80;
-    if (button(page, 0x2419)->is_checked())
-        g_options->graphics_bits |= 0x100;
-    if (button(page, 0x2414)->is_checked())
-        g_options->graphics_bits |= 8;
-    if (button(page, 0x4ec)->is_checked())
-        g_options->graphics_bits |= 0x10;
-    if (button(page, 0x4ed)->is_checked())
-        g_options->graphics_bits |= 1;
-    if (button(page, 0x4ee)->is_checked())
-        g_options->graphics_bits |= 2;
-    if (button(page, 0x4eb)->is_checked())
-        g_options->graphics_bits |= 4;
-    if (button(page, 0x2417)->is_checked())
-        g_options->graphics_bits |= 0x400;
-    if (button(page, 0x2415)->is_checked())
-        g_options->graphics_bits |= 0x20;
-    if (button(page, 0x2416)->is_checked())
-        g_options->graphics_bits |= 0x40;
-    if (button(page, 0x241b)->is_checked())
-        g_options->graphics_bits |= 0x1000;
-    if (button(page, 0x241a)->is_checked())
-        g_options->graphics_bits |= 0x2000;
-    g_options->least_view_distance = slider(window, 0x4fa)->slider_value;
-    g_options->greatest_camera_distance = (float)slider(window, 0x4fe)->slider_value;
-    g_options->tunnel_light = slider(window, 0x4fb)->slider_value * 0.01f;
+    if (button(page, RAIN_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_RAIN;
+    if (button(page, SNOW_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_SNOW;
+    if (button(page, WALLS_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_TUNNEL_WALLS;
+    if (button(page, TRANSPARENT_WALLS_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_TRANSPARENT_WALLS;
+    if (button(page, BLACK_FOG_OF_WAR_BUTTON)->is_checked())
+        g_options->graphics_bits |= OPTION_BLACK_FOG_OF_WAR;
+    if (button(page, FOGGY_FOG_OF_WAR_BUTTON)->is_checked())
+        g_options->graphics_bits |= OPTION_FOGGY_FOG_OF_WAR;
+    if (button(page, FOG_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_FOG;
+    if (button(page, LAMP_SPOTS_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_LAMP_SPOTS;
+    if (button(page, MESH_SHADOWS_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_MESH_SHADOWS;
+    if (button(page, SHADOWS_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_SHADOWS;
+    if (button(page, MIP_MAPS_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_MIP_MAPS;
+    if (button(page, SIDES_UNLIT_BOX)->is_checked())
+        g_options->graphics_bits |= OPTION_SIDES_UNLIT;
+    g_options->least_view_distance = slider(window, VIEW_DISTANCE_SLIDER)->slider_value;
+    g_options->greatest_camera_distance = (float)slider(window, CAMERA_DISTANCE_SLIDER)->slider_value;
+    g_options->tunnel_light = slider(window, TUNNEL_LIGHT_SLIDER)->slider_value * 0.01f;
 }
 
 static __forceinline void take_controls_page(Dialog *page)
 {
-    g_options->game_rate = slider(page, 0x2409)->slider_value;
-    g_options->edge_scroll_speed = slider(page, 0x240a)->slider_value * 0.01f;
-    g_options->key_scroll_speed = slider(page, 0x240b)->slider_value * 0.25f;
-    g_options->wheel_zoom_speed = slider(page, 0x240c)->slider_value * 0.0375f + 0.2125f;
-    if (button(page, 0x240d)->is_checked())
-        g_options->interface_bits |= 0x100;
+    g_options->game_rate = slider(page, GAME_RATE_SLIDER)->slider_value;
+    g_options->edge_scroll_speed = slider(page, EDGE_SCROLL_SLIDER)->slider_value * 0.01f;
+    g_options->key_scroll_speed = slider(page, KEY_SCROLL_SLIDER)->slider_value * 0.25f;
+    g_options->wheel_zoom_speed = slider(page, WHEEL_ZOOM_SLIDER)->slider_value * 0.0375f + 0.2125f;
+    if (button(page, MOUSE_REVERSED_BOX)->is_checked())
+        g_options->interface_bits |= OPTION_MOUSE_REVERSED;
 }
 
 // The options in force; what was shown with the old ones made anew
 static __forceinline void put_into_force()
 {
     apply_options(g_options);
-    if (g_keys_changed && !(g_options->interface_bits & 0x40)
-        && !(g_options->interface_bits & 0x10000) && g_game_state < GAME_NONE)
+    if (g_keys_changed && !(g_options->interface_bits & OPTION_PANELS_MOVED)
+        && !(g_options->interface_bits & OPTION_SCHEME_CHANGED) && g_game_state < GAME_NONE)
         FUN_006501e0();
     View *view = view_by_index(-1);
     int level = view && view->cameras[view->camera_index]
@@ -867,20 +1055,20 @@ static __forceinline void put_into_force()
 static __forceinline void set_first_gamma(Dialog *window)
 {
     g_red_slider = g_green_slider = g_blue_slider = 25;
-    slider(window, 0x4fc)->set_value(g_red_slider);
-    slider(window, 0x495)->set_value(g_green_slider);
-    slider(window, 0x496)->set_value(g_blue_slider);
+    slider(window, RED_SLIDER)->set_value(g_red_slider);
+    slider(window, GREEN_SLIDER)->set_value(g_green_slider);
+    slider(window, BLUE_SLIDER)->set_value(g_blue_slider);
     set_gamma(1.0f, 1.0f, 1.0f);
 }
 
 // The interface's scheme chosen
 static __forceinline void take_scheme(Dialog *page)
 {
-    int line = ((ComboBox *)page->control(0x4eb))->list->selection();
+    int line = ((ComboBox *)page->control(SCHEMES_BOX))->list->selection();
     if (line != -1 && line < g_scheme_names.count) {
         strcpy(g_options->scheme_name, g_scheme_names.elements[line].chars());
         if (strcmp(g_options->scheme_name, g_look_scheme.chars()))
-            g_options->interface_bits |= 0x10000;
+            g_options->interface_bits |= OPTION_SCHEME_CHANGED;
     }
 }
 
@@ -896,16 +1084,16 @@ static __forceinline void put_back()
 // A line selected in one of the keys' lists: the same in the other
 static __forceinline void select_same_line(Dialog *window, int id)
 {
-    if (id == 0x51b) {
+    if (id == KEYS_LIST) {
         Options *options = g_options;
-        ListControl *names = list(window, 0x537);
-        ListControl *keys = list(window, 0x51b);
+        ListControl *names = list(window, KEY_NAMES_LIST);
+        ListControl *keys = list(window, KEYS_LIST);
         names->select_line(keys->selection());
         give_up_key(names, keys, options);
-    } else if (id == 0x537) {
+    } else if (id == KEY_NAMES_LIST) {
         Options *options = g_options;
-        ListControl *names = list(window, 0x537);
-        ListControl *keys = list(window, 0x51b);
+        ListControl *names = list(window, KEY_NAMES_LIST);
+        ListControl *keys = list(window, KEYS_LIST);
         keys->select_line(names->selection());
         give_up_key(names, keys, options);
     }
@@ -934,9 +1122,9 @@ static __forceinline void warn_of_camera()
 // A command's line: the next key pressed is given to it
 static __forceinline void wait_for_key(Dialog *window, int id)
 {
-    if (id == 0x537 || id == 0x51b) {
-        ListControl *names = list(window, 0x537);
-        ListControl *keys = list(window, 0x51b);
+    if (id == KEY_NAMES_LIST || id == KEYS_LIST) {
+        ListControl *names = list(window, KEY_NAMES_LIST);
+        ListControl *keys = list(window, KEYS_LIST);
         int line = names->selection();
         if (line != -1 && !g_waiting_for_key)
             wait_for_key_of_line(names, keys, line);
@@ -947,97 +1135,97 @@ static __forceinline void wait_for_key(Dialog *window, int id)
 static __forceinline void take_over_options(Dialog *window)
 {
     g_options_accepted = 1;
-    TabControl *tabs = (TabControl *)window->control(0x4ee);
+    TabControl *tabs = (TabControl *)window->control(OPTIONS_TABS);
     Dialog *page = tabs->page(0);
     take_graphics_page(window, page);
     if (g_can_set_gamma) {
-        g_options->gamma_red = slider(window, 0x4fc)->slider_value * 0.04f;
-        g_options->gamma_green = slider(window, 0x495)->slider_value * 0.04f;
-        g_options->gamma_blue = slider(window, 0x496)->slider_value * 0.04f;
+        g_options->gamma_red = slider(window, RED_SLIDER)->slider_value * 0.04f;
+        g_options->gamma_green = slider(window, GREEN_SLIDER)->slider_value * 0.04f;
+        g_options->gamma_blue = slider(window, BLUE_SLIDER)->slider_value * 0.04f;
     }
 
     int index = 2;
     page = tabs->page(1);
     DWORD before = g_options->interface_bits;
     g_options->interface_bits = 0;
-    if (button(page, 0x2407)->is_checked())
-        g_options->interface_bits |= 0x10;
-    if (button(page, 0x2405)->is_checked())
-        g_options->interface_bits |= 0x20;
-    if ((before ^ g_options->interface_bits) & 0x30)
-        g_options->interface_bits |= 0x40;
+    if (button(page, BAR_ABOVE_BUTTON)->is_checked())
+        g_options->interface_bits |= OPTION_BAR_ABOVE;
+    if (button(page, ITEMS_LEFT_OR_ABOVE_BUTTON)->is_checked())
+        g_options->interface_bits |= OPTION_ITEMS_LEFT_OR_ABOVE;
+    if ((before ^ g_options->interface_bits) & (OPTION_BAR_ABOVE | OPTION_ITEMS_LEFT_OR_ABOVE))
+        g_options->interface_bits |= OPTION_PANELS_MOVED;
     int place = g_options->panel_place;
-    if (button(page, 0x2401)->is_checked())
+    if (button(page, PANEL_ABOVE_BUTTON)->is_checked())
         g_options->panel_place = 0;
-    else if (button(page, 0x2402)->is_checked())
+    else if (button(page, PANEL_BELOW_BUTTON)->is_checked())
         g_options->panel_place = 1;
-    else if (button(page, 0x2403)->is_checked())
+    else if (button(page, PANEL_LEFT_BUTTON)->is_checked())
         g_options->panel_place = 2;
     else
         g_options->panel_place = 3;
     if (place != g_options->panel_place)
-        g_options->interface_bits |= 0x40;
-    if (button(page, 0x241e)->is_checked())
-        g_options->interface_bits |= 4;
-    if (button(page, 0x241c)->is_checked())
-        g_options->interface_bits |= 1;
-    if (button(page, 0x241d)->is_checked())
-        g_options->interface_bits |= 2;
-    g_options->most_messages = slider(page, 0x4ec)->slider_value;
-    g_options->message_ticks = slider(page, 0x4ea)->slider_value;
+        g_options->interface_bits |= OPTION_PANELS_MOVED;
+    if (button(page, AUTO_FLIP_BOX)->is_checked())
+        g_options->interface_bits |= OPTION_AUTO_FLIP;
+    if (button(page, COMPASS_BOX)->is_checked())
+        g_options->interface_bits |= OPTION_COMPASS;
+    if (button(page, DISTANCE_BY_SLOPE_BOX)->is_checked())
+        g_options->interface_bits |= OPTION_DISTANCE_BY_SLOPE;
+    g_options->most_messages = slider(page, MOST_MESSAGES_SLIDER)->slider_value;
+    g_options->message_ticks = slider(page, MESSAGE_TICKS_SLIDER)->slider_value;
     take_scheme(page);
 
     if (g_game_state != GAME_EDITOR) {
         page = tabs->page(index++);
         g_options->shown_in_game = 0;
-        if (button(page, 0x240c)->is_checked())
-            g_options->shown_in_game |= 1;
-        if (button(page, 0x240d)->is_checked())
-            g_options->shown_in_game |= 2;
-        if (button(page, 0x240f)->is_checked())
-            g_options->shown_in_game |= 4;
-        if (button(page, 0x2410)->is_checked())
-            g_options->shown_in_game |= 8;
-        if (button(page, 0x2411)->is_checked())
-            g_options->shown_in_game |= 0x10;
-        if (button(page, 0x240e)->is_checked())
-            g_options->shown_in_game |= 0x20;
-        if (button(page, 0x2413)->is_checked())
-            g_options->shown_in_game |= 0x40;
-        if (button(page, 0x59a)->is_checked())
-            g_options->shown_in_game |= 0x800000;
-        if (button(page, 0x2415)->is_checked())
-            g_options->shown_in_game |= 0x100;
-        if (button(page, 0x2414)->is_checked())
-            g_options->shown_in_game |= 0x200;
-        if (button(page, 0x2416)->is_checked())
-            g_options->shown_in_game |= 0x400;
-        if (button(page, 0x2417)->is_checked())
-            g_options->shown_in_game |= 0x800;
-        if (button(page, 0x2418)->is_checked())
-            g_options->shown_in_game |= 0x1000;
-        if (button(page, 0x241f)->is_checked())
-            g_options->interface_bits |= 0x80;
-        if (button(page, 0x570)->is_checked())
-            g_options->shown_in_game |= 0x40000;
-        else if (button(page, 0x56f)->is_checked())
-            g_options->shown_in_game |= 0x20000;
+        if (button(page, HIT_POINTS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_HIT_POINTS;
+        if (button(page, SHIELD_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_SHIELD;
+        if (button(page, ELECTRONICS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_ELECTRONICS;
+        if (button(page, AMMUNITION_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_AMMUNITION;
+        if (button(page, EXPERIENCE_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_EXPERIENCE;
+        if (button(page, TEMPERATURE_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_TEMPERATURE;
+        if (button(page, BARS_UNDER_MOUSE_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_BARS_UNDER_MOUSE;
+        if (button(page, DAMAGED_SELECTION_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_DAMAGED_SELECTION;
+        if (button(page, DRAG_FOLLOWS_BUTTON)->is_checked())
+            g_options->shown_in_game |= SHOWN_DRAG_FOLLOWS_CAMERA;
+        if (button(page, COMMAND_TIPS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_COMMAND_TIPS;
+        if (button(page, RESEARCH_TIPS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_RESEARCH_TIPS;
+        if (button(page, ONLY_USABLE_ARROWS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_ONLY_USABLE_ARROWS;
+        if (button(page, ITEM_TIPS_BUTTON)->is_checked())
+            g_options->shown_in_game |= SHOWN_ITEM_TIPS;
+        if (button(page, ORDERS_SHOWN_BOX)->is_checked())
+            g_options->interface_bits |= OPTION_ORDERS_SHOWN;
+        if (button(page, OUTSIDE_TEMPERATURE_BUTTON)->is_checked())
+            g_options->shown_in_game |= SHOWN_OUTSIDE_TEMPERATURE;
+        else if (button(page, CLOCK_BUTTON)->is_checked())
+            g_options->shown_in_game |= SHOWN_CLOCK;
         else
-            g_options->shown_in_game &= ~0x60000;
-        if (button(page, 0x56d)->is_checked())
-            g_options->shown_in_game |= 0x4000;
-        if (button(page, 0x419)->is_checked())
-            g_options->shown_in_game |= 0x8000;
-        if (button(page, 0x41a)->is_checked())
-            g_options->shown_in_game |= 0x10000;
-        if (button(page, 0x574)->is_checked())
-            g_options->shown_in_game |= 0x80000;
-        if (button(page, 0x575)->is_checked())
-            g_options->shown_in_game |= 0x100000;
-        if (button(page, 0x577)->is_checked())
-            g_options->shown_in_game |= 0x200000;
-        if (button(page, 0x2419)->is_checked())
-            g_options->shown_in_game |= 0x400000;
+            g_options->shown_in_game &= ~(SHOWN_CLOCK | SHOWN_OUTSIDE_TEMPERATURE);
+        if (button(page, PAUSE_IN_CONSTRUCTION_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_PAUSE_IN_CONSTRUCTION;
+        if (button(page, PAUSE_IN_RESEARCH_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_PAUSE_IN_RESEARCH;
+        if (button(page, PAUSE_IN_UPGRADE_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_PAUSE_IN_UPGRADE;
+        if (button(page, SAVES_ITSELF_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_SAVES_ITSELF;
+        if (button(page, PANEL_HIT_POINTS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_PANEL_HIT_POINTS;
+        if (button(page, PANEL_SHIELD_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_PANEL_SHIELD;
+        if (button(page, BUILDING_TIPS_BOX)->is_checked())
+            g_options->shown_in_game |= SHOWN_BUILDING_TIPS;
     }
 
     index++;                    // the page of keys, whose changes are in already
@@ -1047,27 +1235,27 @@ static __forceinline void take_over_options(Dialog *window)
     if (g_game_state != GAME_EDITOR) {
         page = tabs->page(index++);
         g_options->sound_bits = 0;
-        g_options->music_volume = slider(page, 0x4f4)->slider_value;
-        g_options->unit_volume = slider(page, 0x4f5)->slider_value;
-        g_options->speech_volume = slider(page, 0x4f6)->slider_value;
-        g_options->effects_volume = slider(page, 0x4f7)->slider_value;
-        g_options->interface_volume = slider(page, 0x4fa)->slider_value;
-        g_options->weather_volume = slider(page, 0x4fd)->slider_value;
-        if (button(page, 0x4f9)->is_checked())
-            g_options->sound_bits |= 2;
-        if (button(page, 0x4fc)->is_checked())
-            g_options->sound_bits |= 4;
-        if (button(page, 0x4fe)->is_checked())
-            g_options->sound_bits |= 8;
+        g_options->music_volume = slider(page, MUSIC_SLIDER)->slider_value;
+        g_options->unit_volume = slider(page, UNITS_SLIDER)->slider_value;
+        g_options->speech_volume = slider(page, SPEECH_SLIDER)->slider_value;
+        g_options->effects_volume = slider(page, EFFECTS_SLIDER)->slider_value;
+        g_options->interface_volume = slider(page, INTERFACE_SLIDER)->slider_value;
+        g_options->weather_volume = slider(page, WEATHER_SLIDER)->slider_value;
+        if (button(page, MUSIC_BOX)->is_checked())
+            g_options->sound_bits |= OPTION_MUSIC;
+        if (button(page, SPEAKERS_STRAIGHT_BOX)->is_checked())
+            g_options->sound_bits |= OPTION_SPEAKERS_STRAIGHT;
+        if (button(page, FEWER_MESSAGES_BOX)->is_checked())
+            g_options->sound_bits |= OPTION_FEWER_MESSAGES;
         g_options->talk_bits = 0;
-        if (button(page, 0x555)->is_checked())
-            g_options->talk_bits |= 1;
-        if (button(page, 0x4fb)->is_checked())
-            g_options->talk_bits |= 2;
+        if (button(page, TALKS_LARGE_BOX)->is_checked())
+            g_options->talk_bits |= TALKS_LARGE;
+        if (button(page, TALKS_WITH_TEXT_BOX)->is_checked())
+            g_options->talk_bits |= TALKS_WITH_TEXT;
     }
     if (g_game_state == 2) {
         page = tabs->page(index);
-        g_options->ticks_a_turn = slider(page, 0x4f9)->slider_value;
+        g_options->ticks_a_turn = slider(page, TICKS_A_TURN_SLIDER)->slider_value;
     }
     window->close(-1);
 }
@@ -1077,11 +1265,11 @@ static __forceinline void press_minutes(Dialog *window, int param)
 {
     if (g_game_state == GAME_EDITOR)
         return;
-    TabControl *tabs = (TabControl *)window->outermost()->control(0x4ee);
+    TabControl *tabs = (TabControl *)window->outermost()->control(OPTIONS_TABS);
     if (!g_options || !tabs || tabs->page_index != 2)
         return;
     Dialog *page = tabs->page(2);
-    Window *minutes = page->control(0x95c);
+    Window *minutes = page->control(SAVE_INTERVAL_SLIDER);
     if (!minutes)
         return;
     POINT point = { LOWORD(param), HIWORD(param) };
@@ -1096,7 +1284,7 @@ static __forceinline void press_minutes(Dialog *window, int param)
         if (g_options->minutes_between_saves < 20)
             g_options->minutes_between_saves++;
     }
-    Button *saves = button(page, 0x574);
+    Button *saves = button(page, SAVES_ITSELF_BOX);
     if (saves) {
         Text text;
         format_language_text(&text, g_options_autosave_format_key, g_options->minutes_between_saves);
@@ -1108,22 +1296,22 @@ static __forceinline void press_minutes(Dialog *window, int param)
 static __forceinline void move_slider(Dialog *window, int id, int param)
 {
     switch (id) {
-    case 0x4fb:
+    case TUNNEL_LIGHT_SLIDER:
         set_tunnels((unsigned)param * 0.01f);
         break;
-    case 0x495:
-        MOVED(window, g_green_slider, g_red_slider, 0x4fc, g_blue_slider, 0x496)
+    case GREEN_SLIDER:
+        MOVED(window, g_green_slider, g_red_slider, RED_SLIDER, g_blue_slider, BLUE_SLIDER)
         break;
-    case 0x496:
-        MOVED(window, g_blue_slider, g_red_slider, 0x4fc, g_green_slider, 0x495)
+    case BLUE_SLIDER:
+        MOVED(window, g_blue_slider, g_red_slider, RED_SLIDER, g_green_slider, GREEN_SLIDER)
         break;
-    case 0x4f4:
+    case MUSIC_SLIDER:
         set_music(param);
         break;
-    case 0x4fc:
-        MOVED(window, g_red_slider, g_green_slider, 0x495, g_blue_slider, 0x496)
+    case RED_SLIDER:
+        MOVED(window, g_red_slider, g_green_slider, GREEN_SLIDER, g_blue_slider, BLUE_SLIDER)
         break;
-    case 0x240c:
+    case WHEEL_ZOOM_SLIDER:
         g_wheel_zoom_speed = (unsigned)param * 0.0375f + 0.2125f;
         break;
     }
@@ -1154,10 +1342,10 @@ static __forceinline int open_options(Dialog *window, int param)
     LSDAT_0075eae0 = -1;
     g_options_accepted = 0;
     g_options = WORD_ADDRESS(Options *, param);
-    TabControl *tabs = (TabControl *)window->control(0x4ee);
+    TabControl *tabs = (TabControl *)window->control(OPTIONS_TABS);
     Text name;
     look_up_text(&name, g_settings_tab_graphics_key);
-    InnerDialog *page = new_page(0x454);
+    InnerDialog *page = new_page(GRAPHICS_PAGE);
     if (!tabs->insert_page(0, page, name.chars(), 0))
         return 0;
     page->give_up();
@@ -1165,7 +1353,7 @@ static __forceinline int open_options(Dialog *window, int param)
     fill_gamma(window, page);
 
     look_up_text(&name, g_settings_tab_interface_key);
-    page = new_page(0x3ca1);
+    page = new_page(INTERFACE_PAGE);
     if (!tabs->insert_page(1, page, name.chars(), 0))
         return 0;
     page->give_up();
@@ -1175,15 +1363,15 @@ static __forceinline int open_options(Dialog *window, int param)
     int index = 2;
     if (g_game_state != GAME_EDITOR) {
         look_up_text(&name, g_settings_tab_selection_key);
-        page = new_page(0x3c9f);
+        page = new_page(GAME_PAGE);
         index = 3;
         if (!tabs->insert_page(2, page, name.chars(), 0))
             return 0;
         page->give_up();
         fill_game_page(page);
-        Button *saves = button(page, 0x574);
+        Button *saves = button(page, SAVES_ITSELF_BOX);
         if (saves) {
-            if (g_options->shown_in_game & 0x80000)
+            if (g_options->shown_in_game & SHOWN_SAVES_ITSELF)
                 saves->set_checked(1);
             Text text;
             format_language_text(&text, g_options_autosave_format_key, g_options->minutes_between_saves);
@@ -1202,12 +1390,12 @@ static __forceinline int open_options(Dialog *window, int param)
             SaveIntervalSlider *minutes = (SaveIntervalSlider *)allocate_cleared(sizeof(SaveIntervalSlider));
             if (minutes)
                 minutes->construct();
-            minutes->make_scroll_bar(0x90000001, &rect, page, 0x95c, 0);
+            minutes->make_scroll_bar(0x90000001, &rect, page, SAVE_INTERVAL_SLIDER, 0);
             minutes->enable(0);
         }
-        button(page, 0x575)->set_checked(g_options->shown_in_game & 0x100000);
-        button(page, 0x577)->set_checked(g_options->shown_in_game & 0x200000);
-        button(page, 0x2419)->set_checked(g_options->shown_in_game & 0x400000);
+        button(page, PANEL_HIT_POINTS_BOX)->set_checked(g_options->shown_in_game & SHOWN_PANEL_HIT_POINTS);
+        button(page, PANEL_SHIELD_BOX)->set_checked(g_options->shown_in_game & SHOWN_PANEL_SHIELD);
+        button(page, BUILDING_TIPS_BOX)->set_checked(g_options->shown_in_game & SHOWN_BUILDING_TIPS);
     }
 
     g_key_command_place = -1;
@@ -1217,14 +1405,14 @@ static __forceinline int open_options(Dialog *window, int param)
     if (g_shown_commands.count > 0)
         g_shown_commands.count = 0;
     look_up_text(&name, g_settings_tab_keyboard_key);
-    page = new_page(0x3ca9);
+    page = new_page(KEYS_PAGE);
     if (!tabs->insert_page(index++, page, name.chars(), 0))
         return 0;
     page->give_up();
     fill_key_lists(page, g_options);
 
     look_up_text(&name, g_settings_tab_speed_key);
-    page = new_page(0x3ca2);
+    page = new_page(CONTROLS_PAGE);
     if (!tabs->insert_page(index++, page, name.chars(), 0))
         return 0;
     page->give_up();
@@ -1232,7 +1420,7 @@ static __forceinline int open_options(Dialog *window, int param)
 
     if (g_game_state != GAME_EDITOR) {
         look_up_text(&name, g_settings_tab_sound_key);
-        page = new_page(0x3ca4);
+        page = new_page(SOUND_PAGE);
         if (!tabs->insert_page(index++, page, name.chars(), 0))
             return 0;
         page->give_up();
@@ -1240,12 +1428,12 @@ static __forceinline int open_options(Dialog *window, int param)
     }
     if (g_game_state == 2) {
         look_up_text(&name, g_settings_tab_network_key);
-        page = new_page(0x3ca3);
+        page = new_page(NETWORK_PAGE);
         if (!tabs->insert_page(index++, page, name.chars(), 0))
             return 0;
         page->give_up();
-        slider(page, 0x4f9)->set_range(2, 50, 0);
-        slider(page, 0x4f9)->set_value(g_options->ticks_a_turn);
+        slider(page, TICKS_A_TURN_SLIDER)->set_range(2, 50, 0);
+        slider(page, TICKS_A_TURN_SLIDER)->set_value(g_options->ticks_a_turn);
         hide(page, 0x414);
     }
     tabs->show_page(0);
@@ -1275,10 +1463,10 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
         break;
     case 0:                             // a button
         switch (id) {
-        case 0x4ff:                     // the gamma as it was at first
+        case FIRST_GAMMA_BUTTON:                     // the gamma as it was at first
             set_first_gamma(window);
             break;
-        case 0x538:
+        case FIRST_KEYS_BUTTON:
             FUN_004088b0(window, g_options);
             break;
         case IDOK:
@@ -1298,7 +1486,7 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
         int page = 3;
         if (g_game_state == GAME_EDITOR)
             page = 2;
-        if (((TabControl *)window->outermost()->control(0x4ee))->page_index == page)
+        if (((TabControl *)window->outermost()->control(OPTIONS_TABS))->page_index == page)
             assign_pressed_key(window, g_options, param & 0xff);
         break;
     }
@@ -1307,27 +1495,28 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
         warn_of_camera();
         break;
     case WM_VSCROLL:                    // the keys' lists scrolled: the other too
-        if (id == 0x537) {
+        if (id == KEY_NAMES_LIST) {
             Options *options = g_options;
-            ListControl *names = list(window, 0x537);
-            ListControl *keys = list(window, 0x51b);
+            ListControl *names = list(window, KEY_NAMES_LIST);
+            ListControl *keys = list(window, KEYS_LIST);
             if (names->first_line != -1)
                 keys->scroll_to(names->first_line);
             give_up_key(names, keys, options);
             break;
         }
-        if (id == 0x51b) {
+        if (id == KEYS_LIST) {
             Options *options = g_options;
-            ListControl *names = list(window, 0x537);
-            ListControl *keys = list(window, 0x51b);
+            ListControl *names = list(window, KEY_NAMES_LIST);
+            ListControl *keys = list(window, KEYS_LIST);
             if (keys->first_line != -1)
                 names->scroll_to(keys->first_line);
             give_up_key(names, keys, options);
             break;
         }
-        if (id == 0x4fe) {
-            if (slider(window, 0x4fe)->slider_value > 16 && !(g_options->interface_bits & 0x20000)) {
-                g_options->interface_bits |= 0x20000;
+        if (id == CAMERA_DISTANCE_SLIDER) {
+            if (slider(window, CAMERA_DISTANCE_SLIDER)->slider_value > 16
+                && !(g_options->interface_bits & OPTION_DISTANCE_WARNED)) {
+                g_options->interface_bits |= OPTION_DISTANCE_WARNED;
                 LSDAT_0075eae0 = 0;
             }
             break;
@@ -1372,7 +1561,7 @@ extern "C" void __stdcall FUN_00408150(Dialog *page, SchemeNameList *schemes)
     pattern.init();
     ByteText key;
     key.init();
-    ComboBox *box = (ComboBox *)page->control(0x4eb);
+    ComboBox *box = (ComboBox *)page->control(SCHEMES_BOX);
     WideText title;
     title.init();
     int current = 0;

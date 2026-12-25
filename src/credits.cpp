@@ -7,6 +7,7 @@
 #include "looks.h"
 #include "names.h"
 #include "stream.h"
+#include "lookpiece.h"
 
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
@@ -85,17 +86,6 @@ static __forceinline const RECT &called_piece(Look *look, int index)
     return piece;
 }
 
-// The same, the state looked up inline
-static __forceinline const RECT &found_piece(Look *look, int index)
-{
-    HeldReference found;
-    found.held = 0;
-    look->states.find(0, found);
-    const RECT &piece = found.held->pieces[index];
-    found.let_go_called();
-    return piece;
-}
-
 static __forceinline void let_go_text(WideText *text)
 {
     if (text) {
@@ -104,6 +94,8 @@ static __forceinline void let_go_text(WideText *text)
     }
 }
 
+// The credits' two windows made, with the frame of the first look round where the lines are: the
+// frame's, which is kept, and the lines', which is returned (0 if the first wasn't made)
 extern "C" Dialog *__stdcall FUN_00625620(Dialog *background)
 {
     RECT place = {0, 0, 0, 0};
@@ -160,7 +152,7 @@ static __forceinline void pass_line(int &at)
 }
 
 // The window behind the credits: its text scrolled up by a timer
-extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_CREATE:
@@ -187,7 +179,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
         break;
     case WM_KEYDOWN:
     case WM_LBUTTONUP:
-        if (((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
+        if (((BYTE)param == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
             dialog->close(-1);
             if (g_credits_background) {
                 if (g_credits_background->is_window_open())
@@ -260,7 +252,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
         }
         break;
     }
-    return default_dialog_procedure(dialog, message, a, b);
+    return default_dialog_procedure(dialog, message, id, param);
 }
 
 extern "C" int __stdcall make_credits_controls(Dialog *dialog)

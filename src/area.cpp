@@ -9,24 +9,19 @@
 #include "lists.h"
 #include "arrays.h"
 #include "objectkind.h"
+#include "angles.h"
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
-extern "C" WORD g_sight_shown_bit;      // the players whose view is shown
 extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
                                         // something in it
 extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
-extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int a, int b);
+extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
 
 // The distances' measure: the longer side and half the shorter
 static __forceinline int length(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
-}
-
-static __forceinline int magnitude(int a)
-{
-    return a < 0 ? -a : a;
 }
 
 static __forceinline int cells(int radius)
@@ -218,9 +213,8 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
     remove_all(&g_area_object_positions);
 }
 
-// The same in Lost Souls, which can also tell the objects there, by their
-// kinds (1 0x201, 2 a building, 4 a wall): shown to the players, unless they
-// see them already
+// The objects of a cell shown to the players, unless they see them already, by
+// their kinds: 1 scenery, 2 a building, 4 a vehicle. Lost Souls' own
 #define TELL_OBJECTS                                                           \
     if (kinds) {                                                               \
         int place = row * GRID_WIDTH + column;                                 \
@@ -239,6 +233,9 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
         }                                                                      \
     }
 
+// The cells round a tile, so far away, are seen by these players from now on,
+// and the objects in them of these kinds (TELL_OBJECTS). If the view shown is
+// one of the players', the map is drawn again there
 extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y, int layer,
                                       int radius, int kinds)
 {

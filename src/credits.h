@@ -29,7 +29,7 @@ extern "C" WCHAR *__stdcall next_credits_line(Stream *file, WCHAR *line);
 extern "C" int __stdcall add_credits_line(WideText *text);
 extern "C" int __stdcall make_credits_controls(Dialog *dialog);  // the window's controls made
 // The windows' procedures
-extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int a, int b);
-extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int id, int param);
 
 #endif

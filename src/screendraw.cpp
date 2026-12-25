@@ -19,6 +19,8 @@
 #include "race.h"
 #include "gamestate.h"
 #include "port.h"
+#include "options.h"
+#include "state.h"
 #ifdef PORT
 #include "wide.h"
 #endif
@@ -36,7 +38,7 @@ extern "C" void draw_interface();                   // the current view, and the
 extern "C" int mouse_over_map();                    // the windows' cursor,
 extern "C" int __stdcall FUN_00658780(MapObject *object, int x, int y);         // and the view's
 extern "C" int is_paused();                         // whether the game is paused
-extern "C" void __stdcall set_game_state(int a);
+extern "C" void __stdcall set_game_state(int state);
 extern "C" void FUN_00546c50();
 extern "C" void FUN_0060c280();
 extern "C" void FUN_0060cab0();
@@ -47,15 +49,12 @@ extern "C" int measure_clock_rate();                // its rate measured
 
 extern "C" HWND g_game_window;          // the game's window
 extern "C" int g_frame_count;           // the tick
-extern "C" int g_game_state;            // the game's state: 4 and up, no game is shown
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" ByteText g_shared_empty_text;  // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
 extern "C" float g_mouse_screen_x;      // the mouse on the screen, y as the backend has it
 extern "C" float g_mouse_screen_y;
-extern "C" int g_tile_under_mouse_x;    // the tile it's over
-extern "C" int g_tile_under_mouse_y;
 extern "C" MapObject *g_object_under_mouse;  // the object it's over
 extern "C" DrawnView g_current_view;    // the current view's place, copied
 extern "C" int g_view_count;            // how many views there are
@@ -67,9 +66,8 @@ extern "C" int g_cursor_drawn;          // the cursor is drawn
 extern "C" int g_objects_drawn;         // the objects are
 extern "C" int DAT_009db7fc;            // the player's colour
 extern "C" int g_nearer_is_smaller;     // depth is compared by the smaller
-extern "C" int DAT_009db3fc;            // the view and the setting 0x5d6480 changed
+extern "C" int DAT_009db3fc;            // the view, and a second number, changed
 extern "C" int DAT_009db3f8;
-extern "C" Level *g_current_level;          // the current level
 
 // The console's commands' settings
 extern "C" int g_views_are_tinted;      // the views tinted, a colour each
@@ -127,13 +125,6 @@ extern "C" int g_moving_shadows_on;
 extern "C" int g_statistics_asked_time;
 extern "C" int DAT_009db8a4;
 extern "C" int g_damaged_selection_ticks;
-extern "C" int g_shows_temperature_bar;  // which bars a unit has when it's selected
-extern "C" int g_shows_experience_bar;  // (src/options.cpp)
-extern "C" int g_shows_ammunition_bar;
-extern "C" int g_shows_electronics_bar;
-extern "C" int g_shows_shield_bar;
-extern "C" int g_shows_hit_points_bar;
-extern "C" int g_shows_damaged_selection;
 
 #define CLOSE 0.001f
 #define WHITE 0xffffffff
@@ -153,6 +144,7 @@ __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
 
 // --- the start and the end ---------------------------------------------------------------
 
+// The light, the sun, the fog, the rain and the snow in each of the six parts of a day
 static __forceinline void set_climates()
 {
     static const float light[PARTS][3] = {
@@ -722,6 +714,8 @@ static __forceinline void keep_time(__int64 time)
 bool moon_draws_here();
 #endif
 
+// A frame: each view, the current one last, the interface over them, and the cursor; the object
+// under the mouse is found on the way. still: the weather is left as it is
 extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = g_game_window;

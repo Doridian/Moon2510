@@ -15,6 +15,6 @@ struct Mean {
     int field_20;
 };
 
-extern "C" Mean g_flight_means[2];  // 0x4b5430 sets their bounds
+extern "C" Mean g_flight_means[2];
 
 #endif

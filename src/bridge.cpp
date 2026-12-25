@@ -10,8 +10,6 @@
 #include "vehicle.h"
 #include "player.h"
 
-extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there
-extern "C" WORD g_sight_shown_bit;              // the player whose sight is shown, by bit
 extern "C" const BYTE DAT_007464f4[4][7];       // a piece's sides, by its angle and number: bit 0
                                                 // up, 1 right, 2 down, 3 left
 extern "C" const int DAT_00732de4[16][5];       // the piece for sides, by the way it goes,

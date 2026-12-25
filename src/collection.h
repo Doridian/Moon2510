@@ -56,9 +56,8 @@ extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size);
 // Whether a string is the text, case blind (CompareElements; _stricmp)
 extern "C" BOOL __stdcall is_same_text(const ByteText *element, const char *const *key);
 
-// An array of strings with what the game does to one as a whole (0x14 bytes;
-// vtable 0x73d17c; its first three slots those of the other string arrays):
-// a text split at a character, sorted, copied
+// An array of strings with what the game does to one as a whole (0x14 bytes): a
+// text split at a character, sorted, copied
 class __declspec(novtable) ByteTextArray {
 public:
     virtual unsigned class_bits();

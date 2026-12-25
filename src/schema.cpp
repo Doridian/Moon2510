@@ -2,8 +2,8 @@
 // src/params.h), made before WinMain by functions the C runtime calls first:
 // each gives a struct's size, or where a name is and where its entry's id
 // goes, to the two arrays below, and has the C runtime call the function
-// that ends it, once by a bit of its own. 0x4bd4e0 checks the loaded entries
-// against them (src/paramfile.cpp).
+// that ends it, once by a bit of its own. check_schema (src/params.cpp) checks
+// the loaded entries against them.
 #include <windows.h>
 #include <stdlib.h>
 #include "params.h"

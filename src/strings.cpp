@@ -77,7 +77,7 @@ void ByteText::reserve(unsigned room)
     }
 }
 
-// 0x6fe660, inline in 0x6fe4d0, ByteText::format_list and read_string
+// An empty buffer with this room in place of the one there, inline
 static __forceinline void new_room(ByteText *string, unsigned room)
 {
     if (string->buffer) {
@@ -447,17 +447,17 @@ ByteText *ByteText::right(ByteText *out, int count)
     return part.give_part(out);
 }
 
-int ByteText::find(char c, int start)
+int ByteText::find(char character, int start)
 {
-    char *found = strchr(buffer->text + start + 1, c);
+    char *found = strchr(buffer->text + start + 1, character);
     if (!found)
         return -1;
     return found - buffer->text;
 }
 
-int ByteText::find_last(char c, int start)
+int ByteText::find_last(char character, int start)
 {
-    char *found = strrchr(buffer->text + start + 1, c);
+    char *found = strrchr(buffer->text + start + 1, character);
     if (!found)
         return -1;
     return found - buffer->text;
@@ -465,21 +465,21 @@ int ByteText::find_last(char c, int start)
 
 // --- joined -----------------------------------------------------------------
 
-extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a, const ByteText *b)
+extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *first, const ByteText *second)
 {
     ByteText joined;
     joined.init();
-    joined.ref(a);
-    joined.append(b->buffer->text);
+    joined.ref(first);
+    joined.append(second->buffer->text);
     return joined.give(out);
 }
 
-extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *a, const char *b)
+extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *first, const char *second)
 {
     ByteText joined;
     joined.init();
-    joined.ref(a);
-    joined.append(b);
+    joined.ref(first);
+    joined.append(second);
     return joined.give(out);
 }
 

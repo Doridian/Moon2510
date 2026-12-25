@@ -1,5 +1,5 @@
 // The commands the interface gives (GameInterface, src/game.h): each makes
-// a command (src/command.h) of its type and hands it to 0x491770, which
+// a command (src/command.h) of its type and hands it to give_command, which
 // gives it to what's selected through the player's part, or in a game of
 // several machines encodes it for all of them. The numbers of the objects a
 // command names go in a message in full or as what changed since the last
@@ -15,9 +15,11 @@
 #include "pages.h"
 #include "commandnumbers.h"
 #include "turnflags.h"
+#include "messages.h"
 
 // Bits of the game running; 2: it's one of several machines, 0: and not the
-// one that decides (0x4865d0, 0x486640 and GameInterface::switch_pause act only while it's clear)
+// one that decides (what's said to every machine and GameInterface::switch_pause act only
+// while it's clear)
 extern "C" int g_turn_flags;
 extern "C" int g_game_state;
 extern "C" unsigned g_ticks_a_second;   // the ticks a second
@@ -25,14 +27,13 @@ extern "C" int g_interface_show_set_speed_text_in_single;  // whether a change o
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall FUN_00699880(int a);
+extern "C" void __stdcall FUN_00699880(int pause);
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
 extern "C" void FUN_0065a860();         // the speed, up, down and as at first
 extern "C" void FUN_0065a890();
 extern "C" void FUN_0065a8c0();
-extern "C" int __stdcall show_message(const WCHAR *text);
 
-// A part's player's number (0x5371e0), inline
+// A part's player's number, inline
 static inline int player_number(const PlayerPart *part)
 {
     return part->player_number;
@@ -383,19 +384,19 @@ void GameInterface::give_research_hold_command(int item)
     release(command);
 }
 
-void GameInterface::FUN_0048d450(int a, BYTE b)
+void GameInterface::FUN_0048d450(int record_id, BYTE is_added)
 {
     UnitCommand *command = make_command(COMMAND_PRODUCE);
-    command->parameter = a;
-    command->parameters[0] = b;
+    command->parameter = record_id;
+    command->parameters[0] = is_added;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048d4c0(int a)
+void GameInterface::FUN_0048d4c0(int player_number)
 {
     UnitCommand *command = make_command(0x19);
-    command->parameters[0] = a;
+    command->parameters[0] = player_number;
     give_command(command, 0);
     release(command);
 }
@@ -439,33 +440,33 @@ void GameInterface::answer_alliance_offer(int other, int accept)
     release(command);
 }
 
-void GameInterface::FUN_0048e050(int a)
+void GameInterface::FUN_0048e050(int player_number)
 {
     UnitCommand *command = make_command(0x15d);
-    command->parameters[0] = a;
+    command->parameters[0] = player_number;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048e0b0(int a, int b)
+void GameInterface::FUN_0048e0b0(int player_number, int amount)
 {
     UnitCommand *command = make_command(0x15e);
-    command->parameters[0] = a;
-    command->parameter = b;
+    command->parameters[0] = player_number;
+    command->parameter = amount;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048e120(TransportOrder a)
+void GameInterface::FUN_0048e120(TransportOrder script_id)
 {
     UnitCommand *command = make_command(0x15f);
-    *(TransportOrder *)command->parameters = a;
+    *(TransportOrder *)command->parameters = script_id;
     give_command(command, 0);
     field_288 = 1;
     release(command);
 }
 
-void GameInterface::FUN_0048e1a0(int a)
+void GameInterface::FUN_0048e1a0(int entry_id)
 {
     UnitCommand *command = make_command(0x162);
     PlayerPart *part = this->part;
@@ -476,59 +477,59 @@ void GameInterface::FUN_0048e1a0(int a)
     level = -1;
 found:
     command->parameters[0] = level;
-    command->field_1c = a;
+    command->field_1c = entry_id;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048e240(int a, int b)
+void GameInterface::FUN_0048e240(int record_id, int other_id)
 {
     UnitCommand *command = make_command(0x156);
-    command->parameter = a;
-    command->parameters[0] = b;
-    command->parameters[1] = b >> 8;
-    command->parameters[2] = b >> 16;
-    command->parameters[3] = b >> 24;
+    command->parameter = record_id;
+    command->parameters[0] = other_id;
+    command->parameters[1] = other_id >> 8;
+    command->parameters[2] = other_id >> 16;
+    command->parameters[3] = other_id >> 24;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048e2c0(int a)
+void GameInterface::FUN_0048e2c0(int record_id)
 {
     UnitCommand *command = make_command(0x155);
-    command->parameter = a;
+    command->parameter = record_id;
     give_command(command, 0);
     release(command);
 }
 
 // For the machine that decides, of a game of several
-void GameInterface::FUN_004865d0(int a)
+void GameInterface::FUN_004865d0(int ticks)
 {
     int bits = g_turn_flags;
     if (bits & 4 && ~bits & 1) {
         UnitCommand *command = make_command(0xac);
-        command->parameter = a;
+        command->parameter = ticks;
         give_command(command, 0);
         release(command);
     }
 }
 
-void GameInterface::FUN_00486640(int a)
+void GameInterface::FUN_00486640(int ticks)
 {
     int bits = g_turn_flags;
     if (bits & 4 && ~bits & 1) {
         UnitCommand *command = make_command(0xad);
-        command->parameter = a;
+        command->parameter = ticks;
         give_command(command, 0);
         release(command);
     }
 }
 
-void GameInterface::FUN_004866b0(BYTE a)
+void GameInterface::FUN_004866b0(BYTE machine)
 {
     if (g_turn_flags & TURNS_NETWORK) {
         UnitCommand *command = make_command(0xae);
-        command->parameters[0] = a;
+        command->parameters[0] = machine;
         give_command(command, 0);
         release(command);
     }

@@ -11,6 +11,7 @@
 #include "names.h"
 #include "window.h"
 #include "objectkind.h"
+#include "state.h"
 
 // The arrays while they're given back: only the vtables their destructors
 // store
@@ -24,8 +25,6 @@ public:
 };
 
 // What an item's cost and time are divided by
-extern "C" int g_research_divisor;
-extern "C" int DAT_00748e9c;
 
 const int PAR_MAGIC = 0x524150;         // "PAR"
 const int PAR_VERSION = 0x99;
@@ -797,8 +796,8 @@ static __forceinline const GUID &id_of(const char *name)
     return id;
 }
 
-// The two of a .par file loaded, for a saved game (0x466e10); whether it has
-// a value
+// The value and the id the index has for a .par file, which a saved game keeps;
+// whether it has a value
 extern "C" int __stdcall FUN_004b9f90(const ByteText *file, GUID *id, int *value)
 {
     ByteText name;

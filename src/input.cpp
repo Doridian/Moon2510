@@ -12,6 +12,7 @@
 #include "keys.h"
 #include "settings.h"
 #include "string.h"
+#include "angles.h"
 
 // Through the game's import table (docs/HOOK.md)
 extern "C" __declspec(dllimport) HRESULT WINAPI DirectInputCreateA(HINSTANCE instance, DWORD version,
@@ -195,11 +196,6 @@ public:
     else                                                                        \
         bit = 0;
 
-static __forceinline int magnitude(int value)
-{
-    return value < 0 ? -value : value;
-}
-
 // --- its statics -------------------------------------------------------------
 
 extern "C" void FUN_0066e430()
@@ -244,7 +240,7 @@ extern "C" void LS_00683a00()
 
 // --- the devices ---------------------------------------------------------------
 
-// The input, made with the program's other parts (0x409920): nothing of its own
+// The input, made with the program's other parts: nothing of its own
 class ProgramInput {
 public:
     ProgramInput *FUN_0066e4c0();
@@ -508,6 +504,8 @@ static __forceinline int by_speed(DWORD moved)
     return (int)far_by;
 }
 
+// One change that DirectInput tells of the mouse: moved, which is only kept, or the wheel turned or
+// a button pressed or released, which is told on
 extern "C" void __stdcall mouse_button_event(const DIDEVICEOBJECTDATA *event)
 {
     int button;

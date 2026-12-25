@@ -19,9 +19,6 @@ extern "C" int g_is_one_level_file;     // whether one is
 // The files' names, with their directories (src/names.h)
 enum { NAME_LND = 0x1301, NAME_MIS = 0x1302 };
 
-extern "C" const WCHAR g_empty_wide_text[];     // no text
-extern "C" const GUID g_no_guid;        // no id
-
 // A file opened by its id in the index, or 0 without the memory
 static __forceinline IndexedFile *open(const GUID *id)
 {

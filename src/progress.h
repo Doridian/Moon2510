@@ -10,10 +10,10 @@ extern "C" int DAT_00767b38;
 extern "C" float g_progress_done;       // how far it is, in hundredths: a float, as
 extern "C" float g_progress_shares[12];   // each step adds its share of them
 
-// Whose the window is while the scripts have it: 0x46b500 keeps it open after
-// the levels are read (DAT_00788cb4) and sets the first; 0x46b520 has it go
-// after any level; 0x46b530 has the briefing's window (0x51b670) go with it
-extern "C" int LSDAT_00763cfc;          // -1 for none
+// What the scripts have said of the window (src/progress.cpp): among how many
+// levels its bar is shared, -1 if they've said nothing; that it stays after a
+// level's read; and that it goes after any level
+extern "C" int LSDAT_00763cfc;
 extern "C" int LSDAT_00788cb4;
 extern "C" int LSDAT_00788cb8;
 extern "C" int g_keeps_briefing_picture;  // 1: the briefing's picture is kept for the dialog that follows

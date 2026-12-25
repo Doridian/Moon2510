@@ -151,10 +151,10 @@ void Mount::own_position_of_part(MapObject *part, Position *position)
     position->add(place);
 }
 
-void Mount::own_place_of_part(MapObject *part, BYTE *a, BYTE *b)
+void Mount::own_place_of_part(MapObject *part, BYTE *direction, BYTE *angle)
 {
-    *b = mesh->mesh_slots[0].angle;
-    *a = mesh->mesh_slots[0].direction;
+    *angle = mesh->mesh_slots[0].angle;
+    *direction = mesh->mesh_slots[0].direction;
 }
 
 // Turned a tick's worth from one heading towards another, no further from

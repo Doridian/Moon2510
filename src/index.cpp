@@ -577,6 +577,19 @@ static __forceinline void read_text(FileStream *stream, char *text, BYTE &length
     text[length] = 0;
 }
 
+// A file's path (260 characters): its directory's, a backslash and its name
+static __forceinline void make_path(char *path, const char *directory, const char *name)
+{
+    strncpy(path, directory, 260);
+    if (directory[strlen(directory) - 1] != '\\')
+        strncat(path, "\\", 260);
+    strncat(path, name, 260);
+}
+
+// A file added to the index: under its own name, or under its id if a copy at
+// least as new has the name; and if it's an archive, its members the same way.
+// It's this long as with its parts in functions of their own the compiler
+// inlines other calls
 void NameIndex::add_file(const char *directory, const char *name)
 {
     ByteTextList removed;
@@ -599,10 +612,7 @@ void NameIndex::add_file(const char *directory, const char *name)
     int added;
     int i;
 
-    strncpy(path, directory, 260);
-    if (directory[strlen(directory) - 1] != '\\')
-        strncat(path, "\\", 260);
-    strncat(path, name, 260);
+    make_path(path, directory, name);
     HANDLE find = FindFirstFileA(path, &found);
     if (find == INVALID_HANDLE_VALUE || !FindClose(find)
         || (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
@@ -784,10 +794,7 @@ add_file:
 
     // an archive: its directory, from the trailer at its end
     {
-        strncpy(path, directory, 260);
-        if (directory[strlen(directory) - 1] != '\\')
-            strncat(path, "\\", 260);
-        strncat(path, name, 260);
+        make_path(path, directory, name);
         stream.open(path, MODE_READ | MODE_SEEK, 0, -1);
         if (!stream.good())
             goto forget;

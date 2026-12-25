@@ -14,8 +14,8 @@
 
 class Stream;
 
-// A value of an entry: a word, or a string the file held (ParameterEntry's
-// reader, 0x550230, chooses by the value's kind byte). Code reads them by
+// A value of an entry: a word, or a string the file held (ParameterEntry::read
+// chooses by the value's kind byte). Code reads them by
 // byte offset into the values, as the schema gives them: 4 bytes a value.
 union ParameterValue {
     unsigned word;
@@ -29,7 +29,7 @@ union ParameterValue {
 static_assert(sizeof(ParameterValue) == 4, "a value is a word");
 #endif
 
-// An entry (0x1c bytes; reader 0x550230): a name, words, and values
+// An entry (0x1c bytes): a name, words, and values
 class __declspec(novtable) ParameterEntry {
 public:
     virtual unsigned class_bits();
@@ -57,7 +57,7 @@ public:
     }
 };
 
-// A group (0x14 bytes; reader 0x47af00): two words, then its entries
+// A group (0x14 bytes): two words, then its entries
 class __declspec(novtable) ParameterGroup {
 public:
     virtual unsigned class_bits();
@@ -72,8 +72,8 @@ public:
     ParameterGroup *FUN_0047b0f0(const ParameterGroup *other);  // operator =
     int record_kind(int id);            // which of the player's three kinds of record an
                                         // entry of this group makes: 1, 2 or 3
-    int FUN_0047b230(unsigned id);      // three bits of an entry's +0x98 (>> 3), if its
-                                        // +0 has 0xc00101; else 0
+    int FUN_0047b230(unsigned id);      // which of the computer's kinds of chassis an entry is
+                                        // (bits 3 to 5 of its value 38), 0 if it's no vehicle's
 
     int side;                           // the side, 0 to 3, by the entries' names
     int entry_type;                     // the type: 7 to 10 hold data, the others objects
@@ -84,7 +84,7 @@ public:
     __forceinline ParameterEntry *entry(WORD index) { return &entries[index]; }
 };
 
-// An item (0x38 bytes; reader 0x531910): what AddResearch looks up by name
+// An item (0x38 bytes): what AddResearch looks up by name
 class __declspec(novtable) ResearchItem {
 public:
     virtual unsigned class_bits();
@@ -100,14 +100,14 @@ public:
 
     // Its cost and its time where fewer than two levels are loaded (a
     // skirmish) and where more are (a campaign's base and a mission)
-    int get_cost();                     // its cost: skirmish_cost or campaign_cost, / 0x748e9c
+    int get_cost();                     // its cost: skirmish_cost or campaign_cost, /
+                                        // g_research_cost_divisor
     int FUN_00531ef0();                 // its time as it's written: skirmish_time or campaign_time
     int get_time();                     // its time: skirmish_time or campaign_time, * 1200 /
                                         // g_research_divisor
 
     int item_index;                     // its own index
-    int race;                           // the race whose it is, or 0 for any: 0x46ee30
-                                        // compares it with the player's (+0x2c)
+    int race;                           // the race whose it is, or 0 for any
     int campaign_cost;                  // its cost in a campaign (get_cost)
     int skirmish_cost;                  // its cost in a skirmish
     int campaign_time;                  // its time in a campaign (get_time)
@@ -117,12 +117,12 @@ public:
     int research_kind;                  // which of the research's four kinds it's of: the
                                         // tree is laid out by it (ResearchTree::lay_out_tree)
     char *mesh_name;                    // the mesh shown for it, or 0 (ResearchTree::draw_node)
-    int field_2c;                       // and which way it's shown
+    int field_2c;                       // and in which of its poses
     int needed_item_count;              // how many items it needs
     int *needed_items;                  // the items it needs, by index
 };
 
-// The groups (the shape of MFC's CArray, vtable 0x732d04)
+// The groups (the shape of MFC's CArray)
 class __declspec(novtable) ParameterGroupArray {
 public:
     virtual unsigned class_bits();
@@ -146,7 +146,7 @@ public:
     __forceinline ParameterGroup *at(int index) { return &elements[(short)index]; }
 };
 
-// The items (the shape of MFC's CArray, vtable 0x732cf4)
+// The items (the shape of MFC's CArray)
 class __declspec(novtable) ResearchItemArray {
 public:
     virtual unsigned class_bits();
@@ -175,19 +175,19 @@ struct ParameterName {
     int field_c;                        // the entry's id: its group's index << 16, its own
 };
 
-// The entries' ids by name (the shape of MFC's CMap, vtable 0x732ce4: keys
-// compared as text with case ignored, hash_ignoring_case's hash), built by 0x4ba3d0
+// The entries' ids by name (the shape of MFC's CMap: keys compared as text with
+// case ignored, hash_ignoring_case's hash), filled by index_entry_names
 class __declspec(novtable) Class_00732ce4 {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual Class_00732ce4 *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     ParameterName **buckets;            // the buckets
-    unsigned bucket_count;              // how many (199, the constructor 0x4b9930)
+    unsigned bucket_count;              // how many (the database makes 199)
     int field_c;                        // how many entries
     ParameterName *free_entries;        // the free ones
     BlockLink *blocks;                  // the blocks they come from
@@ -260,8 +260,7 @@ public:
     __forceinline void destruct();
 };
 
-// The parameter database, the global at g_parameters (constructor 0x4b9930, a
-// static's; 0x4b9d40 loads it, through slot 1, from the .par file)
+// The parameter database: one, g_parameters, which load_file fills from the .par file
 class __declspec(novtable) ParameterDatabase {
 public:
     virtual unsigned class_bits();
@@ -279,10 +278,9 @@ public:
     int FUN_004ba3d0();                 // ids_by_name made: 0 if a name is there twice
     int find_entry(const char *name); // an entry's id by its name, or -1
     int FUN_004ba6b0(const char *name); // an item's index by its name, or -1
-    // A value of the special groups' entries, by the entry's index: value 1
-    // of field_5c's (an entry's id, or -1; 9: the ranks', 0xa to 0xc: the
-    // voices of the three races), the values themselves of field_60's, value 0 of
-    // field_64's
+    // What an entry of one of the three groups of special ones says, by its
+    // index: the id of the entry it's a link to, or -1 (9: the ranks', 0xa to
+    // 0xc: the voices of the three races); a mesh's name and pose; a name
     int FUN_004ba710(int index);
     ParameterValue *FUN_004ba750(int index);
     unsigned FUN_004ba790(int index);
@@ -304,43 +302,41 @@ public:
 
     ParameterGroupArray groups;         // the groups
     ResearchItemArray items;            // the items
-    ByteTextList loaded_files;          // the names of the .par files loaded (0x4b9d40)
+    ByteTextList loaded_files;          // the names of the .par files loaded
     Class_00732ce4 ids_by_name;         // the entries' ids by name
-    int field_5c;                       // the id of the entry 0x4b9d40 looks up, the
-                                        // first of a group of special ones
-    int field_60;                       // the ids its next two entries name, in value 1
-    int field_64;
+    int field_5c;                       // the id of the first of the links, which load_file
+                                        // looks up; the links 1 and 2 are to the first
+    int field_60;                       // of the special meshes
+    int field_64;                       // and of the special names
 };
 extern "C" ParameterDatabase g_parameters;
 
 // --- the schema -------------------------------------------------------------
 //
-// Static objects register it before WinMain (their initializers are at
-// 0x4bb180-0x4bccf0), and 0x4bd4e0 checks the loaded entries against it
-// once. tools/par.py has the same tables.
+// Static objects register it before WinMain (src/schema.cpp), and check_schema
+// checks the loaded entries against it once. tools/par.py has the same tables.
 
-// A struct's size (0xc bytes; added by 0x4bcda0 and 0x4bcf90)
+// A struct's size (0xc bytes)
 struct SizeRule {
-    BYTE is_for_type;                   // 0: for a kind (0x4bcda0); else a group type
+    BYTE is_for_type;                   // 0: for a kind; else a group type
     unsigned kind_or_type;              // the kind, or the group type
     unsigned struct_size;               // the struct's size in bytes
 };
 
-// A name to resolve (0x10 bytes; added by 0x4bd150 and 0x4bd310)
+// A name to resolve (0x10 bytes)
 struct NameRule {
-    BYTE field_0;                       // 0: for a kind (0x4bd150); else a group type
+    BYTE field_0;                       // 0: for a kind; else a group type
     unsigned field_4;                   // the kind, or the group type
     unsigned field_8;                   // the name's offset in the values
     unsigned field_c;                   // the offset its entry's id goes to
 };
 
-// The sizes (the shape of MFC's CArray, vtable 0x732d38; the global at
-// g_size_rules)
+// The sizes (the shape of MFC's CArray): g_size_rules
 class __declspec(novtable) SizeRuleArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual SizeRuleArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
@@ -356,13 +352,12 @@ public:
 };
 extern "C" SizeRuleArray g_size_rules;
 
-// The names to resolve (the shape of MFC's CArray, vtable 0x732d48; the
-// global at g_name_rules)
+// The names to resolve (the shape of MFC's CArray): g_name_rules
 class __declspec(novtable) NameRuleArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual NameRuleArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
@@ -375,8 +370,8 @@ public:
 };
 extern "C" NameRuleArray g_name_rules;
 
-// One of the static objects (only a vtable, 0x732d58): each constructor
-// adds an element to one of the two arrays
+// One of the static objects (only a vtable): each constructor adds an element
+// to one of the two arrays
 class __declspec(novtable) ParameterRule {
 public:
     virtual ParameterRule *deleting_destructor(unsigned flags);   // the deleting destructor

@@ -10,6 +10,7 @@
 #include "lists.h"
 #include "arrays.h"
 #include "commandnumbers.h"
+#include "orbitorders.h"
 
 // How far a line between two places has come: the walk's own (line_tiles)
 extern "C" void __stdcall FUN_0043fbe0(int kind, PositionArray *points, PositionArgument from,
@@ -28,28 +29,6 @@ extern "C" BYTE g_orbit_statics;            // bits 0 and 1 once they're made
 
 void __cdecl FUN_00471fb0();                // their destructors (src/arraybases.cpp)
 void __cdecl FUN_00472030();
-
-static __forceinline void construct_elements(OrderedVehicle *elements, int count)
-{
-    memset((void *)elements, 0, count * sizeof *elements);
-    for (; count; count--, elements++)
-        if (elements)
-            elements->construct_empty();
-}
-
-static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
-{
-    for (; count; count--, elements++)
-        elements->deleting_destructor(0);
-}
-
-// An order made in a function let go of, inline
-static __forceinline void destruct(OrderedVehicle *order)
-{
-    set_vftable(order, &OrbitOrderVtable::vftable);
-    let_go(order->ordered_by);
-    let_go(order->command);
-}
 
 static __forceinline void remove_points()
 {

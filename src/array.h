@@ -1,7 +1,6 @@
-// The game's array of counted references (0x14 bytes; constructor inline,
-// ObjectArray::construct; 25 stores of its vtable): the shape of MFC's CArray, its
-// elements counted references (src/counted.h). A player's part holds its
-// buildings in one (+0x2c), a building the ones it carries (+0x158).
+// The game's array of counted references (0x14 bytes): the shape of MFC's
+// CArray, its elements counted references (src/counted.h). A player's part holds
+// its buildings in one, a building the ones it carries.
 #ifndef E2150_ARRAY_H
 #define E2150_ARRAY_H
 
@@ -31,9 +30,9 @@ struct ArrayElement {
     ArrayElement *deleting_destructor(unsigned flags);
 };
 
-// Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
-// ObjectArray's): the AI's six at +0x14c (PartAi::construct stores the vtable
-// inline), of units with lists (src/unit.h): Attack gives each a command
+// An array of platoons and groups (UnitList, src/unit.h), 0x14 bytes: a
+// player's part's, and the computer's six (PartAi), which Attack gives each a
+// command
 class UnitListArray {
 public:
     virtual unsigned class_bits();
@@ -55,7 +54,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// The vehicles' array as a destructor leaves it first (vtable 0x733ca0)
+// The vehicles' array as a destructor leaves it first
 struct VehicleArrayBase {
     static const Vftable vftable;
 };
@@ -80,7 +79,7 @@ public:
     static const Vftable vftable;
 
     // The size; grow, unless -1, the step it grows by; release: the
-    // elements let go of when it shrinks (the part's 0x4cbae0 and 0x4ca940)
+    // elements let go of when it shrinks
     void set_size(int size, int grow, int release);
 
     // One element let go of and the rest moved down, as the game has it
@@ -107,9 +106,8 @@ private:
     }
 };
 
-// The player's transports' array (TransportArray, 0x14 bytes; no constructor
-// of its own, 0x472bf0 and 0x46bfa0 store the vtable inline): the same
-// template with another element type, its first three slots ObjectArray's.
+// The player's transports' array (0x14 bytes): the same template with another
+// element type, its first three slots ObjectArray's.
 class TransportArray {
 public:
     virtual unsigned class_bits();
@@ -129,9 +127,9 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// The grid's cells' arrays (CellArray, 0x14 bytes; constructor 0x56cbb0):
-// the same template with another element type. Its users have the release
-// inline where ObjectArray's call 0x497010 (src/lists.h's walks).
+// The grid's cells' arrays (0x14 bytes): the same template with another element
+// type. Its users have the release inline where ObjectArray's call one function
+// (src/lists.h's walks).
 class CellArray {
 public:
     virtual unsigned class_bits();
@@ -310,8 +308,7 @@ static __forceinline void array_remove_all(A *array)
     array->count = array->room = 0;
 }
 
-// An array of words (0x14 bytes; vtable 0x72b6a0, constructor 0x431550):
-// the AI's +0x2b0, which 0x58d980 adds to and 0x58dad0 empties
+// An array of numbers (0x14 bytes)
 class NumberArray {
 public:
     virtual unsigned class_bits();
@@ -324,7 +321,7 @@ public:
     static const Vftable vftable;
 
     void destruct();                    // the destructor, out of line
-    void set_size_called(int size, int grow, int a);  // MFC's SetSize, out of line
+    void set_size_called(int size, int grow, int release);  // MFC's SetSize, out of line
 
     typedef int Element;
     void set_size(int size)
@@ -338,7 +335,7 @@ public:
         set_size(index + 1);
         elements[index] = value;
     }
-    // The same where the game calls SetSize (0x4702b0)
+    // The same where the game calls SetSize
     void add_sized(int value)
     {
         int index = count;
@@ -371,8 +368,8 @@ struct PositionArrayBase {
     static const Vftable vftable;
 };
 
-// An array of positions (0x14 bytes; vtable 0x72cd10, constructor
-// 0x53ff70): the AI's four at +0xf0, which the SetPointTo natives fill
+// An array of positions (0x14 bytes): among others the computer's four, which the
+// SetPointTo natives fill
 class PositionArray {
 public:
     virtual unsigned class_bits();
@@ -410,9 +407,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// An array of counted references (0x14 bytes; vtable 0x73ab50, its first
-// three slots ObjectArray's; the AI's constructor stores it inline): the
-// AI's +0x20c
+// An array of counted references (0x14 bytes), its first three slots
+// ObjectArray's: the computer's (PartAi)
 class CountedObjectArray {
 public:
     virtual unsigned class_bits();
@@ -464,7 +460,7 @@ static __forceinline void construct_array(A *array)
 const int GRID_WIDTH = 64;
 extern "C" CellArray *g_cells[GRID_WIDTH * GRID_WIDTH];
 
-// By tile: a number of 4 bits, two tiles a byte (0x54be60 sets them)
+// By tile: a number of 4 bits, two tiles a byte
 extern "C" BYTE g_tile_nibbles[256][128];
 
 // By cell, a byte for each of the 16 players: whether the player has a
@@ -478,8 +474,7 @@ extern "C" BYTE g_resources[256][256];
 // 12 on what stands there, one a layer from 18 the tunnels'
 extern "C" DWORD g_tiles[256][256];
 // By cell, in the two layers (0 and 1, as IsPointLocated_450 and
-// CreateArtefact take them): the bits of the players who don't see it (a
-// player's at its +0x30)
+// CreateArtefact take them): the bits of the players who don't see it
 extern "C" WORD g_unseen_cells[2][GRID_WIDTH][GRID_WIDTH];
 
 // An array of strings

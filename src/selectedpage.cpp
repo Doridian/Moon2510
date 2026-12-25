@@ -17,8 +17,8 @@
 #include "terrain.h"
 #include "command.h"
 #include "keys.h"
+#include "selectedtext.h"
 
-extern "C" CountedObject *g_selected_object;  // the object it shows, held
 extern "C" int __stdcall resources_of_field(int x, int y, const RECT *edges);  // src/terrain.cpp's
 
 // One of three parts of a rectangle, side by side or one above another
@@ -397,8 +397,8 @@ void SelectionPage::show_object_values(MapObject *object)
                 field_240, field_244, field_248);
 }
 
-void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, int *shield, int *b,
-                                      int *armour, int *c, int *d, int *ammo, int *mines,
+void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, int *shield, int *max_shield,
+                                      int *armour, int *damage, int *range, int *ammo, int *mines,
                                       int *resources)
 {
     CActive *unit = (CActive *)object;
@@ -410,10 +410,10 @@ void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, in
         *state = (unit->flags & 8) >> 3;
     *hp = unit->GetHP();
     *shield = unit->GetShield();
-    *b = unit->get_max_shield();
+    *max_shield = unit->get_max_shield();
     *armour = unit->entry_values[16];
-    *c = unit->FUN_00415120();
-    *d = unit->longest_weapon_range();
+    *damage = unit->FUN_00415120();
+    *range = unit->longest_weapon_range();
     if ((WORD)unit->max_ammo() > 0)
         *ammo = unit->GetAmmo();
     else
@@ -494,7 +494,6 @@ void SelectionPage::switch_picture_and_texts()
 extern "C" unsigned g_panels_shown;
 extern "C" WORD g_later_commands[8];
 extern "C" const float DAT_00733da4;
-extern "C" float g_screen_scale;            // the interface's scale
 
 // The commands counted, and their buttons shown from the first
 void SelectionPage::show_commands()
@@ -547,7 +546,6 @@ void SelectionPage::refresh_tips()
 
 // --- its texts --------------------------------------------------------------
 
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" int g_resource_load;             // how many resources a load is,
 extern "C" int g_money_per_load;            // and its worth
 
@@ -843,7 +841,6 @@ extern "C" int g_controls_have_tips;        // and ShowOtherToolTips
 extern "C" const char *DAT_00746594[4];     // the keys of its orders' buttons' tips,
 extern "C" int DAT_007465a4[4];             // and their commands
 extern "C" WideText g_order_tip_texts[4]; // those tips' texts
-extern "C" BYTE g_make_order_tips_statics;
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 
 extern "C" void FUN_004e38d0()

@@ -26,8 +26,8 @@ struct LanguageEntry {
 class LanguageTable {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual LanguageTable *deleting_destructor(unsigned flags);     // the deleting destructor
 
     static const Vftable vftable;

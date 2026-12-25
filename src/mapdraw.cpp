@@ -25,11 +25,7 @@ public:
 extern "C" SortedTileArray g_map_tiles_to_draw;
 
 extern "C" const BYTE DAT_00749433[9];      // which of a player's colours a kind of object has
-extern "C" DWORD g_tiles[256][256];
 extern "C" BYTE g_terrain_kinds[256][256];
-extern "C" BYTE g_resources[256][256];
-extern "C" CellArray *g_cells[64 * 64];
-extern "C" WORD g_unseen_cells[2][64][64];
 
 enum {
     SURFACE = 32,                       // a surface's width and height

@@ -16,6 +16,8 @@
 #include "unitbase.h"
 #include "widgets.h"
 #include "race.h"
+#include "selectedtext.h"
+#include "ninemeshes.h"
 
 #pragma inline_depth(255)
 
@@ -29,7 +31,7 @@ extern "C" float g_animbutton_speed_phi;
 
 // The buildings of the player's that make units (src/itempages.cpp)
 extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
-extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b);
+extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *flies);
 extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
                                                   Mesh **meshes, int page);
 
@@ -37,14 +39,6 @@ extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record
 #define TEXT_ELSEWHERE(text, destroyed)                                         \
     extern "C" WideText text;                                                   \
     extern "C" void destroyed();
-
-// Nine meshes, held while a picture is given them
-static __forceinline void drop_meshes(Mesh **end)
-{
-    for (int i = 9; i; i--)
-        if (*--end)
-            (*end)->release_reference();
-}
 
 // An array of counted objects emptied, inline
 static __forceinline void empty_objects(ObjectArray &array)
@@ -270,9 +264,6 @@ void ConstructionDialog::show_models_from(int model)
 #define LOOK_NAME 52
 #define LOOK_SHIELD_BAR 68              // the bars' looks: of shields
 #define LOOK_BAR 69                     // and of hit points
-
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int a,
-                                   int b);
 
 template <class T>
 static __forceinline T *made(T *memory, T *(T::*construct)())
@@ -727,12 +718,12 @@ void ConstructionDialog::show_unit_design(MapObject *object)
     list_part_kinds(&shown_design);
     chosen_part_kind = -1;
     show_design_picture(&shown_design);
-    int cost, time, a, b, c, d;
-    get_record_values(&changed_object_record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h, k;
-    g_interface->get_part()->player->research->FUN_0052b390(&changed_object_record, &e, &f, &g, &h, &k);
-    show_protection_text(1, a, b, c, d);
-    show_weapon_text(1, e, f, g, h, k);
+    int cost, time, hit_points, shield, armour, speed;
+    get_record_values(&changed_object_record, &cost, &time, &hit_points, &shield, &armour, &speed);
+    int damage, range, shoots_at_air, ammunition, mines;
+    g_interface->get_part()->player->research->FUN_0052b390(&changed_object_record, &damage, &range, &shoots_at_air, &ammunition, &mines);
+    show_protection_text(1, hit_points, shield, armour, speed);
+    show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
     show_cost(1, 0);
     show_time(0, -1);
     name_of(g_designed_object->entry_id, g_unit_design_name_text);
@@ -981,12 +972,12 @@ void ConstructionDialog::show_record(int id)
     list_part_kinds(&shown_design);
     chosen_part_kind = -1;
     show_design_picture(&shown_design);
-    int cost, time, a, b, c, d;
-    get_record_values(record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h, k;
-    g_interface->get_part()->player->research->FUN_0052b390(record, &e, &f, &g, &h, &k);
-    show_protection_text(1, a, b, c, d);
-    show_weapon_text(1, e, f, g, h, k);
+    int cost, time, hit_points, shield, armour, speed;
+    get_record_values(record, &cost, &time, &hit_points, &shield, &armour, &speed);
+    int damage, range, shoots_at_air, ammunition, mines;
+    g_interface->get_part()->player->research->FUN_0052b390(record, &damage, &range, &shoots_at_air, &ammunition, &mines);
+    show_protection_text(1, hit_points, shield, armour, speed);
+    show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
     show_cost(1, cost);
     show_time(1, time);
     Control *name = (Control *)control(0x6029);
@@ -1252,7 +1243,7 @@ extern "C" BYTE g_show_protection_text_statics;
         whole.append(line.buffer->text);                                        \
     }
 
-void ConstructionDialog::show_protection_text(int shown, int a, int b, int c, int d)
+void ConstructionDialog::show_protection_text(int shown, int hit_points, int shield, int armour, int speed)
 {
     if (!shown) {
         protection_text->set_shown(0);
@@ -1265,16 +1256,16 @@ void ConstructionDialog::show_protection_text(int shown, int a, int b, int c, in
     int first = 1;
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_hp_text, g_show_protection_text_statics,
              4, destruct_constructor_hp_text,
-             "translateConstructorHP", a)
+             "translateConstructorHP", hit_points)
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_shield_text,
              g_show_protection_text_statics, 8, destruct_constructor_shield_text,
-             "translateConstructorShield", b)
+             "translateConstructorShield", shield)
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_armour_text,
              g_show_protection_text_statics, 0x10, destruct_constructor_armour_text,
-             "translateConstructorArmour", c)
+             "translateConstructorArmour", armour)
     ADD_LINE(g_protection_text, g_protection_line_text, g_constructor_speed_text,
              g_show_protection_text_statics, 0x20, destruct_constructor_speed_text,
-             "translateConstructorSpeed", d)
+             "translateConstructorSpeed", speed)
     protection_text->set_text(&g_protection_text);
 }
 
@@ -1290,7 +1281,7 @@ TEXT_ELSEWHERE(g_constructor_ammo_text, destruct_constructor_ammo_text)
 STATIC_TEXT(g_constructor_ammo_miner_text, destruct_constructor_ammo_miner_text)
 extern "C" BYTE g_show_weapon_text_statics, g_show_weapon_text_statics_2;
 
-void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d, int e)
+void ConstructionDialog::show_weapon_text(int shown, int damage, int range, int shoots_at_air, int ammunition, int mines)
 {
     if (!shown) {
         weapon_text->set_shown(0);
@@ -1304,15 +1295,15 @@ void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d,
     int first = 1;
     ADD_LINE(g_weapon_text, g_weapon_line_text, g_constructor_damage_text, g_show_weapon_text_statics, 8,
              destruct_constructor_damage_text,
-             "translateConstructorDamage", a)
+             "translateConstructorDamage", damage)
     ADD_LINE(g_weapon_text, g_weapon_line_text, g_constructor_range_text, g_show_weapon_text_statics, 0x10,
              destruct_constructor_range_text,
-             "translateConstructorRange", b)
-    if (c != -1) {
+             "translateConstructorRange", range)
+    if (shoots_at_air != -1) {
         if (!first)
             g_weapon_text.append(L'\n');
         first = 0;
-        if (c) {
+        if (shoots_at_air) {
             START_STATIC(g_constructor_shoot_to_air_yes_text, g_show_weapon_text_statics, 0x20,
                          destruct_constructor_shoot_to_air_yes_text)
             look_up(g_constructor_shoot_to_air_yes_text, "translateConstructorShootToAirYes");
@@ -1330,20 +1321,20 @@ void ConstructionDialog::show_weapon_text(int shown, int a, int b, int c, int d,
                     g_shoot_to_air_text.buffer->text);
         g_weapon_text.append(g_weapon_line_text.buffer->text);
     }
-    if (d != -1 && e != -1) {
+    if (ammunition != -1 && mines != -1) {
         if (!first)
             g_weapon_text.append(L'\n');
         START_STATIC(g_constructor_ammo_miner_text, g_show_weapon_text_statics_2, 1,
                      destruct_constructor_ammo_miner_text)
         look_up(g_constructor_ammo_miner_text, "translateConstructorAmmoMiner");
-        format_wide(&g_weapon_line_text, g_constructor_ammo_miner_text.buffer->text, d, e);
+        format_wide(&g_weapon_line_text, g_constructor_ammo_miner_text.buffer->text, ammunition, mines);
         g_weapon_text.append(g_weapon_line_text.buffer->text);
-    } else if (d != -1 || e != -1) {
+    } else if (ammunition != -1 || mines != -1) {
         if (!first)
             g_weapon_text.append(L'\n');
         START_STATIC(g_constructor_ammo_text, g_show_weapon_text_statics_2, 2, destruct_constructor_ammo_text)
         look_up(g_constructor_ammo_text, "translateConstructorAmmo");
-        format_wide(&g_weapon_line_text, g_constructor_ammo_text.buffer->text, d != -1 ? d : e);
+        format_wide(&g_weapon_line_text, g_constructor_ammo_text.buffer->text, ammunition != -1 ? ammunition : mines);
         g_weapon_text.append(g_weapon_line_text.buffer->text);
     }
     weapon_text->set_text(&g_weapon_text);

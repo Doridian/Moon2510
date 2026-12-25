@@ -16,6 +16,16 @@
 #include "mapfind.h"
 #include "objectkind.h"
 
+// BuildingKind's (src/buildingkind.h), which has others the compiler orders
+// ReadMisBody's code by
+enum {
+    BUILDING_TELEPORT = 0x10,
+    BUILDING_SILO = 0x14,
+    BUILDING_PLASMA_CANNON = 0x15,
+    BUILDING_GENERATOR = 0x16,
+    BUILDING_SOLAR_BATTERY = 0x17
+};
+
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile, below 0x40 where a tunnel is dug
 extern "C" WORD g_heights_reached[2][256][256];  // the heights of what stands, by layer
 extern "C" WORD g_tunnel_heights[256][256];     // the tunnels', 0x200 more where there's none
@@ -113,6 +123,8 @@ static __forceinline void set_point(PointTable &points, unsigned key, unsigned v
     entry->value = value;
 }
 
+// What a mission has besides its header (docs/FORMATS.md, ".mis"): the ground and the tunnels as
+// they differ from the .lnd, and what stands there; the objects that go together are joined last
 int Level::ReadMisBody(Stream *stream, unsigned version)
 {
     ByteText unused;
@@ -242,10 +254,11 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
         if (other->player_part() != part)
             continue;
         int kind = building->values()->kind;
-        if (kind == 0x10) {
-            if (other->values()->kind == 0x10)
+        if (kind == BUILDING_TELEPORT) {
+            if (other->values()->kind == BUILDING_TELEPORT)
                 building->link_and_mark_tile(other);
-        } else if ((kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
+        } else if ((kind == BUILDING_GENERATOR || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_SILO
+                    || kind == BUILDING_PLASMA_CANNON)
                    && other->values()->carried_building_entry == building->entry_id) {
             hold((CountedObject *&)building->carrier, (CountedObject *)other);
             if (!other->FUN_0041ef80())
@@ -276,6 +289,7 @@ static __forceinline void write_name(Stream *stream, const char *text)
         write_value(stream, 0);
 }
 
+// And written, for the editor
 int Level::WriteMisBody(Stream *stream, unsigned version)
 {
     ByteText unused;

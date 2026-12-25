@@ -7,7 +7,7 @@
 #include "array.h"
 #include "script.h"
 
-// Words (vtable 0x732674, 0x14 bytes; its base WordArray), saved as they are
+// Numbers (0x14 bytes; its base WordArray), saved as they are
 class __declspec(novtable) SavedIntArray {
 public:
     virtual unsigned class_bits();
@@ -28,8 +28,7 @@ public:
 
 class Stream;                        // src/stream.h
 
-// Objects kept sorted, each once (0x18 bytes; vtable 0x731178, its base's
-// 0x731094's own and WordArray as it's destroyed)
+// Objects kept sorted, each once (0x18 bytes)
 class SortedObjectArray {
 public:
     virtual unsigned class_bits();

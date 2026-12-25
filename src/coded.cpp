@@ -8,7 +8,6 @@
 #include "string.h"
 
 extern "C" const char g_empty_line[];       // the empty line, in bytes
-extern "C" const WCHAR g_empty_wide_text[];  // and in UTF-16
 extern "C" const char DAT_00753b0c[];       // what's written for "<",
 extern "C" const char DAT_00753b08[];       // for "%"
 extern "C" const char DAT_00753b04[];       // and for the quote

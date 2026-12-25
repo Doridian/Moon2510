@@ -13,31 +13,18 @@
 #include "unit.h"
 #include "view.h"
 #include "objectkind.h"
+#include "options.h"
 
 extern "C" MapObject **DAT_009db434;        // the objects in the view,
 extern "C" int DAT_009db438;                // and how many
-extern "C" Matrix g_node_to_map;            // the node's to the map
-extern "C" int g_node_direction;            // the direction it faces
-extern "C" int g_barrel_tilt;               // its barrel's angle
-extern "C" Matrix g_map_to_camera;          // from the map to the camera
-extern "C" float g_tile_pixels;             // pixels to a tile at a depth of 1
-extern "C" float g_screen_middle_x;         // the middle of the screen
-extern "C" float g_screen_middle_y;
 extern "C" int g_nearer_is_smaller;         // depth is compared by the smaller
 extern "C" unsigned g_world_tick;           // the world's tick
 extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
-// Settings (src/options.cpp): which bars there are
-extern "C" int g_shows_hit_points_bar;      // the hit points'
-extern "C" int g_shows_shield_bar;          // the shield's
-extern "C" int g_shows_electronics_bar;     // the electronics'
-extern "C" int g_shows_temperature_bar;     // the temperature's
-extern "C" int g_shows_ammunition_bar;      // the ammunition's
-extern "C" int g_shows_experience_bar;      // 8 at most (slots 54 and 55)
+// More settings than src/options.h has
 extern "C" int DAT_009db8e0;                // the mark on others' objects too
 extern "C" int DAT_007501c8;                // the bars of what's under the mouse
-extern "C" int g_shows_damaged_selection;   // and of what was hit lately,
-extern "C" int g_damaged_selection_ticks;   // for so many ticks
+extern "C" int g_damaged_selection_ticks;   // how long what was hit lately has its bars
 extern "C" int g_placement_test;            // which way the checked pictures are put, from 1
 
 extern "C" Texture *g_bars_texture;         // the bars' picture

@@ -28,7 +28,7 @@ extern "C" int DAT_00748e9c;
 
 extern "C" int __stdcall run_tick_thread(int run);  // the tick thread stopped (0), or started
 extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" void __stdcall set_frame_rates(int a, int b);
+extern "C" void __stdcall set_frame_rates(int rate, int second);
 extern "C" void FUN_00414210();
 extern "C" void FUN_0054bf50();
 extern "C" void write_player_file();
@@ -39,7 +39,7 @@ extern "C" void free_level_meshes();
 extern "C" void FUN_005fca60();
 extern "C" int __stdcall make_level_cameras(Level *level);
 extern "C" void __stdcall FUN_00658c30(Level *level);
-extern "C" int __stdcall set_up_views(int state, int a);
+extern "C" int __stdcall set_up_views(int state, int make);
 extern "C" void __stdcall state_changes(int state);
 
 // A handle that closes itself
@@ -71,8 +71,8 @@ static __forceinline void destroy_game()
 // inline
 enum {
     CALLS_NONE = 0,
-    CALLS_DESTROY = 1,                  // 0x468fd0, the game destroyed
-    CALLS_EVENT = 2                     // 0x4639c0, the event set
+    CALLS_DESTROY = 1,                  // the game destroyed
+    CALLS_EVENT = 2                     // the event set
 };
 
 // Everything of a game destroyed
@@ -128,14 +128,14 @@ static __forceinline void leave()
 }
 
 // Level::work_out_tiles for a level, or all of them until one returns 0
-static __forceinline int each_level(Level *level, int a)
+static __forceinline int each_level(Level *level, int what)
 {
     Level *current = g_current_level;
     int done = 0;
     for (int i = 0; i < 4; i++) {
         if ((g_levels[i] == level && level) || (!level && g_levels[i])) {
             g_current_level = g_levels[i];
-            if (!g_current_level->work_out_tiles(a)) {
+            if (!g_current_level->work_out_tiles(what)) {
                 break;
             }
             done = 1;
@@ -188,14 +188,14 @@ static __forceinline int count_levels()
     return count;
 }
 
-// A player made, by its number, and put in (by 0x469a00, or inline); 0 if it
+// A player made, by its number, and put in (by a call, or inline); 0 if it
 // couldn't be
-static __forceinline Player *make_player(int number, int colour, int race, int kind, int b,
+static __forceinline Player *make_player(int number, int colour, int race, int kind, int shown,
                                          int c, const WCHAR *name, bool called)
 {
     Player *player = (Player *)allocate_cleared(sizeof(Player));
     player = player ? player->construct() : 0;
-    if (!player->FUN_0046ce50(1 << number, colour, race, (kind == 16) + 1, b, name))
+    if (!player->FUN_0046ce50(1 << number, colour, race, (kind == 16) + 1, shown, name))
         return 0;
     g_players[player->number_in_game] = player;
     if (called)

@@ -8,7 +8,7 @@ static __forceinline ParameterValue *at(ParameterValue *values, unsigned offset)
     return (ParameterValue *)((char *)values + offset);
 }
 
-// An entry's id by its name, or -1 (the names' map, built by 0x4ba3d0)
+// An entry's id by its name, or -1
 int ParameterDatabase::find_entry(const char *name)
 {
     ParameterName *entry = ids_by_name.find(name);
@@ -118,9 +118,9 @@ extern "C" int __stdcall FUN_004bd890(ParameterDatabase *db, int type, unsigned 
     return ok;
 }
 
-// The loaded entries checked against the schema, once (0x4b9d40's last
-// step): the sizes, then the names resolved to ids; the names to resolve
-// are given back after. True if all of it held.
+// The loaded entries checked against the schema, once, as the last step of
+// loading them: the sizes, then the names resolved to ids; the names to
+// resolve are given back after. True if all of it held.
 extern "C" BOOL __stdcall FUN_004bd4e0(ParameterDatabase *db)
 {
     BOOL failed = 0;
