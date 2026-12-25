@@ -528,7 +528,7 @@ class Original:
         ecx), found by running it on a few inputs."""
         got = self._through.get(target)
         if got is None and self.kept and (file := self.kept / f"{target:08x}").exists():
-            got = self._through[target] = pickle.loads(file.read_bytes())
+            got = self._through[target] = {k: Through(**fields) for k, fields in pickle.loads(file.read_bytes()).items()}
         if got is None:
             got = self._through[target] = {}
             self._watching += 1
@@ -547,7 +547,8 @@ class Original:
             # (one found on the way to another's may rest on what that one's isn't known to do yet)
             if self.kept and not self._watching:
                 new = self.kept / f"{target:08x}.{os.getpid()}"
-                new.write_bytes(pickle.dumps(got))
+                # (as fields: a class of this file has another module's name in a worker than here)
+                new.write_bytes(pickle.dumps({k: vars(t) for k, t in got.items()}))
                 new.replace(self.kept / f"{target:08x}")
         return got.get(arg) or got.get(None) or Through()
 

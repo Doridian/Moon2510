@@ -6284,7 +6284,7 @@
 005e2760	FUN_005d7010	equiv	other instructions; agrees, but 596/600, 87%
 005e35f0	FUN_005d7ed0	equiv	other instructions; agrees, but 646/690, 100%
 005e3c60	FUN_005d85a0	equiv	other instructions; frames-check
-005e3f60	FUN_005d88a0	equiv	other instructions; agrees, but 1058/1128, 87%
+005e3f60	FUN_005d88a0	equiv	other instructions; agrees, but 4961/5000, 97%
 005e43f0	FUN_005d8ba0	equiv	other instructions; frames-check
 005e4680	FUN_005d8e20	match
 005e4690	FUN_005d8e30	match
@@ -6435,7 +6435,7 @@
 00604a40	FUN_005f9960	match
 00604a60	FUN_005f9980	match
 00604aa0	FUN_005f99d0	match
-00604b00	FUN_005f9a30	equiv	writes through the inline template, whose values are in other stack slots; agrees 395/472, 100%
+00604b00	FUN_005f9a30	equiv	writes through the inline template, whose values are in other stack slots; agrees 466/472, 100%
 00604c60	FUN_005f9bc0	match
 00604e50	LS_00604e50	match
 00604ea0	FUN_005f9de0	equiv	keeps the current level and the time in other registers; agrees, but 959/976, 100%
@@ -7006,7 +7006,7 @@
 00644480	Class_0073b97c::FUN_00635b90	match
 006444b0	Class_0073b97c::FUN_00635bc0	equiv	other instructions; agrees 996/1008, 92%
 00644640	FUN_00635d50	equiv	the count taken down in one register where the original reads it again; agrees 68/68, 100%
-00644670	Class_0073b97c::LS_00644670	equiv	other instructions; agrees 1125/1248, 96%
+00644670	Class_0073b97c::LS_00644670	equiv	other instructions; agrees 5009/5224, 98%
 006448d0	Class_0073b97c::FUN_00635d80	equiv	other instructions; agrees 83/83, 100%
 00644940	Class_0073b97c::FUN_00635df0	match
 006449c0	Class_0073b8b0::FUN_00632500	match
@@ -7261,7 +7261,7 @@
 0065f120	FUN_0064f0c0	match
 0065f150	FUN_0064f0f0	match
 0065f280	FUN_0064f220	match
-0065f360	FUN_0064f300	equiv	read: read whole by high, 23 Dec: the same. The original's 0x638c90 holds the text once more while it makes it wide, ours does that in place; the other runs stop in the allocation that ours goes into where the original's is answered
+0065f360	FUN_0064f300	equiv	other instructions; agrees, part 6162/6448, 82%
 00660170	LS_00660170	match
 006601a0	FUN_006501e0	equiv	other instructions; agrees 84/84, 100%
 006601f0	FUN_00650240	equiv	other instructions; agrees, part 857/1336, 68%
@@ -7382,7 +7382,7 @@
 0066ff20	Type_0065de70::LS_0066ff20	equiv	other instructions; frames-check
 006700c0	Type_0065de70::LS_006700c0	equiv	other instructions; frames-check
 00670290	Type_0065de70::LS_00670290	equiv	other instructions; read by mvunit
-00670980	Type_0065de70::FUN_0065e970	equiv	other instructions; frames-check
+00670980	Type_0065de70::FUN_0065e970	equiv	other instructions; agrees, but 4936/5000, 97%
 00670c40	Class_0073c8bc::FUN_0065ee00	match
 00670cf0	Class_0073c8bc::FUN_0065ee70	match
 00670d20	Class_0073c8bc::LS_00670d20	equiv	other instructions; agrees 187/236, 100%

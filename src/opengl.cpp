@@ -1670,15 +1670,15 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
             float red, green; \
             double blue, sum; \
             if (below > 0.0f) { \
-                sum = ((g_underwater_sun_colour[0] - g_sun_colour[0]) * below + g_sun_colour[0]) * v->sun_light             \
+                sum = ((g_underwater_sun_colour[0] - g_sun_colour[0]) * below + g_sun_colour[0]) * v->sun_light \
                     + (g_underwater_ambient_colour[0] - g_ambient_light[0]) * below; \
                 sum += g_ambient_light[0]; \
                 red = rounded(sum + v->map_light[0]); \
-                sum = ((g_underwater_sun_colour[1] - g_sun_colour[1]) * below + g_sun_colour[1]) * v->sun_light             \
+                sum = ((g_underwater_sun_colour[1] - g_sun_colour[1]) * below + g_sun_colour[1]) * v->sun_light \
                     + (g_underwater_ambient_colour[1] - g_ambient_light[1]) * below; \
                 sum += g_ambient_light[1]; \
                 green = rounded(sum + v->map_light[1]); \
-                blue = ((g_underwater_sun_colour[2] - g_sun_colour[2]) * below + g_sun_colour[2]) * v->sun_light             \
+                blue = ((g_underwater_sun_colour[2] - g_sun_colour[2]) * below + g_sun_colour[2]) * v->sun_light \
                     + (g_underwater_ambient_colour[2] - g_ambient_light[2]) * below; \
                 blue += g_ambient_light[2]; \
                 blue += v->map_light[2]; \
@@ -1687,11 +1687,11 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
                 v->colour.parts[1] = green * bright;    \
                 v->colour.parts[2] = blue * bright;    \
             } else { \
-                sum = g_sun_colour[0] * v->sun_light + g_ambient_light[0];       \
+                sum = g_sun_colour[0] * v->sun_light + g_ambient_light[0];      \
                 red = rounded(sum + v->map_light[0]); \
-                sum = g_sun_colour[1] * v->sun_light + g_ambient_light[1];       \
+                sum = g_sun_colour[1] * v->sun_light + g_ambient_light[1];      \
                 green = rounded(sum + v->map_light[1]); \
-                blue = g_sun_colour[2] * v->sun_light + g_ambient_light[2];       \
+                blue = g_sun_colour[2] * v->sun_light + g_ambient_light[2];      \
                 blue += v->map_light[2]; \
                 clamp(&red, &green, &blue); \
                 v->colour.parts[0] = red * bright;    \
