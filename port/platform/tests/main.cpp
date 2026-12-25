@@ -33,7 +33,7 @@ int main(int count, char **arguments)
         {"clock", test_clock}, {"threads", test_threads}, {"files", test_files},
         {"settings", test_settings}, {"window", test_window}, {"mixer", test_mixer},
         {"track", test_track}, {"windows", test_windows}, {"input", test_game_input},
-        {"resources", test_resources}, {"font", test_font}, {"gdi", test_gdi},
+        {"resources", test_resources}, {"font", test_font}, {"gdi", test_gdi}, {"steam", test_steam},
     };
     for (const auto &one : tests) {
         int before = failures;

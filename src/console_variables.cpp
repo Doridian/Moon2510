@@ -1,8 +1,11 @@
-// The console's variables SelectionPage::show_picture and the drawing functions after it read,
-// each registered as the program starts.
+// The console's variables of the interface (src/console.h), each added as the
+// program starts: where the turning picture on a page's button stands
+// (SelectionPage::show_picture), and what the panels show.
 #include <windows.h>
 #include "console.h"
 
+// function adds the variable under name, and done says whether it's there. record
+// is the kind of variable (Command, src/console.h)
 #define VARIABLE(function, done, record, name, type, variable)                  \
     extern "C" int done;                                                        \
     extern "C" const char name[];                                               \
@@ -31,7 +34,7 @@ VARIABLE(add_animbutton_speed_beta_variable, g_animbutton_speed_beta_added, add_
 VARIABLE(add_animbutton_speed_phi_variable, g_animbutton_speed_phi_added, add_float,
          g_animbutton_speed_phi_name, float, g_animbutton_speed_phi)
 
-// The interface's settings
+// What the interface shows as a game starts, and its texts
 VARIABLE(add_interface_show_map_at_start_variable, g_interface_show_map_at_start_added, add_int,
          g_interface_show_map_at_start_name, int, g_interface_show_map_at_start)
 VARIABLE(add_interface_show_panel_at_start_variable, g_interface_show_panel_at_start_added, add_int,
@@ -47,7 +50,8 @@ VARIABLE(add_interface_switch_to_selection_tab_on_dbl_click_variable,
          g_interface_switch_to_selection_tab_on_dbl_click_name, int,
          g_interface_switch_to_selection_tab_on_dbl_click)
 
-// The panels' settings, each registered if the one before it was
+// The panels' settings: which tips, numbers and buttons they have. Each is added
+// only if the one before it was
 extern "C" int LSDAT_007a25f4;
 extern "C" int g_tab_tips_shown;
 extern "C" int g_shortcuts_in_tips;
@@ -65,6 +69,7 @@ extern "C" void __stdcall FUN_004d3330(int value);
 extern "C" void __stdcall FUN_004d3340(int value);
 extern "C" void __stdcall FUN_004d3350(int value);
 
+// Adds one, or gives up
 #define ADDED(command)                                                          \
     if (!command->add())                                                        \
         return 0;

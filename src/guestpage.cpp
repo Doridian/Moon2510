@@ -1,5 +1,6 @@
-// The setup's page of a guest: what the host's game says shown on it
-// (src/gamesetup.h, src/sessiongame.h).
+// The setup's page as a guest sees it: the kind of game, the map and the choices
+// the host has made (src/sessiongame.h) shown on the same controls the host has
+// (src/setuppage.h), which a guest can't change.
 #include <windows.h>
 #include <string.h>
 #include "setuppage.h"
@@ -46,7 +47,8 @@ static __forceinline void take_path(ByteText *path, GUID id)
     found.buffer = 0;
 }
 
-// What the script lets the host choose, as chosen
+// What the script lets the host choose, as it's chosen now; the boxes left over
+// are hidden
 static __forceinline void show_choices(GameSetup *setup, Dialog *page, WideText &text)
 {
     int shown = 0;
@@ -67,6 +69,7 @@ static __forceinline void show_choices(GameSetup *setup, Dialog *page, WideText 
     }
 }
 
+// As many places shown as the map has room for players
 static __forceinline void show_places(GameSetup *setup, Dialog *page, int places, int &i)
 {
     for (i = 0; i < setup->PLACES; i++) {
@@ -80,8 +83,9 @@ static __forceinline void show_places(GameSetup *setup, Dialog *page, int places
     }
 }
 
-// The host's game shown, by the bits of what changed in it (1 its kind, 2 its
-// map) and of the files the index has (0x10 the kind's, 0x40 and 0x20 the map's)
+// The host's game shown. changed has what's new in it (CHANGED_*), and which of
+// its files are here (FOUND_*): without its files the kind or the map stays
+// empty. The setup's flag 0x10 has everything shown again
 void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned changed)
 {
     ByteText name;
@@ -91,15 +95,15 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned
     WideText text;
     text.buffer = 0;
     text.init();
-    if (changed & 1 || flags & 0x10) {
+    if (changed & CHANGED_KIND || flags & 0x10) {
         RunningScript *old = game_script;
         if (old) {
             old->end();
             deallocate(old);
             game_script = 0;
         }
-        if (changed & 0x10) {
-            take_path(&path, game->file_ids.elements[0]);
+        if (changed & FOUND_KIND) {
+            take_path(&path, game->file_ids.elements[FILE_KIND]);
             name.assign(title_of(path.buffer->text));
             if (!name.buffer->length) {
                 WideText wide;
@@ -121,7 +125,7 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned
                 script->release_reference();
         }
         tip(page, KINDS_ID, &text);
-        GUID id = game->file_ids.elements[0];
+        GUID id = game->file_ids.elements[FILE_KIND];
         int i;
         for (i = 0; i < listed_ids.count; i++)
             if (listed_ids.elements[i] == id)
@@ -133,18 +137,18 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned
         }
         page->set_wide_text(KINDS_ID, &text);
     }
-    if (!(changed & 0x10)) {
+    if (!(changed & FOUND_KIND)) {
         text.assign(g_empty_wide_text);
         page->set_wide_text(KINDS_ID, &text);
         tip(page, KINDS_ID, &text);
     }
-    if ((changed & 2 || flags & 0x10) && changed & 0x20 && changed & 0x40) {
-        GUID id = game->file_ids.elements[1];
+    if ((changed & CHANGED_MAP || flags & 0x10) && changed & FOUND_LAND && changed & FOUND_MAP) {
+        GUID id = game->file_ids.elements[FILE_MAP];
         if (!read_map_header(&id, &chosen_map, 0)) {
-            changed &= ~0x60;
+            changed &= ~(FOUND_LAND | FOUND_MAP);
         } else {
             if (!strlen(chosen_map.land_name.buffer->text)) {
-                take_path(&path, game->file_ids.elements[1]);
+                take_path(&path, game->file_ids.elements[FILE_MAP]);
                 ByteText part;
                 path.ref(path.right(&part, path.buffer->length
                                                       - path.find_last('\\', -1) - 1));
@@ -178,8 +182,8 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned
             page->set_wide_text(PLACES_TEXT_ID, &text);
         }
     }
-    unsigned has_map = changed & 0x40;
-    if (!has_map || !(changed & 0x20)) {
+    unsigned has_map = changed & FOUND_MAP;
+    if (!has_map || !(changed & FOUND_LAND)) {
         text.assign(g_empty_wide_text);
         page->set_wide_text(MAPS_ID, &text);
         page->set_wide_text(TILES_ID, &text);
@@ -196,7 +200,7 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned
         memcpy(game_script->variables(), game->choices, game_script->script.loaded->variables_size);
         show_choices(this, page, text);
     }
-    int places = changed & 0x20 && has_map && game_script ? chosen_map.header.count_starts() : 0;
+    int places = changed & FOUND_LAND && has_map && game_script ? chosen_map.header.count_starts() : 0;
     int i;
     ::show_places(this, page, places, i);
     int chosen = game_script && call_script_event(game_script, EVENT_RACES);

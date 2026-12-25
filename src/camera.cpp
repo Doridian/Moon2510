@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
+#include "camera.h"
 #include "game.h"
 #include "levels.h"
 #include "lists.h"

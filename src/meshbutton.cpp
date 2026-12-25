@@ -6,25 +6,12 @@
 #include "collection.h"
 #include "controls.h"
 #include "mesh.h"
+#include "meshpicture.h"
 #include "names.h"
 #include "renderer.h"
 
-// The scene's (src/meshpicture.cpp): its light, everywhere and the sun's, with
-// the sun's direction; a design's nine meshes drawn at a place on the screen,
-// and one more from there, turned and moved: whether the mouse is on it; the
-// last ends it
-extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z);
-extern "C" int __stdcall FUN_005d6480(Mesh **meshes, const RECT *place, float distance,
-                                      float angle, float slope, float x, float y, float z,
-                                      float right, float down, int image);
-extern "C" int __stdcall FUN_005d6d60(Mesh *mesh, float turn, float lean, float roll,
-                                      float x, float y, float z);
-extern "C" void __stdcall FUN_005d6f30(const RECT *place);
-
 extern "C" int g_nearer_is_smaller;
 extern "C" int g_view_index;           // the current view, below 0 for the interface's
-extern "C" float g_picture_edge_offset[2];  // what's added to a left and a top, and to a right and a
-extern "C" float g_picture_far_edge_offset[2];  // bottom, by the filter (src/looks.cpp)
 extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" DWORD g_frame_count;         // the interface's
 extern "C" const float g_pi;            // pi
@@ -344,59 +331,60 @@ unsigned Button::own_enable(int enable)
 
 // --- its meshes --------------------------------------------------------------------------
 
-void MeshButton::set_meshes(Mesh **meshes, int colour, float a, float b, float c,
-                            float d, float e)
+void MeshButton::set_meshes(Mesh **meshes, int colour, float distance, float right,
+                            float down, float angle, float slope)
 {
     for (int i = 0; i < 9; i++)
         set_mesh(this->meshes[i], meshes[i]);
     mesh_colour = colour;
-    mesh_view[0] = a;
-    mesh_view[1] = b;
+    mesh_view[0] = distance;
+    mesh_view[1] = right;
     field_d0 = 0;
-    mesh_view[2] = c;
-    mesh_view[3] = d;
-    mesh_view[4] = e;
+    mesh_view[2] = down;
+    mesh_view[3] = angle;
+    mesh_view[4] = slope;
 }
 
-void MeshButton::set_turning(float a, float b, float c)
+void MeshButton::set_turning(float about_x, float about_y, float about_z)
 {
-    turn[0] = g_pi * a * 0.1f;
-    turn[1] = g_pi * b * 0.1f;
-    turn[2] = g_pi * c * 0.1f;
+    turn[0] = g_pi * about_x * 0.1f;
+    turn[1] = g_pi * about_y * 0.1f;
+    turn[2] = g_pi * about_z * 0.1f;
 }
 
-void MeshButton::set_mesh_view(int colour, float a, float b, float c, float d, float e)
+void MeshButton::set_mesh_view(int colour, float distance, float right, float down, float angle,
+                               float slope)
 {
     mesh_colour = colour;
-    mesh_view[0] = a;
-    mesh_view[1] = b;
-    mesh_view[2] = c;
+    mesh_view[0] = distance;
+    mesh_view[1] = right;
+    mesh_view[2] = down;
     field_d0 = 0;
-    mesh_view[3] = d;
-    mesh_view[4] = e;
+    mesh_view[3] = angle;
+    mesh_view[4] = slope;
 }
 
-void MeshButton::set_turn(float a, float b, float c)
+void MeshButton::set_turn(float about_x, float about_y, float about_z)
 {
-    turn[0] = a;
-    turn[1] = b;
-    turn[2] = c;
+    turn[0] = about_x;
+    turn[1] = about_y;
+    turn[2] = about_z;
 }
 
-void MeshButton::get_turn(float *a, float *b, float *c)
+void MeshButton::get_turn(float *about_x, float *about_y, float *about_z)
 {
-    *a = turn[0];
-    *b = turn[1];
-    *c = turn[2];
+    *about_x = turn[0];
+    *about_y = turn[1];
+    *about_z = turn[2];
     if (control_flags & 0x100000) {
-        *a *= g_world_tick;
-        *b *= g_world_tick;
-        *c *= g_world_tick;
+        *about_x *= g_world_tick;
+        *about_y *= g_world_tick;
+        *about_z *= g_world_tick;
     }
 }
 
-void MeshButton::add_mesh(unsigned number, Mesh *mesh, float a, float b, float c,
-                          float d, float e, float f)
+void MeshButton::add_mesh(unsigned number, Mesh *mesh, float turn, float lean, float roll,
+                          float x, float y, float z)
 {
     ButtonMesh *made = (ButtonMesh *)allocate_cleared(sizeof(ButtonMesh));
     if (made) {
@@ -406,12 +394,12 @@ void MeshButton::add_mesh(unsigned number, Mesh *mesh, float a, float b, float c
     } else
         made = 0;
     set_mesh(made->mesh, mesh);
-    made->x = a;
-    made->field_10 = b;
-    made->field_14 = c;
-    made->field_18 = d;
-    made->field_1c = e;
-    made->field_20 = f;
+    made->x = turn;                     // (its angle, not a place)
+    made->field_10 = lean;
+    made->field_14 = roll;
+    made->field_18 = x;
+    made->field_1c = y;
+    made->field_20 = z;
     made->is_mouse_on = 0;
     added_meshes.at(number).set(made);
     made->less();
@@ -439,12 +427,12 @@ int MeshButton::is_mouse_on_mesh(unsigned number)
     return 0;
 }
 
-void MeshButton::move_mesh(unsigned number, float a, float b, float c)
+void MeshButton::move_mesh(unsigned number, float turn, float lean, float roll)
 {
     ButtonMesh *mesh = added_meshes.lookup(number);
-    mesh->x = a;
-    mesh->field_10 = b;
-    mesh->field_14 = c;
+    mesh->x = turn;
+    mesh->field_10 = lean;
+    mesh->field_14 = roll;
     added_meshes.at(number).set(mesh);
     mesh->less();
 }

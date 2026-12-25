@@ -1,6 +1,7 @@
 // The sums of the machines' worlds sent and compared (worldsum.h).
 #include <string.h>
 #include "received_bytes.h"
+#include "pacelog.h"
 #include "worldsum.h"
 #include "../../src/turnflags.h"
 #include "../../src/turnlink.h"
@@ -74,6 +75,8 @@ void moon_turn_carried_out(int turn)
     }
     bool is_next = turn != g_last_turn;
     g_last_turn = turn;
+    if (is_next)
+        moon_pace_turn();
     if (!(g_turn_flags & TURNS_NETWORK) || g_session_players.count < 2 || !is_next || turn % TURNS_BETWEEN)
         return;
     SumsAtTurn &own = g_own_sums[place_of(turn)];

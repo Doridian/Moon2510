@@ -20,6 +20,7 @@
 
 #include "../platform/error.h"
 #include "../platform/windows_objects.h"
+#include "../runtime/pacelog.h"
 #include "../runtime/runtime.h"
 #include "../runtime/samegame.h"
 #include "../../src/network.h"
@@ -318,7 +319,7 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
             take_message(event, bytes);
         break;
     case LINK_CAME:
-        platform::note("the network: player %u came", player);
+        platform::log_line("the network: player %u came", player);
         if (is_host && !is_open()) {
             platform::log_line("the network: player %u is put out: the session is closed", player);
             link_put_out(event.player);
@@ -332,7 +333,7 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
         }
         break;
     case LINK_GONE: {
-        platform::note("the network: player %u is gone (%d)", player, event.value);
+        platform::log_line("the network: player %u is gone (%d)", player, event.value);
         g_setup.erase(player);
         if (!g_there.erase(player))
             break;
@@ -1105,6 +1106,7 @@ static void tell_of_new_host()
 
 void moon_net_frame()
 {
+    moon_pace_frame();
     tell_of_new_host();
     if (g_asked && g_view_layout >= 4 && g_main_menu_window) {
         g_asked = false;

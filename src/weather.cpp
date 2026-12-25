@@ -8,6 +8,13 @@
 #include "mission.h"
 #include "resize.h"
 
+// WeatherEffect::kind, as the levels' natives call them (Storm makes a rain
+// and a storm)
+enum { RAIN, SNOW, STORM, METEOR_RAIN, WIND };
+
+// WeatherEffect::phase
+enum { GROWING, STAYING, FADING };
+
 // The height at a tile, in a layer
 extern "C" int __stdcall FUN_004a2f70(int x, int y, int layer);
 
@@ -54,10 +61,10 @@ void Weather::FUN_0056dcf0()
         WeatherEffect *effect = effects.elements;
         effect += i;
         switch (effect->kind) {
-        case 0:
+        case RAIN:
             step_rain_or_snow(effect, 1);
             break;
-        case 1:
+        case SNOW:
             step_rain_or_snow(effect, 1);
             break;
         }
@@ -81,7 +88,7 @@ void Weather::add_rain(int x, int y, int radius, int grow, int stay, int fade,
     limit_time(fade);
     limit_strength(strength);
     WeatherEffect effect;
-    effect.kind = 0;
+    effect.kind = RAIN;
     effect.centre_x = x >> 2;
     effect.centre_y = y >> 2;
     effect.radius = radius >> 2;
@@ -91,7 +98,7 @@ void Weather::add_rain(int x, int y, int radius, int grow, int stay, int fade,
     effect.full_strength = strength * 255 / 10;
     effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
     effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
-    effect.phase = 0;
+    effect.phase = GROWING;
     effect.last_step_ticks = 0;
     effect.ticks_so_far = 0;
     effect.next_step_tick = 40;
@@ -119,7 +126,7 @@ void Weather::FUN_0056e3f0(int x, int y, int radius, int grow, int stay, int fad
     limit_time(fade);
     limit_strength(strength);
     WeatherEffect effect;
-    effect.kind = 1;
+    effect.kind = SNOW;
     effect.centre_x = x >> 2;
     effect.centre_y = y >> 2;
     effect.radius = radius >> 2;
@@ -129,7 +136,7 @@ void Weather::FUN_0056e3f0(int x, int y, int radius, int grow, int stay, int fad
     effect.full_strength = strength * 255 / 10;
     effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
     effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
-    effect.phase = 0;
+    effect.phase = GROWING;
     effect.last_step_ticks = 0;
     effect.ticks_so_far = 0;
     effect.next_step_tick = 60;
@@ -152,7 +159,7 @@ void Weather::add_storm(int x, int y, int radius, int grow, int stay, int fade,
     limit_strength(strength);
     limit_strength(second);
     WeatherEffect effect;
-    effect.kind = 2;
+    effect.kind = STORM;
     effect.centre_x = x;
     effect.centre_y = y;
     effect.radius = radius;
@@ -163,7 +170,7 @@ void Weather::add_storm(int x, int y, int radius, int grow, int stay, int fade,
     effect.second_strength = second;
     effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
     effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
-    effect.phase = 0;
+    effect.phase = GROWING;
     effect.last_step_ticks = 0;
     effect.ticks_so_far = 0;
     effect.next_step_tick = 20;
@@ -202,7 +209,7 @@ void Weather::FUN_0056e710(int x, int y, int radius, int grow, int stay, int fad
             angle = 0x40;
     }
     WeatherEffect effect;
-    effect.kind = 3;
+    effect.kind = METEOR_RAIN;
     effect.centre_x = x;
     effect.centre_y = y;
     effect.radius = radius;
@@ -221,7 +228,7 @@ void Weather::FUN_0056e710(int x, int y, int radius, int grow, int stay, int fad
         effect.fall_angle = random_below(17) + 0x30;
     effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
     effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
-    effect.phase = 0;
+    effect.phase = GROWING;
     effect.last_step_ticks = 0;
     effect.ticks_so_far = 0;
     effect.next_step_tick = 20;
@@ -238,7 +245,7 @@ void Weather::FUN_0056e910(int grow, int stay, int fade, int strength, int direc
     limit_time(fade);
     limit_strength(strength);
     WeatherEffect effect;
-    effect.kind = 4;
+    effect.kind = WIND;
     effect.growing_ticks = grow;
     effect.staying_ticks = stay;
     effect.fading_ticks = fade;
@@ -246,7 +253,7 @@ void Weather::FUN_0056e910(int grow, int stay, int fade, int strength, int direc
     effect.direction = direction & 0xff;
     effect.fade_tick = effect.growing_ticks + effect.staying_ticks;
     effect.end_tick = effect.growing_ticks + effect.staying_ticks + effect.fading_ticks;
-    effect.phase = 0;
+    effect.phase = GROWING;
     effect.last_step_ticks = 0;
     effect.ticks_so_far = 0;
     effect.next_step_tick = 90;
@@ -305,11 +312,11 @@ int Weather::is_tile_in_effect(int x, int y)
     int count = effects.count;
     for (int i = 0; i < count; i++) {
         const WeatherEffect *effect = &effects.elements[i];
-        if (effect->kind == 0 || effect->kind == 1) {
+        if (effect->kind == RAIN || effect->kind == SNOW) {
             int dx = effect->centre_x - (x >> 2), dy = effect->centre_y - (y >> 2);
             if ((int)sqrt(dy * dy + dx * dx) <= effect->radius)
                 return 1;
-        } else if (effect->kind == 2) {
+        } else if (effect->kind == STORM) {
             int dx = effect->centre_x - x, dy = effect->centre_y - y;
             if ((int)sqrt(dy * dy + dx * dx) <= effect->radius)
                 return 1;
@@ -322,12 +329,12 @@ int Weather::is_tile_in_effect(int x, int y)
 static __forceinline int strength_now(const WeatherEffect *effect)
 {
     switch (effect->phase) {
-    case 0:
+    case GROWING:
         if (effect->ticks_so_far <= effect->growing_ticks)
             return effect->full_strength * effect->ticks_so_far / effect->growing_ticks;
-    case 1:
+    case STAYING:
         return effect->full_strength;
-    case 2:
+    case FADING:
         return (effect->end_tick - effect->ticks_so_far) * effect->full_strength / effect->fading_ticks;
     }
     return 0;
@@ -373,25 +380,25 @@ void Weather::step_rain_or_snow(WeatherEffect *effect, int again)
 void Weather::FUN_0056efe0(WeatherEffect *effect)
 {
     switch (effect->kind) {
-    case 0:
+    case RAIN:
         add_to_cells(effect->centre_x, effect->centre_y, effect->radius, -effect->strength_now);
         rain_count--;
         if (rain_count == 0 && snow_count == 0)
             level->FUN_00568090();
         break;
-    case 1:
+    case SNOW:
         add_to_cells(effect->centre_x, effect->centre_y, effect->radius, -effect->strength_now);
         snow_count--;
         if (rain_count == 0 && snow_count == 0)
             level->FUN_00568090();
         break;
-    case 2:
+    case STORM:
         storm_count--;
         break;
-    case 3:
+    case METEOR_RAIN:
         meteor_rain_count--;
         break;
-    case 4:
+    case WIND:
         wind_count--;
         break;
     }
@@ -406,13 +413,13 @@ int Weather::find_overlaps()
     for (int i = 0; i < count; i++) {
         WeatherEffect *effect = effects.elements;
         effect += i;
-        if (effect->kind == 0 || effect->kind == 1) {
+        if (effect->kind == RAIN || effect->kind == SNOW) {
             effect->does_overlap = 0;
             for (int j = 0; j < count; j++) {
                 if (j == i)
                     continue;
                 const WeatherEffect *effects = this->effects.elements;
-                if (effects[j].kind != 0 && effects[j].kind != 1)
+                if (effects[j].kind != RAIN && effects[j].kind != SNOW)
                     continue;
                 int dy = effects[i].centre_y - effects[j].centre_y;
                 int dx = effects[i].centre_x - effects[j].centre_x;
@@ -452,14 +459,14 @@ void Weather::FUN_0056ea30(int x, int y)
     int count = effects.count;
     for (int i = 0; i < count; i++) {
         const WeatherEffect *effect = &effects.elements[i];
-        if (effect->kind == 0 || effect->kind == 1) {
+        if (effect->kind == RAIN || effect->kind == SNOW) {
             int dx = effect->centre_x - (x >> 2), dy = effect->centre_y - (y >> 2);
             if ((int)sqrt(dy * dy + dx * dx) <= effect->radius
                 && effect->end_tick - effect->ticks_so_far > longest) {
                 longest = effect->end_tick - effect->ticks_so_far;
                 best = i;
             }
-        } else if (effect->kind == 2) {
+        } else if (effect->kind == STORM) {
             int dx = effect->centre_x - x, dy = effect->centre_y - y;
             if ((int)sqrt(dy * dy + dx * dx) <= effect->radius
                 && effect->end_tick - effect->ticks_so_far > longest) {
@@ -801,11 +808,11 @@ int Weather::FUN_0056dd40(int)
     }
     int count = effects.count;
     for (int i = 0; i < count; i++) {
-        if (overlap && (effects.elements[i].kind == 0 || effects.elements[i].kind == 1)) {
+        if (overlap && (effects.elements[i].kind == RAIN || effects.elements[i].kind == SNOW)) {
             effects.elements[i].ticks_so_far++;
             if (!again)
                 continue;
-        } else if (effects.elements[i].kind == 4) {
+        } else if (effects.elements[i].kind == WIND) {
             effects.elements[i].ticks_so_far++;
             if (!blow)
                 continue;
@@ -815,11 +822,11 @@ int Weather::FUN_0056dd40(int)
                 continue;
         }
         if (effects.elements[i].ticks_so_far < effects.elements[i].growing_ticks)
-            effects.elements[i].phase = 0;
+            effects.elements[i].phase = GROWING;
         else if (effects.elements[i].ticks_so_far < effects.elements[i].fade_tick)
-            effects.elements[i].phase = 1;
+            effects.elements[i].phase = STAYING;
         else if (effects.elements[i].ticks_so_far < effects.elements[i].end_tick)
-            effects.elements[i].phase = 2;
+            effects.elements[i].phase = FADING;
         else {
             FUN_0056efe0(&effects.elements[i]);
             effects.remove_at(i);
@@ -831,15 +838,15 @@ int Weather::FUN_0056dd40(int)
         WeatherEffect *effect = &effects.elements[i];
         int ticks;
         switch (effect->kind) {
-        case 0:
+        case RAIN:
             step_rain_or_snow(effect, again);
             ticks = 40;
             break;
-        case 1:
+        case SNOW:
             step_rain_or_snow(effect, again);
             ticks = 60;
             break;
-        case 2:
+        case STORM:
             effect->strength_now = strength_now(effect);
             if (effect->strength_now == 0)
                 ticks = 20;
@@ -848,7 +855,7 @@ int Weather::FUN_0056dd40(int)
                 ticks = next_one(400, effect);
             }
             break;
-        case 3:
+        case METEOR_RAIN:
             effect->strength_now = strength_now(effect);
             if (effect->strength_now == 0)
                 ticks = 20;
@@ -857,7 +864,7 @@ int Weather::FUN_0056dd40(int)
                 ticks = next_one(500, effect);
             }
             break;
-        case 4: {
+        case WIND: {
             effect->strength_now = strength_now(effect);
             float strength = (float)effect->strength_now;
             wind_x += (int)(sine(effect->direction) * strength);

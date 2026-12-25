@@ -21,6 +21,7 @@
 #endif
 
 #ifdef PORT
+extern "C" int __stdcall FUN_0067d650(int a);   // the session left (port/net/session.cpp)
 void moon_left_because(const char *why);
 void moon_host_has_left();              // the page for sessions says so (port/net/pages.cpp)
 #endif
@@ -2587,12 +2588,19 @@ BYTE GameSetup::leave_session(Dialog *page)
     } else if ((g_turn_flags & 0xf) == 5) {
         if ((flags & 0x100) || flags == 0x40)
             return 0;
+#ifdef PORT
+        // The original looks for itself among the players that the host has named. One that leaves
+        // before it has read them, or that has no place on the map and so isn't named, would stay
+        // connected without a page, until the host puts it out for its silence
+        FUN_0067d650(0);
+#else
         for (i = 0; i < g_session_players.count; i++) {
             if (g_session_players.elements[i].number == g_own_player) {
                 put_player_out(i);
                 break;
             }
         }
+#endif
     }
     if (g_turn_flags & TURNS_LOBBY) {
         ByteText line;

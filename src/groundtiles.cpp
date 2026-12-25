@@ -1,10 +1,10 @@
 // What a level's ground is, worked out from its corners' kinds and heights
-// (ground_changed_in, with lay_corner_kind, mark_steep_cells, 0x6b1f60, 0x6bb010 and mark_roomy_cells): which
-// tile each cell shows and which way it's cut, whether one can go over it
+// (ground_changed_in): which tile each cell shows and which way it's cut, whether one can go over it
 // and to which cells around it, and where the water is. A level does it as
 // it's loaded, the game where the ground has changed, and the map editor.
 #include <windows.h>
 #include <string.h>
+#include "liquid.h"
 #include "editor.h"
 #include "region.h"
 #include "port.h"
@@ -19,7 +19,6 @@ extern "C" DWORD g_way_back_steps[0x19cc];    // the way a search has come, ten 
 
 extern "C" int __stdcall corners_kind(const int *corners);
 extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);
-extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD *tiles, int direction);
 extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer);
 extern "C" int __stdcall FUN_0054ba20(const RECT *area, int layer);
 
@@ -896,7 +895,7 @@ extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
     at_least(tiles.left, edges.left + level->border + 1);
     at_most(tiles.right, edges.right - level->border - 1);
     at_most(tiles.bottom, edges.bottom - level->border - 1);
-    int bare = level->header.liquid != 2;
+    int bare = level->header.liquid != LAVA;
     for (y = tiles.top; y <= tiles.bottom; y++)
         for (x = tiles.left; x <= tiles.right; x++) {
             DWORD *cell = &g_tiles[y][x];
@@ -1036,7 +1035,7 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
         FUN_0054b730(&tiles, 0);
     }
     if (what & REDRAW_WATER) {
-        int bare = level->header.liquid != 2;
+        int bare = level->header.liquid != LAVA;
         FUN_006b1f60(tiles);
         tiles.top--;
         tiles.left--;

@@ -1,5 +1,8 @@
-// The sounds' files: the sounds and the packs, each read once and found
-// again by its name, and what each kind of part says with.
+// The sounds' files (src/sound.h). Three things are read once and found again
+// for as long as somebody holds them: a sound (load_sound: a .wav), a pack of them
+// (load_sound_pack: a .wpk, docs/FORMATS.md), and the packs an entry of the
+// parameters has its messages said with (load_message_sounds). A sound's samples
+// are only in memory while it plays.
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,8 +16,8 @@
 #include "params.h"
 #include "stream.h"
 
-extern "C" unsigned __int64 game_clock();       // the clock
-extern "C" int DAT_00a3e1f4;            // the console has its command
+extern "C" unsigned __int64 game_clock();
+extern "C" int DAT_00a3e1f4;            // the console has Wavepack.ReloadAll
 
 // --- the maps --------------------------------------------------------------
 
@@ -24,8 +27,8 @@ class __declspec(novtable) NameMap {
 public:
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
-        unsigned bucket;                // the bucket
-        ByteText name;                  // the name
+        unsigned bucket;                // which bucket it's in
+        ByteText name;
         T value;
     };
 
@@ -132,20 +135,20 @@ public:
         }
     }
 
-    Entry **buckets;                    // the buckets
-    unsigned bucket_count;              // how many
-    int count;                          // the entries
-    Entry *free_entries;                // the free ones
+    Entry **buckets;                    // the first entry of each
+    unsigned bucket_count;
+    int count;                          // how many entries
+    Entry *free_entries;
     BlockLink *blocks;                  // the blocks they come from
     int block_size;                     // entries to a block
 };
 
-// Where a sound goes on, and how far from its end, at 22050 a second
+// How a sound is played again and again, at 22050 samples a second
 struct SoundLoop {
     int operator=(int) { return 0; }    // made as it is
 
-    int field_0;
-    int field_4;
+    int field_0;                        // the sample it goes on from,
+    int field_4;                        // and how many before its end it does
 };
 
 // The sounds read, by file (0x1c bytes; vtable 0x73cc4c)
@@ -156,7 +159,7 @@ public:
     static const Vftable vftable;
 };
 
-// Where they go on (vtable 0x73cc5c)
+// Where those go on that are played again and again (vtable 0x73cc5c)
 class __declspec(novtable) SoundLoopMap : public NameMap<SoundLoop> {
 public:
     virtual SoundLoopMap *deleting_destructor(unsigned flags);    // the deleting destructor
@@ -178,7 +181,7 @@ class __declspec(novtable) EntrySoundMap {
 public:
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
-        unsigned field_4;               // the bucket
+        unsigned field_4;               // which bucket it's in
         int entry_id;                   // the parameters' entry
         MessageSoundArray *sounds;
     };
@@ -266,20 +269,21 @@ public:
         }
     }
 
-    Entry **buckets;                    // the buckets
-    unsigned bucket_count;              // how many
-    int count;                          // the entries
-    Entry *free_entries;                // the free ones
+    Entry **buckets;                    // the first entry of each
+    unsigned bucket_count;
+    int count;                          // how many entries
+    Entry *free_entries;
     BlockLink *blocks;                  // the blocks they come from
     int block_size;                     // entries to a block
 };
 
-extern "C" BYTE DAT_00a3e180;           // bit 0: the messages' map has ended
+// Which of the statics here have been let go of already, a bit for each
+extern "C" BYTE DAT_00a3e180;           // bit 0: g_entry_sounds
 extern "C" EntrySoundMap g_entry_sounds;
-extern "C" BYTE g_ended_sound_file_statics;  // bit 0: the sounds', bit 1: where they go on
+extern "C" BYTE g_ended_sound_file_statics;  // bit 0: g_sounds, bit 1: g_sound_loops
 extern "C" SoundMap g_sounds;
 extern "C" SoundLoopMap g_sound_loops;
-extern "C" BYTE DAT_00a3e1f0;           // bit 0: the packs'
+extern "C" BYTE DAT_00a3e1f0;           // bit 0: g_sound_packs
 extern "C" SoundPackMap g_sound_packs;
 
 extern "C" void FUN_00675880();
@@ -415,6 +419,7 @@ extern "C" MessageSoundArray *__stdcall load_message_sounds(int entry)
     return 0;
 }
 
+// The entry's values are the packs' names, by message
 int MessageSoundArray::find_packs(int entry)
 {
     this->entry = entry;
@@ -536,25 +541,29 @@ extern "C" Sound *__stdcall load_sound(const char *name)
     return made->load_file() ? made : 0;
 }
 
-// How a file of samples starts, and each of its parts
+// The format a .wav file has its samples in, WAVEFORMATEX' first 16 bytes. Those the
+// game has must be plain samples of 16 bits, one channel, at g_sample_rate
 struct RiffFormat {
-    WORD field_0;                       // the coding: 1, plain samples
-    WORD field_2;                       // the channels
+    WORD field_0;                       // 1: plain samples
+    WORD field_2;
     DWORD field_4;                      // samples a second
     DWORD field_8;
-    WORD field_c;                       // the bytes of all the channels' samples
+    WORD field_c;                       // the bytes of a sample, of all channels
     WORD field_e;
 };
 
-const DWORD RIFF_MARK = 0x46464952;     // four characters, the first lowest
+const DWORD RIFF_MARK = 0x46464952;     // four characters each, the first lowest
 const DWORD WAVE_MARK = 0x45564157;
 const DWORD FORMAT_MARK = 0x20746d66;
 const DWORD DATA_MARK = 0x61746164;
 
+// A value read, or the reading given up
 #define READ(value)                                                             \
     if (!stream.read(&value, sizeof value)->good())                             \
         break;
 
+// Its samples read, from the directory for the speed they're played at, and made up
+// to a whole number of 8 bytes for the mixers
 int SoundSamples::load_file()
 {
     char path[260];
@@ -714,16 +723,16 @@ extern "C" SoundPack *__stdcall load_sound_pack(const char *name)
 
 // How a pack's file starts (0x18 bytes)
 struct PackHeader {
-    DWORD field_0;                      // "WPK\0"
+    DWORD field_0;                      // PACK_MARK
     int field_4;                        // 0
-    int field_8;                        // the sounds of the first lot,
+    int field_8;                        // how many sounds the first lot has,
     int field_c;                        // the second
     int field_10;                       // and the third
     int field_14;                       // the bytes that follow: for each its volume (4
                                         // bytes) and its file's name, ended by a 0
 };
 
-const DWORD PACK_MARK = 0x4b5057;
+const DWORD PACK_MARK = 0x4b5057;       // "WPK\0"
 
 int SoundPack::read_pack(const char *name)
 {
@@ -765,6 +774,7 @@ int SoundPack::read_pack(const char *name)
     return 0;
 }
 
+// (srand is the C library's: the simulation has random numbers of its own)
 Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 {
     srand((unsigned)game_clock());
@@ -784,7 +794,7 @@ Sound *SoundPack::choose_sound(unsigned *volume, int lot)
     return sounds.elements[index].sound;
 }
 
-// Every pack read again
+// Every pack read again from its file, for who changes them while the game runs
 extern "C" void __stdcall FUN_00677420()
 {
     typedef SoundPackMap::Entry Entry;

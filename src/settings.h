@@ -1,4 +1,6 @@
-// The settings in the registry: a key of the game's, open under both roots.
+// The settings in the registry: a key of the game's, open under both roots. What
+// the player has there goes before what the machine has, and only the player's is
+// written. (The port has a registry of its own: port/platform.)
 #ifndef E2150_SETTINGS_H
 #define E2150_SETTINGS_H
 
@@ -100,8 +102,8 @@ struct SettingsKey {
         value[size] = 0;
     }
 
-    HKEY player_key;                    // the player's
-    HKEY machine_key;                   // the machine's
+    HKEY player_key;                    // may be written
+    HKEY machine_key;                   // is only read
 };
 
 #endif

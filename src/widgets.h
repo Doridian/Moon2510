@@ -569,8 +569,8 @@ class ComboList : public ListControl {
 public:
     ComboList *construct();             // the constructor
     int make_combo_list(const RECT *rect, Window *window, ComboBox *box, int shown,
-                        // made
-                        int disabled, int takes_marks, int scrolls_down, int scrolls_across, Look *look);
+                        int disabled, int takes_marks, int scrolls_down, int scrolls_across,
+                        Look *look);    // made
     Window *own_parent();                           // slot 6: the combo box
     int own_left_pressed(int x, int y, int keys);   // slot 17
     int own_key_pressed(int key, int keys);         // slot 23
@@ -969,15 +969,16 @@ public:
     MeshButton *construct();            // the constructor
     int make_mesh_button(unsigned flags, const RECT *rect, Window *window, int id,
                          Look *look);           // made
-    // The meshes it draws, nine, each counted; then what they look like and
-    // where from
+    // The meshes it draws, nine, each counted; the sides' colour they have, and
+    // where the camera is
     void set_meshes(Mesh **meshes, int colour, float distance, float right, float down,
                     float angle, float slope);
-    void set_turning(float turning, float leaning, float rolling);  // how it turns
-    // The same without the meshes
-    void set_mesh_view(int colour, float distance, float right, float down, float angle, float slope);
-    void set_turn(float round, float lean, float roll);  // how it's turned
-    void get_turn(float *round, float *lean, float *roll);  // the same, or by now while it turns
+    void set_turning(float about_x, float about_y, float about_z);  // how fast it turns
+    void set_mesh_view(int colour, float distance, float right, float down, float angle,
+                       float slope);    // the same without the meshes
+    void set_turn(float about_x, float about_y, float about_z);     // how it's turned
+    void get_turn(float *about_x, float *about_y, float *about_z);  // the same, or by now while
+                                        // it turns
     MeshButton *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     Window *own_child_window(int index);            // slot 7: the window the mesh is in
     void own_draw_window(int how);                  // slot 5: drawn
@@ -985,17 +986,19 @@ public:
     static const Vftable vftable;
 
     // More meshes with it, by a number: one put in, where and how it's turned
-    void add_mesh(unsigned index, Mesh *mesh, float round, float lean, float roll,
-                  float right, float up, float ahead);
+    void add_mesh(unsigned index, Mesh *mesh, float turn, float lean, float roll, float x,
+                  float y, float z);
     void remove_mesh(unsigned index);   // and taken out,
     int is_mouse_on_mesh(unsigned index);  // whether the mouse is on it,
-    void move_mesh(unsigned index, float round, float lean, float roll);  // and moved
+    void move_mesh(unsigned index, float turn, float lean, float roll);  // and turned
 
     Dialog *mesh_window;                // the window the mesh is in
     Mesh *meshes[9];                    // the meshes
-    float mesh_view[5];
-    float turn[3];
-    int mesh_colour;
+    float mesh_view[5];                 // the camera's: its distance, how far it's moved to the
+                                        // right and down, its angle and slope
+    float turn[3];                      // how it's turned about each axis; with 0x100000 of
+                                        // control_flags how far in a tick
+    int mesh_colour;                    // the sides' colour it has
     int field_d0;                     // 0 as they're set (set_mesh_view)
     ControlTable added_meshes;          // the meshes with it, by their numbers
 };

@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "building.h"
+#include "buildingkind.h"
+#include "camera.h"
 #include "game.h"
 #include "globals.h"
 #include "level.h"
@@ -12,8 +14,6 @@
 #include "scene.h"
 #include "spans.h"
 #include "objectkind.h"
-
-extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
@@ -287,10 +287,12 @@ static __forceinline int short_of_power(Building *building, WORD player,
     if (!building->is_to_be_on || building->is_on || building->flags & 8)
         return 0;
     int kind = building->building_kind;
-    if (kind == 1 || kind == 2 || kind == 0x17 || kind == 0x16)
+    if (kind == BUILDING_POWER_PLANT || kind == BUILDING_SOLAR_POWER_PLANT
+        || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_GENERATOR)
         return 0;
     int needs = building->entry_values[53] > 0;
-    return needs && !(building->building_flags & 4) && kind != 0x23 && kind != 0x24
+    return needs && !(building->building_flags & 4) && kind != BUILDING_UNDER_COPULA
+        && kind != BUILDING_WALL
         && building->player_part()->player->player_bit == player
         && (unsigned)part->get_level()->mission_ticks > 80;
 }

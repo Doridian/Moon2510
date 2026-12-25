@@ -97,16 +97,32 @@ original really keeps an address in a word there's a handle ("Addresses in
 
 ## Playing it
 
-A 32-bit Linux build, with gcc's 32-bit libraries and those of X11, OpenGL,
-zlib and FreeType, and the player's own Lost Souls (`make import`):
+A 64-bit Linux build, with gcc, the libraries of X11, OpenGL, zlib and FreeType,
+and the player's own Lost Souls (`make import`):
 
 ```
-export MOON_GAME=lostsouls
-make port-play          # builds it (make port-x11) and starts it, in a window
+make port-play          # builds it (make port-x11) and starts it, in a window; BITS=32 for the other width
 ```
 
-The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
-names the install (`orig-lostsouls` with `make port-play`).
+With Nix, NixOS included, `nix develop` first: `flake.nix` has the compiler and
+the libraries of both widths, and SDL3 at 64 bits. The linker's lines "skipping
+incompatible" are it passing over the other width's. Its nixpkgs is unstable
+because the system's OpenGL and Vulkan drivers are loaded into the program, and
+need a glibc no older than their own: `nix flake update` if a newer system's
+don't load (`GLIBC_... not found`).
+
+Players at 32 and at 64 bits can play together, if both built the same sources.
+
+The program is `build/lostsouls/port/g++-64/moon2510-x11`; `--install DIR`
+names the install (`orig-lostsouls` with `make port-play`). It's X11's alone:
+under Wayland it goes through XWayland. For a window of Wayland's own there's
+the build with SDL3, `moon2510-sdl` beside it, at 64 bits only:
+
+```
+.env/bin/python tools/port.py link --bits 64 --window sdl --again
+```
+
+`moon2510` without either, which `make port` builds, has no window at all.
 
 - Settings (`moon2510.ini`), players, saved games and the log
   (`moon2510.log`, the one before it `moon2510.log.old`) go to
@@ -114,6 +130,9 @@ names the install (`orig-lostsouls` with `make port-play`).
   mostly, or to the directory `MOON_USER` names. Nothing else is in there:
   the game's index goes through all of it at the start. The install is only
   read. A link to a directory in either isn't gone into, and the log says so.
+- Of a network game the log has when it began and ended, who came and left, and what
+  stuttered (`port/runtime/pacelog.cpp`): "a frame took" is this machine, "the turns stood
+  still" while its frames went on is another player's or the network.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
   `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
   "Vulkan"): what's asked for is kept for the next time.
@@ -131,7 +150,7 @@ names the install (`orig-lostsouls` with `make port-play`).
   and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
   without those.
 - Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
-  where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
+  where their ALSA plugins are (of the program's width); `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
@@ -149,13 +168,56 @@ Three libraries are looked for as it runs and done without: ALSA's
 first, else the whole display) and XInput's (`libXi.so.6`: the mouse's own
 movements, else the pointer's, which is put back into the middle).
 
+## The AppImage
+
+`make appimage` makes `build/appimage/Moon2510-DAY-COMMIT-x86_64.AppImage`: the
+64-bit program with multiplayer and Vulkan as one file, for somebody who has the
+game and nothing of ours. It's made executable and started. `tools/appimage.py`
+builds it as `make port-x11` does, but its compiler runs in a container
+(`port/appimage/Containerfile`), so it takes podman and Go, and no display.
+
+- **What it runs on**: anything with glibc 2.28 (2018) or later. The compiler is
+  gcc 14 on AlmaLinux 8; what its C++ library has over that system's is linked in.
+- **What's in it**: the program, `libmoon2510-net.so` beside it, Liberation Sans
+  and Mono for whoever has no Arial, and the licences with where the source is
+  (`usr/share/doc/moon2510`). **What isn't**: OpenGL, Vulkan's loader, X11's
+  libraries, ALSA, libstdc++, FreeType and zlib. Every desktop has them, and
+  drivers bring their own idea of some (AppImage's exclude list).
+- `moon2510 --version` and the first line of `moon2510.log` say which build it is.
+  Who plays together needs the same one: the same file is.
+- **Nothing of the game is in it.** `tools/game_in.py` looks for the executable's
+  bytes and texts in the finished file, and `make appimage` fails if there's one
+  without a reason. The names that `src/` has (settings, files, formats) are in
+  both, and so are a few tables that others have too (zlib's, MPEG's).
+- The AGPL gives whoever gets the file a right to its source: pass on a build of a
+  commit that's on GitHub. The tool says so if it isn't.
+
+### Finding the game
+
+`port/runtime/findgame.cpp`, for every build. `--install DIR` or `MOON_INSTALL` is
+taken if there's one, and nothing else is looked at. Else, in this order:
+
+1. the folder the player chose before (`Install` under `[Moon2510]` in
+   `moon2510.ini`);
+2. the current directory, then the program's or the AppImage's own;
+3. Steam's libraries (`port/platform/steam.cpp`): Steam's own place, also as
+   Debian's package, a Flatpak or a snap, then every library in its
+   `libraryfolders.vdf`, on any drive, with app 259300's manifest;
+4. a window that asks for the folder: typed, pasted or chosen, that by kdialog or
+   zenity where there's one. It says what's wrong with a folder and asks again until
+   it's right or the player quits, and the choice is kept.
+
+Only the known `LostSouls.exe` counts, by its sha1. The window is Xlib's
+(`port/platform/x11/ask.cpp`); with SDL's or none, 4 is only a message.
+`make platform-check` tries all but the window over directories made up there.
+
 ## Linking
 
 `make port` (`tools/port.py link`) makes
-`build/lostsouls/port/g++-32/moon2510`:
+`build/lostsouls/port/g++-64/moon2510`:
 
 ```
-MOON_USER=DIRECTORY build/lostsouls/port/g++-32/moon2510 --install orig-lostsouls
+MOON_USER=DIRECTORY build/lostsouls/port/g++-64/moon2510 --install orig-lostsouls
 ```
 
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
@@ -538,7 +600,7 @@ neither SDL nor Windows in them:
 | `settings.h` | the registry's keys and values, the player's in an .ini file |
 | `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
-| `error.h` | message boxes, the log |
+| `error.h` | message boxes, the log (a box has a window before the game's own opens, under X11; later it's a line in the log) |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 
 The program is built from `port/platform/*.cpp` and one of three directories
@@ -550,9 +612,12 @@ The program is built from `port/platform/*.cpp` and one of three directories
   where it was written. `make platform-check` tries it with SDL's drivers
   that show and play nothing. Under Xvfb its window, a compatibility context,
   the keys and the mouse worked; full screen and a real sound device are
-  untried.
+  untried. Under Wayland (Weston, drawn in software) it comes to the main menu
+  with OpenGL; Vulkan showed nothing there, and why isn't known. A window there
+  only gets the keyboard once it has a picture, and the game only draws with
+  the keyboard, so until it first has it `window_focused()` says it does.
 
-- `x11/`, with Xlib and GLX, for the 32-bit build where there's no SDL3 of that
+- `x11/`, with Xlib and GLX, what `make port-play` uses, and for the 32-bit build where there's no SDL3 of that
   width: one window, a compatibility context, the keys and the mouse, sound by
   ALSA. No full screen.
 
@@ -606,10 +671,10 @@ ragged without it.
 there. Else Liberation Sans (SIL Open Font License 1.1), made with Arial's
 widths, which is also what Wine takes. FIXEDSYS gets Liberation Mono, at the
 size that is 8 wide. They're looked for by file name: in `fonts` in the
-user's directory, then in the user's and the system's font directories.
-Without any the player is told, and the characters are boxes. Nothing is
-shipped yet; packages can depend on the fonts or carry them with their
-licence, and then they get an entry in NOTICES.md.
+user's directory, then in the user's and the system's font directories
+(NixOS' too, where `fonts.fontDir.enable` is set), then in
+`../share/moon2510/fonts` from the program, where the AppImage has them.
+Without any the player is told, and the characters are boxes.
 
 **How close.** Compared with what Wine's GDI gives for Liberation Sans, at 12
 sizes from 10 to 32, regular and bold: the height, ascent and descent are
@@ -883,9 +948,10 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
 make port-x11        # the native game with a window, to play ("Playing it")
+make appimage        # the port as one file for others ("The AppImage")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
-make port BITS=64    # the program for x86-64 (32 without)
+make port            # the program for x86-64 (BITS=32: i386)
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)

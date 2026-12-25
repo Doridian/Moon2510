@@ -15,7 +15,7 @@ comes in gets an entry in NOTICES.md.
 
 **The main target is Lost Souls** (since 22 December 2026): the same
 source tree four years on, from its own import, project, map and config
-(`MOON_GAME=lostsouls`, tools/game.py, docs/LOSTSOULS.md). Escape from the
+(the tools' default, tools/game.py, docs/LOSTSOULS.md). Escape from the
 Blue Planet, which everything below was done on, is the baseline: `src/`
 is Lost Souls' now, the first game's last version is the tag
 `e2150-baseline`, buildable and testable there, and no new functions are
@@ -50,8 +50,8 @@ what they read first, and pull requests are how their work comes in.
 
 The repository is public. Only our own work goes in it.
 
-- The player's files live in `orig/` (`make import`, from Steam app
-  253880 or any directory), checked against `e2150.sha1`. Never copy them,
+- The player's files live in `orig-lostsouls/` (`make import`, from Steam app
+  259300 or any directory), checked against `lostsouls.sha1`. Never copy them,
   or anything extracted or converted from them, anywhere else in the tree.
 - Derived output goes in ignored directories: `dump/` (extracted
   archives), `ghidra/` (the analysis database), `build/`, `scratch/`.
@@ -70,7 +70,7 @@ The repository is public. Only our own work goes in it.
 ```
 make setup          # once: the pre-commit hook, the venv (.env/), finds Ghidra and its JDK
 make typecheck      # ty over tools/ (CI); every function annotated
-make import         # orig/ from the Steam install, sha1-checked
+make import         # orig-lostsouls/ from the Steam install, sha1-checked
 make check          # orig/ still matches
 make analyze        # ghidra/e2150 from orig/ + config/, then build/map/ (FRESH=1: re-import, ~3 min)
 make map            # build/map/ again from the project
@@ -103,11 +103,11 @@ make imports        # every import and the functions that use it, build/map/impo
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
-MOON_GAME=lostsouls make hook   # what `src/` is for: the same targets below take it too (docs/LOSTSOULS.md)
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make pairs          # which function and global of Lost Souls is which of the first game's: config/lostsouls/pairs*.tsv (docs/LOSTSOULS.md); pairs-symbols, shifts
+make appimage       # the port as one file for others, 64 bits, its compiler in a container: build/appimage/ (docs/PORT.md)
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
 make tellcheck      # signedness, slots and strings that our instructions and the original's don't share, without a run

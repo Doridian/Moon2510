@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play appimage platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
 
 all: check
 
@@ -15,12 +15,12 @@ setup:
 	else python3 -m venv .env && .env/bin/pip install -q 'pip>=25.1' && .env/bin/pip install -q --group tools --group dev; fi
 	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))'
 
-# copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
+# copy the Steam install (or GAME=/path/to/dir) into orig-lostsouls/ and check it
 import:
 	tools/import.sh $(if $(GAME),"$(GAME)")
 
-# MOON_GAME=lostsouls: Lost Souls' import, project, map and config (tools/game.py) instead of the first game's
-ifeq ($(MOON_GAME),lostsouls)
+# Lost Souls, unless MOON_GAME=e2150 says the first game (tools/game.py)
+ifneq ($(MOON_GAME),e2150)
 ORIG := orig-lostsouls
 MAP := build/lostsouls/map
 SUMS := lostsouls.sha1
@@ -170,17 +170,23 @@ address-check:
 port-missing:
 	$(PY) tools/port.py missing
 
-# the i386 program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
-port port-replay: BITS ?= 32
+# the program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
+port-replay: BITS ?= 32
+port port-x11 port-play: BITS ?= 64
 port:
 	$(PY) tools/port.py link --bits $(BITS)
 
-# the native game with a window of X11's, to play (docs/PORT.md, "Playing it")
+# the native game with a window of X11's, to play (BITS=32 for the other width; docs/PORT.md, "Playing it")
 port-x11:
-	$(PY) tools/port.py link --window x11 --again
+	$(PY) tools/port.py link --bits $(BITS) --window x11 --again
 
 port-play: port-x11
-	build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls $(ARGS)
+	build/lostsouls/port/g++-$(BITS)/moon2510-x11 --install orig-lostsouls $(ARGS)
+
+# the port as one file for others, build/appimage/: podman, Go (docs/PORT.md, "The AppImage"); MOON_JOBS=6
+appimage:
+	$(PY) tools/appimage.py --again
+	$(PY) tools/game_in.py "$$(ls -t build/appimage/*.AppImage | head -1)"
 
 # the original's traces for port-replay, by its OpenGL renderer (GAME=skirmish,lc): Wine, make hook
 port-originals:
@@ -358,7 +364,7 @@ typecheck:
 # our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
 names-check:
 	python3 -I tools/names_test.py
-	MOON_GAME=lostsouls python3 -I tools/names.py check
+	python3 -I tools/names.py check
 
 # every tracked file passes tools/guard.py
 guard:

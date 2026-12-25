@@ -293,7 +293,7 @@ may, seldom, cut short a wait of the game's thread that has just been in the lib
 
 **Host and hub.** A program that makes the session has the hub in it, and the session
 ends with it: the others are told so at once, or find out by the silence if it
-crashed. `moon2510-hub` runs without a game; there the first to join is the host, and
+crashed. Somebody put out just before is still told that. `moon2510-hub` runs without a game; there the first to join is the host, and
 when it goes, the lowest number still there is.
 
 ### What goes over the network
@@ -553,8 +553,9 @@ isn't compared any more.
 vehicles attack each other, and the other has to find and destroy the last.
 
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
-invite, a good one, long ones, one changed by single keys, a player put out, the new
-invite, the host that leaves. `--shots DIR` takes pictures; `--card --renderer vulkan` has
+invite, a good one, long ones, one changed by single keys, a guest that leaves before its
+page's first tick, a player put out, the new invite, the host that leaves, a guest that
+stands still for 45 seconds. `--shots DIR` takes pictures; `--card --renderer vulkan` has
 Vulkan draw them. There every session listens on 127.0.0.1, also with other computers
 allowed on the page.
 
@@ -636,7 +637,7 @@ One fault that this list used to have is none. The machine that decides reads
 the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
 machine ever sends anything else, as a player pauses the game by an order.
 
-Two more lie outside the queue:
+Three more lie outside the queue:
 
 - **What's on a building's weapon taken off alone.** The construction dialog gives
   an order for it (0x157 with bit 2 and entry -1), and when the weapon has turned round,
@@ -652,6 +653,12 @@ Two more lie outside the queue:
   it has compared the host's game with its own files, and one that was ready for
   one map stays so when the host takes another. The port's guest says so only
   once it has looked, at once then, and the host asks again after each change.
+- **Left before the host has named it.** A guest that goes back from the session's page
+  looks for itself among the players of the host's last state, and leaves the session if it's
+  there. In the page's first two ticks it has read none yet, and one without a place on the map
+  is never among them. It went back all the same but stayed connected, silent, until the host put it
+  out after 45 seconds, and that made the invite no good for anybody. The port's
+  guest leaves in any case.
 
 The new host is the hub's to name.
 
