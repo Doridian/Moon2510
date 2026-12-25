@@ -106,6 +106,19 @@ public:
         buffer->text[length] = 0;
     }
 
+    // So many of the characters there copied in, the same way
+    __forceinline void assign(const char *text, unsigned length)
+    {
+        if (!buffer)
+            make_buffer(length);
+        else if (buffer->references > 1 || buffer->room < length)
+            reserve_empty(buffer->length + length);
+        Buffer *buffer = this->buffer;
+        memcpy(buffer->text, text, length);
+        buffer->length = length;
+        buffer->text[length] = 0;
+    }
+
     // One character copied in, the same way
     __forceinline void assign(char c)
     {

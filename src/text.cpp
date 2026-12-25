@@ -225,8 +225,9 @@ ScreenPicture *GameFont::draw_character(DWORD character, int x, int y, const REC
         float wide = (float)(unsigned)texture->texture_images.elements->width;
         part[0] = (g_texture_edge_near * 32.0f + left) / wide;
         part[1] = (g_texture_edge_far * 32.0f + right) / wide;
-        part[2] = (g_texture_edge_near * 32.0f + top) / image(texture, 0, 0, 0)->height;
-        part[3] = (g_texture_edge_far * 32.0f + bottom) / image(texture, 0, 0, 0)->height;
+        float high = (float)(unsigned)image(texture, 0, 0, 0)->height;
+        part[2] = (g_texture_edge_near * 32.0f + top) / high;
+        part[3] = (g_texture_edge_far * 32.0f + bottom) / high;
         made->make_picture(part, texture, 0, color, (WORD)blinks, 1, 0, HIWORD(shown), LOWORD(shown), 0);
     }
     return made;

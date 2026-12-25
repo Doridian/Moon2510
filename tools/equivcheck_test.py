@@ -106,14 +106,17 @@ class MadeUpExe:
 
 
 class MadeUp(equivcheck.Original):
+    clock = False                       # its one import is GetSystemTime
+
     def __init__(self, function: bytes) -> None:
         self.exe = MadeUpExe(function)
-        self.imports, self.named, self.takes_of_import = {"LoadStringA": LOADS}, {}, {"LoadStringA": 16}
+        name = "GetSystemTime" if self.clock else "LoadStringA"
+        self.imports, self.named, self.takes_of_import = {name: LOADS}, {}, {name: 4 if self.clock else 16}
         self.takes_of_pointer: dict[int, int] = {}
         self.text = (TEXT, TEXT + 0x1000)
         self.starts = sorted(self.exe.sizes)
         data = (DATA, DATA + 0x100)
-        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {LOADS: "LoadStringA"},
+        self.image = Image(self.exe.read, self.text, (FIXED, FIXED + 0x1000), data, {LOADS: name},
                            equivcheck.variables(self.exe.read(TEXT, 0x1000), self.exe.read(DATA, 0x100), DATA,
                                                 TEXT, self.starts),
                            frozenset(self.starts))
@@ -729,6 +732,15 @@ def loaded_late(callee: int) -> str:
     return verdict([load + b"\x6A\x01", callee, POP + b"\x8B\xC3", RET], [b"\x6A\x01", callee, POP + load + b"\x8B\xC3", RET])[0]
 
 
+def windows_clock(at: int) -> str:
+    """The verdict on a field that ours loads after Windows was asked to put
+    the time at that offset of the same object, not before it."""
+    load = b"\x8B\x4C\x24\x04\x8B\x59\x04"             # mov ecx, [esp+4]; mov ebx, [ecx+4]
+    ask = b"\x8B\x4C\x24\x04\x83\xC1" + bytes([at]) + b"\x51\xFF\x15" + d(LOADS)       # f(arg0 + at)
+    with mock.patch.object(MadeUp, "clock", True):
+        return verdict([load + ask + b"\x8B\xC3", RET], [ask + load + b"\x8B\xC3", RET])[0]
+
+
 def kept_told(ours_late: bool) -> str:
     """What's told of a field that one of the two loads again after a call."""
     load = b"\x8B\x4C\x24\x04\x8B\x59\x04"
@@ -760,6 +772,43 @@ def other_sweeps() -> list[tuple[str, bool]]:
             ("whatever the seed and the side that leads, the verdict", verdicts == ["agrees", "disagrees"] * 4)]
 
 
+def same_call(before: list[bytes | int], ours: list[bytes | int], change: int = 0) -> bool:
+    """Whether a function gives back the same on one input with a call more
+    before it, that ours has inline or somewhere else."""
+    case = equivcheck.Case(MadeUp(build([*before, *ours], FUNCTION)), FUNCTION, "made_up", Path("none"),
+                           loaded=MadeUpOurs(build(ours, OURS[0] + 0x1000), b"", None))
+    try:
+        alike = []
+        for seed in range(20):
+            o, w, _ = case.first(Input(seed, change=change))
+            alike.append(o.regs["eax"] == case._go(case.two, w).regs["eax"])
+        return all(alike)
+    finally:
+        case.close()
+
+
+def kept_for_others() -> bool:
+    """What one process finds of a callee is what the next one takes, from the directory it's kept in."""
+    with tempfile.TemporaryDirectory() as at:
+        first, second, other = MadeUp(RET), MadeUp(RET), MadeUp(RET)
+        first.kept = second.kept = Path(at)
+        with mock.patch.object(equivcheck, "answers", lambda: {HALF: (0,)}):
+            found = [first.through(c, 0) for c in (PASSES, HALF)]
+        with mock.patch.object(MadeUp, "_watch", side_effect=AssertionError):
+            again = [second.through(c, 0) for c in (PASSES, HALF)]
+        # (that PASSES calls TAKES was found on the way: not kept)
+        return found == again and found[0] == other.through(PASSES, 0) and found[1].known and found[1].full \
+            and sorted(p.name for p in Path(at).iterdir()) == [f"{c:08x}" for c in sorted((PASSES, HALF))]
+
+
+def beside_answer(callee: int) -> str:
+    """The verdict on a local that nothing sets, behind one that a call is
+    given: 8 bytes behind it in ours and 4 in the original."""
+    def code(k: int) -> list[bytes | int]:      # sub esp, 12; lea eax, [esp + 8 - k]; push eax; g; pop ecx; mov eax, [esp + 8]; add esp, 12
+        return [b"\x83\xEC\x0C\x8D\x44\x24" + bytes([8 - k]) + b"\x50", callee, POP + b"\x8B\x44\x24\x08\x83\xC4\x0C", RET]
+    return verdict(code(4), code(8))[0]
+
+
 def always(ours: int) -> str:
     """The verdict on arg0 == 7, where a hint says it's never another, and
     ours compares with something else."""
@@ -784,6 +833,15 @@ def sized_hint(callee: int, bytes_: int) -> str:
     the callee is given there."""
     with told("load_hints", {FUNCTION: Hints(sizes={callee: {0: bytes_}})}):
         return verdict(local(callee, 0x1000003), local(callee, 0x2000003))[0]
+
+
+def sized_answer(bytes_: int) -> str:
+    """The verdict on a local that nothing sets, behind one that a virtual
+    method is given, which a hint says how many bytes it writes."""
+    def code(k: int) -> list[bytes | int]:      # sub esp, 12; mov ecx, [esp + 16]; mov edx, [ecx]; lea eax, [esp + 8 - k]; push eax; call [edx]; mov eax, [esp + 8]; add esp, 12
+        return [b"\x83\xEC\x0C\x8B\x4C\x24\x10\x8B\x11\x8D\x44\x24" + bytes([8 - k]) + b"\x50\xFF\x12\x8B\x44\x24\x08\x83\xC4\x0C", RET]
+    with told("load_hints", {FUNCTION: Hints(sizes={"[[arg0+0]+0]": {0: bytes_}})}):
+        return verdict(code(4), code(8))[0]
 
 
 def character(n: int, name: str) -> str:
@@ -957,11 +1015,23 @@ def main() -> int:
             ("what gives back the place it was told has made something there",
              (made_in(KEPT, True), made_in(HALF, True), made_in(HALF, False)) == ("agrees", "agrees", "agrees, but")),
             ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees"),
+            ("what's found of a callee is kept for the next process", kept_for_others()),
+            ("a local that nothing sets isn't an answer of the call given the one before it", beside_answer(SETS) == "agrees"),
+            ("unless all of the callee isn't known", beside_answer(KEPT) == "disagrees"),
+            ("nor of a virtual method's, where a hint says how much it writes", sized_answer(4) == "agrees"),
+            ("which is no less than that", sized_answer(16) == "disagrees"),
             ("a callee that stores nothing is told from its code", quiet_ones()),
             ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),
+            ("nor does the clock's change it",       # push [esp+4]; f(where it's put): a field, or another object
+             [windows_clock(k) for k in (0x40, 4)] == ["agrees", "agrees, but"]),
             ("who loads it late is told", "only ours loads [arg0+4] again after" in kept_told(True)),
             ("either way", "only the original loads [arg0+4] again after" in kept_told(False)),
+            ("a call's result goes by its callee, whatever others are called before it",
+             same_call([b"\x6A\x01", IDLE, POP], [b"\x6A\x02", READS, POP, RET])),
+            ("and by how many calls of that one came before", not same_call([b"\x6A\x01", READS, POP], [b"\x6A\x02", READS, POP, RET])),
+            ("so does what a call changes in memory",        # g(2); return count
+             same_call([b"\x6A\x01", IDLE, POP], [b"\x6A\x02", STORE, POP + b"\xA1" + d(COUNT), RET], 1)),
             *other_sweeps(),
             ("a hint that a cell never has another value", never_other()),
             ("hides nothing at that value", (always(7), always(8)) == ("agrees", "disagrees")),

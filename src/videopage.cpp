@@ -91,12 +91,6 @@ extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, int id, int param);
 
-// Lost Souls' files are 8 bytes more than the first game's (src/stream.h)
-class __declspec(novtable) TextFile : public IndexedFile {
-public:
-    BYTE unknown_38[8];
-};
-
 static __forceinline MoviePlayer &movie_of(Dialog *window)
 {
     return ((MovieControl *)window->control(VIDEO_MOVIE))->movie_player;
@@ -303,9 +297,9 @@ extern "C" void __stdcall show_films(const ByteTextArrayInUse *films, int film)
 
 // The next line that isn't empty or a remark, without the spaces around it:
 // 0 at the end
-static __forceinline int is_over(const TextFile *file) { return file->status & STATUS_END; }
+static __forceinline int is_over(const IndexedFile *file) { return file->status & STATUS_END; }
 
-extern "C" int __stdcall next_subtitle_line(TextFile *file)
+extern "C" int __stdcall next_subtitle_line(IndexedFile *file)
 {
     do {
         if (is_over(file) || !file->read_wide_line(g_subtitle_line_buffer, 0x200, '\n')->good())
@@ -323,7 +317,7 @@ extern "C" int __stdcall next_subtitle_line(TextFile *file)
 // The block of a film's texts, from the line after its start on: a text's
 // place in the film and the text in quotes, and how far down it and the ones
 // after it are
-static __forceinline int read_subtitles(TextFile *file)
+static __forceinline int read_subtitles(IndexedFile *file)
 {
     float at;
     float height = 0.95f;
@@ -341,9 +335,7 @@ static __forceinline int read_subtitles(TextFile *file)
             said.text.init();
             said.text.assign(g_subtitle_line + 1 + start);
             WideText part;
-            said.text.left(&part, end - start - 1);
-            said.text.release();
-            said.text.copy(&part);
+            said.text.ref(said.text.left(&part, end - start - 1));
             part.destroy();
             said.shown_time = at;
             said.text_height = height;
@@ -371,10 +363,12 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
     WideText text;
     text.init();
     ByteText path;
+    path.init();
     char name[256];
     unsigned length = LoadStringA(g_instance, 0x1a01, name, 255);
-    path.make(name, length);
-    TextFile file;
+    path.assign(name, length);
+    IndexedFile file;
+    file.construct_called();
     g_subtitles.FUN_005b5870(0, -1, 1);
     if (file.open(path.buffer->text, 0x41)) {
         while (!is_over(&file) && next_subtitle_line(&file)) {
@@ -384,7 +378,10 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
             found.make(g_subtitle_line + 9);
             ByteText bytes;
             found.to_bytes(&bytes);
-            int same = film->is(bytes.buffer->text);
+            ByteText name_there;
+            name_there.copy(&bytes);
+            int same = film->is(name_there.buffer->text);
+            name_there.release();
             bytes.destroy();
             found.destroy();
             if (!same)

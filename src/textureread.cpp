@@ -52,12 +52,6 @@ inline void destruct_elements(TextureImage *elements, int count)
         elements->deleting_destructor(0);
 }
 
-// Lost Souls' file is 8 bytes more than the first game's (src/stream.h)
-class __declspec(novtable) File : public IndexedFile {
-public:
-    BYTE unknown_38[8];
-};
-
 // A file's or an image's start
 struct Type_00619e40 {
     int field_0;                        // "TEX"
@@ -69,7 +63,7 @@ extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *nam
                                       int *c)
 {
     Type_00619e40 start;
-    File file;
+    IndexedFile file;
     file.construct_opened(name, 1);
     if (!file.good()) {
         file.destruct_called();

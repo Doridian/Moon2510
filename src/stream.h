@@ -328,7 +328,7 @@ public:
 // Two strings joined, into out (the string's operator +)
 extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a, const ByteText *b);
 
-// A file found through the index (0x38 bytes): read from wherever the index
+// A file found through the index (0x40 bytes): read from wherever the index
 // has its name, written to the data directory and added to the index
 class __declspec(novtable) IndexedFile : public FileStream {
 public:

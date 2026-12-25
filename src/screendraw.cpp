@@ -384,8 +384,8 @@ extern "C" void __stdcall set_race_banner(Player *player)
 #define ZOOMED 32                       // pixels of the screen, across and down
 
 // The screen under the mouse shown large, at the top; right, below: of which
-// pixels, from the mouse; at: where
-static __forceinline void draw_zoomed(int below, int lines, float at)
+// pixels, from the mouse; at: where. Its texture is the caller's to let go of
+static __forceinline Texture *draw_zoomed(int below, int lines, float at)
 {
     int x = (int)g_mouse_screen_x;
     int y = (int)g_mouse_screen_y + below;
@@ -408,7 +408,7 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
                      g_picture_edge_offset[0] + 100.0f, (float)(size + 100) + g_picture_edge_offset[0],
                      from, to, from, to, WHITE, NEAREST);
     g_set_texture_filter(1, 0);
-    texture->release_reference();
+    return texture;
 }
 
 // One of the cursors' images drawn, its point at x and y: the .tex says
@@ -494,8 +494,10 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
         down = g_screen_height_float - down;
     g_mouse_screen_y = (float)down;
     if (g_zoom_in > 0 && g_zoom_in < 5) {
-        draw_zoomed(0, 0, 200.0f);
-        draw_zoomed(1, ZOOMED - 1, 400.0f);
+        Texture *first = draw_zoomed(0, 0, 200.0f);
+        Texture *second = draw_zoomed(1, ZOOMED - 1, 400.0f);
+        second->release_reference();
+        first->release_reference();
     }
     if (g_forced_cursor >= 0)
         cursor = g_forced_cursor;
