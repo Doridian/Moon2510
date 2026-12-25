@@ -20,8 +20,11 @@ import bisect
 import concurrent.futures
 import dataclasses
 import functools
+import hashlib
 import os
+import pickle
 import re
+import shutil
 import struct
 import sys
 import time
@@ -59,10 +62,11 @@ RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldi
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
        "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
-# callees whose argument (-1: ecx) is only an answer's place, whatever is there before: read in
+# callees whose argument (-1: ecx) is only the place of an answer of 4 bytes, whatever is there before: read in
 # the code, since no run reaches all of it, or none ends. What a run does read there counts all the same
 ANSWERS = (("FUN_006f7a70", 0),     # both its ways to the end make the string there first
-           ("FUN_00576620", 1))     # set to 0 before anything else
+           ("FUN_00576620", 1),     # set to 0 before anything else
+           ("FUN_00564af0", 3))     # the same, then bits put in: one number
 # those that take the argument after one for the size of what that points at: a stream's write and read
 SIZED = (("FUN_006f4990", 0), ("FUN_006f4590", 0))
 # and those that get as many dwords at one as another argument says: (name, the pointer, how many)
@@ -78,6 +82,14 @@ FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "Fi
          "RegCreateKeyExA": {7: 4, 8: 4}, "RegOpenKeyExA": {4: 4}, "RegQueryValueExA": {3: 4},
          "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}, "WideCharToMultiByte": {7: 4}}
 CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
+
+# Windows' that change nothing else of the game's memory, and call nothing of the game's before they're back: no
+# other thread is waited for, no message sent
+ONLY_FILL = {"CloseHandle", "CreateFileA", "DeleteObject", "FileTimeToLocalFileTime", "FileTimeToSystemTime",
+             "FindFirstFileA", "FindNextFileA", "GetAsyncKeyState", "GetDC", "GetDeviceCaps", "GetFileSize", "GetFileTime",
+             "GetKeyState", "GetLocalTime", "GetModuleFileNameA", "GetSystemTime", "GetTextMetricsA", "GetTickCount",
+             "GetTimeZoneInformation", "OffsetRect", "QueryPerformanceCounter", "QueryPerformanceFrequency", "ResetEvent",
+             "SetEvent", "SystemTimeToFileTime", "SystemTimeToTzSpecificLocalTime", "timeGetTime"}
 
 
 # the C library's that change nothing of the game's (their own locks and locale besides)
@@ -236,6 +248,9 @@ class Original:
     """The executable, the names and what's known of its functions, once a
     process."""
 
+    kept: Path | None = None        # where what's found of callees is kept for other processes and runs
+    _watching = 0
+
     def __init__(self) -> None:
         self.exe = fcompare.Exe()
         _, self.imports, self.named = hook.original_addresses()
@@ -253,7 +268,8 @@ class Original:
         self.image = Image(self.exe.read, self.text, span(rdata), (lo, hi), {a: n for n, a in self.imports.items()},
                            variables(self.exe.read(self.text[0], self.text[1] - self.text[0]),
                                      self.exe.read(lo, hi - lo), lo, self.text[0], self.starts),
-                           frozenset(self.starts) | {a for a in self.named.values() if self.text[0] <= a < self.text[1]})
+                           frozenset(self.starts) | {a for a in self.named.values() if self.text[0] <= a < self.text[1]},
+                           span(secs[".data1"], True) if ".data1" in secs else (0, 0))
         self.takes_of_import = import_sizes()
         self.takes_of_pointer = {a: n for name, n in pointer_sizes().items() for a in self.exe.addresses("_" + name)}
         for obj in sorted((hook.OBJ / "src").glob("*.obj")):
@@ -482,7 +498,8 @@ class Original:
         if target >= STUBS[0]:
             name = self.image.stub_names.get(target)
             if name:
-                c = Callee(name, self.takes_of_import.get(name), None, False)
+                c = Callee(name, self.takes_of_import.get(name), None, False, sizes={**FILLS, **CHANGES}.get(name, {}),
+                           only_sizes=name in ONLY_FILL)
             else:
                 c = Callee(f"virtual {target:08x}", None, None, None)
         elif self.text[0] <= target < self.text[1]:
@@ -510,16 +527,29 @@ class Original:
         """What target reads and writes through its argument number arg (-1:
         ecx), found by running it on a few inputs."""
         got = self._through.get(target)
+        if got is None and self.kept and (file := self.kept / f"{target:08x}").exists():
+            got = self._through[target] = {k: Through(**fields) for k, fields in pickle.loads(file.read_bytes()).items()}
         if got is None:
             got = self._through[target] = {}
+            self._watching += 1
             try:
                 self._watch(target, got, deep)
             except (CantRun, Limit):
                 got.clear()
                 got[None] = Through(known=False)
+            finally:
+                self._watching -= 1
             for answer in answers().get(target, ()):
                 into = got.setdefault(answer, Through())
                 into.full = into.known = True
+                into.writes.add(0)
+                into.always.add(0)
+            # (one found on the way to another's may rest on what that one's isn't known to do yet)
+            if self.kept and not self._watching:
+                new = self.kept / f"{target:08x}.{os.getpid()}"
+                # (as fields: a class of this file has another module's name in a worker than here)
+                new.write_bytes(pickle.dumps({k: vars(t) for k, t in got.items()}))
+                new.replace(self.kept / f"{target:08x}")
         return got.get(arg) or got.get(None) or Through()
 
     @functools.cache
@@ -587,6 +617,17 @@ class Original:
             return False
         t = self.through(target, arg)
         return t.known and t.full and not t.writes
+
+    def short_of(self, target: int, arg: int, off: int) -> bool:
+        """Whether target is known not to write the dword off bytes behind what this argument points at: what's there
+        is no answer of its, but another variable."""
+        if name := self.image.stub_names.get(target):
+            size = {**FILLS, **CHANGES}.get(name, {}).get(arg)
+            return size is not None and off >= size
+        if not self.text[0] <= target < self.text[1] or arg in self.out_only(target):
+            return False
+        t = self.through(target, arg)
+        return t.known and t.full and not any(off - 4 < w < off + 4 for w in t.writes)
 
     def out_only(self, target: int) -> range:
         """The arguments through which one of the library's functions, too long
@@ -1562,7 +1603,7 @@ class Case(Runner):
                 struct.pack_into("<I", code, i.addr - self.addr + 1, ITSELF - i.end & M32)
         own = (self.addr, bytes(code))
         self.one = Side("the original", self.layout, o.image, [*real_code, own], [f1, *real_flows], self.callee,
-                        lambda a: None, o.writes, o.bounded, o.spares)
+                        lambda a: None, o.writes, o.bounded, o.spares, self.short_of)
         helpers = []
         for at, _ in self.ours.text:
             if at != lo:
@@ -1571,7 +1612,7 @@ class Case(Runner):
                 g.solve(self._known, o.chkstk, o.methods)
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
-                        self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
+                        self.callee, self.ours.dword, o.writes, o.bounded, o.spares, self.short_of)
         for s in (self.one, self.two):
             o.sites(s)
         self.known(f1, f2)
@@ -1623,8 +1664,8 @@ class Case(Runner):
         if Case.check(self, inp.but(change=0))[0] == "differs":
             return []
         had = set(self.layout.steady)
-        changed = {(t.paths[k], t.calls[k[2] - 1].target): None for t in (o, u) for k in t.reads
-                   if k[0] == CELL and 0 < k[2] <= len(t.calls)}
+        changed = {(t.paths[k], t.calls[t.number[k[2]] - 1].target): None for t in (o, u) for k in t.reads
+                   if k[0] == CELL and k[2] in t.number}
         some = [c for c in changed if c not in had]
         self.layout.steady |= set(some)
         if not some or Case.check(self, inp)[0] == "differs":
@@ -1642,8 +1683,8 @@ class Case(Runner):
 
     def told_kept(self, o: Trace, u: Trace, kind: Kind, target: int) -> str:
         """Which of the two loads such a cell again after such a call, and whether the call may change it."""
-        after = [{k[2] for k in t.reads if k[0] == CELL and 0 < k[2] <= len(t.calls)
-                  and t.paths[k] == kind and t.calls[k[2] - 1].target == target} for t in (o, u)]
+        after = [{k[2] for k in t.reads if k[0] == CELL and k[2] in t.number
+                  and t.paths[k] == kind and t.calls[t.number[k[2]] - 1].target == target} for t in (o, u)]
         cell, call = self.layout.path(kind), self.target(target)
         who = f"only the original loads {cell} again after {call}, ours keeps it" if after[0] and not after[1] else \
             f"only ours loads {cell} again after {call}, the original keeps it" if after[1] and not after[0] else \
@@ -1678,6 +1719,17 @@ class Case(Runner):
                     return x86flow.Flow(self.ours.read, t, lambda a, lo=lo, hi=hi: lo <= a < hi).rets()
         return self.orig.known(call)
 
+    def told_sizes(self, target: int) -> dict[int, int]:
+        """By argument (-1: ecx), how many bytes a hint says there are where it points."""
+        told = load_hints().get(self.addr, Hints()).sizes
+        if told and target not in told and target >= CODES:
+            return told.get(self.target(target), {})
+        return told.get(target, {})
+
+    def short_of(self, target: int, arg: int, off: int) -> bool:
+        size = self.told_sizes(target).get(arg)
+        return off >= size if size is not None else self.orig.short_of(target, arg, off)
+
     def callee(self, target: int) -> Callee:
         c = self.callees.get(target)
         if c is None:
@@ -1701,9 +1753,8 @@ class Case(Runner):
             how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
             if how:
                 c = dataclasses.replace(c, result=how)
-            if (told := load_hints().get(self.addr, Hints()).sizes) and \
-                    (at := told.get(target) or target >= CODES and told.get(self.target(target))):
-                c = dataclasses.replace(c, sizes={**c.sizes, **at})
+            if at := self.told_sizes(target):
+                c = dataclasses.replace(c, sizes={**c.sizes, **{j: n for j, n in at.items() if j >= 0}})
             self.callees[target] = c
         return c
 
@@ -1855,6 +1906,9 @@ class Case(Runner):
                     if 0 < info.sizes.get(j, 0) <= 4 * m and 4 * m not in self.orig.through(c.target, j).reads:
                         break
                     if (many := counted().get(c.target)) and many[0] == j and m >= c.args[many[1]] == d.args[many[1]]:
+                        break
+                    # a callee that's run: its own frame ends at where it returns to
+                    if m and a in self.one.sites and b in self.two.sites:
                         break
                     # past the size the callee takes, or at the saved ebp, it's something else
                     if self.orig.bounded(c.target, j) and j + 1 < len(c.args) and 4 * m >= c.args[j + 1] == d.args[j + 1]:
@@ -2071,7 +2125,9 @@ def load_hints() -> dict[int, Hints]:
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
     run may do at most (a loop over a picture); or size
-    CALLEE arg1, with how many bytes there are where that argument points;
+    CALLEE arg1, with how many bytes there are where that argument points: no
+    more are compared, nor written by a call that's stood in for (0: none; ecx
+    for arg1: only the latter);
     or returns, with callees
     (addresses, or a virtual one's path) that give back the place they were
     told to write to. What a virtual call returns is its pointer's path,
@@ -2097,10 +2153,10 @@ def load_hints() -> dict[int, Hints]:
             if path == "longer":
                 of.times = int(values[0], 16)
                 continue
-            m = re.fullmatch(r"size (\S+) arg(\d+)", path)
+            m = re.fullmatch(r"size (\S+) (?:arg(\d+)|ecx)", path)
             if m:
                 to: int | str = m.group(1) if m.group(1).startswith("[") else int(m.group(1), 16)
-                of.sizes.setdefault(to, {})[int(m.group(2))] = int(values[0], 16)
+                of.sizes.setdefault(to, {})[int(m.group(2) or -1)] = int(values[0], 16)
                 continue
             m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+|\[.+\])>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
@@ -2353,7 +2409,7 @@ class Search:
             w = self.case.world(inp)
             self.case._go(self.case.one, w)
             self.case._go(self.case.two, w)
-            cells = sorted((k for k in w.values if k[0] == CELL), key=lambda k: k[2])
+            cells = sorted((k for k in w.values if k[0] == CELL), key=lambda k: o.number.get(k[2], u.number.get(k[2], 0)))
             for order in (cells[::-1], cells):
                 still = {(CELL, k[1], 0): w.values[k] for k in order}
                 w2 = self.case.world(inp.but(change=False, set={**inp.set, **still}))
@@ -2636,7 +2692,20 @@ class Search:
 
     def guesses(self, s: Side, ins: x86flow.Ins | None, t: Trace, w: World, end: int,
                 round_: int) -> Iterator[tuple[Key, int]]:
-        """Values for what was read before the branch, likeliest first."""
+        """Values for what was read before the branch, likeliest first; but a
+        virtual table is where it is, and an object that has one is met at
+        its start: a pointer to the one isn't steered, nor one to the other into its middle."""
+        layout = self.case.layout
+        tables = {shape for (shape, _), kind in layout.kinds.items() if kind == CODE and shape > RETS}
+        objects = {shape for (shape, at), to in layout.shapes.items() if at == 0 and to in tables}
+        for key, v in self._guesses(s, ins, t, w, end, round_):
+            shape = layout.shapes.get(t.paths[key])
+            if shape in tables or shape in objects and HEAP[0] <= v < HEAP[1] and v != layout.object_at(v)[0] + SLOT_BASE:
+                continue
+            yield key, v
+
+    def _guesses(self, s: Side, ins: x86flow.Ins | None, t: Trace, w: World, end: int,
+                 round_: int) -> Iterator[tuple[Key, int]]:
         layout = self.case.layout
         table = s.flow.tables.get(end)
         probes = t.probed[-1:] + t.probed[:1] + t.probed[1:-1]
@@ -2715,8 +2784,8 @@ def story(case: Case, inp: Input, d: Difference) -> str:
                 out.append(f"    {n + 1}: {case.target(c.target)} from {c.back:08x} ecx={c.ecx:08x}"
                            f" ({', '.join(f'{a:x}' for a in c.args[:count])}) -{c.takes}")
     out.append("  read: " + ", ".join(
-        f"{case.layout.path(o.paths.get(k) or u.paths[k])}{f'@{k[2]}' if k[0] == CELL and k[2] else ''}"
-        f"{f'#{k[1]}' if k[0] == RET else ''}={w.values.get(k, 0):x}"
+        f"{case.layout.path(o.paths.get(k) or u.paths[k])}{f'@{o.number.get(k[2]) or u.number.get(k[2])}' if k[0] == CELL and k[2] else ''}"
+        f"{f'#{o.number.get(k[1]) or u.number.get(k[1])}' if k[0] == RET else ''}={w.values.get(k, 0):x}"
         for k in list(dict.fromkeys(o.reads + u.reads))[:60]))
     return "\n".join(out)
 
@@ -3145,7 +3214,25 @@ def original() -> Original:
     global _orig
     if _orig is None:
         _orig = Original()
+        _orig.kept = callees_kept()
     return _orig
+
+
+def callees_kept() -> Path:
+    """The directory for what's found of callees, by all it rests on: the
+    executable, the tools, the configuration, our declarations and the sweep.
+    Those of anything older go."""
+    h = hashlib.sha1("".join(f"{k}={v};" for k, v in sorted(os.environ.items()) if k.startswith("E2150_EQUIV_")).encode())
+    for p in (fcompare.EXE, *(Path(__file__).parent / f"{n}.py" for n in ("emu", "equivcheck", "x86flow")),
+              *sorted(HINTS.parent.glob("*.tsv")), *sorted(SRC.glob("*.h")), *sorted(SRC.glob("*.cpp"))):
+        h.update(p.name.encode() + hashlib.sha1(p.read_bytes()).digest())
+    at = OUT / "callees" / h.hexdigest()
+    if not at.exists():
+        for old in (OUT / "callees").glob("*"):
+            if time.time() - old.stat().st_mtime > 86400:
+                shutil.rmtree(old, ignore_errors=True)
+        at.mkdir(parents=True, exist_ok=True)
+    return at
 
 
 def ready(tree: Path | None) -> None:
