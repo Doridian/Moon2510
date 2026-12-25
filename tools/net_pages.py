@@ -36,7 +36,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-import netplay
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import netplay  # noqa: E402
 
 PLAYERS, SESSIONS, SESSIONS_AGAIN, HOSTS, GUESTS = "0x81", "0x84", "0x85", "0x86", "0x87"
 NAME, ENTER = 0x4d9, 0x84                       # on the players' page: a new name, and on
