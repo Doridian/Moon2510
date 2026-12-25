@@ -229,7 +229,7 @@ void Building::LS_00435120()
 {
     Edges edges(0, 0, 0, 0);
     is_to_be_on = 1;
-    building_kind = 0x24;
+    building_kind = BUILDING_WALL;
     choose_tick_function();
     set_changed();
     if (leaving_vehicle)

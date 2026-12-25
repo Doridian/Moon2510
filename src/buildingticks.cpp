@@ -411,6 +411,20 @@ int Building::FUN_004260a0()
     return 0;
 }
 
+// One of the LC's mines takes a load and begins the next, or is mined out if there's
+// nothing left near it
+static __forceinline void mine_load(Building *mine)
+{
+    take_load(&mine->mined_tile);
+    if (g_resources[mine->mined_tile.y][mine->mined_tile.x] == 0
+        && !mine->find_resource_tile(&mine->mined_tile)) {
+        mine->state = STATE_MINED_OUT;
+        mine->say_message_at(0x16, &mine->position, 0);
+    } else {
+        mine->state_ticks = mine->values()->loading_ticks;
+    }
+}
+
 int Building::FUN_004262c0()
 {
     if (sell() && state == STATE_MINED_OUT) {
@@ -428,14 +442,7 @@ int Building::FUN_004262c0()
                 set_changed();
             }
         } else {
-            ::take_load(&mined_tile);
-            if (g_resources[mined_tile.y][mined_tile.x] == 0
-                && !find_resource_tile(&mined_tile)) {
-                state = STATE_MINED_OUT;
-                say_message_at(0x16, &position, 0);
-            } else {
-                state_ticks = values()->loading_ticks;
-            }
+            mine_load(this);
             add_load();
         }
     }
@@ -519,14 +526,7 @@ int Building::FUN_004268c0()
                 say_message_at(0x16, &position, 0);
             }
         } else {
-            ::take_load(&mined_tile);
-            if (g_resources[mined_tile.y][mined_tile.x] == 0
-                && !find_resource_tile(&mined_tile)) {
-                state = STATE_MINED_OUT;
-                say_message_at(0x16, &position, 0);
-            } else {
-                state_ticks = values()->loading_ticks;
-            }
+            mine_load(this);
             keep();
             send_kept();
         }
@@ -1207,7 +1207,7 @@ int Building::FUN_0042b470()
         set_footprint_tiles(0, -1, -1, -1, -1);
         if (IS_A(raised_building, OBJECT_BUILDING)) {
             Building *building = (Building *)raised_building;
-            building->building_kind = 0x23;
+            building->building_kind = BUILDING_UNDER_COPULA;
             building->choose_tick_function();
             building->set_changed();
             ((Building *)raised_building)->levelled_height = position.z;

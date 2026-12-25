@@ -460,13 +460,13 @@ int ResearchAi::choose_weapon_to_research()
     return chosen;
 }
 
-// Whether one that needs no research has the word at +0x14
-static __forceinline int has_word(const ResearchAi *ai, unsigned word)
+// Whether a weapon that needs no research shoots a kind of ammunition
+static __forceinline int shoots_already(const ResearchAi *ai, unsigned ammunition_kind)
 {
     int count = ai->weapons_to_research.count;
     for (int i = 0; i < count; i++)
         if (ai->weapons_to_research.elements[i].research_time == 0
-            && ai->weapons_to_research.elements[i].ammunition_kind == word)
+            && ai->weapons_to_research.elements[i].ammunition_kind == ammunition_kind)
             return 1;
     return 0;
 }
@@ -482,7 +482,7 @@ int ResearchAi::choose_ammunition_to_research()
             int worth = (ammunition_to_research.elements[i].field_10
                          + ammunition_to_research.elements[i].damage) * 10000
                 / ammunition_to_research.elements[i].research_cost;
-            if (!has_word(this, ammunition_to_research.elements[i].ammunition_kind))
+            if (!shoots_already(this, ammunition_to_research.elements[i].ammunition_kind))
                 worth /= 100;
             if (best < worth) {
                 best = worth;

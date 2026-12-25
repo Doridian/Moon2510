@@ -85,7 +85,7 @@ struct ChassisResearch {
     unsigned first_mount_mask;          // what fits its mounts: compared with
     unsigned second_mount_mask;         // WeaponResearch's mount_mask
     unsigned hit_points;
-    unsigned field_20;                  // what fits on it in turn (value 0x40)
+    unsigned field_20;                  // its armour (value 0x40)
 };
 struct EquipmentResearch {
     EquipmentResearch() : entry_id(0xffffffff) {}

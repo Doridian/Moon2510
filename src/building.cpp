@@ -3224,7 +3224,7 @@ on:
         player_part()->player->transport->set_changed();
     if (!own) {
         kind_before = building_kind;
-        building_kind = 0x22;
+        building_kind = BUILDING_OF_ANOTHER_RACE;
         choose_tick_function();
         set_changed();
     }
@@ -3328,7 +3328,7 @@ void Building::own_change_player(PlayerPart *part, int b)
     } else {
         if (building_kind != BUILDING_OF_ANOTHER_RACE) {
             kind_before = building_kind;
-            building_kind = 0x22;
+            building_kind = BUILDING_OF_ANOTHER_RACE;
             choose_tick_function();
             set_changed();
         }

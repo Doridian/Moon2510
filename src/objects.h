@@ -44,9 +44,10 @@ public:
     BYTE heading_of_mounted_on();       // the heading of what it's on
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
     BYTE FUN_0045e6b0();
-    MapObject *own_leave_remains(int a, int b);     // slot 66: what its entry says it leaves, there
-    void own_position_of_part(MapObject *part, Position *position);      // slots 31 and 32: the
-    void own_place_of_part(MapObject *part, BYTE *a, BYTE *b);   // place on it, and its angles
+    MapObject *own_leave_remains(int amount, int kinds);    // slot 66: what its entry says it
+                                        // leaves, there
+    void own_position_of_part(MapObject *part, Position *position);  // 31, 32: the place on it,
+    void own_place_of_part(MapObject *part, BYTE *heading, BYTE *tilt);  // and its angles
     int own_sight_range();              // slot 39
     BYTE own_answer_shot(CountedObject *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
@@ -145,7 +146,7 @@ public:
     LinkBeam *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    int own_tick(int a);                // slot 40, a tick: 1, its ticks over and over
+    int own_tick(int bits);             // slot 40, a tick: 1, its ticks over and over
     void FUN_0055b3f0();
     int own_is_seen_by(WORD bits);      // slot 304: whether players see both
     // From a building's place to another's, by their number: turned that way
@@ -197,7 +198,7 @@ public:
     int own_read(Stream *stream);
     int own_write(Stream *stream);
     void own_put_from_save();           // slot 291
-    int own_tick(int a);                // slot 40: a tick
+    int own_tick(int bits);             // slot 40: a tick
     __forceinline int end();
 
     int field_70;
@@ -213,8 +214,8 @@ public:
     int own_read(Stream *stream);               // slots 1 and 2: read, written
     int own_write(Stream *stream);
     void own_release_all();             // slot 14
-    int own_tick(int a);                // slot 40: a tick, moved and turned with its object
-    void FUN_0045f830(MapObject *object, int a);        // its object set
+    int own_tick(int bits);             // slot 40: a tick, moved and turned with its object
+    void FUN_0045f830(MapObject *object, int turns_with_object);        // its object set
 
     MapObject *marked_object;           // the object
     Position last_position;             // where it was
@@ -288,13 +289,13 @@ public:
     Mine *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    int own_put_at_tile(int x, int y, int z, BYTE facing, int a);  // 13: at a tile
-    void own_leave_map(int a);          // 16: taken away
+    int own_put_at_tile(int x, int y, int layer, BYTE facing, int flags);  // 13: at a tile
+    void own_leave_map(int keeps_number);          // 16: taken away
     int FUN_00498140(const Position *from, Position *out);              // 24: its place
-    int own_tick(int a);                // 40, a tick: what's on it hit, and it's gone
+    int own_tick(int bits);             // 40, a tick: what's on it hit, and it's gone
     WORD own_players_seeing();          // 44: the players who can see it
     void own_put_from_save();           // 291
-    void own_set_seen_by_player(int a);  // 303
+    void own_set_seen_by_player(int now);  // 303
     int own_is_seen_by(WORD players);   // 304: whether one of these can
     void own_seen_by_more(WORD players);  // 309: these see it
 

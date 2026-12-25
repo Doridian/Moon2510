@@ -66,7 +66,7 @@ int Building::FUN_0041a4f0(int x, int y, int direction)
 void Building::FUN_0041a5c0(const Position *position, const BYTE *angles, int height)
 {
     levelled_height = height;
-    building_kind = 0x24;
+    building_kind = BUILDING_WALL;
     choose_tick_function();
     set_changed();
     flags &= ~0x10;

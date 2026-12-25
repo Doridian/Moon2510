@@ -476,7 +476,7 @@ public:
     void own_leave_level(Level *level);
     void FUN_0054cce0();                // 8
     void own_set_cursors(CursorTable *cursors);  // 381: what a click on each kind of thing does
-    void own_leave_map(int a);           // 16
+    void own_leave_map(int keeps_number);           // 16
     void own_change_player(PlayerPart *part, int b);    // 394, ChangePlayer
     int own_carry_out_action();         // 399: a tick of its action
     void own_take_up_action();          // 400: the action asked for taken up
@@ -542,7 +542,7 @@ class Building : public CActive {
 public:
     static const Vftable vftable;
 
-    int FUN_005374f0();                 // its kind (+0xfc)
+    int FUN_005374f0();                 // building_kind
 
     // Its own functions in the bases' slots
     int own_make_from_entry(int id);    // 6
@@ -896,16 +896,16 @@ public:
     int own_has_command(int command);   // whether it can be given a command
 
     // CActive's own (src/unit.h), called past the slots
-    void FUN_00410520(int a);           // 309
-    void FUN_00410560(int a);           // 310
+    void FUN_00410520(int players);           // 309
+    void FUN_00410560(int players);           // 310
     void set_changed();                 // to be shown again
     int FUN_0040c020(int id);           // 6
-    MapObject *FUN_0040d780(int a, int b);          // 64
-    int rank_value(int a);
+    MapObject *FUN_0040d780(int amount, int kinds);          // 64
+    int rank_value(int column);
     int find_better_shield();
     int FUN_00411280();
     void FUN_00410840();
-    void say_message_at(int message, const Position *position, int a);      // its player told
+    void say_message_at(int message, const Position *position, int wait);   // its player told
 
     __forceinline BuildingValues *values() { return (BuildingValues *)entry_values; }
     // An animation's frame set, unless it's past the last
