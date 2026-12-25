@@ -32,7 +32,6 @@
         executable starts it with), Windows' functions and the C library's.
         Lists in build/<game>/port/*.tsv. Needs the import (orig*/).
 
-MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 """
 from __future__ import annotations
 
@@ -210,6 +209,10 @@ def write_changed(path: Path, text: str) -> Path:
     if not path.exists() or path.read_text() != text:
         path.write_text(text)
     return path
+
+
+# What a compiler says where the libraries that the port takes aren't installed
+LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|X11|SDL3)/\w|zlib\.h|ft2build\.h)")
 
 
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
@@ -470,6 +473,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
         print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
+    if any(LIBRARY_HEADER.search(d.output) for d in bad):
+        print('port: a library\'s headers aren\'t here: README.md, "Playing it", says which it takes (with Nix: nix develop)')
     if bad:
         return 1
     out = objects(args.cxx, args.bits)
@@ -508,10 +513,14 @@ def cmd_link(args: argparse.Namespace) -> int:
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
+    # -rdynamic is for the names in a crash's log. The game's globals aren't given out with
+    # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
+    private = out / "private.ver"
+    private.write_text("{ local: g_*; };\n")
     try:
         linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall,
                                   layouts_of(args.cxx, wanted, sizes))
-        linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
+        linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except (port_link.LinkError, port_facts.FactsError) as e:
         print(f"port: {e}")

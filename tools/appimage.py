@@ -2,8 +2,6 @@
 """The port as one file to pass on: an AppImage (docs/PORT.md, "The AppImage").
 
   appimage.py [--again]      build/appimage/Moon2510-VERSION-x86_64.AppImage
-  appimage.py check [FILE]   what of the player's executable is in it: runs of
-                             its bytes, and texts of its (tools/nothing_of_the_game.py)
 
 It's built here, by tools/port.py, but its compiler runs in a container of an old
 distribution (port/appimage/Containerfile), so that the program runs on any
@@ -14,17 +12,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import os
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hub  # noqa: E402
 import port  # noqa: E402
+import vulkan_headers  # noqa: E402
 
 ROOT = port.ROOT
 MADE = ROOT / "build" / "appimage"
@@ -55,8 +52,7 @@ def tool(name: str) -> Path:
     url, wanted = TOOLS[name]
     path = MADE / "tools" / name
     if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != wanted:
-        with urllib.request.urlopen(url, timeout=60) as answer:
-            data = answer.read()
+        data = vulkan_headers.download(url)
         if hashlib.sha256(data).hexdigest() != wanted:
             raise SystemExit(f"appimage: {url} isn't the file it should be (sha256)")
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -70,6 +66,7 @@ class Container:
 
     def __enter__(self) -> Container:
         run("podman", "build", "-q", "-t", IMAGE, PARTS)
+        run("go", "mod", "download", cwd=hub.HUB, env=hub.environment())    # the container has no network
         jobs = os.environ.get("MOON_JOBS")
         if jobs and int(jobs) >= (os.cpu_count() or 1):
             jobs = None                         # (GitHub's podman may have no say over processors)

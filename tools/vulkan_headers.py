@@ -8,6 +8,8 @@ sha256, into build/vulkan-headers/ (NOTICES.md).
 tools/port.py calls it before it compiles. Without them (no network, the first
 time) the port is built without Vulkan, and draws by OpenGL."""
 import hashlib
+import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -51,13 +53,25 @@ FILES = {
 }
 
 
+def download(url: str) -> bytes:
+    """What's at the address; OSError if it can't be had."""
+    # curl where there is one: it uses the system's certificates where Python's
+    # may not find them (uv's Python on NixOS)
+    if shutil.which("curl"):
+        got = subprocess.run(["curl", "-sSfL", "--max-time", "30", url], capture_output=True)
+        if got.returncode:
+            raise OSError(got.stderr.decode(errors="replace").strip())
+        return got.stdout
+    with urllib.request.urlopen(url, timeout=30) as answer:
+        return answer.read()
+
+
 def fetch(name: str, wanted: str) -> None:
     """One file where it isn't yet, checked before it gets its name."""
     file = TO / name
     if file.exists() and hashlib.sha256(file.read_bytes()).hexdigest() == wanted:
         return
-    with urllib.request.urlopen(f"{FROM}/{name}", timeout=30) as answer:
-        data = answer.read()
+    data = download(f"{FROM}/{name}")
     if hashlib.sha256(data).hexdigest() != wanted:
         raise SystemExit(f"vulkan_headers: {name} isn't the file it should be (sha256)")
     file.parent.mkdir(parents=True, exist_ok=True)

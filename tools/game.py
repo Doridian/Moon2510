@@ -1,7 +1,7 @@
 """Which game the tools work on, and where its files are.
 
-$MOON_GAME chooses: e2150 (Escape from the Blue Planet, the first one
-decompiled) or lostsouls (Lost Souls). Each has its own import, Ghidra
+Lost Souls, unless $MOON_GAME says e2150 (Escape from the Blue Planet, the
+first one decompiled, on its way out of here). Each has its own import, Ghidra
 project, map and config; the tools that read them take the paths from here.
 
 The names in src/ carry the first game's addresses (FUN_00462c20). here()
@@ -47,7 +47,7 @@ GAMES = {
                       ((0x00746000, 0x0077B000), (0x00A90000, 0x00A91000)), 0x00736BDF),
 }
 
-NAME = os.environ.get("MOON_GAME", "e2150")
+NAME = os.environ.get("MOON_GAME") or "lostsouls"
 if NAME not in GAMES:
     raise SystemExit(f"game: MOON_GAME={NAME!r}: {' or '.join(GAMES)}")
 THIS = GAMES[NAME]
@@ -134,5 +134,5 @@ def old_hook() -> str:
 
 def missing() -> str:
     """What to say when the executable isn't there."""
-    make = "make import" if THIS is FIRST else f"MOON_GAME={NAME} make import"
+    make = f"MOON_GAME={NAME} make import" if THIS is FIRST else "make import"
     return f"no {EXE.relative_to(ROOT)}: run {make}"

@@ -12,8 +12,7 @@
 # whether what the repository says of the executable is so (tools/port_facts.py).
 set -eu
 cd "$(dirname "$0")/.."
-export MOON_GAME=lostsouls
-test -f orig-lostsouls/LostSouls.exe || { echo "release-check: no orig-lostsouls/: MOON_GAME=lostsouls make import" >&2; exit 1; }
+test -f orig-lostsouls/LostSouls.exe || { echo "release-check: no orig-lostsouls/: make import" >&2; exit 1; }
 .env/bin/python -I tools/port_facts.py check
 file=${1:-}
 if [ -z "$file" ]; then
