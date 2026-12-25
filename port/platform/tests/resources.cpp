@@ -7,6 +7,9 @@
 #include <string.h>
 #include <vector>
 
+// port/net/'s: which of the game's pages it gives another form. None here
+const void *moon_page_template(const char *, const void *original, unsigned) { return original; }
+
 using namespace platform;
 
 extern "C" const char moon_executable[] = "Made.exe";
