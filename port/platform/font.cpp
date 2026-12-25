@@ -254,7 +254,7 @@ Font *make_font(const FontWanted &wanted)
 {
     std::unique_lock<std::mutex> held(lock);
     if (!library && FT_Init_FreeType(&library)) {
-        set_last_error("FreeType doesn't start");
+        set_last_error("FreeType could not be started");
         return nullptr;
     }
     search_all();
@@ -280,7 +280,7 @@ Font *make_font(const FontWanted &wanted)
         other.face = "Arial";
         return make_font(other);
     }
-    set_last_error("no font: neither Arial nor Liberation Sans is there");
+    set_last_error("neither Arial nor Liberation Sans was found");
     return nullptr;
 }
 

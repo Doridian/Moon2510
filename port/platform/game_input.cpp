@@ -29,6 +29,19 @@ enum {
     DIK_RMENU = 0xb8
 };
 
+// Windows' numbers for the messages windows.h has no fitting name for
+enum {
+    MESSAGE_WHEEL = 0x20a,
+    MESSAGE_CLICK = 0x210               // the left button's; the others' follow
+};
+
+// What g_mouse_buttons has beside the bits Windows names (MK_)
+enum {
+    ALT_IS_DOWN = 0x20,
+    ANY_KEY_IS_DOWN = 0x40,
+    KEY_REPEATS = 0x80                  // only in what's told, for a key that's held
+};
+
 extern "C" HINSTANCE g_instance;        // the program
 
 // What an event brings: for a key, its number and the characters it gives;
@@ -57,8 +70,7 @@ extern "C" MousePosition g_clicked_positions[3];  // by button: where it was las
 extern "C" DWORD g_clicked_times[3];        // and when
 extern "C" MousePosition g_pressed_positions[3];  // where it was pressed
 extern "C" DWORD g_pressed_times[3];        // and when
-extern "C" BYTE g_mouse_buttons;        // MK_ bits: the buttons down, shift, control; 0x20
-                                        // alt, 0x40 any key, 0x80 told again
+extern "C" BYTE g_mouse_buttons;        // the buttons down, shift, control: MK_ and those above
 extern "C" MousePosition g_mouse_position;
 extern "C" int LSDAT_00a601e8;          // the console has the two variables
 extern "C" int g_mouse_reversed;        // the mouse's buttons are the other way round
@@ -167,52 +179,49 @@ extern "C" int __stdcall take_input(int on)
         set_bit(MK_MBUTTON, platform::button_down(2));
         set_bit(MK_SHIFT, (g_keyboard[DIK_LSHIFT] | g_keyboard[DIK_RSHIFT]) & 0x80);
         set_bit(MK_CONTROL, (g_keyboard[DIK_LCONTROL] | g_keyboard[DIK_RCONTROL]) & 0x80);
-        set_bit(0x20, (g_keyboard[DIK_LMENU] | g_keyboard[DIK_RMENU]) & 0x80);
+        set_bit(ALT_IS_DOWN, (g_keyboard[DIK_LMENU] | g_keyboard[DIK_RMENU]) & 0x80);
     }
     return 1;
 }
 
 // --- what they tell ------------------------------------------------------------
 
-// Whether the mouse has hardly moved since
-static __forceinline int is_near(const MousePosition &from, int least, int turned)
+// Whether the mouse is less than so many eighths of a pixel from there, each way
+static bool is_near(const MousePosition &from, int distance)
 {
-    return magnitude(g_mouse_position.x - from.x) < least
-        && magnitude(g_mouse_position.y - from.y) < least
-        && magnitude(g_mouse_position.wheel - from.wheel) < turned;
+    return magnitude(g_mouse_position.x - from.x) < distance
+        && magnitude(g_mouse_position.y - from.y) < distance;
 }
 
-// A button pressed or let go of, or the wheel turned (3): a click if it's let
-// go of soon and where it was pressed, two in one place a double click
-static void tell_button(int button, bool down, int data, DWORD time)
+// What a message about the mouse brings: where it is, and this
+static InputMessage from_mouse(int wheel_or_state)
 {
-    InputMessage told;
-    told.key_or_x = g_mouse_position.x / 8;
-    told.characters_or_y = g_mouse_position.y / 8;
-    told.repeat_time_or_wheel = data;
-    if (button == 3) {
-        if (g_wheel_counts)
-            mouse_message(0x20a, &told, g_mouse_buttons);
-        return;
-    }
+    return {g_mouse_position.x / 8, g_mouse_position.y / 8, wheel_or_state};
+}
+
+// A button pressed or let go of: a click if it's let go of soon and where it
+// was pressed, two in one place a double click
+static void tell_button(int button, bool down, DWORD time)
+{
+    const DWORD CLICK_TIME = 200, DOUBLE_CLICK_TIME = 400;      // milliseconds
+    // The same place for all of them, even if the first one moves the mouse
+    const InputMessage told = from_mouse(down ? 0x80 : 0);
     if (down) {
         mouse_message(WM_LBUTTONDOWN + button * 3, &told, g_mouse_buttons);
         g_pressed_times[button] = time;
         g_pressed_positions[button] = g_mouse_position;
+        return;
+    }
+    mouse_message(WM_LBUTTONUP + button * 3, &told, g_mouse_buttons);
+    if (time - g_pressed_times[button] > CLICK_TIME || !is_near(g_pressed_positions[button], 16))
+        return;
+    mouse_message(MESSAGE_CLICK + button, &told, g_mouse_buttons);
+    if (time - g_clicked_times[button] <= DOUBLE_CLICK_TIME && is_near(g_clicked_positions[button], 24)) {
+        mouse_message(WM_LBUTTONDBLCLK + button * 3, &told, g_mouse_buttons);
+        g_clicked_times[button] = 0;
     } else {
-        mouse_message(WM_LBUTTONUP + button * 3, &told, g_mouse_buttons);
-        if (time - g_pressed_times[button] <= 200
-            && is_near(g_pressed_positions[button], 16, 0xfffffff)) {
-            mouse_message(0x210 + button, &told, g_mouse_buttons);
-            if (time - g_clicked_times[button] <= 400
-                && is_near(g_clicked_positions[button], 24, 0xfffffff)) {
-                mouse_message(WM_LBUTTONDBLCLK + button * 3, &told, g_mouse_buttons);
-                g_clicked_times[button] = 0;
-            } else {
-                g_clicked_times[button] = time;
-                g_clicked_positions[button] = g_mouse_position;
-            }
-        }
+        g_clicked_times[button] = time;
+        g_clicked_positions[button] = g_mouse_position;
     }
 }
 
@@ -268,30 +277,15 @@ static void tell_key(const Event &event)
     told.key_or_x = key;
     told.characters_or_y = windows_key(event);
     told.repeat_time_or_wheel = event.time + 250;
-    if (key == DIK_LSHIFT || key == DIK_RSHIFT) {
-        if (down)
-            g_mouse_buttons |= MK_SHIFT;
-        else
-            g_mouse_buttons &= ~MK_SHIFT;
-    }
-    if (key == DIK_LCONTROL || key == DIK_RCONTROL) {
-        if (down)
-            g_mouse_buttons |= MK_CONTROL;
-        else
-            g_mouse_buttons &= ~MK_CONTROL;
-    }
-    if (key == DIK_LMENU || key == DIK_RMENU) {
-        if (down)
-            g_mouse_buttons |= 0x20;
-        else
-            g_mouse_buttons &= ~0x20;
-    }
-    if (key == DIK_CAPITAL && down)
-        g_keyboard[DIK_CAPITAL] ^= 1;
-    if (key == DIK_SCROLL && down)
-        g_keyboard[DIK_SCROLL] ^= 1;
-    if (key == DIK_NUMLOCK && down)
-        g_keyboard[DIK_NUMLOCK] ^= 1;
+    if (key == DIK_LSHIFT || key == DIK_RSHIFT)
+        set_bit(MK_SHIFT, down);
+    if (key == DIK_LCONTROL || key == DIK_RCONTROL)
+        set_bit(MK_CONTROL, down);
+    if (key == DIK_LMENU || key == DIK_RMENU)
+        set_bit(ALT_IS_DOWN, down);
+    // The locks: the lowest bit is whether their light is on
+    if (down && (key == DIK_CAPITAL || key == DIK_SCROLL || key == DIK_NUMLOCK))
+        g_keyboard[key] ^= 1;
     auto place = std::lower_bound(held_keys.begin(), held_keys.end(), told,
                                   [](const InputMessage &a, const InputMessage &b) {
                                       return a.key_or_x < b.key_or_x;
@@ -308,7 +302,7 @@ static void tell_key(const Event &event)
     } else {
         held_keys.erase(held_keys.begin() + index);
     }
-    set_bit(0x40, !held_keys.empty());
+    set_bit(ANY_KEY_IS_DOWN, !held_keys.empty());
 }
 
 // How far the mouse goes on the screen, in eighths of a pixel. The original
@@ -353,13 +347,16 @@ void tell_event(const Event &event)
         break;
     case Event::Wheel:
         g_mouse_position.wheel += event.x;
-        tell_button(3, false, event.x, event.time);
+        if (g_wheel_counts) {
+            const InputMessage told = from_mouse(event.x);
+            mouse_message(MESSAGE_WHEEL, &told, g_mouse_buttons);
+        }
         break;
     case Event::Button: {
         static const int bits[3] = {MK_LBUTTON, MK_RBUTTON, MK_MBUTTON};
         int button = event.key < 2 && g_mouse_reversed ? 1 - event.key : event.key;
         set_bit(bits[button], event.down);
-        tell_button(button, event.down, event.down ? 0x80 : 0, event.time);
+        tell_button(button, event.down, event.time);
         break;
     }
     case Event::Key:
@@ -393,7 +390,7 @@ extern "C" int __stdcall tick_input(int)
         int late = now - held_keys[i].repeat_time_or_wheel;
         for (int count = 0; late >= 0 && count < late / 150; count++) {
             InputMessage told = held_keys[i];
-            mouse_message(WM_KEYDOWN, &told, g_mouse_buttons | 0x80);
+            mouse_message(WM_KEYDOWN, &told, g_mouse_buttons | KEY_REPEATS);
             if (i >= (int)held_keys.size())     // let go of meanwhile
                 return 0;
         }
@@ -410,8 +407,7 @@ extern "C" int __stdcall mouse_dragged(int bit, int *x, int *y)
     if (!(g_mouse_buttons & (BYTE)bit))
         return 0;
     int button = bit & MK_MBUTTON ? 2 : bit - 1;
-    if (magnitude(g_mouse_position.x - g_pressed_positions[button].x) < 1
-        && magnitude(g_mouse_position.y - g_pressed_positions[button].y) < 1)
+    if (is_near(g_pressed_positions[button], 1))
         return 0;
     *x = g_pressed_positions[button].x / 8;
     *y = g_pressed_positions[button].y / 8;

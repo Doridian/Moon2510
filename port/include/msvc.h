@@ -70,6 +70,14 @@ extern "C" int _vsnprintf(char *text, size_t size, const char *format, va_list a
 #include <string.h>
 #define memcpy memmove
 
+// A text goes down over itself, too: a line whose leading spaces are taken off.
+// glibc's strcpy mixes up one of 32 characters and more
+inline char *moon_strcpy(char *to, const char *from)
+{
+    return (char *)memmove(to, from, strlen(from) + 1);
+}
+#define strcpy moon_strcpy
+
 // The simulation relies on what these two give (port/runtime/crt.cpp)
 extern "C" int moon_rand();
 extern "C" void moon_srand(unsigned seed);

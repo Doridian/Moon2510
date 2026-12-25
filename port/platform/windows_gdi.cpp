@@ -143,8 +143,10 @@ HFONT CreateFontA(int height, int width, int, int, int weight, DWORD italic, DWO
     static bool told;
     if (!made->font && !told) {
         told = true;
-        ask("Moon2510", (std::string(last_error()) + ". The texts are boxes until one of them is"
-                         " installed, or put into the directory \"fonts\" beside the settings.").c_str());
+        log_line("could not load a font: %s", last_error());
+        ask("Moon2510", "No font was found, so text will be shown as boxes.\n\n"
+                        "Install Arial or Liberation Sans, or copy the font files to the \"fonts\" folder"
+                        " next to moon2510.ini, then restart the game.");
     }
     return (HFONT)made;
 }
@@ -296,7 +298,7 @@ BOOL SetDeviceGammaRamp(HDC, void *)
 {
     static bool told;
     if (!told)
-        log_line("the brightness isn't set: there's no gamma ramp");
+        log_line("the brightness setting has no effect on this system");
     told = true;
     return FALSE;
 }
