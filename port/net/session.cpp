@@ -255,7 +255,7 @@ void take_message(const LinkEvent &event, const Bytes &bytes)
         if (g_turn_flags & TURNS_RUNNING)
             return;
         if (own_number() == 1 && !has_room_for_setup(g_setup[from], bytes.size())) {
-            platform::note("the network: player %u's setup is too much", from);
+            platform::log_line("the network: player %u is put out: too much of a setup", from);
             link_put_out(event.player);
             return;
         }
@@ -319,6 +319,7 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
     case LINK_CAME:
         platform::note("the network: player %u came", player);
         if (is_host && !is_open()) {
+            platform::log_line("the network: player %u is put out: the session is closed", player);
             link_put_out(event.player);
             break;
         }
@@ -565,6 +566,7 @@ class LinkTransport final : public TurnTransport {
 
     LONG __stdcall DestroyPlayer(DWORD id) override
     {
+        platform::log_line("the network: player %u is put out by the game's turns", id);
         return link_put_out(link_number(id)) ? 0 : FAILED_CALL;
     }
 
@@ -747,6 +749,12 @@ int __stdcall put_player_out(int player)
         FUN_0067d650(0);
         return 1;
     }
+    SYSTEMTIME time;
+    unsigned __int64 now;
+    GetSystemTime(&time);
+    SystemTimeToFileTime(&time, (FILETIME *)&now);
+    platform::log_line("the network: player %d is put out by the setup, last heard of %lld ms ago", id,
+                       (long long)(now - g_session_players.elements[player].last_heard) / 10000);
     g_session_players.elements[player].name.destroy();
     int moved = g_session_players.count - (player + 1);
     if (moved)
