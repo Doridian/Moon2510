@@ -85,7 +85,7 @@ static bool make_buffer(WindowSize size)
         return false;                   // said once, not each frame
     picture_buffer.refused = size;
     if (!find_functions()) {
-        log_line("this OpenGL can't draw the picture in another size");
+        log_line("this OpenGL driver can't scale the picture to the window");
         return false;
     }
     delete_buffer();
@@ -100,7 +100,7 @@ static bool make_buffer(WindowSize size)
     gl.store_part(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, size.width, size.height);
     gl.put_part(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, parts[1]);
     if (gl.check(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        log_line("this OpenGL can't draw the picture in another size (%x)", gl.check(GL_FRAMEBUFFER));
+        log_line("this OpenGL driver can't scale the picture to the window (%x)", gl.check(GL_FRAMEBUFFER));
         gl.bind(GL_FRAMEBUFFER, 0);
         delete_buffer();
         return false;

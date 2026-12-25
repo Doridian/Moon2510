@@ -67,7 +67,7 @@ const char *gl_text(unsigned what)
 HGLRC create_context(HDC)
 {
     if (!make_context(24, 8)) {
-        log_line("no OpenGL context: %s", last_error());
+        log_line("could not create an OpenGL context: %s", last_error());
         return 0;
     }
     drawing_thread = current_thread();
@@ -252,12 +252,12 @@ HMODULE LoadLibraryExA(LPCSTR file, HANDLE, DWORD)
     if (!strcasecmp(name.c_str(), "opengl32")) {
         if (gl_function("glClear"))
             return (HMODULE)&opengl_library;
-        log_line("no OpenGL: this program is made without a window, or has none yet");
+        log_line("OpenGL is not available without a window");
         return 0;
     }
     if (!strcasecmp(name.c_str(), "user32"))
         return (HMODULE)&user_library;
-    log_line("no library %s", name.c_str());
+    log_line("library not available: %s", name.c_str());
     return 0;
 }
 
@@ -280,7 +280,7 @@ FARPROC GetProcAddress(HMODULE library, LPCSTR name)
 BOOL CreateProcessA(LPCSTR file, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
                     STARTUPINFOA *, PROCESS_INFORMATION *made)
 {
-    log_line("not started: %s", command ? command : file);
+    log_line("did not start another program: %s", command ? command : file);
     memset(made, 0, sizeof *made);
     return FALSE;
 }

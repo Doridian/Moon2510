@@ -218,7 +218,7 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
         // A link to a directory may lead out of this one, or round and round:
         // the game's index goes into all there are
         if (info.directory && !lstat(name.c_str(), &own) && S_ISLNK(own.st_mode)) {
-            log_line("a link to a directory, not gone into: %s", name.c_str());
+            log_line("skipped a link to another directory: %s", name.c_str());
             continue;
         }
         entries->push_back(info);
@@ -335,7 +335,7 @@ bool File::write(const void *data, int64_t size)
         if (put < 0 && errno == EINTR)
             continue;
         if (put <= 0) {
-            log_line("not written: %s: %s", place.c_str(), put ? strerror(errno) : "nothing taken");
+            log_line("could not write %s: %s", place.c_str(), put ? strerror(errno) : "no data was accepted");
             failed = true;
             return false;
         }
@@ -363,11 +363,11 @@ static bool finish(const std::vector<Written> &files, bool good)
         if (good && !stat(file.place.c_str(), &old))
             fchmod(file.handle, old.st_mode & 07777);
         if (good && fsync(file.handle) && errno != EINVAL) {        // (a file system without it)
-            log_line("not written: %s: %s", file.place.c_str(), strerror(errno));
+            log_line("could not write %s: %s", file.place.c_str(), strerror(errno));
             good = false;
         }
         if (::close(file.handle) && good) {
-            log_line("not closed: %s: %s", file.place.c_str(), strerror(errno));
+            log_line("could not close %s: %s", file.place.c_str(), strerror(errno));
             good = false;
         }
     }
@@ -383,7 +383,7 @@ static bool put_in_place(const std::vector<Written> &files, bool good)
     const Written *placed = nullptr;
     for (const Written &file : files) {
         if (good && rename(file.beside.c_str(), file.place.c_str())) {
-            log_line("not put in its place: %s: %s", file.place.c_str(), strerror(errno));
+            log_line("could not replace %s: %s", file.place.c_str(), strerror(errno));
             good = false;
         }
         if (good) {
@@ -391,12 +391,12 @@ static bool put_in_place(const std::vector<Written> &files, bool good)
             continue;
         }
         unlink(file.beside.c_str());
-        log_line(access(file.place.c_str(), F_OK) ? "given up, and there was none before: %s"
-                                                  : "given up, the one before is kept: %s",
+        log_line(access(file.place.c_str(), F_OK) ? "not saved: %s (there is no earlier version)"
+                                                  : "not saved: %s (the earlier version was kept)",
                  file.place.c_str());
     }
     if (!good && placed)
-        log_line("half saved: %s is the new one, what belongs to it isn't", placed->place.c_str());
+        log_line("only partly saved: %s was replaced, the files that belong to it were not", placed->place.c_str());
     if (!good && !files.empty()) {
         if (group.open)
             group.given_up.insert(group.given_up.end(), files.begin(), files.end());

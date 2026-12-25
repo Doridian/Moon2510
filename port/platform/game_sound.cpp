@@ -257,7 +257,7 @@ static void change_track()
                 mixer->play(track, 0, 64, 64, true);
             } else {
                 // Not asked for again each frame, as the original does
-                platform::log_line("no track %s", track_file.c_str());
+                platform::log_line("could not play the music file %s", track_file.c_str());
                 track_file.clear();
                 delete track;
             }
@@ -381,7 +381,7 @@ extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
     delete mixer;
     mixer = new platform::Mixer((int)ours);
     if (!platform::open_sound(speed, give_samples, 0)) {
-        platform::log_line("no sound: %s", platform::last_error());
+        platform::log_line("could not open a sound device: %s", platform::last_error());
         delete mixer;
         mixer = 0;
         g_has_sound = 0;

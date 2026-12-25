@@ -109,7 +109,7 @@ static int write_block(const int16_t *block)
             // Behind, or the machine slept; anything else is the device gone
             static int late;
             if (late++ < 5)
-                log_line("the sound: %s", alsa.text_of((int)written));
+                log_line("sound: %s", alsa.text_of((int)written));
             if (alsa.recover(pcm, (int)written, 1) < 0)
                 return (int)written;
         } else {
@@ -135,14 +135,14 @@ static void play(GiveSound give, void *argument, int rate)
             fwrite(block, sizeof block, 1, copy);
         if (pcm) {
             if (int error = write_block(block)) {
-                log_line("the sound's device is lost: %s", alsa.text_of(error));
+                log_line("sound device lost: %s", alsa.text_of(error));
                 close_device();
                 lost = clock_now();
             }
         } else if (clock_now() - lost > AGAIN) {
             lost = clock_now();
             if (open_device(rate) >= 0)
-                log_line("the sound's device is back");
+                log_line("sound device available again");
         }
         // One that takes all at once (ALSA's null) isn't one to wait for, and
         // none is still less
