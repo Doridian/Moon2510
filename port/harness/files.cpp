@@ -65,7 +65,8 @@ class TestTransport : public TurnTransport {
     LONG __stdcall CancelMessage(int, DWORD) override { return 0; }
 };
 
-static int below(int count) { return (rand() >> 4) % count; }
+// (rand gives 15 bits)
+static int below(int count) { return (rand() << 15 | rand()) % count; }
 
 static std::string content_of(const std::string &path)
 {

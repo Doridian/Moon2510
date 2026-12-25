@@ -394,7 +394,18 @@ machines' traces for that (`tools/netplay.py`).
 
 Not done, but nothing here is in its way: the sums cover all of `g_levels`.
 `g_current_level` is the level being worked on, which the ticks set for each in
-turn. In `tick_world` (`src/levels.cpp`) a few things run before that, while it
-still has the level that this machine shows: 0x5715a0, 0x4b55c0, the players'
-0x46df20 and 0x571440. So are the turns' orders carried out. Whether any of
-them reads it hasn't been looked at. If one does, machines that show different maps drift apart.
+turn (`src/levels.cpp`). From the drawing and the interface it still has the level that
+this machine shows, and what runs before a tick sets it could go by that. Read so far:
+
+- **The orders are carried out in that state**, before the world's tick
+  (`src/turns.cpp`). What an order can reach reads `g_current_level` in places:
+  the ways' bounds (`src/regionways.cpp`), the ground under a site
+  (`src/site.cpp`), `src/unitroot.cpp`, `src/objects.cpp`, `src/steps.cpp`. Which of them an
+  order comes to by itself, and not a tick later, hasn't been followed. If one does,
+  machines that show different maps drift apart. Setting it to the unit's own
+  level before each order would settle that.
+- **An order is always the player's part 0's** (`GameInterface::command_received`):
+  what's built from orbit, or given to another player, is level 0's.
+- `tick_world` runs a few things before its loop over the levels: 0x5715a0 and
+  0x571440 (the campaign's script) have no work in a skirmish, 0x4b55c0 reads no
+  level, and the players' 0x46df20 sets the level for each part itself.

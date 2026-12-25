@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../runtime/received.h"
 #include "../../src/turnflags.h"
 #include "../../src/command.h"
 #include "../../src/commandnumbers.h"
@@ -25,7 +26,6 @@
 extern "C" DWORD g_turn_flags;
 extern "C" unsigned g_world_tick;
 extern "C" int __stdcall FUN_00699610(BYTE *message, int size);     // an order given here
-bool moon_order_is_good(const BYTE *order, int size, int player);
 
 static unsigned g_chance;
 static int chance(int count)
@@ -139,6 +139,77 @@ static int make_files_bytes(BYTE *bytes)
     return (int)offsetof(PlayerFilesMessage, ids) + min(max(message->id_count, 0), 100) * 16;
 }
 
+static void give(const BYTE *bytes, int size)
+{
+    BYTE *exact = (BYTE *)malloc(size);     // a block of its own, for the sanitizer
+    memcpy(exact, bytes, size);
+    FUN_00699610(exact, size);
+    free(exact);
+}
+
+// The orders that have ended a program, each before it was refused: given first, and all
+// must be refused. Entries are looked for, as the parameters say which there are
+static void give_known_bad()
+{
+    static const unsigned EVERY = 0x10000;
+    int with_shield = -1, without = -1, building = -1;
+    for (int group = 0; group < g_parameters.groups.count; group++)
+        for (int i = 0; i < g_parameters.groups.elements[group].entry_count; i++) {
+            int id = group * EVERY + i;
+            const ParameterEntry *entry = g_parameters.entry_by_id(id);
+            int type = g_parameters.groups.elements[group].entry_type;
+            if (type == 4)
+                building = id;
+            if (type == 1 && entry->value_count > 25 && (int)entry->values[25].word == -1)
+                without = id;
+            else if (type == 1 && entry->value_count > 25 && entry->values[25].word >= EVERY)
+                with_shield = id;
+        }
+    struct Bad { const char *what; int product, shield, part, in_part; };
+    const Bad records[] = {
+        {"a shield's number past its group's (PlayerResearch::add_up_costs)", with_shield, 0x7000, -1, -1},
+        {"a shield where the product takes none (the same)", without, 1, -1, -1},
+        {"a shield that leads to another group (the same)", with_shield, -2, -1, -1},
+        {"a building as a product (the same)", building, 0, -1, -1},
+        {"a product as its own equipment (the same)", with_shield, -1, with_shield, -1},
+        {"a negative entry (is_entry, src/received.cpp)", with_shield, -1, -5 * (int)EVERY, -1},
+    };
+    int player = g_interface->part->player->number_in_game;
+    auto tell = [&](const char *what, const BYTE *bytes, int size) {
+        char said[200];
+        const char *wrong = moon_wrong_in_order(bytes, size, player);
+        snprintf(said, sizeof said, "known bad order, %s: %s\n", wrong ? wrong : "LET THROUGH", what);
+        say(said);
+        give(bytes, size);
+    };
+    for (const Bad &bad : records) {
+        if (bad.product == -1)
+            continue;
+        RecordMessage message = {};
+        message.kind = 1;
+        message.size = (int)offsetof(RecordMessage, name);
+        message.field_10 = bad.product;
+        message.field_20 = bad.shield;
+        for (int i = 0; i < 4; i++) {
+            message.places[i].equipment = i ? -1 : bad.part;
+            message.places[i].entry_in_equipment = i ? -1 : bad.in_part;
+        }
+        tell(bad.what, (const BYTE *)&message, message.size);
+    }
+    CommandMessage command = {};
+    command.size = (int)offsetof(CommandMessage, numbers);
+    command.command_type = COMMAND_MOVE;
+    command.objects_change = 1;
+    command.field_18 = -5 * (int)EVERY;
+    command.field_1c = -1;
+    tell("a negative entry in a command (GameInterface::command_received)", (const BYTE *)&command, command.size);
+    command.field_18 = -1;
+    command.command_type = COMMAND_PRODUCE;
+    command.parameters[0] = 1;
+    command.field_14 = 0x7ffffff0;
+    tell("a record there isn't (a factory stops for good)", (const BYTE *)&command, command.size);
+}
+
 static void give_garbage()
 {
     BYTE *bytes = (BYTE *)calloc(1, 4096);
@@ -165,10 +236,7 @@ static void give_garbage()
                 command->parameters[5], command->field_14, command->field_18, command->field_1c,
                 command->target_number, command->objects_change, command->number_count);
         say(said);
-        BYTE *exact = (BYTE *)malloc(size);
-        memcpy(exact, bytes, size);
-        FUN_00699610(exact, size);
-        free(exact);
+        give(bytes, size);
     }
     free(bytes);
 }
@@ -180,8 +248,10 @@ void garbage_frame()
     static unsigned last;
     if (!seed || !(g_turn_flags & TURNS_RUNNING) || !g_interface || !g_interface->part || g_world_tick == last)
         return;
-    if (!last)
+    if (!last) {
         g_chance = atoi(seed);
+        give_known_bad();
+    }
     last = g_world_tick;
     for (int left = 4; left; left--)
         give_garbage();

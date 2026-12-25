@@ -147,10 +147,10 @@ BOOL DeleteFileA(LPCSTR path) { return delete_file(path); }
 // The directory for passing files, with a separator after it
 DWORD GetTempPathA(DWORD size, LPSTR directory)
 {
-    const char *set = getenv("TMPDIR");
-    std::string path = set && *set ? set : "/tmp";
-    if (path.back() != '/')
-        path += '/';
+    // Beside the player's own files, as nothing is written elsewhere (files.h).
+    // Only maps from another player go there, until they're whole
+    const std::string path = std::string(1, USER_DRIVE) + ":\\Temp\\";
+    make_directory(path.c_str());
     if (path.size() >= size)
         return (DWORD)path.size() + 1;
     strcpy(directory, path.c_str());

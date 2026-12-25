@@ -17,6 +17,7 @@ bool moon_turn_message_is_good(const BYTE *message, DWORD size, DWORD from);
 // things there can be (ordercheck.cpp). By the world and the order alone, so
 // that all machines find the same
 bool moon_order_is_good(const BYTE *order, int size, int player);
+const char *moon_wrong_in_order(const BYTE *order, int size, int player);   // the reason, or 0
 
 // The setup before a game (setupcheck.cpp): what a guest sent the host, and the
 // host's state as a guest has it. `scripts`: how many scripts of

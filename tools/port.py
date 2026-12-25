@@ -134,6 +134,11 @@ SIDES = {
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
                                                              "saves", "scene", "recording", "input", "frames"))]
 PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
+# The orders given, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
+ORDERS_GIVEN = [*(f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
+                  for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")),
+                "_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot",
+                *(f"_ZN10PlayerPart12{name}EPK16ProductionRecord" for name in ("FUN_004c99a0", "FUN_004c9d00"))]
 
 
 # What stands behind port/net/link.h (link --net): nothing, or the tests' Unix
@@ -452,7 +457,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in map(names.shown, PROBED)] if args.harness else []
+    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ORDERS_GIVEN]] if args.harness else []
     try:
         linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
