@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
 import names  # noqa: E402
+import objcache  # noqa: E402
 import symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -145,41 +146,49 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 # --- compiling ------------------------------------------------------------------
 
-def compile_to(cpp: Path, flags: list[str], obj: Path) -> None:
-    """One file with VC6, from its own directory; its symbols with the address names."""
+def run_cl(cpp: Path, flags: list[str], obj: Path) -> objcache.Ran:
+    """One file with VC6, from its own directory; obj as cl made it."""
     rel = os.path.relpath(obj, cpp.parent)
     r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, "/W3",
                         f"/Fo{rel}", cpp.name], cwd=cpp.parent, capture_output=True, text=True)
     out = "\n".join(l for l in r.stdout.replace("\r", "").splitlines() if l.strip() != cpp.name)
-    if out.strip():
-        print(out)
-    if r.returncode or not obj.exists():
+    return objcache.Ran(r.returncode == 0 and obj.exists(), out)
+
+
+def compile_to(cpp: Path, flags: list[str], obj: Path) -> None:
+    """One file with VC6; its symbols with the address names."""
+    ran = run_cl(cpp, flags, obj)
+    if ran.log.strip():
+        print(ran.log)
+    if not ran.good:
         obj.unlink(missing_ok=True)
         raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
     names.restore(obj)
 
 
 def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
-    """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
-    it or than any header in src/ or hook/ (hook/ includes src/'s). Its symbols
-    have the address names, whatever src/ calls things (tools/names.py)."""
+    """Each .cpp in srcdir to outdir/NAME.obj, compiled where something it's
+    made from changed (tools/objcache.py). Its symbols have the address names,
+    whatever src/ calls things (tools/names.py): they're put back again when
+    the names' tables changed, in the object as cl made it."""
     outdir.mkdir(parents=True, exist_ok=True)
-    headers = max((h.stat().st_mtime for d in (ROOT / "src", ROOT / "hook")
-                   for h in d.glob("*.h")), default=0)
-
-    named = max((t.stat().st_mtime for t in names.TABLES if t.exists()), default=0)
+    by = [ROOT / "tools" / "names.py", *(t for t in names.TABLES if t.exists())]
+    build = objcache.Build(names.restore, objcache.sha(b"".join(objcache.sha(t.read_bytes()).encode() for t in by)))
 
     def compile_one(cpp: Path) -> Path:
         obj = outdir / (cpp.stem + ".obj")
-        if obj.exists() and obj.stat().st_mtime > max(cpp.stat().st_mtime, headers):
-            if named > obj.stat().st_mtime:
-                names.restore(obj)
-            return obj
-        compile_to(cpp, flags, obj)
+        inputs = build.headers.inputs(cpp, objcache.vc6(), ["cl", "/nologo", "/c", *flags, "/W3", cpp.name])
+        got = build.get(obj, inputs, lambda part: run_cl(cpp, flags, part))
+        if got.log.strip() and got.how != "there":
+            print(got.log)
+        if not got.good:
+            raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
         return obj
 
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        return list(pool.map(compile_one, sorted(srcdir.glob("*.cpp"))))
+    with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 8))) as pool:
+        objs = list(pool.map(compile_one, sorted(srcdir.glob("*.cpp"))))
+    print(f"hook: {srcdir.name}/: {build.end()}")
+    return objs
 
 
 REL32 = 0x14     # IMAGE_REL_I386_REL32

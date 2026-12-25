@@ -51,6 +51,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
 import names  # noqa: E402
+import objcache  # noqa: E402
 import port_layout  # noqa: E402
 import shaders  # noqa: E402
 import vulkan_headers  # noqa: E402
@@ -215,41 +216,36 @@ def write_changed(path: Path, text: str) -> Path:
 LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|X11|SDL3)/\w|zlib\.h|ft2build\.h)")
 
 
-def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
-                harness: bool = False, net: str = "") -> list[Done]:
-    """Every file compiled; again: but those whose object is newer than
-    everything they could include."""
+@functools.cache
+def building() -> objcache.Build:
+    """This run's objects: compiled, or as they are where nothing they're made from changed."""
+    return objcache.Build()
+
+
+# No object has the worktree's path in it: its files are ./src/..., from there
+MAPPED = f"-ffile-prefix-map={ROOT}=."
+
+
+def compile_all(cxx: str, bits: int, side: str = "headless", harness: bool = False, net: str = "") -> list[Done]:
+    """Every file's object, compiled where something it's made from changed (tools/objcache.py)."""
     out = objects(cxx, bits)
     out.mkdir(parents=True, exist_ok=True)
-    headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
-                  if f.suffix in (".h", ".txt"))
     # What two files are told about the whole
     told = {PORT / "runtime" / "samegame.cpp": write_changed(
                 out / "program_sum.h",
                 f"#define MOON_PROGRAM_SUM {', '.join(f'0x{b:02x}' for b in program_sum())}\n"),
             PORT / "runtime" / "main.cpp": write_changed(out / "version.h", f'#define MOON_VERSION "{version()}"\n')}
-    # The flags the objects there were compiled with: others, and none counts
-    given = " ".join([*flags(cxx, bits), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
-    stamp = out / "flags"
-    again = again and stamp.exists() and stamp.read_text() == given
-    stamp.unlink(missing_ok=True)
 
     def one(source: Path) -> Done:
-        obj = object_of(out, source)
         header = told.get(source)
-        newest = max(headers, source.stat().st_mtime, header.stat().st_mtime if header else 0)
-        if again and obj.exists() and obj.stat().st_mtime > newest:
-            return Done(source, True, obj.with_suffix(".log").read_text())
-        obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(header)] if header else []),
-                            *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
-                           capture_output=True, text=True)
-        obj.with_suffix(".log").write_text(r.stderr)
-        return Done(source, r.returncode == 0, r.stderr)
+        words = [cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(header)] if header else []),
+                 *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", MAPPED]
+        got = objcache.compile_gnu(building(), words, source, object_of(out, source))
+        return Done(source, got.good, got.log)
 
     with ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 16))) as pool:
         done = list(pool.map(one, sources(side, harness, net)))
-    stamp.write_text(given)
+    print(f"port: {cxx} -m{bits}: {building().end()}")
     return done
 
 
@@ -298,12 +294,12 @@ def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "siz
         text = [f'#include "{source}"']
         text += [f'extern "C" char size_of_{n}[{of}({n})]; char size_of_{n}[{of}({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
-        r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-c", str(probe), "-o", str(obj)],
-                           capture_output=True, text=True)
-        if r.returncode == 0:
+        building().headers.forget(probe)
+        got = objcache.compile_gnu(building(), [cxx, *flags(cxx, bits), *own_flags(source), "-w", MAPPED], probe, obj)
+        if got.good:
             break
         # one whose size isn't known there (an array's of no given length)
-        lines = {int(n) for n in re.findall(rf"^{re.escape(str(probe))}:(\d+):\d+: error", r.stderr, re.M)}
+        lines = {int(n) for n in re.findall(rf"^{re.escape(str(probe))}:(\d+):\d+: error", got.log, re.M)}
         if not lines:
             return {}
         names = [n for i, n in enumerate(names, 2) if i not in lines]
@@ -319,10 +315,10 @@ def types_probe(cxx: str, bits: int, source: Path, names: list[str]) -> Path | N
     probe, obj = (object_of(out, source).with_suffix(f".types.{kind}") for kind in ("cpp", "o"))
     probe.write_text(f'#include "{source}"\n' + "".join(f"__typeof__({n}) *type_of_{n};\n" for n in names))
     whole = "-fstandalone-debug" if "clang" in cxx else "-femit-class-debug-always"
-    r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-g", whole, "-c", str(probe), "-o", str(obj)],
-                       capture_output=True, text=True)
-    if r.returncode:
-        print(r.stderr[:1000])
+    building().headers.forget(probe)
+    got = objcache.compile_gnu(building(), [cxx, *flags(cxx, bits), *own_flags(source), "-w", "-g", whole, MAPPED], probe, obj)
+    if not got.good:
+        print(got.log[:1000])
         return None
     return obj
 
@@ -465,7 +461,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_link
-    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness, args.net)
+    done = compile_all(args.cxx, args.bits, args.window, args.harness, args.net)
     known = blocked(args.bits)
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
@@ -535,6 +531,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     except port_link.LinkError as e:
         print(f"port: {e}")
         return 1
+    building().end()
     print(f"port: {program.relative_to(ROOT)}: {len(linker.vtables)} vtables, {len(linker.globals)} globals, "
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():
@@ -547,7 +544,7 @@ def cmd_link(args: argparse.Namespace) -> int:
 
 def cmd_slots(args: argparse.Namespace) -> int:
     import port_slots
-    compile_all(args.cxx, args.bits, True)
+    compile_all(args.cxx, args.bits)
     wrong, looked = port_slots.check(args.cxx, args.bits)
     port_slots.write(OUT / "slots.tsv", wrong)
     by_file = Counter(w.file for w in wrong if w.why != "class")
@@ -596,7 +593,7 @@ def main() -> int:
         sub = commands.add_parser(name)
         sub.add_argument("--cxx", default="g++" if name in ("link", "types") else "clang++")
         if name == "link":
-            sub.add_argument("--again", action="store_true")
+            sub.add_argument("--again", action="store_true", help="as without it: only what changed is compiled")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="headless")
             sub.add_argument("--harness", action="store_true")

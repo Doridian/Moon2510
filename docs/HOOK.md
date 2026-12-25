@@ -58,6 +58,21 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
   (`tools/vc6.sh`), writes three objects of its own, and links.
 
+## What is compiled again
+
+`make hook` and `tools/port.py` compile a file only if something its object is
+made from changed: the file, a header it can include, the flags, the compiler
+(`tools/objcache.py`). Dates don't count, only contents. So a header has only its
+users compiled again, and a changed name in the names' tables nothing by itself:
+the address names are put into VC6's object again.
+
+Objects are shared by all worktrees, in `~/.cache/moon2510/objects`
+(`$XDG_CACHE_HOME`; `MOON_CACHE=DIRECTORY` for another place). `MOON_CACHE=off`
+does without: to have everything compiled, set it and delete the objects'
+directory in `build/`. The cache keeps to 10 GB (`MOON_CACHE_GB`), the longest
+unused go first, and it can be deleted at any time. `MOON_JOBS` says how many
+files are compiled at once.
+
 ## Binding to the original
 
 Our code calls the original's functions, reads its globals and calls
