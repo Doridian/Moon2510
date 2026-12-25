@@ -2,6 +2,7 @@
 #include "clock.h"
 #include <atomic>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <string.h>
 #include <mutex>
@@ -20,8 +21,11 @@ static std::atomic<unsigned> noted{0};
 
 bool log_start(const char *path)
 {
-    rename(path, (std::string(path) + ".old").c_str());
-    file = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0644);
+    // (for the user's eyes: it says what the player's files are called)
+    std::string old = std::string(path) + ".old";
+    if (!rename(path, old.c_str()))
+        chmod(old.c_str(), 0600);
+    file = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0600);
     return file >= 0;
 }
 

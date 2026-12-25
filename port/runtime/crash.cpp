@@ -171,6 +171,7 @@ void moon_watch_faults()
     action.sa_sigaction = say_all;
     sigaction(SIGQUIT, &action, 0);
     action.sa_sigaction = say_thread;
-    action.sa_flags = SA_SIGINFO | SA_RESTART;
+    // (Go's threads have small stacks: a network game's, port/net/hublink.cpp)
+    action.sa_flags = SA_SIGINFO | SA_RESTART | SA_ONSTACK;
     sigaction(SIGUSR2, &action, 0);
 }

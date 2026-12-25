@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import os
 import re
 import subprocess
@@ -147,13 +148,30 @@ SIDES = {
 HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
                                                              "saves", "scene", "recording", "input", "frames"))]
 PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
+# Commands that units get, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
+UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
+               for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")]
+
+# Methods that port/harness/netgame.cpp wraps: where a player's orders and designs arrive
+ARRIVALS = ["_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot", "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord",
+            "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
 
 
-def sources(side: str = "headless", harness: bool = False) -> list[Path]:
+# What stands behind port/net/link.h (link --net): the hub's library, which the
+# program opens when it needs it (tools/hub.py); nothing; or the tests' Unix socket,
+# which the harness has if nothing else is said (tools/netplay.py)
+NETS = {"hub": "port/net/hublink.cpp", "none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
+
+
+def net_of(harness: bool, net: str) -> str:
+    return net or ("test" if harness else "hub")
+
+
+def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
                for pattern in SIDES[side][0]]
-    more = HARNESS if harness else []
+    more = [*(HARNESS if harness else []), "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net)]]
     render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *render, *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
@@ -163,14 +181,31 @@ def object_of(out: Path, source: Path) -> Path:
     return out / f"{'' if source.parent.name == 'src' else source.parent.name + '.'}{source.stem}.o"
 
 
+def program_sum() -> bytes:
+    """The sha1 of the sources that a program is made from, which programs that play
+    together must have in common (port/runtime/samegame.cpp). The same for every
+    build of them: neither the bits, the window nor the harness are in it."""
+    said = hashlib.sha1()
+    files = [f for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")]
+    files += [f for f in PORT.rglob("*") if f.suffix in (".h", ".cpp", ".txt", ".tsv")
+              and not {"harness", "tests", "hub"} & set(f.relative_to(PORT).parts)]
+    for file in sorted(files, key=lambda f: f.relative_to(ROOT).as_posix()):
+        said.update(file.relative_to(ROOT).as_posix().encode() + b"\0" + file.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return said.digest()
+
+
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
-                harness: bool = False) -> list[Done]:
+                harness: bool = False, net: str = "") -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
     everything they could include."""
     out = objects(cxx, bits)
     out.mkdir(parents=True, exist_ok=True)
     headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
                   if f.suffix in (".h", ".txt"))
+    program = out / "program_sum.h"
+    made = f"#define MOON_PROGRAM_SUM {', '.join(f'0x{b:02x}' for b in program_sum())}\n"
+    if not program.exists() or program.read_text() != made:
+        program.write_text(made)
     # The flags the objects there were compiled with: others, and none counts
     given = " ".join([*flags(cxx, bits), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
     stamp = out / "flags"
@@ -179,16 +214,19 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
 
     def one(source: Path) -> Done:
         obj = object_of(out, source)
-        if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
+        knows_sum = source == PORT / "runtime" / "samegame.cpp"
+        newest = max(headers, source.stat().st_mtime, program.stat().st_mtime if knows_sum else 0)
+        if again and obj.exists() and obj.stat().st_mtime > newest:
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *own_flags(source), *(["-include", str(program)] if knows_sum else []),
+                            *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
 
-    with ThreadPoolExecutor(16) as pool:
-        done = list(pool.map(one, sources(side, harness)))
+    with ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 16))) as pool:
+        done = list(pool.map(one, sources(side, harness, net)))
     stamp.write_text(given)
     return done
 
@@ -405,7 +443,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_link
-    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness)
+    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness, args.net)
     known = blocked(args.bits)
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
@@ -460,8 +498,9 @@ def cmd_link(args: argparse.Namespace) -> int:
             numbers |= {name for name, alignment in found.items() if alignment < 4}
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
-    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in map(names.shown, PROBED)] if args.harness else []
+    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else "")
+                     + ("-hub" if args.harness and args.net == "hub" else ""))
+    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
     try:
         linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
@@ -472,6 +511,9 @@ def cmd_link(args: argparse.Namespace) -> int:
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():
         print(f"{len(texts):6d} {kind}")
+    if net_of(args.harness, args.net) == "hub":
+        import hub
+        return 0 if hub.library(args.bits, out) else 1
     return 0
 
 
@@ -530,6 +572,7 @@ def main() -> int:
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="headless")
             sub.add_argument("--harness", action="store_true")
+            sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)

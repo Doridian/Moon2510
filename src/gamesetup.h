@@ -218,8 +218,14 @@ struct SessionPlayer {
     int number;                         // its number
     ByteText name;                      // its name
     int field_8;
+#ifdef PORT                                 // what VC6 leaves free for the __int64: the turns' files know
+    int field_c;                        // this as a Type_0068fbf0, so g++ mustn't lay it out otherwise
+#endif
     __int64 last_heard;                 // when it was last heard of
     BYTE player_flags;                  // 7: it's ready
+#ifdef PORT
+    int field_1c;
+#endif
     __int64 field_20;
 };
 

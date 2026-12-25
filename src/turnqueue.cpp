@@ -18,21 +18,7 @@
 #include "stream.h"
 #include "turnlink.h"
 
-// What a message, or a part of one, is, where it isn't orders
-enum {
-    PART_SEVERAL = -1,              // parts, each after its size
-    PART_AGAIN = -2,                // numbers whose orders or turns are missing
-    PART_FILE = -3,                 // a part of a file
-    PART_HAVE = -4,                 // all before a number have come
-    PART_STATE = -5,                // one of the next
-};
-enum {
-    STATE_WAITS = 2,                // the sender waits, at a turn
-    STATE_PAUSE = 3,                // the pause, asked for or over
-    STATE_NEW = 4,                  // the sender decides from now on, from a turn
-    STATE_HAS = 5,                  // the turns and orders a machine has, for a new one that decides
-    STATE_ALL = 6,                  // all have sent them, and the game goes on
-};
+#include "turnparts.h"
 
 extern "C" int g_turn_flags;            // the game running (TURNS_FOLLOWS and so on)
 
@@ -184,41 +170,7 @@ Class_0068fbf0 *Class_0068fbf0::deleting_destructor(unsigned flags)
     return destroy_elements_array(this, &Class_0073ccb0::vftable, flags);
 }
 
-// DirectPlay's own messages, as it documents them
-struct Message {
-    DWORD type;
-};
-enum {
-    MESSAGE_CREATED = 3,
-    MESSAGE_DESTROYED = 5,
-    MESSAGE_HOST = 0x101,           // this machine is the session's host from now on
-    MESSAGE_DATA = 0x102,           // a machine's data was set
-    MESSAGE_CHAT = 0x109,
-    MESSAGE_SENT = 0x10d,           // one of the messages sent went, or failed
-};
-struct MachineMessage : Message {
-    DWORD kind;                     // 1: a player, not a group
-    DWORD id;
-    int field_c[5];
-    const WCHAR *name;              // when it's created
-    int field_24[3];
-    DWORD flags;                    // when it's destroyed: 0x100 for the server's player
-};
-struct DataMessage : Message {
-    DWORD kind;
-    DWORD id;
-};
-struct ChatMessage : Message {
-    int field_4[4];
-    const ChatText *chat;
-};
-struct SentMessage : Message {
-    DWORD from;
-    DWORD to;
-    int field_c[4];
-    int number;
-    LONG result;
-};
+#include "turnmessages.h"
 
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
 extern "C" HANDLE g_lines_mutex;        // held by who uses the others' lines
@@ -271,6 +223,19 @@ static __forceinline bool goes_on() { return WaitForSingleObject(g_not_paused_ev
                                      == WAIT_OBJECT_0; }
 static __forceinline void go_on() { SetEvent(g_not_paused_event.handle); }
 
+#ifdef PORT                                 // mend: waited
+// The game stood in a pause, which is over, and stands on until the others have
+// every turn. The original doesn't count that as waiting for them: one that
+// never comes isn't put out then, and the game stands for good
+extern "C" void wait_for_others()
+{
+    if (!goes_on() && !(g_turn_flags & TURNS_WAITING)) {
+        g_turn_flags |= TURNS_WAITING;
+        heard_now();
+    }
+}
+#endif
+
 // MFC's RemoveAt and InsertAt
 static __forceinline void remove_at(TurnOrdersArray *array, int index, int count)
 {
@@ -320,14 +285,35 @@ static __forceinline BYTE *copy_of(const BYTE *data, int size)
     return copy;
 }
 
+// Which machines have a turn, for one who waits for the others
+static __forceinline WORD reached_by(const TurnOrders &turn)
+{
+#ifdef PORT                                 // mend: behind
+    return turn.reached | 1 << own_number();    // itself it needn't wait for
+#else
+    return turn.reached;
+#endif
+}
+
 // The last turn that not all machines have, or -1
 static __forceinline int last_missing()
 {
     int i;
     for (i = g_turns.count - 1; i >= 0; i--)
-        if (g_turns.elements[i].reached != 0xffff)
+        if (reached_by(g_turns.elements[i]) != 0xffff)
             break;
     return i;
+}
+
+// The next turn to be made: after those that were told to a new machine that
+// decides
+static __forceinline int next_made_turn()
+{
+#ifdef PORT                                 // mend: behind
+    if (g_turns.count && number_of(g_turns.elements[g_turns.count - 1].turn) >= g_turn_number)
+        return number_of(g_turns.elements[g_turns.count - 1].turn) + 1;
+#endif
+    return g_turn_number;
 }
 
 // The text at the turn's end shown
@@ -345,7 +331,12 @@ static __forceinline int make_room(BYTE **message, int *size, int *room, int mor
     if ((unsigned)*room < (unsigned)(*size + more)) {
         BYTE *larger = (BYTE *)allocate_cleared(*size + more);
         if (*message) {
+#ifdef PORT                                 // mend: room
+            // The eight bytes at first may be more than the last message had
+            memcpy(larger, *message, *size < *room ? *size : *room);
+#else
             memcpy(larger, *message, *size);
+#endif
             deallocate(*message);
         }
         *room = *size + more;
@@ -494,6 +485,12 @@ extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
         for (i = 0; i < g_turns.count; i++)
             if (code <= g_turns.elements[i].turn)
                 break;
+#ifdef PORT                                 // mend: old
+        // A late copy of one that's been carried out: the original puts it
+        // back before the others, and then finds none of those
+        if (code < g_turn_number)
+            size = 0;
+#endif
         if ((i == g_turns.count && code >= g_turn_number
              || i < g_turns.count && code < g_turns.elements[i].turn)
             && size > 0) {
@@ -618,8 +615,18 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
     if (ahead > most)
         ahead = most;
     ahead += g_turn_number * g_ticks_a_turn;
+#ifdef PORT                                 // mend: asked
+    // While the game stands, no turn after the one that's waited at is asked
+    // for. That one may be long past: in a pause, or when a machine that isn't
+    // as far takes over. The original asks for none then, and if the next turn
+    // is lost the game stands, in the second case for good
+    int last = g_next_order_numbers[0] > g_turn_number ? g_next_order_numbers[0] : g_turn_number;
+    if (g_turn_flags & (TURNS_PAUSED | TURNS_WAITING) && ahead >= last * g_ticks_a_turn)
+        ahead = (last + 1) * g_ticks_a_turn;
+#else
     if (g_turn_flags & (TURNS_PAUSED | TURNS_WAITING) && ahead >= g_next_order_numbers[0] * g_ticks_a_turn)
         ahead = (g_next_order_numbers[0] + 1) * g_ticks_a_turn;
+#endif
     int missing = 0;
     int turn = g_turn_number;
     int i;
@@ -738,7 +745,12 @@ extern "C" int __stdcall FUN_0069b030()
         if (g_last_message_time > time_now() + (DAT_00a3e770 - DAT_00a3e9c8))
             g_last_message_time = time_now() + (DAT_00a3e770 - DAT_00a3e9c8);
     }
+#ifdef PORT                                 // mend: behind
+    // (it may be ahead of the one that decides now)
+    if (g_turn_flags & TURNS_WAITING && g_turn_number >= g_next_order_numbers[0]) {
+#else
     if (g_turn_flags & TURNS_WAITING && g_turn_number == g_next_order_numbers[0]) {
+#endif
         g_turn_flags &= ~TURNS_WAITING;
         WaitForSingleObject(g_sender_end_event, g_ticks_allowed_late);
         g_ticks_start_now = 1;
@@ -998,6 +1010,17 @@ static __forceinline void turn_done(int index)
     }
 }
 
+#ifdef PORT                                 // mend: twice
+// The number of a machine's last order that's in a turn, or -1
+static int last_order_in_turns(BYTE machine)
+{
+    for (int i = g_turns.count - 1; i >= 0; i--)
+        if ((g_turns.elements[i].machine & 0xf) == machine)
+            return g_turns.elements[i].order;
+    return -1;
+}
+#endif
+
 // What a machine that followed another tells this one, which decides now: the
 // turns it has, and its orders
 extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machine)
@@ -1018,6 +1041,9 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
             && part > 0) {
             TurnOrders turn;
             turn.turn = number;
+#ifdef PORT                                 // mend: reached
+            turn.reached = g_places_without_machine;    // the original leaves it unset
+#endif
             for (int at = 0; at < part;) {
                 turn.size = read_int(message + at) - 9;
                 turn.order = read_int(message + at + 4);
@@ -1028,6 +1054,22 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
                 int *next = &g_next_order_numbers[turn.machine];
                 if (*next != INT_MIN && *next != 0) {
                     int j;
+#ifdef PORT                                 // mend: again
+                    // By its number. The original takes the player's first,
+                    // and where there's none left what's past the array's end
+                    for (j = 0; j < g_orders_without_turn.count; j++)
+                        if (g_orders_without_turn.elements[j].machine == turn.machine
+                            && g_orders_without_turn.elements[j].turn == turn.order)
+                            break;
+                    if (*next <= turn.order)
+                        *next = turn.order + 1;
+                    if (j < g_orders_without_turn.count) {
+                        if (g_orders_without_turn.elements[j].bytes)
+                            deallocate(g_orders_without_turn.elements[j].bytes);
+                        remove_at(&g_orders_without_turn, j, 1);
+                    }
+                }
+#else
                     for (j = 0; j < g_orders_without_turn.count; j++)
                         if (g_orders_without_turn.elements[j].machine == turn.machine)
                             break;
@@ -1036,8 +1078,14 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
                     remove_at(&g_orders_without_turn, j, 1);
                     (*next)++;
                 }
+#endif
                 at += 9 + turn.size;
+#ifndef PORT                                // mend: behind
+                // From then on this one makes turns so many before it
+                // carries them out, and in a pause waits for itself. The
+                // port's goes through these first
                 g_turn_number = number + 1;
+#endif
             }
         }
         message += part;
@@ -1052,9 +1100,23 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
     int at = 4;
     g_next_order_numbers[machine] = number;
     orders.machine = machine;
+#ifdef PORT                                 // mend: twice
+    // A machine behind this one has orders that are in a turn already, which
+    // it hasn't seen. The original puts them in another as well
+    int in_turns = last_order_in_turns(machine);
+    if (g_next_order_numbers[machine] <= in_turns)
+        g_next_order_numbers[machine] = in_turns + 1;
+#endif
     while (size) {
         orders.turn = number++;
         orders.size = read_int(message + at) - 4;
+#ifdef PORT                                 // mend: twice
+        if (orders.turn <= in_turns) {
+            size -= 4 + orders.size;
+            at += 4 + orders.size;
+            continue;
+        }
+#endif
         if (orders.size)
             orders.bytes = copy_of(message + at + 4, orders.size);
 #ifdef PORT
@@ -1068,7 +1130,7 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
     if (all_heard()) {
         g_turn_flags &= ~(TURNS_STOPPED | TURNS_NEW);
         g_others_heard_at = time_now();
-        send_state(0, STATE_ALL, g_turn_number);
+        send_state(0, STATE_ALL, next_made_turn());
         g_waited_player = 0xff;
         show_waiting_for();
         if (!(g_turn_flags & TURNS_PAUSED))
@@ -1128,7 +1190,11 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                 i--;
             }
         }
+#ifdef PORT                                 // mend: behind
+        if (last_missing() < 0 && !(g_turn_flags & (TURNS_PAUSED | TURNS_STOPPED)) && !goes_on())
+#else
         if (!g_turns.count && !(g_turn_flags & TURNS_PAUSED) && !goes_on())
+#endif
             go_on();
         orders.turn = read_int(message + 4);
         if (orders.turn >= g_next_order_numbers[machine]) {
@@ -1153,7 +1219,9 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
             g_turn_flags |= TURNS_WAITED_FOR;
             break;
         case STATE_PAUSE:
-            // The state's own second byte, always 0, where what's sent is at 4
+            // The state's own second byte, always 0, where what's sent is at 4.
+            // That is only ever 0 as well: a machine that follows is paused
+            // as soon as it asks for it, and tells only that it goes on
             if (message[1]) {
                 g_turn_flags |= TURNS_PAUSED;
             } else if (g_turn_flags & TURNS_PAUSED) {
@@ -1163,6 +1231,9 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                     show_text();
                 if (g_turn_flags & TURNS_WAITING || last >= 0) {
                     g_turn_flags |= TURNS_GO_ON;
+#ifdef PORT                                 // mend: waited
+                    wait_for_others();
+#endif
                 } else {
                     g_turn_flags &= ~TURNS_WAITED_FOR;
                     g_ticks_start_now = 1;
@@ -1379,7 +1450,13 @@ extern "C" int __stdcall FUN_0069d320()
         if (g_turns.elements[i].size && g_interface)
             g_interface->message_received(g_turns.elements[i].bytes,
                                           g_turns.elements[i].size,
+#ifdef PORT                                 // mend: player
+                                          // 0x10 more each time it was sent, which it
+                                          // may be before this once it has taken over
+                                          g_turns.elements[i].machine & 0xf);
+#else
                                           g_turns.elements[i].machine);
+#endif
         g_turns.elements[i].reached |= 1 << own_number();
         if (g_turns.elements[i].reached == 0xffff) {
             turn_done(i);
@@ -1407,7 +1484,7 @@ extern "C" int __stdcall FUN_0069d590()
         if (!(g_turn_flags & TURNS_WAITING)) {
             if (!(g_turn_flags & TURNS_WAITED_FOR)) {
                 for (i = 0; i < 16; i++) {
-                    if (!(1 << i & g_turns.elements[0].reached)) {
+                    if (!(1 << i & reached_by(g_turns.elements[0]))) {
                         g_waited_player = i;
                         show_waiting_for();
                     }
@@ -1469,7 +1546,7 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
             } else {
                 if (g_turns.count) {
                     for (i = 0; i < 16; i++) {
-                        if (!(g_turns.elements[0].reached & 1 << i)) {
+                        if (!(reached_by(g_turns.elements[0]) & 1 << i)) {
                             gone = i;
                             if (g_turn_number != 1 && g_turn_flags & TURNS_WAITING)
                                 g_waited_player = i;
@@ -1498,13 +1575,35 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
                 i--;
             }
         }
+#ifdef PORT                                 // mend: behind
+        if (last_missing() < 0 && g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_PAUSED)) {
+#else
         if (!g_turns.count && g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_PAUSED)) {
+#endif
             g_turn_flags &= ~TURNS_WAITED_FOR;
+#ifdef PORT                                 // mend: stands
+            // Not in a takeover, which ends with it. The original goes on here
+            // too: one that stands before a turn it hasn't got, and takes over
+            // as the next machine goes, then thinks that it has it, asks the
+            // others only for those after it and makes this one of its own orders
+            if (!(g_turn_flags & TURNS_STOPPED))
+#endif
             go_on();
         }
         if (g_turn_flags & TURNS_NEW)
             g_next_order_numbers[gone] = 0;
         g_places_without_machine |= 1 << gone;
+#ifdef PORT                                 // mend: gone
+        // Its orders that wait for one that never came: the original asks for
+        // that one as long as the game lasts
+        for (i = g_orders_without_turn.count - 1; i >= 0; i--) {
+            if ((g_orders_without_turn.elements[i].machine & 0xf) == gone) {
+                if (g_orders_without_turn.elements[i].bytes)
+                    deallocate(g_orders_without_turn.elements[i].bytes);
+                remove_at(&g_orders_without_turn, i, 1);
+            }
+        }
+#endif
         if (g_interface)
             g_interface->FUN_004866b0(gone);
         for (i = 0; i < g_session_players.count; i++)
@@ -1522,11 +1621,20 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
         removed = 1;
     } while (machine == 0xff);
     if (g_turn_flags & TURNS_NEW && all_heard()) {
+#ifdef PORT                                 // mend: over
+        // The takeover is over, and a pause isn't for that. The original
+        // tells all to go on again whenever another machine leaves
+        g_turn_flags &= ~(TURNS_STOPPED | TURNS_NEW);
+#else
         g_turn_flags &= ~TURNS_STOPPED;
+#endif
         g_others_heard_at = time_now();
-        send_state(0, STATE_ALL, g_turn_number);
+        send_state(0, STATE_ALL, next_made_turn());
         g_waited_player = 0xff;
         show_waiting_for();
+#ifdef PORT                                 // mend: over
+        if (!(g_turn_flags & TURNS_PAUSED))
+#endif
         go_on();
     }
     if (g_turn_flags & TURNS_TEXT && last_missing() < 0) {
@@ -1544,7 +1652,13 @@ static __forceinline void first_turn(int *turn, int *place)
     if (g_ticks_left_in_turn <= 1 && goes_on()) {
         *turn = g_turn_number + 1;
         for (*place = g_next_turn; *place < g_turns.count; (*place)++)
+#ifdef PORT                                 // mend: turn
+            // The original looks for the number after it, finds none, and
+            // the turn that all others carry out is thrown away here
+            if (number_of(g_turns.elements[*place].turn) != g_turn_number)
+#else
             if (number_of(g_turns.elements[*place].turn) != *turn)
+#endif
                 break;
     } else {
         *turn = g_turn_number;
@@ -1556,12 +1670,21 @@ static __forceinline void first_turn(int *turn, int *place)
 static __forceinline int take_back(int turn)
 {
     TurnOrders orders;           // whose it is isn't set
+#ifdef PORT                                 // mend: owner
+    orders.machine = own_number();          // (a new one that decides reads it)
+#endif
     orders.turn = g_turns.elements[turn].order;
     orders.bytes = g_turns.elements[turn].bytes;
     orders.size = g_turns.elements[turn].size;
     int i;
     for (i = 0; i < g_orders_without_turn.count; i++)
+#ifdef PORT                                 // mend: place
+        // One still to be sent has -1 less its number: the original puts
+        // what was taken back behind it, though it was given before
+        if (number_of(g_orders_without_turn.elements[i].turn) > orders.turn)
+#else
         if (g_orders_without_turn.elements[i].turn > orders.turn)
+#endif
             break;
     insert_at(&g_orders_without_turn, i, orders);
     return i;
@@ -1600,9 +1723,24 @@ extern "C" int __stdcall FUN_0069dca0()
         }
     }
     for (i = 0; i < g_turns.count; i++)
+#ifdef PORT                                 // mend: own
+        // The turn that's about to be carried out isn't yet: the original
+        // counts it so, and throws it away before if all the others have it
+        g_turns.elements[i].reached = (g_turns.elements[i].turn < g_turn_number ? 1 << own_number() : 0)
+                                      | g_places_without_machine;
+#else
         g_turns.elements[i].reached = 1 << own_number() | g_places_without_machine;
+#endif
+#ifdef PORT                                 // mend: numbers
+    // Each has its number since it was given (src/turns.cpp). The original
+    // gives new ones from the last taken back on, and any before it that was
+    // never sent keeps INT_MIN: then it waits for all the numbers from there
+    for (own = 0; own < g_orders_without_turn.count; own++)
+        g_orders_without_turn.elements[own].turn = number_of(g_orders_without_turn.elements[own].turn);
+#else
     for (; own < g_orders_without_turn.count; own++)
         g_orders_without_turn.elements[own].turn = g_next_order_number++;
+#endif
     for (i = 0; i < 16; i++)
         g_next_order_numbers[i] = 1 << i & g_places_without_machine ? 0 : INT_MIN;
     g_next_order_numbers[own_number()] = g_orders_without_turn.count
@@ -1683,7 +1821,11 @@ extern "C" int __stdcall write_following_state(int from)
             if (g_turns.elements[i].turn == from)
                 break;
         number = -1;
+#ifdef PORT                                 // mend: turn
+        for (; i < place; i++) {            // that turn told too
+#else
         for (; i < g_next_turn; i++) {
+#endif
             if (g_turns.elements[i].turn != number) {
                 write_int(message + at, sizes.elements[0]);
                 write_int(message + at + 4, g_turns.elements[i].turn);

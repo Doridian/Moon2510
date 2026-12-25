@@ -2,5 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "quic-go stays at the version webtransport-go asks for: an update of that one raises it",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/quic-go/quic-go"],
+      "enabled": false
+    }
   ]
 }

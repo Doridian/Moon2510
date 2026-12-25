@@ -125,7 +125,8 @@ static void push_key(XKeyEvent *from, bool down)
     event.windows_key = american_key(event.key);
     char text[4];
     KeySym name;
-    if (XLookupString(from, text, sizeof text, &name, nullptr) == 1 && down)
+    // (Delete is a character to X11, and none to Windows)
+    if (XLookupString(from, text, sizeof text, &name, nullptr) == 1 && down && text[0] != 0x7f)
         event.text[0] = (unsigned char)text[0];
     if (name >= XK_a && name <= XK_z)
         event.windows_key = (int)(name - XK_a) + 'A';
