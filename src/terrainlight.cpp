@@ -41,8 +41,8 @@ static __forceinline void read_line(IndexedFile *file, char *line)
 // looked at
 #define NAME_LENGTH 7
 
-extern "C" int __stdcall FUN_005cda70(IndexedFile *file, char *line, const char *all,
-                                      const char *one, float table[PARTS][3])
+extern "C" int __stdcall read_colour_table(IndexedFile *file, char *line, const char *all,
+                                           const char *one, float table[PARTS][3])
 {
     int part = 0;
     if (atoi(line + strlen(all) + 1) == PARTS) {
@@ -69,8 +69,8 @@ extern "C" int __stdcall FUN_005cda70(IndexedFile *file, char *line, const char 
     return part == PARTS;
 }
 
-extern "C" int __stdcall FUN_005cdd10(IndexedFile *file, char *line, const char *all,
-                                      const char *one, float *first, float *second, float *third)
+extern "C" int __stdcall read_fog_table(IndexedFile *file, char *line, const char *all,
+                                        const char *one, float *first, float *second, float *third)
 {
     int part = 0;
     if (atoi(line + strlen(all) + 1) == PARTS) {
@@ -171,9 +171,9 @@ static __forceinline void take_name(char *line, int length)
     }
 }
 
-extern "C" int __stdcall FUN_005ce270(const char *tiles)
+extern "C" int __stdcall load_terrain_look(const char *tiles)
 {
-    if (!FUN_00609c10(tiles))
+    if (!load_terrain_textures(tiles))
         return 0;
     g_fog_mode_2_as_1 = 0;
     set3(g_ambient_light_colours, 0, 0.05f, 0.05f, 0.05f);
@@ -255,11 +255,11 @@ extern "C" int __stdcall FUN_005ce270(const char *tiles)
                         take_name(line, sizeof("SunLightAngle") - 1);
                         g_sun_light_angle = atoi(line);
                     } else if (IS(line, "ambients")) {
-                        FUN_005cda70(&file, line, "ambients", "ambient", g_sun_light_colours);
+                        read_colour_table(&file, line, "ambients", "ambient", g_sun_light_colours);
                     } else if (IS(line, "diffuses")) {
-                        FUN_005cda70(&file, line, "diffuses", "diffuse", g_ambient_light_colours);
+                        read_colour_table(&file, line, "diffuses", "diffuse", g_ambient_light_colours);
                     } else if (IS(line, "FogColors")) {
-                        FUN_005cda70(&file, line, "FogColors", "FogColor", g_fog_colours);
+                        read_colour_table(&file, line, "FogColors", "FogColor", g_fog_colours);
                     } else if (IS(line, "RainDropColors")) {
                         read_light_table(&file, line, "RainDropColors", "RainDropColor", g_rain_colours);
                     } else if (IS(line, "RainDropEndColors")) {
@@ -271,8 +271,8 @@ extern "C" int __stdcall FUN_005ce270(const char *tiles)
                         read_light_table(&file, line, "SnowflakeEndColors", "SnowflakeEndColor",
                                          g_snow_end_colours);
                     } else if (IS(line, "FogParameters")) {
-                        FUN_005cdd10(&file, line, "FogParameters", "FogParameter", g_fog_a,
-                                     g_fog_b, g_fog_c);
+                        read_fog_table(&file, line, "FogParameters", "FogParameter", g_fog_a,
+                                       g_fog_b, g_fog_c);
                     } else if (strcmp(line, "}") == 0)
                         break;
                 } while (1);

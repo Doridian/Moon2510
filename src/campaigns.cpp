@@ -10,18 +10,16 @@
 #include "mission.h"
 
 extern "C" FileValueArray g_campaign_values; // the values of the campaigns found
-extern "C" BYTE DAT_007679ec;           // bit 0: it's made
-extern "C" void FUN_004644b0();
+extern "C" BYTE g_list_campaigns_statics;  // bit 0: it's made
+extern "C" void destruct_campaign_values();
 
-extern "C" void __stdcall construct_strings(ByteText *elements, int count); // strings made
-extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size); // memmove
 
 // A text of the language's, by its key: whether there is one
 extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key);
 
-extern "C" const char DAT_007454a0[19]; // the scripts' directory
+extern "C" const char g_campaigns_directory[19]; // the scripts' directory
 extern "C" const char g_description_name[12]; // what a description's key ends in
-extern "C" const char DAT_007454b4[];   // the scripts' names
+extern "C" const char g_scripts_pattern[];  // the scripts' names
 
 // The title the index has for a file, or 0. The entry's reference to it is
 // given up: the index holds another
@@ -122,16 +120,16 @@ extern "C" void __stdcall list_campaign_scripts(const char *directory, const cha
     description.init();
     struct Text19 { char text[19]; };
     struct Text12 { char text[12]; };
-    Text19 scripts = *(const Text19 *)DAT_007454a0;
+    Text19 scripts = *(const Text19 *)g_campaigns_directory;
     Text12 suffix = *(const Text12 *)g_description_name;
-    make_once(g_campaign_values, DAT_007679ec, 1, FUN_004644b0);
+    make_once(g_campaign_values, g_list_campaigns_statics, 1, destruct_campaign_values);
     empty_array(g_campaign_values);
     empty_array(*names);
     empty_array(*titles);
     empty_array(*descriptions);
     path.assign(scripts.text);
     path.append(directory);
-    path.append(DAT_007454b4);
+    path.append(g_scripts_pattern);
     int search = g_index.find_first(path.buffer->text, &file);
     if (search < 0) {
         description.destroy();

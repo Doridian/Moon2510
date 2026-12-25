@@ -20,10 +20,10 @@ static int g_times, g_put_out;
 
 extern "C" {
 DWORD g_turn_flags;
-HANDLE DAT_00a3e9a8;
+HANDLE g_turn_thread_wake_event;
 PlayersArray g_session_players;
 Player *g_players[16];
-WideText g_default_computer_name;
+WideText g_player_name;
 extern const DWORD g_player_name_colours[16] = {0xff112233, 0xff445566};
 int link_own_player(void) { return 1; }
 int link_host_player(void) { return 1; }
@@ -122,7 +122,7 @@ int main()
     for (int i = 0; i < 4; i++)
         own->text[i] = "host"[i];
     own->length = 4;
-    g_default_computer_name.buffer = own;
+    g_player_name.buffer = own;
 
     // Whose a line is, is what the hub says, and not what the line does
     static const Sent chat[] = {

@@ -1,4 +1,4 @@
-// A window whose text scrolls by itself (its field_3c: 1 about to start, 2 on
+// A window whose text scrolls by itself (its scrolling_state: 1 about to start, 2 on
 // its way), and a window drawn from its image. Only in Lost Souls.
 #include <windows.h>
 #include "looks.h"

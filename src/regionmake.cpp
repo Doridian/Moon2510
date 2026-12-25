@@ -20,8 +20,8 @@ static __forceinline WORD grounds_of(int i)
         ? (WORD)(g_ground_kinds_to_stand >> 16) : (WORD)g_water_kinds;
 }
 
-extern "C" void __stdcall FUN_005636f0(int column, int row, int other_column, int other_row, int layer);
-extern "C" void __stdcall FUN_00563a60(int column, int row, int layer);
+extern "C" void __stdcall link_sectors(int column, int row, int other_column, int other_row, int layer);
+extern "C" void __stdcall link_transports(int column, int row, int layer);
 
 MapRegion *MapRegion::own_deleting_destructor(unsigned flags)
 {
@@ -51,11 +51,11 @@ MapRegion *MapRegion::own_deleting_destructor(unsigned flags)
     set_vftable(&neighbours, &DAT_0072b394);
     destruct();
     if (flags & 1)
-        FUN_00461aa0(this);
+        free_map_region(this);
     return this;
 }
 
-void MapRegion::FUN_00562d50(int index, int closed)
+void MapRegion::set_neighbour_closed(int index, int closed)
 {
     if (index < neighbour_ways.count) {
         if (closed)
@@ -65,7 +65,7 @@ void MapRegion::FUN_00562d50(int index, int closed)
     }
 }
 
-int MapRegion::FUN_00562d90(const MapRegion *region)
+int MapRegion::neighbour_index(const MapRegion *region)
 {
     for (int i = neighbours.count - 1; i >= 0; i--)
         if (neighbours.elements[i].region == region)
@@ -121,7 +121,7 @@ extern "C" void __stdcall number_region_tiles(unsigned x, unsigned y, int layer,
 }
 
 // A sector's regions made again, without those beside them
-extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
+extern "C" int __stdcall make_sector_regions(int column, int row, int layer)
 {
     int number = 0;
     RECT edges = {0, 0, 0, 0};
@@ -182,12 +182,12 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
     return 1;
 }
 
-int Level::FUN_00562dc0(const RECT *tiles, int layer)
+int Level::remake_regions(const RECT *tiles, int layer)
 {
     int column, row;
     for (column = tiles->left / 16; column <= (tiles->right - 1) / 16; column++)
         for (row = tiles->top / 16; row <= (tiles->bottom - 1) / 16; row++)
-            if (!FUN_00562fb0(column, row, layer))
+            if (!make_sector_regions(column, row, layer))
                 return 0;
     // Beside those before them too
     for (row = tiles->top / 16 - ((tiles->top & ~15) > edges.top);
@@ -195,15 +195,15 @@ int Level::FUN_00562dc0(const RECT *tiles, int layer)
         for (column = tiles->left / 16 - ((tiles->left & ~15) > edges.left);
              column <= (tiles->right - 1) / 16; column++) {
             if (column + 1 <= (edges.right - 1) / 16)
-                FUN_005636f0(column, row, column + 1, row, layer);
+                link_sectors(column, row, column + 1, row, layer);
             if (row + 1 <= (edges.bottom - 1) / 16) {
                 if (column - 1 >= edges.left / 16)
-                    FUN_005636f0(column, row, column - 1, row + 1, layer);
-                FUN_005636f0(column, row, column, row + 1, layer);
+                    link_sectors(column, row, column - 1, row + 1, layer);
+                link_sectors(column, row, column, row + 1, layer);
             }
             if (row + 1 <= (edges.bottom - 1) / 16 && column + 1 <= (edges.right - 1) / 16)
-                FUN_005636f0(column, row, column + 1, row + 1, layer);
-            FUN_00563a60(column, row, layer);
+                link_sectors(column, row, column + 1, row + 1, layer);
+            link_transports(column, row, layer);
         }
     return 1;
 }

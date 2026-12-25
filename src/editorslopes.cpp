@@ -40,8 +40,8 @@ struct Triangle {
     BYTE corner;                        // the one to be moved: 0 to 2
 };
 
-// Triangles to look at (0x14 bytes, the class of 0x73ceac)
-class Class_0073ceac {
+// Triangles to look at (0x14 bytes)
+class TriangleArray {
 public:
     static const Vftable vftable;
 
@@ -124,7 +124,7 @@ struct Looked_at {
     }
 
     // A triangle added to the ones to look at next
-    __forceinline void put(Class_0073ceac &next, BYTE x, BYTE y, int half, int corner)
+    __forceinline void put(TriangleArray &next, BYTE x, BYTE y, int half, int corner)
     {
         Triangle triangle;
         triangle.x = x;
@@ -136,14 +136,14 @@ struct Looked_at {
     }
 
     // and unless it has been
-    __forceinline void add(Class_0073ceac &next, BYTE x, BYTE y, int half, int corner)
+    __forceinline void add(TriangleArray &next, BYTE x, BYTE y, int half, int corner)
     {
         if (!(seen(x, y) & half))
             put(next, x, y, half, corner);
     }
 
     // The triangles beside one
-    __forceinline void add_neighbours(Class_0073ceac &next, int x, int y, int half, int shape)
+    __forceinline void add_neighbours(TriangleArray &next, int x, int y, int half, int shape)
     {
         add(next, x, y, half & NORTH_HALF ? SOUTH_HALF : NORTH_HALF, far_corner(shape));
         if (shape & BORDERS_WEST && x > tiles.left)
@@ -181,7 +181,7 @@ int MapEditor::limit_slopes(RECT tiles, int whole, unsigned step)
     int size = max(tiles.right - tiles.left, tiles.bottom - tiles.top);
     if (whole)
         tiles = level->edges;
-    Class_0073ceac lists[2];            // the triangles looked at, and those next
+    TriangleArray lists[2];             // the triangles looked at, and those next
     lists[0].construct();
     lists[1].construct();
     int now = 0;
@@ -200,8 +200,8 @@ int MapEditor::limit_slopes(RECT tiles, int whole, unsigned step)
     looked_at.put(lists[0], (BYTE)middle_x, (BYTE)middle_y, NORTH_HALF, 0);
     int any = 0;
     while (lists[now].count > 0) {
-        Class_0073ceac &list = lists[now];
-        Class_0073ceac &next = lists[1 - now];
+        TriangleArray &list = lists[now];
+        TriangleArray &next = lists[1 - now];
         array_set_size_step(&heights, list.count, -1, 1);
         int i;
         for (i = 0; i < list.count; i++) {
@@ -260,7 +260,7 @@ int MapEditor::limit_slopes(RECT tiles, int whole, unsigned step)
         keep_inside(moved);
         find_water(moved.left, moved.top, moved.right, moved.bottom);
         ground_changed_in(level, moved, 0);
-        level->FUN_00618500(&moved, 0);
+        level->find_ground_normal_scales(&moved, 0);
     }
     if (heights.elements)
         deallocate(heights.elements);

@@ -17,13 +17,13 @@
 #include "terrain.h"
 #include "command.h"
 #include "keys.h"
+#include "selectedtext.h"
 
-extern "C" CountedObject *g_selected_object;  // the object it shows, held
 extern "C" int __stdcall resources_of_field(int x, int y, const RECT *edges);  // src/terrain.cpp's
 
 // One of three parts of a rectangle, side by side or one above another
-extern "C" void __stdcall FUN_004d53e0(const RECT *all, int width, int height, int index,
-                                       int down, RECT *part)
+extern "C" void __stdcall place_of_four(const RECT *all, int width, int height, int index,
+                                        int down, RECT *part)
 {
     if (down) {
         int step = ((all->bottom - 4 * height - all->top) / 3 + height) * index;
@@ -52,7 +52,7 @@ SelectionPage *SelectionPage::construct()
     tab_tips.construct();
     command_buttons.construct();
     command_tips.construct();
-    field_160.construct();
+    commands_with_tip.construct();
     command_tip_texts.construct();
     command_indices.construct();
     memset(&commands_room, 0, sizeof commands_room);
@@ -68,8 +68,8 @@ SelectionPage *SelectionPage::construct()
     quick_record_button = 0;
     repeat_button = 0;
     carry_out_button = 0;
-    g_page_poses = g_parameters.FUN_004ba710(3);
-    g_dialog_poses = g_parameters.FUN_004ba710(4);
+    g_page_poses = g_parameters.special_entry_id(3);
+    g_dialog_poses = g_parameters.special_entry_id(4);
     return this;
 }
 
@@ -122,7 +122,7 @@ void SelectionPage::destruct()
         command_tip_texts.elements = 0;
     }
     set_vftable(&command_tip_texts, &ArrayRoot::vftable);
-    field_160.destroy();
+    commands_with_tip.destroy();
     set_vftable(&command_tips, &TipArray::vftable);
     if (command_tips.elements) {
         ControlTip **tip = command_tips.elements;
@@ -240,9 +240,9 @@ void SelectionPage::show_one()
     else
         is_own = 0;
     if (IS_A(object, OBJECT_UNIT_LIST))
-        field_1d9 = 1;
+        is_unit_list = 1;
     else
-        field_1d9 = 0;
+        is_unit_list = 0;
     show_picture(g_selected_object);
     show_object_texts(g_selected_object);
     if (is_own) {
@@ -341,7 +341,7 @@ static __forceinline int show_one(SelectionPage *page)
         page->is_own = 1;
     else
         page->is_own = 0;
-    page->field_1d9 = 0;
+    page->is_unit_list = 0;
     page->show_picture(g_selected_object);
     page->show_object_texts(g_selected_object);
     if (!page->is_own)
@@ -383,22 +383,24 @@ void SelectionPage::show_object_values(MapObject *object)
     field_224 = 0xcdefabcd;
     shown_hit_points = 0xdefabcde;
     shown_shield = 0xefabcdef;
-    field_230 = 0xfabcdefa;
+    shown_most_shield = 0xfabcdefa;
     shown_armour = 0xabcdefab;
-    field_238 = 0xbcdefabc;
-    field_23c = 0xcdefabcd;
-    field_240 = 0xdefabcde;
-    field_244 = 0xefabcdef;
-    field_248 = 0xfabcdefa;
-    get_object_values(object, &shown_state, &shown_hit_points, &shown_shield, &field_230, &shown_armour,
-                      &field_238,
-                      &field_23c, &field_240, &field_244, &field_248);
-    show_values(shown_state, shown_hit_points, shown_shield, field_230, shown_armour, field_238, field_23c,
-                field_240, field_244, field_248);
+    shown_damage = 0xbcdefabc;
+    shown_range = 0xcdefabcd;
+    shown_ammunition = 0xdefabcde;
+    shown_mines = 0xefabcdef;
+    shown_resources = 0xfabcdefa;
+    get_object_values(object, &shown_state, &shown_hit_points, &shown_shield, &shown_most_shield,
+                      &shown_armour,
+                      &shown_damage,
+                      &shown_range, &shown_ammunition, &shown_mines, &shown_resources);
+    show_values(shown_state, shown_hit_points, shown_shield, shown_most_shield, shown_armour, shown_damage,
+                shown_range,
+                shown_ammunition, shown_mines, shown_resources);
 }
 
-void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, int *shield, int *b,
-                                      int *armour, int *c, int *d, int *ammo, int *mines,
+void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, int *shield, int *max_shield,
+                                      int *armour, int *damage, int *range, int *ammo, int *mines,
                                       int *resources)
 {
     CActive *unit = (CActive *)object;
@@ -410,10 +412,10 @@ void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, in
         *state = (unit->flags & 8) >> 3;
     *hp = unit->GetHP();
     *shield = unit->GetShield();
-    *b = unit->get_max_shield();
+    *max_shield = unit->get_max_shield();
     *armour = unit->entry_values[16];
-    *c = unit->FUN_00415120();
-    *d = unit->longest_weapon_range();
+    *damage = unit->harm_in_20_ticks();
+    *range = unit->longest_weapon_range();
     if ((WORD)unit->max_ammo() > 0)
         *ammo = unit->GetAmmo();
     else
@@ -448,7 +450,7 @@ void SelectionPage::switch_picture_and_texts()
     int i;
     if (g_picture_replaces_texts) {
         picture_text->set_shown(5);
-        if (!field_1d9) {
+        if (!is_unit_list) {
             if (shield_bar && g_selected_object && ((CActive *)g_selected_object)->is_shield_on) {
                 show_control(hit_point_bar, 0);
                 show_control(short_hit_point_bar, 5);
@@ -493,8 +495,7 @@ void SelectionPage::switch_picture_and_texts()
 // Which panels are shown, by bit (src/pages.cpp)
 extern "C" unsigned g_panels_shown;
 extern "C" WORD g_later_commands[8];
-extern "C" const float DAT_00733da4;
-extern "C" float g_screen_scale;            // the interface's scale
+extern "C" const float g_command_space;
 
 // The commands counted, and their buttons shown from the first
 void SelectionPage::show_commands()
@@ -506,7 +507,7 @@ void SelectionPage::show_commands()
     else
         room = commands_room;
     if (is_wide) {
-        int space = (int)(g_screen_scale * DAT_00733da4);
+        int space = (int)(g_screen_scale * g_command_space);
         commands_at_once = (room.bottom + (space / 2 - room.top)) / (height - space / 2);
     }
     SelectionCommandArray *commands = this->commands;
@@ -517,7 +518,7 @@ void SelectionPage::show_commands()
         for (j = 0; j < 8; j++)
             if (g_later_commands[j] == *(WORD *)command)
                 break;
-        if (j == 8 && !command->field_c)
+        if (j == 8 && !command->is_hidden)
             command_count++;
     }
     show_commands_from(0);
@@ -547,7 +548,6 @@ void SelectionPage::refresh_tips()
 
 // --- its texts --------------------------------------------------------------
 
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" int g_resource_load;             // how many resources a load is,
 extern "C" int g_money_per_load;            // and its worth
 
@@ -840,13 +840,12 @@ void SelectionPage::place_for_transporter(int own)
 
 extern "C" int g_shortcuts_in_tips;         // interface.ShowShortcutsInToolTips,
 extern "C" int g_controls_have_tips;        // and ShowOtherToolTips
-extern "C" const char *DAT_00746594[4];     // the keys of its orders' buttons' tips,
-extern "C" int DAT_007465a4[4];             // and their commands
+extern "C" const char *g_order_tip_keys[4];  // the keys of its orders' buttons' tips,
+extern "C" int g_order_tip_commands[4];     // and their commands
 extern "C" WideText g_order_tip_texts[4]; // those tips' texts
-extern "C" BYTE g_make_order_tips_statics;
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 
-extern "C" void FUN_004e38d0()
+extern "C" void destruct_order_tip_texts()
 {
     for (int i = 4; --i >= 0;) {
         g_order_tip_texts[i].release();
@@ -867,7 +866,7 @@ void SelectionPage::make_order_tips()
             g_order_tip_texts[i].buffer = 0;
             g_order_tip_texts[i].init();
         }
-        atexit(FUN_004e38d0);
+        atexit(destruct_order_tip_texts);
     }
     if (other_tips[0])
         return;
@@ -876,10 +875,10 @@ void SelectionPage::make_order_tips()
     for (i = 0; i < 4; i++) {
         if (!(&record_button)[i])
             continue;
-        look_up_once(g_order_tip_texts[i], DAT_00746594[i]);
+        look_up_once(g_order_tip_texts[i], g_order_tip_keys[i]);
         g_order_tip_text.ref(&g_order_tip_texts[i]);
         if (g_shortcuts_in_tips) {
-            int place = g_command_places[DAT_007465a4[i]];
+            int place = g_command_places[g_order_tip_commands[i]];
             if (place != -1 && g_command_keys[place].command_number && g_command_keys[place].key) {
                 format_command_keys(place, g_command_keys[place].key, g_command_keys[place].held_key,
                                     &g_order_tip_keys_text, 1);
@@ -905,17 +904,17 @@ void SelectionPage::make_tips()
     for (i = 0; i < 4; i++)
         close_tip_called(other_tips[i]);
     int on = tabs()->current() && tabs()->current()->class_bits() == 1 && !g_statistics_open;
-    int count = field_160.count;
+    int count = commands_with_tip.count;
     for (i = 0; i < count; i++) {
         ControlTip *tip;
-        if (field_160.elements[i]) {
+        if (commands_with_tip.elements[i]) {
             tip = new_tip();
             tip->make_for_control(command_tip_texts.elements[i].buffer->text, command_buttons.elements[i], 0,
                                   0, 0);
             if (!on)
                 tip->set_on(0);
             int index = command_tips.count;
-            command_tips.FUN_0063b4f0(index + 1, -1, 1);
+            command_tips.set_window_count(index + 1, -1, 1);
             ControlTip *&slot = command_tips.elements[index];
             ControlTip *old = slot;
             slot = tip;
@@ -925,7 +924,7 @@ void SelectionPage::make_tips()
                 old->release_reference();
         } else {
             int index = command_tips.count;
-            command_tips.FUN_0063b4f0(index + 1, -1, 1);
+            command_tips.set_window_count(index + 1, -1, 1);
             ControlTip *&slot = command_tips.elements[index];
             ControlTip *old = slot;
             slot = 0;
@@ -1032,11 +1031,11 @@ void SelectionPage::format_order(MapObject *object, UnitCommand *order,
         return;
     }
     case 5: {
-        int id = order->field_1c;
+        int id = order->entry;
         if (id != -1 && id >> 16 < g_parameters.groups.count
             && (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
             g_order_first_part_text.ref(text);
-            name_of(order->field_1c, g_order_target_text);
+            name_of(order->entry, g_order_target_text);
             FORMAT(g_command_format_object_at_point_text, g_format_order_statics, 0x20,
                    destruct_command_format_object_at_point_text,
                    "translateCommandFormatObjectAtPoint")

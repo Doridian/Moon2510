@@ -47,51 +47,51 @@ extern DWORD g_turn_flags;
 extern int g_deciding_player;
 extern WORD g_places_without_machine;
 extern PlayersArray g_session_players;
-extern WideText g_default_computer_name;       // this player's name
+extern WideText g_player_name;                 // this player's name
 extern const DWORD g_player_name_colours[16];
 extern HANDLE g_lines_mutex;
 extern HANDLE g_sender_end_event;
-extern HANDLE DAT_00a3e9a8;             // wakes the receiving thread,
-extern HANDLE DAT_00a3e9b8;             // which is this,
-extern DWORD DAT_00a3e9bc;              // by this id
+extern HANDLE g_turn_thread_wake_event;  // wakes the receiving thread,
+extern HANDLE g_turn_thread;            // which is this,
+extern DWORD g_turn_thread_id;          // by this id
 
 int __stdcall make_host_player(int host);       // src/setupstart.cpp
-unsigned __stdcall FUN_00697fd0(void *);        // the receiving thread
-uintptr_t FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *argument, unsigned,
+unsigned __stdcall receive_and_send_messages(void *);  // the receiving thread
+uintptr_t begin_thread(void *, unsigned, unsigned (*start)(void *), void *argument, unsigned,
                        unsigned *id);           // the C runtime's _beginthreadex
 int __stdcall show_menu_page(int page);
-int __stdcall FUN_00657b80(const WCHAR *text);  // the game ended, with a text
+int __stdcall end_game_with_text(const WCHAR *text);  // the game ended, with a text
 
 // What a turn does, by whether this machine decides (src/turnqueue.cpp). They're
-// set by FUN_0069dca0 too, for one that decides from then on
-extern int (__stdcall *DAT_00a3e924)(const Message *message, int size);
-extern int (__stdcall *DAT_00a3e920)(const BYTE *message, int size, DWORD from);
-extern int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *room);
-extern int (__stdcall *DAT_00a3e918)();
-extern int (__stdcall *DAT_00a3e914)();
-extern int (__stdcall *DAT_00a3e910)();
-extern int (__stdcall *DAT_00a3e90c)(BYTE machine);
-int __stdcall FUN_0069b640(const Message *message, int size);
-int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from);
-int __stdcall write_deciding_state(BYTE **message, int *size, int *room);
-int __stdcall FUN_0069cff0();
-int __stdcall FUN_0069d320();
-int __stdcall FUN_0069d590();
-int __stdcall FUN_0069d7e0(BYTE machine);
-int __stdcall FUN_00699b70(const Message *message, int size);
-int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from);
-int __stdcall FUN_0069a900(BYTE **message, int *size, int *room);
-int __stdcall FUN_0069b030();
-int __stdcall FUN_0069b280();
-int __stdcall FUN_0069b450(int a);
+// set by start_deciding too, for one that decides from then on
+extern int (__stdcall *g_take_transport_message)(const Message *message, int size);
+extern int (__stdcall *g_take_turn_message)(const BYTE *message, int size, DWORD from);
+extern int (__stdcall *g_write_turn_message)(BYTE **message, int *size, int *room);
+extern int (__stdcall *g_make_turn)();
+extern int (__stdcall *g_carry_out_turn)();
+extern int (__stdcall *g_check_turn_tick)();
+extern int (__stdcall *g_check_lost_machines)(BYTE machine);
+int __stdcall take_transport_message_as_decider(const Message *message, int size);
+int __stdcall take_message_as_decider(const BYTE *message, int size, DWORD from);
+int __stdcall write_message_as_decider(BYTE **message, int *size, int *room);
+int __stdcall make_turn();
+int __stdcall carry_out_turn_as_decider();
+int __stdcall check_tick_as_decider();
+int __stdcall remove_lost_machines(BYTE machine);
+int __stdcall take_transport_message_as_follower(const Message *message, int size);
+int __stdcall take_message_as_follower(const BYTE *message, int size, DWORD from);
+int __stdcall write_message_as_follower(BYTE **message, int *size, int *room);
+int __stdcall carry_out_turn_as_follower();
+int __stdcall check_tick_as_follower();
+int __stdcall check_decider_is_there(int a);
 }
 
 // The setup and the turns each have a name of their own for one array's players
-static_assert(sizeof(SessionPlayer) == sizeof(Type_0068fbf0)
-              && offsetof(SessionPlayer, name) == offsetof(Type_0068fbf0, field_4)
-              && offsetof(SessionPlayer, field_8) == offsetof(Type_0068fbf0, field_8)
-              && offsetof(SessionPlayer, last_heard) == offsetof(Type_0068fbf0, field_10)
-              && offsetof(SessionPlayer, player_flags) == offsetof(Type_0068fbf0, machine_number),
+static_assert(sizeof(SessionPlayer) == sizeof(SessionMachine)
+              && offsetof(SessionPlayer, name) == offsetof(SessionMachine, name)
+              && offsetof(SessionPlayer, data_changed) == offsetof(SessionMachine, data_changed)
+              && offsetof(SessionPlayer, last_heard) == offsetof(SessionMachine, last_heard)
+              && offsetof(SessionPlayer, player_flags) == offsetof(SessionMachine, machine_number),
               "a player of the session is laid out in two ways");
 
 namespace {
@@ -295,7 +295,7 @@ Line name_of(DWORD player) { return line_of(g_there[player].data()); }
 Line shown_name_of(DWORD player)
 {
     Line name = name_of(player);
-    bool twice = name.empty() || name == line_of(g_default_computer_name.buffer->text);
+    bool twice = name.empty() || name == line_of(g_player_name.buffer->text);
     for (auto &other : g_there)
         twice |= other.first != player && name == line_of(other.second.data());
     return twice ? name + line_of((" (" + std::to_string(player) + ")").c_str()) : name;
@@ -407,7 +407,7 @@ void listen_to_link()
             take_event(event, bytes);
             bytes.resize(room);
             if (!g_news.empty())
-                SetEvent(DAT_00a3e9a8);
+                SetEvent(g_turn_thread_wake_event);
             continue;
         }
         lock.unlock();
@@ -420,7 +420,7 @@ void listen_to_link()
 // --- a line of chat -----------------------------------------------------------------
 
 // The sender's program has put a name in front of its line, and could have put any, and
-// the marks of a colour ("<0x00ff00ff>name:<*> text", or "name: text"; FUN_006985e0,
+// the marks of a colour ("<0x00ff00ff>name:<*> text", or "name: text"; format_said_line,
 // src/turnthread.cpp). So a line is taken apart here and made anew, with the
 // name that the hub says it's from and the colour that the player has here
 
@@ -673,14 +673,14 @@ extern "C" {
 // The session left (0x691130): the receiving thread ended, unless it's that one
 // that asks. With the program's end the original gives up more, which the
 // system does here
-int __stdcall FUN_0067d650(int)
+int __stdcall end_session(int)
 {
     if (g_sender_end_event)
         SetEvent(g_sender_end_event);
-    if (DAT_00a3e9b8 && GetCurrentThreadId() != DAT_00a3e9bc) {
-        WaitForSingleObject(DAT_00a3e9b8, INFINITE);
-        close_event(DAT_00a3e9b8);
-        DAT_00a3e9bc = 0;
+    if (g_turn_thread && GetCurrentThreadId() != g_turn_thread_id) {
+        WaitForSingleObject(g_turn_thread, INFINITE);
+        close_event(g_turn_thread);
+        g_turn_thread_id = 0;
     }
     g_transfers.set_size(0, -1, 1);
     {
@@ -703,7 +703,7 @@ int __stdcall FUN_0067d650(int)
     }
     g_own_player = 0;
     g_turn_flags &= ~0xf;
-    close_event(DAT_00a3e9a8);
+    close_event(g_turn_thread_wake_event);
     return 1;
 }
 
@@ -714,7 +714,7 @@ int __stdcall send_to_others(const void *data, int size)
 }
 
 // The host's state, as often as it's asked for
-int __stdcall FUN_00696a70(void *buffer, int size)
+int __stdcall next_setup_message(void *buffer, int size)
 {
     std::lock_guard<std::mutex> lock(g_lock);
     if ((int)g_state.size() <= size)
@@ -724,7 +724,7 @@ int __stdcall FUN_00696a70(void *buffer, int size)
 
 // What a player has sent, one at a time. The game asks once for each news of it,
 // but for several at once only once: so it's told again of the next
-int __stdcall FUN_006969b0(int player, void *buffer, int size)
+int __stdcall next_setup_message_of(int player, void *buffer, int size)
 {
     DWORD id = g_session_players.elements[player].number;
     std::lock_guard<std::mutex> lock(g_lock);
@@ -739,7 +739,7 @@ int __stdcall FUN_006969b0(int player, void *buffer, int size)
     waiting.pop_front();
     if (!waiting.empty()) {
         add_news(news_of(MESSAGE_DATA, id));
-        SetEvent(DAT_00a3e9a8);
+        SetEvent(g_turn_thread_wake_event);
     }
     return has <= size ? has : 0;
 }
@@ -748,7 +748,7 @@ int __stdcall put_player_out(int player)
 {
     int id = g_session_players.elements[player].number;
     if (id == g_own_player) {
-        FUN_0067d650(0);
+        end_session(0);
         return 1;
     }
     SYSTEMTIME time;
@@ -770,7 +770,7 @@ int __stdcall put_player_out(int player)
 
 // The session's description. One that doesn't fit isn't copied, and none of the
 // callers looks: they get an empty one, of no kind of session
-int __stdcall FUN_00696c90(BYTE *buffer, int size)
+int __stdcall read_session_description(BYTE *buffer, int size)
 {
     int has = link_description(buffer, size);
     if (has <= size)
@@ -780,10 +780,10 @@ int __stdcall FUN_00696c90(BYTE *buffer, int size)
     return 0;
 }
 
-int __stdcall FUN_00696ad0(const BYTE *buffer, int size) { return link_describe(buffer, size); }
+int __stdcall set_session_description(const BYTE *buffer, int size) { return link_describe(buffer, size); }
 
 // What a session found says of itself is its description, as it is
-int __stdcall FUN_00696ea0(const char *text, BYTE *buffer, int size)
+int __stdcall read_found_session_description(const char *text, BYTE *buffer, int size)
 {
     int length = (int)strlen(text);
     if (length > size)
@@ -793,10 +793,10 @@ int __stdcall FUN_00696ea0(const char *text, BYTE *buffer, int size)
 }
 
 // The matchmaker's: there's none
-void __stdcall FUN_00685330(const char *) {}
-void __stdcall FUN_006954b0(int) {}
-void __cdecl FUN_00695d60() {}
-void FUN_00680bb0() {}
+void __stdcall send_lobby_line(const char *) {}
+void __stdcall tell_lobby_of_game(int) {}
+void __cdecl tell_matchmaker_left() {}
+void take_connection_messages() {}
 
 }
 
@@ -814,26 +814,26 @@ static int begin(bool host)
     g_host_is_new = false;
     g_own_player = own_number();
     g_turn_transport = &g_transport;
-    close_event(DAT_00a3e9a8);
+    close_event(g_turn_thread_wake_event);
     close_event(g_sender_end_event);
-    DAT_00a3e9a8 = CreateEventA(0, 0, 0, 0);
+    g_turn_thread_wake_event = CreateEventA(0, 0, 0, 0);
     g_sender_end_event = CreateEventA(0, 1, 0, 0);
     if (host) {
-        DAT_00a3e924 = FUN_0069b640;
-        DAT_00a3e920 = FUN_0069be20;
-        DAT_00a3e91c = write_deciding_state;
-        DAT_00a3e918 = FUN_0069cff0;
-        DAT_00a3e914 = FUN_0069d320;
-        DAT_00a3e910 = FUN_0069d590;
-        DAT_00a3e90c = FUN_0069d7e0;
+        g_take_transport_message = take_transport_message_as_decider;
+        g_take_turn_message = take_message_as_decider;
+        g_write_turn_message = write_message_as_decider;
+        g_make_turn = make_turn;
+        g_carry_out_turn = carry_out_turn_as_decider;
+        g_check_turn_tick = check_tick_as_decider;
+        g_check_lost_machines = remove_lost_machines;
     } else {
-        DAT_00a3e924 = FUN_00699b70;
-        DAT_00a3e920 = FUN_0069a0d0;
-        DAT_00a3e91c = FUN_0069a900;
-        DAT_00a3e918 = []() -> int { return 1; };
-        DAT_00a3e914 = FUN_0069b030;
-        DAT_00a3e910 = FUN_0069b280;
-        DAT_00a3e90c = [](BYTE machine) -> int { return FUN_0069b450(machine); };
+        g_take_transport_message = take_transport_message_as_follower;
+        g_take_turn_message = take_message_as_follower;
+        g_write_turn_message = write_message_as_follower;
+        g_make_turn = []() -> int { return 1; };
+        g_carry_out_turn = carry_out_turn_as_follower;
+        g_check_turn_tick = check_tick_as_follower;
+        g_check_lost_machines = [](BYTE machine) -> int { return check_decider_is_there(machine); };
     }
     g_running = true;
     lock.unlock();
@@ -842,17 +842,17 @@ static int begin(bool host)
     g_turn_flags = (g_turn_flags & ~0xf) | TURNS_NETWORK | (host ? 0 : TURNS_FOLLOWS);
     if (!make_host_player(host)) {
         g_error = "the connection was lost";
-        FUN_0067d650(0);
+        end_session(0);
         return 0;
     }
     if (host) {
         // Open, but not until its page says so ('1'), and its name
-        std::string said = "0" + narrow(g_default_computer_name.buffer->text, LINK_NAME_MOST);
+        std::string said = "0" + narrow(g_player_name.buffer->text, LINK_NAME_MOST);
         link_describe(said.data(), (int)said.size());
     }
     unsigned id = 0;
-    DAT_00a3e9b8 = (HANDLE)FUN_0071e60a(0, 0, FUN_00697fd0, 0, 0, &id);
-    DAT_00a3e9bc = id;
+    g_turn_thread = (HANDLE)begin_thread(0, 0, receive_and_send_messages, 0, 0, &id);
+    g_turn_thread_id = id;
     // It makes what holds the turns, which the page takes at once
     while (!*(HANDLE volatile *)&g_lines_mutex)
         nanosleep((const struct timespec[]){{0, 1000000}}, 0);
@@ -862,7 +862,7 @@ static int begin(bool host)
 
 static std::string own_name()
 {
-    std::string name = narrow(g_default_computer_name.buffer->text, LINK_NAME_MOST);
+    std::string name = narrow(g_player_name.buffer->text, LINK_NAME_MOST);
     return name.empty() ? "?" : name;
 }
 
@@ -879,7 +879,7 @@ int moon_session_host(const char *listen)
 {
     g_listens = listen;
     char invite[LINK_INVITE_MOST + 1];
-    FUN_0067d650(0);
+    end_session(0);
     g_invite.clear();
     if (moon_session_listens_only_at)
         listen = moon_session_listens_only_at;
@@ -897,7 +897,7 @@ int moon_session_host(const char *listen)
 
 int moon_session_join(const char *invite)
 {
-    FUN_0067d650(0);
+    end_session(0);
     g_invite.clear();
     if (!link_join(invite, own_name().c_str())) {
         g_error = link_error();
@@ -966,7 +966,7 @@ void moon_session_join_begin(const char *invite)
 {
     if (g_joining)
         return;
-    FUN_0067d650(0);
+    end_session(0);
     g_page_due = false;
     g_invite.clear();
     g_join_unwanted = false;
@@ -1017,7 +1017,7 @@ void moon_session_join_give_up()
     g_join_unwanted = true;
     if (g_page_due) {
         g_page_due = false;
-        FUN_0067d650(0);
+        end_session(0);
     }
 }
 
@@ -1029,7 +1029,7 @@ static void tell(const char *text, const char *logged)
     platform::log_line("%s", logged);
     Characters shown = wide((const BYTE *)text, strlen(text));
     if (g_turn_flags & TURNS_RUNNING)
-        FUN_00657b80(shown.data());     // it ends the game once it's read
+        end_game_with_text(shown.data());  // it ends the game once it's read
     else
         show_message_box(shown.data(), 0, 0, 0, g_looks[58], 0, 0);
 }
@@ -1139,7 +1139,7 @@ void moon_net_frame()
 }
 
 // A line said, put at the end of the page's list (0x6a3880)
-extern "C" int __stdcall FUN_0068e270(ListControl *list, const WCHAR *text, int colour)
+extern "C" int __stdcall add_chat_line(ListControl *list, const WCHAR *text, int colour)
 {
     list->append(text, colour);
     return 1;

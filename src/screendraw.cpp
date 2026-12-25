@@ -19,57 +19,55 @@
 #include "race.h"
 #include "gamestate.h"
 #include "port.h"
+#include "options.h"
+#include "state.h"
 #ifdef PORT
 #include "wide.h"
 #endif
 
-extern "C" int __stdcall FUN_005fdcf0(int device, HWND window);     // the backend started,
-extern "C" void __stdcall FUN_005feb00(int window);                 // and let go of
+extern "C" int __stdcall start_graphics_device(int device, HWND window);  // the backend started,
+extern "C" void __stdcall stop_graphics_device(int window);         // and let go of
 extern "C" int __stdcall use_view(int view);        // the current one
 extern "C" void __stdcall set_distance_follows_slope(int set);  // the view's level is drawn, or not
 extern "C" void __stdcall choose_vertex_lighting(int how);  // how the vertices are lit
-extern "C" void FUN_005fef40();                     // a picture taken, if one was asked for
+extern "C" void measure_picture_edges();            // a picture taken, if one was asked for
 extern "C" void save_film_picture();                // the frames' times
 extern "C" void drop_unused_textures();
-extern "C" void FUN_005feb80();
+extern "C" void count_frame();
 extern "C" void draw_interface();                   // the current view, and the windows over it
 extern "C" int mouse_over_map();                    // the windows' cursor,
-extern "C" int __stdcall FUN_00658780(MapObject *object, int x, int y);         // and the view's
+extern "C" int __stdcall cursor_over_map(MapObject *object, int x, int y);      // and the view's
 extern "C" int is_paused();                         // whether the game is paused
-extern "C" void __stdcall set_game_state(int a);
+extern "C" void __stdcall set_game_state(int state);
 extern "C" void FUN_00546c50();
-extern "C" void FUN_0060c280();
-extern "C" void FUN_0060cab0();
-extern "C" void FUN_0060d7a0();
+extern "C" void draw_falling_rain();
+extern "C" void draw_falling_snow();
+extern "C" void draw_tunnels();
 extern "C" void make_camera_matrix();               // the camera's matrix made again
 extern "C" __int64 game_clock();                    // the clock
 extern "C" int measure_clock_rate();                // its rate measured
 
 extern "C" HWND g_game_window;          // the game's window
 extern "C" int g_frame_count;           // the tick
-extern "C" int g_game_state;            // the game's state: 4 and up, no game is shown
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" ByteText g_shared_empty_text;  // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
 extern "C" float g_mouse_screen_x;      // the mouse on the screen, y as the backend has it
 extern "C" float g_mouse_screen_y;
-extern "C" int g_tile_under_mouse_x;    // the tile it's over
-extern "C" int g_tile_under_mouse_y;
 extern "C" MapObject *g_object_under_mouse;  // the object it's over
 extern "C" DrawnView g_current_view;    // the current view's place, copied
 extern "C" int g_view_count;            // how many views there are
-extern "C" int DAT_009dd0a0;            // the frames drawn
+extern "C" int g_drawn_frame_count;     // the frames drawn
 extern "C" int g_drawn_image_pixels;    // the pixels of the images drawn this frame
 extern "C" int g_weather_moves;         // whether the time goes on
 extern "C" int g_only_interface_drawn;  // only the interface is drawn
 extern "C" int g_cursor_drawn;          // the cursor is drawn
 extern "C" int g_objects_drawn;         // the objects are
-extern "C" int DAT_009db7fc;            // the player's colour
+extern "C" int g_drawn_player_colour;   // the player's colour
 extern "C" int g_nearer_is_smaller;     // depth is compared by the smaller
-extern "C" int DAT_009db3fc;            // the view and the setting 0x5d6480 changed
-extern "C" int DAT_009db3f8;
-extern "C" Level *g_current_level;          // the current level
+extern "C" int g_view_before_button;    // the view, and a second number, changed
+extern "C" int g_followed_slope_before_button;
 
 // The console's commands' settings
 extern "C" int g_views_are_tinted;      // the views tinted, a colour each
@@ -81,7 +79,7 @@ extern "C" int g_textures_a_frame;      // so many textures made each frame
 extern "C" ByteText g_shown_texture_name;  // a texture shown
 extern "C" int g_forced_cursor;         // the cursor's number, or -1
 
-extern "C" const char DAT_00750c24[];   // where the tile's place goes, on the console
+extern "C" const char g_tile_place_format[];  // where the tile's place goes, on the console
 
 // How long the last frames took, in seconds, for Graph.DrawDistance
 extern "C" float g_last_frame_times[4];
@@ -94,7 +92,7 @@ extern "C" Texture *g_first_side_texture;   // the marks in the players' colours
 extern "C" Texture *g_second_side_texture;  // two looks (src/options.cpp)
 extern "C" Texture *g_mark_texture;
 extern "C" Texture *g_bars_texture;
-extern "C" Texture *DAT_009db850;
+extern "C" Texture *g_shadow_pictures;
 extern "C" Texture *g_banner_texture;       // the players' banners, an image each
 extern "C" Texture *g_logo_texture_1;       // the logo's three parts
 extern "C" Texture *g_logo_texture_2;
@@ -104,21 +102,21 @@ extern "C" Mesh *g_scream_mesh;
 extern "C" Mesh *g_disabled_mesh;
 extern "C" Mesh *g_disabled_building_mesh;
 extern "C" Mesh *g_no_power_mesh;
-extern "C" const char DAT_00750b30[];       // their files
-extern "C" const char DAT_00750b44[];
-extern "C" const char DAT_00750b60[];
-extern "C" const char DAT_00750b74[];
-extern "C" const char DAT_00750b88[];
-extern "C" const char DAT_00750ba0[];
+extern "C" const char g_banner_texture_name[];  // their files
+extern "C" const char g_shadow_pictures_texture_name[];
+extern "C" const char g_bars_texture_name[];
+extern "C" const char g_mark_texture_name[];
+extern "C" const char g_second_side_texture_name[];
+extern "C" const char g_first_side_texture_name[];
 extern "C" const char g_no_power_name[];
 extern "C" const char g_disable_building_name[];
 extern "C" const char g_disable_name[];
 extern "C" const char g_scream_name[];
 extern "C" const char g_noise_name[];
-extern "C" const char DAT_00750bd0[];
-extern "C" const char DAT_00750c58[];
-extern "C" const char DAT_00750c44[];
-extern "C" const char DAT_00750c30[];
+extern "C" const char g_cursors_texture_name[];
+extern "C" const char g_logo_texture_name_1[];
+extern "C" const char g_logo_texture_name_2[];
+extern "C" const char g_logo_texture_name_3[];
 extern "C" int g_logo_ticks_left;       // how much longer the logo is shown
 
 extern "C" ByteText g_film_to_show;     // the name of a movie to show
@@ -127,13 +125,6 @@ extern "C" int g_moving_shadows_on;
 extern "C" int g_statistics_asked_time;
 extern "C" int DAT_009db8a4;
 extern "C" int g_damaged_selection_ticks;
-extern "C" int g_shows_temperature_bar;  // which bars a unit has when it's selected
-extern "C" int g_shows_experience_bar;  // (src/options.cpp)
-extern "C" int g_shows_ammunition_bar;
-extern "C" int g_shows_electronics_bar;
-extern "C" int g_shows_shield_bar;
-extern "C" int g_shows_hit_points_bar;
-extern "C" int g_shows_damaged_selection;
 
 #define CLOSE 0.001f
 #define WHITE 0xffffffff
@@ -153,6 +144,7 @@ __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
 
 // --- the start and the end ---------------------------------------------------------------
 
+// The light, the sun, the fog, the rain and the snow in each of the six parts of a day
 static __forceinline void set_climates()
 {
     static const float light[PARTS][3] = {
@@ -179,8 +171,8 @@ static __forceinline void set_climates()
 
     for (int i = 0; i < PARTS; i++) {
         for (int j = 0; j < 3; j++) {
-            DAT_009db4e0[i][j] = 0;
-            DAT_009db498[i][j] = 0;
+            g_underwater_ambient_colours[i][j] = 0;
+            g_underwater_sun_colours[i][j] = 0;
             g_ambient_light_colours[i][j] = light[i][j];
             g_sun_light_colours[i][j] = sun[i][j];
             g_fog_colours[i][j] = fog[i][j];
@@ -206,12 +198,12 @@ static __forceinline void set_climates()
 // The renderer started on a device, over the window. 0 if it can't be
 extern "C" int __stdcall start_renderer(int device, HWND window)
 {
-    if (!FUN_005fdcf0(device, window))
+    if (!start_graphics_device(device, window))
         return 0;
     array_set_size_step(&g_seen_objects, 200, -1, 1);
     array_set_size_step(&g_seen_effects, 200, -1, 1);
     array_set_size_step(&g_seen_first_effects, 200, -1, 1);
-    set_texture(g_cursors_texture, find_texture(DAT_00750bd0));
+    set_texture(g_cursors_texture, find_texture(g_cursors_texture_name));
     g_statistics_asked_time = 0;
     DAT_009db8a4 = 0;
     set_mesh(g_noise_mesh, load_mesh(g_noise_name));
@@ -219,12 +211,12 @@ extern "C" int __stdcall start_renderer(int device, HWND window)
     set_mesh(g_disabled_mesh, load_mesh(g_disable_name));
     set_mesh(g_disabled_building_mesh, load_mesh(g_disable_building_name));
     set_mesh(g_no_power_mesh, load_mesh(g_no_power_name));
-    set_texture(g_first_side_texture, find_texture(DAT_00750ba0));
-    set_texture(g_second_side_texture, find_texture(DAT_00750b88));
-    set_texture(g_mark_texture, find_texture(DAT_00750b74));
-    set_texture(g_bars_texture, find_texture(DAT_00750b60));
-    set_texture(DAT_009db850, find_texture(DAT_00750b44));
-    set_texture(g_banner_texture, make_texture(BANNER, BANNER, BANNERS, 0, DAT_00750b30));
+    set_texture(g_first_side_texture, find_texture(g_first_side_texture_name));
+    set_texture(g_second_side_texture, find_texture(g_second_side_texture_name));
+    set_texture(g_mark_texture, find_texture(g_mark_texture_name));
+    set_texture(g_bars_texture, find_texture(g_bars_texture_name));
+    set_texture(g_shadow_pictures, find_texture(g_shadow_pictures_texture_name));
+    set_texture(g_banner_texture, make_texture(BANNER, BANNER, BANNERS, 0, g_banner_texture_name));
     g_banner_texture->set_image_counts(1, BANNERS, 1);
     for (int i = 0; i < BANNERS; i++) {
         HeldImage banner(g_banner_texture, BANNER_NUMBER(i));
@@ -250,9 +242,9 @@ extern "C" int __stdcall start_renderer(int device, HWND window)
 extern "C" void __stdcall stop_renderer(int window)
 {
     set_texture(g_cursors_texture, 0);
-    FUN_005feb00(window);
+    stop_graphics_device(window);
     set_texture(g_bars_texture, 0);
-    set_texture(DAT_009db850, 0);
+    set_texture(g_shadow_pictures, 0);
     set_texture(g_banner_texture, 0);
     set_texture(g_logo_texture_1, 0);
     set_texture(g_logo_texture_2, 0);
@@ -278,13 +270,13 @@ __forceinline void release(T *&slot)
 
 void ShownFilm::close()
 {
-    release(field_10);
-    release(field_c);
+    release(picture_surface);
+    release(picture_sample);
     release(field_8);
     release(field_4);
     release(field_0);
-    set_texture(field_14, 0);
-    set_texture(field_18, 0);
+    set_texture(texture, 0);
+    set_texture(second_texture, 0);
 }
 
 // The cursors' file; 0 if there's none
@@ -438,7 +430,7 @@ extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float
 
     int step;
     if (once) {
-        step = g_interface->FUN_004834b0() / ticks;
+        step = g_interface->ticks_since_click() / ticks;
         if (step > (back ? 6 : 3))
             return;
     } else
@@ -475,7 +467,7 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
     int y = g_tile_under_mouse_y;
     unsigned cursor = mouse_over_map();
     if ((int)cursor >= VIEW_CURSORS)
-        cursor = FUN_00658780(object, x, y);
+        cursor = cursor_over_map(object, x, y);
     else if (g_game_state < GAME_NONE && g_interface)
         g_interface->close_building_tip();
     float width = g_half_screen_width * 0.1f;
@@ -527,9 +519,9 @@ extern "C" void draw_logo()
         g_logo_ticks_left = 0;
         return;
     }
-    load_texture(g_logo_texture_1, DAT_00750c58);
-    load_texture(g_logo_texture_2, DAT_00750c44);
-    load_texture(g_logo_texture_3, DAT_00750c30);
+    load_texture(g_logo_texture_1, g_logo_texture_name_1);
+    load_texture(g_logo_texture_2, g_logo_texture_name_2);
+    load_texture(g_logo_texture_3, g_logo_texture_name_3);
     float x = (float)((g_device_width - 3 * LOGO_PART) >> 1);
     float y = (float)((g_device_height - LOGO_PART) >> 1);
     int gone = abs((g_logo_ticks_left & 0xff) - 0x80);
@@ -585,11 +577,11 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
     mouse.y = (int)(g_projection_scale_y > 0 ? g_screen_height_float - g_mouse_screen_y : g_mouse_screen_y);
     mouse.x = (int)g_mouse_screen_x;
     if (PtInRect(&place, mouse)) {
-        FUN_0060a5f0();
+        start_finding_tile_under_mouse();
         g_mouse_in_drawn_view = 1;
     } else {
         g_mouse_in_drawn_view = 0;
-        FUN_0060a620();
+        stop_finding_tile_under_mouse();
     }
     shown_fog_mode();
     Colour fog;
@@ -624,19 +616,19 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
     }
     FUN_00546c50();
     if (prepare_seen_cells()) {
-        FUN_00617cc0();
+        find_cell_fog();
         if (view_camera().layer) {
             gather_objects(g_game_state == GAME_EDITOR, 1);
-            FUN_0060d7a0();
+            draw_tunnels();
         } else {
             gather_objects(g_game_state == GAME_EDITOR, 0);
-            FUN_00612c80();
+            draw_ground();
         }
-        FUN_00615a90();
+        draw_lava();
         if (g_objects_drawn)
             draw_objects(object);
         if (!view_camera().layer)
-            FUN_00612f30();
+            draw_water();
         draw_shadows();
         g_set_fog(0);
         draw_lamp_beams();
@@ -651,12 +643,12 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
         g_draw_kept_faces(0);
         g_write_depth(1);
         g_kept_face_count = 0;
-        FUN_00615020();
+        draw_reached_heights();
         if (view_camera().layer)
-            FUN_006111e0();
+            draw_transparent_tunnel_walls();
         else {
-            FUN_0060c280();
-            FUN_0060cab0();
+            draw_falling_rain();
+            draw_falling_snow();
         }
         draw_bars(*object);
     }
@@ -722,6 +714,8 @@ static __forceinline void keep_time(__int64 time)
 bool moon_draws_here();
 #endif
 
+// A frame: each view, the current one last, the interface over them, and the cursor; the object
+// under the mouse is found on the way. still: the weather is left as it is
 extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = g_game_window;
@@ -761,7 +755,7 @@ extern "C" void __stdcall draw_screen(int still)
             }
         }
     }
-    FUN_005fef40();
+    measure_picture_edges();
     g_frame_number++;
     clear.parts[0] *= g_colour_scale;
     clear.parts[1] *= g_colour_scale;
@@ -772,16 +766,16 @@ extern "C" void __stdcall draw_screen(int still)
         if (g_game_state == GAME_NOT_YET)
             set_game_state(4);
         drop_unused_textures();
-        FUN_005feb80();
+        count_frame();
         g_drawn_image_pixels = 0;
-        DAT_009dd0a0++;
+        g_drawn_frame_count++;
         MapObject *object = 0;
         g_mouse_screen_x = (float)(g_mouse_position / 8);
         g_mouse_screen_y = (float)(g_mouse_position_y / 8);
         if (g_projection_scale_y > 0)
             g_mouse_screen_y = g_screen_height_float - g_mouse_screen_y;
         if (g_game_state < GAME_NONE && g_view_index >= 0) {
-            DAT_009db7fc = g_interface->get_part()->player->colour;
+            g_drawn_player_colour = g_interface->get_part()->player->colour;
             int first = 1;
             current = g_view_index;
             for (int i = 0; i <= g_view_count; i++) {
@@ -805,9 +799,9 @@ extern "C" void __stdcall draw_screen(int still)
         if (g_film_player.is_shown())
             g_film_player.show_frame();
         char text[256];
-        sprintf(text, DAT_00750c24, g_tile_under_mouse_x, g_tile_under_mouse_y);
+        sprintf(text, g_tile_place_format, g_tile_under_mouse_x, g_tile_under_mouse_y);
         print_console_at(3, 8, text);
-        FUN_006193f0();
+        draw_console();
         if (g_cursor_drawn)
             draw_cursor(object);
         MapObject *old = g_object_under_mouse;

@@ -68,14 +68,14 @@ extern "C" BYTE g_ended_look_statics;   // bits: those destroyed
         register_exit(destroy);                                                 \
     }
 
-STATIC_ARRAY(g_look_array, 1, FUN_0065b970, FUN_0065b9a0)
-STATIC_ARRAY(g_fonts, 2, FUN_0065ba20, FUN_0065ba50)
-STATIC_ARRAY(g_look_sounds, 4, FUN_0065bad0, FUN_0065bb00)
-STATIC_ARRAY(g_look_textures, 8, FUN_0065bb70, FUN_0065bba0)
+STATIC_ARRAY(g_look_array, 1, construct_look_array, destruct_look_array)
+STATIC_ARRAY(g_fonts, 2, construct_fonts, destruct_fonts)
+STATIC_ARRAY(g_look_sounds, 4, construct_look_sounds, destruct_look_sounds)
+STATIC_ARRAY(g_look_textures, 8, construct_look_textures, destruct_look_textures)
 
-STATIC_ARRAY(g_shown_windows, 0x10, FUN_0065be90, FUN_0065bec0)
+STATIC_ARRAY(g_shown_windows, 0x10, construct_shown_windows, destruct_shown_windows)
 
-void __cdecl FUN_0065bf60()
+void __cdecl release_focus_window()
 {
     if (!(g_ended_look_statics & 0x20)) {
         g_ended_look_statics |= 0x20;
@@ -84,21 +84,21 @@ void __cdecl FUN_0065bf60()
     }
 }
 
-void __cdecl FUN_0065bf40()
+void __cdecl clear_first_focus_window()
 {
     g_focus_window = 0;
-    register_exit(FUN_0065bf60);
+    register_exit(release_focus_window);
 }
 
 // The arrays' deleting destructors
-DELETING(LookArray, destroy_array, FUN_006692c0)
+DELETING(LookArray, destroy_array, deleting_destructor)
 DELETING(GameFontArray, destroy_array, deleting_destructor)
 DELETING(SoundArray, destroy_array, deleting_destructor)
 DELETING(ScreenPictureArray, destroy_array, deleting_destructor)
 DELETING(WindowLookArray, destroy_array, deleting_destructor)
 DELETING(ShownWindowArray, destroy_array, deleting_destructor)
 
-TextLineArray *TextLineArray::FUN_006696b0(unsigned flags)
+TextLineArray *TextLineArray::own_deleting_destructor(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
@@ -108,7 +108,7 @@ TextLineArray *TextLineArray::FUN_006696b0(unsigned flags)
 
 // Rectangles deleted, from the last on: what MFC's arrays call of theirs
 // (and of the looks', whose code is the same)
-extern "C" void __stdcall LS_0067a880(ScreenPicture **rectangles, int count)
+extern "C" void __stdcall delete_screen_pictures(ScreenPicture **rectangles, int count)
 {
     while (--count >= 0) {
         ScreenPicture *rectangle = rectangles[count];
@@ -135,7 +135,7 @@ __forceinline void destroy_values(LookValues *values)
         deallocate(values->values);
 }
 
-DELETING(LookValues, destroy_values, FUN_0065bfa0)
+DELETING(LookValues, destroy_values, own_deleting_destructor)
 
 const int *LookValues::of_kind(int kind)
 {
@@ -182,7 +182,7 @@ __forceinline void destroy_states(LookStateTable *states)
     set_vftable(states, &ArrayRoot::vftable);
 }
 
-DELETING(LookStateTable, destroy_states, FUN_00669200)
+DELETING(LookStateTable, destroy_states, own_deleting_destructor)
 
 __forceinline void destroy_look(Look *look)
 {
@@ -248,7 +248,7 @@ GameFontMap::Entry *GameFontMap::new_entry_called()
     return entry;
 }
 
-extern "C" void __stdcall FUN_0065cf60(Look **looks, int count)
+extern "C" void __stdcall delete_looks(Look **looks, int count)
 {
     while (--count >= 0)
         if (looks[count])
@@ -421,13 +421,9 @@ ScreenPicture *ScreenPicture::deleting_destructor(unsigned flags)
     return this;
 }
 
-// Added to a rectangle's edges, by the filter (0 the nearest, 1 the linear):
-// the left and the top, the right and the bottom
-extern "C" float g_picture_edge_offset[2];
-extern "C" float g_picture_far_edge_offset[2];
 extern "C" int g_nearer_is_smaller;
 extern "C" DWORD g_frame_count;         // the tick
-extern "C" const float DAT_0073aca0;
+extern "C" const float g_behind_all_depth;
 
 __forceinline void draw(float left, float right, float top, float bottom, float u_left, float u_right,
                         float v_top, float v_bottom, DWORD color, int how)
@@ -437,13 +433,13 @@ __forceinline void draw(float left, float right, float top, float bottom, float 
         if (g_nearer_is_smaller) {
             g_test_depth(0);
             g_draw_rectangle(left, right, top, bottom, u_left, u_right, v_top, v_bottom, color,
-                             g_depth_far - DAT_0073aca0);
+                             g_depth_far - g_behind_all_depth);
             g_test_depth(1);
             return;
         }
         g_set_textured(0);
         g_draw_rectangle(left, right, top, bottom, u_left, u_right, v_top, v_bottom, color,
-                         g_depth_far - DAT_0073aca0);
+                         g_depth_far - g_behind_all_depth);
     } else {
         if (g_nearer_is_smaller)
             z = how & 1 ? 0.0005f : 0.001f;

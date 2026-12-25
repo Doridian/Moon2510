@@ -8,10 +8,9 @@
 #include "string.h"
 
 extern "C" const char g_empty_line[];       // the empty line, in bytes
-extern "C" const WCHAR g_empty_wide_text[];  // and in UTF-16
-extern "C" const char DAT_00753b0c[];       // what's written for "<",
-extern "C" const char DAT_00753b08[];       // for "%"
-extern "C" const char DAT_00753b04[];       // and for the quote
+extern "C" const char g_coded_less_than[];  // what's written for "<",
+extern "C" const char g_coded_percent[];    // for "%"
+extern "C" const char g_coded_quote[];      // and for the quote
 extern "C" const WCHAR LSDAT_00772cc8[];    // the same in UTF-16
 extern "C" const WCHAR LSDAT_00772cc0[];
 extern "C" const WCHAR LSDAT_00772cb8[];
@@ -26,7 +25,7 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
     if (what & 2) {
         made.assign(g_empty_line);
         while ((at = left.find('<', -1)) >= 0) {
-            made.append(join_byte_texts(&joined, left.left(&part, at), DAT_00753b0c)->buffer->text);
+            made.append(join_byte_texts(&joined, left.left(&part, at), g_coded_less_than)->buffer->text);
             joined.destroy();
             part.destroy();
             left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -56,7 +55,7 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
         } else {
             made.assign(g_empty_line);
             while ((at = left.find('%', -1)) >= 0) {
-                made.append(join_byte_texts(&joined, left.left(&part, at), DAT_00753b08)->buffer->text);
+                made.append(join_byte_texts(&joined, left.left(&part, at), g_coded_percent)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -66,7 +65,7 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
             left.ref(&made);
             made.assign(g_empty_line);
             while ((at = left.find('"', -1)) >= 0) {
-                made.append(join_byte_texts(&joined, left.left(&part, at), DAT_00753b04)->buffer->text);
+                made.append(join_byte_texts(&joined, left.left(&part, at), g_coded_quote)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -83,7 +82,7 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
     return out;
 }
 
-extern "C" WideText *__stdcall LS_006b0230(WideText *out, const WCHAR *text, unsigned what)
+extern "C" WideText *__stdcall coded_wide_text(WideText *out, const WCHAR *text, unsigned what)
 {
     int at;
     WideText left, made, one, joined, part, rest;

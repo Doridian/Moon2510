@@ -1,11 +1,11 @@
-// A player's objects on the map (Player's +0x29c, src/player.h), as a
+// A player's objects on the map in its special tab (src/player.h), as a
 // level goes
 #include <windows.h>
 #include "player.h"
 #include "lists.h"
 
 // Those of its part in the level let go of (the first level's for 0)
-void Player::LS_0046e880(Level *level, int a)
+void Player::forget_tab_units_in(Level *level, int a)
 {
     int index = 0;
     if (level)

@@ -1,7 +1,6 @@
 // The game's pools: objects of one size, made 512 at a time and given back
 // to the pool. The class's operator new and delete take them from it
-// (allocate_command and 0x4615e0 are the commands'). There are 13, one a class
-// template with a vtable for each size (0x730400 to 0x730430).
+// There are 13, all of one class template with a vtable for each size.
 #ifndef E2150_POOL_H
 #define E2150_POOL_H
 

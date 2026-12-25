@@ -85,18 +85,18 @@ static __forceinline void destruct_elements(WideText *elements, int count)
         return this;                                                            \
     }
 
-ARRAY_DELETED(Class_00733ec0, Class_00733ec0, deleting_destructor)
-ARRAY_DELETED(Class_00733eb0, Class_00733eb0, deleting_destructor)
+ARRAY_DELETED(MeshArray, MeshArray, deleting_destructor)
+ARRAY_DELETED(MeshPoseArray, MeshPoseArray, deleting_destructor)
 ARRAY_DELETED(TipArray, TipArray, deleting_destructor)
 ARRAY_DELETED(NumberWordArray, NumberWordArray, deleting_destructor)
-ARRAY_DELETED(PagePlaceArray, Class_007343a0, deleting_destructor)
+ARRAY_DELETED(PagePlaceArray, PagePlaceArrayBase, deleting_destructor)
 ARRAY_DELETED(LabLineArray, LabLineArray, deleting_destructor)
 ARRAY_DELETED(ResearchNodeArray, ResearchNodeArray, deleting_destructor)
 ARRAY_DELETED(GraphLineArray, GraphLineArray, deleting_destructor)
 ARRAY_DELETED(WideTextArrayInUse, WideTextList, deleting_destructor)
 ARRAY_DELETED(WideTextArray, WideTextArrayBase, deleting_destructor)
 
-void Class_00733ec0::destruct()
+void MeshArray::destruct()
 {
     end_array(this, &vftable, elements);
 }
@@ -106,7 +106,7 @@ void WordArray::destruct()
     end_array(this, &vftable, elements);
 }
 
-void Class_00733eb0::destruct()
+void MeshPoseArray::destruct()
 {
     end_array(this, &vftable, elements);
 }
@@ -175,7 +175,7 @@ static __forceinline void construct_elements(GraphLine *elements, int count)
             elements->is_shown = -1;
             elements->line_bits = 0;
             elements->number_kind = -1;
-            elements->field_10 = 0;
+            elements->group_columns = 0;
             elements->whole_line = -1;
             elements->statistics_index = -1;
         }
@@ -188,7 +188,7 @@ static __forceinline void construct_elements(GraphLine *elements, int count)
     }
 
 ARRAY_RESIZED(PagePlaceArray, set_size)
-ARRAY_RESIZED(Class_00733ec0, set_size)
+ARRAY_RESIZED(MeshArray, set_size)
 ARRAY_RESIZED(ShortArray, set_size)
 ARRAY_RESIZED(LabLineArray, set_size)
 ARRAY_RESIZED(GraphLineArray, set_size)
@@ -210,18 +210,16 @@ static __forceinline void destruct_elements(GoalArray::Element *elements, int co
         elements->goal_text.destroy();
 }
 
-void GoalArray::FUN_005b5870(int size, int grow, int release)
+void GoalArray::set_size(int size, int grow, int release)
 {
     resize(this, elements, size, grow, release);
 }
 
 // --- saved --------------------------------------------------------------------
 
-extern "C" Stream *__stdcall read_wide_string(Stream *stream, WideText *string);
-
 // Strings read one by one, each added at the end: its text copied, or its
 // buffer shared
-int FileNameArray::FUN_005246a0(Stream *stream)
+int FileNameArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -231,14 +229,14 @@ int FileNameArray::FUN_005246a0(Stream *stream)
         read_string(stream, &text);
         const char *chars = text.chars();
         int index = this->count;
-        FUN_004095a0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index].assign(chars);
         text.release();
     }
     return 1;
 }
 
-int WideTextArray::LS_00525ff0(Stream *stream)
+int WideTextArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -256,7 +254,7 @@ int WideTextArray::LS_00525ff0(Stream *stream)
 }
 
 // The goals, one by one
-int GoalArray::FUN_005b55f0(Stream *stream)
+int GoalArray::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_value(stream, count);
@@ -278,7 +276,7 @@ int GoalArray::FUN_005b55f0(Stream *stream)
         read_value(stream, goal.state);
         read_value(stream, goal.is_enabled);
         int index = this->count;
-        FUN_005b5870(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         Element *added = &elements[index];
         added->goal_text.ref(&goal.goal_text);
         added->state = goal.state;
@@ -288,7 +286,7 @@ int GoalArray::FUN_005b55f0(Stream *stream)
     return 1;
 }
 
-int GoalArray::FUN_005b5750(Stream *stream)
+int GoalArray::write(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
@@ -308,7 +306,7 @@ int GoalArray::FUN_005b5750(Stream *stream)
     return 1;
 }
 
-int WideTextArrayInUse::LS_005264a0(Stream *stream)
+int WideTextArrayInUse::read(Stream *stream)
 {
     int count = 0, grow = 0;
     read_size(this, elements, stream, count, grow);
@@ -325,7 +323,7 @@ int WideTextArrayInUse::LS_005264a0(Stream *stream)
 }
 
 // Each one's length and characters, without the 0 after them
-int WideTextArrayInUse::LS_00526130(Stream *stream)
+int WideTextArrayInUse::write(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
@@ -389,7 +387,7 @@ int PagePlaceArray::write(Stream *stream)
 // --- the players' records, sorted -----------------------------------------------
 
 // The order of the statistics: the higher score first
-extern "C" int __stdcall FUN_00524b20(const PartStatistics *a, const PartStatistics *b)
+extern "C" int __stdcall has_higher_score(const PartStatistics *a, const PartStatistics *b)
 {
     return a->score > b->score;
 }
@@ -398,7 +396,7 @@ SortedStatistics *SortedStatistics::construct(Compare compare)
 {
     elements = 0;
     count = room = grow_by = 0;
-    set_vftable(this, &Class_007350ec::vftable);
+    set_vftable(this, &PartStatisticsArrayRoot::vftable);
     this->compare = compare;
     return this;
 }
@@ -429,8 +427,8 @@ void SortedStatistics::sort_range(int first, int last)
             high--;
         if (low <= high) {
             Record_004c93a0 kept(elements[low]);
-            elements[low].FUN_0046b270(&elements[high]);
-            elements[high].FUN_0046b270(&kept);
+            elements[low].assign(&elements[high]);
+            elements[high].assign(&kept);
             low++;
             high--;
         }

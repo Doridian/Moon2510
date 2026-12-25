@@ -83,7 +83,7 @@ bool is_player(int number) { return number < PLAYERS && g_players[number]; }
 // so that every machine refuses the same (docs/NETPLAY.md, "What's checked")
 
 // The commands that a player carries out, not a unit (PlayerPart::carry_out_player_command
-// and FUN_004c9910, src/part.cpp)
+// and carry_out_for_objects, src/part.cpp)
 const char *wrong_in_player_command(const CommandMessage &command, int player)
 {
     const BYTE *values = command.parameters;
@@ -91,7 +91,8 @@ const char *wrong_in_player_command(const CommandMessage &command, int player)
     case COMMAND_RESEARCH_ITEM:
     case 0x153:
     case 0x154:
-        return command.field_14 >= 0 && command.field_14 < g_parameters.items.count ? 0 : "no such research";
+        return command.parameter >= 0 && command.parameter < g_parameters.items.count
+            ? 0 : "no such research";
     case 0x157:                         // a building's weapon, and what's on it
         // (NONE for what's on it takes that off, WeaponChange::own_tick, src/effects.cpp)
         return values[1] < WEAPONS && (!(values[0] & 1) || makes_equipment(command.field_18))
@@ -99,7 +100,7 @@ const char *wrong_in_player_command(const CommandMessage &command, int player)
                && (command.field_18 == NONE || makes_equipment(command.field_18))
                && (command.field_1c == NONE || makes_equipment(command.field_1c)) ? 0 : "no such weapon";
     case 0x158:                         // its shield: checked by the unit, but for its group
-        return is_shield(command.field_14) ? 0 : "no such shield";
+        return is_shield(command.parameter) ? 0 : "no such shield";
     case 0x159:                         // diplomacy: the player's own
     case 0x15a:
     case 0x15b:
@@ -139,14 +140,14 @@ const char *wrong_in_command(const BYTE *bytes, int size, int player)
     if (type >= COMMAND_PAUSE && type <= 0xac)
         return 0;                       // (set_ticks_a_turn sets its own bounds)
     if (type == 0xad)                   // the ticks between two messages
-        return command.field_14 >= 0 && command.field_14 <= 1000 ? 0 : "out of bounds";
+        return command.parameter >= 0 && command.parameter <= 1000 ? 0 : "out of bounds";
     if (type >= COMMAND_CREATE_PLATOON && type <= COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB)
         return wrong_in_player_command(command, player);
     // Two sorts that the interface gives and the table of the types doesn't have: a unit made
     // (or not any more), by its record's number, and what's recorded. A factory given a number
     // of no record stops at it for good
     if (type == COMMAND_PRODUCE)
-        return !command.parameters[0] || g_players[player]->research->record_by_id(command.field_14) ? 0
+        return !command.parameters[0] || g_players[player]->research->record_by_id(command.parameter) ? 0
             : "no such record";
     if (type >= COMMAND_BEGIN_RECORD && type <= COMMAND_REPEAT_RECORD_EXECUTION)
         return 0;
@@ -175,9 +176,9 @@ const char *wrong_in_record(const BYTE *bytes, int size)
     memcpy(&record, bytes, head);
     if (record.name_length < 0 || record.name_length > NAME_MOST || size - head < record.name_length * 2)
         return "a name longer than it is";
-    if (!is_product(record.field_10))
+    if (!is_product(record.product))
         return "no product";
-    if (!fits_shield(record.field_10, record.field_20))
+    if (!fits_shield(record.product, record.shield))
         return "no such shield";
     for (const RecordMessage::Place &place : record.places)
         if (place.equipment != NONE && !makes_equipment(place.equipment)

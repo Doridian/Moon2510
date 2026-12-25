@@ -1,5 +1,5 @@
-// A .mis file's header (docs/FORMATS.md, ".mis"): a level has one (+0x44,
-// src/player.h), and so has what lists the maps to play on.
+// A .mis file's header (docs/FORMATS.md, ".mis"): a level has one
+// (src/player.h), and so has what lists the maps to play on.
 #ifndef E2150_MISHEADER_H
 #define E2150_MISHEADER_H
 
@@ -8,7 +8,7 @@
 
 class Stream;
 
-// 0xa4 bytes; constructor 0x568a30
+// 0xa4 bytes
 class MissionHeader {
 public:
     // A player's starting point
@@ -17,7 +17,7 @@ public:
         BYTE y;                         // y, from the top edge: GetStartingPointY's
         BYTE unknown_02[2];
         DWORD start_flags;              // bit 0: the point is set and there's a player;
-                                        // bits 2-3: its race (0x468060)
+                                        // bits 2-3: its race
     };
 
     MissionHeader *construct_called();  // the constructor
@@ -42,16 +42,16 @@ public:
     int WriteMisHeader(Stream *stream, unsigned version);
 
     ByteText mission_name;              // the .mis's name
-    GUID land_id;                       // the .lnd's id in the index (0x55bf50 checks it)
-    BYTE liquid;                        // 0 or 1 water, 2 lava: what 0x612f30 and 0x615a90
-                                        // draw the water grid as
+    GUID land_id;                       // the .lnd's id in the index
+    BYTE liquid;                        // 0 or 1 water, 2 lava: what the water's drawn as
     BYTE unknown_15[3];
     int resources_left;                 // the resources left: ResourcesLeftInMoney scales it.
-                                        // The resources grid's sum at first (0x55eb20), less
+                                        // The resources grid's sum at first, less
                                         // what's mined (HarvesterVehicle::own_carry_out_action)
-    WORD land_width;                    // the .lnd's width and height (0x55bf50 checks them)
+    WORD land_width;                    // the .lnd's width and height
     WORD land_height;
-    DWORD header_flags;                 // bit 0: those and the id are known (0x55bf50 sets it)
+    DWORD header_flags;                 // bit 0: those and the id are known, and the .lnd's
+                                        // are checked against them
     Start starting_points[16];          // the players' starting points, by number
 };
 
@@ -69,7 +69,7 @@ __forceinline void MissionHeader::construct()
         starting_points[i].start_flags = 0;
 }
 
-// With what its .lnd and its tile set say (0xc0 bytes; constructor 0x568f70)
+// With what its .lnd and its tile set say (0xc0 bytes)
 class FullMissionHeader {
 public:
     FullMissionHeader *construct();     // the constructor

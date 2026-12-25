@@ -13,22 +13,22 @@
         done = Command().add_int(name, variable)->limits(0, 1)->add();                      \
     }
 
-struct Type_00a3e46c {
+struct TalkOptions {
     unsigned : 2;
     unsigned shown : 1;                 // the place in a video is shown
 };
 
-extern "C" int DAT_00a3e218;
-extern "C" Type_00a3e46c g_talk_options;
-extern "C" void __stdcall FUN_00679440(int on);
+extern "C" int g_show_place_command_added;
+extern "C" TalkOptions g_talk_options;
+extern "C" void __stdcall show_film_place(int on);
 
-extern "C" void FUN_006793b0()
+extern "C" void add_show_place_command()
 {
-    DAT_00a3e218 = Command().set_int_function("Video.ShowPos", FUN_00679440)
+    g_show_place_command_added = Command().set_int_function("Video.ShowPos", show_film_place)
                          ->limits(0, 1)->add();
 }
 
-extern "C" void __stdcall FUN_00679440(int on)
+extern "C" void __stdcall show_film_place(int on)
 {
     if (on)
         g_talk_options.shown = 1;
@@ -36,27 +36,27 @@ extern "C" void __stdcall FUN_00679440(int on)
         g_talk_options.shown = 0;
 }
 
-VARIABLE(LS_0068cde0, LSDAT_00a61048, "Video.ShowNewVideoInCampaign", g_campaign_films_shown)
-VARIABLE(LS_0068ce70, LSDAT_00a61044, "Video.ShowNewVideoInSkirmish", g_skirmish_films_shown)
-VARIABLE(LS_0068cf00, LSDAT_00a61040, "Video.ShowNewVideoInNetwork", g_network_films_shown)
+VARIABLE(add_campaign_films_setting, LSDAT_00a61048, "Video.ShowNewVideoInCampaign", g_campaign_films_shown)
+VARIABLE(add_skirmish_films_setting, LSDAT_00a61044, "Video.ShowNewVideoInSkirmish", g_skirmish_films_shown)
+VARIABLE(add_network_films_setting, LSDAT_00a61040, "Video.ShowNewVideoInNetwork", g_network_films_shown)
 
-extern "C" int DAT_00a3e620;            // the console has the network's
+extern "C" int g_network_commands_added;  // the console has the network's
 extern "C" int g_turn_flags;
-extern "C" int DAT_00752e5c;
-extern "C" int DAT_00752e60;
-extern "C" int DAT_00752e64;
-extern "C" int DAT_00752e68;
-extern "C" int __stdcall FUN_0069f440(int on);
+extern "C" int g_network_up;
+extern "C" int g_network_down;
+extern "C" int g_network_up_1;
+extern "C" int g_network_down_1;
+extern "C" int __stdcall network_info_command(int on);
 
-extern "C" void FUN_0067d160()
+extern "C" void add_network_commands()
 {
-    DAT_00a3e620 = Command().add_int("Network.Sync", g_turn_flags)->FUN_006f1430(0x400)
+    g_network_commands_added = Command().add_int("Network.Sync", g_turn_flags)->set_bits(0x400)
                        ->add()
-        && Command().add_int("Network.Up", DAT_00752e5c)->add()
-        && Command().add_int("Network.Down", DAT_00752e60)->add()
-        && Command().add_int("Network.Up1", DAT_00752e64)->add()
-        && Command().add_int("Network.Down1", DAT_00752e68)->add()
-        && Command().set_int_int_function("Network.Info", FUN_0069f440)->add();
+        && Command().add_int("Network.Up", g_network_up)->add()
+        && Command().add_int("Network.Down", g_network_down)->add()
+        && Command().add_int("Network.Up1", g_network_up_1)->add()
+        && Command().add_int("Network.Down1", g_network_down_1)->add()
+        && Command().set_int_int_function("Network.Info", network_info_command)->add();
 }
 
 MoviePlayer *MoviePlayer::construct()

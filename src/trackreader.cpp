@@ -4,22 +4,22 @@
 #include <string.h>
 #include "string.h"
 
-struct Type_00670fb0 {                  // some memory
-    void FUN_00670fb0(BYTE *block);     // another in its place
-    BYTE *LS_00686160(int offset);
+struct OwnedBlock {                     // some memory
+    void set(BYTE *block);              // another in its place
+    BYTE *at(int offset);
 
     BYTE *field_0;
 };
 
-struct LSType_00686170 {                // a handle
-    int LS_00686170(HANDLE other);
-    void LS_00686190(HANDLE other);
+struct HeldHandle {                     // a handle
+    int is(HANDLE other);
+    void set(HANDLE other);
 
     HANDLE field_0;
 };
 
-struct Type_00670fe0 {                  // an interface
-    IUnknown *FUN_00670fe0(const IID &wanted);  // another of its interfaces, or 0
+struct HeldInterface {                  // an interface
+    IUnknown *ask_for(const IID &wanted);       // another of its interfaces, or 0
 
     IUnknown *field_0;
 };
@@ -29,7 +29,7 @@ struct LSType_006861d0 {
     int field_0[21];
 };
 
-void Type_00670fb0::FUN_00670fb0(BYTE *block)
+void OwnedBlock::set(BYTE *block)
 {
     if (field_0) {
         deallocate(field_0);
@@ -39,29 +39,29 @@ void Type_00670fb0::FUN_00670fb0(BYTE *block)
     }
 }
 
-BYTE *Type_00670fb0::LS_00686160(int offset)
+BYTE *OwnedBlock::at(int offset)
 {
     return field_0 + offset;
 }
 
-int LSType_00686170::LS_00686170(HANDLE other)
+int HeldHandle::is(HANDLE other)
 {
     return field_0 == other;
 }
 
-void LSType_00686170::LS_00686190(HANDLE other)
+void HeldHandle::set(HANDLE other)
 {
     field_0 = other;
 }
 
-IUnknown *Type_00670fe0::FUN_00670fe0(const IID &wanted)
+IUnknown *HeldInterface::ask_for(const IID &wanted)
 {
     IUnknown *found = 0;
     field_0->QueryInterface(wanted, (void **)&found);
     return found;
 }
 
-extern "C" void __stdcall LS_006861d0(LSType_006861d0 *cleared)
+extern "C" void __stdcall clear_track_state(LSType_006861d0 *cleared)
 {
     memset(cleared, 0, sizeof *cleared);
 }

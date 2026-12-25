@@ -1,12 +1,14 @@
-// A vehicle taken off its tile (Vehicle's slot 16, src/vehicle.h): the
+// A vehicle taken off its tile (Vehicle::own_leave_map, src/vehicle.h): the
 // tile left free, or left to those that wait for it.
 #include <windows.h>
 #include "vehicle.h"
 #include "building.h"
 #include "player.h"
 #include "objectkind.h"
+#include "objectflags.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
-extern "C" const BYTE g_opposite_ways[8];  // the ways back, by way
 
 // What stands on a tile, held; and a flying one, by the height it's at
 extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
@@ -25,14 +27,15 @@ static __forceinline int occupied(DWORD cell, int layer)
 // Its tile, or its place in the air, nobody's
 static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
 {
-    if (!(vehicle->flags & 0x20000 && occupied(g_tiles[y][x], layer) == 4)
-        && !(vehicle->flags & 0x8000000)) {
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING
+        && occupied(g_tiles[y][x], layer) == OCCUPANT_BUILDING)
+        && !(vehicle->flags & FLAG_FALLING)) {
         vehicle->show_on_tile(vehicle->flies() ? 0x20 : 0x10, x, y, layer, 0);
         if (vehicle->flies() && vehicle->route) {
             if (vehicle->route <= 15) {
                 vehicle->occupy_heights(0, x, y, top_half(x, y), ((int)vehicle->route & 15) - 1, 1);
             } else {
-                vehicle->LS_004b2930(x, y, 1);
+                vehicle->give_up_route_heights(x, y, 1);
                 vehicle->occupy_heights(0, x, y, ((int)vehicle->route & 15) - 1,
                              ((int)(vehicle->route >> 4) & 15) - 1, 1);
             }
@@ -42,7 +45,7 @@ static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
     }
 }
 
-void Vehicle::own_leave_map(int a)
+void Vehicle::own_leave_map(int how)
 {
     CountedObject *object = 0;
     Vehicle *waiting = 0;
@@ -51,10 +54,10 @@ void Vehicle::own_leave_map(int a)
         int x = tile_x();
         int y = tile_y();
         int layer = position.z >> 13;
-        if (a != 1 && flags & 0x20000) {
+        if (how != 1 && flags & FLAG_THROUGH_BUILDING) {
             // Out of the building it is in or goes into
             int to_x = x, to_y = y;
-            if (occupied(g_tiles[y][x], layer) != 4) {
+            if (occupied(g_tiles[y][x], layer) != OCCUPANT_BUILDING) {
                 int way;
                 if (this->way & (__int64)0x2000000 << 32)
                     way = (int)this->way & 7;
@@ -64,31 +67,31 @@ void Vehicle::own_leave_map(int a)
             }
             first_object_on(to_x, to_y, layer, &object);
             if (object && IS_A(object, OBJECT_BUILDING))
-                ((CActive *)object)->FUN_00547ac0_s334(this);
+                ((CActive *)object)->forget_leaving_vehicle(this);
         }
         x = tile_x();
         y = tile_y();
         layer = position.z >> 13;
-        if (flags & 4) {
+        if (flags & FLAG_ON_MAP) {
             free_tiles(this, x, y, layer);
             place_at(&position, &heading, 2);
-            if (flags & 0x2000 && !(flags & 0x8000000)) {
+            if (flags & FLAG_NEXT_TILE_TAKEN && !(flags & FLAG_FALLING)) {
                 int to_x = x, to_y = y;
                 step(to_x, to_y, (int)way & 7);
                 if (!flies())
                     set_footprint_tiles(0, to_x, to_y, layer, 0);
-                flags &= ~0x2000;
+                flags &= ~FLAG_NEXT_TILE_TAKEN;
             }
         }
-        if (flags & 0x1000) {
-            clear_flags(0x10);
-            if (flags & 0x20)
-                flags |= 0x10;
-            flags &= ~0x1000;
+        if (flags & FLAG_MOVING) {
+            end_sounds(SOUND_RUNS);
+            if (flags & FLAG_REPAIRS_ITSELF)
+                flags |= FLAG_REPAIRING;
+            flags &= ~FLAG_MOVING;
         }
-        replace_effects(moving_effects, -1, 0x31, 0x31, 1, 1);
-        replace_effects(ground_effects, -1, 0x31, 0x31, 1, 1);
-        if (flags & 0x4000) {
+        replace_effects(moving_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
+        replace_effects(ground_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
+        if (flags & FLAG_WAITS_FOR_ROOM) {
             // It waited itself: the one it waited for told that nobody does
             int way = waited_way & 15;
             if (way < 8) {
@@ -106,9 +109,9 @@ void Vehicle::own_leave_map(int a)
             }
             if ((waited_way & 15) != 15 && waiting)
                 waiting->waited_way |= 0xf0;
-            flags |= 0x10000;
+            flags |= FLAG_MAKES_ROOM;
         }
-        if (flags & 0x10000 && !(flags & 0x8000000)) {
+        if (flags & FLAG_MAKES_ROOM && !(flags & FLAG_FALLING)) {
             // Another waits for it: it can go on
             int way = waited_way >> 4;
             if (way < 8) {
@@ -117,7 +120,7 @@ void Vehicle::own_leave_map(int a)
                 LET_GO();
                 ON_GROUND(to_x, to_y, layer);
                 DWORD &cell = g_tiles[y][x];
-                if (occupied(cell, layer) != 4)
+                if (occupied(cell, layer) != OCCUPANT_BUILDING)
                     cell = cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
                 to_x = x, to_y = y;
                 step(to_x, to_y, g_opposite_ways[waited_way >> 4]);
@@ -126,9 +129,9 @@ void Vehicle::own_leave_map(int a)
                 if (waiting) {
                     if (waiting->is_free_in_air())
                         waiting->step_ticks_left = 1;
-                    waiting->flags |= 0x2000;
-                    waiting->flags &= ~0x4000;
-                    waiting->flags |= 0x10000;
+                    waiting->flags |= FLAG_NEXT_TILE_TAKEN;
+                    waiting->flags &= ~FLAG_WAITS_FOR_ROOM;
+                    waiting->flags |= FLAG_MAKES_ROOM;
                 }
             } else if (way == 8) {
                 LET_GO();
@@ -139,9 +142,9 @@ void Vehicle::own_leave_map(int a)
                     if (waiting->is_free_in_air())
                         waiting->step_ticks_left = 1;
                     waiting->set_footprint_tiles(1, x, y, layer, 1);
-                    waiting->flags |= 0x2000;
-                    waiting->flags &= ~0x4000;
-                    waiting->flags |= 0x10000;
+                    waiting->flags |= FLAG_NEXT_TILE_TAKEN;
+                    waiting->flags &= ~FLAG_WAITS_FOR_ROOM;
+                    waiting->flags |= FLAG_MAKES_ROOM;
                 }
             } else if (way >= 9 && way <= 11) {
                 int height = ((int)route & 15) - 1;
@@ -157,27 +160,27 @@ void Vehicle::own_leave_map(int a)
                 if (waiting) {
                     if (waiting->is_free_in_air())
                         waiting->step_ticks_left = 1;
-                    waiting->flags &= ~0x4000;
-                    waiting->flags |= 0x2000;
-                    waiting->flags |= 0x10000;
-                    if (!(waiting->flags & 0x40000)) {
+                    waiting->flags &= ~FLAG_WAITS_FOR_ROOM;
+                    waiting->flags |= FLAG_NEXT_TILE_TAKEN;
+                    waiting->flags |= FLAG_MAKES_ROOM;
+                    if (!(waiting->flags & FLAG_ON_GROUND)) {
                         g_heights_taken[y][x] |= 1 << (((int)waiting->route & 15) + 1);
                         waiting->route += 0x10;
                     } else {
                         g_heights_taken[y][x] |= 1;
                         g_heights_taken[y][x] |= 2;
                         waiting->route = 0x11;
-                        waiting->flags |= 0x100000;
+                        waiting->flags |= FLAG_TAKES_OFF;
                     }
                 }
             }
         }
     } __except (1) {
     }
-    flags &= ~0x1c000;
-    if (a == 0 || a == 2)
-        player_part()->FUN_004cb810(this, a ? 3 : 0);
-    ScriptedUnit::own_leave_map(a);
+    flags &= ~FLAGS_ROOM;
+    if (how == 0 || how == 2)
+        player_part()->remove_vehicle(this, how ? 3 : 0);
+    ScriptedUnit::own_leave_map(how);
     Vehicle *self = this;
     let_go(self);
     let_go(waiting);

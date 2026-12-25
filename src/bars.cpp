@@ -13,31 +13,18 @@
 #include "unit.h"
 #include "view.h"
 #include "objectkind.h"
+#include "options.h"
 
-extern "C" MapObject **DAT_009db434;        // the objects in the view,
-extern "C" int DAT_009db438;                // and how many
-extern "C" Matrix g_node_to_map;            // the node's to the map
-extern "C" int g_node_direction;            // the direction it faces
-extern "C" int g_barrel_tilt;               // its barrel's angle
-extern "C" Matrix g_map_to_camera;          // from the map to the camera
-extern "C" float g_tile_pixels;             // pixels to a tile at a depth of 1
-extern "C" float g_screen_middle_x;         // the middle of the screen
-extern "C" float g_screen_middle_y;
+extern "C" MapObject **g_drawn_objects;     // the objects in the view,
+extern "C" int g_drawn_object_count;        // and how many
 extern "C" int g_nearer_is_smaller;         // depth is compared by the smaller
 extern "C" unsigned g_world_tick;           // the world's tick
 extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
-// Settings (src/options.cpp): which bars there are
-extern "C" int g_shows_hit_points_bar;      // the hit points'
-extern "C" int g_shows_shield_bar;          // the shield's
-extern "C" int g_shows_electronics_bar;     // the electronics'
-extern "C" int g_shows_temperature_bar;     // the temperature's
-extern "C" int g_shows_ammunition_bar;      // the ammunition's
-extern "C" int g_shows_experience_bar;      // 8 at most (slots 54 and 55)
-extern "C" int DAT_009db8e0;                // the mark on others' objects too
-extern "C" int DAT_007501c8;                // the bars of what's under the mouse
-extern "C" int g_shows_damaged_selection;   // and of what was hit lately,
-extern "C" int g_damaged_selection_ticks;   // for so many ticks
+// More settings than src/options.h has
+extern "C" int g_marks_other_leaders;       // the mark on others' objects too
+extern "C" int g_shows_bars_under_mouse;    // the bars of what's under the mouse
+extern "C" int g_damaged_selection_ticks;   // how long what was hit lately has its bars
 extern "C" int g_placement_test;            // which way the checked pictures are put, from 1
 
 extern "C" Texture *g_bars_texture;         // the bars' picture
@@ -256,7 +243,7 @@ extern "C" void __stdcall draw_object_bars(MapObject *object, int selected, int 
         y = rounded(y - step);
     }
 
-    if (marked && (!hidden | DAT_009db8e0)) {
+    if (marked && (!hidden | g_marks_other_leaders)) {
         object->get_rank();
         g_mark_texture->use(0, 0x1000);
         float z = 0.0015f;
@@ -282,8 +269,8 @@ static __forceinline int is_first(MapObject *object)
 // The bars of the view's objects; under_mouse: the one under it
 extern "C" void __stdcall draw_bars(MapObject *under_mouse)
 {
-    for (int i = 0; i < DAT_009db438; i++) {
-        CActive *object = static_cast<CActive *>(DAT_009db434[i]);
+    for (int i = 0; i < g_drawn_object_count; i++) {
+        CActive *object = static_cast<CActive *>(g_drawn_objects[i]);
         int hidden = 1;
         if (object->player_part()) {
             GameInterface *game = g_interface;
@@ -294,11 +281,11 @@ extern "C" void __stdcall draw_bars(MapObject *under_mouse)
         }
         if (object->is_selected())
             draw_object_bars(object, 1, hidden, is_first(object));
-        else if (object == under_mouse && object->FUN_00546c50() && DAT_007501c8)
+        else if (object == under_mouse && object->has_bars() && g_shows_bars_under_mouse)
             draw_object_bars(object, 0, hidden, is_first(under_mouse));
         else if (g_shows_damaged_selection && IS_A(object, OBJECT_ACTIVE)
-            && object->FUN_00546c50()
-            && (unsigned)(object->LS_0040e020() + g_damaged_selection_ticks) > g_world_tick)
+            && object->has_bars()
+            && (unsigned)(object->get_last_hit_tick() + g_damaged_selection_ticks) > g_world_tick)
             draw_object_bars(object, 0, hidden, is_first(object));
     }
 }

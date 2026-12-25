@@ -7,29 +7,29 @@
 #include "script.h"
 #include "scripttypes.h"
 
-extern "C" BYTE DAT_00a66cb0;           // the scripts loaded are over
-extern "C" BYTE DAT_00a66cd8;           // the natives' functions
-extern "C" BYTE DAT_00a66d14;           // the types, a bit each
+extern "C" BYTE g_ended_loaded_scripts;  // the scripts loaded are over
+extern "C" BYTE g_ended_natives;        // the natives' functions
+extern "C" BYTE g_ended_script_types;   // the types, a bit each
 
-extern "C" void FUN_006ce810()
+extern "C" void destruct_loaded_scripts()
 {
-    if (DAT_00a66cb0 & 1)
+    if (g_ended_loaded_scripts & 1)
         return;
-    DAT_00a66cb0 |= 1;
-    set_vftable(&g_loaded_scripts, &Class_0073cedc::vftable);
+    g_ended_loaded_scripts |= 1;
+    set_vftable(&g_loaded_scripts, &LoadedScriptTable::vftable);
     g_loaded_scripts.remove_all();
     set_vftable(&g_loaded_scripts, &ArrayRoot::vftable);
 }
-extern "C" void FUN_006ce7d0()
+extern "C" void construct_loaded_scripts()
 {
-    set_vftable(&g_loaded_scripts, &Class_0073cedc::vftable);
+    set_vftable(&g_loaded_scripts, &LoadedScriptTable::vftable);
     g_loaded_scripts.buckets = 0;
     g_loaded_scripts.bucket_count = 17;
-    g_loaded_scripts.field_c = 0;
+    g_loaded_scripts.count = 0;
     g_loaded_scripts.free_entries = 0;
-    g_loaded_scripts.field_14 = 0;
-    g_loaded_scripts.field_18 = 10;
-    atexit(FUN_006ce810);
+    g_loaded_scripts.blocks = 0;
+    g_loaded_scripts.block_size = 10;
+    atexit(destruct_loaded_scripts);
 }
 
 // --- the natives' functions -------------------------------------------------
@@ -50,21 +50,21 @@ NativeTable *NativeTable::deleting_destructor(unsigned flags)
         deallocate(this);
     return this;
 }
-extern "C" void FUN_006d1360()
+extern "C" void destruct_natives()
 {
-    if (DAT_00a66cd8 & 1)
+    if (g_ended_natives & 1)
         return;
-    DAT_00a66cd8 |= 1;
+    g_ended_natives |= 1;
     destroy(&g_natives);
 }
-extern "C" void FUN_006d1330()
+extern "C" void construct_natives()
 {
     set_vftable(&g_natives, &LSClass_0075a9e4::vftable);
     g_natives.elements = 0;
     g_natives.grow_by = 0;
     g_natives.room = 0;
     g_natives.count = 0;
-    atexit(FUN_006d1360);
+    atexit(destruct_natives);
 }
 
 // --- the types --------------------------------------------------------------
@@ -109,9 +109,9 @@ ARRAY_DELETED(LSClass_00770c30, HeldTypes, deleting_destructor)
 #define TYPE_KEPT(type, bit, made, destroyed)                                   \
     extern "C" void destroyed()                                                 \
     {                                                                           \
-        if (DAT_00a66d14 & bit)                                                 \
+        if (g_ended_script_types & bit)                                         \
             return;                                                             \
-        DAT_00a66d14 |= bit;                                                    \
+        g_ended_script_types |= bit;                                            \
         if (type.object)                                                        \
             type.object->less();                                                \
     }                                                                           \
@@ -121,23 +121,23 @@ ARRAY_DELETED(LSClass_00770c30, HeldTypes, deleting_destructor)
         atexit(destroyed);                                                      \
     }
 
-TYPE_KEPT(DAT_00a66d18, 1, FUN_006d1940, FUN_006d1960)
-TYPE_KEPT(DAT_00a66d10, 2, FUN_006d19a0, FUN_006d19c0)
-TYPE_KEPT(DAT_00a66d0c, 4, FUN_006d1a00, FUN_006d1a20)
+TYPE_KEPT(g_integer_type, 1, construct_integer_type, destruct_integer_type)
+TYPE_KEPT(g_integer_array_type, 2, construct_integer_array_type, destruct_integer_array_type)
+TYPE_KEPT(g_string_type, 4, construct_string_type, destruct_string_type)
 
-extern "C" void FUN_006d1a90()
+extern "C" void destruct_script_types()
 {
-    if (DAT_00a66d14 & 8)
+    if (g_ended_script_types & 8)
         return;
-    DAT_00a66d14 |= 8;
+    g_ended_script_types |= 8;
     destroy_held_array(&g_script_types, &LSClass_00770c30::vftable);
 }
-extern "C" void FUN_006d1a60()
+extern "C" void construct_script_types()
 {
     set_vftable(&g_script_types, &LSClass_00770c30::vftable);
     g_script_types.elements = 0;
     g_script_types.grow_by = 0;
     g_script_types.room = 0;
     g_script_types.count = 0;
-    atexit(FUN_006d1a90);
+    atexit(destruct_script_types);
 }

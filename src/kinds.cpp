@@ -40,15 +40,15 @@
 #define FROM(pool) \
     extern "C" void *__stdcall pool(unsigned size)
 FROM(allocate_shot);
-FROM(allocate_flash);
-FROM(FUN_004601b0);
-FROM(FUN_00460410);
-FROM(allocate_effect);
-FROM(FUN_00460b30);
-FROM(FUN_00460d90);
-FROM(FUN_00460ff0);
+FROM(allocate_ground_mark);
+FROM(allocate_held_ground_mark);
+FROM(allocate_debris);
+FROM(allocate_puff_source);
+FROM(allocate_building_beam);
+FROM(allocate_link_beam);
+FROM(allocate_timed_steps);
 FROM(allocate_command);
-FROM(allocate_object);
+FROM(allocate_mine);
 
 // A class: the function that makes one, its constructor (without arguments;
 // a __thiscall, which __fastcall with one argument is) and its record
@@ -105,27 +105,27 @@ KIND(0x100401, ROOM_OF(PlacedEffect, 0x78), HEAP, FUN_0045c450, make_empty_place
 KIND(0x104, ROOM_OF(GameInterface, 0x870), HEAP, FUN_0047b4b0, make_empty_game_interface,
      kind_of_game_interface, add_game_interface_kind, g_game_interface_kind)
 // Mission
-int Mission::FUN_0045c9d0()
+int Mission::own_class_bits()
 {
     return 0x2004;
 }
 MADE(0x2004, ROOM_OF(Mission, 0xb4), HEAP, FUN_00590150, make_empty_mission, add_mission_kind,
      g_mission_kind)
 // Level
-int Level::FUN_0045ca40()
+int Level::own_class_bits()
 {
     return 0x4004;
 }
-// (its constructor, 0x55bae0, takes two arguments, both 0 here)
-extern "C" ObjectMaker DAT_0075f5c0;
-extern "C" CountedObject *FUN_0045ca20()
+// (its constructor takes two arguments, both 0 here)
+extern "C" ObjectMaker g_level_kind;
+extern "C" CountedObject *make_empty_level()
 {
     Level *object = (Level *)HEAP(ROOM_OF(Level, 0x1c4));
-    return (CountedObject *)(object ? object->FUN_0055bae0(0, 0) : 0);
+    return (CountedObject *)(object ? object->construct(0, 0) : 0);
 }
-extern "C" void FUN_0045ca50()
+extern "C" void add_level_kind()
 {
-    DAT_0075f5c0.add(0x4004, ROOM_OF(Level, 0x1c4), FUN_0045ca20);
+    g_level_kind.add(0x4004, ROOM_OF(Level, 0x1c4), make_empty_level);
 }
 // ResearchAi
 int ResearchAi::own_class_bits()
@@ -135,7 +135,7 @@ int ResearchAi::own_class_bits()
 MADE(0x1004, ROOM_OF(ResearchAi, 0xe0), HEAP, FUN_005735f0, make_empty_research_ai, add_research_ai_kind,
      g_research_ai_kind)
 // Player
-int Player::FUN_0045cb20()
+int Player::own_class_bits()
 {
     return 0x404;
 }
@@ -149,7 +149,7 @@ int PartAi::own_class_bits()
 MADE(0x804, ROOM_OF(PartAi, 0x2cc), HEAP, FUN_00578b10, make_empty_part_ai, add_part_ai_kind,
      g_part_ai_kind)
 // PlayerPart
-int PlayerPart::FUN_0045cc00()
+int PlayerPart::own_class_bits()
 {
     return 0x204;
 }
@@ -183,7 +183,7 @@ KIND(0x402, ROOM_OF(WorkingMount, 0x6c), HEAP, FUN_0045bef0, make_empty_working_
 KIND(0x802, ROOM_OF(EquipmentMount, 0x74), HEAP, FUN_00497880, make_empty_equipment_mount,
      kind_of_equipment_mount, add_equipment_mount_kind, g_equipment_mount_kind)
 // BuildingBeam
-KIND(0x2100401, ROOM_OF(BuildingBeam, 0x90), FUN_00460b30, FUN_00416b80, make_empty_building_beam,
+KIND(0x2100401, ROOM_OF(BuildingBeam, 0x90), allocate_building_beam, FUN_00416b80, make_empty_building_beam,
      kind_of_building_beam, add_building_beam_kind, g_building_beam_kind)
 // ConstructionSite
 KIND(0x10201, ROOM_OF(ConstructionSite, 0x9c), HEAP, FUN_00439470, make_empty_construction_site,
@@ -192,7 +192,7 @@ KIND(0x10201, ROOM_OF(ConstructionSite, 0x9c), HEAP, FUN_00439470, make_empty_co
 KIND(0x8004, ROOM_OF(UnitCommand, 0x28), allocate_command, FUN_00455a60, make_empty_unit_command,
      kind_of_unit_command, add_unit_command_kind, g_unit_command_kind)
 // Mine
-KIND(0x801, ROOM_OF(Mine, 0x74), allocate_object, FUN_00497ec0, make_empty_mine,
+KIND(0x801, ROOM_OF(Mine, 0x74), allocate_mine, FUN_00497ec0, make_empty_mine,
      kind_of_mine, add_mine_kind, g_mine_kind)
 // BuilderVehicle
 KIND(0x2c00101, ROOM_OF(BuilderVehicle, 0x238), HEAP, FUN_0043a0d0, make_empty_builder_vehicle,
@@ -225,13 +225,14 @@ KIND(0x20101, ROOM_OF(UnitList, 0x160), HEAP, FUN_004c12d0, make_empty_unit_list
 KIND(0xc00101, ROOM_OF(Vehicle, 0x198), HEAP, FUN_004a59b0, make_empty_vehicle,
      kind_of_vehicle, add_vehicle_kind, g_vehicle_kind)
 // LinkBeam
-KIND(0x1100401, ROOM_OF(LinkBeam, 0x80), FUN_00460d90, FUN_0055b000, make_empty_link_beam,
+KIND(0x1100401, ROOM_OF(LinkBeam, 0x80), allocate_link_beam, FUN_0055b000, make_empty_link_beam,
      kind_of_link_beam, add_link_beam_kind, g_link_beam_kind)
 // Debris
-KIND(0x40401, ROOM_OF(Debris, 0x8c), FUN_00460410, FUN_004620e0, make_empty_debris,
+KIND(0x40401, ROOM_OF(Debris, 0x8c), allocate_debris, FUN_004620e0, make_empty_debris,
      kind_of_debris, add_debris_kind, g_debris_kind)
 // HeldGroundMark
-KIND(0x1020401, ROOM_OF(HeldGroundMark, 0x8c), FUN_004601b0, FUN_0045f5a0, make_empty_held_ground_mark,
+KIND(0x1020401, ROOM_OF(HeldGroundMark, 0x8c), allocate_held_ground_mark, FUN_0045f5a0,
+     make_empty_held_ground_mark,
      kind_of_held_ground_mark, add_held_ground_mark_kind, g_held_ground_mark_kind)
 // Shot
 KIND(0x10401, ROOM_OF(Shot, 0x138), allocate_shot, FUN_0049ba30, make_empty_shot,
@@ -240,16 +241,16 @@ KIND(0x10401, ROOM_OF(Shot, 0x138), allocate_shot, FUN_0049ba30, make_empty_shot
 KIND(0x20201, ROOM_OF(WatchingScenery, 0x70), HEAP, FUN_0054faf0, make_empty_watching_scenery,
      kind_of_watching_scenery, add_watching_scenery_kind, g_watching_scenery_kind)
 // TimedSteps
-KIND(0x10004, ROOM_OF(TimedSteps, 0x2c), FUN_00460ff0, FUN_004b7cd0, make_empty_timed_steps,
+KIND(0x10004, ROOM_OF(TimedSteps, 0x2c), allocate_timed_steps, FUN_004b7cd0, make_empty_timed_steps,
      kind_of_timed_steps, add_timed_steps_kind, g_timed_steps_kind)
 // GroundMark
-KIND(0x20401, ROOM_OF(GroundMark, 0x74), allocate_flash, FUN_0045eaf0, make_empty_ground_mark,
+KIND(0x20401, ROOM_OF(GroundMark, 0x74), allocate_ground_mark, FUN_0045eaf0, make_empty_ground_mark,
      kind_of_ground_mark, add_ground_mark_kind, g_ground_mark_kind)
 // Weapon
 KIND(0x102, ROOM_OF(Weapon, 0x104), HEAP, FUN_0044c760, make_empty_weapon,
      kind_of_weapon, add_weapon_kind, g_weapon_kind)
 // PuffSource
-KIND(0x80401, ROOM_OF(PuffSource, 0xac), allocate_effect, FUN_00544f50, make_empty_puff_source,
+KIND(0x80401, ROOM_OF(PuffSource, 0xac), allocate_puff_source, FUN_00544f50, make_empty_puff_source,
      kind_of_puff_source, add_puff_source_kind, g_puff_source_kind)
 // Scenery
 KIND(0x201, ROOM_OF(Scenery, 0x6c), HEAP, FUN_004bdae0, make_empty_scenery,

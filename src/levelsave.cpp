@@ -43,7 +43,7 @@ static __forceinline void write_name(Stream *stream, const char *text)
         write_value(stream, 0);
 }
 
-int Level::FUN_0055d340(Stream *stream)
+int Level::read(Stream *stream)
 {
     SavedRect *edges = (SavedRect *)&this->edges;
     if (!edges->read(stream))
@@ -59,7 +59,7 @@ int Level::FUN_0055d340(Stream *stream)
                                                name.buffer->text)->buffer->text, false);
         file.release();
     }
-    if (!FUN_0055d9a0(stream, name.buffer->text)) {
+    if (!read_changed_grids(stream, name.buffer->text)) {
         name.release();
         return 0;
     }
@@ -78,7 +78,7 @@ int Level::FUN_0055d340(Stream *stream)
             show_loading_step(4);
         }
     }
-    if (!FUN_0055dc00(stream)) {
+    if (!read_members(stream)) {
         name.release();
         return 0;
     }
@@ -86,7 +86,7 @@ int Level::FUN_0055d340(Stream *stream)
     return 1;
 }
 
-int Level::FUN_0055dde0(Stream *stream)
+int Level::write(Stream *stream)
 {
     ByteText name;
     g_index.name_of_id(&name, &header.land_id);
@@ -110,7 +110,7 @@ int Level::FUN_0055dde0(Stream *stream)
         return 0;
     }
     write_name(stream, name.buffer->text);
-    if (!FUN_0055e070(stream, name.buffer->text)) {
+    if (!write_grid_changes(stream, name.buffer->text)) {
         name.release();
         return 0;
     }
@@ -125,7 +125,7 @@ int Level::FUN_0055dde0(Stream *stream)
                 (*cell)->write(stream);
         }
     }
-    if (!FUN_0055e520(stream)) {
+    if (!write_members(stream)) {
         name.release();
         return 0;
     }
@@ -133,12 +133,12 @@ int Level::FUN_0055dde0(Stream *stream)
     return 1;
 }
 
-int Level::FUN_0055dc00(Stream *stream)
+int Level::read_members(Stream *stream)
 {
     read_string(stream, &name_key);
     read_wide_string(stream, &title);
     if (mission)
-        mission->FUN_0046c620();
+        mission->release_reference();
     mission = 0;
     stream->read_object((CountedObject **)&mission);
     read_value(stream, map_scale);
@@ -146,10 +146,10 @@ int Level::FUN_0055dc00(Stream *stream)
     read_value(stream, map_base_height);
     read_value(stream, map_colour_height);
     read_value(stream, border);
-    read_value(stream, field_38);
-    read_value(stream, field_3c);
+    read_value(stream, least_passable_cells);
+    read_value(stream, roomy_square_size);
     read_value(stream, mission_ticks);
-    read_value(stream, field_44);
+    read_value(stream, is_land_unsaved);
     read_value(stream, daylight);
     read_value(stream, wind_x);
     read_value(stream, wind_y);
@@ -166,7 +166,7 @@ int Level::FUN_0055dc00(Stream *stream)
     return 1;
 }
 
-int Level::FUN_0055e520(Stream *stream)
+int Level::write_members(Stream *stream)
 {
     write_text(stream, name_key.buffer->text);
     write_length_text(stream, title.buffer->text);
@@ -176,10 +176,10 @@ int Level::FUN_0055e520(Stream *stream)
     write_value(stream, map_base_height);
     write_value(stream, map_colour_height);
     write_value(stream, border);
-    write_value(stream, field_38);
-    write_value(stream, field_3c);
+    write_value(stream, least_passable_cells);
+    write_value(stream, roomy_square_size);
     write_value(stream, mission_ticks);
-    write_value(stream, field_44);
+    write_value(stream, is_land_unsaved);
     write_value(stream, daylight);
     write_value(stream, wind_x);
     write_value(stream, wind_y);
@@ -206,7 +206,7 @@ extern "C" BYTE g_region_numbers[2][2][256][256];
 
 // The grid emptied: its objects, the regions its ways are found through,
 // and what is kept by tile
-void Level::FUN_0055cdb0()
+void Level::empty_grid()
 {
     int x, y;
     for (y = edges.top >> 2; y < edges.bottom >> 2; y++) {
@@ -267,13 +267,13 @@ void Level::FUN_0055cdb0()
 
 // The deleting destructor: the grid emptied, then what the level holds from
 // the last to the first
-void Level::deleting_destructor()
+void Level::destruct()
 {
     set_vftable(this, &vftable);
-    Level::FUN_0055cdb0();
-    destruct_array(&waiting_objects, &Class_0073a9a8::vftable, (ArrayElement *)0);
-    destruct_array(&waiting_effects, &Class_0073a998::vftable, (DelayedObject *)0);
-    destruct_map(&points, &Class_0073a988::vftable, (PointTable::Entry *)0);
+    Level::empty_grid();
+    destruct_array(&waiting_objects, &LevelObjectArrayBase::vftable, (ArrayElement *)0);
+    destruct_array(&waiting_effects, &DelayedObjectArrayBase::vftable, (DelayedObject *)0);
+    destruct_map(&points, &PointTableBase::vftable, (PointTable::Entry *)0);
     weather.destruct();
     header.mission_name.release();
     // Cleared where the destructor does it, not dropped or put off
@@ -287,9 +287,9 @@ void Level::deleting_destructor()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-Level *Level::FUN_0055bdd0(unsigned flags)
+Level *Level::own_deleting_destructor(unsigned flags)
 {
-    deleting_destructor();
+    destruct();
     if (flags & 1)
         deallocate(this);
     return this;

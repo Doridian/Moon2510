@@ -54,11 +54,11 @@ public:
         end += length;
     }
     __forceinline void append(const char *text) { append(text, strlen(text)); }
-    __forceinline void append(char c) { append(&c, 1); }
+    __forceinline void append(char character) { append(&character, 1); }
     void reserve(unsigned room);            // a buffer with this room, the characters kept
     void reserve_empty(unsigned room);      // an empty buffer with this room, the old one let go
-    int find(char c, int start);            // the first c after start: its index, or -1
-    int find_last(char c, int start);       // the last c after start: its index, or -1
+    int find(char character, int start);            // the first c after start: its index, or -1
+    int find_last(char character, int start);       // the last c after start: its index, or -1
 
     // Out of line (src/strings.cpp)
     ByteText *construct();                  // the constructor: a reference to the empty string
@@ -120,14 +120,14 @@ public:
     }
 
     // One character copied in, the same way
-    __forceinline void assign(char c)
+    __forceinline void assign(char character)
     {
         if (!buffer)
             make_buffer(1);
         else if (buffer->references > 1 || buffer->room < 1)
             reserve_empty(buffer->length + 1);
         Buffer *buffer = this->buffer;
-        memcpy(buffer->text, &c, 1);
+        memcpy(buffer->text, &character, 1);
         buffer->length = 1;
         buffer->text[1] = 0;
     }
@@ -170,13 +170,13 @@ public:
 
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
-    ByteText *FUN_00535370(const ByteText *other);
+    ByteText *assign_called(const ByteText *other);
 
     Buffer *buffer;
 };
 
 // A new string of the text: the game's inline constructor from text, which
-// makes its buffer at once (0x5723f0)
+// makes its buffer at once
 __forceinline void ByteText::make(const char *text)
 {
     unsigned length = strlen(text);
@@ -264,9 +264,8 @@ static __forceinline void assign_text(ByteText &to, const char *text, unsigned l
     buffer->text[length] = 0;
 }
 
-// Lost Souls' other string, for what is shown: the same in UTF-16, named
-// after 0x715ff0, which makes a buffer. Where the two have the same code
-// the linker kept one of it.
+// Lost Souls' other string, for what is shown: the same in UTF-16. Where the
+// two have the same code the linker kept one of it.
 class WideText {
 public:
     // 0x10 bytes and the room (allocate_cleared); the last reference frees it
@@ -308,7 +307,7 @@ public:
         end += length;
     }
     __forceinline void append(const WCHAR *text) { append(text, lstrlenW(text)); }
-    __forceinline void append(WCHAR c) { append(&c, 1); }
+    __forceinline void append(WCHAR character) { append(&character, 1); }
     void reserve(unsigned room);           // a buffer with this room, the characters kept
     void make_empty_buffer(unsigned room);  // an empty buffer with this room, the old one let go
 
@@ -340,14 +339,14 @@ public:
     }
 
     // One character copied in, the same way
-    __forceinline void assign(WCHAR c)
+    __forceinline void assign(WCHAR character)
     {
         if (!buffer)
             make_buffer(1);
         else if (buffer->references > 1 || buffer->room < 1)
             make_empty_buffer(buffer->length + 1);
         Buffer *buffer = this->buffer;
-        memcpy(buffer->text, &c, sizeof(WCHAR));
+        memcpy(buffer->text, &character, sizeof(WCHAR));
         buffer->length = 1;
         buffer->text[1] = 0;
     }
@@ -404,7 +403,7 @@ public:
     WideText *middle(WideText *out, int start, int count);
     WideText *left(WideText *out, int count);
     WideText *right(WideText *out, int count);
-    int find(WCHAR c, int start);
+    int find(WCHAR character, int start);
     void trim_right();                      // the spaces after it taken off,
     void trim_left();                       // and before it
 
@@ -417,7 +416,7 @@ public:
 };
 
 // A new string of the text: the game's inline constructor from text, which
-// makes its buffer at once (0x5723f0)
+// makes its buffer at once
 __forceinline void WideText::make(const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
@@ -524,23 +523,23 @@ static __forceinline int look_up_text(WideText *out, const char *key)
     return g_look_up_function((ByteText *)out, key);
 }
 
-// The function's own setting (0x6ee3e0 sets look_up_text_or_key with it), and the one
+// The function's own setting (load_language_files sets look_up_text_or_key with it), and the one
 // before: the text is the key
 extern "C" void __stdcall set_look_up_function(int (__stdcall *function)(ByteText *out, const char *key));
-extern "C" int __stdcall FUN_006fe4d0(WideText *out, const char *key);
+extern "C" int __stdcall widen_text(WideText *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
-extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *a, const char *b);
-extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a,
-                                            const ByteText *b);
-extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *a,
-                                               const WideText *b);
-extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *a,
-                                                             const WCHAR *b);
-extern "C" ByteText *__stdcall FUN_006ff780(ByteText *out, const char *a,
-                                                const ByteText *b);
-extern "C" WideText *__stdcall LS_00716f50(WideText *out, const WCHAR *a,
-                                           const WideText *b);
+extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *first, const char *second);
+extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *first,
+                                            const ByteText *second);
+extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *first,
+                                               const WideText *second);
+extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *first,
+                                                             const WCHAR *second);
+extern "C" ByteText *__stdcall join_characters_and_byte_text(ByteText *out, const char *first,
+                                                const ByteText *second);
+extern "C" WideText *__stdcall join_characters_and_wide_text(WideText *out, const WCHAR *first,
+                                                             const WideText *second);
 
 // The text kept for a key (the language table's, or the key itself)
 extern "C" const WCHAR *__stdcall kept_text(const char *key);
@@ -561,8 +560,8 @@ extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 struct WideString : public WideText {
     __forceinline WideString(const WCHAR *text) { make(text); }
 };
-struct Type_00633190 : public ByteText {
-    Type_00633190(const char *text);
+struct ByteString : public ByteText {
+    ByteString(const char *text);
 };
 
 #endif

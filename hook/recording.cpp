@@ -6,8 +6,8 @@
 // few places, and each is read just before a tick runs:
 //
 // - the queue of each player's part (PlayerPart +0x10c, src/part.h): the
-//   orders to units and the player's own (0x4c9fb0), and the designs (0x4c99a0,
-//   0x4c9d00). The part's tick empties it (0x4c86b0), so what's in it before a
+//   orders to units and the player's own (PlayerPart::order_command), and the designs (PlayerPart::order_record_added,
+//   PlayerPart::order_record_changed). The part's tick empties it (PlayerPart::carry_out_waiting_orders), so what's in it before a
 //   tick is what was put in since the last;
 // - the campaign's numbers that the globe and the mission's end leave for its
 //   next tick (start_chosen_mission, 0x572310);
@@ -37,10 +37,10 @@
 #include "../src/window.h"
 
 extern "C" int __stdcall load_game_called(const char *file, int a);     // a saved game loaded
-extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *missing);         // whether it can
-extern "C" int __stdcall FUN_00463580(const char *name);                // a campaign started
+extern "C" BYTE __stdcall check_saved_game(const char *file, ByteText *missing);     // whether it can
+extern "C" int __stdcall start_campaign_by_name(const char *name);      // a campaign started
 class GameStart;
-extern "C" int __stdcall FUN_00464530(const GameStart *settings);       // a game started
+extern "C" int __stdcall start_game(const GameStart *settings);         // a game started
 extern "C" void __stdcall draw_screen(int a);                           // a frame drawn
 extern "C" int __stdcall create_profile(const char *name, int a);       // a player's settings written,
 extern "C" int __stdcall load_profile(const char *name, int a);         // and read
@@ -50,11 +50,12 @@ extern "C" int g_second_random_state;
 extern "C" int g_land_random_state;
 extern "C" int g_ai_start_mission;      // the campaign's numbers (src/script.cpp)
 extern "C" int g_can_choose_mission;
-extern "C" int DAT_009d08d8;
-extern "C" int DAT_009d08dc;
+extern "C" int g_mission_end_asked_by_button;
+extern "C" int g_mission_end_asked;
 extern "C" WindowArrayInUse g_shown_windows; // the windows on the screen
 
-static int *const GLOBALS[] = { &g_ai_start_mission, &g_can_choose_mission, &DAT_009d08d8, &DAT_009d08dc };
+static int *const GLOBALS[] = { &g_ai_start_mission, &g_can_choose_mission, &g_mission_end_asked_by_button,
+                               &g_mission_end_asked };
 const int GLOBAL_COUNT = sizeof GLOBALS / sizeof *GLOBALS;
 
 const DWORD MENU_FRAMES = 60;           // the menu's first frames, before a game is loaded
@@ -135,7 +136,7 @@ extern "C" int __stdcall probe_load(const char *file, int a)
 extern "C" int __stdcall probe_campaign(const char *name)
 {
     end_recording();
-    int started = FUN_00463580(name);
+    int started = start_campaign_by_name(name);
     g_reload = started && g_out != INVALID_HANDLE_VALUE;
     return started;
 }
@@ -143,7 +144,7 @@ extern "C" int __stdcall probe_campaign(const char *name)
 extern "C" int __stdcall probe_game(const GameStart *settings)
 {
     end_recording();
-    int started = FUN_00464530(settings);
+    int started = start_game(settings);
     g_reload = started && g_game_state == 1 && g_out != INVALID_HANDLE_VALUE;
     return started;
 }
@@ -286,7 +287,7 @@ static void give_order(const RecordedEvent &e, const OrderedUnits &o)
         return;
     // queued for nobody, then its units put in as the array holds them
     ListSlot none = { NULL };
-    part->FUN_004c9fb0(command, &none);
+    part->order_command(command, &none);
     release(command);
     OrderArray &units = part->pending_orders.elements[part->pending_orders.count - 1].objects;
     const UnitRef *refs = (const UnitRef *)(&o + 1);
@@ -328,9 +329,9 @@ static void give_design(const RecordedEvent &e, const Design &d)
     record.record_name.buffer->length = length;
     record.record_name.buffer->text[length] = 0;
     if (d.what == 1)
-        part->FUN_004c99a0(&record);
+        part->order_record_added(&record);
     else
-        part->FUN_004c9d00(&record);
+        part->order_record_changed(&record);
     record.destruct_called();
 }
 
@@ -421,7 +422,7 @@ void recording_frame()
         g_loaded = true;
         g_on = true;                    // its first tick may come before the load returns
         // a player's settings, made and read as the editor's start does
-        // (0x4648e0): the interface can't be made without
+        // (start_editor): the interface can't be made without
         create_profile(PLAYER, -1);
         load_profile(PLAYER, -1);
         // the index has the files that were there as it was made, but not this
@@ -434,7 +435,7 @@ void recording_frame()
             ByteText missing;
             missing.init();
             note("recording: can't load the saved game (%lu); missing: ",
-                 FUN_00466bc0(PLAYED, &missing));
+                 check_saved_game(PLAYED, &missing));
             say(missing.buffer->text);
             say("\r\n");
             missing.release();

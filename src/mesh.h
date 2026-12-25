@@ -40,23 +40,23 @@ struct Type_0061b330 {
 
     BYTE *field_0;
 };
-struct Type_0073ae60 {
+struct AnimatedImages {
     BYTE unknown_00[0xc];
     Type_0061b330 field_c;
     TextureImageArray field_10;
 };
-class __declspec(novtable) Class_0073ae60 {
+class __declspec(novtable) AnimatedImageArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
     virtual int write(int a);
-    virtual Class_0073ae60 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual AnimatedImageArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    typedef Type_0073ae60 Element;
+    typedef AnimatedImages Element;
 
-    Type_0073ae60 *elements;            // the elements
+    AnimatedImages *elements;           // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
@@ -107,9 +107,9 @@ public:
     BYTE first_shift;
     BYTE field_1b;
     TextureImageArray texture_images;   // its images
-    Class_0073ae60 field_30;
-    DWORD texture_flags;                // the .tex's flags: 8 and 0x20 its u moves by g_texture_clock;
-                                        // 0x40 not lit; 0x80 its faces drawn last
+    AnimatedImageArray field_30;
+    DWORD texture_flags;                // by the .tex's flags: how it moves, whether it's lit and
+                                        // whether it has alpha (src/meshflags.h)
     BYTE unknown_48[0x54 - 0x48];
     int field_54;                       // 0
     int field_58;                       // 0
@@ -145,12 +145,12 @@ extern "C" Texture *__stdcall find_texture(const char *name);
 extern "C" Texture *__stdcall make_texture(int width, int height, int count, unsigned flags,
                                            const char *name);
 
-// The textures there are (vtable 0x73ae20)
+// The textures there are
 class TextureTable {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_005eda90(int a);
-    virtual int FUN_00474150(class Stream *stream);
+    virtual int own_read(int a);
+    virtual int write(class Stream *stream);
     virtual TextureTable *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -240,8 +240,7 @@ struct TurnedCellFlags {
 };
 #pragma pack(pop)
 
-// The meshes' base (vtable 0x73ae94, constructor 0x5ee8b0; 0x370 bytes of
-// its own): the header. Its slots 4 and 5 read and write it.
+// The meshes' base (0x370 bytes of its own): the header. Its slots 4 and 5 read and write it.
 class Mesh {
 public:
     virtual unsigned class_bits();
@@ -297,7 +296,7 @@ public:
     WORD top_extent[4];                 // the top level's extent, in 1/256 (GeometryMesh::find_top_extent)
 };
 
-// A tree's children (vtable 0x73ad18)
+// A tree's children
 class TreeMeshArray {
 public:
     virtual unsigned class_bits();
@@ -380,7 +379,7 @@ public:
 // A mesh by its name, held: kept in a table by name, loaded if it isn't there
 extern "C" Mesh *__stdcall load_mesh(const char *name);
 
-// A face: three of its node's vertices, and flags (1; 2: it faces up)
+// A face: three of its node's vertices, and flags (src/meshflags.h)
 struct MeshFace {
     WORD vertices[3];
     WORD face_flags;
@@ -572,8 +571,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// The same with the count of vertices in the blocks (vtable 0x73b020; the
-// text's reader GeometryMesh::read_objects has one of its own)
+// The same with the count of vertices in the blocks (the text's reader,
+// GeometryMesh::read_objects, has one of its own)
 class CountedVerticesArray : public FourVerticesArray {
 public:
     static const Vftable vftable;
@@ -583,8 +582,7 @@ public:
     unsigned vertex_count;              // the vertices
 };
 
-// A node of a geometry mesh (vtable 0x73af84, constructor 0x603f90, 0x94
-// bytes)
+// A node of a geometry mesh (0x94 bytes)
 class MeshNode : public FourVerticesArray {
 public:
     static const Vftable vftable;
@@ -602,9 +600,8 @@ public:
     unsigned vertices;                  // the vertices
     BYTE unknown_18[0x24 - 0x18];
     MeshNode *next;                     // the next node, or 0
-    DWORD node_flags;                   // the levels closed before it (the low byte), and bits:
-                                        // 0x200 the barrel, 0x800 it opens a level, 0x1000 << n
-                                        // the spot n is on it
+    DWORD node_flags;                   // the levels closed before it (the low byte), and bits
+                                        // (src/meshflags.h)
     Texture *texture;                   // the texture
     MeshFaceArray faces;                // the faces
     MeshVectorArray scales;             // the scales, one a frame
@@ -615,7 +612,7 @@ public:
     BYTE barrel_angle;                  // the barrel's angle, 256 a turn (Barrel's radians)
 };
 
-// A geometry mesh (vtable 0x73af5c, constructor 0x600980, 0x670 bytes)
+// A geometry mesh (0x670 bytes)
 class GeometryMesh : public Mesh {
 public:
     GeometryMesh *own_deleting_destructor(unsigned flags);  // the deleting destructor

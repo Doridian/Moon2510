@@ -11,31 +11,33 @@
 #include "region.h"
 #include "lists.h"
 #include "arrays.h"
+#include "objectflags.h"
+#include "unitvalues.h"
 
-extern "C" const BYTE DAT_00745df4[3];      // how fast a rotor turns for each of its pictures
-extern "C" const BYTE LSDAT_00764809;       // and at once
+extern "C" const BYTE g_rotor_picture_speeds[3];  // how fast a rotor turns for each of its pictures
+extern "C" const BYTE g_rotor_speed_made_flying;  // and at once
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
-// The buildings 0x4b2fc0 looks through, kept between its calls
+// The buildings own_send_on_from_building looks through, kept between its calls
 extern "C" ObjectArray g_landing_buildings;
-extern "C" BYTE DAT_0076cbe4;               // bit 0 once it's made
+extern "C" BYTE g_landing_buildings_statics;  // bit 0 once it's made
 
 // What's in the air over a tile at a height, in 64ths of a level's
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 
-int Vehicle::LS_004b2800()
+int Vehicle::is_in_step()
 {
     return step_ticks_left != 0;
 }
 
-void Vehicle::LS_004b2930(int x, int y, int size)
+void Vehicle::give_up_route_heights(int x, int y, int size)
 {
     leave_route(x, y, size);
 }
 
-void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
+void Vehicle::start_fall_at(Position *position, BYTE *facing)
 {
-    flags |= 0x8000000;
+    flags |= FLAG_FALLING;
     place_at(position, facing, 1);
     int way = 0;
     while (g_tile_ways[way].angle != heading)
@@ -55,12 +57,12 @@ void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
     destination_x = position->tile_x();
     destination_y = position->tile_y();
     destination_flags = this->position.z & 0xe000 ? 0xffff : 0xfffd;
-    field_156 = 0;
+    room_search_number = 0;
     step_z = 0;
-    field_158 = 0;
+    room_search_ticks = 0;
     waited_way = 0;
     way_wait_ticks = 0;
-    set_done(1);
+    set_gives_way(1);
     if (route_regions.elements) {
         HeldRegion *region = route_regions.elements;
         for (int count = route_regions.count; count; count--, region++)
@@ -75,7 +77,7 @@ void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
 
 int Vehicle::own_tick_fall()
 {
-    if (!(flags & 0x8000000))
+    if (!(flags & FLAG_FALLING))
         return 1;
     unsigned speed = step_ticks_left * 7;
     unsigned at = position.z;
@@ -95,7 +97,7 @@ int Vehicle::own_tick_fall()
     if (height < bottom) {
         // down: a blow to what it lands on, and its end
         MapObject *under = 0;
-        FUN_00548d30(x, y, layer, (CountedObject **)&under);
+        hittable_object_at(x, y, layer, (CountedObject **)&under);
         if (under)
             ((PlacedObject *)under)->take_hit(&under->position, 0, max_hp(), 3);
         take_hit(&position, 0, 0x7fff, 3);
@@ -131,19 +133,19 @@ int Vehicle::own_tick_fall()
     return 0;
 }
 
-void Vehicle::LS_004b4030()
+void Vehicle::start_rotor_at_once()
 {
-    if ((BYTE)(entry_values[38] & 7) == 2)
-        wheel_frame = LSDAT_00764809;
+    if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR)
+        rotor_speed = g_rotor_speed_made_flying;
 }
 
-void Vehicle::LS_004b4050()
+void Vehicle::tick_rotor()
 {
-    if ((BYTE)(entry_values[38] & 7) == 2) {
-        field_179 += wheel_frame / 6;
+    if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR) {
+        rotor_angle += rotor_speed / 6;
         int frame;
         for (frame = 3; frame > 0; frame--)
-            if (wheel_frame > DAT_00745df4[frame - 1])
+            if (rotor_speed > g_rotor_picture_speeds[frame - 1])
                 break;
         animation_frames[1] = frame * 8;
     }
@@ -154,31 +156,31 @@ void Vehicle::turn_in_place(BYTE angle, WORD height)
     if (flies()) {
         set_destination(-1, -1, 1, angle, 0xff, -1);
         destination_height = height;
-        flags |= 0x200000;
+        flags |= FLAG_KEEPS_HEIGHT;
     } else {
         set_destination(-1, -1, -1, angle, 0xff, -1);
-        if (flags & 0x1000)
+        if (flags & FLAG_MOVING)
             return;
         if (!flies()) {
             begin_next_step();
             return;
         }
     }
-    FUN_004ad420();
+    begin_next_step_in_air();
 }
 
-void Vehicle::FUN_004a9070(BYTE angle)
+void Vehicle::start_turn_to(BYTE angle)
 {
     set_destination(-1, -1, -1, angle, 0xff, -1);
-    if (!(flags & 0x1000)) {
+    if (!(flags & FLAG_MOVING)) {
         if (!flies())
             begin_next_step();
         else
-            FUN_004ad420();
+            begin_next_step_in_air();
     }
 }
 
-void __cdecl FUN_004b3210()
+void __cdecl destruct_landing_buildings()
 {
     set_vftable(&g_landing_buildings, &HeldObjectArrayBase::vftable);
     if (g_landing_buildings.elements) {
@@ -199,18 +201,18 @@ static __forceinline int sent_to(Vehicle *vehicle, const Position &position)
         && (vehicle->flies() || position.z >> 13 == ((BYTE)vehicle->destination_flags >> 1 & 1));
 }
 
-void Vehicle::FUN_004b2fc0(CActive *building, const Position *position)
+void Vehicle::own_send_on_from_building(CActive *building, const Position *position)
 {
     Position at(0, 0, 0);
     int facing;
-    if (!(DAT_0076cbe4 & 1)) {
-        DAT_0076cbe4 |= 1;
+    if (!(g_landing_buildings_statics & 1)) {
+        g_landing_buildings_statics |= 1;
         g_landing_buildings.elements = 0;
         g_landing_buildings.grow_by = 0;
         g_landing_buildings.room = 0;
         g_landing_buildings.count = 0;
         set_vftable(&g_landing_buildings, &ObjectArray::vftable);
-        register_exit(FUN_004b3210);
+        register_exit(destruct_landing_buildings);
     }
     if (g_landing_buildings.count > 0) {
         CountedObject **gone = g_landing_buildings.elements;
@@ -218,12 +220,12 @@ void Vehicle::FUN_004b2fc0(CActive *building, const Position *position)
             FUN_00497010(gone);
         g_landing_buildings.count = 0;
     }
-    building->FUN_00410c40(&at, &facing);
+    building->place_and_facing(&at, &facing);
     int found = sent_to(this, at);
     if (!found) {
-        ((Building *)building)->FUN_00430d10(&g_landing_buildings);
+        ((Building *)building)->find_linked_exits(&g_landing_buildings);
         for (int i = 0; i < g_landing_buildings.count; i++) {
-            ((CActive *)g_landing_buildings.elements[i])->FUN_00410c40(&at, &facing);
+            ((CActive *)g_landing_buildings.elements[i])->place_and_facing(&at, &facing);
             if (sent_to(this, at)) {
                 found = 1;
                 break;

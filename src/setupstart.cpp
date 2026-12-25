@@ -11,15 +11,14 @@ extern "C" DWORD g_turn_flags;          // bits: 0-3 what the machine is: 0xc th
                                         // a guest's
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
-extern "C" WideText g_default_computer_name;  // and of UTF-16
+extern "C" WideText g_player_name;            // and of UTF-16
 extern "C" int g_deciding_player;       // the host's number
 extern "C" WORD g_places_without_machine;  // the places without a machine, in bits
-extern "C" void FUN_0054bf40();         // the levels are of several machines
-extern "C" void FUN_0054bf50();
-extern "C" int __stdcall FUN_00464530(const GameStart *settings);
+extern "C" void restart_object_numbers();  // the levels are of several machines
+extern "C" void forget_objects_by_number();
+extern "C" int __stdcall start_game(const GameStart *settings);
 
 // The random numbers, the same on every machine
-extern "C" int g_random_state;
 extern "C" int g_second_random_state;
 extern "C" int LSDAT_00775eb0;
 extern "C" int g_land_random_state;
@@ -29,20 +28,20 @@ extern "C" int LSDAT_00775ec0;
 
 // The machines' ticks and what they send each other for them: a run of globals
 // (src/turnqueue.cpp has them one by one), cleared here together
-struct Type_00a3e838 {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c[16];                   // by place
-    TurnOrdersArray field_5c;            // the orders in no turn yet (g_sent_orders),
-    TurnOrdersArray field_70;            // and the turns (g_turns)
+struct NetworkTurnState {
+    int last_message_time_low;
+    int last_message_time_high;
+    int ticks_to_next_message;
+    int ticks_left_in_turn;
+    int next_order_number;
+    int turn_number;
+    int next_turn;
+    int next_order_numbers[16];         // by place
+    TurnOrdersArray orders_without_turn;  // the orders in no turn yet (g_sent_orders),
+    TurnOrdersArray turns;               // and the turns (g_turns)
 };
 
-extern "C" Type_00a3e838 g_last_message_time;
+extern "C" NetworkTurnState g_last_message_time;
 
 // The place of a player, by its number
 static __forceinline BYTE place_of(int player)
@@ -83,7 +82,7 @@ extern "C" int __stdcall make_host_player(int host)
     } else {
         ByteText bytes;
         WideText own;
-        own.copy(&g_default_computer_name);
+        own.copy(&g_player_name);
         name.ref(own.to_bytes(&bytes));
         bytes.release();
         own.release();
@@ -91,7 +90,7 @@ extern "C" int __stdcall make_host_player(int host)
     if (host) {
         add_player();
         g_session_players.elements->name.ref(&name);
-        g_session_players.elements->field_8 = 0;
+        g_session_players.elements->data_changed = 0;
         g_session_players.elements->number = g_own_player;
         SYSTEMTIME system;
         union {
@@ -108,7 +107,7 @@ extern "C" int __stdcall make_host_player(int host)
         int size = 0;
         MemoryStream stream(&bytes, &size, WRITE_BYTES);
         SessionGame game;
-        game.FUN_0063b7f0(&stream);
+        game.write_settings(&stream);
         for (int i = 0; i < g_session_players.count; i++) {
             write_number(&stream, g_session_players.elements[i].number);
             write_text(&stream, g_session_players.elements[i].name.buffer->text);
@@ -126,10 +125,10 @@ extern "C" int __stdcall make_host_player(int host)
     return 1;
 }
 
-extern "C" int __stdcall FUN_0063cc90(GameStart *start, int host)
+extern "C" int __stdcall start_network_game(GameStart *start, int host)
 {
-    FUN_0054bf40();
-    FUN_0054bf50();
+    restart_object_numbers();
+    forget_objects_by_number();
     g_random_state = 1;
     g_second_random_state = 1;
     LSDAT_00775eb0 = 1;
@@ -163,31 +162,31 @@ extern "C" int __stdcall FUN_0063cc90(GameStart *start, int host)
     }
     g_places_without_machine = ~g_places_without_machine;
     g_turn_flags = (g_turn_flags & ~0xf) | (host ? 0xc : 0xd) | 0x200;
-    g_last_message_time.field_8 = 0;
-    memset(&g_last_message_time.field_10, 0, 19 * sizeof(int));
-    g_last_message_time.field_0 = 0;
-    g_last_message_time.field_4 = 0;
-    g_last_message_time.field_18 = 1;
-    g_last_message_time.field_14 = 1;
-    g_last_message_time.field_10 = 1;
-    g_last_message_time.field_c = 2;
+    g_last_message_time.ticks_to_next_message = 0;
+    memset(&g_last_message_time.next_order_number, 0, 19 * sizeof(int));
+    g_last_message_time.last_message_time_low = 0;
+    g_last_message_time.last_message_time_high = 0;
+    g_last_message_time.next_turn = 1;
+    g_last_message_time.turn_number = 1;
+    g_last_message_time.next_order_number = 1;
+    g_last_message_time.ticks_left_in_turn = 2;
     if (host) {
         for (i = 0; i < 16; i++)
-            g_last_message_time.field_1c[i] = 1;
+            g_last_message_time.next_order_numbers[i] = 1;
     } else {
-        g_last_message_time.field_1c[0] = 1;
+        g_last_message_time.next_order_numbers[0] = 1;
     }
-    g_last_message_time.field_5c.set_size(0, -1, 1);
-    g_last_message_time.field_70.set_size(0, -1, 1);
+    g_last_message_time.orders_without_turn.set_size(0, -1, 1);
+    g_last_message_time.turns.set_size(0, -1, 1);
     TurnOrders first;
     first.turn = 0;
     first.size = 0;
     first.bytes = 0;
     first.machine = 0;
     first.reached = (WORD)(1 << place_of(g_own_player)) | g_places_without_machine;
-    int index = g_last_message_time.field_70.count;
-    array_set_size(&g_last_message_time.field_70, index + 1);
-    g_last_message_time.field_70.elements[index] = first;
-    FUN_00464530(start);
+    int index = g_last_message_time.turns.count;
+    array_set_size(&g_last_message_time.turns, index + 1);
+    g_last_message_time.turns.elements[index] = first;
+    start_game(start);
     return 1;
 }

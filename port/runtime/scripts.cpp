@@ -8,7 +8,7 @@
 #include "eco_machine.h"
 #include "natives.h"
 
-static_assert(sizeof(EcoLink) == sizeof(Type_00751d00), "a native call to link, as the script has it");
+static_assert(sizeof(EcoLink) == sizeof(ScriptNativeCall), "a native call to link, as the script has it");
 static_assert(sizeof(int) == 4, "a cell");
 
 namespace {
@@ -128,7 +128,7 @@ int run_script(RunningScript *copy, ScriptFunction function, const int *argument
     ScriptCells cells;
     cells.strings = (const char *)script->data.elements;
     cells.strings_size = (unsigned)script->data.count;
-    cells.variables = &copy->script_variables.field_0;
+    cells.variables = &copy->script_variables.state;
     cells.variables_size = script->variables_size & ~3u;
     cells.variables_at = VARIABLES_AT;
 

@@ -73,7 +73,7 @@ static void check(const char *whose, const BYTE *message, int size, int player, 
         snprintf(line, sizeof line, "order %s: %s, type %#x, tick %u, player %d: %d %d %d %d %d %d, %#x %#x %#x%s%s\n",
                  wrong ? "REFUSED" : "good", whose, type, g_world_tick, player, command->parameters[0], command->parameters[1],
                  command->parameters[2], command->parameters[3], command->parameters[4], command->parameters[5],
-                 command->field_14, command->field_18, command->field_1c, wrong ? ": " : "",
+                 command->parameter, command->field_18, command->field_1c, wrong ? ": " : "",
                  wrong ? wrong : "");
     else
         snprintf(line, sizeof line, "order %s: %s, record, tick %u, player %d%s%s\n", wrong ? "REFUSED" : "good", whose,
@@ -117,8 +117,8 @@ static thread_local bool g_only_checked;
 static void check_like(int type, int place, int entry, int upper, int number, const BYTE *parameters)
 {
     UnitCommand *command = make_command(type);
-    command->field_1c = entry;
-    command->field_20 = upper;
+    command->entry = entry;
+    command->second_entry = upper;
     command->parameter = number;
     memcpy(command->parameters, parameters, sizeof command->parameters);
     if (place)
@@ -143,10 +143,10 @@ static void check_each_kind()
     for (int list = 0; list < 3; list++)
         for (int i = 0; i < research->records[list].count; i++) {
             const ProductionRecord *record = &research->records[list].elements[i];
-            game->FUN_0048d450(record->record_id, 1);
-            game->FUN_0048d450(record->record_id, 0);
-            game->FUN_0048e240(record->record_id, i);
-            game->FUN_0048e2c0(record->record_id);
+            game->give_produce_command(record->record_id, 1);
+            game->give_produce_command(record->record_id, 0);
+            game->move_design(record->record_id, i);
+            game->remove_design(record->record_id);
             game->send_record_added(record);
             game->send_record_changed(record);
         }
@@ -157,13 +157,13 @@ static void check_each_kind()
             game->make_enemy(player);
             game->answer_alliance_offer(player, 0);
             game->answer_alliance_offer(player, 1);
-            game->FUN_0048e050(player);
-            game->FUN_0048e0b0(player, 1000);
+            game->give_units_to(player);
+            game->give_money_to(player, 1000);
         }
     if (part->player->race == RACE_LC)
         for (int i = 0; i < buildings.count; i++) {
             const BYTE place[6] = {20, 20, 0, 1, 24, 0}, area[6] = {20, 20, 0, 24, 24, 0};
-            game->FUN_0048e1a0(buildings.elements[i]);
+            game->take_back_order(buildings.elements[i]);
             check_like(COMMAND_BUILD_FROM_ORBIT, 0, buildings.elements[i], -1, 0, place);
             check_like(0x161, 0, buildings.elements[i], -1, 0, area);
         }

@@ -12,18 +12,18 @@ extern "C" const signed char g_way_steps_y[8];  // and in y
 
 // How far each tile is (0xffff: not seen, 0xfefe: outside the level), as
 // src/regionways.cpp's, and the tiles to go on from, the nearest first
-union Type_0078c0a0 {
+union SearchRoom {
     WORD distances[256][256];
     class MapRegion *regions[256 * 256 * sizeof(WORD) / sizeof(class MapRegion *)];
 };
-extern "C" Type_0078c0a0 g_searched_tiles;
+extern "C" SearchRoom g_searched_tiles;
 
-struct Type_007ac0a0 {
+struct QueuedTile {
     BYTE x;                             // x
     BYTE y;                             // y
     WORD distance;                      // how far it is
 };
-extern "C" Type_007ac0a0 g_way_queue[0x1000];
+extern "C" QueuedTile g_way_queue[0x1000];
 
 extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size);
 

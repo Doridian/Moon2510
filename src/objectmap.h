@@ -1,5 +1,5 @@
-// The live objects by their number (+0x6c, src/unit.h): what the
-// multiplayer game's messages call them by (0x54c2a0 finds one).
+// The live objects by their number (PlacedObject::object_number, src/unit.h): what the
+// multiplayer game's messages call them by.
 #ifndef E2150_OBJECTMAP_H
 #define E2150_OBJECTMAP_H
 
@@ -14,19 +14,18 @@ class PlacedObject;
 // out of line (src/lists.h)
 struct ObjectNumberEntry {
     ObjectNumberEntry *next;            // the next in its bucket, or in the free list
-    unsigned field_4;                   // its hash: a sixteenth of the number
-    unsigned field_8;                   // the number
-    CountedObject *field_c;             // the object, held
+    unsigned bucket_number;             // the number of its bucket
+    unsigned object_number;             // the number
+    CountedObject *object;              // the object, held
 };
 
-// The map (the shape of MFC's CMap; the static at g_objects_by_number, made by
-// 0x5463c0 with 17 buckets and blocks of 10)
+// The map, in the shape of MFC's CMap; the only one is g_objects_by_number
 class ObjectNumberTable {
 public:
     static const Vftable vftable;
 
-    ObjectNumberTable *FUN_0054c310(unsigned flags);  // slot 3, the deleting destructor
-    ObjectNumberEntry *FUN_0054c3f0();  // an entry, empty (MFC's NewAssoc)
+    ObjectNumberTable *deleting_destructor(unsigned flags);  // the deleting destructor
+    ObjectNumberEntry *new_entry();     // an entry, empty (MFC's NewAssoc)
 
     // MFC's Lookup
     __forceinline bool find(unsigned number, CountedObject *&object)
@@ -35,7 +34,7 @@ public:
         ObjectNumberEntry *entry = find_or_bucket(number, bucket);
         if (!entry)
             return false;
-        object = entry->field_c;
+        object = entry->object;
         return true;
     }
 
@@ -47,13 +46,13 @@ public:
         if (!entry) {
             if (!buckets)
                 init_table(bucket_count);
-            entry = FUN_0054c3f0();
-            entry->field_4 = bucket;
-            entry->field_8 = number;
+            entry = new_entry();
+            entry->bucket_number = bucket;
+            entry->object_number = number;
             entry->next = buckets[bucket];
             buckets[bucket] = entry;
         }
-        return entry->field_c;
+        return entry->object;
     }
     __forceinline ObjectNumberEntry *find_or_bucket(unsigned number, unsigned &bucket)
     {
@@ -61,7 +60,7 @@ public:
         if (!buckets)
             return 0;
         for (ObjectNumberEntry *entry = buckets[bucket]; entry; entry = entry->next)
-            if (entry->field_8 == number)
+            if (entry->object_number == number)
                 return entry;
         return 0;
     }
@@ -80,14 +79,14 @@ public:
             return;
         ObjectNumberEntry **previous = &buckets[(number >> 4) % bucket_count];
         for (ObjectNumberEntry *entry = *previous; entry; entry = entry->next) {
-            if (entry->field_8 == number) {
+            if (entry->object_number == number) {
                 *previous = entry->next;
-                CountedObject **value = &entry->field_c;
+                CountedObject **value = &entry->object;
                 for (int count = 1; count; count--, value++)
                     Release::let_go(value);
                 entry->next = free_entries;
                 free_entries = entry;
-                if (--field_c == 0)
+                if (--entry_count == 0)
                     remove_all(all);
                 return;
             }
@@ -102,7 +101,7 @@ public:
         if (buckets) {
             for (unsigned i = 0; i < bucket_count; i++)
                 for (ObjectNumberEntry *entry = buckets[i]; entry; entry = entry->next) {
-                    CountedObject **value = &entry->field_c;
+                    CountedObject **value = &entry->object;
                     for (int count = 1; count; count--, value++)
                         Release::let_go(value);
                 }
@@ -110,19 +109,19 @@ public:
         if (buckets)
             deallocate(buckets);
         buckets = 0;
-        field_c = 0;
+        entry_count = 0;
         free_entries = 0;
-        field_14->free_chain();
-        field_14 = 0;
+        blocks->free_chain();
+        blocks = 0;
     }
 
     Vftable *field_0;                   // the vtable
     ObjectNumberEntry **buckets;        // the buckets
     unsigned bucket_count;              // how many
-    int field_c;                        // the entries
+    int entry_count;                    // the entries
     ObjectNumberEntry *free_entries;    // the free entries
-    BlockLink *field_14;                // the blocks
-    int field_18;                       // entries to a block
+    BlockLink *blocks;                  // the blocks
+    int block_entries;                  // entries to a block
 };
 extern "C" ObjectNumberTable g_objects_by_number;
 

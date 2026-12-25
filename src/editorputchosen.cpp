@@ -9,10 +9,10 @@
 #include "editorplayers.h"
 #include "editorpoints.h"
 
-extern "C" const char DAT_00754478[];   // "%d, %d "
-extern "C" const char DAT_00754480[];   // eight numbers
-extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text);     // an object made of a text
-extern "C" void __stdcall FUN_006b1500(int x, int y);
+extern "C" const char g_object_line_format[];  // "%d, %d "
+extern "C" const char g_unit_line_format[];  // eight numbers
+extern "C" CountedObject *__stdcall make_object_from_text(const char *text);  // an object made of a text
+extern "C" void __stdcall remove_scenery_at(int x, int y);
 
 const unsigned POWER_SWITCHED = 0x1b;   // a building's type (its entry's value 31) that's switched on
 
@@ -45,7 +45,7 @@ static __forceinline MapObject *make_of(ByteText &text, const ByteText &name)
     line.copy(&name);
     text.append(line.buffer->text);
     line.release();
-    return (MapObject *)FUN_00478ae0(text.buffer->text);
+    return (MapObject *)make_object_from_text(text.buffer->text);
 }
 
 static __forceinline void switch_on(MapObject *object)
@@ -72,7 +72,7 @@ static __forceinline void put_entry(const char *name, const Position &tile, int 
 // sees the whole level, and its starting point on the tile
 __forceinline void MapEditor::add_player(const Position &tile)
 {
-    Player *made = FUN_00469510(player, player, race ? race : 1, 0, 0, 0, 0);
+    Player *made = make_game_player(player, player, race ? race : 1, 0, 0, 0, 0);
     make_friends();
     const RECT &edges = g_current_level->edges;
     int left = edges.left >> 2, top = edges.top >> 2;
@@ -108,7 +108,8 @@ __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
             const ByteTextArray *names = building_names(this);
             if (!names)
                 return 0;
-            format_bytes(&text, DAT_00754480, tile.x, tile.y, facing << 6, player, life, 0, field_8e8, -1);
+            format_bytes(&text, g_unit_line_format, tile.x, tile.y, facing << 6, player, life, 0, alive_share,
+                         -1);
             if (object_line >= names->count)
                 return 0;
             MapObject *object = make_of(text, names->elements[object_line]);
@@ -123,7 +124,7 @@ __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
             if (!names)
                 return 0;
             if (g_editor_bits & PUT_ARTEFACTS)
-                names = &field_10ac;
+                names = &artefacts;
             if (object_line >= names->count)
                 return 0;
             ByteText name;
@@ -139,7 +140,7 @@ __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
             const ByteTextArray *names = building_names(this);
             if (!names)
                 return 0;
-            format_bytes(&text, DAT_00754478, tile.x, tile.y);
+            format_bytes(&text, g_object_line_format, tile.x, tile.y);
             if (object_line >= names->count)
                 return 0;
             MapObject *object = make_of(text, names->elements[object_line]);
@@ -152,16 +153,17 @@ __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
         const ByteTextArray *names = unit_names(this);
         if (!names)
             return 0;
-        format_bytes(&text, DAT_00754480, tile.x, tile.y, facing << 6, player, life, 0, field_8e8, -1);
+        format_bytes(&text, g_unit_line_format, tile.x, tile.y, facing << 6, player, life, 0, alive_share,
+                     -1);
         MapObject *object = make_of(text, names->elements[unit_line]);
         if (object)
             switch_on(object);
     } else if (g_editor_bits & MODE_SINGLE) {
-        if (field_f70[single] <= 0)
+        if (single_counts[single] <= 0)
             return 0;
-        FUN_006b1500(tile.x, tile.y);
+        remove_scenery_at(tile.x, tile.y);
         int random = land_random();
-        put_entry(field_e08[single].field_0[(int)((float)field_f70[single] * random * (1 / 32767.0f))], tile, facing);
+        put_entry(single_names[single].names[(int)((float)single_counts[single] * random * (1 / 32767.0f))], tile, facing);
     }
     return 1;
 }

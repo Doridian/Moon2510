@@ -25,7 +25,7 @@ int Position::write(Stream *stream)
     return 1;
 }
 
-int Type_006ff990::FUN_006ff990(Stream *stream)
+int SavedPosition::read_out_of_line(Stream *stream)
 {
     read_value(stream, x);
     read_value(stream, y);
@@ -49,7 +49,7 @@ int Angles::write(Stream *stream)
     return 1;
 }
 
-void Angles::LS_005593f0(const Angles *from)
+void Angles::assign_called(const Angles *from)
 {
     heading = from->heading;
     tilt = from->tilt;
