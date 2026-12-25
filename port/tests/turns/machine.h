@@ -57,10 +57,10 @@ public:
     void set_ticks_a_turn(int ticks);
     void text();
     void take_lines();
+    // Whether everything given is over and done with, for the one that decides
+    bool waits_for_none();
 
     unsigned flags();
-    // The orders it still has that are in no turn, those of its own alone
-    int own_waiting();
     int turn();
 
     Network *network;
@@ -74,6 +74,7 @@ public:
     std::vector<CarriedOut> carried_out;
     std::vector<Bytes> given;               // its own orders, as it gave them
     std::vector<Bytes> sent;                // everything it sent
+    int refused = 0;                        // how many messages it found to make no sense
     int pauses = 0;                         // how often the game told it that it's paused, or not
 
 private:
@@ -88,6 +89,8 @@ class Network {
 public:
     virtual ~Network() {}
     virtual void send(Machine *from, unsigned to, const Bytes &bytes, bool sure) = 0;
+    virtual bool is_host(unsigned id) = 0;
+    virtual bool tells() = 0;
     virtual void drop(unsigned id, Machine *by) = 0;
 
     double now = 10000;                     // milliseconds

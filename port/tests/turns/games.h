@@ -23,7 +23,11 @@ public:
     // Kinds: the games of tools/queuecheck.py by the same numbers; and rough
     // ones, of up to eight machines that go one after the other, which are
     // left alone at the end until everything given is carried out
-    Game(unsigned seed, bool rough, bool story);    // story: what happens told on stderr
+    // Hostile ones: rough, and one of the machines sends messages that make no
+    // sense, or a wrong one. The others mustn't break, and as long as the
+    // same honest one decides they stay in step
+    enum Kind { AS_ORIGINAL, ROUGH, HOSTILE };
+    Game(unsigned seed, Kind kind, bool story);     // story: what happens told on stderr
 
     void play();
     // What isn't as it should be, or nothing
@@ -32,10 +36,13 @@ public:
 
     void send(Machine *from, unsigned to, const Bytes &bytes, bool sure) override;
     void drop(unsigned id, Machine *by) override;
+    bool tells() override { return story; }
+    bool is_host(unsigned id) override { return host->id == id; }
 
 private:
     void plan(int count);
     void plan_rough(int count);
+    Bytes made_up(Random &random);
     void happens(const Planned &planned);
     void deliver(Machine *to, unsigned from, const Bytes &bytes, bool sure);
     void deliver_own(Machine *to, const void *message, size_t size);
@@ -45,6 +52,9 @@ private:
     Random random;
     bool rough;
     bool story;
+    int hostile = -1;                       // which machine is
+    std::vector<Bytes> last_sent;           // for it to change
+    bool host_changed = false;
     double loss;
     double delay;
     std::vector<std::unique_ptr<Machine>> machines;

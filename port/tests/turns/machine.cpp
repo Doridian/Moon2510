@@ -1,8 +1,10 @@
 #include "machine.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../../platform/error.h"
 #include "../../../src/turns.h"
 #include "../../../src/array.h"
 #include "../../../src/building.h"
@@ -274,7 +276,11 @@ public:
         return 0;
     }
     LONG __stdcall GetPlayerData(DWORD, BYTE *, DWORD *, DWORD) override { return (LONG)0x80004005; }
-    LONG __stdcall GetPlayerFlags(DWORD, DWORD *) override { return (LONG)0x80004005; }
+    LONG __stdcall GetPlayerFlags(DWORD id, DWORD *flags) override
+    {
+        *flags = g_machine->network->is_host(id) ? 0x100 : 0;    // NETWORK_HOST
+        return 0;
+    }
     LONG __stdcall SendChatMessage(DWORD, DWORD, DWORD, ChatText *) override { return 0; }
     LONG __stdcall CancelMessage(int, DWORD) override { return 0; }
 
@@ -321,6 +327,22 @@ private:
 };
 
 extern "C" int __stdcall FUN_00699880(int pause);
+
+// What's told of a message that's refused (port/runtime/turncheck.cpp)
+namespace platform {
+void note(const char *format, ...)
+{
+    g_machine->refused++;
+    if (g_machine->network->tells()) {
+        va_list arguments;
+        va_start(arguments, format);
+        fprintf(stderr, "%8.1f   machine %d: ", g_machine->network->now, g_machine->number);
+        vfprintf(stderr, format, arguments);
+        fprintf(stderr, "\n");
+        va_end(arguments);
+    }
+}
+}
 
 // --- the rest of the game --------------------------------------------------------------
 
@@ -566,12 +588,8 @@ int Machine::turn()
     enter();
     return g_turn_number;
 }
-int Machine::own_waiting()
+bool Machine::waits_for_none()
 {
     enter();
-    int waiting = 0;
-    for (int i = 0; i < g_orders_without_turn.count; i++)
-        waiting += g_orders_without_turn.elements[i].size
-                   && (g_turn_flags & TURNS_FOLLOWS || g_orders_without_turn.elements[i].machine == number);
-    return waiting;
+    return !g_orders_without_turn.count;
 }

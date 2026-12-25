@@ -1,7 +1,7 @@
 // A network game's turns played by several machines over a made-up network
 // (docs/NETPLAY.md): `tools/turns_check.py` builds this and runs it.
 //
-//   turns [--rough] [--lines | --story] FIRST COUNT
+//   turns [--rough | --hostile] [--lines | --story] FIRST COUNT
 //
 // Each game is a process of its own, so that one that crashes or never ends
 // is told of as well.
@@ -15,9 +15,9 @@
 #include <unistd.h>
 #include "games.h"
 
-static const int SECONDS = 20;              // of the processor's: a game takes a few hundredths
+static const int SECONDS = 3;               // of the processor's: a game takes a few hundredths
 
-static std::string play(unsigned seed, bool rough, bool lines, bool story)
+static std::string play(unsigned seed, Game::Kind kind, bool lines, bool story)
 {
     int ends[2];
     if (pipe(ends))
@@ -30,7 +30,7 @@ static std::string play(unsigned seed, bool rough, bool lines, bool story)
         itimerval limit = {};
         limit.it_value.tv_sec = SECONDS;
         setitimer(ITIMER_VIRTUAL, &limit, 0);
-        Game game(seed, rough, story);
+        Game game(seed, kind, story);
         game.play();
         std::string answer = game.wrong();
         if (lines)
@@ -63,11 +63,14 @@ static std::string play(unsigned seed, bool rough, bool lines, bool story)
 
 int main(int count, char **arguments)
 {
-    bool rough = false, lines = false, story = false;
+    Game::Kind kind = Game::AS_ORIGINAL;
+    bool lines = false, story = false;
     int numbers[2] = {0, 100}, given = 0;
     for (int i = 1; i < count; i++) {
         if (!strcmp(arguments[i], "--rough"))
-            rough = true;
+            kind = Game::ROUGH;
+        else if (!strcmp(arguments[i], "--hostile"))
+            kind = Game::HOSTILE;
         else if (!strcmp(arguments[i], "--lines"))
             lines = true;
         else if (!strcmp(arguments[i], "--story"))
@@ -78,7 +81,7 @@ int main(int count, char **arguments)
     setvbuf(stdout, 0, _IOLBF, 0);
     int bad = 0;
     for (int i = 0; i < numbers[1]; i++) {
-        std::string answer = play(numbers[0] + i, rough, lines, story);
+        std::string answer = play(numbers[0] + i, kind, lines, story);
         if (!answer.empty()) {
             printf("game %d: %s\n", numbers[0] + i, answer.c_str());
             bad++;

@@ -17,6 +17,9 @@
 #include "commandnumbers.h"
 #include "turnflags.h"
 #include "objectkind.h"
+#ifdef PORT
+#include "../port/runtime/received.h"
+#endif
 
 #pragma inline_depth(255)
 
@@ -359,6 +362,10 @@ void GameInterface::read_record_message(const BYTE *bytes, int size, ProductionR
 
 void GameInterface::message_received(const BYTE *bytes, int size, int player)
 {
+#ifdef PORT
+    if (!moon_order_is_good(bytes, size, player))
+        return;
+#endif
     if (size > waiting_size) {
         if (waiting_bytes)
             deallocate(waiting_bytes);

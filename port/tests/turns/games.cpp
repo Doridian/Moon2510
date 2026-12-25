@@ -11,8 +11,8 @@ bool Planned::operator<(const Planned &other) const
     return std::tie(when, what, who, value) < std::tie(other.when, other.what, other.who, other.value);
 }
 
-Game::Game(unsigned seed, bool rough, bool story)
-    : random(seed), rough(rough), story(story)
+Game::Game(unsigned seed, Kind kind, bool story)
+    : random(seed), rough(kind != AS_ORIGINAL), story(story)
 {
     int count;
     if (rough) {
@@ -32,6 +32,13 @@ Game::Game(unsigned seed, bool rough, bool story)
         plan_rough(count);
     else
         plan(count);
+    if (kind == HOSTILE) {
+        hostile = random.below(count);
+        for (int left = random.one_of({3, 30, 300}); left; left--) {
+            double when = now + random.fraction() * 20000;
+            planned.push_back({when, "made up", hostile, (int)random.below(1 << 30)});
+        }
+    }
     std::sort(planned.begin(), planned.end());
 }
 
@@ -141,6 +148,11 @@ void Game::send(Machine *from, unsigned to, const Bytes &bytes, bool sure)
 {
     if (story)
         tell(from, to, bytes, sure);
+    if (hostile >= 0) {
+        if (last_sent.size() == 32)
+            last_sent.erase(last_sent.begin());
+        last_sent.push_back(bytes);
+    }
     for (auto &machine : machines)
         if (machine.get() != from && (to == 0 || to == machine->id))
             deliver(machine.get(), from->id, bytes, sure);
@@ -168,6 +180,7 @@ void Game::drop(unsigned id, Machine *)
         }
         if (first && host == machine.get()) {
             host = first;
+            host_changed = true;
             Message message = {MESSAGE_HOST};
             deliver_own(first, &message, sizeof message);
         }
@@ -199,6 +212,52 @@ void Game::tell(Machine *from, unsigned to, const Bytes &bytes, bool sure)
     fprintf(stderr, "\n");
 }
 
+// A message that a machine would send only to break the others: one that was
+// sent changed here and there, or parts of silly numbers
+Bytes Game::made_up(Random &random)
+{
+    static const int silly[] = {-1, -2, -3, -4, -5, 0, 1, 2, 3, 4, 5, 6, 8, 9, 12, 13, 16, 0x7fffffff, (int)0x80000000,
+                                0x10000, 0x7ffffff0, -0x7ffffff0, 255};
+    auto number = [&] { return random.fraction() < .7 ? silly[random.below(sizeof silly / sizeof *silly)]
+                                                       : (int)random.word(); };
+    Bytes bytes;
+    if (random.fraction() < .7 && !last_sent.empty()) {
+        bytes = last_sent[random.below((unsigned)last_sent.size())];
+        for (int left = random.one_of({1, 1, 2, 5}); left; left--) {
+            if (bytes.size() < 8)
+                break;
+            unsigned at = random.below((unsigned)bytes.size() - 3);
+            int value;
+            switch (random.below(4)) {
+            case 0:
+                value = number();
+                bytes.replace(at & ~3, 4, (const char *)&value, 4);
+                break;
+            case 1:                         // a little more or less
+                memcpy(&value, &bytes[at], 4);
+                value += (int)random.below(9) - 4;
+                bytes.replace(at, 4, (const char *)&value, 4);
+                break;
+            case 2:
+                bytes.resize(at + 3);
+                break;
+            default:
+                bytes[at] = (char)random.below(256);
+            }
+        }
+    } else {
+        for (int left = random.one_of({1, 2, 5, 40}); left; left--) {
+            int value = number();
+            bytes.append((const char *)&value, 4);
+        }
+    }
+    if (random.fraction() < .8 && bytes.size() >= 4) {      // its own size is right
+        int size = (int)bytes.size();
+        bytes.replace(0, 4, (const char *)&size, 4);
+    }
+    return bytes;
+}
+
 // --- what happens -------------------------------------------------------------------
 
 void Game::happens(const Planned &planned)
@@ -217,6 +276,12 @@ void Game::happens(const Planned &planned)
         for (int left = bytes.one_of({1, 4, 12, 30, 200}); left; left--)
             order += (char)bytes.below(256);
         who->order(rough ? who->tag() + order : order);
+    } else if (what == "made up") {
+        Random random(planned.value);
+        Bytes bytes = made_up(random);
+        Machine *to = random.fraction() < .5 ? 0 : machines[random.below((unsigned)machines.size())].get();
+        if (bytes.size() && to != who)
+            send(who, to ? to->id : 0, bytes, random.fraction() < .7);
     } else if (what == "pause order") {
         who->order(who->tag() + Machine::PAUSE);
     } else if (what == "go on") {
@@ -320,12 +385,16 @@ static std::string text(const char *format, ...)
 std::string Game::twice_or_missing()
 {
     for (auto &machine : machines) {
-        if (machine->gone)
+        if (machine->gone || machine->number == hostile)
             continue;
+        if (rough && hostile < 0 && machine.get() == host && !machine->waits_for_none())
+            return text("machine %d still waits for orders, state %x", machine->number, machine->flags());
         std::vector<size_t> next(16);
         for (const CarriedOut &order : machine->carried_out) {
             if (order.player < 0 || order.player >= (int)machines.size())
                 return text("machine %d carries out an order of player %d", machine->number, order.player);
+            if (order.player == hostile)
+                continue;
             const std::vector<Bytes> &given = machines[order.player]->given;
             size_t &at = next[order.player];
             if (at < given.size() && given[at] == order.bytes) {
@@ -342,7 +411,7 @@ std::string Game::twice_or_missing()
         if (!rough)
             continue;
         for (auto &other : machines)
-            if (!other->gone && next[other->number] != other->given.size())
+            if (!other->gone && other->number != hostile && next[other->number] != other->given.size())
                 return text("machine %d, turn %d: %zu of player %d's %zu orders carried out, state %x",
                             machine->number, machine->turn(), next[other->number], other->number,
                             other->given.size(), machine->flags());
@@ -363,10 +432,14 @@ std::string Game::wrong()
             }
             fprintf(stderr, "\n");
         }
+    if (hostile >= 0 && (host_changed || hostile == 0))
+        return "";                          // what it says may count: they needn't agree
     Machine *before = 0;
     for (auto &machine : machines) {
-        if (machine->gone)
+        if (machine->gone || machine->number == hostile)
             continue;
+        if (hostile < 0 && machine->refused)
+            return text("machine %d finds that %d messages make no sense", machine->number, machine->refused);
         if (before) {
             const std::vector<CarriedOut> &a = before->carried_out, &b = machine->carried_out;
             for (size_t i = 0; i < a.size() && i < b.size(); i++)

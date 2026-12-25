@@ -13,6 +13,9 @@
 #include "views.h"
 #include "game.h"
 #include "turnflags.h"
+#ifdef PORT
+#include "../port/runtime/received.h"
+#endif
 
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
 extern "C" PlayersArray g_session_players;  // the session's players
@@ -1138,6 +1141,10 @@ __forceinline int GameSetup::receive()
         message_size = size;
         message_buffer = (BYTE *)allocate_cleared(size);
     }
+#ifdef PORT                                 // (as if the session were lost)
+    if (size && !moon_host_state_is_good(message_buffer, size, flags & 1 ? -1 : computer_scripts.count))
+        return 0;
+#endif
     return size;
 }
 
@@ -1469,6 +1476,10 @@ int GameSetup::read_host_messages(Dialog *page)
         if (!g_session_players.elements[i].field_8)
             continue;
         size = FUN_006969b0(i, message, sizeof message);
+#ifdef PORT
+        if (size && !moon_guest_message_is_good(message, size, g_session_players.elements[i].number))
+            size = 0;
+#endif
         if (!size) {
             changed = 1;
             g_session_players.elements[i].field_8 = 0;

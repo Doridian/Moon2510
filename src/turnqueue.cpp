@@ -18,21 +18,7 @@
 #include "stream.h"
 #include "turnlink.h"
 
-// What a message, or a part of one, is, where it isn't orders
-enum {
-    PART_SEVERAL = -1,              // parts, each after its size
-    PART_AGAIN = -2,                // numbers whose orders or turns are missing
-    PART_FILE = -3,                 // a part of a file
-    PART_HAVE = -4,                 // all before a number have come
-    PART_STATE = -5,                // one of the next
-};
-enum {
-    STATE_WAITS = 2,                // the sender waits, at a turn
-    STATE_PAUSE = 3,                // the pause, asked for or over
-    STATE_NEW = 4,                  // the sender decides from now on, from a turn
-    STATE_HAS = 5,                  // the turns and orders a machine has, for a new one that decides
-    STATE_ALL = 6,                  // all have sent them, and the game goes on
-};
+#include "turnparts.h"
 
 extern "C" int g_turn_flags;            // the game running (TURNS_FOLLOWS and so on)
 
@@ -1585,6 +1571,17 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
         if (g_turn_flags & TURNS_NEW)
             g_next_order_numbers[gone] = 0;
         g_places_without_machine |= 1 << gone;
+#ifdef PORT                                 // mend: gone
+        // Its orders that wait for one that never came: the original asks for
+        // that one as long as the game lasts
+        for (i = g_orders_without_turn.count - 1; i >= 0; i--) {
+            if ((g_orders_without_turn.elements[i].machine & 0xf) == gone) {
+                if (g_orders_without_turn.elements[i].bytes)
+                    deallocate(g_orders_without_turn.elements[i].bytes);
+                remove_at(&g_orders_without_turn, i, 1);
+            }
+        }
+#endif
         if (g_interface)
             g_interface->FUN_004866b0(gone);
         for (i = 0; i < g_session_players.count; i++)
@@ -1602,11 +1599,20 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
         removed = 1;
     } while (machine == 0xff);
     if (g_turn_flags & TURNS_NEW && all_heard()) {
+#ifdef PORT                                 // mend: over
+        // The takeover is over, and a pause isn't for that. The original
+        // tells all to go on again whenever another machine leaves
+        g_turn_flags &= ~(TURNS_STOPPED | TURNS_NEW);
+#else
         g_turn_flags &= ~TURNS_STOPPED;
+#endif
         g_others_heard_at = time_now();
         send_state(0, STATE_ALL, next_made_turn());
         g_waited_player = 0xff;
         show_waiting_for();
+#ifdef PORT                                 // mend: over
+        if (!(g_turn_flags & TURNS_PAUSED))
+#endif
         go_on();
     }
     if (g_turn_flags & TURNS_TEXT && last_missing() < 0) {

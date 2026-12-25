@@ -7,6 +7,9 @@
 #include "game.h"
 #include "player.h"
 #include "turnlink.h"
+#ifdef PORT
+#include "../port/runtime/received.h"
+#endif
 
 extern "C" int g_turn_flags;            // the game running (TURNS_*)
 extern "C" DWORD g_own_player;          // this machine
@@ -80,6 +83,11 @@ extern "C" DWORD __stdcall FUN_00697fd0(LPVOID)
                     g_others_heard_at = time_now();
                 if (from == 0)
                     DAT_00a3e924(message, size);
+#ifdef PORT                                 // mend: checked
+                // The original believes what's in a message, whoever sent it
+                else if (!moon_turn_message_is_good(message, size, from))
+                    ;
+#endif
                 else
                     DAT_00a3e920(message + 4, *(int *)message - 4, from);
                 if (is_set(g_sender_end_event))

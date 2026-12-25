@@ -6,7 +6,9 @@ several machines over a made-up network, natively (port/tests/turns/).
         plays N games of tools/queuecheck.py's and N rougher ones, with the
         address and undefined-behaviour sanitizers: every machine left has to
         carry out the same orders in the same turns, each order once, in the
-        order it was given, and in the rough games all of them
+        order it was given, and in the rough games all of them. And N in which
+        one machine sends what makes no sense: the others mustn't break, and
+        stay in step while an honest one decides
   turns_check.py --mends [NAME...]
         takes each mend of the original's faults out again (the code after
         `#ifdef PORT  // mend: NAME`), or all but the named: some game has to
@@ -15,7 +17,7 @@ several machines over a made-up network, natively (port/tests/turns/).
         plays N games without any mend beside the original in the emulator:
         the same orders and the same messages (needs the game, see
         tools/queuecheck.py)
-  turns_check.py --story N [--rough]
+  turns_check.py --story N [--kind rough]
         one game, told
 """
 from __future__ import annotations
@@ -33,6 +35,7 @@ import port  # noqa: E402
 TEST = port.PORT / "tests" / "turns"
 QUEUE = ["turnqueue", "turns", "turnthread"]
 UNDER = ["gamesetup", "strings", "widestrings", "collection", "arrays", "window"]
+KINDS = ("", "rough", "hostile")
 MEND = re.compile(r"#(ifdef|ifndef) PORT\s+// mend: (\w+)")
 # The queue reads numbers wherever they are in a message, as the original
 # does, and copies nothing from nowhere
@@ -83,6 +86,7 @@ def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool
         flags += ["-msse2", "-mfpmath=sse"]
     headers = max(h.stat().st_mtime for d in (port.ROOT / "src", port.PORT / "include", TEST) for h in d.glob("*.h"))
     shared = [*(port.ROOT / "src" / f"{n}.cpp" for n in UNDER), port.PORT / "runtime" / "arrays.cpp",
+              port.PORT / "runtime" / "turncheck.cpp",
               *sorted(TEST.glob("*.cpp"))]
 
     def one(job: tuple[Path, Path]) -> Path:
@@ -100,14 +104,14 @@ def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool
     return program
 
 
-def play(program: Path, first: int, count: int, rough: bool, pool: ThreadPoolExecutor,
+def play(program: Path, first: int, count: int, kind: str, pool: ThreadPoolExecutor,
          *more: str) -> list[str]:
     """What went wrong in these games, a line each."""
     step = 50
     parts = [(at, min(step, first + count - at)) for at in range(first, first + count, step)]
 
     def one(part: tuple[int, int]) -> str:
-        done = subprocess.run(["nice", "-n", "10", str(program), *(["--rough"] if rough else []), *more, *map(str, part)],
+        done = subprocess.run(["nice", "-n", "10", str(program), *([f"--{kind}"] if kind else []), *more, *map(str, part)],
                               capture_output=True, text=True, errors="replace",
                               env={"ASAN_OPTIONS": "detect_leaks=0", "UBSAN_OPTIONS": "halt_on_error=1"})
         if done.returncode not in (0, 1):
@@ -124,7 +128,7 @@ def beside_original(program: Path, first: int, count: int, jobs: int, pool: Thre
     queuecheck.ORIGINAL.append(queuecheck.equivcheck.Original())
     setattr(queuecheck.indexcheck, "LIMIT", 5_000_000)
     ours = {}
-    for line in play(program, first, count, False, pool, "--lines"):
+    for line in play(program, first, count, "", pool, "--lines"):
         number, rest = line[5:].split(": ", 1)
         ours[int(number)] = rest
     same = orders = stopped = 0
@@ -175,7 +179,7 @@ def main() -> int:
     ap.add_argument("--mends", nargs="*", metavar="NAME")
     ap.add_argument("--original", type=int, metavar="N")
     ap.add_argument("--story", type=int, metavar="N")
-    ap.add_argument("--rough", action="store_true", help="with --story: a rough game")
+    ap.add_argument("--kind", choices=KINDS, default="", help="with --story: rough or hostile")
     args = ap.parse_args()
     with ThreadPoolExecutor(args.jobs) as pool:
         if args.original:
@@ -185,8 +189,8 @@ def main() -> int:
             unshown = []
             for name in args.mends or mends():
                 program = build({name}, f"without-{name}", args.cxx, args.bits, True, pool)
-                wrong = [play(program, args.first, args.runs, rough, pool) for rough in (False, True)]
-                print(f"without {name}: {len(wrong[0])} and {len(wrong[1])} rough games go wrong"
+                wrong = [play(program, args.first, args.runs, kind, pool) for kind in KINDS]
+                print(f"without {name}: {len(wrong[0])}, {len(wrong[1])} rough and {len(wrong[2])} hostile games go wrong"
                       + "".join(f"\n    {w[0][:150]}" for w in wrong if w), flush=True)
                 if not any(wrong):
                     unshown.append(name)
@@ -195,13 +199,13 @@ def main() -> int:
             return bool(unshown)
         program = build(set(), "all", args.cxx, args.bits, True, pool)
         if args.story is not None:
-            return subprocess.run([str(program), "--story", *(["--rough"] if args.rough else []), str(args.story), "1"],
+            return subprocess.run([str(program), "--story", *([f"--{args.kind}"] if args.kind else []), str(args.story), "1"],
                                   env={"ASAN_OPTIONS": "detect_leaks=0"}, check=False).returncode
         bad = 0
-        for rough in (False, True):
-            wrong = play(program, args.first, args.runs, rough, pool)
+        for kind in KINDS:
+            wrong = play(program, args.first, args.runs, kind, pool)
             bad += len(wrong)
-            print(f"turns: {args.runs} {'rough ' if rough else ''}games at {args.bits} bits, {len(wrong)} go wrong")
+            print(f"turns: {args.runs} {kind + ' ' if kind else ''}games at {args.bits} bits, {len(wrong)} go wrong")
             for line in wrong[:10]:
                 print("  " + line[:300])
         return bool(bad)
