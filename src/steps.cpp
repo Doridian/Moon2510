@@ -14,9 +14,9 @@ extern "C" float g_sines[256];
 extern "C" float g_cosines[256];
 
 // The pools (src/pool.cpp)
-extern "C" void *__stdcall allocate_flash(unsigned size);
+extern "C" void *__stdcall allocate_ground_mark(unsigned size);
 extern "C" void *__stdcall allocate_debris(unsigned size);
-extern "C" void *__stdcall allocate_effect(unsigned size);
+extern "C" void *__stdcall allocate_puff_source(unsigned size);
 extern "C" void *__stdcall allocate_timed_steps(unsigned size);
 extern "C" void __stdcall free_timed_steps(void *object);  // the last one's delete
 
@@ -186,7 +186,7 @@ void TimedSteps::make_step_effect(Level *level, int entry, int direction, int di
     if ((kind & 0x20401) == 0x20401) {
         Position position(0, 0, 0);
         step_position(level, direction, distance, &position);
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
         mark->set_seen_by(player_bits);
@@ -196,7 +196,7 @@ void TimedSteps::make_step_effect(Level *level, int entry, int direction, int di
     } else if ((kind & 0x80401) == 0x80401) {
         Position position(0, 0, 0);
         step_position(level, direction, distance, &position);
-        PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         trail = trail ? trail->construct() : 0;
         trail->make_from_entry(entry);
         trail->set_seen_by(player_bits);

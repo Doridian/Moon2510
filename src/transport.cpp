@@ -63,7 +63,7 @@ extern "C" int __stdcall can_do_work_at(int what, int x, int y, int layer,
 
 static __forceinline PuffSource *new_trail()
 {
-    PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
+    PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
     return trail ? trail->construct() : 0;
 }
 

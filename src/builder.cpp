@@ -28,7 +28,7 @@ extern "C" BYTE g_tunnel_tile_looks[256][256];
 // Whether a building is near a tile, in a rectangle
 extern "C" int __stdcall is_access_tile_of_any(int x, int y, int layer, const RECT *edges);
 // Room for an effect, from its pool
-extern "C" void *__stdcall allocate_effect(unsigned size);
+extern "C" void *__stdcall allocate_puff_source(unsigned size);
 
 // Whether a point is one a work can be done at, and the points of a list
 extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
@@ -913,7 +913,7 @@ static __forceinline void make_effect(BuilderVehicle *builder, PuffSource *&slot
         position.y = builder->position.y + point.y;
         position.z = builder->position.z + point.z;
         angles[0] = builder->heading + 0x80;
-        PuffSource *room = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *room = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         PuffSource *effect = room ? room->construct() : 0;
         let_go(slot);
         slot = effect;

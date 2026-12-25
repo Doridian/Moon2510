@@ -46,7 +46,7 @@ extern "C" CommandType *__stdcall command_type_of(int type);    // what's known 
 extern "C" CountedObject *__stdcall object_by_number(unsigned number);  // an object by its number
 
 extern "C" void __stdcall list_script_ids(IdArray *ids);        // the ids of the files it needs
-extern "C" int __stdcall read_player_file_names(ByteText *name);  // a player's two files' names
+extern "C" int __stdcall find_banner_file(ByteText *name);  // a player's two files' names
 extern "C" int __stdcall find_picture_file(ByteText *name);     // (src/update.cpp)
 // A record's kind of vehicle, as sort_out_vehicle finds an object's, and its id
 extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int *weapon, int *b);
@@ -757,7 +757,7 @@ extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
     if (ids->count > 0)
         ids->count = 0;
     list_script_ids(ids);
-    if (read_player_file_names(&name)) {
+    if (find_banner_file(&name)) {
         GUID id = file_id(name.buffer->text, false);
         if (!is_none(&id))
             add_id(ids, id);

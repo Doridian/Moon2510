@@ -517,7 +517,7 @@ int GameInterface::own_write(Stream *stream)
     STREAM_PART(drag_to, write);
     write_value(stream, drag_camera_direction);
     write_value(stream, right_button_down);
-    STREAM_PART(selection_commands, read_commands);
+    STREAM_PART(selection_commands, write_commands);
     STREAM_PART(kept_views, write);
     for (i = 0; i < 4; i++)
         write_value(stream, next_unit_indices[i]);

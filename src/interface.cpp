@@ -127,7 +127,7 @@ int GameInterface::index_of_group_button(int group, BuildingGroups *building)
 {
     for (int i = 0; i < building->group_buttons.count; i++) {
         GroupButton entry = building->group_buttons.elements[i];
-        if (group == entry.group)
+        if (group == entry.vehicle_kind)
             return i;
     }
     return -1;

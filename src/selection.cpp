@@ -1867,7 +1867,7 @@ static __forceinline int entry_of(const BuildingGroups *building, int kind)
 {
     for (int i = 0; i < building->group_buttons.count; i++) {
         GroupButton entry = building->group_buttons.elements[i];
-        if (kind == entry.group)
+        if (kind == entry.vehicle_kind)
             return i;
     }
     return -1;
@@ -1919,7 +1919,7 @@ int GameInterface::set_group_for_made(int group)
     if (entry == -1) {
         GroupButtonArray *entries = &building_groups.elements[place].group_buttons;
         GroupButton made;
-        made.group = kind;
+        made.vehicle_kind = kind;
         entry = entries->count;
         entries->set_size(entry + 1, -1, 1);
         entries->elements[entry] = made;

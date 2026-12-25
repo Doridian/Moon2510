@@ -221,7 +221,7 @@ int GroupButtonArray::read(Stream *stream)
     remove_all(this, elements);
     for (int i = 0; i < count; i++) {
         GroupButton pair;
-        read_value(stream, pair.group);
+        read_value(stream, pair.vehicle_kind);
         read_value(stream, pair.group_number);
         add(this, pair);
     }
@@ -590,7 +590,7 @@ int SelectionCommandArray::read(Stream *stream)
     return 1;
 }
 
-int SelectionCommandArray::read_commands(Stream *stream)
+int SelectionCommandArray::write_commands(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {

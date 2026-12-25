@@ -855,7 +855,7 @@ static __forceinline void show_at(HarvesterVehicle *unit, int slot, PuffSource *
         position.y = unit->position.y + point.y;
         position.z = unit->position.z + point.z;
         facing[0] = unit->heading + 0x80;
-        PuffSource *made = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *made = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         made = made ? made->construct() : 0;
         clear(effect, made);
         effect->make_from_entry(unit->entry_values[LOADING_EFFECT]);

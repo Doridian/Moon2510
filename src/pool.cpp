@@ -53,7 +53,7 @@ POOL(g_shot_pool, ROOM_OF(Shot, 0x138), ShotPool, 1, make_shot_pool, destruct_sh
 // GroundMark (0x20401)
 POOL(g_ground_mark_pool, ROOM_OF(GroundMark, 0x74), GroundMarkPool, 1, make_ground_mark_pool,
      destruct_ground_mark_pool,
-     allocate_flash, free_ground_mark, own_delete_pool)
+     allocate_ground_mark, free_ground_mark, own_delete_pool)
 // HeldGroundMark (0x1020401)
 POOL(g_held_ground_mark_pool, ROOM_OF(HeldGroundMark, 0x8c), HeldGroundMarkPool, 1,
      make_held_ground_mark_pool, destruct_held_ground_mark_pool,
@@ -64,7 +64,7 @@ POOL(g_debris_pool, ROOM_OF(Debris, 0x8c), DebrisPool, 1, make_debris_pool, dest
 // PuffSource (0x80401)
 POOL(g_puff_source_pool, ROOM_OF(PuffSource, 0xac), PuffSourcePool, 1, make_puff_source_pool,
      destruct_puff_source_pool,
-     allocate_effect, free_effect, own_delete_pool)
+     allocate_puff_source, free_effect, own_delete_pool)
 // (not among the saved classes)
 POOL(g_puff_pool, ROOM_OF(Puff, 0x14), PuffPool, 0, make_puff_pool, destruct_puff_pool,
      allocate_puff, free_puff, own_delete_pool)
@@ -88,7 +88,7 @@ POOL(g_unit_command_pool, ROOM_OF(UnitCommand, 0x28), UnitCommandPool, 0, make_u
      allocate_command, free_command, own_delete_pool)
 // Mine (0x801)
 POOL(g_mine_pool, ROOM_OF(Mine, 0x74), MinePool, 1, make_mine_pool, destruct_mine_pool,
-     allocate_object, free_mine, own_delete_pool)
+     allocate_mine, free_mine, own_delete_pool)
 // (not among the saved classes)
 POOL(g_map_region_pool, ROOM_OF(MapRegion, 0x50), MapRegionPool, 0, make_map_region_pool,
      destruct_map_region_pool,

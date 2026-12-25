@@ -2860,7 +2860,7 @@ extern "C" int is_one_level_file();
 // By tile, bit 15 where a wall stands (own_put_from_save)
 extern "C" WORD g_heights_taken[256][256];
 extern "C" int g_game_state;
-extern "C" void *__stdcall allocate_effect(unsigned size);
+extern "C" void *__stdcall allocate_puff_source(unsigned size);
 
 // --- its footprint on the map -----------------------------------------------
 
@@ -3162,7 +3162,7 @@ void Building::start_working()
                 Position point(position.x + offset.x,
                                position.y + offset.y,
                                position.z + offset.z);
-                PuffSource *made = (PuffSource *)allocate_effect(sizeof(PuffSource));
+                PuffSource *made = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
                 made = made ? made->construct() : 0;
                 if (puff_sources[i])
                     puff_sources[i]->give_up();

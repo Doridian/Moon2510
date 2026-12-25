@@ -1091,7 +1091,7 @@ void Debris::send_off(const Position *position, const Angles *facing)
     part_of(g_cosines[heading], this->speed, &speed_y);
     speed_y = -speed_y;
     if (entry_values[9] != 0xffffffff) {
-        PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         clear(puffs, trail ? trail->construct() : 0);
         puffs->make_from_entry(entry_values[9]);
         trail = puffs;
@@ -1111,7 +1111,7 @@ void Debris::leave_mark()
         facing[1] = 0;
         facing[2] = 0;
         facing[0] = heading;
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
         mark->set_seen_by(players_seeing());

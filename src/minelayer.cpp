@@ -209,7 +209,7 @@ int MineLayer::own_carry_out_action()
         if (ammunition > 0) {
             show_laying_effects();
             --ammunition;
-            Mine *object = (Mine *)allocate_object(sizeof(Mine));
+            Mine *object = (Mine *)allocate_mine(sizeof(Mine));
             object = object ? object->construct() : 0;
             object->make_from_entry(entry_values[VALUE_MINE_ENTRY]);
             object->set_seen_by(friends_of(player_part()));
@@ -894,7 +894,7 @@ static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
         position.y = unit->position.y + point.y;
         position.z = unit->position.z + point.z;
         facing[0] = unit->heading + 0x80;
-        PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *effect = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         effect = effect ? effect->construct() : 0;
         effect->make_from_entry(unit->entry_values[VALUE_LAYING_EFFECT]);
         effect->set_seen_by(unit->players_seeing());

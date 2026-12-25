@@ -195,7 +195,7 @@ int ConstructionSite::own_tick(int a)
     case 0:
         frame = animation_frames[1] + 1;
         if (frame == 1 && entry_values[0x24 / 4] != -1) {
-            GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+            GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
             mark = mark ? mark->construct() : 0;
             mark->make_from_entry(entry_values[0x24 / 4]);
             mark->set_seen_by(players_seeing());

@@ -703,7 +703,7 @@ int Building::tick_factory()
 
 static __forceinline GroundMark *new_effect()
 {
-    GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     return made ? made->construct() : 0;
 }
 

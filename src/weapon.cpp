@@ -40,7 +40,7 @@ extern "C" int __stdcall what_is_at(const Position *position, CountedObject **ob
 extern "C" int __stdcall top_at_tile(unsigned x, unsigned y, unsigned layer);
 
 // Room for the two kinds of a shot's flash, from their pools
-extern "C" void *__stdcall allocate_flash(unsigned size);
+extern "C" void *__stdcall allocate_ground_mark(unsigned size);
 extern "C" void *__stdcall allocate_held_ground_mark(unsigned size);
 
 // Room for a shot, from their pool
@@ -2612,7 +2612,7 @@ void Weapon::show_flash(const Position *position, const BYTE *directions)
         if (flash)
             flash->give_up();
     } else {
-        GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         GroundMark *flash = made ? made->construct() : 0;
         flash->make_from_entry(entry);
         flash->set_seen_by(players_seeing());

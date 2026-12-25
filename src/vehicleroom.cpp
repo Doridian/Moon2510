@@ -301,7 +301,7 @@ static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int
                                      int place, const Position &point, int puffs_go_along,
                                          int turns)
 {
-    PuffSource *place_for_it = (PuffSource *)allocate_effect(sizeof(PuffSource));
+    PuffSource *place_for_it = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
     PuffSource *effect = place_for_it ? place_for_it->construct() : 0;
     let_go(slot);
     slot = effect;

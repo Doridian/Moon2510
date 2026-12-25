@@ -15,7 +15,7 @@ extern "C" unsigned g_world_tick;    // the world tick counter
 
 static void mark(int entry, int x, int y, BYTE turn)
 {
-    GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     if (!made)
         return;
     made->construct();

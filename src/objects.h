@@ -305,8 +305,8 @@ public:
 };
 
 // The pools' room for one of its size (src/pool.cpp)
-extern "C" void *__stdcall allocate_object(unsigned size);
-extern "C" void *__stdcall allocate_flash(unsigned size);
-extern "C" void *__stdcall allocate_effect(unsigned size);
+extern "C" void *__stdcall allocate_mine(unsigned size);
+extern "C" void *__stdcall allocate_ground_mark(unsigned size);
+extern "C" void *__stdcall allocate_puff_source(unsigned size);
 
 #endif

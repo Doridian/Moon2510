@@ -537,7 +537,7 @@ void Vehicle::leave_track_on(int ground, int x, int y, int layer)
     int free = (BYTE)~g_tiles_with_mines[y][x] >> 2 & 1;
     if (!free || entry_values[VALUE_TRACK_MARKS] == -1)
         return;
-    GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     mark = mark ? mark->construct() : 0;
     g_second_random_state = g_second_random_state * 0x343fd + 0x269ec3;
     mark->make_from_entry((g_second_random_state >> 16 & 0x7fff)

@@ -158,7 +158,7 @@ static __forceinline void delete_puff(Puff *puff)
 
 static __forceinline PuffSource *new_trail()
 {
-    PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
+    PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
     return trail ? trail->construct() : 0;
 }
 
@@ -571,7 +571,7 @@ void PuffSource::leave_ground_mark()
 {
     unsigned entry = entry_values[0x2c / 4];
     if (entry != -1 && mark_entry_at(entry, &position, &entry)) {
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
         mark->set_seen_by(players_seeing());

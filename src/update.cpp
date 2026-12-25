@@ -66,7 +66,7 @@ extern "C" void __stdcall load_banner(ByteText *name, int colour);          // t
         return 0; \
     }
 
-PLAYERS_FILE(read_player_file_names, 0x1b04, g_banner_directory, destruct_banner_directory,
+PLAYERS_FILE(find_banner_file, 0x1b04, g_banner_directory, destruct_banner_directory,
              g_banner_file_name, destruct_banner_file_name,
              g_find_banner_file_statics)
 PLAYERS_FILE(find_picture_file, 0x1b06, g_picture_directory, destruct_picture_directory, g_picture_file_name,
@@ -154,7 +154,7 @@ void GameInterface::interface_shown()
                      destruct_interface_shown_banner_path)
         START_STATIC(g_interface_shown_picture_path, g_interface_shown_statics, 2,
                      destruct_interface_shown_picture_path)
-        if (read_player_file_names(&g_interface_shown_banner_path)) {
+        if (find_banner_file(&g_interface_shown_banner_path)) {
             const GUID *id = file_id(g_interface_shown_banner_path.buffer->text);
             give_first(part->player_number, id);
         }
@@ -180,7 +180,7 @@ void GameInterface::send_player_files()
         files_by_player[player].file_ids.count = 0;
     START_STATIC(g_sent_banner_path, g_send_player_files_statics, 1, destruct_sent_banner_path)
     START_STATIC(g_sent_picture_path, g_send_player_files_statics, 2, destruct_sent_picture_path)
-    if (read_player_file_names(&g_sent_banner_path))
+    if (find_banner_file(&g_sent_banner_path))
         files_by_player[player].first_id = *file_id(g_sent_banner_path.buffer->text);
     else
         files_by_player[player].first_id = g_no_guid;
@@ -566,7 +566,7 @@ int GameInterface::update_interface(int a)
         else {
             START_STATIC(g_update_banner_path, g_update_interface_statics, 1, destruct_update_banner_path)
             START_STATIC(g_update_picture_path, g_update_interface_statics, 2, destruct_update_picture_path)
-            if (read_player_file_names(&g_update_banner_path)) {
+            if (find_banner_file(&g_update_banner_path)) {
                 const GUID *id = file_id_update(g_update_banner_path.buffer->text);
                 give_first(part->player_number, id);
             }

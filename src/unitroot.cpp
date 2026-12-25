@@ -26,7 +26,7 @@ extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y);
 extern "C" Level *g_current_level;          // the current level
 
 // The pool the puffs' leavers come from (src/pool.cpp)
-extern "C" void *__stdcall allocate_effect(unsigned size);
+extern "C" void *__stdcall allocate_puff_source(unsigned size);
 
 // The two counters PlacedObject::own_visit_once compares with, by its argument
 extern "C" int *g_visit_counters[2];
@@ -964,7 +964,7 @@ int PlacedObject::own_nearest_exit_point(const Position *from, Position *out)
 void PlacedObject::make_damage_puffs(const Position *position, int slot)
 {
     Position at(0, 0, 0);
-    PuffSource *puffs = (PuffSource *)allocate_effect(sizeof(PuffSource));
+    PuffSource *puffs = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
     puffs = puffs ? puffs->construct() : 0;
     puffs->make_from_entry(entry_values[VALUE_DAMAGE_EFFECT]);
     puffs->set_seen_by(players_seeing());

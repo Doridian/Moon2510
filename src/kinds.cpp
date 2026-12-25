@@ -40,15 +40,15 @@
 #define FROM(pool) \
     extern "C" void *__stdcall pool(unsigned size)
 FROM(allocate_shot);
-FROM(allocate_flash);
+FROM(allocate_ground_mark);
 FROM(allocate_held_ground_mark);
 FROM(allocate_debris);
-FROM(allocate_effect);
+FROM(allocate_puff_source);
 FROM(allocate_building_beam);
 FROM(allocate_link_beam);
 FROM(allocate_timed_steps);
 FROM(allocate_command);
-FROM(allocate_object);
+FROM(allocate_mine);
 
 // A class: the function that makes one, its constructor (without arguments;
 // a __thiscall, which __fastcall with one argument is) and its record
@@ -192,7 +192,7 @@ KIND(0x10201, ROOM_OF(ConstructionSite, 0x9c), HEAP, FUN_00439470, make_empty_co
 KIND(0x8004, ROOM_OF(UnitCommand, 0x28), allocate_command, FUN_00455a60, make_empty_unit_command,
      kind_of_unit_command, add_unit_command_kind, g_unit_command_kind)
 // Mine
-KIND(0x801, ROOM_OF(Mine, 0x74), allocate_object, FUN_00497ec0, make_empty_mine,
+KIND(0x801, ROOM_OF(Mine, 0x74), allocate_mine, FUN_00497ec0, make_empty_mine,
      kind_of_mine, add_mine_kind, g_mine_kind)
 // BuilderVehicle
 KIND(0x2c00101, ROOM_OF(BuilderVehicle, 0x238), HEAP, FUN_0043a0d0, make_empty_builder_vehicle,
@@ -244,13 +244,13 @@ KIND(0x20201, ROOM_OF(WatchingScenery, 0x70), HEAP, FUN_0054faf0, make_empty_wat
 KIND(0x10004, ROOM_OF(TimedSteps, 0x2c), allocate_timed_steps, FUN_004b7cd0, make_empty_timed_steps,
      kind_of_timed_steps, add_timed_steps_kind, g_timed_steps_kind)
 // GroundMark
-KIND(0x20401, ROOM_OF(GroundMark, 0x74), allocate_flash, FUN_0045eaf0, make_empty_ground_mark,
+KIND(0x20401, ROOM_OF(GroundMark, 0x74), allocate_ground_mark, FUN_0045eaf0, make_empty_ground_mark,
      kind_of_ground_mark, add_ground_mark_kind, g_ground_mark_kind)
 // Weapon
 KIND(0x102, ROOM_OF(Weapon, 0x104), HEAP, FUN_0044c760, make_empty_weapon,
      kind_of_weapon, add_weapon_kind, g_weapon_kind)
 // PuffSource
-KIND(0x80401, ROOM_OF(PuffSource, 0xac), allocate_effect, FUN_00544f50, make_empty_puff_source,
+KIND(0x80401, ROOM_OF(PuffSource, 0xac), allocate_puff_source, FUN_00544f50, make_empty_puff_source,
      kind_of_puff_source, add_puff_source_kind, g_puff_source_kind)
 // Scenery
 KIND(0x201, ROOM_OF(Scenery, 0x6c), HEAP, FUN_004bdae0, make_empty_scenery,

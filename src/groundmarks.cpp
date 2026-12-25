@@ -65,7 +65,7 @@ static __forceinline int choose(int &entry)
 // A mark made where another object is, seen by the same players
 static __forceinline void leave(GroundMark *from, int entry)
 {
-    GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     if (made) {
         made->TimedEffect::construct();
         set_vftable(made, &GroundMark::vftable);
@@ -100,7 +100,7 @@ int GroundMark::own_tick(int a)
         if (ticks_left == all_ticks) {
             make_sounds_once(1);
             if (entry_values[0x24 / 4] != -1) {
-                PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
+                PuffSource *effect = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
                 effect = effect ? effect->construct() : 0;
                 effect->make_from_entry(entry_values[0x24 / 4]);
                 effect->set_seen_by(players_seeing());

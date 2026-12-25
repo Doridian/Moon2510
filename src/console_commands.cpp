@@ -1109,7 +1109,7 @@ extern "C" int __stdcall lay_mines_here_command()
                 for (int at_x = left; at_x <= right; at_x++) {
                     if (g_tiles_with_mines[at_y][at_x] & 8 << !surface)
                         continue;
-                    Mine *made = (Mine *)allocate_object(sizeof(Mine));
+                    Mine *made = (Mine *)allocate_mine(sizeof(Mine));
                     made = made ? made->construct() : 0;
                     Mine *old = mine;
                     mine = made;

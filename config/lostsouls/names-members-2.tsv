@@ -2227,7 +2227,7 @@ Class_0073d150::FUN_0054f920	destruct	function	0054f7b0	the destructor
 Class_0073d150::FUN_006ef080	deleting_destructor	function	0045e060	the slot whose flag 1 gives the memory back
 Class_0073d150::FUN_006ffb70	set_first_flag	function	00715b20	src/counted.h: field_4's bit 0 set
 Class_0073d150::FUN_006ffb80	release_held	function	00715b30	slot 5: called on the last release while field_4's bit 0 is set: clears it
-Class_0073d150::FUN_006ffbe0	construct_counted	function	00715b90	src/command.cpp: the base's constructor
+Class_0073d150::FUN_006ffbe0	construct	function	00715b90	src/command.cpp: the base's constructor
 Class_0073d150::FUN_006ffc00	read	function	00715bb0	slot 1: flags and references from a stream
 Class_0073d150::FUN_006ffc40	write	function	00715be0	slot 2: and written to one
 Class_0073d168::FUN_00462c20	release_reference	function	00464400	a reference given up; the last deletes it; how many are left

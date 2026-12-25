@@ -57,9 +57,9 @@ public:
 // What a building's button of a kind of vehicle has: the kind (group), and the group those
 // made of it are put in, -1 for none
 struct GroupButton {
-    __forceinline GroupButton() : group(-1), group_number(-1) {}
+    __forceinline GroupButton() : vehicle_kind(-1), group_number(-1) {}
 
-    int group;                          // the kind of vehicle
+    int vehicle_kind;
     int group_number;
 };
 
@@ -204,7 +204,7 @@ class SelectionCommandArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
-    virtual int read_commands(Stream *stream);
+    virtual int write_commands(Stream *stream);
     virtual SelectionCommandArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -448,7 +448,7 @@ struct FilesOfPlayer {
     int is_awaited;
     int has_come;                       // whether they've come
     IdArray file_ids;                   // the files list_object_ids finds,
-    GUID first_id;                      // the first of the player's two (read_player_file_names),
+    GUID first_id;                      // the first of the player's two (find_banner_file),
     GUID second_id;                     // and the second
 };
 

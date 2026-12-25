@@ -631,7 +631,7 @@ void Shot::leave_hit_effect(CountedObject *object, PositionArgument position, in
     WORD players = players_seeing();
     int entry = values()->hit_effect_entry;
     if ((g_parameters.values_by_id(entry)->word & 0x20401) == 0x20401) {
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry((entry & 0xffff0000) + which);
         mark->set_seen_by(players);
@@ -851,7 +851,7 @@ void Shot::warn_interceptors()
 void Shot::make_trail_effect()
 {
     if (values()->trail_effect_entry != -1) {
-        PuffSource *made = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        PuffSource *made = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         made = made ? made->construct() : 0;
         let_go(trail_effect);
         trail_effect = made;

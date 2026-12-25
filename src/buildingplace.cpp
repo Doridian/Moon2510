@@ -206,7 +206,7 @@ void Building::mark_footprint(int x, int y, int layer, int direction)
                 position.y = (down - up + y) * 256 + 128;
                 position.z = layer ? 0x800 : g_ground_height[down - up + y][along - left + x];
                 position.z += layer << 13;
-                GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
+                GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
                 made = made ? made->construct() : 0;
                 if (mark.object)
                     mark.object->give_up();
@@ -253,7 +253,7 @@ void Building::make_side_panel(int x, int y, int layer, int side, int entry)
         position.z += layer << 13;
         directions[0] = 0xc0;
     }
-    GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+    GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     mark = mark ? mark->construct() : 0;
     mark->make_from_entry(entry);
     mark->set_seen_by(players_seeing());

@@ -279,7 +279,7 @@ int Scenery::put_on_map(int x, int y, unsigned layer, int facing, int a)
         Position slot(0, 0, 0);
         mesh->position_of_slot(0x1c, heading, &slot);
         position.add(slot);
-        PuffSource *puffs = (PuffSource *)allocate_effect(sizeof *puffs);
+        PuffSource *puffs = (PuffSource *)allocate_puff_source(sizeof *puffs);
         puffs = puffs ? puffs->construct() : 0;
         puffs->make_from_entry(entry_values[0x24 / 4]);
         puffs->set_seen_by(players_seeing());

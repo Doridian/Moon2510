@@ -219,7 +219,7 @@ void MapObject::leave_track()
         position.y += point.y;
     }
     if (MAKES_A(g_parameters.values_by_id(entry_values[0x2c / 4]), OBJECT_GROUND_MARK)) {
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry_values[0x2c / 4]);
         mark->set_seen_by(players_seeing());
