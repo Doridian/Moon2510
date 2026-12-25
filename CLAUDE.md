@@ -116,6 +116,7 @@ make hub            # the network game's hub (port/net/hub, Go): the library bes
 make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
 make turns-check    # a network game's turns in the port, several machines natively, each mend shown (docs/NETPLAY.md)
 make setup-check    # the port's checks of what other machines send before a game, with changed messages
+make orders-check   # every order of played games goes through the check of what other machines send: none refused (RECORDINGS=dirs too)
 make replay-check   # seven games with our functions and without, two of them saved and loaded, traced tick for tick (~4 min)
 make frames-check   # the skirmish drawn twice by the original's OpenGL renderer, chosen frames' GL calls and pictures compared
 ```

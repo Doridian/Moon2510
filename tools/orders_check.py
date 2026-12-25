@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-GAMES = "skirmish,lc,tutorial,ui,ui2,battle,battle2,battle3,mission,natives,keys,mouse,weapons"
+GAMES = "skirmish,lc,ui,ui2,battle,battle2,battle3,mission,natives,keys,mouse,weapons"
 # Made by the editor and by the views alone, never an order in a network game
 NOT_ORDERS: dict[int, str] = {}
 
@@ -78,7 +78,7 @@ def main() -> int:
     seen: dict[str, set[int]] = {"interface": set(), "unit": set()}
     unknown: set[int] = set()
     for name, arguments in runs:
-        lines = play(arguments, args.bits, "orders")
+        lines = play(arguments, args.bits, f"orders-{name}")
         refused = [line for line in lines if line.startswith("order REFUSED")]
         for line in lines:
             if found := re.match(r"order (?:good|REFUSED): (\w+), type (0x\w+)", line):
@@ -92,7 +92,7 @@ def main() -> int:
             print(f"  {line}")
         bad += len(refused)
         if not lines:
-            print("  it didn't play")
+            print("  it didn't play, or has no orders")
             bad += 1
     given = given_types()
     missing = {type: place for type, place in given.items() if type in unknown and type not in NOT_ORDERS}

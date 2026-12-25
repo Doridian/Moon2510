@@ -530,11 +530,18 @@ whole if the game itself couldn't have sent it. The log says so, for the first 5
 - **The pages before a game** (`port/runtime/setupcheck.cpp`): what a guest gets
   from the host and the host from its guests, unpacked first, to 2 MB at most.
 - **Files** (`src/transfers.cpp`): the parts' sizes and sequence, 128 MB
-  at most, and a name that would leave its directory is refused.
+  at most, and a name that would leave its directory is refused. A file is in the
+  player's `Unfinished` directory until all of it is there.
+
+A check that's too strict is as bad as none, so it's tried from both sides.
+`tools/orders_check.py` plays games, a person's recorded ones too, and puts every
+order of the interface, and every command that computer players, scripts and
+buttons give a unit, through the orders' check: none may be refused, and every
+type that `src/` makes must be known to it (`make orders-check`).
 
 `tools/setup_check.py` tries the pages' checks with good messages and changed
-ones, `tools/netplay.py --garbage SEED` gives made-up orders in a real game of
-two programs, and `tools/netplay.py --files N` sends files, whole and changed.
+ones, `tools/netplay.py --garbage N` has program N give made-up orders in a real game of
+two programs, those that once ended a program first, and `tools/netplay.py --files N` sends files, whole and changed.
 
 What isn't prevented:
 

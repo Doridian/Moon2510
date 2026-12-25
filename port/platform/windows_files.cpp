@@ -149,7 +149,7 @@ DWORD GetTempPathA(DWORD size, LPSTR directory)
 {
     // Beside the player's own files, as nothing is written elsewhere (files.h).
     // Only maps from another player go there, until they're whole
-    const std::string path = std::string(1, USER_DRIVE) + ":\\Temp\\";
+    const std::string path = std::string(1, USER_DRIVE) + ":\\Unfinished\\";
     make_directory(path.c_str());
     if (path.size() >= size)
         return (DWORD)path.size() + 1;

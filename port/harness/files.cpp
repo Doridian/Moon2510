@@ -98,8 +98,9 @@ static void change(std::vector<std::string> &parts)
 
 static int test_files(int runs)
 {
-    static const char *const names[] = {"Levels\\sent.lnd", "Levels/sent too.mis", "..\\escaped.txt", "Levels\\..\\..\\escaped.txt",
+    static const char *const names[] = {"Levels\\sent.lnd", "Levels\\Other\\sent too.mis", "..\\escaped.txt", "Levels\\..\\..\\escaped.txt",
                                         "/tmp/moon-escaped", "C:\\escaped.txt", "..", "Levels\\.. \\escaped.txt"};
+    // (the directories of a path are made by its backslashes, as the index has them)
     const int GOOD_NAMES = 2;
     static TestTransport transport;
     TurnTransport *before = g_turn_transport;
@@ -172,6 +173,12 @@ static int test_files(int runs)
             printf("files: run %d: %d transfers are left\n", run, g_transfers.count);
             g_transfers.set_size(0, -1, 1);
         }
+    }
+    std::vector<platform::FileInfo> left;
+    platform::list_directory("U:\\Unfinished", &left);
+    if (left.size()) {
+        bad++;
+        printf("files: %zu are left in the temporary directory\n", left.size());
     }
     g_turn_transport = before;
     printf("files: %d sent, %d came whole, %d didn't: %d faults\n", runs, whole, refused, bad);

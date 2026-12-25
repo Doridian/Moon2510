@@ -27,6 +27,8 @@ enum { NONE = -1 };
 enum { PRODUCTS = 1 };                  // a group's type
 // The values that PlayerResearch::add_up_costs reads (src/production.cpp): 4 and 5, a product's 25
 enum { COST_VALUES = 5, SHIELD_VALUE = 25 };
+// And OrderedVehicle::construct (src/orbit.cpp): a building's carrier, and a carrier's speed
+enum { CARRIER_VALUE = 50, CARRIER_SPEED_VALUE = 31 };
 
 // What a command is about, by its type (src/scriptunit.cpp hands them so to the scripts)
 enum { ABOUT_POINT = 4, ABOUT_BUILDING_PLACE = 5, ABOUT_AREA = 6 };
@@ -49,6 +51,15 @@ int kind_of_entry(int id)
 bool makes(int id, int kind) { return (kind_of_entry(id) & kind) == kind; }
 
 bool makes_building(int id) { return makes(id, OBJECT_BUILDING); }
+// One that's brought from orbit, by a carrier that its entry names (NONE for the others,
+// where the original looks as well)
+bool comes_from_orbit(int id)
+{
+    if (!makes_building(id) || g_parameters.entry_by_id(id)->value_count <= CARRIER_VALUE)
+        return false;
+    int carrier = g_parameters.values(id)[CARRIER_VALUE].word;
+    return is_entry(carrier) && g_parameters.entry_by_id(carrier)->value_count > CARRIER_SPEED_VALUE;
+}
 // What goes on another object: a weapon or other equipment. Mount's bit, a weapon's too
 bool makes_equipment(int id) { return makes(id, 2) && g_parameters.entry_by_id(id)->value_count > COST_VALUES; }
 // What a player's records are of: a unit's first part, of a group of those
@@ -82,6 +93,9 @@ const char *wrong_in_player_command(const CommandMessage &command, int player)
     case 0x154:
         return command.field_14 >= 0 && command.field_14 < g_parameters.items.count ? 0 : "no such research";
     case 0x157:                         // a building's weapon, and what's on it
+        // (What's on it taken off alone is an order that the construction dialog can give, with NONE.
+        // The original makes an object of NONE and calls a function of it (WeaponChange::own_tick,
+        // src/effects.cpp): it's refused, and the weapon stays as it was)
         return values[1] < WEAPONS && (!(values[0] & 3) || makes_equipment(command.field_18))
                && ((values[0] & 3) != 3 || makes_equipment(command.field_1c))
                && (command.field_18 == NONE || makes_equipment(command.field_18))
@@ -98,10 +112,10 @@ const char *wrong_in_player_command(const CommandMessage &command, int player)
     case 0x15e:
         return is_player(values[0]) ? 0 : "no such player";
     case COMMAND_BUILD_FROM_ORBIT:
-        return makes_building(command.field_18) && values[2] == 0 ? 0 : "no building, or not above ground";
+        return comes_from_orbit(command.field_18) && values[2] == 0 ? 0 : "not from orbit, or not above ground";
     case 0x161:
-        return makes_building(command.field_18) && values[2] == 0 && values[5] == 0 ? 0
-            : "no building, or not above ground";
+        return comes_from_orbit(command.field_18) && values[2] == 0 && values[5] == 0 ? 0
+            : "not from orbit, or not above ground";
     case 0x162:
         return values[0] < LEVELS ? 0 : "no such level";
     }
@@ -146,7 +160,8 @@ const char *wrong_in_command(const BYTE *bytes, int size, int player)
     case ABOUT_POINT:
         return values[2] <= 1 ? 0 : "no such layer";
     case ABOUT_BUILDING_PLACE:
-        return values[2] <= 1 && values[3] <= 3 && makes_building(command.field_18) ? 0 : "no building, or no place for one";
+        // (the direction is 0 to 3 from the interface, an angle from a computer player)
+        return values[2] <= 1 && (values[3] <= 3 || values[3] % 0x40 == 0) && makes_building(command.field_18) ? 0 : "no building, or no place for one";
     case ABOUT_AREA:
         return values[2] <= 1 && values[5] <= 1 ? 0 : "no such layer";
     }

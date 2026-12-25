@@ -53,6 +53,10 @@ FileSending *FileSending::own_deleting_destructor(unsigned flags)
     if (file)
         file->deleting_destructor(1);
     file = 0;
+#ifdef PORT                                 // the original leaves what didn't come whole in the temporary directory
+    if (temporary_path.buffer->length)
+        DeleteFileA(temporary_path.buffer->text);
+#endif
     temporary_path.destroy();
     path.destroy();
     destruct();

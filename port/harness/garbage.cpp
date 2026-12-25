@@ -152,7 +152,7 @@ static void give(const BYTE *bytes, int size)
 static void give_known_bad()
 {
     static const unsigned EVERY = 0x10000;
-    int with_shield = -1, without = -1, building = -1;
+    int with_shield = -1, without = -1, building = -1, no_carrier = -1;
     for (int group = 0; group < g_parameters.groups.count; group++)
         for (int i = 0; i < g_parameters.groups.elements[group].entry_count; i++) {
             int id = group * EVERY + i;
@@ -160,6 +160,8 @@ static void give_known_bad()
             int type = g_parameters.groups.elements[group].entry_type;
             if (type == 4)
                 building = id;
+            if (type == 4 && entry->value_count > 50 && (int)entry->values[50].word == -1)
+                no_carrier = id;
             if (type == 1 && entry->value_count > 25 && (int)entry->values[25].word == -1)
                 without = id;
             else if (type == 1 && entry->value_count > 25 && entry->values[25].word >= EVERY)
@@ -203,6 +205,10 @@ static void give_known_bad()
     command.field_18 = -5 * (int)EVERY;
     command.field_1c = -1;
     tell("a negative entry in a command (GameInterface::command_received)", (const BYTE *)&command, command.size);
+    command.command_type = COMMAND_BUILD_FROM_ORBIT;
+    command.field_18 = no_carrier;
+    if (no_carrier != -1)
+        tell("a building that no carrier brings (OrderedVehicle::construct)", (const BYTE *)&command, command.size);
     command.field_18 = -1;
     command.command_type = COMMAND_PRODUCE;
     command.parameters[0] = 1;
