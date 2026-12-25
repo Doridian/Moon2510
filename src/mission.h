@@ -36,7 +36,7 @@ public:
 // The base of the goals' array, by its vtable, which the destructors store
 class Class_0073ac44 { public: static const Vftable vftable; };
 
-// An array of strings of bytes (0x14 bytes, embedded; vtable 0x734fac),
+// An array of strings of bytes (0x14 bytes, embedded; vtable FileNameArray),
 // which FUN_004095a0 resizes: the save dialog's files
 class FileNameArray {
 public:
@@ -142,7 +142,7 @@ public:
     int grow_by;                        // the step
 };
 
-// A mission (0xb4 bytes; constructors 0x590150 and 0x590300)
+// A mission (0xb4 bytes; constructor Mission::construct)
 class Mission {
 public:
     virtual int FUN_0045c9d0();
@@ -152,7 +152,7 @@ public:
 
     Mission *construct(Level *level, RunningScript *script); // the constructor
 
-    // Its script's tick (the level's tick, 0x561460, calls it): the state's
+    // Its script's tick (the level's tick, Level::FUN_00561460, calls it): the state's
     // function, then the timers' events (docs/SCRIPTS.md, "Entering a script")
     int FUN_005906a0(int a);
     void FUN_00590430(Player *player);          // a player made
@@ -168,7 +168,7 @@ public:
     Mission *FUN_00590150();            // the constructors: empty, and of a level and
     int FUN_005903d0();                 // the players' parts found again
     int FUN_005903b0();                 // and forgotten
-    // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
+    // Its script's events: 13 (FUN_00571440, as the mission ends), 11 and 12
     // with an object (the player's AI), 10 with a number and a player's part
     void FUN_005b5550();
     void FUN_005b5560(MapObject *vehicle);
@@ -180,14 +180,14 @@ public:
 
     int field_4;                        // the references
     PlayerPart *parts_by_number[16];    // the players' parts in its level, by number
-                                        // (0x5903d0, 0x590430)
-    RunningScript *script;              // its script, running: ticked by 0x5906a0,
+                                        // (Mission::FUN_005903d0, Mission::FUN_00590430)
+    RunningScript *script;              // its script, running: ticked by Mission::FUN_005906a0,
                                         // destroyed with the mission (deleting_destructor)
     Level *level;                       // its level
     GoalArray goals;                    // the goals
     WideTextArray briefings;             // the briefings: AddBriefing's
     int field_78;                       // EndMission's, EnableEndMissionButton_872's; 1 at first
-    unsigned mission_flags;             // bit 0: EnableEndMissionButton's
+    unsigned mission_flags;             // MissionFlag, src/missionflags.h
     CountedObjectArray field_80;
     int timers[8];                      // the timers: SetTimer's, 0x7fffffff for none
 };
@@ -205,44 +205,46 @@ inline void grow_goals(Mission *mission, int goal)
 }
 
 // An entry of the table at g_mission_table (0x3c bytes; native_assign sets one, the
-// table grown to it by 0x5715d0). Flag 1 natives set and test its bits.
+// table grown to it by FUN_005715d0). Flag 1 natives set and test its bits.
 struct MissionTableEntry {
     const char *FUN_00570e80();         // the title of its script, or 0
 
     ByteText file_name;
     ByteText field_4;
     WideText text;                      // a text by its key (g_look_up_function's function)
-    unsigned state_bits;                // bits 0 to 3 (0x572a90's), 4 and 5
+    unsigned state_bits;                // MissionState, src/missionflags.h
     unsigned field_10;                  // the bits the natives match against a mask
     int field_14;
     int field_18;
     int field_1c;
-    int travel_times[7];                // times from its level to another, and from the
-                                        // fourth 0x571ec0's (0x472e90 indexes them as one)
+    int travel_times[7];                // from its level to the levels 1 to 3 (time_between,
+                                        // src/player.cpp), and from the fourth the missions
+                                        // after it, -1 for none
 };
 
-// The campaign's script, running, with no owner (0x570c60 loads it from
-// the campaigns' directory and keeps it here; 0x571440 ticks it)
+// The campaign's script, running, with no owner (FUN_00570c60 loads it from
+// the campaigns' directory and keeps it here; FUN_00571440 ticks it)
 extern "C" RunningScript *g_campaign_script;
-// A number 0x572280 sets from its b when its a is 0, which the campaign's
+// The mission whose level is the first (FUN_00572280 sets it), which the campaign's
 // events 1 and 2 get first
 extern "C" int DAT_009d0900;
 // The campaign's timers: its events 3 to 10 every so many world ticks
-// (0x571f00 sets one; 0x7fffffff for none)
+// (FUN_00571f00 sets one; 0x7fffffff for none)
 extern "C" int g_campaign_timers[8];
-// The world ticks so far (0x469930 sets its low 14 bits)
+// The world ticks so far (FUN_00469930 sets its low 14 bits)
 extern "C" unsigned g_world_tick;
 // The first of the simulation's random generators (Random's)
 extern "C" int g_random_state;
 
-// The table (an array object, vtable 0x73aa3c, made at 0x570a20): its
+// The table (an array object, vtable Class_0073aa3c, made at FUN_00570a20): its
 // elements and how many
 extern "C" MissionTableEntry *g_mission_entries;
 extern "C" int g_mission_count;
 // The entry of each level but the base's, by the level's index less one
 extern "C" int g_mission_of_level[4];
 
-// An element with its constructor (0x573410) and destructor (0x573450)
+// An element with its constructor (TableEntry::FUN_00573410) and destructor
+// (TableEntry::FUN_00573450)
 struct TableEntry : public MissionTableEntry {
     __forceinline TableEntry()
     {
@@ -290,7 +292,7 @@ static inline void destruct_elements(TableEntry *elements, int count)
         elements->~TableEntry();
 }
 
-// The table's class's base (0x14 bytes; vtable 0x73aa4c; the shape of MFC's
+// The table's class's base (0x14 bytes; vtable MissionTableBase; the shape of MFC's
 // CArray)
 class MissionTableBase {
 public:

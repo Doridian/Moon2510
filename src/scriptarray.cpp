@@ -1,5 +1,5 @@
-// The destructors of the script image's arrays (0x61b4c0 to 0x61b99f), which
-// VC6 made from MFC's CArray for each type of element
+// The destructors of the script image's arrays, which VC6 made from MFC's
+// CArray for each type of element
 #include <windows.h>
 
 #include "array.h"

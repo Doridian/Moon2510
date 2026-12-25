@@ -1,7 +1,7 @@
 // What the menu's pages set up a game with, before it's started: the maps
 // there are, who plays in each of the 15 places, and what the script of the
-// game's kind says. One object, g_game_setup. Page 3 of the menu (0x63bc30)
-// uses it without a network; pages 6 and 7 (0x63c550), a host's and a guest's,
+// game's kind says. One object, g_game_setup. Page 3 of the menu (FUN_0063bc30)
+// uses it without a network; pages 6 and 7 (FUN_0063c550), a host's and a guest's,
 // use the rest of it too, which sends and answers the machines' messages.
 #ifndef E2150_GAMESETUP_H
 #define E2150_GAMESETUP_H
@@ -41,7 +41,7 @@ struct MapHeaderEntry {
     FullMissionHeader header;
 };
 
-// The maps' headers by their ids (MFC's CMap; vtable 0x73c724)
+// The maps' headers by their ids (MFC's CMap; vtable MapHeaderTable)
 class MapHeaderTable {
 public:
     struct Entry {                      // 0xd8 bytes
@@ -125,7 +125,7 @@ struct FileTransfer {
     int times_asked;
 };
 
-// Those there are (vtable 0x73c714)
+// Those there are (vtable FileTransferArray)
 class FileTransferArray {
 public:
     typedef FileTransfer Element;
@@ -182,7 +182,7 @@ struct PlayerFiles {
     IdArray file_ids;                   // the files' ids
 };
 
-// Those of the players (vtable 0x73c704)
+// Those of the players (vtable PlayerFilesArray)
 class PlayerFilesArray {
 public:
     typedef PlayerFiles Element;

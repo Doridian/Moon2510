@@ -1,6 +1,6 @@
 // The RegisterGoal overloads that format their text (docs/HOOK.md, "The
 // goals"): the format and up to six more arguments, UTF-16 strings as they are and
-// integers in decimal (int_to_text), to 0x6fead0; then the goal's text, or the
+// integers in decimal (int_to_text), to translate; then the goal's text, or the
 // report. Written by a script from the natives' bindings.
 #include <windows.h>
 #include "mission.h"

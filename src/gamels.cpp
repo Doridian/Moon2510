@@ -11,6 +11,7 @@
 #include "params.h"
 #include "array.h"
 #include "building.h"
+#include "buildingkind.h"
 #include "lists.h"
 #include "serial.h"
 #include "state.h"
@@ -168,12 +169,16 @@ extern "C" int __stdcall FUN_004876f0(NumberArray *entries, int kind, int second
     for (int i = 0; i < entries->count; i++) {
         const ParameterValue *values = g_parameters.values(entries->elements[i]);
         int other = values[0x7c / 4].word;
-        if (kind == 0) {
-            if (other == 0 && (int)values[0x80 / 4].word == second)
+        if (kind == BUILDING_DEFENCE) {
+            if (other == BUILDING_DEFENCE && (int)values[0x80 / 4].word == second)
                 return i;
-        } else if (kind == other || kind == 1 && other == 2 || kind == 9 && other == 0x1f
-                   || kind == 0xb && other == 0x20 || kind == 5 && other == 0x21
-                   || kind == 6 && other == 0x21)
+        } else if (kind == other
+                   || kind == BUILDING_POWER_PLANT && other == BUILDING_SOLAR_POWER_PLANT
+                   || kind == BUILDING_MINE && other == BUILDING_MINE_LC
+                   || kind == BUILDING_RESOURCE_TRANSPORT_BASE
+                      && other == BUILDING_MINE_TRANSPORT_LC
+                   || kind == BUILDING_BASE && other == BUILDING_FACTORY_LC
+                   || kind == BUILDING_FACTORY && other == BUILDING_FACTORY_LC)
             return i;
     }
     return -1;

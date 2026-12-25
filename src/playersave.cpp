@@ -352,8 +352,8 @@ int Player::FUN_0046c6e0(Stream *stream)
     return 1;
 }
 
-// The buildings waiting (the player's +0xb8), which its own function reads:
-// whether there are any, then their array
+// An array of held objects (the money transports that wait) read: whether there
+// are any, then their array
 int Type_00474c60::FUN_00474c60(Stream *stream)
 {
     BYTE present;

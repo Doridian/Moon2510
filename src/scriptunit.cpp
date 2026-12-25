@@ -72,7 +72,7 @@ CountedObject **HeldCounted::empty_place()
     return &object;
 }
 
-// A held object read (0x535da0's kind of reference)
+// A held object read (CountedObject::add_reference's kind of reference)
 extern "C" Stream *__stdcall FUN_00537610(Stream *stream, HeldCounted *object)
 {
     return stream->read_object(object->empty_place());

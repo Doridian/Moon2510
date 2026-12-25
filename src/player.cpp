@@ -18,6 +18,7 @@
 #include "index.h"
 #include "race.h"
 #include "objectkind.h"
+#include "playercontrol.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_player = 0;
@@ -42,7 +43,7 @@ extern "C" WORD g_ground_height[256][256];
 extern "C" WideText g_default_computer_name;
 
 // A player's bits of the 128 by 64 cells of both layers, read and written as
-// one bit a cell (0x46c660, 0x46cda0)
+// one bit a cell (Player::FUN_0046c660, Player::FUN_0046cda0)
 extern "C" unsigned DAT_00767b70[256];
 
 // The orders from the orbit, inline (src/orbit.cpp has the same)
@@ -142,7 +143,7 @@ static __forceinline PlayerPart *new_part()
     return part ? part->construct() : 0;
 }
 
-// Set as alliances change (0x469920 is all it does)
+// Set as alliances change (FUN_00469920 is all it does)
 
 ObjectArray *ObjectArray::construct()
 {
@@ -504,7 +505,7 @@ int Player::FUN_0046ce50(int bits, int colour, int race, int how_controlled, int
     control = how_controlled;
     if (name)
         name_text.assign(name);
-    else if (how_controlled == 1)
+    else if (how_controlled == PLAYER_PERSON)
         share_copy(name_text, g_default_computer_name);
     else
         share_copy(name_text, g_empty_wide_text_kept);
@@ -547,7 +548,7 @@ void Player::FUN_0046d030(Level *level, int base)
 
 // Slot 7, its tick: its parts', the scripts' units no longer on the map let
 // go of, the vehicles that wait for its transport, its orders, its research,
-// the positions kept, and its +0x58's
+// the positions kept, and the money on its way
 int Player::FUN_0046df20(int a)
 {
     if (field_60) {
@@ -851,7 +852,7 @@ void Player::FUN_00472650(int a, int x, int y, int z, int angle, int number,
     }
 }
 
-// The orders of a tick. First the vehicles on their way up (+0x100): one
+// The orders of a tick. First the vehicles on their way up: one
 // whose ticks are over frees its room. Then each order is paid for if its
 // part can, its ticks counted, then those it has with its room taken; it's
 // sent once both are over and there's room (7 in all). One whose orderer has
@@ -1171,7 +1172,7 @@ int Player::FUN_00472e90(PlayerPart *from, PlayerPart *to)
 extern "C" WORD g_ground_height[256][256];
 
 // The ticks until the transport is at the building's height over it, or out
-// of its level: the way up or down at its speed (its entry's +0x7c), then
+// of its level: the way up or down at its speed (its entry's), then
 // the time between the levels
 int Player::FUN_00473190(Building *building)
 {
@@ -1219,7 +1220,7 @@ void Player::FUN_00473630()
     int count;
     int a, b, c;
     PlayerPart *part;
-    if (control != 1)
+    if (control != PLAYER_PERSON)
         return;
     part = parts[0];
     if (!part || !part->FUN_004d0640(&amount) || !part->FUN_004cffe0())
@@ -1299,7 +1300,7 @@ ResearchQueueEntry *ResearchQueueEntry::construct()
 
 // --- the vehicles between its buildings ----------------------------------------
 
-// The first of the buildings kept waiting (+0x98) that's to be served (bit 1)
+// The first of the buildings kept waiting that's to be served (bit 1)
 // taken out, and a vehicle sent for it; the ones before it that aren't any
 // more are dropped
 void Player::send_next_transport()
@@ -1332,7 +1333,7 @@ void Player::send_next_transport()
 }
 
 // A vehicle back from a building, which is taken from those being served
-// (+0x9c): if it's with money it goes on to the building of kind 0x1c, once
+// (field_a0): if it's with money it goes on to the space station, once
 // the way there is over, else another can be sent
 void Player::FUN_004706b0(CActive *vehicle, Building *building, int money)
 {

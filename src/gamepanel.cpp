@@ -9,6 +9,7 @@
 #include "player.h"
 #include "unit.h"
 #include "building.h"
+#include "buildingkind.h"
 #include "command.h"
 #include "dialog.h"
 #include "interface.h"
@@ -477,7 +478,7 @@ void GameInterface::choose_building(int id)
     int kind = g_parameters.values_by_id(id)[0x7c / 4].word;
     field_218 = 1;
     mouse_state = 4;
-    if (kind == 0x1b) {
+    if (kind == BUILDING_LASER_WALL) {
         building_to_order = id;
         has_building_to_order = 1;
         click_place_kind = 1;
@@ -558,7 +559,8 @@ void GameInterface::look_at_order(int order)
 // done, one without a target given, and another begun
 void GameInterface::press_menu_command(MenuCommand *command, int index)
 {
-    if (command->command_type >= 0x86 && command->command_type <= 0x119) {
+    if (command->command_type >= COMMAND_ROTATE_BUILDING
+        && command->command_type <= COMMAND_BUILD_LASER_WALL) {
         do_interface_command(command->command_type, 1, 0);
         return;
     }

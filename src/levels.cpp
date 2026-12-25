@@ -1,5 +1,5 @@
 // The levels, the players and the game: made, put in their places and
-// destroyed (0x468ec0 to 0x469b20)
+// destroyed.
 #include <windows.h>
 #include "player.h"
 #include "game.h"

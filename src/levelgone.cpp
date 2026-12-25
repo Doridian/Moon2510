@@ -1,4 +1,4 @@
-// A level gone and the player's part in it (0x46d0d0): what the player keeps
+// A level gone and the player's part in it (Player::FUN_0046d0d0): what the player keeps
 // of the part's units and buildings let go of, and the part deleted.
 #include <windows.h>
 #include <string.h>
@@ -84,7 +84,7 @@ void Player::FUN_0046d0d0(Level *level, int everything_goes)
     if (level)
         index = level_index(level);
 
-    // the last other part whose byte at +0x26 is 1: the base's
+    // the last other part whose is_base is 1: the base's
     for (i = 0; i < 4; i++)
         if (i != index && parts[i] && parts[i]->is_base == 1) {
             base = i;

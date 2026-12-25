@@ -1,6 +1,6 @@
 // The AddBriefing overloads that format their text (docs/HOOK.md, "The
 // views"): the format and up to six more arguments, UTF-16 strings as they are and
-// integers in decimal (int_to_text), to 0x6fead0; then the text added to the
+// integers in decimal (int_to_text), to translate; then the text added to the
 // mission's briefings, as AddBriefing_733 adds one. Written by a script from
 // the natives' bindings.
 #include <windows.h>

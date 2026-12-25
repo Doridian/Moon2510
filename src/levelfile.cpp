@@ -42,7 +42,7 @@ extern "C" void __stdcall FUN_00469bf0(const WCHAR *title);     // the loading w
 extern "C" void __stdcall show_loading_step(int step);          // its bar moved on
 extern "C" int __stdcall LoadTerrainDat(const GUID *id);        // a tile set read
 
-// The light for the time of day (0x568340)
+// The light for the time of day (Level::FUN_00568340)
 static __forceinline int light_now()
 {
     int time = g_world_tick >> 6 & 0xff;

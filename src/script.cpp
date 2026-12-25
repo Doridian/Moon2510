@@ -287,12 +287,12 @@ extern "C" void __stdcall FUN_005722c0(int first, int second)
 
 // The campaign's script's tick, from the world tick (tick_world): the
 // state's function, the timers' events, event 0 with a number start_chosen_mission
-// left (once), and once EndMission has asked for it (0x5722f0 sets
+// left (once), and once EndMission has asked for it (FUN_005722f0 sets
 // DAT_009d08dc), the end of the mission: its event 13, then the
 // campaign's event 1 with EndMission's value
 extern "C" int g_ai_start_mission;      // -1 for none
 extern "C" int DAT_009d08d4;
-extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from 0x572310
+extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from FUN_00572310
 extern "C" int DAT_009d08dc;
 extern "C" int DAT_009d08d0;            // EndMission's value, kept
 extern "C" int g_ended_player_count;

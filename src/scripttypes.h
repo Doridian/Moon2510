@@ -213,7 +213,7 @@ inline ScriptType *type_or_end(int) { return 0; }
 #define TYPES ...
 #endif
 
-// A function a script's text can name: a state function, or (0x75a964) an
+// A function a script's text can name: a state function, or an
 // event, 0x3c bytes. The base of the natives
 class __declspec(novtable) ScriptFunctionType : public Counted {
 public:
@@ -246,14 +246,14 @@ public:
     HeldObject<ScriptType> result_type;       // the type of what it gives
     HeldObjects<ScriptType, LSClass_00770c30> argument_types;  // its arguments'
     int native_index;                   // a native's index, -1 for the others
-    int field_28;
+    int field_28;                       // not understood
     int field_2c;                       // a native's flag, 0 for the others
-    int field_30;                       // set by 0x7051d0 for some natives
+    int field_30;                       // set by NativeFunction::LS_007051d0 for some natives
     int field_34;
     HeldObject<Counted> field_38;
 };
 
-// The state functions (vtable 0x75a9d8)
+// The state functions
 class Class_0073cf40 { public: static const Vftable vftable; };
 
 // A native: the C++ function a script calls (docs/SCRIPTS.md)

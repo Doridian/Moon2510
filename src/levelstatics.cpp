@@ -21,7 +21,7 @@ extern "C" const Vftable DAT_0072b6b0;      // words' arrays'
 extern "C" BYTE DAT_0078a08c;
 extern "C" BYTE DAT_0078a08d;
 
-// Numbers kept in order by a function (0x18 bytes; vtable 0x73a930): the
+// Numbers kept in order by a function (0x18 bytes; vtable SortedTileArray): the
 // tiles the map view is to draw again (update_map)
 class SortedTileArray : public WordArray {
 public:
@@ -31,7 +31,7 @@ public:
 };
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
-extern "C" ByteText DAT_0091c8a0;           // a name in the terrain's file (0x562030)
+extern "C" ByteText DAT_0091c8a0;           // a name in the terrain's file (LoadTerrainDat)
 extern "C" Texture *g_map_view_texture;     // the map view's surfaces
 extern "C" PixelPointerArray g_map_surface_points;  // and their points, by surface
 extern "C" NumberArray g_map_surfaces_changed;  // and which of them are held

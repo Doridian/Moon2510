@@ -79,7 +79,7 @@ extern "C" void __stdcall FUN_00572580(int view)
         keep_camera(view);
 }
 
-// As 0x5725c0, through 0x5fc2c0 with two more arguments
+// As FUN_005725c0, through send_camera with two more arguments
 extern "C" void __stdcall FUN_005727c0(int x, int y, int distance, int angle, int slope, int layer,
                                        int level, int steps, int up)
 {
@@ -92,7 +92,7 @@ extern "C" void __stdcall FUN_005727c0(int x, int y, int distance, int angle, in
     }
 }
 
-// As 0x5725c0 and 0x5727c0, for a view by its index (-1 the current one)
+// As FUN_005725c0 and FUN_005727c0, for a view by its index (-1 the current one)
 extern "C" void __stdcall FUN_005726a0(int x, int y, int distance, int angle, int slope, int layer,
                                        int level, int view)
 {

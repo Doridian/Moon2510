@@ -8,12 +8,14 @@
 #include "mission.h"
 #include "game.h"
 #include "levels.h"
+#include "gamestart.h"
 #include "counted.h"
 #include "scripterror.h"
 #include "looks.h"
 #include "script.h"
 #include "views.h"
 #include "keys.h"
+#include "missionflags.h"
 
 // The natives' names, for their error reports
 extern "C" const char g_get_world_num_name[];  // GetWorldNum
@@ -178,10 +180,10 @@ extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enabl
 {
     if (mission) {
         if (enable) {
-            mission->mission_flags |= 1;
+            mission->mission_flags |= MISSION_END_BUTTON;
             return;
         }
-        mission->mission_flags &= ~1;
+        mission->mission_flags &= ~MISSION_END_BUTTON;
         return;
     }
     ReportScriptError_I(g_enable_end_mission_button_name, 0, enable);
@@ -193,10 +195,10 @@ extern "C" void __stdcall EnableEndMissionButton_872(Mission *mission, int enabl
     if (mission) {
         mission->field_78 = value;
         if (enable) {
-            mission->mission_flags |= 1;
+            mission->mission_flags |= MISSION_END_BUTTON;
             return;
         }
-        mission->mission_flags &= ~1;
+        mission->mission_flags &= ~MISSION_END_BUTTON;
         return;
     }
     ReportScriptError_I(g_enable_end_mission_button_name, 0, enable);
@@ -211,10 +213,10 @@ PlayerPart *Player::part_in(int level)
 
 extern "C" const char g_get_mission_time_name[];  // GetMissionTime
 extern "C" const char g_resources_left_in_money_name[];  // ResourcesLeftInMoney
-extern "C" int g_resource_load;         // ResourcesLeftInMoney divides by it; 0x5912e0 sets it
+extern "C" int g_resource_load;         // ResourcesLeftInMoney divides by it; FUN_005912e0 sets it
 extern "C" int g_money_per_load;        // ResourcesLeftInMoney multiplies by it
-extern "C" int g_computer_level;        // 0x572a00 returns it
-extern "C" int g_campaign_mesh_index;   // 0x572a30 sets it, 0 to 255
+extern "C" int g_computer_level;        // FUN_00572a00 returns it
+extern "C" int g_campaign_mesh_index;   // FUN_00572a30 sets it, 0 to 255
 
 extern "C" int __stdcall GetMissionTime(Mission *mission)
 {
@@ -265,7 +267,7 @@ extern "C" void __stdcall Snow(Mission *mission, int x, int y, int radius, int g
 extern "C" const char g_create_artefact_name[];  // CreateArtefact
 extern "C" void __stdcall FUN_004165d0(const char *name, int a, int b, int layer, int c, int d, int e);
 
-// Its arguments, and -1, to 0x4165d0; the layer is 0 or 1
+// Its arguments, and -1, to FUN_004165d0; the layer is 0 or 1
 extern "C" void __stdcall CreateArtefact(Mission *mission, const char *name, int x, int y,
                                          int layer, int script_number, int message_kind)
 {
@@ -277,7 +279,7 @@ extern "C" void __stdcall CreateArtefact(Mission *mission, const char *name, int
                              message_kind);
 }
 
-// Registered without the script's object (flag 1): native_assign and 0x469510
+// Registered without the script's object (flag 1): native_assign and FUN_00469510
 // with some of their arguments fixed
 
 extern "C" void __stdcall native_assign(int index, const char *mission_name,
@@ -305,7 +307,8 @@ extern "C" void __stdcall FUN_00571ae0(int index, const char *mission_name, cons
 extern "C" void __stdcall FUN_005723a0(int number, int race, int by_computer, const char *)
 {
     if ((race == 1 || race == 2 || race == 3) && number >= 0 && number < 15)
-        FUN_00469510(number, number, race, by_computer ? 0x10 : 0, by_computer == 0, 1, 0);
+        FUN_00469510(number, number, race, by_computer ? PLACE_COMPUTER : 0, by_computer == 0, 1,
+                     0);
 }
 
 extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
@@ -426,7 +429,7 @@ extern "C" void __stdcall DamageArea(Mission *mission, unsigned players, int x, 
     ReportScriptError_IIIIII(g_damage_area_name, mission, players, x, y, layer, radius, amount);
 }
 
-extern "C" int g_levels_taking_part;    // 0x572550 sets it
+extern "C" int g_levels_taking_part;    // FUN_00572550 sets it
 
 extern "C" void __stdcall FUN_00572550(int level_bits)
 {
@@ -453,7 +456,7 @@ extern "C" void __stdcall FUN_005723f0(const char *text)
     }
 }
 
-extern "C" int g_can_choose_mission;    // 0x572540 sets it
+extern "C" int g_can_choose_mission;    // FUN_00572540 sets it
 
 extern "C" void __stdcall FUN_00572540(int can_choose)
 {
@@ -509,49 +512,50 @@ extern "C" void __stdcall FUN_00571a50(int index, const char *mission_name, cons
 
 extern "C" void __stdcall FUN_00571b60(int index, int set)
 {
-    set_entry_bits(index, 0x20, set);
+    set_entry_bits(index, MISSION_IS_OFFERED, set);
 }
 
 extern "C" void __stdcall FUN_00571bb0(int index, int set)
 {
-    set_entry_bits(index, 0x10, set);
+    set_entry_bits(index, MISSION_IS_OPEN, set);
 }
 
-// Bit 5 of every entry whose bits under the mask are these
+// Every entry offered, or no longer, whose groups under the mask are these
 extern "C" void __stdcall FUN_00571c00(unsigned mask, unsigned bits, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if ((g_mission_entries[i].field_10 & mask) == bits)
-            set_entry_bits(i, 0x20, set);
+            set_entry_bits(i, MISSION_IS_OFFERED, set);
 }
 
-// Bit 5 of every entry with any bit of the mask
+// Every entry with any group of the mask
 extern "C" void __stdcall FUN_00571c70(unsigned mask, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if (g_mission_entries[i].field_10 & mask)
-            set_entry_bits(i, 0x20, set);
+            set_entry_bits(i, MISSION_IS_OFFERED, set);
 }
 
 extern "C" void __stdcall FUN_00571cd0(unsigned mask, unsigned bits, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if ((g_mission_entries[i].field_10 & mask) == bits)
-            set_entry_bits(i, 0x10, set);
+            set_entry_bits(i, MISSION_IS_OPEN, set);
 }
 
 extern "C" void __stdcall FUN_00571d40(unsigned mask, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if (g_mission_entries[i].field_10 & mask)
-            set_entry_bits(i, 0x10, set);
+            set_entry_bits(i, MISSION_IS_OPEN, set);
 }
 
-// Whether an entry with any bit of the mask has bit 4
+// Whether an entry with any bit of the mask is open
 extern "C" int __stdcall FUN_00571da0(unsigned mask)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) && (g_mission_entries[i].state_bits & 0x10))
+        if ((g_mission_entries[i].field_10 & mask)
+            && (g_mission_entries[i].state_bits & MISSION_IS_OPEN))
             return 1;
     return 0;
 }
@@ -559,7 +563,8 @@ extern "C" int __stdcall FUN_00571da0(unsigned mask)
 extern "C" int __stdcall FUN_00571de0(unsigned mask)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) && (g_mission_entries[i].state_bits & 0x20))
+        if ((g_mission_entries[i].field_10 & mask)
+            && (g_mission_entries[i].state_bits & MISSION_IS_OFFERED))
             return 1;
     return 0;
 }
@@ -567,7 +572,8 @@ extern "C" int __stdcall FUN_00571de0(unsigned mask)
 extern "C" int __stdcall FUN_00571e20(unsigned mask, unsigned bits)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits && (g_mission_entries[i].state_bits & 0x10))
+        if ((g_mission_entries[i].field_10 & mask) == bits
+            && (g_mission_entries[i].state_bits & MISSION_IS_OPEN))
             return 1;
     return 0;
 }
@@ -575,7 +581,8 @@ extern "C" int __stdcall FUN_00571e20(unsigned mask, unsigned bits)
 extern "C" int __stdcall FUN_00571e70(unsigned mask, unsigned bits)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits && (g_mission_entries[i].state_bits & 0x20))
+        if ((g_mission_entries[i].field_10 & mask) == bits
+            && (g_mission_entries[i].state_bits & MISSION_IS_OFFERED))
             return 1;
     return 0;
 }
@@ -590,12 +597,12 @@ extern "C" int __stdcall FUN_00571ec0(int index, int which)
 // No check of the index
 extern "C" int __stdcall FUN_00571f20(int index)
 {
-    return g_mission_entries[index].state_bits & 0x10;
+    return g_mission_entries[index].state_bits & MISSION_IS_OPEN;
 }
 
 extern "C" int __stdcall FUN_00571f40(int index)
 {
-    return g_mission_entries[index].state_bits & 0x20;
+    return g_mission_entries[index].state_bits & MISSION_IS_OFFERED;
 }
 
 extern "C" int __stdcall FUN_00571f60()
@@ -606,8 +613,8 @@ extern "C" int __stdcall FUN_00571f60()
 // Bits 0 to 3
 extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
 {
-    if (index < g_mission_count && !(value & ~0xf)) {
-        g_mission_entries[index].state_bits &= ~0xf;
+    if (index < g_mission_count && !(value & ~MISSION_OUTCOME)) {
+        g_mission_entries[index].state_bits &= ~MISSION_OUTCOME;
         g_mission_entries[index].state_bits |= value;
     }
 }
@@ -615,11 +622,11 @@ extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
 extern "C" int __stdcall FUN_00572ae0(int index)
 {
     if (index < g_mission_count)
-        return g_mission_entries[index].state_bits & 0xf;
+        return g_mission_entries[index].state_bits & MISSION_OUTCOME;
     return 0;
 }
 
-// As 0x572280, with -1
+// As FUN_00572280, with -1
 extern "C" int DAT_009d08d4;
 
 extern "C" void __stdcall FUN_00572240(int index, int mission)
@@ -728,7 +735,7 @@ extern "C" void __stdcall CreateArtefact2(Mission *mission, const char *name, in
     ReportScriptError_SIIIII(g_create_artefact2_name, mission, name, x, y, layer, c, d);
 }
 
-extern "C" int g_research_divisor;      // 0x591310 sets it, above 0 only
+extern "C" int g_research_divisor;      // FUN_00591310 sets it, above 0 only
 
 extern "C" void __stdcall FUN_00591310(int divisor)
 {
@@ -743,7 +750,7 @@ extern "C" void __stdcall set_movie(const char *name);
 extern "C" void __stdcall FUN_00657bf0(int a);
 extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 
-// The file to 0x5d9c30 if it's found; 0x657b80 either way
+// The file to set_movie if it's found; FUN_00657b80 either way
 extern "C" void __stdcall FUN_005724d0(const char *name)
 {
     if (name) {
@@ -778,7 +785,7 @@ extern "C" int __stdcall FUN_00572a50()
     return g_campaign_mesh_index;
 }
 
-extern "C" int DAT_00748e9c;            // 0x5912f0 sets it, above 0 only
+extern "C" int DAT_00748e9c;            // FUN_005912f0 sets it, above 0 only
 
 extern "C" void __stdcall FUN_005912f0(int divisor)
 {
@@ -794,14 +801,14 @@ extern "C" void __stdcall FUN_00571f00(int index, int ticks)
 
 extern "C" const char g_enable_mission_goals_button_name[];  // EnableMissionGoalsButton
 
-// The mission's +0x7c bit 1
+// Whether the button for the mission's goals is there
 extern "C" void __stdcall EnableMissionGoalsButton(Mission *mission, int enable)
 {
     if (mission) {
         if (enable)
-            mission->mission_flags |= 2;
+            mission->mission_flags |= MISSION_GOALS_BUTTON;
         else
-            mission->mission_flags &= ~2;
+            mission->mission_flags &= ~MISSION_GOALS_BUTTON;
         return;
     }
     ReportScriptError_I(g_enable_mission_goals_button_name, 0, enable);
@@ -851,7 +858,7 @@ extern "C" void __stdcall Wind(Mission *mission, int a, int b, int c, int d, int
 }
 
 
-// A text by its key to 0x6279d0
+// A text by its key to show_message_box
 extern "C" void __stdcall FUN_00572470(const char *key)
 {
     WideText text;
@@ -1009,14 +1016,14 @@ extern "C" const char g_enable_unit_sounds_name[]; // EnableUnitSounds
 extern "C" const char g_enable_building_sounds_name[]; // EnableBuildingSounds
 extern "C" const char g_get_terrain_type_name[]; // GetTerrainType
 
-// The mission's +0x7c, bits 2 and 3: set for no sounds
+// Whether the messages of its units and its buildings are said
 extern "C" void __stdcall EnableUnitSounds(Mission *mission, int enable)
 {
     if (mission) {
         if (enable)
-            mission->mission_flags &= ~4;
+            mission->mission_flags &= ~MISSION_QUIET_UNITS;
         else
-            mission->mission_flags |= 4;
+            mission->mission_flags |= MISSION_QUIET_UNITS;
         return;
     }
     ReportScriptError_I(g_enable_unit_sounds_name, 0, enable);
@@ -1026,9 +1033,9 @@ extern "C" void __stdcall EnableBuildingSounds(Mission *mission, int enable)
 {
     if (mission) {
         if (enable)
-            mission->mission_flags &= ~8;
+            mission->mission_flags &= ~MISSION_QUIET_BUILDINGS;
         else
-            mission->mission_flags |= 8;
+            mission->mission_flags |= MISSION_QUIET_BUILDINGS;
         return;
     }
     ReportScriptError_I(g_enable_building_sounds_name, 0, enable);

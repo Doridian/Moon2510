@@ -16,7 +16,7 @@ extern "C" DWORD g_terrain_type;
 // By tile set, the light at night and what it is by day
 extern "C" int g_light_of_tile_sets[8][2];
 
-// Makes what's in one of the level's +0x190 records (the last argument -1)
+// Makes what's in one of the level's waiting_effects (the last argument -1)
 extern "C" int __stdcall make_delayed_object(int id, int b, int c, int d, int e, int f, int g);
 
 void Level::FUN_0055d300(Player *player)
@@ -368,7 +368,7 @@ int Level::FUN_00561460(unsigned bits)
 }
 
 // One of a cell's objects let go of, and the cell's array once it's empty
-// (0x56cbf0, inline)
+// (ListSlot::let_go_at, inline)
 static __forceinline void remove_from_cell(CellArray **cell, int index)
 {
     List<ByDeleting>::remove_at(*cell, index);

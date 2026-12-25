@@ -504,7 +504,7 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
     for (i = 0; i < PLACES; i++) {
         const MissionHeader::Start &start = header.header.header.starting_points[i];
         if (!(start.start_flags & 1)) {
-            game_start.set_place(i, 0x11, 1, 0, 0, 0);
+            game_start.set_place(i, PLACE_NOBODY, 1, 0, 0, 0);
             continue;
         }
         WideText none;
@@ -517,13 +517,13 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
         int is_own = 0;
         if (!network) {
             if (who == 0) {
-                kind = 0x11;
+                kind = PLACE_NOBODY;
                 copy = 0;
             } else if (who <= this->script_count) {
                 LoadedScript *script = script_of(scripts, computer_scripts.elements, who - 1);
                 if (script)
                     copy = start_script_copy(script, nobody);
-                kind = 0x10;
+                kind = PLACE_COMPUTER;
             } else {
                 name.ref(&names->elements[0]);
                 is_own = 1;
@@ -531,13 +531,13 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
                 copy = 0;
             }
         } else if (who < 2) {
-            kind = 0x11;
+            kind = PLACE_NOBODY;
             copy = 0;
         } else if (who < 0x100) {
             LoadedScript *script = script_of(scripts, computer_scripts.elements, who - 2);
             if (script)
                 copy = start_script_copy(script, nobody);
-            kind = 0x10;
+            kind = PLACE_COMPUTER;
         } else {
             kind = who - 0x100;
             name.ref(&names->elements[kind]);
@@ -548,9 +548,9 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
         int its_race = by_map ? start.start_flags >> 2 & 3 : race(box(page, RACES_ID + place)->list);
         box(page, RACES_ID + place)->select_line(its_race);
         place++;
-        game_start.set_place(i, kind, its_race, is_own, kind == 0x10 ? 0 : name.buffer->text,
+        game_start.set_place(i, kind, its_race, is_own, kind == PLACE_COMPUTER ? 0 : name.buffer->text,
                              copy);
-        if (kind != 0x10) {
+        if (kind != PLACE_COMPUTER) {
             // What was made of these is gone
             ByteText bytes;
             name.to_bytes(&bytes);
@@ -561,7 +561,7 @@ int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
             bytes.release();
         }
     }
-    game_start.set_place(i, 0x11, 1, 0, 0, 0);
+    game_start.set_place(i, PLACE_NOBODY, 1, 0, 0, 0);
     if (kind_script.script)
         kind_script.script->release_reference();
     kind_script.script = 0;

@@ -603,6 +603,9 @@ extern "C" int __stdcall native_range_of_weapon(MapObject *unit, int weapon)
     return 0;
 }
 
+// A weapon's range with what the unit's rank adds, four times: in quarters of a
+// tile, as the scripts have distances. What sets it from native_range_of_weapon
+// isn't known
 extern "C" int __stdcall FUN_004b6450(MapObject *unit, int weapon)
 {
     if (unit)
@@ -659,6 +662,8 @@ extern "C" int __stdcall native_weapon_waits_for_ammunition(MapObject *unit, int
     return 0;
 }
 
+// A bit of a weapon's flags (2), from a bit of its entry's values; what it's for
+// isn't known
 extern "C" int __stdcall FUN_004b69c0(MapObject *unit, int weapon)
 {
     if (unit)
@@ -1530,9 +1535,9 @@ extern "C" CountedObject *__stdcall FUN_004b74b0(MapObject *unit, int kinds)
     return 0;
 }
 
-// A unit's position words: from slot 330 when 0x536f50 or 0x536f60 says so,
-// else its own (0x536f20). The three natives (registered without the
-// script's object) each return one part.
+// A unit's position words: from slot 330 when MapObject::FUN_00536f50 or
+// MapObject::FUN_00536f60 says so, else its own (MapObject::FUN_00536f20). The
+// three natives (registered without the script's object) each return one part.
 #define POSITION_NATIVE(name, part)                                         \
     extern "C" int __stdcall name(CActive *unit)                            \
     {                                                                       \
@@ -1565,7 +1570,7 @@ extern "C" int __stdcall GetUnitPlayerNumber(CActive *unit)
     return -1;
 }
 
-// Whether the unit's +0x74 is set
+// Whether the unit has a leader
 extern "C" int __stdcall FUN_00537480(CActive *unit)
 {
     if (unit && IS_A(unit, OBJECT_ACTIVE) && unit->get_leader())
@@ -1576,7 +1581,7 @@ extern "C" int __stdcall FUN_00537480(CActive *unit)
 extern "C" int __stdcall FUN_00537630(const int &value);            // its size
 extern "C" int __stdcall FUN_00537650(const int &a, const int &b);  // the larger and half the smaller
 
-// The distance between two points, as 0x537650 counts it (registered
+// The distance between two points, as FUN_00537650 counts it (registered
 // without the script's object)
 extern "C" int __stdcall Distance(int x1, int y1, int x2, int y2)
 {
@@ -1678,8 +1683,8 @@ extern "C" int __stdcall native_list_weapon_direction_to_object(UnitList *unit, 
     return 0;
 }
 
-// The first unit's position words (src/unit.h); without one, the unit's
-// own +0x138 to +0x140, read even without the object
+// The first unit's position words (src/unit.h); without one, the list's
+// own first_x, first_y and first_layer, read even without the object
 extern "C" int __stdcall GetPositionZ_301(UnitList *unit)
 {
     if (unit && unit->units.count)
@@ -1841,8 +1846,8 @@ static inline int index_or_all(UnitList *unit, int index)
     return index < unit->units.count && index >= 0 || index == -1;
 }
 
-// Slot 116 of one unit in the list, or of all of them (-1), the holder's
-// +0xce set first then
+// Slot 116 of one unit in the list, or of all of them (-1), the list's
+// own mode set first then
 extern "C" void __stdcall FUN_004c5bf0(UnitList *unit, int index, int mode)
 {
     if (unit && index_or_all(unit, index)) {
@@ -1980,7 +1985,7 @@ extern "C" void __stdcall FUN_004c5540(UnitList *unit, int on)
     unit->FUN_004c54b0(on);
 }
 
-// The unit's byte at +0x2e
+// The way the unit faces
 extern "C" int __stdcall GetHeading(MapObject *unit)
 {
     if (unit)
@@ -2006,7 +2011,7 @@ KIND_NATIVE(FUN_00537360, OBJECT_CARRIER)
 KIND_NATIVE(FUN_00537330, OBJECT_BUILDER)
 KIND_NATIVE(IsBuilding, OBJECT_BUILDING)
 
-// A unit (0xc00101) for which 0x537280 says no
+// A unit (0xc00101) for which CActive::FUN_00537280 says no
 extern "C" int __stdcall FUN_005372b0(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_VEHICLE)
@@ -2015,7 +2020,7 @@ extern "C" int __stdcall FUN_005372b0(CountedObject *object)
     return 0;
 }
 
-// A building's kind (+0xfc), or 0
+// A building's kind (BuildingKind), or 0
 extern "C" int __stdcall GetBuildingKind(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_BUILDING))
@@ -2127,7 +2132,7 @@ LIST_SLOT_NATIVE(FUN_004c5d90, firing_kind_of_weapon)
 LIST_SLOT_NATIVE(FUN_004c5dd0, range_of_weapon)
 LIST_SLOT_NATIVE(FUN_004c5e10, FUN_005463a0_s122)
 
-// The word 0x536ad0 gives for the object's player's part
+// The word PlayerPart::FUN_00536ad0 gives for the object's player's part
 extern "C" int __stdcall FUN_00537160(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_ACTIVE))
@@ -2204,7 +2209,7 @@ extern "C" void __stdcall FUN_004c4f30(UnitList *unit, int index, int kinds, int
     }
 }
 
-// A unit that 0x537280 says no to, a building, or a 0x201
+// A unit that CActive::FUN_00537280 says no to, a building, or a 0x201
 extern "C" int __stdcall FUN_00537220(CountedObject *object)
 {
     if (object
@@ -2271,6 +2276,7 @@ extern "C" int __stdcall LS_004b7130(MapObject *unit)
     return 0;
 }
 
+// The same of another bit (0x100)
 extern "C" int __stdcall LS_004b78c0(MapObject *unit, int weapon)
 {
     if (unit)
@@ -2355,6 +2361,7 @@ extern "C" int __stdcall native_list_weapon_waits_for_ammunition(UnitList *unit,
     return 0;
 }
 
+// The two unknown bits of a weapon's flags, for one unit of a list
 extern "C" int __stdcall LS_004c69c0(UnitList *unit, int index, int weapon)
 {
     if (unit && index < unit->units.count && index >= 0)
@@ -2396,6 +2403,7 @@ int MapObject::LS_005380b0(unsigned bits)
     return flags & bits;
 }
 
+// Whether a transporter carries it
 extern "C" int __stdcall LS_00538090(MapObject *unit)
 {
     if (unit)

@@ -19,7 +19,7 @@ class PlayerPart;
 class CActive;
 class LoadedScript;
 
-// A running copy's variables (RunningScript's +0xc), the block every
+// A running copy's variables (RunningScript::script_variables), the block every
 // function of the script gets as its first argument. The script's own
 // variables follow these two words, to the script's size (the .eco header
 // word, LinkedScriptImage's variables_size): its handler 1 saves and loads all of
@@ -31,7 +31,8 @@ struct ScriptVariables {
                                         // it to EDI and leaves when a loop's back edge has
                                         // counted it down to 0; 200
                                         // (start_script_copy), 0x10000 for the
-                                        // missions and the campaign (0x6ce660)
+                                        // missions and the campaign
+                                        // (RunningScript::FUN_006ce660)
 };
 
 // A function of a script's, linked: __stdcall, the variables first, then
@@ -271,8 +272,8 @@ public:
     int grow_by;
 };
 
-// A script's image: its blocks, as the .eco has them (0x6d0520 reads one,
-// 0x6d0310 writes one). The slots are written by tools/vtable.py
+// A script's image: its blocks, as the .eco has them (LinkedScriptImage::FUN_006d0520 reads one,
+// LinkedScriptImage::FUN_006d0310 writes one). The slots are written by tools/vtable.py
 // (0073ceec 0073d138): none past the root's.
 class __declspec(novtable) ScriptImage : public SavedObject {
 public:
@@ -380,7 +381,7 @@ struct LoadedScriptEntry {
 };
 
 // The loaded scripts by their file's id (the shape of MFC's CMap; the
-// static at 0x00a66cb8, made by 0x6ce7d0 with 17 buckets and blocks of 10)
+// a static, made by FUN_006ce7d0 with 17 buckets and blocks of 10)
 class Class_0073cedc {
 public:
     virtual unsigned class_bits();
@@ -503,7 +504,7 @@ union ScriptOwner {
 };
 
 // A running copy of a script (0xc bytes and its variables; start_script_copy makes
-// one, 0x6ce6e0 one to load into)
+// one, FUN_006ce6e0 one to load into)
 class RunningScript {
 public:
     void end();                         // done with: handler 0, the script let go of
@@ -530,7 +531,7 @@ public:
 };
 
 // A script's running copy read and written, with its owner (ScriptReference's
-// reference written alone by 0x6ce790)
+// reference written alone by FUN_006ce790)
 extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **copy,
                                              ScriptOwner owner);
 extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *copy);
