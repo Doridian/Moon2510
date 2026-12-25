@@ -8,22 +8,6 @@
 #include "effects.h"
 #include "building.h"
 
-// Its values: how much it carries, how long a load takes, the angle to the
-// building it unloads at, the effect as it loads (its entry), and frames of
-// its mesh's third row: where lowering and loading begin and end, and lifting
-enum HarvesterValue {
-    HARVESTER_LOADS = 49,
-    HARVESTER_LOAD_TIME = 50,
-    UNLOADING_ANGLE = 51,
-    FRAME_LIFTED = 52,
-    FRAME_LOWERED = 53,
-    FRAME_LOADING = 54,
-    FRAME_LOADING_END = 55,
-    FRAME_LIFTING = 56,
-    FRAME_LIFTING_END = 57,
-    LOADING_EFFECT = 59
-};
-
 class HarvesterVehicle : public Vehicle {
 public:
     static const Vftable vftable;
@@ -35,11 +19,11 @@ public:
     void own_leave_level(Level *level);         // and by the one its building's in
     HarvesterVehicle *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_make_from_entry(int entry);  // made from a parameter entry
-    void own_leave_map(int a);          // 16
+    void own_leave_map(int how);
     void own_set_cursors(class CursorTable *cursors); // what a click on each kind of thing does
-    void FUN_00499330();                // 355
-    void FUN_004993d0();                // 356
-    void own_change_player(PlayerPart *part, int b);    // 360, ChangePlayer
+    void FUN_00499330();
+    void FUN_004993d0();
+    void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     void own_add_script_commands(SelectionCommandArray *commands);  // its script's commands added
     int own_carry_out_action();         // a tick of its action
     void own_take_up_action();          // the action asked for taken up
@@ -76,15 +60,16 @@ public:
     int has_target_tile();              // whether it has a building, and its place's tile
     void get_target_tile(Position *tile);
 
-    // The mesh's third row of frames on to FRAME_LIFTING_END
+    // The mesh's third row of frames on from FRAME_LIFTING (56) to
+    // FRAME_LIFTING_END (57; src/unitvalues.h)
     __forceinline void lift()
     {
-        if (entry_values[FRAME_LIFTING] < entry_values[FRAME_LIFTING_END]) {
+        if (entry_values[56] < entry_values[57]) {
             frame_step = 1;
-            frames_left = entry_values[FRAME_LIFTING_END] - animation_frames[2];
+            frames_left = entry_values[57] - animation_frames[2];
         } else {
             frame_step = -1;
-            frames_left = animation_frames[2] - entry_values[FRAME_LIFTING_END];
+            frames_left = animation_frames[2] - entry_values[57];
         }
     }
 

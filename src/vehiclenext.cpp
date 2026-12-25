@@ -19,6 +19,8 @@
 #include "unitbase.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // Where in a tile, in 1/256ths, a step comes in or ends: by the way it goes
 // back, and in the middle

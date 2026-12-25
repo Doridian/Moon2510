@@ -36,7 +36,7 @@ int UnitPart::FUN_0055aea0(PlacedObject *owner)
     return 1;
 }
 
-int UnitPart::own_put_at_tile(int x, int y, int layer, int d, int flags)
+int UnitPart::own_put_at_tile(int x, int y, int layer, int facing, int flags)
 {
     BYTE directions[3] = {0, 0, 0};
     Position position((x << 8) + 0x80, (y << 8) + 0x80, layer << 13);

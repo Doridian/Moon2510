@@ -441,20 +441,20 @@ void PlayerPart::FUN_004ca760(int player, int amount)
 
 // --- messages ---------------------------------------------------------------
 
-void PlayerPart::FUN_004cb390(MessageSoundArray *voice, int message, int a)
+void PlayerPart::FUN_004cb390(MessageSoundArray *voice, int message, int condition)
 {
     if (message != -1 && voice && message_times.may_say(message)
         && !(level->mission->mission_flags & 4))
-        say_unit_message(0, voice, message, a);
+        say_unit_message(0, voice, message, condition);
 }
 
 void PlayerPart::FUN_004cb3d0(MessageSoundArray *voice, int message,
-                              const Position *position, int a)
+                              const Position *position, int condition)
 {
     if (message != -1 && voice && message_times.may_say(message)
         && !(level->mission->mission_flags & 4)) {
         player->keep_event_position(position);
-        say_unit_message(0, voice, message, a);
+        say_unit_message(0, voice, message, condition);
     }
 }
 
@@ -523,15 +523,16 @@ void PlayerPart::FUN_004cb660()
         game_interface->ask_for_third_music();
 }
 
-void PlayerPart::FUN_004cc8e0(int a, int b, int c, int d, int e, CountedObject *f)
+void PlayerPart::FUN_004cc8e0(int x, int y, int layer, int direction, int entry,
+    CountedObject *object)
 {
-    ai->FUN_00585140(a, b, c, d, e, f);
+    ai->FUN_00585140(x, y, layer, direction, entry, object);
 }
 
-void PlayerPart::FUN_004cc910(Building *building, int a)
+void PlayerPart::FUN_004cc910(Building *building, int added)
 {
     if (game_interface)
-        game_interface->FUN_00489510(building, a);
+        game_interface->FUN_00489510(building, added);
 }
 
 void PlayerPart::FUN_004cdb90(int id)
@@ -540,10 +541,10 @@ void PlayerPart::FUN_004cdb90(int id)
         game_interface->record_added(id);
 }
 
-void PlayerPart::FUN_004cdbb0(CActive *unit, int a)
+void PlayerPart::FUN_004cdbb0(CActive *unit, int change)
 {
     if (game_interface)
-        game_interface->object_changed(unit, a);
+        game_interface->object_changed(unit, change);
 }
 
 void PlayerPart::labs_changed()
@@ -772,24 +773,24 @@ void PlayerPart::send_money_from(Building *building)
     player->FUN_00470410(building);
 }
 
-void PlayerPart::FUN_004ce240(CActive *a, Building *b, int c)
+void PlayerPart::FUN_004ce240(CActive *transport, Building *building, int loaded)
 {
-    player->FUN_004706b0(a, b, c);
+    player->FUN_004706b0(transport, building, loaded);
 }
 
-void PlayerPart::FUN_004ce260(CActive *a)
+void PlayerPart::FUN_004ce260(CActive *vehicle)
 {
-    player->FUN_004709e0(a);
+    player->FUN_004709e0(vehicle);
 }
 
-void PlayerPart::FUN_004ce280(CActive *a)
+void PlayerPart::FUN_004ce280(CActive *transport)
 {
-    player->FUN_00471430(a);
+    player->FUN_00471430(transport);
 }
 
-void PlayerPart::FUN_004ce2a0(CActive *a)
+void PlayerPart::FUN_004ce2a0(CActive *transport)
 {
-    player->FUN_00471490(a);
+    player->FUN_00471490(transport);
 }
 
 void PlayerPart::FUN_004ce2c0(Building *building)
@@ -797,14 +798,14 @@ void PlayerPart::FUN_004ce2c0(Building *building)
     player->FUN_00471650(building);
 }
 
-void PlayerPart::FUN_004ce2e0(CActive *a, int b, int c, int d, int e)
+void PlayerPart::FUN_004ce2e0(CActive *building, int entry, int x, int y, int angle)
 {
-    player->FUN_00472170(a, b, c, d, e);
+    player->FUN_00472170(building, entry, x, y, angle);
 }
 
-void PlayerPart::FUN_004ce310(CActive *a, int count, int speed)
+void PlayerPart::FUN_004ce310(CActive *transport, int count, int speed)
 {
-    player->FUN_004725e0(a, count, speed);
+    player->FUN_004725e0(transport, count, speed);
 }
 
 void PlayerPart::LS_004ce970(CActive *vehicle)
@@ -823,9 +824,9 @@ void PlayerPart::FUN_004ce330(int a, int x, int y, int z, int angle, int number,
     player->FUN_00472650(a, x, y, z, angle, number, orderer);
 }
 
-void PlayerPart::FUN_004cf5a0(CActive *a)
+void PlayerPart::FUN_004cf5a0(CActive *transport)
 {
-    player->FUN_00472bf0(a);
+    player->FUN_00472bf0(transport);
 }
 
 int PlayerPart::FUN_004cf5c0(PlayerPart *from, PlayerPart *to)
@@ -859,8 +860,6 @@ extern "C" int __stdcall FUN_004cba20(CActive *unit)
     return cost;
 }
 
-// A vehicle added: made (kind 0), there from the start (1), given (2) or
-// come from another level (3)
 // The same for a unit that counts as military, 0 for another
 static __forceinline int military_cost(CActive *unit)
 {
@@ -874,6 +873,9 @@ extern "C" int __stdcall counted_unit_cost(CActive *unit)
     return military_cost(unit);
 }
 
+// A vehicle added: made (kind 0), made and counted in the units' limit already
+// (1: it comes out of the building that made it), captured (2) or received
+// from another player (3)
 void PlayerPart::add_vehicle(CActive *vehicle, int kind, CountedObject *building)
 {
     if (!vehicles)
@@ -1131,7 +1133,7 @@ void PlayerPart::remove_group(UnitList *unit)
 }
 
 // A research item its player now has
-void PlayerPart::FUN_004cd800(int item, int a)
+void PlayerPart::FUN_004cd800(int item, int given)
 {
     int i = -1;
     while (List<ByDestructor>::next_live(buildings, i))
@@ -1143,8 +1145,8 @@ void PlayerPart::FUN_004cd800(int item, int a)
     while (List<ByDestructor>::next_live(field_280, i))
         building_at(field_280, i)->item_researched(item);
     if (game_interface)
-        game_interface->research_item_done(item, a);
-    if (a == 0) {
+        game_interface->research_item_done(item, given);
+    if (given == 0) {
         statistics.research_done++;
         if (player->labs_by_level[level_index] > 0)
             say(8, 0);

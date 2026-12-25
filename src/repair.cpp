@@ -10,6 +10,7 @@
 #include "serial.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitactions.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_repair = 0;
@@ -174,9 +175,9 @@ int RepairPart::own_write(Stream *stream)
     return 1;
 }
 
-int RepairPart::own_tick(int a)
+int RepairPart::own_tick(int bits)
 {
-    if (!Mount::own_tick(a))
+    if (!Mount::own_tick(bits))
         return 0;
     if (part_flags & 1 && is_at_rest())
         part_flags &= ~1;
@@ -484,12 +485,12 @@ void RepairVehicle::own_set_cursors(CursorTable *cursors)
     }
 }
 
-void RepairVehicle::own_change_player(PlayerPart *part, int b)
+void RepairVehicle::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *own = player_part();
     if (!own->is_friend(part))
         end_work(1);
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 // A record's name put together: UTF-16, whatever src/production.h says of it yet

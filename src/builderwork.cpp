@@ -10,6 +10,8 @@
 #include "script.h"
 #include "buildingkind.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "builderwork.h"
 
 #pragma inline_depth(255)
 

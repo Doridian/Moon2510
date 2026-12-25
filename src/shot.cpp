@@ -17,6 +17,7 @@
 #include "buildingkind.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitactions.h"
 
 #pragma inline_depth(255)
 
@@ -77,13 +78,14 @@ extern "C" int __stdcall FUN_004a2f70(int x, int y, int layer)
 
 // Whether a point is under what's at its tile; there also whether something
 // stands on it, a building does, and with a, whether the point's close above
-extern "C" int __stdcall FUN_004a45a0(int x, int y, int layer, int height, int a, int *occupied,
+extern "C" int __stdcall FUN_004a45a0(int x, int y, int layer, int height, int tells_close,
+    int *occupied,
                                       int *building, int *close)
 {
     height &= 0x1fff;
     *occupied = (g_tiles[y][x] >> (layer * 3 + 12) & 7) != 0;
     *building = ground(g_tiles[y][x], layer) == 5;
-    if (a) {
+    if (tells_close) {
         int top = top_of(x, y, layer);
         if (height < top) {
             *close = 1;
@@ -226,17 +228,17 @@ static __forceinline int meet(const Position *position, CountedObject **out, int
 }
 
 extern "C" int __stdcall what_is_at(const Position *position, CountedObject **out,
-                                    CountedObject *by, int a)
+                                    CountedObject *by, int tells_close)
 {
     clear(*out, g_null_object_shot_slots);
-    return meet(position, out, 0, 0, by, a);
+    return meet(position, out, 0, 0, by, tells_close);
 }
 
 // The same for one that follows its target
 extern "C" int __stdcall FUN_004a3aa0(const Position *position, CountedObject **out,
-                                      CountedObject *target, CountedObject *by, int a)
+                                      CountedObject *target, CountedObject *by, int tells_close)
 {
-    return meet(position, out, 1, target, by, a);
+    return meet(position, out, 1, target, by, tells_close);
 }
 
 // What a vehicle laid on a tile, held, or none
@@ -428,7 +430,7 @@ int Shot::aim_at_object(CountedObject *object, int part)
 }
 
 int Shot::aim_at_part(CountedObject *object, const Position *position, BYTE part,
-                      int a)
+                      int begins)
 {
     Position at(0, 0, 0);
     target_part = part;
@@ -441,7 +443,7 @@ int Shot::aim_at_part(CountedObject *object, const Position *position, BYTE part
         target_position.copy(*position);
     } else
         target_position.copy(at);
-    if (a) {
+    if (begins) {
         if (there) {
             int x, y;
             int across = target_position.x - this->position.x;

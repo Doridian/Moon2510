@@ -13,6 +13,9 @@
 #include "serial.h"
 #include "transport.h"
 #include "objectkind.h"
+#include "unitactions.h"
+#include "unitvalues.h"
+#include "builderwork.h"
 
 // The null object the builders store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_builder = 0;
@@ -222,10 +225,10 @@ void BuilderVehicle::own_leave_level(Level *level)
     leave(this, new_wall, level);
 }
 
-void BuilderVehicle::own_leave_map(int a)
+void BuilderVehicle::own_leave_map(int how)
 {
     redraw_changed_ground();
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 // Its state read. The facing is read twice, as it's written twice.
@@ -328,12 +331,12 @@ void BuilderVehicle::own_set_cursors(CursorTable *cursors)
 
 // Given to a player whose number isn't among its last one's friends, it
 // forgets its work
-void BuilderVehicle::own_change_player(PlayerPart *part, int b)
+void BuilderVehicle::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *own = player_part();
     if (!own->is_friend(part))
         stop_work(1);
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 void BuilderVehicle::FUN_0043aed0()

@@ -26,10 +26,10 @@ public:
     int own_write(Stream *stream);
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
-    void own_leave_map(int a);          // 16
-    void FUN_00459a50();                // 8
+    void own_leave_map(int how);
+    void FUN_00459a50();
     void own_set_cursors(CursorTable *cursors);  // what a click on each kind of thing does
-    void own_change_player(PlayerPart *part, int b);    // 394, ChangePlayer
+    void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     int tick_action();                  // a tick of its action
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped
@@ -53,7 +53,7 @@ public:
     int own_load_place_y(int x, int y, int z);  // tile from: found and x returned, then y and
     int own_load_place_layer(int x, int y, int z);  // the layer
     Building *FUN_0045be10();           // the nearest building of the kinds 9,
-    Building *FUN_0045be50();           // 10 and 11
+    Building *FUN_0045be50();
     Building *FUN_0045be90();
     CountedObject *own_find_nearest_load();  // the nearest thing on the ground it could take
 

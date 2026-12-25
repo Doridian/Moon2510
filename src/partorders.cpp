@@ -99,7 +99,7 @@ static __forceinline int light(int time)
     return 0;
 }
 
-int PlayerPart::FUN_004c86b0(int a)
+int PlayerPart::FUN_004c86b0(int bits)
 {
     if (!player)
         return 0;
@@ -202,7 +202,7 @@ int PlayerPart::FUN_004c86b0(int a)
         UnitList *unit = unit_lists->elements[i];
         if (unit)
             ++unit->references;
-        if (!unit->tick(a)) {
+        if (!unit->tick(bits)) {
             List<ByDeleting>::remove(unit_lists, i);
             i--;
             if (game_interface)
@@ -211,7 +211,7 @@ int PlayerPart::FUN_004c86b0(int a)
         release(unit);
     }
     LS_004cbf20();
-    ai->FUN_0057a430(a);
+    ai->FUN_0057a430(bits);
     return 1;
 }
 

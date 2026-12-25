@@ -16,6 +16,7 @@
 #include "string.h"
 #include "unit.h"
 #include "objectflags.h"
+#include "vehiclebits.h"
 
 extern "C" const char DAT_007457f0[];       // what the entries' names have before them as keys
 extern "C" const WCHAR DAT_00746510[];      // a number's form after a title

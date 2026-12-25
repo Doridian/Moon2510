@@ -20,6 +20,7 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "vehiclebits.h"
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_unit_list = 0;
@@ -261,23 +262,23 @@ int UnitList::own_write(Stream *stream)
     return 1;
 }
 
-int UnitList::FUN_004c1520(int entry, int a)
+int UnitList::FUN_004c1520(int entry, int number)
 {
     if (!own_make_from_entry(entry))
         return 0;
     native_flags = 8;
-    list_number = a;
+    list_number = number;
     join_numbered_objects();
     return 1;
 }
 
-void UnitList::FUN_004c1560(int entry, int a)
+void UnitList::FUN_004c1560(int entry, int number)
 {
     if (entry != (int)entry_id) {
         if (own_make_from_entry(entry))
-            list_number = a;
+            list_number = number;
     } else {
-        list_number = a;
+        list_number = number;
     }
 }
 
@@ -382,15 +383,15 @@ void UnitList::own_leave_level(Level *level)
 
 // Given to another player, with its units: taken out of the one's lists and
 // put in the other's
-void UnitList::own_change_player(PlayerPart *part, int b)
+void UnitList::own_change_player(PlayerPart *part, int given)
 {
     int i;
     player_part()->remove_group(this);
     for (i = 0; i < units.size(); ++i) {
         units[i].listed_unit->FUN_0040df50(0);
-        units[i].listed_unit->ChangePlayer(part, b);
+        units[i].listed_unit->ChangePlayer(part, given);
     }
-    CActive::own_change_player(part, b);
+    CActive::own_change_player(part, given);
     for (i = 0; i < units.size(); ++i)
         units[i].listed_unit->FUN_0040df50(this);
     player_part()->add_group(this);
@@ -923,20 +924,20 @@ void UnitList::own_stop_moving()
 
 // What's asked of all of them
 
-int UnitList::FUN_004c14c0(int a)
+int UnitList::FUN_004c14c0(int players)
 {
     int all = 0;
     for (int i = 0; i < units.count; ++i) {
         CActive *unit = units.elements[i].listed_unit;
         if (unit->flags & FLAG_EXISTS)
-            all |= unit->is_seen_by(a);
+            all |= unit->is_seen_by(players);
     }
     return all;
 }
 
-void UnitList::own_end_command(UnitCommand *command, int b)
+void UnitList::own_end_command(UnitCommand *command, int done)
 {
-    CActive::end_command(command, b);
+    CActive::end_command(command, done);
 }
 
 void UnitList::FUN_004c2820(UnitCommand *command)
@@ -1001,7 +1002,7 @@ void UnitList::FUN_004c4150(CActive *unit)
 
 // Its units into another list, those that move aside
 
-int UnitList::own_set_leader(UnitList *list, int b)
+int UnitList::own_set_leader(UnitList *list, int leaves_first)
 {
     if (!list || list == this)
         return 0;
@@ -1047,9 +1048,9 @@ int UnitList::own_y_of_position()
     return sum / count;
 }
 
-void UnitList::own_command_done(int a)
+void UnitList::own_command_done(int done)
 {
-    CActive::end_command(list_command, a);
+    CActive::end_command(list_command, done);
     clear(list_command, g_null_object_unit_list);
 }
 

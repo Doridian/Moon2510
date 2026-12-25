@@ -13,6 +13,7 @@
 #include "unitbase.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "weaponpath.h"
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_weapon = 0;
@@ -797,10 +798,10 @@ WORD Weapon::own_max_ammo()
 
 // --- its target --------------------------------------------------------------
 
-void Weapon::fire_at_object(CountedObject *object, int a, int b)
+void Weapon::fire_at_object(CountedObject *object, int shots, int weapon)
 {
     if (!object || values()->firing_kind == 2 || values()->firing_kind == 9
-        || b == -2 && values()->firing_kind == 7 || object == mounted_on)
+        || weapon == -2 && values()->firing_kind == 7 || object == mounted_on)
         return;
     if (!::can_hit(this, (MapObject *)object))
         return;
@@ -812,12 +813,13 @@ void Weapon::fire_at_object(CountedObject *object, int a, int b)
         if (state == 5)
             return;
     }
-    set_target_object(object, a);
+    set_target_object(object, shots);
 }
 
-void Weapon::fire_at_tile(int x, int y, int z, int a, int b)
+void Weapon::fire_at_tile(int x, int y, int z, int shots, int weapon)
 {
-    if (values()->firing_kind == 2 || values()->firing_kind == 9 || b == -2 && values()->firing_kind == 7
+    if (values()->firing_kind == 2 || values()->firing_kind == 9 || weapon == -2
+        && values()->firing_kind == 7
         || !(weapon_flags & 0x100))
         return;
     if (has_target_point && (WORD)x == high_byte(weapon_position.x) && (WORD)y == high_byte(weapon_position.y)
@@ -830,7 +832,7 @@ void Weapon::fire_at_tile(int x, int y, int z, int a, int b)
             return;
     }
     set_target_point(x * 256 + 128, y * 256 + 128,
-                     z * 0x2000 + height((WORD)x, (WORD)y, (WORD)z), a);
+                     z * 0x2000 + height((WORD)x, (WORD)y, (WORD)z), shots);
 }
 
 void Weapon::clear_target()
@@ -846,12 +848,12 @@ void Weapon::clear_target_and_turn_back()
     turn_back(this);
 }
 
-void Weapon::set_target_object(CountedObject *object, int a)
+void Weapon::set_target_object(CountedObject *object, int shots)
 {
     end_shots_called(this);
     drop_target(this);
     hold(target, object);
-    shots_to_fire = a;
+    shots_to_fire = shots;
     no_target(this);
     if (target) {
         traced_unit_position.copy(mounted_on->position);
@@ -884,7 +886,7 @@ void Weapon::set_target_object(CountedObject *object, int a)
     }
 }
 
-void Weapon::set_target_point(WORD x, WORD y, WORD z, int a)
+void Weapon::set_target_point(WORD x, WORD y, WORD z, int shots)
 {
     end_shots_called(this);
     clear(target, g_null_object_weapon);
@@ -893,7 +895,7 @@ void Weapon::set_target_point(WORD x, WORD y, WORD z, int a)
     weapon_position.y = y;
     weapon_position.z = z;
     has_target_point = 1;
-    shots_to_fire = a;
+    shots_to_fire = shots;
     is_in_range = 0;
     is_turned_to_target = 0;
     can_hit = 1;
@@ -965,12 +967,12 @@ void Weapon::own_forget_target(CountedObject *object, MapObject *other)
     turn_back(this);
 }
 
-void Weapon::set_seeks_targets(int a)
+void Weapon::set_seeks_targets(int on)
 {
-    if (values()->firing_kind == 2 || values()->firing_kind == 9 || values()->firing_kind == 7 || a
+    if (values()->firing_kind == 2 || values()->firing_kind == 9 || values()->firing_kind == 7 || on
         == seeks_targets)
         return;
-    seeks_targets = (BYTE)a;
+    seeks_targets = (BYTE)on;
     end_shots_called(this);
     drop_target(this);
     turn_back(this);
@@ -1908,9 +1910,9 @@ static __forceinline void keep_shots_going(Weapon *weapon)
     weapon->look_at_target_again();
 }
 
-int Weapon::own_tick(int a)
+int Weapon::own_tick(int bits)
 {
-    if (!Mount::own_tick(a))
+    if (!Mount::own_tick(bits))
         return 0;
     if (loading_ticks > 0)
         loading_ticks--;
@@ -2276,7 +2278,7 @@ BYTE Weapon::FUN_00453580(MapObject *object, Position *from, BYTE facing)
 // where
 void Weapon::trace_shot(const Position *from, const Position *to,
                         CountedObject *target, Position *hit,
-                        CountedObject **object, int *distance, int a)
+                        CountedObject **object, int *distance, int over_ground)
 {
     Position at(0, 0, 0);
     clear(*object, g_null_object_weapon);
@@ -2329,7 +2331,7 @@ void Weapon::trace_shot(const Position *from, const Position *to,
             hit->x = last_x >> 8;
             hit->y = last_y >> 8;
             hit->z = last_z >> 8;
-            if (!*object && a) {
+            if (!*object && over_ground) {
                 int height = FUN_004a2f70(at.tile_x(), at.tile_y(), at.layer());
                 int low = hit->z & 0x1fff;
                 if (low < height && height - low < 0x17d)

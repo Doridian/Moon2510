@@ -9,6 +9,7 @@
 #include "player.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "vehiclebits.h"
 
 extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y);
 extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer);

@@ -4,6 +4,7 @@
 // up as soon as it can (own_take_up_action).
 #include <windows.h>
 #include "unit.h"
+#include "unitactions.h"
 
 // An action with nothing more: the object and the words before it stay
 void ScriptedUnit::start_action(WORD action)
@@ -14,11 +15,11 @@ void ScriptedUnit::start_action(WORD action)
 }
 
 // An action with one word
-void ScriptedUnit::FUN_00535e40(WORD action, WORD e)
+void ScriptedUnit::FUN_00535e40(WORD action, WORD value)
 {
     asked_action.action = action;
     asked_action.action_object.take_over(g_null_object_unit);
-    asked_action.value = e;
+    asked_action.value = value;
     take_up_when_idle();
 }
 
@@ -34,14 +35,14 @@ void ScriptedUnit::start_action_at_point(WORD action, WORD x, WORD y, WORD z)
 }
 
 // An action with a point and one word
-void ScriptedUnit::start_action_at_point_with(WORD action, WORD x, WORD y, WORD z, WORD e)
+void ScriptedUnit::start_action_at_point_with(WORD action, WORD x, WORD y, WORD z, WORD value)
 {
     asked_action.action = action;
     asked_action.action_object.take_over(g_null_object_unit);
     asked_action.x = x;
     asked_action.y = y;
     asked_action.z = z;
-    asked_action.value = e;
+    asked_action.value = value;
     take_up_when_idle();
 }
 

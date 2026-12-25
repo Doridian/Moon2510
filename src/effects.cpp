@@ -305,7 +305,7 @@ int PuffSource::own_write(Stream *stream)
     return 1;
 }
 
-void PuffSource::own_set_seen_by_player(int a)
+void PuffSource::own_set_seen_by_player(int slow)
 {
     if ((source_flags & 0x20) && followed)
         seen_by = followed->players_seeing();
@@ -503,10 +503,10 @@ void PuffSource::follow(MapObject *object)
     }
 }
 
-void PuffSource::move_to(const Position *position, int a)
+void PuffSource::move_to(const Position *position, int leaves_none)
 {
     place_at(position, &heading, 3);
-    if (a)
+    if (leaves_none)
         return;
     int z = size(this->position.z - last_puff_place.z);
     int y = size(this->position.y - last_puff_place.y);
@@ -599,23 +599,23 @@ MarkedUnit *MarkedUnit::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-int MarkedUnit::own_put_at_tile(int x, int y, int z, int facing, int a)
+int MarkedUnit::own_put_at_tile(int x, int y, int z, int facing, int how)
 {
-    PlacedObject::own_put_at_tile(x, y, z, facing, a);
+    PlacedObject::own_put_at_tile(x, y, z, facing, how);
     show_on_tile(0x50, x, y, z, 1);
     settle_on_ground(&position, &heading, 1, 0);
     return 1;
 }
 
-void MarkedUnit::own_leave_map(int a)
+void MarkedUnit::own_leave_map(int how)
 {
     show_on_tile(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, 0);
-    CActive::own_leave_map(a);
+    CActive::own_leave_map(how);
 }
 
-void MarkedUnit::own_show_on_tiles(int a)
+void MarkedUnit::own_show_on_tiles(int shown)
 {
-    show_on_tile(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, a);
+    show_on_tile(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, shown);
 }
 
 // --- what goes off as one comes near-----------------------------------------------
@@ -710,7 +710,7 @@ void WatchingScenery::own_set_footprint_tiles(int what, unsigned x, unsigned y, 
     }
 }
 
-int WatchingScenery::own_tick(int a)
+int WatchingScenery::own_tick(int bits)
 {
     if (ticks_to_look-- == 0) {
         int x = high_byte(position.x);
@@ -864,9 +864,9 @@ void WeaponChange::put_on_unit(CActive *unit, int which, int place, int entry, i
     release(on);
 }
 
-void WeaponChange::own_place_of_part(MapObject *part, BYTE *a, BYTE *b)
+void WeaponChange::own_place_of_part(MapObject *part, BYTE *direction, BYTE *angle)
 {
-    parent->place_of_part(this, a, b);
+    parent->place_of_part(this, direction, angle);
 }
 
 void WeaponChange::own_position_of_part(MapObject *part, Position *position)
@@ -874,7 +874,7 @@ void WeaponChange::own_position_of_part(MapObject *part, Position *position)
     parent->position_of_part(this, position);
 }
 
-int WeaponChange::own_tick(int a)
+int WeaponChange::own_tick(int bits)
 {
     switch (change_state) {
     case 0: {

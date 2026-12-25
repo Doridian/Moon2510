@@ -11,6 +11,8 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // A rotor's four rows of eight frames, by its speed: the most rotor_speed that
 // each but the last goes with

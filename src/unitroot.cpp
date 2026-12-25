@@ -75,9 +75,9 @@ void PlacedObject::destruct()
     MapObject::destruct();
 }
 
-int PlacedObject::own_make_from_entry(unsigned a)
+int PlacedObject::own_make_from_entry(unsigned entry)
 {
-    if (!MapObject::make_from_entry(a))
+    if (!MapObject::make_from_entry(entry))
         return 0;
     for (int i = 0; i < 3; i++)
         clear(parts[i], g_null_object_unitbase);
@@ -88,13 +88,13 @@ int PlacedObject::own_make_from_entry(unsigned a)
     return 1;
 }
 
-int PlacedObject::own_put_at_tile(WORD x, WORD y, WORD z, BYTE facing, int a)
+int PlacedObject::own_put_at_tile(WORD x, WORD y, WORD z, BYTE facing, int how)
 {
     BYTE turned[3];
     turned[2] = turned[1] = 0;
     Position position((WORD)((x << 8) + 0x80), (WORD)((y << 8) + 0x80), (WORD)(z << 13));
     turned[0] = facing;
-    int result = place_at(&position, turned, a);
+    int result = place_at(&position, turned, how);
     join_numbered_objects();
     return result;
 }
@@ -113,7 +113,7 @@ void PlacedObject::own_release_held()
 
 // Taken away: its parts, itself from the objects by their number, and its
 // place in the map
-void PlacedObject::own_leave_map(int a)
+void PlacedObject::own_leave_map(int how)
 {
     references++;
     for (int i = 0; i < 3; i++)
@@ -122,11 +122,11 @@ void PlacedObject::own_leave_map(int a)
             parts[i]->take_off_map();
             clear(parts[i], g_null_object_unitbase);
         }
-    if (!a && (g_turn_flags & TURNS_NETWORK) && is_numbered())
+    if (!how && (g_turn_flags & TURNS_NETWORK) && is_numbered())
         g_objects_by_number.remove(object_number, (ByDeleting *)0, (ByDeleting *)0);
     if (flags & FLAG_ON_MAP)
         place_at(&position, &heading, 2);
-    MapObject::leave_map(a);
+    MapObject::leave_map(how);
     give_up();
 }
 
@@ -205,9 +205,9 @@ int PlacedObject::footprint_at(int facing)
     return mesh->turned_footprints[facing >> 6];
 }
 
-void PlacedObject::own_move_by(int a, int b, int c)
+void PlacedObject::own_move_by(int x, int y, int turn)
 {
-    MapObject::move_by(a, b, c);
+    MapObject::move_by(x, y, turn);
 }
 
 // Counted in its cell, for its player; an object of none, in the last
@@ -388,7 +388,7 @@ void PlacedObject::FUN_00547a70()
 
 // Shown at a tile, if the player whose view it is sees it and the tile's in
 // the level shown
-void PlacedObject::show_on_tile(BYTE a, int x, int y, int layer, int b)
+void PlacedObject::show_on_tile(BYTE kind, int x, int y, int layer, int shown)
 {
     WORD bits;
     BYTE held;
@@ -408,7 +408,7 @@ void PlacedObject::show_on_tile(BYTE a, int x, int y, int layer, int b)
         point.y = y;
         const RECT *edges = &g_map_level->edges;
         if (PtInRect(edges, point))
-            mark_on_map(a, bits, held, x, y, layer, b);
+            mark_on_map(kind, bits, held, x, y, layer, shown);
     }
 }
 
@@ -471,7 +471,7 @@ int PlacedObject::stands_on(int x, int y)
 
 // Hit: the damage less its armour (value 16, in hundredths), unless the kinds
 // have bit 0. Below half its hit points it smokes, at most once in 100 ticks
-int PlacedObject::take_hit(const Position *position, int b, int amount, int kinds)
+int PlacedObject::take_hit(const Position *position, int part, int amount, int kinds)
 {
     int damage;
     if (!(kinds & 1))
@@ -487,7 +487,7 @@ int PlacedObject::take_hit(const Position *position, int b, int amount, int kind
     if (hit_points < max_hit_points / 2 && entry_values[VALUE_DAMAGE_EFFECT] != -1
         && g_world_tick > (unsigned)(last_damage_puffs_tick + 100)) {
         last_damage_puffs_tick = g_world_tick;
-        FUN_0054a070(position, b);
+        FUN_0054a070(position, part);
     }
     return 0;
 }
@@ -508,9 +508,9 @@ int PlacedObject::FUN_0054b700()
     return (WORD)mesh->footprint_heights[0] * 2 + position.z;
 }
 
-int PlacedObject::FUN_0054bcc0(int a, int b, int c, int d)
+int PlacedObject::FUN_0054bcc0(int x, int y, int layer, int facing)
 {
-    put_at_tile(a, b, c, d, 3);
+    put_at_tile(x, y, layer, facing, 3);
     return 1;
 }
 
@@ -745,7 +745,8 @@ static __forceinline BYTE tilt_of(int rise, int length)
 // only the height's asked for. What hovers sways; what flies keeps its own roll.
 // Without a, places above water, on bridges and under ground are left alone.
 // Gives the height
-int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int a, int only_height)
+int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int everywhere,
+    int only_height)
 {
     int x = high_byte(position->x);
     int y = high_byte(position->y);
@@ -846,7 +847,7 @@ int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int a, int 
         } else if (kind == 2)
             height += g_shadow_flying_height;
         position->z = (position->z & 0xe000) | height;
-    } else if (a) {
+    } else if (everywhere) {
         if (layer) {
             height = 0x800;
             position->z = (position->z & 0xe000) | height;
@@ -879,7 +880,7 @@ int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int a, int 
     return height;
 }
 
-int PlacedObject::FUN_005484b0(int a, int b, int c)
+int PlacedObject::FUN_005484b0(int x, int y, int layer)
 {
     for (int i = 0; i < 3; i++)
         if (!parts[i]) {
@@ -893,7 +894,7 @@ int PlacedObject::FUN_005484b0(int a, int b, int c)
             parts[i] = part;
             if (!parts[i]->FUN_0055aea0(this))
                 return 0;
-            parts[i]->put_at_tile(a, b, c, 0, 1);
+            parts[i]->put_at_tile(x, y, layer, 0, 1);
             return 1;
         }
     return 0;
@@ -979,14 +980,14 @@ void PlacedObject::FUN_0054a070(const Position *position, int slot)
     release(puffs);
 }
 
-int PlacedObject::own_take_shot(Shot *shot, const Position *position, int b,
+int PlacedObject::own_take_shot(Shot *shot, const Position *position, int part,
                                 int amount, int kinds, int *held, int now)
 {
     *held = 0;
     if (now && shot->effect_kind() == 1)
         cover = 0;
     if (shot->effect_kind() != 12)
-        return PlacedObject::take_hit(position, b, amount, kinds);
+        return PlacedObject::take_hit(position, part, amount, kinds);
     return 0;
 }
 
@@ -1053,10 +1054,10 @@ extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, REC
     edges->bottom = bottom + y + 1;
 }
 
-int PlacedObject::distance_to_footprint(int a, int b, int c)
+int PlacedObject::distance_to_footprint(int to_x, int to_y, int to_layer)
 {
     return FUN_0054a420(high_byte(position.x), high_byte(position.y), position.z >> 13,
-                        heading, a, b, c);
+                        heading, to_x, to_y, to_layer);
 }
 
 // A tile's bits in eight rows of eight, by a footprint's bit: itself and the
@@ -1064,22 +1065,24 @@ int PlacedObject::distance_to_footprint(int a, int b, int c)
 extern "C" const unsigned __int64 DAT_00748f60[16];
 
 // Whether a point is beside its footprint, on one of the four sides
-int PlacedObject::FUN_0054a420(int x, int y, int layer, BYTE facing, int a, int b, int c)
+int PlacedObject::FUN_0054a420(int x, int y, int layer, BYTE facing, int to_x, int to_y,
+    int to_layer)
 {
     if (is_one_tile) {
-        if ((size_of(a - x) == 1 && size_of(b - y) == 0 || size_of(a - x) == 0 && size_of(b - y) == 1)
-            && c == layer)
+        if ((size_of(to_x - x) == 1 && size_of(to_y - y) == 0 || size_of(to_x - x) == 0
+            && size_of(to_y - y) == 1)
+            && to_layer == layer)
             return 1;
         return 0;
     }
-    if (c != layer)
+    if (to_layer != layer)
         return 0;
     DWORD footprint = mesh->turned_footprints[facing >> 6];
     int left = footprint >> 30;
     int top = (footprint >> 28) & 3;
     footprint &= 0xffff;
-    int column = a - x + left + 1;
-    int row = b - y + top + 1;
+    int column = to_x - x + left + 1;
+    int row = to_y - y + top + 1;
     if (column < 0 || column > 5 || row < 0 || row > 5)
         return 0;
     unsigned __int64 around;
@@ -1097,11 +1100,12 @@ int PlacedObject::FUN_0054a5c0(const Position *from, int kind, Position *found)
                         heading, from, kind, -1, -1, -1, -1, found);
 }
 
-int PlacedObject::FUN_0054a610(const Position *from, int kind, int c, int d, int e, int f,
+int PlacedObject::FUN_0054a610(const Position *from, int kind, int not_x, int not_y, int nor_x,
+    int nor_y,
                                Position *found)
 {
     return FUN_0054a660(high_byte(position.x), high_byte(position.y), position.z >> 13,
-                        heading, from, kind, c, d, e, f, found);
+                        heading, from, kind, not_x, not_y, nor_x, nor_y, found);
 }
 
 // Whether something of a kind can stand on a tile's ground: 0 on land, 2 on
@@ -1138,7 +1142,8 @@ static __forceinline int far_from(const Position *from, int column, int row)
 // A tile taken if it's the nearest: a free one, or the point's own; or, while
 // there's none of those, one something small or passing stands on
 #define TRY_TILE(column, row)                                                  \
-    if (!(c != -1 && (column) == c && (row) == d) && !(e != -1 && (column) == e && (row) == f)) {   \
+    if (!(not_x != -1 && (column) == not_x && (row) == not_y)                                       \
+        && !(nor_x != -1 && (column) == nor_x && (row) == nor_y)) {                                 \
         if (can_stand(column, row, layer, kind)) {                                    \
             int what = g_tiles[row][column] >> (layer * 3 + 12) & 7;                                \
             if (!what || ((column) == from->tile_x() && (row) == from->tile_y())) {    \
@@ -1158,9 +1163,10 @@ static __forceinline int far_from(const Position *from, int column, int row)
     }
 
 // The tile beside its footprint nearest to a point, on the four sides, that
-// something of a kind can stand on; c and d, e and f two that won't do, or -1
+// something of a kind can stand on; not_x and not_y, nor_x and nor_y: two that won't do, or -1
 int PlacedObject::FUN_0054a660(int x, int y, int layer, BYTE facing, const Position *from,
-                               int kind, int c, int d, int e, int f, Position *found)
+                               int kind, int not_x, int not_y, int nor_x, int nor_y,
+                                   Position *found)
 {
     int nearest = 0x7fffffff;
     int any = 0;
@@ -1210,7 +1216,7 @@ int PlacedObject::FUN_0054a660(int x, int y, int layer, BYTE facing, const Posit
 
 // The same for one to be built at a height: the flattest first
 int PlacedObject::FUN_0054ad70(int x, int y, int layer, BYTE facing, const Position *from,
-                               int kind, int height, int c, int d, int e, int f,
+                               int kind, int height, int not_x, int not_y, int nor_x, int nor_y,
                                Position *found)
 {
     int rough = 0x7fffffff;
@@ -1234,7 +1240,8 @@ int PlacedObject::FUN_0054ad70(int x, int y, int layer, BYTE facing, const Posit
                 continue;
             int column = across - left + x - 1;
             int row = down - top + y - 1;
-            if ((c != -1 && column == c && row == d) || (e != -1 && column == e && row == f))
+            if ((not_x != -1 && column == not_x && row == not_y)
+                || (nor_x != -1 && column == nor_x && row == nor_y))
                 continue;
             if (!can_stand(column, row, layer, kind))
                 continue;
@@ -1272,22 +1279,23 @@ int PlacedObject::FUN_0054ad70(int x, int y, int layer, BYTE facing, const Posit
     return any != 0;
 }
 
-BYTE PlacedObject::FUN_0054b2a0(int a, int b, int c)
+BYTE PlacedObject::FUN_0054b2a0(int to_x, int to_y, int to_layer)
 {
     return FUN_0054b2e0(high_byte(position.x), high_byte(position.y), position.z >> 13,
-                        heading, a, b, c);
+                        heading, to_x, to_y, to_layer);
 }
 
 // The way to a point beside its footprint, on one of the four sides, from
 // the tile of it that's beside; and from its own tile to any other
-BYTE PlacedObject::FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c)
+BYTE PlacedObject::FUN_0054b2e0(int x, int y, int layer, BYTE facing, int to_x, int to_y,
+    int to_layer)
 {
     if (is_one_tile) {
-        if (size_of(x - a) == 0)
-            return (y < b) - 1 & 0x80;
-        if (size_of(y - b) == 0)
-            return ((x >= a) - 1 & 0x80) + 0x40;
-        return angle_of(x - a, y - b);
+        if (size_of(x - to_x) == 0)
+            return (y < to_y) - 1 & 0x80;
+        if (size_of(y - to_y) == 0)
+            return ((x >= to_x) - 1 & 0x80) + 0x40;
+        return angle_of(x - to_x, y - to_y);
     }
     DWORD footprint = mesh->turned_footprints[facing >> 6];
     int left = footprint >> 30;
@@ -1299,14 +1307,14 @@ BYTE PlacedObject::FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int
             if (footprint & bit) {
                 int across = x - left + column;
                 int down = y - top + row;
-                if (size_of(across - a) == 0 && size_of(down - b) == 1)
-                    return (down < b) - 1 & 0x80;
-                if (size_of(down - b) == 0 && size_of(across - a) == 1)
-                    return ((across >= a) - 1 & 0x80) + 0x40;
+                if (size_of(across - to_x) == 0 && size_of(down - to_y) == 1)
+                    return (down < to_y) - 1 & 0x80;
+                if (size_of(down - to_y) == 0 && size_of(across - to_x) == 1)
+                    return ((across >= to_x) - 1 & 0x80) + 0x40;
             }
             bit >>= 1;
         }
-    return angle_of(x - a, y - b);
+    return angle_of(x - to_x, y - to_y);
 }
 
 WORD PlacedObject::own_get_hp()

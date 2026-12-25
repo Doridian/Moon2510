@@ -19,6 +19,8 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_transporter = 0;
@@ -220,14 +222,15 @@ void Transporter::own_leave_level(Level *level)
     }
 }
 
-void Transporter::own_leave_map(int a)
+void Transporter::own_leave_map(int how)
 {
-    if (transport_mount->carried() && (a == 0 || a == 2) && transport_mount->carried()->player_part()) {
+    if (transport_mount->carried() && (how == 0 || how == 2)
+        && transport_mount->carried()->player_part()) {
         TransporterMount *mount = transport_mount;
         Vehicle *unit = mount->carried();
-        unit->player_part()->FUN_004cb810(mount->carried(), a ? 3 : 0);
+        unit->player_part()->FUN_004cb810(mount->carried(), how ? 3 : 0);
     }
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 void Transporter::LS_00550850()
@@ -269,14 +272,14 @@ void Transporter::own_set_cursors(CursorTable *cursors)
     cursors->cursors.cursor_by_target[20] = 0x12;
 }
 
-void Transporter::own_change_player(PlayerPart *part, int b)
+void Transporter::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *ours = player_part();
     if (!part || !(part->player->player_bit & ours->friends))
         LS_00551fb0(1);
     if (transport_mount->carried())
-        transport_mount->carried()->ChangePlayer(part, b);
-    Vehicle::own_change_player(part, b);
+        transport_mount->carried()->ChangePlayer(part, given);
+    Vehicle::own_change_player(part, given);
 }
 
 void Transporter::own_be_destroyed()

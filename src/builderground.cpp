@@ -6,6 +6,7 @@
 #include "building.h"
 #include "player.h"
 #include "points.h"
+#include "builderwork.h"
 
 extern "C" WORD g_ground_height[256][256];      // the ground's height, by a tile's corner,
 extern "C" WORD g_water_height[256][256];       // the water's in the low 13 bits,

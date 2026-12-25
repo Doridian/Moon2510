@@ -41,10 +41,10 @@ public:
 
     // Its own functions in the bases' slots (src/unitpart.cpp)
     UnitPart *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    void own_release_held();            // 5
+    void own_release_held();
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
-    int own_put_at_tile(int x, int y, int layer, int d, int flags);  // put on the map
+    int own_put_at_tile(int x, int y, int layer, int facing, int flags);  // put on the map
 };
 
 __forceinline int size_of(int value)

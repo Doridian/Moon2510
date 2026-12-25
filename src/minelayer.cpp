@@ -16,6 +16,8 @@
 #include "unitbase.h"
 #include "objectkind.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_mine_layer = 0;
@@ -154,7 +156,7 @@ int MineLayer::own_write(Stream *stream)
 
 // --- its action ---------------------------------------------------------------
 
-void MineLayer::own_change_player(PlayerPart *part, int b)
+void MineLayer::own_change_player(PlayerPart *part, int given)
 {
     if (!player_part()->is_friend(part)) {
         switch (action_state) {
@@ -171,7 +173,7 @@ void MineLayer::own_change_player(PlayerPart *part, int b)
         array_remove_all(&tile_list);
         laying_order = 0;
     }
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 int MineLayer::own_carry_out_action()

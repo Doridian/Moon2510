@@ -35,15 +35,15 @@ public:
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
     void own_put_from_save();           // put on the map from a saved game
-    int own_tick_fall();                // 398
+    int own_tick_fall();
     void LS_005505a0();                 // seen by its players, and by the carried's
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
-    void own_leave_map(int a);           // 16
-    void LS_00550850();                 // 8
+    void own_leave_map(int how);
+    void LS_00550850();
     int LS_00550860();                  // whether it flies
     void own_set_cursors(CursorTable *cursors);  // what a click on each kind of thing does
-    void own_change_player(PlayerPart *part, int b);  // 394, ChangePlayer
+    void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     int own_carry_out_action();         // a tick of its action
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped, as its script is
@@ -69,8 +69,8 @@ public:
     void own_set_putting_tile(int x, int y, int layer);  // and the one to put on
     void own_clear_putting_tile();
     void own_land_at_point(int x, int y, int layer);  // a flying one with something sent low
-    void own_land();                    // 113
-    void own_move_to_object(CountedObject *object);  // 111
+    void own_land();
+    void own_move_to_object(CountedObject *object);
 
     // Its other functions
     void LS_00550890();                 // its mount found

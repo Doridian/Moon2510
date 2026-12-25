@@ -7,6 +7,7 @@
 #include "stream.h"
 #include "serial.h"
 #include "objectkind.h"
+#include "unitvalues.h"
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int DAT_0074112c;            // artefactRespawnDivide
@@ -64,12 +65,12 @@ int Artefact::own_write(Stream *stream)
     return 1;
 }
 
-int Artefact::own_tick(int a)
+int Artefact::own_tick(int bits)
 {
     animation_frames[0]++;
     if (animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
-    return WatchingScenery::own_tick(a);
+    return WatchingScenery::own_tick(bits);
 }
 
 // An artefact made at a tile, of the entry with an id
@@ -169,11 +170,11 @@ int Artefact::FUN_00416710(CActive *unit)
     return take(unit);
 }
 
-void Artefact::own_set_seen_by_player(int a)
+void Artefact::own_set_seen_by_player(int slow)
 {
     if (only_seen_by == -1)
         return;
-    if (calls_to_go && !a) {
+    if (calls_to_go && !slow) {
         calls_to_go--;
         return;
     }

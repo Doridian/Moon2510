@@ -103,7 +103,7 @@ public:
     // What it's shot by: its unit, the weapon's number and the shot's
     void set_shooter(int more, int distance, MapObject *unit, BYTE weapon, BYTE number);
     // Shot at a point of an object's part
-    int aim_at_part(CountedObject *object, const Position *position, BYTE part, int a);
+    int aim_at_part(CountedObject *object, const Position *position, BYTE part, int begins);
     void FUN_0049d4a0(const Position *position, const BYTE *angles);        // moved
     void FUN_0049d4c0();                // where its target is looked up again
     int effect_kind();                  // its kind: 1 heats what it hits, 3 and 12 take its
@@ -112,8 +112,8 @@ public:
     Shot *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_make_from_entry(unsigned entry);  // made of an entry
     void own_release_all();             // let go of by a level
-    void own_leave_map(int a);          // taken away
-    int own_tick(int a);                // 40, a tick: what its kind does
+    void own_leave_map(int how);        // taken away
+    int own_tick(int bits);             // 40, a tick: what its kind does
     void FUN_0049e690(Position *out);       // where it's shot at
     // 60, hit by a shot: gone, and 1
     int own_take_shot(Shot *shot, const Position *position, int part, int amount,

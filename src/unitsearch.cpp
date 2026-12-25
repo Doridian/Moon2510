@@ -429,9 +429,9 @@ void CActive::own_find_units_around(int kinds, int players, int layers,
     g_next_found_unit = 0x7fffffff;
 }
 
-int CActive::own_find_units_around_it(int a, int b, int c, int d)
+int CActive::own_find_units_around_it(int kinds, int players, int layers, int radius)
 {
-    return find_units_around(a, b, c, &position, d);
+    return find_units_around(kinds, players, layers, &position, radius);
 }
 
 // --- what's seen ------------------------------------------------------------
@@ -461,9 +461,9 @@ extern "C" int __stdcall FUN_0040fa70(int x, int y, int z, int to_x, int to_y, i
 
 // Its allies told of a cell that has tiles of g_resources's, unless they go
 // on into a cell beside it that its player doesn't see
-void CActive::FUN_0040fd00(int x, int y, int a)
+void CActive::FUN_0040fd00(int x, int y, int layer)
 {
-    if (a != 0)
+    if (layer != 0)
         return;
     const RECT *level = &player_part()->get_level()->edges;
     int any = 0;
@@ -788,9 +788,9 @@ int CActive::LS_00415740()
     return 0;
 }
 
-void CActive::LS_00415d10(BYTE a)
+void CActive::LS_00415d10(BYTE percent)
 {
-    recycle_percent = a;
+    recycle_percent = percent;
 }
 
 int CActive::get_recycle_percent()

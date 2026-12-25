@@ -47,12 +47,12 @@ public:
     void own_release_all();             // let go of by a level
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
-    void own_set_seen_by_player(int a);  // seen by those who see what it follows
-    int own_tick(int a);                // a tick
+    void own_set_seen_by_player(int slow);  // seen by those who see what it follows
+    int own_tick(int bits);             // a tick
     void leave_puff();                  // a puff left where it is
     void set_ticks_to_next();           // the ticks to the next
     void follow(MapObject *object);             // an object to follow
-    void move_to(const Position *position, int a);              // moved: a puff left once
+    void move_to(const Position *position, int leaves_none);    // moved: a puff left once
                                         // it's far enough from the last, unless a
     void use_second_state();            // these set its bits:
     void keep_puffs_in_place();
@@ -97,9 +97,9 @@ public:
 
     MarkedUnit *construct();            // the constructor
     MarkedUnit *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    int own_put_at_tile(int x, int y, int z, int facing, int a);  // put at a tile
-    void own_leave_map(int a);          // off the map
-    void own_show_on_tiles(int a);    
+    int own_put_at_tile(int x, int y, int z, int facing, int how);  // put at a tile
+    void own_leave_map(int how);        // off the map
+    void own_show_on_tiles(int shown);    
 };
 
 // What stands on the map without being a unit, an artefact's base among
@@ -116,7 +116,7 @@ public:
     void own_release_held();          
     int own_make_from_entry(unsigned entry);  // made of an entry
     int put_on_map(int x, int y, unsigned layer, int facing, int a);    // at a tile
-    void own_leave_map(int a);          // taken away
+    void own_leave_map(int how);        // taken away
     int own_nearest_target_point(const Position *from, Position *out);  // the
     int own_nearest_exit_point(const Position *from, Position *out);    // nearest
                                         // of its mesh's slots from 24, and from 28, and which
@@ -124,7 +124,7 @@ public:
     int FUN_004be4b0(int x, int y, int layer, int facing);  // moved to a tile
     void own_put_from_save();
     int FUN_004be020();               
-    void own_show_on_tiles(int a);      // its tiles shown
+    void own_show_on_tiles(int shown);  // its tiles shown
     void own_leave_ways();            
     void occupy_tiles(int what, int x, int y, int layer, int facing);   // what
                                         // stands on its tiles set
@@ -171,7 +171,7 @@ public:
     int own_write(Stream *stream);              // written
     void own_set_footprint_tiles(int what, unsigned x, unsigned y, unsigned layer, unsigned facing);
                                         // shown on its footprint's tiles
-    int own_tick(int a);                // a tick
+    int own_tick(int bits);             // a tick
     int find_near(int x, int y, unsigned layer, CActive **found);               // whether
                                         // something is there, held: on the ground, and on
                                         // the tile or within 0xc0 of this one
@@ -191,12 +191,12 @@ public:
     WeaponChange *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
-    int own_tick(int a);                // a tick
+    int own_tick(int bits);             // a tick
     void put_on_unit(CActive *unit, int which, int place, int entry, int other);
                                         // put on a unit in the place of one of its weapons
     int first_entry();                  // the entry of the first thing it holds, or -1
     int second_entry();                 // and of the second (both in src/production.cpp)
-    void own_place_of_part(MapObject *part, BYTE *a, BYTE *b);  // of itself, by
+    void own_place_of_part(MapObject *part, BYTE *direction, BYTE *angle);  // of itself, by
     void own_position_of_part(MapObject *part, Position *position);     // what
                                         // it's on
 

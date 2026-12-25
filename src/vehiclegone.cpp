@@ -6,6 +6,8 @@
 #include "player.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 
 // What stands on a tile, held; and a flying one, by the height it's at
@@ -43,7 +45,7 @@ static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
     }
 }
 
-void Vehicle::own_leave_map(int a)
+void Vehicle::own_leave_map(int how)
 {
     CountedObject *object = 0;
     Vehicle *waiting = 0;
@@ -52,7 +54,7 @@ void Vehicle::own_leave_map(int a)
         int x = tile_x();
         int y = tile_y();
         int layer = position.z >> 13;
-        if (a != 1 && flags & FLAG_THROUGH_BUILDING) {
+        if (how != 1 && flags & FLAG_THROUGH_BUILDING) {
             // Out of the building it is in or goes into
             int to_x = x, to_y = y;
             if (occupied(g_tiles[y][x], layer) != OCCUPANT_BUILDING) {
@@ -176,9 +178,9 @@ void Vehicle::own_leave_map(int a)
     } __except (1) {
     }
     flags &= ~FLAGS_ROOM;
-    if (a == 0 || a == 2)
-        player_part()->FUN_004cb810(this, a ? 3 : 0);
-    ScriptedUnit::own_leave_map(a);
+    if (how == 0 || how == 2)
+        player_part()->FUN_004cb810(this, how ? 3 : 0);
+    ScriptedUnit::own_leave_map(how);
     Vehicle *self = this;
     let_go(self);
     let_go(waiting);

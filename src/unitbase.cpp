@@ -123,9 +123,9 @@ void CActive::destruct()
     PlacedObject::destruct();
 }
 
-int CActive::own_make_from_entry(int a)
+int CActive::own_make_from_entry(int entry)
 {
-    if (!PlacedObject::own_make_from_entry(a))
+    if (!PlacedObject::own_make_from_entry(entry))
         return 0;
     int i;
     for (i = 0; i < 4; i++)
@@ -178,9 +178,9 @@ int CActive::own_make_from_entry(int a)
 
 // Its temperature starts at the level's part of the most it can take: the
 // level's daylight (-45 to 300), from its lowest, over the whole range
-void CActive::own_set_up(int a)
+void CActive::own_set_up(int number)
 {
-    MapObject::set_up(a);
+    MapObject::set_up(number);
     temperature = surrounding_temperature = (WORD)((player_part()->get_level()->daylight + 45)
                                                    * max_temperature / 345);
     if (entry_values[VALUE_VOICE] != -1 && player_part()->player->is_shown) {
@@ -358,7 +358,7 @@ MapObject *CActive::own_child(int index)
     return ammunition_objects[index];
 }
 
-int CActive::own_put_child(MapObject *weapon, int index, int b)
+int CActive::own_put_child(MapObject *weapon, int index, int on_it)
 {
     DWORD *values = entry_values;
     if (index == -1) {
@@ -368,9 +368,9 @@ int CActive::own_put_child(MapObject *weapon, int index, int b)
     }
     if (index >= 4)
         return 0;
-    if (ammunition_objects[index] && !b)
+    if (ammunition_objects[index] && !on_it)
         return 0;
-    if (b)
+    if (on_it)
         ammunition_objects[index]->put_child(weapon, -1, 0);
     else {
         hold(ammunition_objects[index], weapon);
@@ -431,12 +431,12 @@ void CActive::own_position_of_part(MapObject *weapon, Position *out)
         }
 }
 
-void CActive::own_place_of_part(MapObject *weapon, BYTE *a, BYTE *b)
+void CActive::own_place_of_part(MapObject *weapon, BYTE *direction, BYTE *angle)
 {
     for (int i = 0; i < 4; i++)
         if (ammunition_objects[i] == weapon) {
-            *b = mesh->mesh_slots[i].angle;
-            *a = mesh->mesh_slots[i].direction;
+            *angle = mesh->mesh_slots[i].angle;
+            *direction = mesh->mesh_slots[i].direction;
             return;
         }
 }
@@ -500,16 +500,16 @@ int CActive::own_unmount_object(int index)
     return 1;
 }
 
-void CActive::own_leave_map(int a)
+void CActive::own_leave_map(int how)
 {
-    if (a == 0) {
+    if (how == 0) {
         if (leader)
             leader->FUN_004c4150(this);
-    } else if (a == 2) {
+    } else if (how == 2) {
         commands.remove_all();
         command_index = -1;
     }
-    PlacedObject::own_leave_map(a);
+    PlacedObject::own_leave_map(how);
 }
 
 void CActive::own_be_destroyed()
@@ -534,9 +534,9 @@ void CActive::own_leave_track()
             ammunition_objects[i]->leave_track();
 }
 
-MapObject *CActive::own_leave_remains(int a, int b)
+MapObject *CActive::own_leave_remains(int amount, int kinds)
 {
-    MapObject *result = MapObject::leave_remains(a, b);
+    MapObject *result = MapObject::leave_remains(amount, kinds);
     for (int i = 0; i < 4; i++)
         if (ammunition_objects[i])
             ammunition_objects[i]->leave_remains(0, 0);
@@ -562,9 +562,9 @@ void CActive::own_fit_shield(int shield)
     is_shield_on = 0;
 }
 
-void CActive::FUN_0040d860(int a)
+void CActive::FUN_0040d860(int id)
 {
-    field_90 = a;
+    field_90 = id;
 }
 
 int CActive::FUN_0040d870()
@@ -574,7 +574,7 @@ int CActive::FUN_0040d870()
 
 // Hit: a shield takes what it can of the kinds with bit 2, and lets bit 1's
 // by; its strings call it Hit
-int CActive::Hit(const Position *position, int b, int amount, unsigned kinds)
+int CActive::Hit(const Position *position, int part, int amount, unsigned kinds)
 {
     if (is_shield_on && shield > 0) {
         if (kinds & 4) {
@@ -594,13 +594,13 @@ int CActive::Hit(const Position *position, int b, int amount, unsigned kinds)
         } else if (!(kinds & 2))
             return 0;
     }
-    return PlacedObject::take_hit(position, b, amount, kinds);
+    return PlacedObject::take_hit(position, part, amount, kinds);
 }
 
 // Hit by a shot. It tells its player, but for its friends' shots takes who
 // shot it as the one to answer; the shield takes what it can as in Hit; then
 // by the shot's kind it gets hotter, loses its electronics or is hit
-int CActive::own_take_shot(Shot *shot, const Position *position, int b,
+int CActive::own_take_shot(Shot *shot, const Position *position, int part,
                            int amount, int kinds, int *held, int now)
 {
     *held = 0;
@@ -675,9 +675,9 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int b,
         if (!(flags & FLAG_DISABLED) && electronics > entry_values[VALUE_MAX_ELECTRONICS])
             FUN_00411e50();
         ::FUN_004a7da0(DAT_00740ff8, electronics);
-        return PlacedObject::own_take_shot(shot, position, b, amount, kinds, held, 1);
+        return PlacedObject::own_take_shot(shot, position, part, amount, kinds, held, 1);
     }
-    return PlacedObject::own_take_shot(shot, position, b, amount, kinds, held, 1);
+    return PlacedObject::own_take_shot(shot, position, part, amount, kinds, held, 1);
 }
 
 // Hit by a laser wall, as its strings call it: what the shield leaves goes
@@ -755,9 +755,9 @@ UnitList *CActive::get_leader()
     return leader;
 }
 
-int CActive::set_leader(UnitList *list, int b)
+int CActive::set_leader(UnitList *list, int leaves_first)
 {
-    if (leader && b && !leader->let_go_of_unit(this, 0, 0, 0))
+    if (leader && leaves_first && !leader->let_go_of_unit(this, 0, 0, 0))
         return 0;
     leader = list;
     if (list && !list->FUN_004c2a70(this)) {
@@ -825,13 +825,13 @@ __forceinline void CActive::cool()
         overheat_ticks = 10;
 }
 
-__forceinline void CActive::move_with(int a)
+__forceinline void CActive::move_with(int bits)
 {
-    if (a & 1)
+    if (bits & 1)
         LS_0040ed90();
 }
 
-__forceinline int CActive::recover(int a)
+__forceinline int CActive::recover(int bits)
 {
     if (electronics > 0) {
         if (electronics < 0x400 || (flags & FLAG_ELECTRONICS_RECOVER)) {
@@ -842,7 +842,7 @@ __forceinline int CActive::recover(int a)
         if (flags & FLAG_DISABLED) {
             if (lights_on)
                 set_lights(0);
-            move_with(a);
+            move_with(bits);
             return 0;
         }
     }
@@ -869,9 +869,9 @@ __forceinline void CActive::recharge()
     }
 }
 
-int CActive::own_tick(int a)
+int CActive::own_tick(int bits)
 {
-    if (!MapObject::tick(a))
+    if (!MapObject::tick(bits))
         return 0;
     if (command) {
         UnitCommand *command;
@@ -883,7 +883,7 @@ int CActive::own_tick(int a)
     if (!light_mode)
         switch_lights_by_time();
     cool();
-    if (!recover(a))
+    if (!recover(bits))
         return 0;
     if (!(g_world_tick & 0xf) && (flags & FLAG_REPAIRING)) {
         if (field_c3 & 0x44)
@@ -896,17 +896,17 @@ int CActive::own_tick(int a)
     recharge();
     for (int i = 0; i < 4; i++)
         if (ammunition_objects[i])
-            ammunition_objects[i]->tick(a);
-    move_with(a);
+            ammunition_objects[i]->tick(bits);
+    move_with(bits);
     return 1;
 }
 
-int CActive::FUN_0040eaf0(int a)
+int CActive::FUN_0040eaf0(int bits)
 {
     if (!light_mode)
         switch_lights_by_time();
     cool();
-    if (!recover(a))
+    if (!recover(bits))
         return 0;
     if (!(g_world_tick & 0xf) && (flags & FLAG_REPAIRING)) {
         int repaired = entry_values[VALUE_REPAIR];
@@ -920,7 +920,7 @@ int CActive::FUN_0040eaf0(int a)
         }
     }
     recharge();
-    move_with(a);
+    move_with(bits);
     return 1;
 }
 
@@ -1006,7 +1006,7 @@ int CActive::FUN_0040ff20(WORD hp, int electronics, int both)
 
 // Given to a player's part, from its own: out of the list it's in, its
 // commands dropped unless the two are friends, and its cell's counts moved
-void CActive::own_change_player(PlayerPart *part, int b)
+void CActive::own_change_player(PlayerPart *part, int given)
 {
     kept_timed_flags = 0;
     if (leader)
@@ -1118,9 +1118,9 @@ WORD CActive::own_max_ammo()
     return sum;
 }
 
-void CActive::FUN_00410380(int a)
+void CActive::FUN_00410380(int daylight)
 {
-    surrounding_temperature = (WORD)((a + 45) * max_temperature / 345);
+    surrounding_temperature = (WORD)((daylight + 45) * max_temperature / 345);
     if (temperature <= surrounding_temperature) {
         temperature = surrounding_temperature;
         overheat_ticks = 0;
@@ -1128,7 +1128,7 @@ void CActive::FUN_00410380(int a)
         overheat_ticks = 10;
 }
 
-void CActive::own_set_seen_by_player(int a)
+void CActive::own_set_seen_by_player(int slow)
 {
     if ((seen_by_before & g_sight_shown_bit) && !(seen_by & g_sight_shown_bit))
         show_on_tiles(0);
@@ -1197,22 +1197,22 @@ void CActive::FUN_00410590()
     field_c3 |= 1;
 }
 
-void CActive::FUN_004105a0(BYTE a)
+void CActive::FUN_004105a0(BYTE ranks)
 {
     field_c3 |= 2;
-    field_c4 = (field_c4 & 0xfff0) | a;
+    field_c4 = (field_c4 & 0xfff0) | ranks;
 }
 
-void CActive::FUN_004105d0(BYTE a)
+void CActive::FUN_004105d0(BYTE times)
 {
     field_c3 |= 4;
-    field_c4 = (field_c4 & 0xff0f) | (a << 4);
+    field_c4 = (field_c4 & 0xff0f) | (times << 4);
 }
 
-void CActive::FUN_00410610(BYTE a)
+void CActive::FUN_00410610(BYTE times)
 {
     field_c3 |= 8;
-    field_c4 = (field_c4 & 0xf0ff) | (a << 8);
+    field_c4 = (field_c4 & 0xf0ff) | (times << 8);
 }
 
 void CActive::set_told(int on, int told)
@@ -1230,32 +1230,33 @@ int CActive::FUN_00410680()
     return flags & FLAG_SELECTED;
 }
 
-void CActive::FUN_00410690(int a)
+void CActive::FUN_00410690(int message)
 {
     if (player_part()->get_game_interface()) {
         WORD most = max_hp();
         player_part()->FUN_004cb390(
-            voice, a, hit_points > most * 2 / 3 ? 0 : hit_points > most / 3 ? 1 : 2);
+            voice, message, hit_points > most * 2 / 3 ? 0 : hit_points > most / 3 ? 1 : 2);
     }
 }
 
-void CActive::FUN_00410720(int a, const Position *position)
+void CActive::FUN_00410720(int message, const Position *position)
 {
     if (player_part()->get_game_interface()) {
         WORD most = max_hp();
         player_part()->FUN_004cb3d0(
-            voice, a, position, hit_points > most * 2 / 3 ? 0 : hit_points > most / 3 ? 1 : 2);
+            voice, message, position, hit_points > most * 2 / 3 ? 0 : hit_points > most / 3 ? 1
+                : 2);
     }
 }
 
-void CActive::say_message(int message, int a)
+void CActive::say_message(int message, int wait)
 {
-    player_part()->say(message, a);
+    player_part()->say(message, wait);
 }
 
-void CActive::say_message_at(int message, Position *position, int a)
+void CActive::say_message_at(int message, Position *position, int wait)
 {
-    player_part()->say_at(message, position, a);
+    player_part()->say_at(message, position, wait);
 }
 
 void CActive::FUN_00410800()
@@ -1353,21 +1354,21 @@ int CActive::rank_value(int column)
     return g_rank_values[(WORD)get_rank()][column];
 }
 
-void CActive::own_set_lights(int a)
+void CActive::own_set_lights(int lights)
 {
     for (int i = 0; i < 4; i++)
         if (ammunition_objects[i])
-            ammunition_objects[i]->set_lights(a);
-    lights_on = (BYTE)a;
+            ammunition_objects[i]->set_lights(lights);
+    lights_on = (BYTE)lights;
 }
 
-void CActive::set_light_mode(BYTE a)
+void CActive::set_light_mode(BYTE mode)
 {
-    light_mode = a;
-    if (a == 1) {
+    light_mode = mode;
+    if (mode == 1) {
         if (!(flags & FLAG_DISABLED))
             set_lights(0xff);
-    } else if (a == 2)
+    } else if (mode == 2)
         set_lights(0);
 }
 
@@ -1573,9 +1574,9 @@ int CActive::is_in_level(int x, int y, int layer)
     return 0;
 }
 
-int CActive::FUN_00414e20(int a)
+int CActive::FUN_00414e20(int place)
 {
-    if (a >= 0 && a < 4)
+    if (place >= 0 && place < 4)
         return 1;
     return 0;
 }
@@ -1896,14 +1897,14 @@ void CActive::own_clear_found_units()
     }
 }
 
-CActive *CActive::own_find_nearest_enemy(int a)
+CActive *CActive::own_find_nearest_enemy(int radius)
 {
-    return find_unit_in_sight(15, 1, 1, 15, a);
+    return find_unit_in_sight(15, 1, 1, 15, radius);
 }
 
-CActive *CActive::own_find_nearest_enemy_of_kinds(int a, int b)
+CActive *CActive::own_find_nearest_enemy_of_kinds(int kinds, int radius)
 {
-    return find_unit_in_sight(a, 1, 1, 15, b);
+    return find_unit_in_sight(kinds, 1, 1, 15, radius);
 }
 
 // Whether it's short of ammunition: a weapon with bit 8 of field_78, or a

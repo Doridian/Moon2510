@@ -91,4 +91,41 @@ enum MineLayerValue {
     VALUE_LAYING_EFFECT = 58
 };
 
+// The harvester's values: how much it carries, how long a load takes, the angle to the
+// building it unloads at, the effect as it loads (its entry), and frames of
+// its mesh's third row: where lowering and loading begin and end, and lifting
+enum HarvesterValue {
+    HARVESTER_LOADS = 49,
+    HARVESTER_LOAD_TIME = 50,
+    UNLOADING_ANGLE = 51,
+    FRAME_LIFTED = 52,
+    FRAME_LOWERED = 53,
+    FRAME_LOADING = 54,
+    FRAME_LOADING_END = 55,
+    FRAME_LIFTING = 56,
+    FRAME_LIFTING_END = 57,
+    LOADING_EFFECT = 59
+};
+
+// An artefact's values
+enum ArtefactValue {
+    ARTEFACT_KINDS = 24,                // bits: what it is, below
+    ARTEFACT_AMOUNT = 25,               // how much money, which shield, or which layer
+    ARTEFACT_TICKS = 26                 // until another is there: 0 it stays, -1 none comes
+};
+
+// ARTEFACT_KINDS: what a unit gets that takes it
+enum ArtefactKind {
+    ARTEFACT_HIT_POINTS = 1,            // these are filled up
+    ARTEFACT_TEMPERATURE = 2,
+    ARTEFACT_ELECTRONICS = 4,
+    ARTEFACT_SHIELD = 8,
+    ARTEFACT_AMMUNITION = 0x10,         // of weapons with bit 8 of field_78,
+    ARTEFACT_OTHER_AMMUNITION = 0x20,   // and of the others
+    ARTEFACT_NEW_SHIELD = 0x40,
+    ARTEFACT_MONEY = 0x80,
+    ARTEFACT_SHOWS_LAYER = 0x100,       // to its player
+    ARTEFACT_FOR_SCRIPT = 0x8000        // the mission's script says whether it's taken
+};
+
 #endif

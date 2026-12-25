@@ -17,7 +17,7 @@ public:
     RepairPart *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
-    int own_tick(int a);                // its turn back carried on
+    int own_tick(int bits);             // its turn back carried on
     int own_can_repair_units();         // bits 0 to 4 of those values
     int own_can_repair_buildings();
     int own_can_capture_disabled_vehicles();
@@ -47,7 +47,7 @@ public:
 };
 
 // A vehicle with one (0x1c0 bytes): the actions 19 to
-// 22, the states 42 to 53
+// the states 42 to 53
 class RepairVehicle : public Vehicle {
 public:
     static const Vftable vftable;
@@ -93,7 +93,7 @@ public:
                                         // its part can do
     int own_has_command(int command);   // whether it has one of them
     void own_set_cursors(CursorTable *cursors);    // what a click on each kind of thing does
-    void own_change_player(PlayerPart *part, int b);    // 360, ChangePlayer
+    void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped, as its script is
 

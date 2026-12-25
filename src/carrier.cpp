@@ -9,6 +9,7 @@
 #include "buildingkind.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_carrier = 0;
@@ -196,7 +197,7 @@ void CarrierVehicle::own_leave_level(Level *level)
     }
 }
 
-void CarrierVehicle::own_leave_map(int a)
+void CarrierVehicle::own_leave_map(int how)
 {
     if (has_reserved) {
         if (reserved_building) {
@@ -205,7 +206,7 @@ void CarrierVehicle::own_leave_map(int a)
         }
         has_reserved = 0;
     }
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 void CarrierVehicle::FUN_00459a50()
@@ -242,14 +243,14 @@ void CarrierVehicle::own_set_cursors(CursorTable *cursors)
     cursors->cursors.cursor_by_target[0xc0 / 4] = 7;
 }
 
-void CarrierVehicle::own_change_player(PlayerPart *part, int b)
+void CarrierVehicle::own_change_player(PlayerPart *part, int given)
 {
     if (!player_part()->is_friend(part)) {
         FUN_0045ada0(1);
         clear(source_building, g_null_object_carrier);
         clear(receiving_building, g_null_object_carrier);
     }
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 // Nothing under way any more, and the action done

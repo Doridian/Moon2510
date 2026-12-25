@@ -7,6 +7,7 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "vehiclebits.h"
 
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y

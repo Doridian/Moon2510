@@ -19,6 +19,8 @@
 #include "equipment.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_vehicle = 0;
@@ -165,7 +167,7 @@ void Vehicle::FUN_004a7db0()
         CActive::FUN_00411e50();
 }
 
-void Vehicle::own_change_player(PlayerPart *part, int b)
+void Vehicle::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *old = player_part();
     if (!old->is_friend(part)) {
@@ -187,9 +189,9 @@ void Vehicle::own_change_player(PlayerPart *part, int b)
             break;
         }
     }
-    player_part()->FUN_004cb810(this, b ? 2 : 1);
-    ScriptedUnit::own_change_player(part, b);
-    player_part()->add_vehicle(this, b ? 3 : 2, 0);
+    player_part()->FUN_004cb810(this, given ? 2 : 1);
+    ScriptedUnit::own_change_player(part, given);
+    player_part()->add_vehicle(this, given ? 3 : 2, 0);
 }
 
 // The action asked for taken up; without one, the vehicle stops
@@ -445,12 +447,12 @@ void Vehicle::own_set_cursors(CursorTable *cursors)
     }
 }
 
-void Vehicle::own_show_on_tiles(int a)
+void Vehicle::own_show_on_tiles(int shown)
 {
     int x = tile_x();
     int y = tile_y();
     int z = layer();
-    show_on_tile(flies() ? 0x20 : 0x10, x, y, z, a);
+    show_on_tile(flies() ? 0x20 : 0x10, x, y, z, shown);
 }
 
 int Vehicle::FUN_004a92a0()
@@ -872,11 +874,11 @@ void Vehicle::own_move_one_step_towards(int x, int y, int z)
     }
 }
 
-void Vehicle::own_move_steps_towards(int x, int y, int z, int e)
+void Vehicle::own_move_steps_towards(int x, int y, int z, int steps)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~FLAG_TO_BE_RECYCLED;
-        start_action_at_point_with(ACTION_MOVE_STEPS, x, y, z, e);
+        start_action_at_point_with(ACTION_MOVE_STEPS, x, y, z, steps);
     }
 }
 
@@ -943,10 +945,10 @@ void Vehicle::own_land()
     start_action(ACTION_LAND);
 }
 
-void Vehicle::own_turn_to_angle(int e)
+void Vehicle::own_turn_to_angle(int angle)
 {
     flags &= ~FLAG_TO_BE_RECYCLED;
-    FUN_00535e40(ACTION_TURN, e);
+    FUN_00535e40(ACTION_TURN, angle);
 }
 
 void Vehicle::own_enter_supply_building()
@@ -987,10 +989,10 @@ int Vehicle::own_next_tile_angle()
     return DAT_0076cc84 & 0xff;
 }
 
-void Vehicle::own_change_light_mode(int a)
+void Vehicle::own_change_light_mode(int mode)
 {
-    if (a >= 0 && a < 3)
-        set_light_mode(a);
+    if (mode >= 0 && mode < 3)
+        set_light_mode(mode);
 }
 
 int Vehicle::own_can_stand_on_tile(int x, int y, int z)
@@ -1053,7 +1055,7 @@ int Vehicle::FUN_004b6470(int weapon)
     return 0;
 }
 
-void Vehicle::own_fire_weapon_at_object(int weapon, CountedObject *object, int a)
+void Vehicle::own_fire_weapon_at_object(int weapon, CountedObject *object, int shots)
 {
     if (weapon < 0) {
         for (int i = 0; i < 4; ++i) {
@@ -1061,19 +1063,19 @@ void Vehicle::own_fire_weapon_at_object(int weapon, CountedObject *object, int a
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->fire_at_object(object, a, weapon);
+                ((Weapon *)mount)->fire_at_object(object, shots, weapon);
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->fire_at_object(object, a, weapon);
+                ((Weapon *)mount)->fire_at_object(object, shots, weapon);
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount && object)
-            mount->fire_at_object(object, a, weapon);
+            mount->fire_at_object(object, shots, weapon);
     }
 }
 
-void Vehicle::own_fire_weapon_at_tile(int weapon, int x, int y, int z, int a)
+void Vehicle::own_fire_weapon_at_tile(int weapon, int x, int y, int z, int shots)
 {
     if (!is_in_level(x, y, z))
         return;
@@ -1083,15 +1085,15 @@ void Vehicle::own_fire_weapon_at_tile(int weapon, int x, int y, int z, int a)
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->fire_at_tile(x, y, z, a, weapon);
+                ((Weapon *)mount)->fire_at_tile(x, y, z, shots, weapon);
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->fire_at_tile(x, y, z, a, weapon);
+                ((Weapon *)mount)->fire_at_tile(x, y, z, shots, weapon);
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount)
-            mount->fire_at_tile(x, y, z, a, weapon);
+            mount->fire_at_tile(x, y, z, shots, weapon);
     }
 }
 
@@ -1113,9 +1115,9 @@ int Vehicle::own_check_shot_at_tile(int weapon, int x, int y, int z)
     return 0;
 }
 
-void Vehicle::own_set_weapon_seeks_targets(int weapon, int a)
+void Vehicle::own_set_weapon_seeks_targets(int weapon, int on)
 {
-    if (a != 0 && a != 1)
+    if (on != 0 && on != 1)
         return;
     if (weapon < 0) {
         for (int i = 0; i < 4; ++i) {
@@ -1123,15 +1125,15 @@ void Vehicle::own_set_weapon_seeks_targets(int weapon, int a)
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->set_seeks_targets(a);
+                ((Weapon *)mount)->set_seeks_targets(on);
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->set_seeks_targets(a);
+                ((Weapon *)mount)->set_seeks_targets(on);
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount)
-            mount->set_seeks_targets(a);
+            mount->set_seeks_targets(on);
     }
 }
 
@@ -1278,10 +1280,10 @@ void Vehicle::own_set_followed(CountedObject *object)
     release(old);
 }
 
-void Vehicle::own_say_by_number(int a)
+void Vehicle::own_say_by_number(int number)
 {
-    if (a >= 0 && a < 7)
-        FUN_00410690(a);
+    if (number >= 0 && number < 7)
+        FUN_00410690(number);
 }
 
 // The angles
@@ -1483,14 +1485,14 @@ int Vehicle::FUN_004b7bd0(CountedObject *weapon, CountedObject *target)
     return FUN_005359a0(3, number_for_script(weapon), ADDRESS_WORD(target));
 }
 
-void Vehicle::FUN_004b7c00(CountedObject *weapon, int a)
+void Vehicle::FUN_004b7c00(CountedObject *weapon, int why)
 {
-    FUN_005359a0(4, number_for_script(weapon), a);
+    FUN_005359a0(4, number_for_script(weapon), why);
 }
 
-void Vehicle::FUN_004b7c30(int a)
+void Vehicle::FUN_004b7c30(int ticks)
 {
-    call_script_event_with(5, a);
+    call_script_event_with(5, ticks);
 }
 
 RegionArray *RegionArray::deleting_destructor(unsigned flags)

@@ -33,7 +33,7 @@ public:
     int own_write(Stream *stream);              // written
     void own_put_from_save();
     int own_make_from_entry(unsigned entry);  // made of an entry
-    void own_leave_map(int a);          // off the map
+    void own_leave_map(int how);        // off the map
     void own_set_cursors(CursorTable *values);  // what's drawn with, as at first
     BYTE FUN_005541a0();                // its engine's turn
     void FUN_005541b0();                // harm enough to destroy it
@@ -85,11 +85,11 @@ public:
     MoneyTransport *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
-    void own_leave_map(int a);          // off the map
+    void own_leave_map(int how);        // off the map
     void own_release_all();             // let go of by a level
     void own_be_destroyed();          
     void FUN_00556660(const Position *position, const BYTE *angles);        // moved
-    int own_tick(int a);                // a tick
+    int own_tick(int bits);             // a tick
     void send_to_building(Building *building);      // sent to a building
     void FUN_00556d00(int ticks);       // to wait
     void FUN_00556d20(Building *building);          // made at a building, with its money
@@ -118,17 +118,17 @@ public:
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
     void own_release_all();             // let go of by a level
-    int own_tick(int a);                // a tick
+    int own_tick(int bits);             // a tick
     // Sent with a building's entry to stand at a tile, for a building or 0; the four are
     // its own values. How many went: 3 or 1, or 0 where it can't stand
     int FUN_00555b30(int x, int y, int direction, int entry, Building *from,
-                     int a, int b, int c, int d);
+                     int joined_x, int joined_y, int other_x, int other_y);
     void own_be_destroyed();            // destroyed: ordered again, the others off
     int FUN_00555a50();                 // whether the building can stand where it's to
     // Sent with an order's vehicle to a place: as many as its order takes,
     // none if that's 0 or less
     int FUN_00555b30(int x, int y, int angle, int entry, CountedObject *orderer,
-                     int a, int b, int c, int d);
+                     int joined_x, int joined_y, int other_x, int other_y);
     void FUN_005561f0(const Position *position, const BYTE *angles,
                       Building *building, int how);         // to help another put one up,
                                         // or (how is 2) take one away
@@ -241,7 +241,7 @@ public:
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
     void own_put_from_save();           // on the map: its tile's bits
-    void own_leave_map(int a);          // off the map
+    void own_leave_map(int how);        // off the map
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);         // a level going
     void own_be_destroyed();            // destroyed, with its vehicles
@@ -261,7 +261,7 @@ public:
                                         // free tile
     int take_heights(int height);       // the bits of its tile's heights moved to a height:
                                         // 0 if it's taken
-    int own_tick(int a);                // a tick
+    int own_tick(int bits);             // a tick
     void own_add_script_commands(SelectionCommandArray *menu);  // its commands added to a menu
     MenuCommand LS_0055cd60(int level);         // the command that sends it to a level
     int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet

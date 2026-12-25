@@ -6,6 +6,7 @@
 #include "angles.h"
 #include "building.h"
 #include "lists.h"
+#include "weaponpath.h"
 
 // The ground's height and the water's, by tile
 extern "C" WORD g_ground_height[256][256];

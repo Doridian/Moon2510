@@ -379,11 +379,11 @@ extern "C" void __stdcall FUN_004591c0(CommandType *elements, int count)
     }
 }
 
-void UnitCommandArray::set_size(int size, int grow, int a)
+void UnitCommandArray::set_size(int size, int grow, int release)
 {
     if (grow != -1)
         grow_by = grow;
-    if (size == 0 && a) {
+    if (size == 0 && release) {
         if (elements) {
             FUN_005f0340(elements, count);
             deallocate(elements);

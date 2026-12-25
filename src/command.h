@@ -94,7 +94,7 @@ public:
     CommandType *at(int index);                 // an element
     void FUN_00458e90();                // emptied
     int FUN_00458f00(const CommandType *element);       // one put in its place: its index
-    void set_size(int size, int grow, int a);           // MFC's SetSize
+    void set_size(int size, int grow, int release);     // MFC's SetSize
     void FUN_00459110(int index, const CommandType *element, int count);    // InsertAt
     int FUN_004590f0(const CommandType *element);       // Add
     void FUN_00459220(int index, const CommandType *element);       // SetAtGrow
@@ -270,7 +270,8 @@ struct MenuCommand {
     }
     // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
     MenuCommand *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
-                              const WCHAR *second, const WCHAR *description, int c, int d);
+                              const WCHAR *second, const WCHAR *description, int hidden,
+                                  int by_key);
     // The same inline
     __forceinline MenuCommand *set(int command, int parameter, int key, const WCHAR *name,
                                    const WCHAR *second, const WCHAR *description, int c, int d)

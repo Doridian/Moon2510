@@ -17,6 +17,7 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "unitactions.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const g_null_object_transport = 0;
@@ -144,14 +145,14 @@ int FlyingTransport::own_make_from_entry(unsigned entry)
     return 1;
 }
 
-void FlyingTransport::own_leave_map(int a)
+void FlyingTransport::own_leave_map(int how)
 {
     if (flags & FLAG_ON_MAP) {
         int y = position.tile_y();
         int x = position.tile_x();
         g_heights_taken[y][x] &= 0x7fff;
     }
-    CActive::own_leave_map(a);
+    CActive::own_leave_map(how);
 }
 
 void FlyingTransport::own_set_cursors(CursorTable *values)
@@ -335,13 +336,13 @@ int MoneyTransport::own_write(Stream *stream)
     return 1;
 }
 
-void MoneyTransport::own_leave_map(int a)
+void MoneyTransport::own_leave_map(int how)
 {
     if (puffs) {
         puffs->end_with_last_puff();
         clear(puffs, g_null_object_money_transport);
     }
-    FlyingTransport::own_leave_map(a);
+    FlyingTransport::own_leave_map(how);
 }
 
 void MoneyTransport::own_release_all()
@@ -364,7 +365,7 @@ void MoneyTransport::FUN_00556660(const Position *position, const BYTE *angles)
     FlyingTransport::move_to(position, angles);
 }
 
-int MoneyTransport::own_tick(int a)
+int MoneyTransport::own_tick(int bits)
 {
     if (++animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
@@ -916,7 +917,7 @@ static __forceinline void tick_lowering(BuildingTransport *transport)
 }
 
 // A tick, by its state; a helper's (state 4) is its leader's to do
-int BuildingTransport::own_tick(int a)
+int BuildingTransport::own_tick(int bits)
 {
     if (++animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
@@ -959,7 +960,7 @@ int BuildingTransport::FUN_00555a50()
 }
 
 int BuildingTransport::FUN_00555b30(int x, int y, int direction, int entry, Building *from,
-                                    int a, int b, int c, int d)
+                                    int joined_x, int joined_y, int other_x, int other_y)
 {
     Position below(0, 0, 0);
     Position offset(0, 0, 0);
@@ -978,10 +979,10 @@ int BuildingTransport::FUN_00555b30(int x, int y, int direction, int entry, Buil
         order_kind = 0;
     }
     has_order = 1;
-    field_13c = a;
-    field_140 = b;
-    field_144 = c;
-    field_148 = d;
+    field_13c = joined_x;
+    field_140 = joined_y;
+    field_144 = other_x;
+    field_148 = other_y;
     building_x = x;
     building_y = y;
     building_heading = direction;
@@ -1203,7 +1204,7 @@ void Transport::own_put_from_save()
     }
 }
 
-void Transport::own_leave_map(int a)
+void Transport::own_leave_map(int how)
 {
     if (lowest_height_bit != -1) {
         for (int bit = 14; bit >= lowest_height_bit; bit--) {
@@ -1228,7 +1229,7 @@ void Transport::own_leave_map(int a)
         g_tiles[y][x] &= ~0x7000;
         is_landed = 0;
     }
-    FlyingTransport::own_leave_map(a);
+    FlyingTransport::own_leave_map(how);
 }
 
 void Transport::own_release_all()
@@ -1645,7 +1646,7 @@ static __forceinline void tick_unloading(Transport *transport)
 }
 
 // A tick, by its state: 0 while it's away and not due yet
-int Transport::own_tick(int a)
+int Transport::own_tick(int bits)
 {
     if (++animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;

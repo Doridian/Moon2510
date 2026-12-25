@@ -16,6 +16,9 @@
 #include "buildingkind.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitactions.h"
+#include "unitvalues.h"
+#include "vehiclebits.h"
 
 #pragma inline_depth(255)
 
@@ -180,10 +183,10 @@ int HarvesterVehicle::own_make_from_entry(int entry)
     return 1;
 }
 
-void HarvesterVehicle::own_leave_map(int a)
+void HarvesterVehicle::own_leave_map(int how)
 {
     leave(this);
-    Vehicle::own_leave_map(a);
+    Vehicle::own_leave_map(how);
 }
 
 void HarvesterVehicle::own_release_all()
@@ -254,7 +257,7 @@ void HarvesterVehicle::own_set_cursors(CursorTable *cursors)
     cursors->cursors.cursor_by_target[0x32] = 7;
 }
 
-void HarvesterVehicle::own_change_player(PlayerPart *part, int b)
+void HarvesterVehicle::own_change_player(PlayerPart *part, int given)
 {
     PlayerPart *own = player_part();
     volatile int common;                // kept, but not read again
@@ -262,7 +265,7 @@ void HarvesterVehicle::own_change_player(PlayerPart *part, int b)
         give_up_work(1);
         clear(building, g_null_object_harvester);
     }
-    Vehicle::own_change_player(part, b);
+    Vehicle::own_change_player(part, given);
 }
 
 void HarvesterVehicle::FUN_00499330()

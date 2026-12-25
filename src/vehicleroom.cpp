@@ -12,6 +12,8 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "unitactions.h"
+#include "vehiclebits.h"
 
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 extern "C" WORD FUN_00567820();         // a new number for a search

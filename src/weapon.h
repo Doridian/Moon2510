@@ -65,15 +65,6 @@ struct WeaponValues {
     int flash_entry;                    // the entry of its shots' flash, or -1
 };
 
-// What a path is found to be (Weapon::find_path)
-enum {
-    PATH_NONE = 0,                      // too far, or on another layer
-    PATH_PAST_TURN = 1,                 // further round than the weapon turns,
-    PATH_PAST_BARREL = 2,               // or higher or lower than its barrel goes
-    PATH_BLOCKED = 3,                   // something's between
-    PATH_CLEAR = 4
-};
-
 // Which way a weapon points, and its barrel
 struct WeaponAngles {
     signed char heading;
@@ -91,7 +82,7 @@ public:
     Weapon *construct();                // the constructor
 
     // Its own of what the base has
-    Weapon *own_deleting_destructor(unsigned flags);  // 3, the deleting destructor
+    Weapon *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
     int own_make_from_entry(int entry);  // made of an entry
@@ -103,8 +94,8 @@ public:
                                         // or its player's another
     WORD own_get_ammo();                 // its ammunition, with what's on it
     WORD own_max_ammo();
-    int own_tick(int a);                // its tick
-    void own_be_destroyed();            // 61
+    int own_tick(int bits);             // its tick
+    void own_be_destroyed();
     int own_is_at_rest();               // turned to where it rests: 1 once it is
 
     // Its ammunition
@@ -112,14 +103,14 @@ public:
     void set_ammunition(int count);     // left with so many: its unit's script told
 
     // Its target
-    void fire_at_object(CountedObject *object, int a, int b);   // asked to fire at an object
-    void fire_at_tile(int x, int y, int z, int a, int b);       // and at a tile
-    void set_target_object(CountedObject *object, int a);  // an object its target
-    void set_target_point(WORD x, WORD y, WORD z, int a);  // a point its target
+    void fire_at_object(CountedObject *object, int shots, int weapon);  // asked to fire at an object
+    void fire_at_tile(int x, int y, int z, int shots, int weapon);  // and at a tile
+    void set_target_object(CountedObject *object, int shots);  // an object its target
+    void set_target_point(WORD x, WORD y, WORD z, int shots);  // a point its target
     void clear_target();                // none
     void clear_target_and_turn_back();  // none, and it turns back
     void FUN_00455490(CountedObject *object);   // an object its target, unless it has one
-    void set_seeks_targets(int a);      // it looks for targets itself
+    void set_seeks_targets(int on);     // it looks for targets itself
     void look_for_target();             // a target looked for, every so many ticks
     void look_at_target_again();        // its target looked at again, once a burst is over
 
@@ -139,7 +130,7 @@ public:
 
     // Whether it can hit
     void trace_shot(const Position *from, const Position *to, CountedObject *target,
-                    Position *hit, CountedObject **object, int *distance, int a);
+                    Position *hit, CountedObject **object, int *distance, int over_ground);
     BYTE FUN_00452b90(CountedObject *object);
     BYTE FUN_00452c80(int x, int y, int z);
     BYTE FUN_00453580(MapObject *object, Position *from, BYTE facing);
@@ -224,7 +215,7 @@ public:
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
     int own_make_from_entry(int entry);  // made of an entry
-    int own_tick(int a);                // a tick
+    int own_tick(int bits);             // a tick
     void FUN_00497a30();                // what it does every 21 ticks
 
     int ticks_left;                     // the ticks left: 21 at first
