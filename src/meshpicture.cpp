@@ -2,34 +2,26 @@
 // nine by a camera of their own, and one more by the matrix those left.
 #include <windows.h>
 #include <math.h>
+#include "camera.h"
 #include "mesh.h"
+#include "meshpicture.h"
 #include "renderer.h"
 #include "scene.h"
 #include "terrain.h"
 #include "view.h"
 
-extern "C" CameraRecord g_camera_record;   // the current camera's record,
 extern "C" DrawnView g_current_view;    // the current view's, copied
-extern "C" int g_view_index;            // and which it is, below 0 for the interface's
 extern "C" Level *g_current_level;          // the current level
 
-extern "C" LightColour g_ambient_light;  // the light everywhere,
-extern "C" LightColour g_sun_colour;        // the sun's light,
-extern "C" LightColour g_scene_ambient_light;  // and the light everywhere as the hour has it, kept while an
-                                               // object
-                                        // changes it
+extern "C" LightColour g_sun_colour;        // the sun's light
 
 extern "C" DWORD DAT_009db8b4;          // the interface's tick, as frames
-extern "C" int DAT_009db3fc;            // the view there was, and what 0x5fcc00 gave:
+extern "C" int DAT_009db3fc;            // the view there was, and what FUN_005fcc00 gave:
 extern "C" int DAT_009db3f8;            // put back by the last of these
 extern "C" const float g_pi;            // pi
 extern "C" const float DAT_007501b8;    // 4: the scale of the button's camera
 
 extern "C" void __stdcall choose_vertex_lighting(int how);  // how the vertices are lit
-extern "C" int FUN_005fcc00();          // whether the camera's distance and slope are kept together
-extern "C" void __stdcall set_distance_follows_slope(int set);
-extern "C" void make_camera_matrix();   // the camera's matrix made again
-extern "C" int __stdcall use_view(int view);
 
 static __forceinline void set_light(LightColour &light, unsigned colour)
 {

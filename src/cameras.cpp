@@ -1,6 +1,7 @@
 // The views and their cameras (src/view.h): made, given a camera, and let go
 // of; the current one drawn, with the windows over it.
 #include <windows.h>
+#include "camera.h"
 #include "game.h"
 #include "globals.h"
 #include "levels.h"
@@ -18,12 +19,6 @@ extern "C" ScreenState g_panels_shown;
 // The null camera the slots are cleared with
 static Camera *const g_null_object_interface = 0;
 
-extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once);
-extern "C" void __stdcall place_view_called(int view, int *place, int camera);  // its place told
-extern "C" void __stdcall FUN_005fb990(int view, int camera);   // its camera told
-extern "C" int __stdcall set_view_shown(int view, int shown);   // told it's shown or not
-extern "C" int __stdcall use_view(int view);        // the current one
-extern "C" int __stdcall FUN_005fc5a0(int view);
 extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom, int direction,
                                        Texture *texture);
 extern "C" void FUN_00667f40();
@@ -323,7 +318,7 @@ void View::set_camera(Camera *camera, int current, int slot)
         if (current)
             camera_index = slot;
         if (slot == camera_index)
-            place_view_called(view_number, &left, cameras[camera_index]->record_index);
+            place_view_called(view_number, (const RECT *)&left, cameras[camera_index]->record_index);
     } else {
         clear_camera(cameras[slot]);
     }
@@ -345,7 +340,7 @@ void View::FUN_0065b300(int record)
             if (before != record) {
                 record_gone(cameras[i], record);
                 if (before != cameras[i]->record_index && i == camera_index)
-                    place_view_called(view_number, &left, cameras[i]->record_index);
+                    place_view_called(view_number, (const RECT *)&left, cameras[i]->record_index);
             }
         }
     }

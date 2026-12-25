@@ -28,11 +28,11 @@ extern "C" int g_shows_experience_bar;
 extern "C" int g_shows_temperature_bar;
 extern "C" int g_shows_damaged_selection;
 extern "C" int g_damaged_selection_ticks;
-extern "C" int DAT_007501ac;
+extern "C" int DAT_007501ac;            // Graph.OldMap: nothing of ours reads it, nor the next three
 extern "C" int g_textures_a_frame;
-extern "C" int DAT_009db8e8;
-extern "C" int DAT_009db8ac;
-extern "C" int DAT_009db8a8;
+extern "C" int DAT_009db8e8;            // Graph.Extra.Kajtek
+extern "C" int DAT_009db8ac;            // Stats.mem
+extern "C" int DAT_009db8a8;            // Stats.Auto
 extern "C" int DAT_009db8e0;
 extern "C" int g_objects_drawn;
 extern "C" int DAT_009db8c8;

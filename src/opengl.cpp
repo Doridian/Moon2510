@@ -1,4 +1,4 @@
-// The OpenGL renderer (0x5f03c0 to 0x5f8c60): the functions it puts in the
+// The OpenGL renderer: the functions it puts in the
 // renderer's interface (src/renderer.h) and its start and stop. It draws in
 // immediate mode, in pixels, with everything already transformed.
 //
@@ -9,7 +9,10 @@
 #include <stdio.h>
 #include <string.h>
 #include "array.h"
+#include "cellmarks.h"
+#include "liquid.h"
 #include "game.h"
+#include "meshflags.h"
 #include "openglprocs.h"
 #include "player.h"
 #include "port.h"
@@ -110,7 +113,7 @@ extern "C" int __stdcall FUN_005f0ad0(int show)
 }
 
 // The fog. The game works out how much of it each cell in sight has
-// (0x617cc0) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
+// (FUN_00617cc0) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
 // vertex's in its specular colour's alpha. The original's OpenGL ignores it, and
 // says it can't draw any: the fog of war is black then, not fog, and the distance
 // has none (src/terrain.cpp). The port gives a vertex its fog by OpenGL 1.4's
@@ -150,9 +153,9 @@ static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
 extern "C" void __stdcall FUN_005f0b00(Texture *texture, const MeshFaceArray *faces, int mask)
 {
     g_triangles_asked += faces->count;
-    if (!g_draw_flag_40_faces && (texture->texture_flags & 0x40))
+    if (!g_draw_flag_40_faces && (texture->texture_flags & TEXTURE_IS_UNLIT))
         return;
-    if (texture->texture_flags & 0x80) {
+    if (texture->texture_flags & TEXTURE_HAS_ALPHA) {
         for (int i = 0; i < faces->count; i++) {
             const MeshFace *face = &faces->elements[i];
             if (mask & face->face_flags) {
@@ -244,7 +247,7 @@ extern "C" void __stdcall FUN_005f0ea0(const TextureImage *texture)
         set_filter(GL_LINEAR, GL_LINEAR);
     else
         set_filter(GL_NEAREST, GL_NEAREST);
-    if (!(texture->image_flags & 0x70)) {
+    if (!(texture->image_flags & IMAGE_HAS_ALPHA)) {
         g_glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
         g_glDisable(GL_BLEND);
     } else {
@@ -279,11 +282,11 @@ extern "C" int __stdcall FUN_005f0fa0(TextureImage *texture)
         levels--;
     }
     int components = 0;
-    if (!(texture->image_flags & 0x70))
+    if (!(texture->image_flags & IMAGE_HAS_ALPHA))
         components = GL_RGB;
-    else if (texture->image_flags & 0x10)
+    else if (texture->image_flags & IMAGE_HAS_ONE_BIT_ALPHA)
         components = GL_RGBA;
-    else if (texture->image_flags & 0x60)
+    else if (texture->image_flags & IMAGE_HAS_FULL_ALPHA)
         components = GL_RGBA;
     g_glEnable(GL_TEXTURE_2D);
     texture->gl_texture = 0;
@@ -1344,7 +1347,7 @@ extern "C" int g_texture_clock;                 // the clock the textures move b
 // doesn't reach
 extern "C" float g_sun_colour[3];
 extern "C" float g_ambient_light[3];
-extern "C" float g_unlit_brightness;            // 1: how bright textures of flags 0x40 are
+extern "C" float g_unlit_brightness;            // 1: how bright textures of TEXTURE_IS_UNLIT are
 
 // The cells near a node: how many a row, and the first one's place
 extern "C" CellLookArray *g_near_cell_looks;
@@ -1415,9 +1418,9 @@ extern "C" int g_shown_corners_top;
     { \
         KeptFloat u = node->elements[i >> 2].u[i & 3];   \
         v->texture_coordinates[1] = node->elements[i >> 2].texture_v[i & 3]; \
-        if (flags & 8) \
+        if (flags & TEXTURE_MOVES_BY_QUARTERS) \
             u += quarters; \
-        if (flags & 0x20) \
+        if (flags & TEXTURE_MOVES) \
             u += steps; \
         v->texture_coordinates[0] = u; \
     }
@@ -1491,7 +1494,7 @@ extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
         if (v->sun_light < 0.0f)
             v->sun_light = 0;
         BYTE flags = (BYTE)node->texture->texture_flags;
-        if (flags & 0x40) {
+        if (flags & TEXTURE_IS_UNLIT) {
             v->colour.parts[0] = v->colour.parts[1] = v->colour.parts[2]
                 = g_colour_scale * g_unlit_brightness;
         } else {
@@ -1514,7 +1517,7 @@ extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
             v->colour.parts[1] = g_colour_scale * green;
             v->colour.parts[2] = blue * g_colour_scale;
         }
-        if ((flags & 3) == 1)
+        if ((flags & (TEXTURE_HAS_IMAGES | TEXTURE_IS_EMPTY)) == TEXTURE_HAS_IMAGES)
             TEXTURE(v)
     }
     return 1;
@@ -1620,14 +1623,14 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
 // them; and their colours, the water that high above the node: below it
 // they're darker. (In the two transforms' own code, as the original has them.)
 #define PLACE_AND_SUN \
-    if (flags & 8) { \
+    if (flags & TEXTURE_MOVES_BY_QUARTERS) { \
         float moved = (g_texture_clock >> 3 & 3) * g_texture_scale * 0.25f; \
         for (i = 0; i < count; i++) { \
             ScreenVertex *v = &g_drawn_vertices.elements[i]; \
             v->texture_coordinates[1] = node->elements[i >> 2].texture_v[i & 3]; \
             v->texture_coordinates[0] = node->elements[i >> 2].u[i & 3] + moved; \
         } \
-    } else if (flags & 0x20) { \
+    } else if (flags & TEXTURE_MOVES) { \
         float moved = (g_texture_clock & 0x3f) * g_texture_scale * 0.015625f; \
         for (i = 0; i < count; i++) { \
             ScreenVertex *v = &g_drawn_vertices.elements[i]; \
@@ -1663,7 +1666,7 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
     }
 
 #define LIGHT \
-    if (flags & 0x40) { \
+    if (flags & TEXTURE_IS_UNLIT) { \
         for (i = 0; i < count; i++) { \
             ScreenVertex *v = &g_drawn_vertices.elements[i]; \
             double bright = v->map_brightness; \
@@ -1855,15 +1858,15 @@ static __forceinline void place_and_sun(const MeshNode *node, int count, int fla
 {
     int i;
     double moved = 0;
-    if (flags & 8)
+    if (flags & TEXTURE_MOVES_BY_QUARTERS)
         moved = (double)(g_texture_scale * 0.25f) * (int)(g_texture_clock >> 3 & 3);
-    else if (flags & 0x20)
+    else if (flags & TEXTURE_MOVES)
         moved = (double)(g_texture_scale * 0.015625f) * (int)(g_texture_clock & 0x3f);
     for (i = 0; i < count; i++) {
         ScreenVertex *v = &g_drawn_vertices.elements[i];
         const FourVertices &four = node->elements[i >> 2];
         v->texture_coordinates[1] = four.texture_v[i & 3];
-        if (flags & 0x28)
+        if (flags & (TEXTURE_MOVES_BY_QUARTERS | TEXTURE_MOVES))
             v->texture_coordinates[0] = rounded(four.u[i & 3] + moved);
         else
             v->texture_coordinates[0] = four.u[i & 3];
@@ -1924,7 +1927,7 @@ static __forceinline void light(const MeshNode *node, int count, int flags, doub
     for (int i = 0; i < count; i++) {
         ScreenVertex *v = &g_drawn_vertices.elements[i];
         double below = water - node->elements[i >> 2].positions[2][i & 3];
-        if (flags & 0x40) {
+        if (flags & TEXTURE_IS_UNLIT) {
             double bright = g_unlit_brightness;
             if (below > 0.0f) {
                 bright = (1.0f - below) * g_unlit_brightness;
@@ -2173,8 +2176,6 @@ extern "C" ScreenCorner *g_screen_corners;
 // The map's cells, by row and then column: 0x8000 the cell is cut from its
 // other corner
 extern "C" DWORD g_cell_tiles[256][256];
-// The images of what's marked on the terrain (Textures\Symbolic.tex's)
-extern "C" int g_mark_pictures[63];
 
 // The first 0x28 bytes of a vertex
 struct CellVertex {
@@ -2325,8 +2326,6 @@ extern "C" void __stdcall FUN_005f8480(CellVertex *corners, int x, int y, int cu
     }
 }
 
-// Whether two of the cells in sight have the same light
-extern "C" int __stdcall are_lit_alike(const CellLook *a, const CellLook *b);
 // Whether a point is in a cell of the terrain on the screen and nearer than
 // what was found, which it sets: the corners' x, y and depth
 extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
@@ -2334,8 +2333,7 @@ extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0
                                       float x3, float y3, float z3, int glide);
 // The image of Terrains.tex for a cell
 extern "C" int __stdcall tile_debug_image(int x, int y, int layer);
-extern "C" int g_shown_corner_count;    // the corners in sight, all the rows
-extern "C" const float g_mip_map_factor;  // 15: what a cell's field_18 is divided by for its detail
+extern "C" const float g_mip_map_factor;  // 15: what a cell's distance is divided by for its detail
 extern "C" Level *g_current_level;          // the current level
 
 // The least and the most of four
@@ -2419,7 +2417,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
         for (x = g_drawn_left; x <= (unsigned)g_drawn_right; x++, i++) {
             if (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff)) {
                 // Lava lights the ground under it and beside it
-                if (g_current_level->header.liquid == 2) {
+                if (g_current_level->header.liquid == LAVA) {
                     g_cell_lights.elements[i].parts[0] += 0.3f;
                     if (y > (unsigned)g_drawn_top)
                         g_cell_lights.elements[i - g_drawn_row_length].parts[0] += 0.1f;
@@ -2496,7 +2494,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
             BYTE &mark_below = g_cell_marks[x][y + 1];
             BYTE &mark_beside = g_cell_marks[x + 1][y];
             BYTE &mark_across = g_cell_marks[x + 1][y + 1];
-            if (!((mark | mark_below | mark_across | mark_beside) & 2)) {
+            if (!((mark | mark_below | mark_across | mark_beside) & CELL_SEEN)) {
                 NEXT_CELL;
                 continue;
             }
@@ -2505,7 +2503,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
             int opposite = at + 1 + width;
             CellVertex corners[4];
             float depth;
-            if (!(mark & 0x10)) {
+            if (!(mark & CELL_PLACED)) {
                 int height = height_at(x, y);
                 PLACE(corners[0], height);
                 KEPT(corners[0], at, mark);
@@ -2513,7 +2511,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                 PLACED(corners[0], at);
                 depth = g_screen_corners[at].position[2];
             }
-            if (!(mark_below & 0x10)) {
+            if (!(mark_below & CELL_PLACED)) {
                 int height = height_at(x, y + 1);
                 PLACE_BELOW(corners[1], height);
                 KEPT(corners[1], below, mark_below);
@@ -2521,14 +2519,14 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                 PLACED(corners[1], below);
             }
             NEXT_CELL;
-            if (!(mark_beside & 0x10)) {
+            if (!(mark_beside & CELL_PLACED)) {
                 int height = height_at(x + 1, y);
                 PLACE(corners[2], height);
                 KEPT(corners[2], beside, mark_beside);
             } else {
                 PLACED(corners[2], beside);
             }
-            if (!(mark_across & 0x10)) {
+            if (!(mark_across & CELL_PLACED)) {
                 int height = height_at(x + 1, y + 1);
                 PLACE_BELOW(corners[3], height);
                 KEPT(corners[3], opposite, mark_across);
@@ -2683,7 +2681,7 @@ __forceinline void corner(CellVertex *v, int at)
 
 #define SEEN(x, y) \
     ((g_cell_marks[x][y] | g_cell_marks[x + 1][y + 1] | g_cell_marks[x + 1][y] | g_cell_marks[x][y + 1]) \
-     & 6)
+     & (CELL_SEEN | CELL_UNDER_WATER))
 
 // The texture's size in cells and its angle, as what a cell takes of it
 // each way

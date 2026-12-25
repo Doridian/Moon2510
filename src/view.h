@@ -108,7 +108,7 @@ struct CameraRecord {
     float offset[3];                    // what brings the map to where it looks: added to x and
                                         // y; the depth is this z less the turned height and row
     float ground_height;                // the ground's height under it, followed slowly
-    float field_10;
+    float field_10;                     // (this and the other field_s: only cleared or copied)
     float look_at[2];                   // where it looks, in tiles
     float distance;                     // how far it is from there
     float push_speed[2];                // how fast it's pushed ahead and aside
@@ -222,12 +222,13 @@ extern "C" View *__stdcall get_view(int index);
 extern "C" int __stdcall bring_view_to(Level *level, View *view, int a);
 extern "C" int __stdcall show_surface_or_tunnels(int a, View *view, int b);  // 0x5725c0's
 
-// The camera (take_ground_height_at_once, put_camera: the current view's record in 0x9dc7e4)
-extern "C" void __stdcall take_ground_height_at_once(int a);
+// The camera (take_ground_height_at_once, put_camera: the current view's record)
+extern "C" void __stdcall take_ground_height_at_once(int view);
 extern "C" void __stdcall restore_camera(int view);   // -1 for the current one
 extern "C" void __stdcall keep_camera(int view);
-extern "C" void __stdcall put_camera(float x, float y, float z, float a, float b, int c);
-extern "C" void __stdcall send_camera(int a, float x, float y, float z, float b, float c, int d,
-                                      int e);
+extern "C" void __stdcall put_camera(float x, float y, float distance, float angle, float slope,
+                                     int view);
+extern "C" void __stdcall send_camera(int steps, float x, float y, float distance, float angle,
+                                      float slope, int up, int view);
 
 #endif

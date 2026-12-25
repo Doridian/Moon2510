@@ -22,17 +22,12 @@ enum {
 };
 
 extern "C" Level *g_current_level;              // the current level
-extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there
-extern "C" WORD g_ground_height[256][256];      // the ground's height,
-extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it,
-extern "C" WORD g_water_height[256][256];       // and the water's in the low 13 bits
+extern "C" WORD g_heights_reached[2][256][256];  // by layer, how high what's on a tile reaches
 extern "C" BYTE g_random_bytes[256];            // random numbers
-extern "C" WORD g_water_kinds;                  // the kinds of ground with water, by bit
 
 extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
 extern "C" int __stdcall put_on_ground(Position *position);
 extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
-extern "C" void *__stdcall allocate_effect(unsigned size);
 
 // The cells of a footprint, turned, and the rectangle around them, of a
 // place (src/unitroot.cpp)
@@ -186,7 +181,7 @@ int Scenery::shown_kind()
     return shown_as(entry_values);
 }
 
-int PlacedObject::FUN_004be0c0(int a)
+int PlacedObject::FUN_004be0c0(int players)
 {
     return 1;
 }

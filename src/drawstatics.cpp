@@ -15,7 +15,7 @@
 #include "script.h"
 #include "arrays.h"
 
-// The devices' (vtable 0x73af2c; GraphicsDevices by its vtable)
+// The graphics devices' array
 class GraphicsDeviceArray {
 public:
     virtual unsigned class_bits();
@@ -241,7 +241,7 @@ TEXTURE(FUN_00609920, FUN_00609940, g_tunnel_allowed_texture, g_ended_tunnel_sta
 TEXTURE(FUN_00609970, FUN_00609990, g_symbolic_texture, g_ended_tunnel_statics, 0x40)
 
 // Something with nothing to make
-extern "C" void FUN_006099c0() {}
+extern "C" void FUN_006099c0() {}       // empty in the original too
 
 // Three of them, ended from the last
 #define THREE(make, end, arrays, name, guard, bit)                             \

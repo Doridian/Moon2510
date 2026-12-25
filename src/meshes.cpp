@@ -63,7 +63,6 @@ extern "C" Texture *g_mesh_colour_texture;
 extern "C" char g_mesh_text_line[256];  // a text source's line
 
 extern "C" int DAT_009dc4f4;            // whether the variables below were added
-extern "C" int g_graph_mesh_snow;       // snow,
 extern "C" float g_graph_mesh_light_distance;  // the lights' distance,
 extern "C" float g_graph_mesh_light_mul;  // how bright they are,
 extern "C" float g_graph_mesh_spot_mul;  // the spots,
@@ -253,7 +252,7 @@ extern "C" int FUN_005eea20()
     set_texture(g_white_flare_texture, find_texture(DAT_00750f10));
     set_texture(g_mesh_snow_texture, find_texture(DAT_00750efc));
     for (int i = 0; i < g_beam_texture->texture_images.count; i++)
-        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;
+        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;    // one of IMAGE_HAS_FULL_ALPHA
     if (!g_mesh_colour_texture || !g_beam_texture || !g_light_flare_texture || !g_white_flare_texture
         || !g_mesh_snow_texture)
         return 0;

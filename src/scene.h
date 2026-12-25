@@ -14,8 +14,7 @@
 #include "unit.h"
 #include "view.h"
 
-// The objects to draw this frame, in the order they're drawn in (vtable
-// 0x73ad48)
+// The objects to draw this frame, in the order they're drawn in
 class DrawnObjectArray {
 public:
     virtual unsigned class_bits();
