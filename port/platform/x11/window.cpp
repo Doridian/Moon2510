@@ -1,6 +1,6 @@
 // The window and its events by Xlib and GLX, for the 32-bit build where there
-// is no 32-bit SDL3; under Wayland by Xwayland. The clipboard is the program's
-// own, and a message box is a line of the log (headless/).
+// is no 32-bit SDL3; under Wayland by Xwayland. A message box is a
+// line of the log (headless/).
 //
 // Two keys are the window's own and the game isn't told: control, alt and G
 // lets the mouse go, until a button is pressed in the window; alt and return
@@ -9,6 +9,7 @@
 #include "../error.h"
 #include "../events.h"
 #include "../scaled.h"
+#include "clipboard.h"
 #include <dlfcn.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,7 +45,6 @@ static bool grabbed;                    // it is,
 static bool let_go;                     // the player has let it go
 static int mouse_x, mouse_y;            // where it was last
 static Cursor no_cursor;
-static std::string clipboard;
 
 // When it happened, by our clock: the server counts milliseconds too, from
 // another start. An event that came at once says how far they're apart
@@ -336,6 +336,7 @@ static void push_button(unsigned button, bool down, Time time)
 
 void pump_events()
 {
+    serve_clipboard();
     while (display && XPending(display)) {
         XEvent event;
         XNextEvent(display, &event);
@@ -701,14 +702,6 @@ void swap_interval(int frames)
 void *gl_function(const char *name)
 {
     return window ? (void *)glXGetProcAddress((const GLubyte *)name) : nullptr;
-}
-
-std::string clipboard_text() { return clipboard; }
-
-bool set_clipboard_text(const std::string &text)
-{
-    clipboard = text;
-    return true;
 }
 
 }
