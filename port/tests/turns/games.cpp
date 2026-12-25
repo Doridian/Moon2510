@@ -27,6 +27,7 @@ Game::Game(unsigned seed, bool rough, bool story)
     for (int i = 0; i < count; i++)
         machines.emplace_back(new Machine(this, i, count));
     host = machines[0].get();
+    real_clock = rough;
     if (rough)
         plan_rough(count);
     else
@@ -99,9 +100,12 @@ void Game::plan_rough(int count)
     for (int left = random.one_of({0, 0, 1, 2}); left; left--) {
         when = sometime();
         int who = random.below(count);
-        planned.push_back({when, "pause", who, 1});
-        planned.push_back({when + random.one_of({30, 700, 4000}), "pause", who, 0});
+        planned.push_back({when, "pause order", who, 0});
+        planned.push_back({when + random.one_of({300, 1000, 4000}), "go on", who, 0});
     }
+    // The one that decides may always end a pause
+    for (int i = 0; i < 4; i++)
+        planned.push_back({now + length + 10000 + i * 5000, "go on", -1, 0});
     if (random.fraction() < .2)
         planned.push_back({sometime(), "length", 0, random.one_of({1, 3, 8, 20})});
     for (int left = random.one_of({0, 0, 1, 3}); left; left--) {
@@ -199,7 +203,7 @@ void Game::tell(Machine *from, unsigned to, const Bytes &bytes, bool sure)
 
 void Game::happens(const Planned &planned)
 {
-    Machine *who = machines[planned.who].get();
+    Machine *who = planned.who < 0 ? host : machines[planned.who].get();
     if (planned.what == "end")
         ended = true;
     if (who->gone)
@@ -212,11 +216,12 @@ void Game::happens(const Planned &planned)
         Bytes order;
         for (int left = bytes.one_of({1, 4, 12, 30, 200}); left; left--)
             order += (char)bytes.below(256);
-        if (rough) {                        // no two the same
-            int number = (int)who->given.size();
-            order = Bytes(1, (char)who->number) + Bytes((const char *)&number, 4) + order;
-        }
-        who->order(order);
+        who->order(rough ? who->tag() + order : order);
+    } else if (what == "pause order") {
+        who->order(who->tag() + Machine::PAUSE);
+    } else if (what == "go on") {
+        if (who->flags() & (TURNS_PAUSED | TURNS_PAUSE_ASKED))
+            who->pause(0);
     } else if (what == "pause") {
         who->pause(planned.value);
     } else if (what == "length") {

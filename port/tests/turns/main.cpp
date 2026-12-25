@@ -75,6 +75,7 @@ int main(int count, char **arguments)
         else if (given < 2)
             numbers[given++] = atoi(arguments[i]);
     }
+    setvbuf(stdout, 0, _IOLBF, 0);
     int bad = 0;
     for (int i = 0; i < numbers[1]; i++) {
         std::string answer = play(numbers[0] + i, rough, lines, story);
@@ -83,6 +84,5 @@ int main(int count, char **arguments)
             bad++;
         }
     }
-    fflush(stdout);
     return bad && !lines;
 }

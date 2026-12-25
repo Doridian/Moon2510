@@ -320,12 +320,16 @@ private:
     }
 };
 
+extern "C" int __stdcall FUN_00699880(int pause);
+
 // --- the rest of the game --------------------------------------------------------------
 
 void GameInterface::message_received(const BYTE *bytes, int size, int player)
 {
     int turn = g_turn_flags & TURNS_FOLLOWS ? g_turn_number : g_next_turn;
     g_machine->carried_out.push_back({turn, player, Bytes((const char *)bytes, size)});
+    if (size == 10 && !memcmp(bytes + 5, Machine::PAUSE, 5))
+        FUN_00699880(1);
 }
 void GameInterface::FUN_004866b0(BYTE) {}
 void GameInterface::resume_or_refresh(int) { g_machine->pauses++; }
@@ -483,8 +487,20 @@ void Machine::tick()
         next_tick = network->now + 1;
         return;
     }
+    if (!network->real_clock) {
+        FUN_00699a20(0);
+        next_tick = std::max(next_tick, network->now - 100)
+                    + std::max(1.0, (double)g_tick_length / g_clock_rate);
+        return;
+    }
+    // As the ticks' thread does it (src/winmain.cpp)
+    if (g_ticks_start_now) {
+        g_next_tick_time = game_clock();
+        g_ticks_start_now = 0;
+    }
     FUN_00699a20(0);
-    next_tick = std::max(next_tick, network->now - 100) + std::max(1.0, (double)g_tick_length / g_clock_rate);
+    g_next_tick_time += g_tick_length;
+    next_tick = std::max(network->now, (double)g_next_tick_time / g_clock_rate);
 }
 
 void Machine::receive(bool woken)
@@ -508,6 +524,12 @@ void Machine::order(const Bytes &bytes)
     enter();
     given.push_back(bytes);
     FUN_00699610((BYTE *)bytes.data(), (int)bytes.size());
+}
+const char Machine::PAUSE[] = "pause";
+Bytes Machine::tag()
+{
+    int count = (int)given.size();
+    return Bytes(1, (char)number) + Bytes((const char *)&count, 4);
 }
 void Machine::pause(int on)
 {

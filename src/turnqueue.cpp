@@ -286,14 +286,35 @@ static __forceinline BYTE *copy_of(const BYTE *data, int size)
     return copy;
 }
 
+// Which machines have a turn, for one who waits for the others
+static __forceinline WORD reached_by(const TurnOrders &turn)
+{
+#ifdef PORT                                 // mend: behind
+    return turn.reached | 1 << own_number();    // itself it needn't wait for
+#else
+    return turn.reached;
+#endif
+}
+
 // The last turn that not all machines have, or -1
 static __forceinline int last_missing()
 {
     int i;
     for (i = g_turns.count - 1; i >= 0; i--)
-        if (g_turns.elements[i].reached != 0xffff)
+        if (reached_by(g_turns.elements[i]) != 0xffff)
             break;
     return i;
+}
+
+// The next turn to be made: after those that were told to a new machine that
+// decides
+static __forceinline int next_made_turn()
+{
+#ifdef PORT                                 // mend: behind
+    if (g_turns.count && number_of(g_turns.elements[g_turns.count - 1].turn) >= g_turn_number)
+        return number_of(g_turns.elements[g_turns.count - 1].turn) + 1;
+#endif
+    return g_turn_number;
 }
 
 // The text at the turn's end shown
@@ -595,8 +616,17 @@ extern "C" int __stdcall FUN_0069a900(BYTE **message, int *size, int *room)
     if (ahead > most)
         ahead = most;
     ahead += g_turn_number * g_ticks_a_turn;
+#ifdef PORT                                 // mend: paused
+    // While the game stands, no turn after the one that's waited at is asked
+    // for. In a pause that turn is one long past, and the original asks for
+    // none: if the first turn after the pause is lost, the game stands for good
+    int last = g_next_order_numbers[0] > g_turn_number ? g_next_order_numbers[0] : g_turn_number;
+    if (g_turn_flags & (TURNS_PAUSED | TURNS_WAITING) && ahead >= last * g_ticks_a_turn)
+        ahead = (last + 1) * g_ticks_a_turn;
+#else
     if (g_turn_flags & (TURNS_PAUSED | TURNS_WAITING) && ahead >= g_next_order_numbers[0] * g_ticks_a_turn)
         ahead = (g_next_order_numbers[0] + 1) * g_ticks_a_turn;
+#endif
     int missing = 0;
     int turn = g_turn_number;
     int i;
@@ -715,7 +745,12 @@ extern "C" int __stdcall FUN_0069b030()
         if (g_last_message_time > time_now() + (DAT_00a3e770 - DAT_00a3e9c8))
             g_last_message_time = time_now() + (DAT_00a3e770 - DAT_00a3e9c8);
     }
+#ifdef PORT                                 // mend: behind
+    // (it may be ahead of the one that decides now)
+    if (g_turn_flags & TURNS_WAITING && g_turn_number >= g_next_order_numbers[0]) {
+#else
     if (g_turn_flags & TURNS_WAITING && g_turn_number == g_next_order_numbers[0]) {
+#endif
         g_turn_flags &= ~TURNS_WAITING;
         WaitForSingleObject(g_sender_end_event, g_ticks_allowed_late);
         g_ticks_start_now = 1;
@@ -1045,7 +1080,12 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
                 }
 #endif
                 at += 9 + turn.size;
+#ifndef PORT                                // mend: behind
+                // From then on this one makes turns so many before it
+                // carries them out, and in a pause waits for itself. The
+                // port's goes through these first
                 g_turn_number = number + 1;
+#endif
             }
         }
         message += part;
@@ -1090,7 +1130,7 @@ extern "C" int __stdcall FUN_0069e7f0(const BYTE *message, int size, BYTE machin
     if (all_heard()) {
         g_turn_flags &= ~(TURNS_STOPPED | TURNS_NEW);
         g_others_heard_at = time_now();
-        send_state(0, STATE_ALL, g_turn_number);
+        send_state(0, STATE_ALL, next_made_turn());
         g_waited_player = 0xff;
         show_waiting_for();
         if (!(g_turn_flags & TURNS_PAUSED))
@@ -1150,7 +1190,11 @@ extern "C" int __stdcall FUN_0069be20(const BYTE *message, int size, DWORD from)
                 i--;
             }
         }
+#ifdef PORT                                 // mend: behind
+        if (last_missing() < 0 && !(g_turn_flags & (TURNS_PAUSED | TURNS_STOPPED)) && !goes_on())
+#else
         if (!g_turns.count && !(g_turn_flags & TURNS_PAUSED) && !goes_on())
+#endif
             go_on();
         orders.turn = read_int(message + 4);
         if (orders.turn >= g_next_order_numbers[machine]) {
@@ -1439,7 +1483,7 @@ extern "C" int __stdcall FUN_0069d590()
         if (!(g_turn_flags & TURNS_WAITING)) {
             if (!(g_turn_flags & TURNS_WAITED_FOR)) {
                 for (i = 0; i < 16; i++) {
-                    if (!(1 << i & g_turns.elements[0].reached)) {
+                    if (!(1 << i & reached_by(g_turns.elements[0]))) {
                         g_waited_player = i;
                         show_waiting_for();
                     }
@@ -1501,7 +1545,7 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
             } else {
                 if (g_turns.count) {
                     for (i = 0; i < 16; i++) {
-                        if (!(g_turns.elements[0].reached & 1 << i)) {
+                        if (!(reached_by(g_turns.elements[0]) & 1 << i)) {
                             gone = i;
                             if (g_turn_number != 1 && g_turn_flags & TURNS_WAITING)
                                 g_waited_player = i;
@@ -1530,7 +1574,11 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
                 i--;
             }
         }
+#ifdef PORT                                 // mend: behind
+        if (last_missing() < 0 && g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_PAUSED)) {
+#else
         if (!g_turns.count && g_turn_flags & TURNS_WAITING && !(g_turn_flags & TURNS_PAUSED)) {
+#endif
             g_turn_flags &= ~TURNS_WAITED_FOR;
             go_on();
         }
@@ -1556,7 +1604,7 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
     if (g_turn_flags & TURNS_NEW && all_heard()) {
         g_turn_flags &= ~TURNS_STOPPED;
         g_others_heard_at = time_now();
-        send_state(0, STATE_ALL, g_turn_number);
+        send_state(0, STATE_ALL, next_made_turn());
         g_waited_player = 0xff;
         show_waiting_for();
         go_on();

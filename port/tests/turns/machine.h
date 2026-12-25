@@ -50,6 +50,10 @@ public:
     void receive(bool woken);               // the thread, once round
     void order(const Bytes &bytes);
     void pause(int on);
+    // What the rough games' orders begin with, so that no two are the same;
+    // and the rest of one that pauses the game where it's carried out
+    Bytes tag();
+    static const char PAUSE[];
     void set_ticks_a_turn(int ticks);
     void text();
     void take_lines();
@@ -88,6 +92,7 @@ public:
 
     double now = 10000;                     // milliseconds
     bool ticking = true;                    // whether the clock goes at first
+    bool real_clock = false;                // whether the ticks' time is kept: tools/queuecheck.py has it at 0
     int queued = 0;                         // messages that wait to be sent, as the connection says
 };
 
