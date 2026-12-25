@@ -10,8 +10,8 @@
 
 // A game loaded, and saved under a file name and a title; 1 if it worked. a:
 // the last game played is kept beside a numbered one, and put back with it
-extern "C" int __stdcall load_game_called(const char *file, int a);
-extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a);
+extern "C" int __stdcall load_game_called(const char *file, int takes_copy);
+extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy);
 
 // A saved game's path by its number (999999: the last one played); and the
 // title for one, from the level and the time in it

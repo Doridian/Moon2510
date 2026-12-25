@@ -21,7 +21,7 @@ extern "C" unsigned g_world_tick;
 extern "C" int g_turn_flags;
 extern "C" int g_random_state;
 extern "C" int g_land_random_state;
-extern "C" Class_0068fbf0 g_session_players;
+extern "C" SessionMachineArray g_session_players;
 extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
 
@@ -227,7 +227,7 @@ void moon_note_order(const BYTE *order, int size, int player)
 void moon_tell_worlds_differ(int index, int turn, const WorldSums &own, const WorldSums &other)
 {
     platform::log_line("the network: from turn %d on player %u's world isn't this one: tick %u, there %u", turn,
-                       g_session_players.elements[index].field_0, own.tick, other.tick);
+                       g_session_players.elements[index].number, own.tick, other.tick);
     for (int level = 0; level < WORLD_LEVELS; level++)
         platform::log_line("the network:   level %d: %08x, there %08x%s", level, own.levels[level], other.levels[level],
                            own.levels[level] == other.levels[level] ? "" : ", not the same");
@@ -237,7 +237,7 @@ void moon_tell_worlds_differ(int index, int turn, const WorldSums &own, const Wo
     if (g_turn_flags & TURNS_FOLLOWS)
         return;                         // the one that decides has told the players
     WideText name;
-    g_session_players.elements[index].field_4.to_wide(&name);
+    g_session_players.elements[index].name.to_wide(&name);
     WideText line;
     line.init();
     format_wide(&line, L"%s is out of sync.", name.buffer->text);

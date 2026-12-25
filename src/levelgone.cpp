@@ -1,4 +1,4 @@
-// A level gone and the player's part in it (0x46d0d0): what the player keeps
+// A level gone and the player's part in it (Player::level_removed): what the player keeps
 // of the part's units and buildings let go of, and the part deleted.
 #include <windows.h>
 #include <string.h>
@@ -73,7 +73,7 @@ static __forceinline void remove_of_part(ObjectArray *&list, PlayerPart *part)
 }
 
 // The part's own things aren't touched with b
-void Player::FUN_0046d0d0(Level *level, int b)
+void Player::level_removed(Level *level, int everything_goes)
 {
     int i;
     int index = 0;
@@ -84,7 +84,7 @@ void Player::FUN_0046d0d0(Level *level, int b)
     if (level)
         index = level_index(level);
 
-    // the last other part whose byte at +0x26 is 1: the base's
+    // the last other part whose is_base is 1: the base's
     for (i = 0; i < 4; i++)
         if (i != index && parts[i] && parts[i]->is_base == 1) {
             base = i;
@@ -92,7 +92,7 @@ void Player::FUN_0046d0d0(Level *level, int b)
         }
 
     PlayerPart *gone = parts[index];
-    if (gone && !b) {
+    if (gone && !everything_goes) {
         if (orbit_building && is_of(orbit_building, gone))
             clear(orbit_building, g_null_object_player);
         // the transport between the base and the mission goes to the base
@@ -104,8 +104,8 @@ void Player::FUN_0046d0d0(Level *level, int b)
             } else {
                 if (transport->flags & 0x80 && is_of(transport, gone))
                     transport->flags &= ~0x80;
-                transport->FUN_0055a0a0(base_part);
-                if (!transport->FUN_00558b70()) {
+                transport->give_to_part(base_part);
+                if (!transport->come_to_destination()) {
                     clear(transport, g_null_object_player);
                     empty(transports_from_orbit);
                 } else
@@ -113,7 +113,7 @@ void Player::FUN_0046d0d0(Level *level, int b)
             }
         }
         remove_of_part(buildings_waiting_for_transport, gone);
-        remove_of_part(field_a0, gone);
+        remove_of_part(buildings_being_served, gone);
         remove_orders(&ordered_vehicles, gone);
         remove_orders(&orders_on_their_way, gone);
         remove_orders(&orders_on_their_way_up, gone);
@@ -155,7 +155,7 @@ void Player::FUN_0046d0d0(Level *level, int b)
     }
 
     // its units, and those its buildings are letting out, off the units' limit
-    if (index == 0 && parts[0] && !b) {
+    if (index == 0 && parts[0] && !everything_goes) {
         int used = 0;
         VehicleArray **units = parts[0]->vehicles_slot();
         i = -1;
@@ -165,9 +165,9 @@ void Player::FUN_0046d0d0(Level *level, int b)
         i = -1;
         while (List<Inline>::next_live(*buildings, i)) {
             if (((Building *)(*buildings)->elements[i])->get_makes_units()) {
-                ((Building *)(*buildings)->elements[i])->FUN_0042ed20();
+                ((Building *)(*buildings)->elements[i])->give_back_units_limit();
                 CountedObject *vehicle =
-                    ((Building *)(*buildings)->elements[i])->FUN_0042ed70();
+                    ((Building *)(*buildings)->elements[i])->get_leaving_vehicle();
                 if (vehicle)
                     used += counted_unit_cost((CActive *)vehicle);
             }
@@ -176,11 +176,11 @@ void Player::FUN_0046d0d0(Level *level, int b)
             units_limit_used -= used;
     }
 
-    FUN_0046df00(index);
-    if (index == 0 && !b) {
+    empty_part(index);
+    if (index == 0 && !everything_goes) {
         for (i = 1; i < 4; i++)
             if (parts[i])
-                parts[i]->FUN_004caaa0(level);
+                parts[i]->leave_level(level);
         if (transport)
             transport->leave_level(level);
     }

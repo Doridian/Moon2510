@@ -255,7 +255,7 @@ of the variables at +0xc0), a reference count at +0xc4, the 16-byte id the
 archive's index gives the file at +0xc8, and at +0xd8 a second image as
 read from the file, not linked, which a save game stores (0x6cfea0) and a
 load links again (0x6cfc00). The loaded scripts are kept in a map from id
-to script (MFC's `CMap` shape, `Class_0073cedc`, at 0xa66cb8; 17 buckets,
+to script (MFC's `CMap` shape, `LoadedScriptTable`, at 0xa66cb8; 17 buckets,
 hashed by 0x700500), so a script is loaded once: 0x6cf060 by path,
 0x6cf5b0 by id, both taking a reference, and 0x6cef40 gives one back and
 removes the script from the map at 0.

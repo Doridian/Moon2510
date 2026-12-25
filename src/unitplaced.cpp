@@ -1,4 +1,4 @@
-// A vehicle back on the tiles it had after it's read (slot 322), the ground
+// A vehicle back on the tiles it had after it's read from a save, the ground
 // lowered under what crosses it, and the title of a group of units.
 #include <windows.h>
 #include "vehicle.h"
@@ -15,9 +15,11 @@
 #include "script.h"
 #include "string.h"
 #include "unit.h"
+#include "objectflags.h"
+#include "vehiclebits.h"
 
-extern "C" const char DAT_007457f0[];       // what the entries' names have before them as keys
-extern "C" const WCHAR DAT_00746510[];      // a number's form after a title
+extern "C" const char g_translate_prefix[];  // what the entries' names have before them as keys
+extern "C" const WCHAR g_group_number_format[];  // a number's form after a title
 
 // The heights at its tiles taken, those of its route's first two steps
 __forceinline void Vehicle::take_route(int x, int y)
@@ -51,14 +53,14 @@ void Vehicle::own_put_from_save()
     ScriptedUnit::own_put_from_save();
     if (is_one_level_file())
         player_part()->add_vehicle(this, 0, 0);
-    if (flags & 4 && !(flags & 0x8000000)) {
+    if (flags & FLAG_ON_MAP && !(flags & FLAG_FALLING)) {
         int x = tile_x();
         int y = tile_y();
         int place = layer();
         show_on_tile(flies() ? 0x20 : 0x10, x, y, place, 1);
-        if (!(flags & 0x20000) || (BYTE)occupant(x, y, place) != 4) {
+        if (!(flags & FLAG_THROUGH_BUILDING) || (BYTE)occupant(x, y, place) != OCCUPANT_BUILDING) {
             int count;
-            if (flies() && !(flags & 0x20000) && !(flags & 0xc0000)) {
+            if (flies() && !(flags & FLAG_THROUGH_BUILDING) && !(flags & FLAGS_DOWN)) {
                 if (route < 0x10)
                     // the order of these four is the game's
                     occupy_heights(1, top_half(x, y),
@@ -67,19 +69,20 @@ void Vehicle::own_put_from_save()
                     take_route(x, y);
                 count = cut_route();
             } else {
-                set_footprint_tiles(IsMoving() ? 1 : ((flags & 0x1800000) != 0) + 2, x, y, place, 1);
-                if (flags & 0x2000 && (!flies() || flags & 0x20000)) {
+                set_footprint_tiles(IsMoving() ? 1 : ((flags & FLAGS_STAYS) != 0) + 2, x, y, place, 1);
+                if (flags & FLAG_NEXT_TILE_TAKEN && (!flies() || flags & FLAG_THROUGH_BUILDING)) {
                     int next_x = x;
                     int next_y = y;
                     step(next_x, next_y, (int)way & 7);
-                    if (!(flags & 0x20000) || (BYTE)occupant(next_x, next_y, place) != 4)
+                    if (!(flags & FLAG_THROUGH_BUILDING)
+                        || (BYTE)occupant(next_x, next_y, place) != OCCUPANT_BUILDING)
                         set_footprint_tiles(1, next_x, next_y, place, 0);
                 }
-                if (flags & 0x2000 && flies() && !(flags & 0x20000))
+                if (flags & FLAG_NEXT_TILE_TAKEN && flies() && !(flags & FLAG_THROUGH_BUILDING))
                     take_route(x, y);
                 count = cut_route();
             }
-            field_156 = 0;
+            room_search_number = 0;
             if (count == 2) {
                 way = way & 0x3f | (__int64)0xc000000 << 32;
             } else {
@@ -89,7 +92,7 @@ void Vehicle::own_put_from_save()
             return;
         }
     }
-    field_156 = 0;
+    room_search_number = 0;
 }
 
 // --- the ground -------------------------------------------------------------
@@ -142,12 +145,12 @@ static __forceinline void empty_text(WideText &to)
     empty.release();
 }
 
-void UnitList::FUN_004c15a0(WideText *out)
+void UnitList::get_title(WideText *out)
 {
     int id = entry_id;
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
-        key.make(DAT_007457f0);
+        key.make(g_translate_prefix);
         key.append(g_parameters.entry_by_id(id)->name);
         if (!look_up_text(out, key.buffer->text))
             empty_text(*out);
@@ -158,7 +161,7 @@ void UnitList::FUN_004c15a0(WideText *out)
     if (list_number > 0) {
         WideText number;
         number.init();
-        format_wide(&number, DAT_00746510, list_number + 1);
+        format_wide(&number, g_group_number_format, list_number + 1);
         out->append(number.buffer->text);
         number.release();
     }
@@ -202,10 +205,11 @@ static __forceinline int same_height(CountedObject *part, Scenery *own)
 // Whether nothing of the kinds a bridge is stands on a tile
 static __forceinline int is_open(int x, int y)
 {
-    return (g_tiles[y][x] & 0x7000) != 0x4000 && (g_tiles[y][x] & 15) != 5;
+    return (g_tiles[y][x] & OCCUPANT_MASK) != OCCUPANT_BUILDING << OCCUPANT_SHIFT
+        && (g_tiles[y][x] & 15) != 5;
 }
 
-void Scenery::FUN_004c0710()
+void Scenery::join_bridge_ways()
 {
     CountedObject *a = 0;
     CountedObject *b = 0;
@@ -271,12 +275,13 @@ void UnitList::own_add_script_commands(SelectionCommandArray *commands)
             ? script->script.loaded->present_state_text(i, script->variables()) : g_empty_wide_text;
         if (!name || !*name)
             continue;
-        const WCHAR *second = has(script, i) ? script->script.loaded->FUN_006cfb20(i) : g_empty_wide_text;
-        const WCHAR *description = has(script, i) ? script->script.loaded->FUN_006cfb60(i)
+        const WCHAR *second = has(script, i)
+            ? script->script.loaded->handler_second_name(i) : g_empty_wide_text;
+        const WCHAR *description = has(script, i) ? script->script.loaded->handler_description(i)
                                                     : g_empty_wide_text;
         int d = has(script, i) ? script->script.loaded->get_handler_flags(i) & 1 : 0;
         int c = has(script, i) ? script->script.loaded->get_handler_flags(i) & 2 : 0;
-        int key = has(script, i) ? script->script.loaded->FUN_006cfba0(i) : 0;
+        int key = has(script, i) ? script->script.loaded->handler_key(i) : 0;
         MenuCommand made;
         commands->add(*made.set(i, 0, key, name, second, description, c, d));
     }

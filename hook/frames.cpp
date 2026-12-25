@@ -16,7 +16,7 @@
 // among the records, as tools/frames.py diff has it) into hook.log, as hex.
 // E2150_FRAMES_PIN: what's pinned, of clock, pace and sse.
 // E2150_CAMERA=X,Y,Z,A,B: the camera put there at the first world tick, as
-// the script natives put it (FUN_005725c0: tiles, and 128ths of pi).
+// the script natives put it (native_put_camera: tiles, and 128ths of pi).
 #include <windows.h>
 #include "trace.h"
 #include "frames.h"
@@ -38,10 +38,10 @@ extern "C" DWORD g_ticks_a_second;      // ticks a second
 extern "C" DWORD g_last_frame_start;    // when the main thread's frame started, the low half
 extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
 extern "C" DWORD g_longest_frame_interval;  // the longest the tick thread goes on without a
-extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (0x40ab40)
-extern "C" DWORD g_frame_count;         // the frames drawn since the program started (0x40a980)
+extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (run_ticks)
+extern "C" DWORD g_frame_count;         // the frames drawn since the program started (run_frames)
 extern "C" unsigned __int64 game_clock();       // the game's clock (src/clock.cpp)
-extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level);
+extern "C" void __stdcall native_put_camera(int x, int y, int z, int a, int b, int c, int level);
 
 // What the calls take: DWORDs of arguments, and for a pointer among them,
 // which argument it is and how many DWORDs it points at (hashed)
@@ -63,14 +63,14 @@ static const Signature SIGNATURES[] = {
     { "glColor3fv", 1, 1, 3 },
     { "glColor4f", 4, 0, 0 },
     { "glColor4fv", 1, 1, 4 },
-    { "glDeleteTextures", 2, 2, 1 },    // the game deletes them one by one (0x5f0f70)
+    { "glDeleteTextures", 2, 2, 1 },    // the game deletes them one by one (opengl_release_texture)
     { "glDepthFunc", 1, 0, 0 },
     { "glDepthMask", 1, 0, 0 },
     { "glDisable", 1, 0, 0 },
     { "glEnable", 1, 0, 0 },
     { "glEnd", 0, 0, 0 },
     { "glFinish", 0, 0, 0 },
-    { "glFogfv", 2, 2, 4 },             // only GL_FOG_COLOR (0x5f5080)
+    { "glFogfv", 2, 2, 4 },             // only GL_FOG_COLOR (opengl_set_fog_colour)
     { "glGenTextures", 1, 0, 0 },       // how many; the names come back later
     { "glGetString", 1, 0, 0 },
     { "glLoadIdentity", 0, 0, 0 },
@@ -730,7 +730,7 @@ void clock_step()
         bool first = !g_clockPinned;
         if (first)
             ((DWORD *)&g_clock)[1] = 0x10000;
-        g_clock += (DWORD)(g_clock_rate * 1000) / g_ticks_a_second;  // a tick's time, as 0x40ab40 has it
+        g_clock += (DWORD)(g_clock_rate * 1000) / g_ticks_a_second;  // a tick's time, as run_ticks has it
         g_clockPinned = true;
         // The main thread, done with a frame, sleeps for what's left of its
         // time: the low halves of the clock then and now, subtracted. Between
@@ -754,7 +754,7 @@ void frames_before_tick()
         g_frame_count = FRAME_COUNTER + g_ticks;
         // draw_screen draws less far after frames that took over a twelfth of a
         // second, the menus' and the level's first among them: from here as
-        // far as it may (prepare_seen_cells and 0x617cc0 cut it to that)
+        // far as it may (prepare_seen_cells and find_cell_fog cut it to that)
         if (!g_ticks)
             g_draw_distance = 1000.0f;
     }
@@ -764,5 +764,5 @@ void frames_before_tick()
 void frames_after_tick()
 {
     if (!g_ticks++ && g_cameraSet)
-        FUN_005725c0(g_camera[0], g_camera[1], g_camera[2], g_camera[3], g_camera[4], 0, 0);
+        native_put_camera(g_camera[0], g_camera[1], g_camera[2], g_camera[3], g_camera[4], 0, 0);
 }

@@ -1,4 +1,4 @@
-// Games started (0x463370 to 0x464a60): a campaign, one from the dialogs'
+// Games started: a campaign, one from the dialogs'
 // settings, the editor's flat level; and the hash tables set up at the start
 #include <windows.h>
 #include "gamestart.h"
@@ -36,23 +36,23 @@ public:
 };
 
 // The entries, by their tables' vtables; src/script.h has the scripts'
-struct Type_0073cd40;
+struct TextByKeyEntry;
 struct ObjectNumberEntry;
-struct Type_0073ae84;
-struct Type_0073cc2c;
-struct Type_0073cc4c;
+struct MeshTableEntry;
+struct EntrySoundEntry;
+struct SoundEntry;
 struct SoundLoop;
-struct Type_0073cc6c;
+struct SoundPackEntry;
 
-extern "C" Table<Type_0073cd40> g_texts_by_key;  // the strings by key (src/strings.cpp)
+extern "C" Table<TextByKeyEntry> g_texts_by_key;  // the strings by key (src/strings.cpp)
 extern "C" Table<ObjectNumberEntry> g_objects_by_number;
-extern "C" Table<Type_0073ae84> g_mesh_table;
-extern "C" Table<Type_0073cc2c> g_entry_sounds;
-extern "C" Table<Type_0073cc4c> g_sounds;
+extern "C" Table<MeshTableEntry> g_mesh_table;
+extern "C" Table<EntrySoundEntry> g_entry_sounds;
+extern "C" Table<SoundEntry> g_sounds;
 extern "C" Table<SoundLoop> g_sound_loops;
-extern "C" Table<Type_0073cc6c> g_sound_packs;
+extern "C" Table<SoundPackEntry> g_sound_packs;
 
-extern "C" void FUN_00463370()
+extern "C" void init_tables()
 {
     ((Table<LoadedScriptEntry> *)&g_loaded_scripts)->init_table(101);
     g_texts_by_key.init_table(1511);
@@ -66,26 +66,26 @@ extern "C" void FUN_00463370()
 
 // --- a game's defaults ------------------------------------------------------
 
-extern "C" void FUN_004027d0();
-extern "C" void FUN_005625f0();
+extern "C" void undo_cheats();
+extern "C" void forget_terrain_file();
 extern "C" void set_editor_defaults();
 
 static __forceinline void set_defaults()
 {
-    FUN_004027d0();
+    undo_cheats();
     set_editor_defaults();
     g_resource_load = 8;
     g_money_per_load = 250;
-    DAT_0074112c = 4;
-    DAT_00748e9c = 1;
+    g_artefact_respawn_divide = 4;
+    g_research_cost_divisor = 1;
     g_research_divisor = 1;
 }
 
 // --- a campaign -------------------------------------------------------------
 
-extern "C" const char DAT_007454a0[];   // the campaigns' directory
+extern "C" const char g_campaigns_directory[];  // the campaigns' directory
 extern "C" const char g_script_file_ending[];  // and their files' extension
-extern "C" int __stdcall FUN_00570c60(const char *name);    // a campaign's script started
+extern "C" int __stdcall start_campaign(const char *name);  // a campaign's script started
 
 // The name the index has for a file, or 0. The entry's reference to it is
 // given up: the index holds another
@@ -104,7 +104,7 @@ static __forceinline const char *title_of(const char *file)
 
 // A campaign started by its name, shown on the progress window by its title,
 // and saved as the last game
-extern "C" int __stdcall FUN_00463580(const char *name)
+extern "C" int __stdcall start_campaign_by_name(const char *name)
 {
     reset_progress();
     g_keeps_briefing_picture = 0;
@@ -116,13 +116,13 @@ extern "C" int __stdcall FUN_00463580(const char *name)
     file.init();
     WideText title;
     title.init();
-    file.assign(DAT_007454a0);
+    file.assign(g_campaigns_directory);
     file.append(name);
     file.append(g_script_file_ending);
     const char *key = title_of(file.buffer->text);
     if (key && look_up_text(&title, key))
         show_progress(title.buffer->text, 1);
-    if (FUN_00570c60(name)) {
+    if (start_campaign(name)) {
         set_tick_rate(20);
         change(0, CALLS_EVENT);
     }
@@ -140,7 +140,8 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned b, int c, int d);
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
+                                       int number);
 
 // A random number, 0 to 0x7fff
 static __forceinline int random()
@@ -181,7 +182,9 @@ static __forceinline void shuffle(const GameStart *settings, int *colours)
         deallocate(left.elements);
 }
 
-extern "C" int __stdcall FUN_00464530(const GameStart *settings)
+// A game started as the dialogs have it: its players made, its map read, and an interface for those
+// of them who are shown; 0 if the map cannot be read
+extern "C" int __stdcall start_game(const GameStart *settings)
 {
     reset_progress();
     g_keeps_briefing_picture = 0;
@@ -189,7 +192,7 @@ extern "C" int __stdcall FUN_00464530(const GameStart *settings)
     leave();
     destroy_all(CALLS_DESTROY);
     if (settings->start_flags & 0x80000000)
-        FUN_005625f0();
+        forget_terrain_file();
     set_defaults();
     int colours[16];
     int i;
@@ -213,7 +216,7 @@ extern "C" int __stdcall FUN_00464530(const GameStart *settings)
         return 0;
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->FUN_0046d000(settings->place_scripts[i]);
+            g_players[i]->set_ai_script(settings->place_scripts[i]);
     for (i = 0; i < 16; i++)
         if ((settings->place_values[i] & PLAYER_KIND) != PLAYER_NONE
             && (settings->place_values[i] & PLAYER_SHOWN))
@@ -232,7 +235,7 @@ extern "C" int __stdcall create_profile(const WCHAR *name, int kind); // and mad
 extern "C" const WCHAR g_editor_name[];  // "Editor"
 
 // The editor started, on a flat level of 96 by 96 tiles
-extern "C" int FUN_004648e0()
+extern "C" int start_editor()
 {
     set_editor_defaults();
     if (!load_profile(g_editor_name, -1))

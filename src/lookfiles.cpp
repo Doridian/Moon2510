@@ -1,5 +1,5 @@
 // What the windows look like, read from the game's files: a file with looks
-// (0x65c660) names textures and sounds, says which of Windows' fonts are used
+// (read_looks_file) names textures and sounds, says which of Windows' fonts are used
 // and how the looks' states are cut out of the textures. The fonts are drawn
 // by Windows into textures (GameFont::load, not here yet).
 #include <windows.h>
@@ -17,10 +17,6 @@
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
-// How big a look and a font are to be, across and down: the file's scale, by
-// how the screen's size is to the one the file is for
-extern "C" float g_screen_scale;
-extern "C" float g_dialog_unit_scale;
 
 // A text of the program's resources, while it's used
 class ResourceText : public ByteText {
@@ -42,8 +38,8 @@ struct LocalText : public ByteText {
 
 // --- a look -----------------------------------------------------------------------------
 
-extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
-                                       void (ClearedRect::*constructor)());
+extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
+                                            void (ClearedRect::*constructor)());
 
 // A state as it's made: no pieces
 __forceinline LookState *make_state()
@@ -53,7 +49,7 @@ __forceinline LookState *make_state()
         state->construct();
         state->values.values = 0;
         set_vftable(&state->values, &LookValues::vftable);
-        FUN_00401000(state->pieces, sizeof(RECT), 9, &ClearedRect::clear);
+        call_for_elements(state->pieces, sizeof(RECT), 9, &ClearedRect::clear);
         set_vftable(state, &LookState::vftable);
         for (int i = 0; i < 9; i++) {
             state->pieces[i].right = -1;
@@ -207,7 +203,7 @@ static __forceinline GameFont *make_font(GameFont *font)
     return font;
 }
 
-extern "C" int __stdcall FUN_0065c660(const char *file)
+extern "C" int __stdcall read_looks_file(const char *file)
 {
     IndexedFile stream;
     char name[260];
@@ -308,7 +304,7 @@ extern "C" int __stdcall FUN_0065c660(const char *file)
 
 // The key the first game had its setting in, to keep every file's fonts, is
 // opened; nothing is read from it any more and no fonts are kept
-extern "C" void FUN_0065cf90()
+extern "C" void open_font_setting_key()
 {
     SettingsKey key(ResourceText(0x1f37).chars());
 }

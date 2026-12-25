@@ -13,9 +13,9 @@
 
 extern "C" __int64 game_clock();        // the clock
 extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
-extern "C" int DAT_009db7e0;            // where that was, in 1/256
-extern "C" int DAT_009db7dc;
-extern "C" int DAT_009db7d8;
+extern "C" int g_camera_map_x;          // where that was, in 1/256
+extern "C" int g_camera_map_y;
+extern "C" int g_camera_map_z;
 extern "C" int g_draws_lamp_spots;      // the lamps' beams are drawn (Graph.Mesh.Spots)
 extern "C" int g_view_index;            // the current view
 
@@ -25,9 +25,9 @@ static __forceinline void draw_smoke(PuffSource *smoke, Mesh *mesh)
     place_object(smoke, height_of(smoke));
     mesh->draw(smoke);
     for (Puff *puff = smoke->last_puff; puff; puff = puff->previous) {
-        float z = puff->place.FUN_00544f40() * (1 / 256.0f);
-        float y = puff->place.FUN_00544f30() * (1 / 256.0f);
-        float x = puff->place.FUN_00544f20() * (1 / 256.0f);
+        float z = puff->place.height_in_layer() * (1 / 256.0f);
+        float y = puff->place.y_called() * (1 / 256.0f);
+        float x = puff->place.x_called() * (1 / 256.0f);
         put_node(x, y, z);
         int direction = (puff->direction + 0x40) & 0xff;
         g_node_direction = direction;
@@ -52,7 +52,7 @@ static __forceinline int draw_object(MapObject *object, Mesh *mesh)
     place_object(object, height_of(object));
     g_texture_image_index = 0;
     mesh->draw(object);
-    return ((TimedEffect *)object)->FUN_0049bd90_s328();
+    return ((TimedEffect *)object)->get_shaking();
 }
 
 extern "C" void draw_effects()
@@ -73,9 +73,9 @@ extern "C" void draw_effects()
 
     float x, y, z;
     camera_place(&x, &y, &z);
-    DAT_009db7e0 = (int)(x * 256.0);
-    DAT_009db7dc = (int)(y * 256.0);
-    DAT_009db7d8 = (int)(z * 256.0);
+    g_camera_map_x = (int)(x * 256.0);
+    g_camera_map_y = (int)(y * 256.0);
+    g_camera_map_z = (int)(z * 256.0);
     qsort(g_seen_effects.elements, g_seen_effects.count, sizeof(MapObject *), nearer_first);
     for (int j = 0; j < g_seen_effects.count; j++) {
         MapObject *object = g_seen_effects.elements[j];
@@ -106,7 +106,7 @@ extern "C" void draw_lamp_beams()
 }
 
 // Their array let go of: it holds nothing of the objects'
-DrawnObjectArray *DrawnObjectArray::FUN_005d9d20(unsigned flags)
+DrawnObjectArray *DrawnObjectArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {

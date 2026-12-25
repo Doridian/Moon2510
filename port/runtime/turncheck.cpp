@@ -16,7 +16,7 @@
 
 extern "C" int g_turn_flags;
 extern "C" DWORD g_deciding_player;
-extern "C" Class_0068fbf0 g_session_players;
+extern "C" SessionMachineArray g_session_players;
 extern "C" int g_turn_number;
 extern "C" int g_next_order_numbers[16];
 
@@ -124,7 +124,7 @@ bool is_host(DWORD player)
 int machine_of(DWORD player)
 {
     for (int i = 0; i < g_session_players.count; i++)
-        if (g_session_players.elements[i].field_0 == player)
+        if (g_session_players.elements[i].number == player)
             return g_session_players.elements[i].machine_number;
     return -1;
 }

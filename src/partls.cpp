@@ -18,7 +18,7 @@ void PlayerPart::find_money(int amount)
     statistics.money_by_reason[0] += amount;
 }
 
-void PlayerPart::LS_004c9dd0()
+void PlayerPart::buy_better_shields()
 {
     if (!player->research->best_entries[6].count)
         return;
@@ -36,21 +36,21 @@ void PlayerPart::LS_004c9dd0()
     }
     if (player->race == RACE_LC) {
         i = -1;
-        while (List<Inline>::next_live(field_280, i)) {
-            Building *building = (Building *)field_280->elements[i];
+        while (List<Inline>::next_live(laser_walls, i)) {
+            Building *building = (Building *)laser_walls->elements[i];
             if (building->find_better_shield())
                 building->buy_better_shield();
         }
     }
 }
 
-void PlayerPart::LS_004cbf20()
+void PlayerPart::say_waiting_messages()
 {
     int waiting = waiting_messages.count;
     for (int k = 0; k < waiting; )
-        if (waiting_messages.elements[k].field_4-- <= 0) {
+        if (waiting_messages.elements[k].ticks_left-- <= 0) {
             if (voice) {
-                int message = waiting_messages.elements[k].field_0;
+                int message = waiting_messages.elements[k].message;
                 if ((message < 9 || message > 11 || !g_speaks_fewer_messages)
                     && !(level->mission->mission_flags & 8))
                     say_part_message(voice, message);

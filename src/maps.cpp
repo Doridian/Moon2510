@@ -19,9 +19,6 @@ extern "C" int g_is_one_level_file;     // whether one is
 // The files' names, with their directories (src/names.h)
 enum { NAME_LND = 0x1301, NAME_MIS = 0x1302 };
 
-extern "C" const WCHAR g_empty_wide_text[];     // no text
-extern "C" const GUID g_no_guid;        // no id
-
 // A file opened by its id in the index, or 0 without the memory
 static __forceinline IndexedFile *open(const GUID *id)
 {
@@ -100,7 +97,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
         if (g_levels[0]) {
             x = g_levels[0]->edges.left;
             y = g_levels[0]->edges.top;
-            FUN_004691d0(g_levels[0], 0);
+            destroy_level(g_levels[0], 0);
         } else if (count_levels()) {
             x = 64;
             y = 0;
@@ -113,7 +110,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
         y = (index - 1) * 80;
     }
     level = (Level *)allocate_cleared(sizeof(Level));
-    if (!level || !(level = level->FUN_0055bae0(&header, script))
+    if (!level || !(level = level->construct(&header, script))
         || !level->ReadLnd(&land, &header.land_id, width, height,
                            (land_magic & 0xffff0000) | version, x, y, index)) {
         change(4, CALLS_DESTROY);
@@ -123,7 +120,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
         header.mission_name.release();
         return 0;
     }
-    FUN_00469000(level, index, number);
+    place_level(level, index, number);
     g_is_one_level_file = 1;
     g_level_in_file = index;
     i = level->ReadMisBody(&stream, (magic & 0xffff0000) | version);
@@ -132,7 +129,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
     if (i)
         loaded = 1;
 end:
-    if (LSDAT_00788cb8 || ((index == 0 || index == 3) && !LSDAT_00788cb4))
+    if (g_hides_progress_after_level || ((index == 0 || index == 3) && !g_keeps_progress))
         hide_progress();
     stream.destruct_called();
     land.destruct_called();
@@ -264,11 +261,11 @@ extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)
     if (read_magic(stream, magic, MAGIC_LND_4, MAGIC_LND_3) && same_version(magic, version)
         && stream.read(&width, sizeof width)->good()
         && stream.read(&height, sizeof height)->good()) {
-        FUN_004691d0(0, 0);
+        destroy_level(0, 0);
         Level *level = (Level *)allocate_cleared(sizeof(Level));
-        if (level && (level = level->FUN_0055bae0(0, 0))
+        if (level && (level = level->construct(0, 0))
             && level->ReadLnd(&stream, id, width, height, (magic & 0xffff0000) | version, 0, 0, 0)) {
-            FUN_00469000(level, 0, -1);
+            place_level(level, 0, -1);
             each_level(level, 1);
             stream.destruct_called();
             return 1;

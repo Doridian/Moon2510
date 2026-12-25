@@ -122,7 +122,8 @@ class LSClass_0075aa00 {
 public:
     static const Vftable vftable;
 
-    LSClass_0075aa00 *deleting_destructor(unsigned flags);  // the deleting destructor of such an array
+    LSClass_0075aa00 *deleting_destructor(unsigned flags);  // the deleting destructor of such an
+                                                            // array
 };
 class LSClass_00770c30 {
 public:
@@ -132,21 +133,21 @@ public:
 };
 
 // A value with a name, and a name with a value; an array of either
-struct Type_006e7da0 {
-    Type_006e7da0() { field_4.buffer = 0; field_4.init(); }
+struct NumberedName {
+    NumberedName() { name.buffer = 0; name.init(); }
 
     int field_0;
-    ByteText field_4;
+    ByteText name;
 };
 struct Type_0075a9d0_50 {
     ByteText field_0;
     int field_4;
 };
 
-__forceinline void destruct_elements(Type_006e7da0 *elements, int count)
+__forceinline void destruct_elements(NumberedName *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->field_4.destroy();
+        elements->name.destroy();
 }
 __forceinline void destruct_elements(Type_0075a9d0_50 *elements, int count)
 {
@@ -187,7 +188,7 @@ public:
     int grow_by;
 };
 
-class LSClass_00770c10 : public NamedArray<Type_006e7da0, LSClass_00770c10> {
+class LSClass_00770c10 : public NamedArray<NumberedName, LSClass_00770c10> {
 public:
     static const Vftable vftable;
 
@@ -212,7 +213,7 @@ inline ScriptType *type_or_end(int) { return 0; }
 #define TYPES ...
 #endif
 
-// A function a script's text can name: a state function, or (0x75a964) an
+// A function a script's text can name: a state function, or an
 // event, 0x3c bytes. The base of the natives
 class __declspec(novtable) ScriptFunctionType : public Counted {
 public:
@@ -220,20 +221,20 @@ public:
 
     // The constructors, whose own argument is on the stack for the types at
     // their end: what it gives and takes, then 0
-    ScriptFunctionType *__cdecl FUN_006cdba0(const char *name, ScriptType *result, TYPES);
-    ScriptFunctionType *__cdecl FUN_006d1010(const char *name, ScriptType *result, TYPES);
+    ScriptFunctionType *__cdecl construct_event(const char *name, ScriptType *result, TYPES);
+    ScriptFunctionType *__cdecl construct_state_function(const char *name, ScriptType *result, TYPES);
 #ifdef PORT
     template <class... Types>
-    ScriptFunctionType *FUN_006cdba0(const char *name, ScriptType *result, Types... types)
+    ScriptFunctionType *construct_event(const char *name, ScriptType *result, Types... types)
     {
         ScriptType *list[] = {type_or_end(types)...};
-        return FUN_006cdba0(name, result, list);
+        return construct_event(name, result, list);
     }
     template <class... Types>
-    ScriptFunctionType *FUN_006d1010(const char *name, ScriptType *result, Types... types)
+    ScriptFunctionType *construct_state_function(const char *name, ScriptType *result, Types... types)
     {
         ScriptType *list[] = {type_or_end(types)...};
-        return FUN_006d1010(name, result, list);
+        return construct_state_function(name, result, list);
     }
 #endif
     ScriptFunctionType *own_deleting_destructor(unsigned flags);  // the deleting destructor
@@ -245,15 +246,15 @@ public:
     HeldObject<ScriptType> result_type;       // the type of what it gives
     HeldObjects<ScriptType, LSClass_00770c30> argument_types;  // its arguments'
     int native_index;                   // a native's index, -1 for the others
-    int field_28;
-    int field_2c;                       // a native's flag, 0 for the others
-    int field_30;                       // set by 0x7051d0 for some natives
+    int field_28;                       // not understood
+    int native_flag;                    // a native's flag, 0 for the others
+    int field_30;                       // set by NativeFunction::LS_007051d0 for some natives
     int field_34;
     HeldObject<Counted> field_38;
 };
 
-// The state functions (vtable 0x75a9d8)
-class Class_0073cf40 { public: static const Vftable vftable; };
+// The state functions
+class StateFunctionVtable { public: static const Vftable vftable; };
 
 // A native: the C++ function a script calls (docs/SCRIPTS.md)
 class __declspec(novtable) NativeFunction : public ScriptFunctionType {
@@ -261,15 +262,15 @@ public:
     static const Vftable vftable;
 
     // flag: 0 when the function takes the script's owner before its arguments
-    NativeFunction *__cdecl FUN_006d13b0(const void *native, int flag, const char *name,
-                                         ScriptType *result, TYPES);
+    NativeFunction *__cdecl construct_native(const void *native, int flag, const char *name,
+                                             ScriptType *result, TYPES);
 #ifdef PORT
     template <class Result, class... Arguments, class... Types>
-    NativeFunction *FUN_006d13b0(Result (*native)(Arguments...), int flag, const char *name,
-                                 ScriptType *result, Types... types)
+    NativeFunction *construct_native(Result (*native)(Arguments...), int flag, const char *name,
+                                     ScriptType *result, Types... types)
     {
         ScriptType *list[] = {type_or_end(types)...};
-        NativeFunction *made = FUN_006d13b0((const void *)native, flag, name, result, list);
+        NativeFunction *made = construct_native((const void *)native, flag, name, result, list);
         moon_native(made->native_index, native);
         return made;
     }
@@ -311,21 +312,21 @@ class __declspec(novtable) ScriptType : public Counted {
 public:
     static const Vftable vftable;
 
-    ScriptType *FUN_006d0250(int kind);                 // the constructors
-    ScriptType *FUN_006ed670(const char *name, int kind);
-    ScriptType *FUN_006ee9c0(int, ScriptType *of);             // an array; the kind it's given isn't read
+    ScriptType *construct_unnamed(int kind);            // the constructors
+    ScriptType *construct_named(const char *name, int kind);
+    ScriptType *construct_array(int, ScriptType *of);  // an array; the kind it's given isn't read
     ScriptType *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                                    // the destructor
-    void FUN_006ed880();                                // everything it holds let go of
+    void let_go_of_all();                               // everything it holds let go of
 
     // Told what it is when made; each gives the type back, for the next
     ScriptType *set_base(ScriptType *base);
-    ScriptType *FUN_006ee6e0(ScriptFunctionType *state);
-    ScriptType *FUN_006ee790(ScriptFunctionType *event);
-    ScriptType *FUN_006ee630(ScriptFunctionType *native);
+    ScriptType *add_state(ScriptFunctionType *state);
+    ScriptType *add_event(ScriptFunctionType *event);
+    ScriptType *add_native(ScriptFunctionType *native);
     void set_type_index(int index);
 
-    int LS_007051e0();                                  // a reference taken
+    int add_reference();                                // a reference taken
 
     __forceinline void construct();
 
@@ -346,14 +347,14 @@ public:
     LSClass_00770c20 field_4c;
 };
 
-extern "C" HeldObject<ScriptType> DAT_00a66d18;               // an integer
-extern "C" HeldObject<ScriptType> DAT_00a66d0c;               // a string
-extern "C" HeldObject<ScriptType> DAT_00a66d10;               // an array of integers
+extern "C" HeldObject<ScriptType> g_integer_type;             // an integer
+extern "C" HeldObject<ScriptType> g_string_type;              // a string
+extern "C" HeldObject<ScriptType> g_integer_array_type;       // an array of integers
 // The types a script can be of, and be about, by the number in the .eco
 extern "C" HeldObjects<ScriptType, LSClass_00770c30> g_script_types;
 
 // The types and natives made; let go of
 extern "C" void ScriptNatives_RegisterAll();
-extern "C" void FUN_006ed750();
+extern "C" void let_go_of_script_types();
 
 #endif

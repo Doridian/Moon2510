@@ -9,7 +9,8 @@
 #include "../src/params.h"
 #include "../src/stream.h"
 
-// A record put into or taken out of the kept designs of an index (0x48e350's)
+// A record put into or taken out of the kept designs of an index
+// (GameInterface::switch_later_record_of_race's)
 extern "C" void __stdcall switch_later_record(int index, const ProductionRecord *record);
 
 static int word(const BYTE *params, int i)
@@ -65,7 +66,7 @@ static void design(Player *player, bool added, const BYTE *params, GridObject *t
             record.destruct_called();
             return;
         }
-        record.FUN_004d1fd0(from);
+        record.assign_called(from);
     }
     change(record.product, word(params, 1));
     change(record.shield, word(params, 2));
@@ -75,9 +76,9 @@ static void design(Player *player, bool added, const BYTE *params, GridObject *t
         record.record_id = -1;
         record.record_name.release();   // its name made from its entries (name_of_record)
         record.record_name.init();
-        player->FUN_0046f830(&record);
+        player->add_design(&record);
     } else
-        player->FUN_0046f870(&record);
+        player->change_design(&record);
     answer_record(record);
     record.destruct_called();
 }
@@ -97,7 +98,7 @@ static void ask(Player *player, int id)
         if (record->places[i].equipment != -1)
             answer(research->best_part(record->places[i].equipment));
     int e = 0;
-    research->FUN_0052b390(record, &a, &b, &c, &d, &e);
+    research->get_record_weapon_values(record, &a, &b, &c, &d, &e);
     answer(e);
     answer(a);
     answer(b);
@@ -127,7 +128,7 @@ static void ask(Player *player, int id)
     // A design from it and back
     VehicleDesign design;
     design.construct_from_record(record);
-    answer(const_cast<ProductionRecord *>(record)->FUN_004b9700(&design));
+    answer(const_cast<ProductionRecord *>(record)->makes_design(&design));
     const ProductionRecord *like = research->record_like_design(&design);
     answer(like ? like->record_id : -1);
     ProductionRecord back;
@@ -136,11 +137,11 @@ static void ask(Player *player, int id)
     back.destruct_called();
     design.design_name.release();
     // Among the kept designs, put there, and taken out again
-    answer(FUN_005273f0(0, record));
+    answer(is_record_kept(0, record));
     switch_later_record(0, record);
-    answer(FUN_005273f0(0, record));
+    answer(is_record_kept(0, record));
     switch_later_record(0, record);
-    answer(FUN_005273f0(0, record));
+    answer(is_record_kept(0, record));
 }
 
 // Memory being written, then read
@@ -203,14 +204,14 @@ static void stream_records(PlayerResearch *research)
 
 // The database written, read into an empty one, and into the same again: the
 // entries and items read then are copied after the others (a second .par
-// file's), and their names are there twice (0x4ba3d0's 0). That one is
+// file's), and their names are there twice (ParameterDatabase::index_entry_names's 0). That one is
 // written and then destroyed.
 static void stream_params()
 {
     Memory first, second;
     ParameterDatabase *own = &g_parameters;
     first.write();
-    answer(own->FUN_004ba360(&first.stream));
+    answer(own->write(&first.stream));
     first.written();
     // room for one: an object of ours would need vtables for its members
     static DWORD room[sizeof(ParameterDatabase) / sizeof(DWORD)];
@@ -219,15 +220,15 @@ static void stream_params()
     copy.construct();
     for (int i = 0; i < 2; i++) {
         first.read();
-        answer(read->FUN_004ba160(&first.stream));
+        answer(read->read(&first.stream));
         first.close();
         answer(copy.groups.count);
         answer(copy.items.count);
     }
     second.write();
-    answer(read->FUN_004ba360(&second.stream));
+    answer(read->write(&second.stream));
     second.written();
-    answer(copy.FUN_004ba3d0());
+    answer(copy.index_entry_names());
     copy.destruct_called();
 }
 
@@ -255,15 +256,15 @@ bool record_order(WORD type, const BYTE *params, WORD number, GridObject *target
     case ENABLED: {
         int id = word(params, 1);
         if (word(params, 0) == 0)
-            player->FUN_00473380(g_parameters.items.elements[id].name, word(params, 2));
+            player->enable_research(g_parameters.items.elements[id].name, word(params, 2));
         else if (word(params, 0) == 2)
-            player->FUN_0046e170(id);
+            player->finish_researching(id);
         else
             for (int level = 0; level < 4; level++)
                 if (player->parts[level])
-                    player->FUN_004733d0(level, g_parameters.groups.elements[id >> 16]
+                    player->enable_building(level, g_parameters.groups.elements[id >> 16]
                                                     .entries[id & 0xffff].name,
-                                         word(params, 2));
+                                            word(params, 2));
         break;
     }
     }

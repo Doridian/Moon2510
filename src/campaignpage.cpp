@@ -6,9 +6,9 @@
 struct Menu { BYTE field_0, page; };    // the menu's page, in the second byte
 extern "C" Menu g_panels_shown;
 
-extern "C" int __stdcall FUN_00463580(const char *file);    // a campaign started
+extern "C" int __stdcall start_campaign_by_name(const char *file);  // a campaign started
 extern "C" int __stdcall show_menu_page(int menu);
-extern "C" int __stdcall FUN_00524370(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall campaign_page_procedure(Dialog *window, unsigned message, int a, int b);
 
 CampaignsDialog *CampaignsDialog::construct()
 {
@@ -59,9 +59,9 @@ static __forceinline void copy_strings(Strings &to, const Strings &from)
 }
 
 // The page of these campaigns, over a picture
-extern "C" Dialog *__stdcall FUN_005241f0(ByteTextArrayBase *files, WideTextList *titles,
-                                          WideTextList *descriptions, int campaigns,
-                                          BackgroundWindow *background)
+extern "C" Dialog *__stdcall open_campaigns_dialog(ByteTextArrayBase *files, WideTextList *titles,
+                                                   WideTextList *descriptions, int campaigns,
+                                                   BackgroundWindow *background)
 {
     CampaignsDialog *dialog = (CampaignsDialog *)allocate_cleared(sizeof(CampaignsDialog));
     dialog = dialog ? dialog->construct() : 0;
@@ -86,7 +86,7 @@ extern "C" Dialog *__stdcall FUN_005241f0(ByteTextArrayBase *files, WideTextList
         }
     }
     dialog->make_from_resource((const char *)(size_t)(described ? 0x3cae : 0xa5), 0);
-    dialog->set_procedure(FUN_00524370, 0, 1, 0);
+    dialog->set_procedure(campaign_page_procedure, 0, 1, 0);
     return dialog;
 }
 
@@ -106,7 +106,7 @@ static __forceinline int choose(CampaignsDialog *dialog)
     return 1;
 }
 
-extern "C" int __stdcall FUN_00524370(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall campaign_page_procedure(Dialog *window, unsigned message, int a, int b)
 {
     CampaignsDialog *dialog = (CampaignsDialog *)window;
     switch (message) {
@@ -122,7 +122,7 @@ extern "C" int __stdcall FUN_00524370(Dialog *window, unsigned message, int a, i
         break;
     case 2:
         close_picture(dialog);
-        if (!dialog->chosen_file.buffer->length || !FUN_00463580(dialog->chosen_file.buffer->text))
+        if (!dialog->chosen_file.buffer->length || !start_campaign_by_name(dialog->chosen_file.buffer->text))
             show_menu_page(g_panels_shown.page);
         break;
     case 1:

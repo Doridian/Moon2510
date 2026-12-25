@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
+#include "camera.h"
 #include "game.h"
 #include "levels.h"
 #include "lists.h"
@@ -25,12 +26,12 @@ extern "C" DrawnView g_current_view;    // the current view's, copied
 extern "C" float g_map_side;            // 1, or -1 to draw the map upside down
 extern "C" float g_tile_pixels;         // pixels to a tile at a depth of 1
 
-extern "C" float DAT_0075108c;          // how much of a push is taken
-extern "C" float DAT_00751090;          // and lost each time
-extern "C" float DAT_00751094;          // the same as the ground rises or falls
-extern "C" float DAT_00751098;
-extern "C" int DAT_0075109c;            // the slope is kept between these two
-extern "C" int DAT_007510a0;            // and the place inside the level's border
+extern "C" float g_camera_push_force;   // how much of a push is taken
+extern "C" float g_camera_push_friction;  // and lost each time
+extern "C" float g_camera_height_force;  // the same as the ground rises or falls
+extern "C" float g_camera_height_friction;
+extern "C" int g_limits_camera_slope;   // the slope is kept between these two
+extern "C" int g_keeps_camera_in_border;  // and the place inside the level's border
 extern "C" float g_greatest_camera_slope;  // the greatest slope
 extern "C" float g_least_camera_slope;  // the least
 extern "C" float g_greatest_camera_distance;  // the greatest distance
@@ -40,7 +41,7 @@ extern "C" float g_slope_share;         // and the slope's
 extern "C" float g_distance_slope_limit;  // this
 extern "C" float g_ear_distance;        // how far the ears are beside the camera, below 0 the
                                         // other way round
-extern "C" float DAT_007510c4;          // how far off a sound is as loud as it gets
+extern "C" float g_full_volume_distance;  // how far off a sound is as loud as it gets
 
 // --- a record --------------------------------------------------------------------------
 
@@ -227,10 +228,10 @@ void CameraRecord::set_view(float x, float y, float distance, float angle, float
         follow(this, x, y, angle);
         level = g_levels[level_index];
         int border = level->border;
-        if (!DAT_007510a0)
+        if (!g_keeps_camera_in_border)
             border = 0;
         keep_inside(level, border, x, y);
-        if (DAT_0075109c) {
+        if (g_limits_camera_slope) {
             if (slope > g_greatest_camera_slope)
                 slope = g_greatest_camera_slope;
             if (slope < g_least_camera_slope)
@@ -281,8 +282,8 @@ void CameraRecord::set_view(float x, float y, float distance, float angle, float
         ground_height = (float)height;
     double rise = height - ground_height;
     float way = rise > 0.3f ? 1.0f : rise < -0.3f ? -1.0f : 0.0f;
-    ground_height_speed = DAT_00751094 * way - DAT_00751098 * ground_height_speed;
-    if (absolute(ground_height_speed) < DAT_00751098 * 0.01f)
+    ground_height_speed = g_camera_height_force * way - g_camera_height_friction * ground_height_speed;
+    if (absolute(ground_height_speed) < g_camera_height_friction * 0.01f)
         ground_height_speed = 0;
     float ground = rounded(ground_height + ground_height_speed);
     look_at[0] = x;
@@ -306,7 +307,7 @@ void CameraRecord::set_view(float x, float y, float distance, float angle, float
                 break;
             slope = rounded(slope - 0.0174532793f);
             int last = 0;
-            if (DAT_0075109c) {
+            if (g_limits_camera_slope) {
                 if (slope < g_least_camera_slope) {
                     slope = g_least_camera_slope;
                     last = 1;
@@ -440,7 +441,7 @@ static __forceinline CameraRecord *record_of(int view)
 }
 
 // All of them a step on; the current level stays
-extern "C" void LS_00604e50()
+extern "C" void step_cameras_on_way()
 {
     if (!g_cameras_move)
         return;
@@ -454,12 +455,12 @@ extern "C" void LS_00604e50()
 extern "C" void __stdcall scroll_view(int view, float ahead, float aside)
 {
     CameraRecord *record = record_of(view);
-    record->push_speed[0] += DAT_0075108c * ahead - DAT_00751090 * record->push_speed[0];
-    if (absolute(record->push_speed[0]) < DAT_00751090 * 0.01f)
+    record->push_speed[0] += g_camera_push_force * ahead - g_camera_push_friction * record->push_speed[0];
+    if (absolute(record->push_speed[0]) < g_camera_push_friction * 0.01f)
         record->push_speed[0] = 0;
     record = record_of(view);
-    record->push_speed[1] += DAT_0075108c * aside - DAT_00751090 * record->push_speed[1];
-    if (absolute(record->push_speed[1]) < DAT_00751090 * 0.01f)
+    record->push_speed[1] += g_camera_push_force * aside - g_camera_push_friction * record->push_speed[1];
+    if (absolute(record->push_speed[1]) < g_camera_push_friction * 0.01f)
         record->push_speed[1] = 0;
 }
 
@@ -529,32 +530,32 @@ extern "C" void make_camera_matrix()
     g_map_to_camera.rows[2][2] = -(g_camera_record.depth_factors[0] * g_camera_record.inverse_far_depth);
     g_map_to_camera.rows[3][2] = (float)((g_camera_record.offset[2]
         - g_camera_record.depth_factors[1] * ahead) * g_camera_record.inverse_far_depth);
-    g_tile_pixels = (float)multiplied(g_current_view.field_2c, g_camera_record.scale, g_camera_record.inverse_far_depth);
+    g_tile_pixels = (float)multiplied(g_current_view.screen_width_share, g_camera_record.scale, g_camera_record.inverse_far_depth);
 }
 
 // --- the speakers -----------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_005fb620(int setting)
+extern "C" int __stdcall are_speakers_straight(int setting)
 {
     if (setting == 0 && g_ear_distance > 0)
         return 1;
     return 0;
 }
 
-extern "C" void __stdcall FUN_005fb650(int setting)
+extern "C" void __stdcall set_speakers_straight(int setting)
 {
     if (setting == 0 && g_ear_distance < 0)
         g_ear_distance = -g_ear_distance;
 }
 
-extern "C" void __stdcall FUN_005fb680(int setting)
+extern "C" void __stdcall set_speakers_swapped(int setting)
 {
     if (setting == 0)
         g_ear_distance = -absolute(g_ear_distance);
 }
 
 // How loud a sound at a place is in each ear, 0 to 1
-extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right)
+extern "C" void __stdcall loudness_in_ears(float x, float y, float z, float *left, float *right)
 {
     float camera_x = rounded(g_camera_record.look_at[0]
         - g_camera_record.distance * g_camera_record.depth_factors[1] * g_camera_record.screen_x_factors[1]);
@@ -569,8 +570,9 @@ extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, f
     float left_x = rounded(x - (camera_x - rounded(beside_x)));
     float left_y = rounded(y - (camera_y - rounded(beside_y)));
     float kept = rounded(above);        // the second time from memory
-    *left = (float)(DAT_007510c4 / sqrt(added(above * above, right_y * right_y, right_x * right_x)));
-    *right = (float)(DAT_007510c4 / sqrt(added(kept * kept, left_y * left_y, left_x * left_x)));
+    *left = (float)(g_full_volume_distance
+                    / sqrt(added(above * above, right_y * right_y, right_x * right_x)));
+    *right = (float)(g_full_volume_distance / sqrt(added(kept * kept, left_y * left_y, left_x * left_x)));
     *left = *left < 0 ? 0 : *left > 1.0f ? 1.0f : *left;
     *right = *right < 0 ? 0 : *right > 1.0f ? 1.0f : *right;
 }
@@ -595,11 +597,11 @@ void DrawnView::set_place(const RECT *place, int camera)
         right_float = (float)right;
         bottom_float = (float)bottom;
     }
-    field_0 = (float)(place->bottom - place->top) / (place->right - place->left);
+    height_over_width = (float)(place->bottom - place->top) / (place->right - place->left);
     room.left = room.top = room.right = room.bottom = 0;
-    field_4 = (right_float + left_float) * 0.5f;
-    field_8 = (bottom_float + top_float) * 0.5f;
-    field_2c = (place->right - place->left) / g_screen_width_float;
+    middle_x = (right_float + left_float) * 0.5f;
+    middle_y = (bottom_float + top_float) * 0.5f;
+    screen_width_share = (place->right - place->left) / g_screen_width_float;
     if (camera >= 0)
         camera_index = camera;
 }
@@ -610,7 +612,7 @@ extern "C" void __stdcall place_view_called(int view, const RECT *place, int cam
         g_drawn_view_list[view].set_place(place, camera);
 }
 
-extern "C" void __stdcall FUN_005fb990(int view, int camera)
+extern "C" void __stdcall set_view_camera(int view, int camera)
 {
     if (camera >= 0)
         g_drawn_view_list[view].camera_index = camera;
@@ -682,8 +684,8 @@ extern "C" void __stdcall put_camera(float x, float y, float distance, float ang
 }
 
 // where it is,
-extern "C" void __stdcall LS_006072c0(float *x, float *y, float *distance, float *angle,
-                                      float *slope, int view)
+extern "C" void __stdcall get_camera_values(float *x, float *y, float *distance, float *angle,
+                                            float *slope, int view)
 {
     const CameraRecord *record;
     if (view == -1)
@@ -713,7 +715,7 @@ extern "C" void __stdcall send_camera(int steps, float x, float y, float distanc
 }
 
 // The angle round of a view's camera, 256 to a turn
-extern "C" int __stdcall FUN_005fc5a0(int view)
+extern "C" int __stdcall view_angle_256(int view)
 {
     if (view == g_view_index)
         return g_camera_record.angle_256;
@@ -749,7 +751,7 @@ extern "C" void __stdcall take_ground_height_at_once(int view)
 extern "C" MapObject *g_object_under_mouse;  // the object the mouse is over
 
 // Every object they hold let go of
-extern "C" void FUN_005fca60()
+extern "C" void forget_camera_objects()
 {
     clear(g_object_under_mouse, 0);
     int i;
@@ -760,12 +762,12 @@ extern "C" void FUN_005fca60()
     clear(g_camera_record.followed, 0);
 }
 
-extern "C" void FUN_005fcbc0()
+extern "C" void forget_object_under_mouse()
 {
     clear(g_object_under_mouse, 0);
 }
 
-extern "C" int FUN_005fcc00()
+extern "C" int distance_follows_slope()
 {
     return g_distance_follows_slope;
 }
@@ -776,7 +778,7 @@ extern "C" void __stdcall set_distance_follows_slope(int set)
 }
 
 // The map drawn upside down, or not
-extern "C" void __stdcall LS_00607c80(int up)
+extern "C" void __stdcall set_map_upside_down(int up)
 {
     g_map_side = -1.0f;
     if (up == 0)
@@ -842,17 +844,17 @@ static __forceinline int follow(int turning)
     return 0;
 }
 
-extern "C" int __stdcall FUN_005fbd60()
+extern "C" int __stdcall follow_command()
 {
     return follow(0);
 }
 
-extern "C" int __stdcall FUN_005fbf00()
+extern "C" int __stdcall follow_alpha_command()
 {
     return follow(1);
 }
 
-extern "C" int __stdcall FUN_005fc160(const char *text)
+extern "C" int __stdcall look_at_command(const char *text)
 {
     float x, y, distance, angle, slope;
     if (sscanf(text, "%f,%f,%f,%f,%f", &x, &y, &distance, &angle, &slope) != 5)
@@ -861,7 +863,7 @@ extern "C" int __stdcall FUN_005fc160(const char *text)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005fc390(const char *text)
+extern "C" int __stdcall delayed_look_at_command(const char *text)
 {
     int steps, up;
     float x, y, distance, angle, slope;

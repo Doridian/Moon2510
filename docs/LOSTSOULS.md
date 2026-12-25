@@ -432,7 +432,7 @@ AT=ADDRESS` shows one function's, side by side.
 ```
 MOON_GAME=lostsouls make hook-objects    # src/ compiled, build/lostsouls/hook/obj/src/
 MOON_GAME=lostsouls make compare OBJ=build/lostsouls/hook/obj/src/counted.obj V=1
-MOON_GAME=lostsouls make equivcheck FN=FUN_00572340 V=1
+MOON_GAME=lostsouls make equivcheck FN=native_show_player V=1
 MOON_GAME=lostsouls make progress        # what the first game's done functions pair with
 ```
 
@@ -587,7 +587,7 @@ They last 7,300 (`ui`), 5,000 (`ui2`, `battle`), 3,900 (`battle2`), 4,400
 "Recordings") calls 132 more. The others have only been run by equivcheck, or
 match.
 
-**A function's address.** 0x547f50 (`FUN_00547ba0`) and 0x548120 give the
+**A function's address.** 0x547f50 (`height_function`) and 0x548120 give the
 function that says how high the ground is, and 0x548020 and 0x548200 compare
 that with one's address, 0x564ad0. With some of them ours and some not, it's
 never equal, and what floats lies 32 too high. `hooks-together.tsv` lists such

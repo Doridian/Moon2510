@@ -46,7 +46,7 @@ void WideText::reserve(unsigned room)
     }
 }
 
-// An empty buffer with this room in place of the one there (0x6fe660), inline
+// An empty buffer with this room in place of the one there, inline
 template <class T>
 static __forceinline void new_room(T *string, unsigned room)
 {
@@ -225,7 +225,7 @@ void WideText::format_list(const WCHAR *format, va_list arguments)
 }
 
 // What stands where a text asks for an argument there isn't
-extern "C" const WCHAR DAT_0075759c[];
+extern "C" const WCHAR g_missing_argument_text[];
 
 // A text by its key with the arguments in it: "<%0>" is the first of them,
 // "<%1>" the second. After the last argument comes a 0.
@@ -284,7 +284,7 @@ extern "C" void __cdecl translate(WideText *out, const char *key, ...)
                 va_start(arguments, key);
                 while ((argument = va_arg(arguments, const WCHAR *)) != 0 && number)
                     number--;
-                out->append(argument ? argument : DAT_0075759c);
+                out->append(argument ? argument : g_missing_argument_text);
                 state = PLAIN;
             } else {
                 out->append((WCHAR)'<');
@@ -372,9 +372,9 @@ WideText *WideText::right(WideText *out, int count)
     return part.give_part(out);
 }
 
-int WideText::find(WCHAR c, int start)
+int WideText::find(WCHAR character, int start)
 {
-    WCHAR *found = wcschr(buffer->text + start + 1, c);
+    WCHAR *found = wcschr(buffer->text + start + 1, character);
     if (!found)
         return -1;
     return found - buffer->text;
@@ -415,43 +415,43 @@ static __forceinline void assign_inline(T *string, const C *text, unsigned lengt
     buffer->text[length] = 0;
 }
 
-extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *a,
-                                               const WideText *b)
+extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *first,
+                                               const WideText *second)
 {
     WideText joined;
     joined.init();
-    joined.ref(a);
-    joined.append(b->buffer->text);
+    joined.ref(first);
+    joined.append(second->buffer->text);
     return joined.give(out);
 }
 
-extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *a,
-                                                             const WCHAR *b)
+extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *first,
+                                                             const WCHAR *second)
 {
     WideText joined;
     joined.init();
-    joined.ref(a);
-    joined.append(b);
+    joined.ref(first);
+    joined.append(second);
     return joined.give(out);
 }
 
-extern "C" WideText *__stdcall LS_00716f50(WideText *out, const WCHAR *a,
-                                           const WideText *b)
+extern "C" WideText *__stdcall join_characters_and_wide_text(WideText *out, const WCHAR *first,
+                                                             const WideText *second)
 {
     WideText joined;
     joined.init();
-    assign_inline(&joined, a, lstrlenW(a));
-    joined.append(b->buffer->text);
+    assign_inline(&joined, first, lstrlenW(first));
+    joined.append(second->buffer->text);
     return joined.give(out);
 }
 
-extern "C" ByteText *__stdcall FUN_006ff780(ByteText *out, const char *a,
-                                                const ByteText *b)
+extern "C" ByteText *__stdcall join_characters_and_byte_text(ByteText *out, const char *first,
+                                                const ByteText *second)
 {
     ByteText joined;
     joined.init();
-    assign_inline(&joined, a, strlen(a));
-    joined.append(b->buffer->text);
+    assign_inline(&joined, first, strlen(first));
+    joined.append(second->buffer->text);
     return joined.give(out);
 }
 

@@ -34,7 +34,7 @@ static __forceinline void make_friends()
             all |= 1 << i;
     for (Player **player = g_players; player < g_players + 16; player++)
         if (*player)
-            (*player)->FUN_0046fc70(~(*player)->player_bit & all);
+            (*player)->ally_with(~(*player)->player_bit & all);
 }
 
 #endif

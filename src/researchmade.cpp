@@ -19,9 +19,9 @@ extern "C" float g_dialog_unit_scale;   // its height in 480ths
 extern "C" int g_mouse_position;        // where the mouse is, in eighths
 extern "C" int g_mouse_position_y;
 extern "C" unsigned g_turn_flags;
-extern "C" int DAT_00781460;            // the button to the other window has a look
-extern "C" int LSDAT_007650c0;          // the researches can be stopped here,
-extern "C" int LSDAT_007a263c;          // and that button has a look
+extern "C" int g_old_research_next_button;  // the button to the other window has a look
+extern "C" int g_show_pause_research_button;  // the researches can be stopped here,
+extern "C" int g_old_pause_button;      // and that button has a look
 extern "C" int g_last_research_page;    // the page shown last
 extern "C" int g_line_margin;           // the space around a line's controls
 extern "C" const char g_empty_text[];   // an empty text
@@ -33,25 +33,26 @@ extern "C" float g_animbutton_speed_phi;
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down,
 extern "C" BYTE g_right_shift_key;      // and the right one
 extern "C" BYTE g_window_key;           // the key
-extern "C" int DAT_0075e718;            // the keys that scroll: left,
-extern "C" int DAT_0075e71c;            // right,
-extern "C" int DAT_0075e720;            // up
-extern "C" int DAT_0075e724;            // and down
-extern "C" BYTE DAT_00780c0c, DAT_00780b20, DAT_00780bf4, DAT_00780b00, DAT_00780af0;
-extern "C" WideText DAT_00780bf0;           // src/gamedialogs.cpp's: the game's paused
-extern "C" WideText DAT_00780afc;
+extern "C" int g_scroll_items_back_key;  // the keys that scroll: left,
+extern "C" int g_scroll_items_forward_key;  // right,
+extern "C" int g_scroll_up_key;         // up
+extern "C" int g_scroll_down_key;       // and down
+extern "C" BYTE g_open_researches_statics, g_open_tree_statics, g_researches_dialog_message_statics,
+    g_research_tree_message_statics, g_research_node_tip_statics;
+extern "C" WideText g_full_dialog_info_game_paused_in_gamedialogs_1_text;  // src/gamedialogs.cpp's: the game's paused
+extern "C" WideText g_full_dialog_info_game_paused_in_gamedialogs_2_text;
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" int commands_are_blocked();
-extern "C" int FUN_004913c0();
+extern "C" int get_pauses_in_research();
 extern "C" int __stdcall key_gives_command(int place, int key);
 extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall FUN_0050a480(int shown);
-extern "C" int __stdcall FUN_00515150(int time, WideText *out);
+extern "C" void __stdcall show_panel_tips(int shown);
+extern "C" int __stdcall research_tree_time_text(int time, WideText *out);
 extern "C" void __stdcall queue_state_text(int state, WideText *out);
 extern "C" Window *__stdcall child_window_at(int x, int y);
-extern "C" void FUN_0050c780();
-extern "C" void FUN_00513d80();
+extern "C" void destruct_full_dialog_info_game_paused_in_gamedialogs_1_text();
+extern "C" void destruct_full_dialog_info_game_paused_in_gamedialogs_2_text();
 
 static __forceinline int shift() { return (g_left_shift_key & 0x80) || (g_right_shift_key & 0x80); }
 static __forceinline int magnitude(int a) { return a < 0 ? -a : a; }
@@ -86,23 +87,27 @@ static __forceinline int in_queue(const ResearchQueue *queue, int item)
 
 STATIC_TEXT(g_research_tree_dialog_title_in_researchmade_1_text,
             destruct_research_tree_dialog_title_in_researchmade_1_text)
-STATIC_TEXT(LSDAT_007a1da4, FUN_0050c180)
-STATIC_TEXT(LSDAT_007a1da0, LS_0050ce40)
+STATIC_TEXT(g_pause_researching_in_researchmade_1_text, destruct_pause_researching_in_researchmade_1_text)
+STATIC_TEXT(g_resume_researching_in_researchmade_1_text, destruct_resume_researching_in_researchmade_1_text)
 STATIC_TEXT(g_researches_dialog_title_in_researchmade_1_text,
             destruct_researches_dialog_title_in_researchmade_1_text)
-STATIC_TEXT(LSDAT_007a1d98, LS_0050cde0)
-STATIC_TEXT(DAT_00780bfc, FUN_0050c120)
-STATIC_TEXT(DAT_00780bf8, FUN_0050c0f0)
+STATIC_TEXT(g_research_center_money_in_researchmade_1_text,
+            destruct_research_center_money_in_researchmade_1_text)
+STATIC_TEXT(g_researches_money_number_text, destruct_researches_money_number_text)
+STATIC_TEXT(g_full_dialog_info_game_paused_in_researchmade_1_text,
+            destruct_full_dialog_info_game_paused_in_researchmade_1_text)
 
 STATIC_TEXT(g_researches_dialog_title_in_researchmade_2_text,
             destruct_researches_dialog_title_in_researchmade_2_text)
-STATIC_TEXT(LSDAT_007a1cac, FUN_00512e60)
-STATIC_TEXT(LSDAT_007a1ca8, FUN_00512e30)
+STATIC_TEXT(g_pause_researching_in_researchmade_2_text, destruct_pause_researching_in_researchmade_2_text)
+STATIC_TEXT(g_resume_researching_in_researchmade_2_text, destruct_resume_researching_in_researchmade_2_text)
 STATIC_TEXT(g_research_tree_dialog_title_in_researchmade_2_text,
             destruct_research_tree_dialog_title_in_researchmade_2_text)
-STATIC_TEXT(LSDAT_007a1ca0, FUN_00512dd0)
-STATIC_TEXT(LSDAT_007a1c9c, LS_00514040)
-STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
+STATIC_TEXT(g_research_center_money_in_researchmade_2_text,
+            destruct_research_center_money_in_researchmade_2_text)
+STATIC_TEXT(g_research_tree_money_number_text, destruct_research_tree_money_number_text)
+STATIC_TEXT(g_full_dialog_info_game_paused_in_researchmade_2_text,
+            destruct_full_dialog_info_game_paused_in_researchmade_2_text)
 
 #define SAME_TEXT(text, guard, bit, destroyed, key)                                       \
     START_STATIC(text, guard, bit, destroyed)                                             \
@@ -119,22 +124,22 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
              paused_id, stop_font, text_font)                                             \
     RECT area = {0, 0, 0, 0};                                                             \
     if (!paused) {                                                                        \
-        if (!(g_turn_flags & TURNS_NETWORK) && !is_paused() && FUN_004913c0()) {                      \
+        if (!(g_turn_flags & TURNS_NETWORK) && !is_paused() && get_pauses_in_research()) {            \
             pause_game(1);                                                                \
             paused_field = 1;                                                             \
         } else                                                                            \
             paused_field = 0;                                                             \
     } else                                                                                \
         paused_field = page;                                                              \
-    Type_0041dee0 screen;                                                                 \
-    screen.FUN_0041dee0(0, 0, g_screen_width, g_screen_height);                           \
+    OutOfLineRect screen;                                                                 \
+    screen.construct(0, 0, g_screen_width, g_screen_height);                              \
     int border = g_looks[0]->width;                                                       \
     area.left = screen.left + magnitude(border) / 2;                                      \
     area.right = screen.right - magnitude(border) / 2;                                    \
     area.top = screen.top + magnitude(border) / 2;                                        \
     area.bottom = screen.bottom - magnitude(border) / 2;                                  \
     g_statistics_open = 1;                                                                \
-    FUN_0050a480(0);                                                                      \
+    show_panel_tips(0);                                                                   \
     make_dialog(0x10000001, &area, 0);                                                    \
     set_procedure(procedure, 0, 1, 1);                                                    \
     area = inner_place();                                                                 \
@@ -148,7 +153,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
     new_button()->make_button(g_empty_text, 0x90000000, &at, this, close_id,              \
                               g_looks[45]);                                               \
     int used;                                                                             \
-    if (!DAT_00781460) {                                                                  \
+    if (!g_old_research_next_button) {                                                    \
         SAME_TEXT(other_text, guard, 1, other_destroyed, other_key)                       \
         int across = measure_text(other_text.chars(), 0,                                  \
                                   g_looks[3]->found_font_called(0), -1, 0).cx             \
@@ -166,8 +171,8 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
         used = width * 2;                                                                 \
     }                                                                                     \
     stopped = g_interface->get_part()->player->is_research_paused;                        \
-    if (LSDAT_007650c0) {                                                                 \
-        if (!LSDAT_007a263c) {                                                            \
+    if (g_show_pause_research_button) {                                                   \
+        if (!g_old_pause_button) {                                                        \
             START_STATIC(stop_text, guard, 2, stop_destroyed)                             \
             START_STATIC(on_text, guard, 4, on_destroyed)                                 \
             if (!stop_text.buffer->length) {                                              \
@@ -194,11 +199,11 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
             drop_text(text);                                                              \
         } else {                                                                          \
             int across = g_looks[37]->width;                                              \
-            at.right = at.left - (DAT_00781460 ? 0 : (int)(g_screen_scale + g_screen_scale)); \
+            at.right = at.left - (g_old_research_next_button ? 0 : (int)(g_screen_scale + g_screen_scale)); \
             at.left = at.right - across;                                                  \
             new_button()->make_button(g_empty_text, 0x90000000, &at, this, stop_id,       \
                                       g_looks[stopped ? 39 : 37]);                        \
-            if (!DAT_00781460)                                                            \
+            if (!g_old_research_next_button)                                              \
                 used += (int)(g_screen_scale + g_screen_scale) + across;                  \
             else                                                                          \
                 used += across;                                                           \
@@ -242,7 +247,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
         share_text(shown, paused_text);                                                   \
     SIZE size = measure_text(paused_text.chars(), 0,                                      \
                              g_looks[2]->text_font(0), -1, 0);                            \
-    if (LSDAT_007650c0 && !LSDAT_007a263c && !DAT_00781460) {                             \
+    if (g_show_pause_research_button && !g_old_pause_button && !g_old_research_next_button) { \
         at.right = area.right;                                                            \
         at.left = area.right - size.cx;                                                   \
         at.top = area.top + 2 + height;                                                   \
@@ -270,8 +275,8 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
 
 // --- the labs' pages ------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
-                                      int param);
+extern "C" int __stdcall researches_dialog_message(Dialog *window, unsigned message, int id,
+                                                   int param);
 
 static __forceinline TabControl *new_tabs()
 {
@@ -282,13 +287,19 @@ static __forceinline TabControl *new_tabs()
 int ResearchesDialog::open_researches(int paused, int page, int item)
 {
     first_item = item;
-    MADE(paused_game, FUN_0050c1f0, DAT_00780c0c, g_research_tree_dialog_title_in_researchmade_1_text,
+    MADE(paused_game, researches_dialog_message, g_open_researches_statics,
+         g_research_tree_dialog_title_in_researchmade_1_text,
          destruct_research_tree_dialog_title_in_researchmade_1_text,
-         "translateResearchTreeDialogTitle", 41, research_stopped, LSDAT_007a1da4, FUN_0050c180,
-         LSDAT_007a1da0, LS_0050ce40, g_researches_dialog_title_in_researchmade_1_text,
+         "translateResearchTreeDialogTitle", 41, research_stopped, g_pause_researching_in_researchmade_1_text,
+         destruct_pause_researching_in_researchmade_1_text,
+         g_resume_researching_in_researchmade_1_text, destruct_resume_researching_in_researchmade_1_text,
+         g_researches_dialog_title_in_researchmade_1_text,
          destruct_researches_dialog_title_in_researchmade_1_text,
-         "translateResearchesDialogTitle", LSDAT_007a1d98, LS_0050cde0, DAT_00780bfc,
-         FUN_0050c120, shown_money, money_text, DAT_00780bf8, FUN_0050c0f0, 0x6018, 0x6019, 0x601d,
+         "translateResearchesDialogTitle", g_research_center_money_in_researchmade_1_text,
+         destruct_research_center_money_in_researchmade_1_text, g_researches_money_number_text,
+         destruct_researches_money_number_text, shown_money, money_text,
+         g_full_dialog_info_game_paused_in_researchmade_1_text,
+         destruct_full_dialog_info_game_paused_in_researchmade_1_text, 0x6018, 0x6019, 0x601d,
          0x601a, 0x601b, 0x601c, found_font_first, found_font)
     tabs = new_tabs();
     tabs->make_tabs(0x90000000, &area, this, 0x6015, 0);
@@ -311,8 +322,8 @@ int ResearchesDialog::open_researches(int paused, int page, int item)
     return 1;
 }
 
-extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
-                                      int param)
+extern "C" int __stdcall researches_dialog_message(Dialog *window, unsigned message, int id,
+                                                   int param)
 {
     ResearchesDialog *dialog = (ResearchesDialog *)window;
     switch (message) {
@@ -333,7 +344,7 @@ extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
             g_interface->switch_research_dialog(0);
             return 1;
         case 0x601d:
-            g_interface->LS_00490140(!g_interface->get_part()->player->is_research_paused);
+            g_interface->pause_research(!g_interface->get_part()->player->is_research_paused);
             return 1;
         }
         if (!((LabPage *)dialog->tabs->current())->page_told(0, id, param))
@@ -350,9 +361,9 @@ extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
         if (dialog->paused_game)
             pause_game(0);
         g_statistics_open = 0;
-        FUN_0050a480(1);
+        show_panel_tips(1);
         return 1;
-    case 0x101: {                       // a key let go
+    case WM_KEYUP: {
         if ((char)param == VK_ESCAPE)
             goto close;
         if (commands_are_blocked())
@@ -361,10 +372,12 @@ extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
         if (g_interface->dialog_key_pressed(g_window_key, &paused)) {
             if (!paused)
                 return 1;
-            SAY_PAUSED(dialog, 0x601c, DAT_00780bf0, DAT_00780bf4, FUN_0050c780)
+            SAY_PAUSED(dialog, 0x601c, g_full_dialog_info_game_paused_in_gamedialogs_1_text,
+                       g_researches_dialog_message_statics,
+                       destruct_full_dialog_info_game_paused_in_gamedialogs_1_text)
             return 1;
         }
-        if (DAT_0075e720 != -1 && key_gives_command(DAT_0075e720, g_window_key)) {
+        if (g_scroll_up_key != -1 && key_gives_command(g_scroll_up_key, g_window_key)) {
             if (!dialog->tabs || !dialog->tabs->current())
                 return 1;
             LabPage *page = (LabPage *)dialog->tabs->current();
@@ -375,12 +388,12 @@ extern "C" int __stdcall FUN_0050c1f0(Dialog *window, unsigned message, int id,
             page->refresh_scroll_buttons();
             return 1;
         }
-        if (DAT_0075e724 != -1 && key_gives_command(DAT_0075e724, g_window_key)) {
+        if (g_scroll_down_key != -1 && key_gives_command(g_scroll_down_key, g_window_key)) {
             if (dialog->tabs && dialog->tabs->current())
                 ((LabPage *)dialog->tabs->current())->scroll_down(0);
             return 1;
         }
-        default_dialog_procedure(dialog, 0x101, id, param);
+        default_dialog_procedure(dialog, WM_KEYUP, id, param);
         return 1;
     }
     case (unsigned)-552:                // another page
@@ -431,7 +444,7 @@ void LabPage::make_scroll_buttons()
         down_button->enable(0);
 }
 
-extern "C" int __stdcall FUN_00510a50(Dialog *window)
+extern "C" int __stdcall lab_line_height(Dialog *window)
 {
     RECT area = {0, 0, 0, 0};
     RECT inside = {0, 0, 0, 0};
@@ -487,10 +500,12 @@ static __forceinline void take_key(ResearchTree *dialog, int id, int param)
     if (g_interface->dialog_key_pressed(g_window_key, &paused)) {
         if (!paused)
             return;
-        SAY_PAUSED(dialog, 0x6049, DAT_00780afc, DAT_00780b00, FUN_00513d80)
+        SAY_PAUSED(dialog, 0x6049, g_full_dialog_info_game_paused_in_gamedialogs_2_text,
+                   g_research_tree_message_statics,
+                   destruct_full_dialog_info_game_paused_in_gamedialogs_2_text)
         return;
     }
-    if (DAT_0075e720 != -1 && key_gives_command(DAT_0075e720, g_window_key)) {
+    if (g_scroll_up_key != -1 && key_gives_command(g_scroll_up_key, g_window_key)) {
         if (dialog->first_row > 0) {
             dialog->first_row--;
             dialog->set_first_shown(dialog->first_column, dialog->first_row);
@@ -498,11 +513,11 @@ static __forceinline void take_key(ResearchTree *dialog, int id, int param)
         dialog->refresh_scroll_buttons();
         return;
     }
-    if (DAT_0075e724 != -1 && key_gives_command(DAT_0075e724, g_window_key)) {
+    if (g_scroll_down_key != -1 && key_gives_command(g_scroll_down_key, g_window_key)) {
         dialog->scroll_down(0);
         return;
     }
-    if (DAT_0075e718 != -1 && key_gives_command(DAT_0075e718, g_window_key)) {
+    if (g_scroll_items_back_key != -1 && key_gives_command(g_scroll_items_back_key, g_window_key)) {
         if (dialog->first_column > 0) {
             dialog->first_column--;
             dialog->set_first_shown(dialog->first_column, dialog->first_row);
@@ -510,7 +525,7 @@ static __forceinline void take_key(ResearchTree *dialog, int id, int param)
         dialog->refresh_scroll_buttons();
         return;
     }
-    if (DAT_0075e71c != -1 && key_gives_command(DAT_0075e71c, g_window_key)) {
+    if (g_scroll_items_forward_key != -1 && key_gives_command(g_scroll_items_forward_key, g_window_key)) {
         dialog->scroll_right(0);
         return;
     }
@@ -544,11 +559,11 @@ static __forceinline void take_key(ResearchTree *dialog, int id, int param)
         dialog->refresh_scroll_buttons();
         return;
     }
-    default_dialog_procedure(dialog, 0x101, id, param);
+    default_dialog_procedure(dialog, WM_KEYUP, id, param);
 }
 
-extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
-                                      int param);
+extern "C" int __stdcall research_tree_message(Dialog *window, unsigned message, int id,
+                                               int param);
 
 // A button that can't scroll is hidden or disabled
 #define CANT_SCROLL(button)                                                               \
@@ -560,13 +575,19 @@ extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
 int ResearchTree::open_tree(int paused, int page, int item)
 {
     first_item = item;
-    MADE(paused_game, FUN_00512ed0, DAT_00780b20, g_researches_dialog_title_in_researchmade_2_text,
+    MADE(paused_game, research_tree_message, g_open_tree_statics,
+         g_researches_dialog_title_in_researchmade_2_text,
          destruct_researches_dialog_title_in_researchmade_2_text,
-         "translateResearchesDialogTitle", 42, research_stopped, LSDAT_007a1cac, FUN_00512e60,
-         LSDAT_007a1ca8, FUN_00512e30, g_research_tree_dialog_title_in_researchmade_2_text,
+         "translateResearchesDialogTitle", 42, research_stopped, g_pause_researching_in_researchmade_2_text,
+         destruct_pause_researching_in_researchmade_2_text,
+         g_resume_researching_in_researchmade_2_text, destruct_resume_researching_in_researchmade_2_text,
+         g_research_tree_dialog_title_in_researchmade_2_text,
          destruct_research_tree_dialog_title_in_researchmade_2_text,
-         "translateResearchTreeDialogTitle", LSDAT_007a1ca0, FUN_00512dd0, LSDAT_007a1c9c,
-         LS_00514040, shown_money, money_text, LSDAT_007a1c98, LS_00514010, 0x6046, 0x6047, 0x604e,
+         "translateResearchTreeDialogTitle", g_research_center_money_in_researchmade_2_text,
+         destruct_research_center_money_in_researchmade_2_text, g_research_tree_money_number_text,
+         destruct_research_tree_money_number_text, shown_money, money_text,
+         g_full_dialog_info_game_paused_in_researchmade_2_text,
+         destruct_full_dialog_info_game_paused_in_researchmade_2_text, 0x6046, 0x6047, 0x604e,
          0x6045, 0x6048, 0x6049, found_font_called, found_font_first)
     // The buttons that scroll it: up and down under it, left and right beside it
     int down_height = g_looks[44]->height;
@@ -638,8 +659,8 @@ int ResearchTree::open_tree(int paused, int page, int item)
     return 1;
 }
 
-extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
-                                      int param)
+extern "C" int __stdcall research_tree_message(Dialog *window, unsigned message, int id,
+                                               int param)
 {
     ResearchTree *dialog = (ResearchTree *)window;
     switch (message) {
@@ -688,7 +709,7 @@ extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
             dialog->scroll_down(shift());
             return 1;
         case 0x604e:
-            g_interface->LS_00490140(!g_interface->get_part()->player->is_research_paused);
+            g_interface->pause_research(!g_interface->get_part()->player->is_research_paused);
             return 1;
         }
         if ((unsigned)id >= 0x6f80 && id < dialog->rows_shown * dialog->columns_shown + 0x6f80
@@ -710,12 +731,12 @@ extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
         if (dialog->paused_game)
             pause_game(0);
         g_statistics_open = 0;
-        FUN_0050a480(1);
+        show_panel_tips(1);
         return 1;
-    case 0x101:                       // a key let go
+    case WM_KEYUP:
         take_key(dialog, id, param);
         return 1;
-    case 0x205:                       // the right button let go: out of the queue
+    case WM_RBUTTONUP:                  // out of the queue
         take_out_of_queue(dialog, param);
         return 1;
     }
@@ -749,7 +770,7 @@ void ResearchTree::draw_node(ResearchNode *place, int column, int row)
         Mesh *meshes[9];
         memset(meshes, 0, sizeof meshes);
         const MeshPose *look =
-            (const MeshPose *)values_of((g_page_poses & 0xffff0000) + item->field_2c);
+            (const MeshPose *)values_of((g_page_poses & 0xffff0000) + item->mesh_pose);
         Mesh *mesh = load_mesh(item->mesh_name);
         if (meshes[0])
             meshes[0]->release_reference();
@@ -939,9 +960,9 @@ void ResearchTree::draw_line(int left, int top, int right, int bottom, unsigned 
 // --- a place's tip -----------------------------------------------------------------------
 
 STATIC_TEXT(g_research_tree_cost_format_text, destruct_research_tree_cost_format_text)
-STATIC_TEXT(DAT_00780ae8, FUN_005150f0)
-STATIC_TEXT(DAT_00780ae4, FUN_005150c0)
-STATIC_TEXT(DAT_00780ae0, FUN_00515090)
+STATIC_TEXT(g_research_node_cost_text, destruct_research_node_cost_text)
+STATIC_TEXT(g_research_node_time_text, destruct_research_node_time_text)
+STATIC_TEXT(g_research_node_state_text, destruct_research_node_state_text)
 
 // A text made of others, taken for one of them
 struct JoinedText : public WideText {
@@ -949,7 +970,7 @@ struct JoinedText : public WideText {
     __forceinline ~JoinedText() { drop_text(*this); }
 };
 
-extern "C" void __stdcall FUN_00514cb0(ResearchNode *place, WideText *out)
+extern "C" void __stdcall research_node_tip(ResearchNode *place, WideText *out)
 {
     if (!place) {
         empty_text(*out);
@@ -965,28 +986,31 @@ extern "C" void __stdcall FUN_00514cb0(ResearchNode *place, WideText *out)
     }
     if (place->is_done)
         return;
-    START_STATIC(g_research_tree_cost_format_text, DAT_00780af0, 1, destruct_research_tree_cost_format_text)
-    START_STATIC(DAT_00780ae8, DAT_00780af0, 2, FUN_005150f0)
-    START_STATIC(DAT_00780ae4, DAT_00780af0, 4, FUN_005150c0)
+    START_STATIC(g_research_tree_cost_format_text, g_research_node_tip_statics, 1,
+                 destruct_research_tree_cost_format_text)
+    START_STATIC(g_research_node_cost_text, g_research_node_tip_statics, 2, destruct_research_node_cost_text)
+    START_STATIC(g_research_node_time_text, g_research_node_tip_statics, 4, destruct_research_node_time_text)
     look_up_once(g_research_tree_cost_format_text, "translateResearchTreeCostFormat");
-    format_wide(&DAT_00780ae8, g_research_tree_cost_format_text.chars(), place->money_left);
-    FUN_00515150(place->time_left, &DAT_00780ae4);
+    format_wide(&g_research_node_cost_text, g_research_tree_cost_format_text.chars(), place->money_left);
+    research_tree_time_text(place->time_left, &g_research_node_time_text);
     {
         JoinedText a, b, c, d;
         share_text(*out,
                    *join_wide_texts(&d,
                                     join_wide_text_and_characters(&c,
                                                                   join_wide_texts(&b, join_wide_text_and_characters(&a, out, g_line_end),
-                                                                                  &DAT_00780ae8),
+                                                                                  &g_research_node_cost_text),
                                                                   g_line_end),
-                                    &DAT_00780ae4));
+                                    &g_research_node_time_text));
     }
     if (place->queue_state != -1) {
-        START_STATIC(DAT_00780ae0, DAT_00780af0, 8, FUN_00515090)
-        queue_state_text(place->queue_state, &DAT_00780ae0);
+        START_STATIC(g_research_node_state_text, g_research_node_tip_statics, 8,
+                     destruct_research_node_state_text)
+        queue_state_text(place->queue_state, &g_research_node_state_text);
         JoinedText a, b;
         share_text(*out,
-                   *join_wide_texts(&b, join_wide_text_and_characters(&a, out, g_line_end), &DAT_00780ae0));
+                   *join_wide_texts(&b, join_wide_text_and_characters(&a, out, g_line_end),
+                                    &g_research_node_state_text));
     }
 }
 
@@ -1016,7 +1040,7 @@ int PlaceTip::show_tip(DWORD ticks)
                 return 1;
             if (node && node->needs_drawing) {
                 node->needs_drawing = 0;
-                FUN_00514cb0(node, &tip_text);
+                research_node_tip(node, &tip_text);
                 SIZE size = measure_text(tip_text.chars(), 0, g_looks[19]->found_font_first(0),
                                          -1, 0);
                 int across = screen_place.right - screen_place.left;

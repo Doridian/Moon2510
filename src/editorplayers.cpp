@@ -3,16 +3,16 @@
 #include <windows.h>
 #include "editor.h"
 #include "editorwidgets.h"
+#include "windowmessages.h"
 
 extern "C" const char g_editor_player_key[];  // "translateEditorPlayer"
-extern "C" const char DAT_00748784[];   // "translateRaceUCS"
-extern "C" const char DAT_00748798[];   // "translateRaceED"
-extern "C" const char DAT_007487a8[];   // "translateRaceLC"
-extern "C" const char DAT_007547b4[];   // "translateEditorDelete"
+extern "C" const char g_race_ucs_key[];  // "translateRaceUCS"
+extern "C" const char g_race_ed_key[];  // "translateRaceED"
+extern "C" const char g_race_lc_key[];  // "translateRaceLC"
+extern "C" const char g_editor_delete_key[];  // "translateEditorDelete"
 extern "C" const char g_dialog_button_cancel_key[];  // "translateDialogButtonCancel"
-extern "C" const char DAT_0075479c[];   // "translateDialogButtonOK"
+extern "C" const char g_dialog_button_ok_key[];  // "translateDialogButtonOK"
 extern "C" const WCHAR g_wide_integer_format[];  // %d
-extern "C" const char g_empty_text[];
 
 extern "C" UnitCommand *g_players_command;  // the command it gives as it's closed: held
 
@@ -53,8 +53,8 @@ static __forceinline void make_controls(Dialog *window, unsigned players)
     text.init();
     g_players_command = 0;
     SIZE player = measure_named(text, g_editor_player_key, LOOK_LABEL);
-    int race_width = measure_named(text, DAT_00748784, LOOK_LABEL).cx;
-    SIZE remove = measure_named(text, DAT_007547b4, LOOK_LABEL);
+    int race_width = measure_named(text, g_race_ucs_key, LOOK_LABEL).cx;
+    SIZE remove = measure_named(text, g_editor_delete_key, LOOK_LABEL);
     int high = remove.cy;
     int remove_width = remove.cx + remove.cx / 2;
     int gap = (client.right - race_width * RACES - player.cx - client.left - remove_width) / 2;
@@ -68,11 +68,11 @@ static __forceinline void make_controls(Dialog *window, unsigned players)
     place.bottom = place.top + high;
     make_named_label(text, g_editor_player_key, place, window);
     step_right(place, race_width);
-    make_named_label(text, DAT_00748784, place, window);
+    make_named_label(text, g_race_ucs_key, place, window);
     step_right(place, race_width);
-    make_named_label(text, DAT_00748798, place, window);
+    make_named_label(text, g_race_ed_key, place, window);
     step_right(place, race_width);
-    make_named_label(text, DAT_007487a8, place, window);
+    make_named_label(text, g_race_lc_key, place, window);
     step_right(place, race_width);
 
     int button = 0;
@@ -100,7 +100,7 @@ static __forceinline void make_controls(Dialog *window, unsigned players)
         new_button()->make_button(g_empty_text, VISIBLE | RADIO, &place, window, BUTTON_RACE + 2 + button, 0);
         step_right(place, remove_width);
         Button *removed = new_button();
-        look_up_text(&text, DAT_007547b4);
+        look_up_text(&text, g_editor_delete_key);
         removed->make_by_text(text.buffer->text, VISIBLE | KEPT_DOWN, &place, window, BUTTON_REMOVE + i, 0);
         ((Button *)window->control(BUTTON_RACE - 1 + button + g_players[i]->race))->set_checked(1);
         button += RACES;
@@ -111,7 +111,7 @@ static __forceinline void make_controls(Dialog *window, unsigned players)
     int look_height = g_looks[LOOK_BUTTON]->height;
     place.bottom = look_height < 0 ? place.bottom - look_height : place.top + look_height;
     SIZE cancel = measure_named(text, g_dialog_button_cancel_key, LOOK_LABEL);
-    look_up_text(&text, DAT_0075479c);
+    look_up_text(&text, g_dialog_button_ok_key);
     int width = cancel.cx > measure(text, LOOK_LABEL).cx ? cancel.cx : measure(text, LOOK_LABEL).cx;
     width += width / 4;
     place.left = (client.right - width * 2 - cancel.cy - client.left) / 2 + client.left;
@@ -149,17 +149,17 @@ static __forceinline void take_choices(Dialog *window)
 extern "C" int __stdcall players_window_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 0:                             // a button
+    case TOLD_USED:                     // a button
         if (id == 1) {
             take_choices(window);
             window->close(-1);
         } else if (id == 2)
             window->close(-1);
         break;
-    case 1:                             // made: the parameter is how many players there are
+    case TOLD_OPENED:                   // made: the parameter is how many players there are
         make_controls(window, param);
         break;
-    case 2:                             // closed
+    case TOLD_CLOSED:                   // closed
         if (g_players_command)
             queue_command(g_players_command);
         break;

@@ -10,13 +10,13 @@
 
 extern "C" TileTable g_tile_table;              // the terrain's tiles
 extern "C" GUID g_terrain_file_id;              // the id of the file they're from
-extern "C" ByteText DAT_0091c8a0;               // its name, in the file or the index
+extern "C" ByteText g_terrain_file_name;        // its name, in the file or the index
 extern "C" DWORD g_terrain_type;                // the tile set, in the low byte
 
 
-extern "C" int __stdcall FUN_00562790(WORD *corners);
+extern "C" int __stdcall turn_corners_lowest(WORD *corners);
 extern "C" int __stdcall redraw_level(Level *level, int a);
-extern "C" int __stdcall FUN_005ce270(const char *file);
+extern "C" int __stdcall load_terrain_look(const char *file);
 extern "C" void __stdcall destroy_objects(CountedObject **objects, int count);  // level.cpp
 extern "C" void __stdcall show_loading_step(int step);
 
@@ -70,7 +70,7 @@ static __forceinline ShortArray *&tiles_of(WORD key)
             if (entry->key == key)
                 break;
     if (!entry) {
-        entry = g_tile_table.FUN_0056d3e0();
+        entry = g_tile_table.new_entry();
         entry->bucket = hash;
         entry->key = key;
         entry->next = g_tile_table.buckets[hash];
@@ -97,13 +97,13 @@ static __forceinline bool open_terrain(ObjectStream &stream, const GUID *id)
             entry.destruct();
             path.release();
         }
-        DAT_0091c8a0.assign(name);
+        g_terrain_file_name.assign(name);
         return true;
     }
     stream.read(&magic, sizeof magic);
     if (!stream.good() || magic != MAGIC_TERRAIN_4)
         return false;
-    read_string(&stream, &DAT_0091c8a0);
+    read_string(&stream, &g_terrain_file_name);
     return true;
 }
 
@@ -132,7 +132,7 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
         stream.read(&key, sizeof key);
         if (key == 0xffff)
             break;
-        int turned = FUN_00562790(&key);
+        int turned = turn_corners_lowest(&key);
         ShortArray *tiles;
         if (!g_tile_table.lookup(key, tiles)) {
             tiles = (ShortArray *)allocate_cleared(sizeof(ShortArray));
@@ -164,8 +164,8 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
     int loaded;
     {
         ByteText path;
-        loaded = FUN_005ce270(resource_name(&path, NAME_TERRAIN_TEXTURES, g_empty_text,
-                                            textures.buffer->text, 0)->buffer->text);
+        loaded = load_terrain_look(resource_name(&path, NAME_TERRAIN_TEXTURES, g_empty_text,
+                                                 textures.buffer->text, 0)->buffer->text);
         path.release();
     }
     show_loading_step(1);

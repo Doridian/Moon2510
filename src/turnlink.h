@@ -26,12 +26,12 @@ public:
     ByteText path;                  // where it's to go, when it's received,
     ByteText temporary_path;        // and where it's written until it's all there
     unsigned __int64 last_progress_time;  // when it last went on
-    int number;                     // its number
+    int number;                     // the transfer's, the same at both ends
     int message_on_way;             // the message on its way, 0 for none, -1 when it's received
-    FileStream *file;               // the file, open
+    FileStream *file;               // open for reading or writing
     int parts_done;                 // the parts so far, -1 when it's done (or, sent, not begun)
-    DWORD machine;                  // the machine
-    int field_2c;
+    DWORD machine;                  // the other end's, by DirectPlay's number
+    int field_2c;                   // nothing seen uses it
 };
 
 // Those there are, MFC's CArray of them
@@ -40,18 +40,19 @@ struct TransferArray {
     TransferArray *deleting_destructor(unsigned flags);     // the deleting destructor
 
     const Vftable *field_0;
-    FileSending **elements;             // the elements
-    int count;                          // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    FileSending **elements;
+    int count;
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 extern "C" TransferArray g_transfers;
 
-// The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less when it failed
-extern "C" FileSending *__stdcall FUN_006973a0();
-extern "C" int __stdcall FUN_006976e0(FileSending *file);
+// The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less
+// when it failed (all src/transfers.cpp)
+extern "C" FileSending *__stdcall next_transfer_to_send();
+extern "C" int __stdcall send_next_file_part(FileSending *file);
 // A part of one received; and one told of as over, whether it's all there
-extern "C" int __stdcall FUN_006978a0(FileSending *file, const BYTE *part, int size);
+extern "C" int __stdcall take_file_part(FileSending *file, const BYTE *part, int size);
 extern "C" int __stdcall tell_transfer_progress(int number, DWORD machine, int done);
 
 static __forceinline unsigned __int64 time_now()
