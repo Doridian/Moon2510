@@ -97,14 +97,8 @@ func (h *Hub) serve(c connection, owner bool, joined func()) {
 	}
 	joined()
 	go h.receiveDatagrams(p)
-	why := h.receive(p)
-	h.remove(p, why)
-	if why == GoneLost {
-		return
-	}
-	// One that leaves has had it all and closes; one that's put out has a frame
-	// to read first
-	linger(c, p.stream)
+	// (one that's put out has a frame to read first, and is heard until it closes)
+	h.remove(p, h.receive(p))
 }
 
 // linger lets a connection's last frames arrive. The other side closes when it has

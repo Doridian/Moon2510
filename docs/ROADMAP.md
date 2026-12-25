@@ -290,9 +290,9 @@ of its time did), when, and how it checks that the players agree.
       (docs/NETPLAY.md: done from Lost Souls, whose original turns out to
       have no sync check). DirectPlay's side stubbed.
 - [ ] Phase 6: **a modern connector** behind that seam. Deterministic
-      lockstep over a pluggable transport: first a direct UDP or WebRTC
-      session (libdatachannel is a candidate), with a lobby or invite codes; desyncs detected
-      by the same state hashes the replay harness uses. Steam networking
+      lockstep over a hub that every program talks to by WebTransport, in the
+      host's program or by itself, joined by an invite (docs/NETPLAY.md, "The hub");
+      desyncs detected by the same state hashes the replay harness uses. Steam networking
       or others can be added as more transports. The original's
       multiplayer isn't wire-compatible with this, and isn't meant to be.
 

@@ -368,6 +368,8 @@ No web version is planned, and none has been tried. What it would rest on:
 ### What was tried
 
 All on one machine's loopback; no game between two machines has been played yet.
+`tools/netplay.py --hub` plays a skirmish of native programs over it and compares their
+traces, with packets lost and held up if asked to.
 `make hub-check` has the hub's tests, with Go's race detector (a network that loses
 5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
 going, another certificate and key, garbage from clients and from a hub, floods, a

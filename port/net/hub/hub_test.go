@@ -185,7 +185,11 @@ func TestASession(t *testing.T) {
 	if _, err := a.Send(3, []byte("late"), true); err == nil {
 		t.Fatal("sent to nobody")
 	}
-	b.Close()
+	at := time.Now()
+	<-b.Close()
+	if took := time.Since(at); took > lingerTime/2 {
+		t.Error("leaving took", took)
+	}
 	a.expect(text(Gone, 2, GoneLeft, ""))
 	number = a.send(All, "to nobody")
 	a.expect(text(Sent, 0, number, ""))
