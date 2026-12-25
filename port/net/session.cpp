@@ -33,6 +33,7 @@
 #include <string>
 #include <thread>
 #include <time.h>
+#include <unistd.h>
 #include <vector>
 
 extern "C" {
@@ -700,6 +701,10 @@ int moon_session_host(const char *listen)
         return 0;
     }
     g_invite = invite;
+    int addresses = 1;
+    for (char c : g_invite)
+        addresses += c == ',';
+    platform::log_line("an invite was made, for %d address%s", addresses, addresses == 1 ? "" : "es");
     return begin(true);
 }
 
@@ -731,19 +736,24 @@ enum { HOST_PAGE = 0x86, GUEST_PAGE = 0x87 };   // pages of the skirmish's menu,
 
 static std::string g_listen, g_joined, g_name;
 static bool g_asked;
+static bool g_hosts;
 static bool g_page_due;                 // a guest's page, once there's something to show on it
 
 void moon_session_ask(const char *listen, const char *invite, const char *name)
 {
     g_listen = listen ? listen : "";
     g_joined = invite ? invite : "";
+    g_hosts = listen != 0;
     g_name = name && *name ? name : "Player";
     g_asked = listen || invite;
 }
 
-static void tell(const char *text)
+// Told to the player. The log, which is what a player sends when something has gone wrong,
+// gets words of its own: why a connection failed can have an address in it, and
+// an invite is as good as a key
+static void tell(const char *text, const char *logged)
 {
-    platform::log_line("%s", text);
+    platform::log_line("%s", logged);
     Characters shown = wide((const BYTE *)text, strlen(text));
     if (g_turn_flags & TURNS_RUNNING)
         FUN_00657b80(shown.data());     // it ends the game once it's read
@@ -751,21 +761,35 @@ static void tell(const char *text)
         show_message_box(shown.data(), 0, 0, 0, g_looks[58], 0, 0);
 }
 
+// The invite of a session asked for on the command's line, where the player sees it and
+// nothing keeps it: a terminal, or a window of the game's
+static void show_invite(const char *invite)
+{
+    if (isatty(STDOUT_FILENO)) {
+        printf("The invite for the others:\n%s\n", invite);
+        fflush(stdout);
+        return;
+    }
+    Characters shown = wide((const BYTE *)invite, strlen(invite));
+    show_message_box(shown.data(), 0, 0, 0, g_looks[58], 0, 0);
+}
+void (*moon_invite_to)(const char *invite) = show_invite;
+
 static void begin_asked()
 {
     Characters name = wide((const BYTE *)g_name.data(), g_name.size());
     if (!load_profile(name.data(), SKIRMISH_PLAYER)
         && !(create_profile(name.data(), SKIRMISH_PLAYER) && load_profile(name.data(), SKIRMISH_PLAYER))) {
-        tell("The player's file can't be made.");
+        tell("The player's file can't be made.", "the player's file can't be made");
         return;
     }
-    bool host = g_joined.empty();
+    bool host = g_hosts;
     if (!(host ? moon_session_host(g_listen.c_str()) : moon_session_join(g_joined.c_str()))) {
-        tell(moon_session_error());
+        tell(moon_session_error(), host ? "no session could be made" : "the session couldn't be joined");
         return;
     }
     if (host)
-        platform::log_line("The invite for the others: %s", moon_session_invite());
+        moon_invite_to(moon_session_invite());
     if ((g_turn_flags & 0xf) == TURNS_NETWORK)
         show_menu_page(HOST_PAGE);
     else
@@ -802,9 +826,10 @@ void moon_net_frame()
     }
     if (ended) {
         g_page_due = false;
-        tell(ended == 3 ? "The host has left, and the game is over with it."
-             : ended == 2 ? "The host has put you out of the game."
-             : "The connection to the others was lost.");
+        const char *why = ended == 3 ? "The host has left, and the game is over with it."
+            : ended == 2 ? "The host has put you out of the game."
+            : "The connection to the others was lost.";
+        tell(why, why);
     }
 }
 

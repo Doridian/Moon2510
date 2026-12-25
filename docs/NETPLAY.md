@@ -259,8 +259,123 @@ follow:
 - a line of chat sent to one or to all.
 
 Order isn't needed, nor is arrival except where it's said above. So UDP with a
-sure channel beside it serves: an unreliable and a reliable data channel of
-libdatachannel's.
+sure channel beside it serves: "The hub" is what does it.
+
+## The hub
+
+The port's connection is a star: every program talks to one hub, which passes
+messages on, numbers the players and says who the host is. The game asks for it
+by `port/net/link.h`, which says what each function promises. Behind that:
+
+| | |
+|---|---|
+| `port/net/hublink.cpp` | link.h's functions; opens the library, keeps the caller's thread as it was |
+| `port/net/hub/` | Go: the hub (`hub.go`), the client each program has (`client.go`), what they say to each other (`protocol.go`), WebTransport (`webtransport.go`) |
+| `port/net/hub/library/` | those two as a library, `libmoon2510-net.so` |
+| `port/net/hub/server/` | the hub as a program of its own, `moon2510-hub` |
+
+`make hub` builds both, `make hub-check` tests them. `tools/port.py link` puts the
+library beside the program. It needs Go 1.26 or later, and Go's module proxy the
+first time; `go.mod` and `go.sum` pin every module, and two builds from different
+directories are the same byte for byte. Without Go the program is the same, and
+hosting or joining says that it isn't in this build.
+
+**The library is opened by the first `link_host` or `link_join`**, by its path
+beside the program and no other, and has to have the number of this version
+(`moon_net_version`). It isn't linked in, because Go starts with the program it's
+in: six more threads, handlers of its own for five signals and, at 32 bits, 600 MB
+of address space, in every game played alone. Once open it can't be closed. Go also
+sets the x87's control word (0x27f) of a thread that first calls it on i386;
+`hublink.cpp` puts that, MXCSR and the blocked signals back after each call, and the
+program's signal handlers after Go's start, so that a fault still ends in
+`moon2510.log`. SIGURG stays Go's: its threads interrupt each other by it, and one
+may, seldom, cut short a wait of the game's thread that has just been in the library.
+
+**Host and hub.** A program that makes the session has the hub in it, and the session
+ends with it: the others are told so at once, or find out by the silence if it
+crashed. `moon2510-hub` runs without a game; there the first to join is the host, and
+when it goes, the lowest number still there is.
+
+### What goes over the network
+
+WebTransport over HTTP/3, so QUIC over UDP, encrypted, at the path `/moon2510`. The
+client opens one stream, on which all that must arrive goes both ways, in frames: a
+byte for the kind, four for the size, and the rest (`protocol.go`). The first is the
+client's hello, with the protocol's version, the invite's key and a name. Unsure
+messages are datagrams, four bytes for who they're for or from before them. One that's
+too large for a datagram goes on the stream; how large that is depends on the
+network (about 1200 bytes at first, 1400 later on an ordinary one).
+
+**The invite** is a link, `https://192.0.2.1:2510/moon2510#HASH.KEY`: the hub's
+address, its certificate's SHA-256 and the session's key, 16 random bytes. The
+certificate is made anew for each hub and signed by itself; clients take that one only,
+whatever name is in it. The hub takes only those who have the key. So the invite is a
+secret: it doesn't belong in a log or a bug report. A hub that listens at every address
+of its machine puts all of them in the invite that aren't loopback or link-local,
+and the client tries one after the other. Nothing outside is asked for the address that
+a router shows: whoever plays over the internet forwards the UDP port and puts their
+address in (`moon2510-hub -address`, or by hand).
+
+### Silence, and waiting for a slow machine
+
+Two clocks, for two things:
+
+- **The connection**: 20 seconds without a packet, and it's lost (`LINK_GONE`, 3).
+  Each side sends something every 4 seconds. The library's own threads send and answer,
+  so a game that loads, stands still or is behind isn't silent, however long it takes.
+  Only a program that has ended, a machine that sleeps, or a network that's cut is.
+- **The turns**: the original waits 45 seconds for a machine that's behind, 180 in the
+  first turn ("Turns"), and then has it put out. That goes by what the game
+  itself says, and is as it was.
+
+So a slow machine gets its 45 seconds, and one that's gone is out after 20 without the
+others waiting for the rest. A break of less than 20 seconds loses unsure messages only.
+Somebody who reads nothing from the stream for 60 seconds, though the machine
+answers, is out as well: the hub can't keep everything for it.
+
+### Limits
+
+A peer can send anything. The hub ends the connection of one that sends a frame that
+makes no sense or is larger than its kind may be (before making room for it), and
+drops datagrams that make none. The client treats the hub the same way.
+
+| | |
+|---|---|
+| players | 16 |
+| what the hub keeps of one sender's until the receivers have it | 1 MB or 4096 messages; it doesn't read on, and only that sender waits |
+| unsure messages waiting for one receiver | 512, 1 MB, 2 seconds |
+| from one sender | 4000 messages and 4 MB a second, twice that at once; more datagrams are dropped, frames wait |
+| connections that haven't joined | 64, 8 from one address, 10 seconds each; from 8 on, an address has to answer first |
+| what waits for the game to take it | 16 MB; 4096 unsure messages |
+
+Somebody with a great many addresses can still keep others from joining, though not
+disturb those who play.
+
+### Browsers
+
+No web version is planned, and none has been tried. What it would rest on:
+
+- webtransport-go 0.14 speaks draft 16 of WebTransport over HTTP/3, takes the older
+  `webtransport` token as well, which browsers were still said to send in 2026, and says
+  the settings that Safari asks for. Its authors test it with Chrome. The drafts still change.
+- A browser takes a certificate by its hash (`serverCertificateHashes`) if it's X.509v3
+  with an ECDSA key on P-256 and valid for 14 days at most. Ours is, for 13, one of
+  them past (`TestCertificateForBrowsers`). A hub that runs longer makes a new one, and a
+  new invite, after 7 days once nobody plays, after 11 in any case.
+- The hub lets a page of any site connect: the key is what counts.
+- One stream, datagrams and nothing else is used, all of which a page has.
+
+### What was tried
+
+All on one machine's loopback; no game between two machines has been played yet.
+`tools/netplay.py --hub` plays a skirmish of native programs over it and compares their
+traces, with packets lost and held up if asked to.
+`make hub-check` has the hub's tests, with Go's race detector (a network that loses
+5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
+going, another certificate and key, garbage from clients and from a hub, floods, a
+full session), then two programs of 32 and 64 bits in all four pairings by link.h:
+control words, signals and handlers looked at before and after every call, faults
+that must reach the program's own report.
 
 ## The port's connection
 
@@ -358,8 +473,7 @@ And of its own:
   decides, with a word to the players when they differ.
 - Every size and count in a message checked against what came. The original
   trusts them all, orders and files included.
-- The new host agreed on, for instance the lowest number still there. DirectPlay
-  did that.
+- The new host agreed on, as DirectPlay did: the hub does it, by the lowest number.
 - A version of the protocol and of the port in place of the executable's id,
   and the ids of the game's own data.
 

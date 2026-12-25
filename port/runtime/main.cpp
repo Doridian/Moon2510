@@ -5,6 +5,7 @@
 #include "../platform/font.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
+#include "../net/link.h"
 #include "../net/session.h"
 #include <unistd.h>
 #include <windows.h>
@@ -126,7 +127,7 @@ static const char usage[] =
     "                original has. The game's speed is the same with any\n"
     "These are kept for the next time.\n"
     "  --host        a network game made, listening at an address and a port\n"
-    "  --join        one joined, by the invite its host has\n"
+    "  --join        one joined, by the invite its host has; -: read from the standard input\n"
     "  --name        the player's name for it\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
@@ -256,6 +257,14 @@ int main(int count, char **arguments)
     write_machine_settings();
     write_first_settings();
     write_size(asked);
+    // An invite of "-" comes from there: anybody on the machine can read a program's arguments
+    static char invite[LINK_INVITE_MOST + 2];
+    if (asked.join && !strcmp(asked.join, "-")) {
+        if (!fgets(invite, sizeof invite, stdin))
+            invite[0] = 0;
+        invite[strcspn(invite, "\r\n")] = 0;
+        asked.join = invite;
+    }
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))
