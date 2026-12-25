@@ -1623,8 +1623,8 @@ class Case(Runner):
         if Case.check(self, inp.but(change=0))[0] == "differs":
             return []
         had = set(self.layout.steady)
-        changed = {(t.paths[k], t.calls[k[2] - 1].target): None for t in (o, u) for k in t.reads
-                   if k[0] == CELL and 0 < k[2] <= len(t.calls)}
+        changed = {(t.paths[k], t.calls[t.number[k[2]] - 1].target): None for t in (o, u) for k in t.reads
+                   if k[0] == CELL and k[2] in t.number}
         some = [c for c in changed if c not in had]
         self.layout.steady |= set(some)
         if not some or Case.check(self, inp)[0] == "differs":
@@ -1642,8 +1642,8 @@ class Case(Runner):
 
     def told_kept(self, o: Trace, u: Trace, kind: Kind, target: int) -> str:
         """Which of the two loads such a cell again after such a call, and whether the call may change it."""
-        after = [{k[2] for k in t.reads if k[0] == CELL and 0 < k[2] <= len(t.calls)
-                  and t.paths[k] == kind and t.calls[k[2] - 1].target == target} for t in (o, u)]
+        after = [{k[2] for k in t.reads if k[0] == CELL and k[2] in t.number
+                  and t.paths[k] == kind and t.calls[t.number[k[2]] - 1].target == target} for t in (o, u)]
         cell, call = self.layout.path(kind), self.target(target)
         who = f"only the original loads {cell} again after {call}, ours keeps it" if after[0] and not after[1] else \
             f"only ours loads {cell} again after {call}, the original keeps it" if after[1] and not after[0] else \
@@ -2353,7 +2353,7 @@ class Search:
             w = self.case.world(inp)
             self.case._go(self.case.one, w)
             self.case._go(self.case.two, w)
-            cells = sorted((k for k in w.values if k[0] == CELL), key=lambda k: k[2])
+            cells = sorted((k for k in w.values if k[0] == CELL), key=lambda k: o.number.get(k[2], u.number.get(k[2], 0)))
             for order in (cells[::-1], cells):
                 still = {(CELL, k[1], 0): w.values[k] for k in order}
                 w2 = self.case.world(inp.but(change=False, set={**inp.set, **still}))
@@ -2715,8 +2715,8 @@ def story(case: Case, inp: Input, d: Difference) -> str:
                 out.append(f"    {n + 1}: {case.target(c.target)} from {c.back:08x} ecx={c.ecx:08x}"
                            f" ({', '.join(f'{a:x}' for a in c.args[:count])}) -{c.takes}")
     out.append("  read: " + ", ".join(
-        f"{case.layout.path(o.paths.get(k) or u.paths[k])}{f'@{k[2]}' if k[0] == CELL and k[2] else ''}"
-        f"{f'#{k[1]}' if k[0] == RET else ''}={w.values.get(k, 0):x}"
+        f"{case.layout.path(o.paths.get(k) or u.paths[k])}{f'@{o.number.get(k[2]) or u.number.get(k[2])}' if k[0] == CELL and k[2] else ''}"
+        f"{f'#{o.number.get(k[1]) or u.number.get(k[1])}' if k[0] == RET else ''}={w.values.get(k, 0):x}"
         for k in list(dict.fromkeys(o.reads + u.reads))[:60]))
     return "\n".join(out)
 

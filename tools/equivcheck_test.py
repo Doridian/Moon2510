@@ -760,6 +760,21 @@ def other_sweeps() -> list[tuple[str, bool]]:
             ("whatever the seed and the side that leads, the verdict", verdicts == ["agrees", "disagrees"] * 4)]
 
 
+def same_call(before: list[bytes | int], ours: list[bytes | int], change: int = 0) -> bool:
+    """Whether a function gives back the same on one input with a call more
+    before it, that ours has inline or somewhere else."""
+    case = equivcheck.Case(MadeUp(build([*before, *ours], FUNCTION)), FUNCTION, "made_up", Path("none"),
+                           loaded=MadeUpOurs(build(ours, OURS[0] + 0x1000), b"", None))
+    try:
+        alike = []
+        for seed in range(20):
+            o, w, _ = case.first(Input(seed, change=change))
+            alike.append(o.regs["eax"] == case._go(case.two, w).regs["eax"])
+        return all(alike)
+    finally:
+        case.close()
+
+
 def always(ours: int) -> str:
     """The verdict on arg0 == 7, where a hint says it's never another, and
     ours compares with something else."""
@@ -962,6 +977,11 @@ def main() -> int:
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),
             ("who loads it late is told", "only ours loads [arg0+4] again after" in kept_told(True)),
             ("either way", "only the original loads [arg0+4] again after" in kept_told(False)),
+            ("a call's result goes by its callee, whatever others are called before it",
+             same_call([b"\x6A\x01", IDLE, POP], [b"\x6A\x02", READS, POP, RET])),
+            ("and by how many calls of that one came before", not same_call([b"\x6A\x01", READS, POP], [b"\x6A\x02", READS, POP, RET])),
+            ("so does what a call changes in memory",        # g(2); return count
+             same_call([b"\x6A\x01", IDLE, POP], [b"\x6A\x02", STORE, POP + b"\xA1" + d(COUNT), RET], 1)),
             *other_sweeps(),
             ("a hint that a cell never has another value", never_other()),
             ("hides nothing at that value", (always(7), always(8)) == ("agrees", "disagrees")),
