@@ -3,6 +3,7 @@
 // which of their units is free.
 #include <windows.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "lists.h"
 #include "params.h"
 #include "effects.h"
@@ -34,9 +35,9 @@ struct Edges : public RECT {
 };
 
 // The way (0 to 7) that a step goes, whatever its length
-static __forceinline int one(int a)
+static __forceinline int one(int value)
 {
-    return a < -1 ? -1 : a > 1 ? 1 : a;
+    return value < -1 ? -1 : value > 1 ? 1 : value;
 }
 
 static __forceinline int step_to(int x, int y)
@@ -46,9 +47,9 @@ static __forceinline int step_to(int x, int y)
             return way;
 }
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int value)
 {
-    return a < 0 ? -a : a;
+    return value < 0 ? -value : value;
 }
 
 static __forceinline int distance(int x, int y)
@@ -72,14 +73,14 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
         return 0;
     if (!field_298 && linked_building && linked_building->state)
         return 0;
-    if (building_kind == BUILDING_RECYCLE_CENTER && state == 1)
+    if (building_kind == BUILDING_RECYCLE_CENTER && state == STATE_WORKING)
         return -1;
-    if (mesh->frames(1) > 1 && state != 5) {
+    if (mesh->frames(1) > 1 && state != STATE_DOOR_OPENS) {
         if (building_kind != BUILDING_RECYCLE_CENTER) {
             field_298 = 1;
-            linked_building->state = 0x1c;
+            linked_building->state = STATE_USED_BY_LINKED;
         }
-        state = 5;
+        state = STATE_DOOR_OPENS;
         state_ticks = mesh->frames(1);
         set_frame(1, 0);
         return -1;
@@ -87,13 +88,13 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
     if (mesh->frames(1) <= 1) {
         if (building_kind != BUILDING_RECYCLE_CENTER) {
             field_298 = 1;
-            linked_building->state = 0x1c;
+            linked_building->state = STATE_USED_BY_LINKED;
         }
     } else if (animation_frames[1] < mesh->frames(1) - 1) {
         return -1;
     }
     hold(leaving_vehicle, (CActive *)vehicle);
-    state = 0x1a;
+    state = STATE_VEHICLE_ENTERS;
     if (building_kind != BUILDING_RECYCLE_CENTER) {
         UnitCommand *command = (UnitCommand *)vehicle->command_in_hand.object;
         if (command && command->type == COMMAND_ENTER && command->target_object == this
@@ -108,7 +109,7 @@ int Building::LS_00430bf0(ScriptedUnit *vehicle)
 // The step (0 to 7) that takes a vehicle on from its tile, or what it's to do
 // there: 0x80000001 wait, 0x80000002 it's in, 0x80000003 wait for the door;
 // -1 none
-int Building::FUN_00437920(CActive *vehicle, int a, int b)
+int Building::FUN_00437920(CActive *vehicle, int from_x, int from_y)
 {
     Position point(0, 0, 0);
     int direction;
@@ -127,9 +128,9 @@ int Building::FUN_00437920(CActive *vehicle, int a, int b)
     if (leaving_vehicle != vehicle)
         return -1;
     switch (state) {
-    case 5:
+    case STATE_DOOR_OPENS:
         break;
-    case 7:
+    case STATE_VEHICLE_LEAVES:
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
@@ -137,7 +138,7 @@ int Building::FUN_00437920(CActive *vehicle, int a, int b)
             return 0x80000002;
         }
         return step_to(to_x - x, to_y - y);
-    case 0x1a:
+    case STATE_VEHICLE_ENTERS:
         FUN_00410c40(&point, &direction);
         to_x = point.tile_x();
         to_y = point.tile_y();
@@ -168,7 +169,7 @@ int Building::own_recycle_percent()
 // Taken down with those it carries and the one it goes with
 void Building::LS_00434e80()
 {
-    if ((building_flags & 0x10) && values()->kind == 0x19)
+    if ((building_flags & BUILDING_IS_TAKEN_DOWN) && values()->kind == BUILDING_TUNNEL_ENTRANCE)
         return;
     building_flags = building_flags & ~8 | 0x10;
     {
@@ -185,7 +186,8 @@ void Building::LS_00434e80()
             hold(*to, *from);
         for (int i = 0; i < carried->count; i++)
             ((Building *)carried->elements[i])->LS_00434e80();
-        if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && linked_building)
+        if ((values()->kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_COPULA)
+            && linked_building)
             linked_building->LS_00434e80();
         if (player_part()->player->race == RACE_LC && values()->field_c8 != -1
             && values()->base_entry == -1) {
@@ -233,7 +235,7 @@ void Building::LS_00435120()
     set_changed();
     if (leaving_vehicle)
         leaving_vehicle->take_hit(&position, 0, 0x7fff, 3);
-    if (linked_building && values()->kind == 0x19)
+    if (linked_building && values()->kind == BUILDING_TUNNEL_ENTRANCE)
         linked_building->take_hit(&position, 0, 0x7fff, 3);
     int x = position.tile_x();
     int y = position.tile_y();
@@ -277,7 +279,7 @@ void Building::LS_00435120()
 void Building::let_fall()
 {
     int height = g_ground_height[position.tile_y()][position.tile_x()];
-    state = 0x23;
+    state = STATE_FALLS;
     levelled_height = height;
     state_ticks = 0;
     is_on = 1;

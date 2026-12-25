@@ -2,6 +2,7 @@
 // given: the scripts', the panel's, another player's.
 #include <windows.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "command.h"
 #include "level.h"
 #include "player.h"
@@ -32,7 +33,7 @@ static __forceinline void send_weather(Building *building, BYTE x, BYTE y, int w
     building->field_2ec[1] = y;
     building->field_2ec[2] = which;
     building->state_ticks = 0;
-    building->state = 0x27;
+    building->state = STATE_WEATHER_STARTS;
     if (building->mesh->frames(2) > 0)
         building->animation_frames[2] = 0;
     building->set_changed();
@@ -139,7 +140,7 @@ static __forceinline void remove_cloud(Building *building, UnitCommand *command)
         return;
     if (!level_of(building)->FUN_00568100())
         return;
-    if (building->state != 0x26)
+    if (building->state != STATE_WEATHER_READY)
         return;
     BYTE y = command->parameters[1];
     BYTE x = command->parameters[0];
@@ -289,15 +290,15 @@ static __forceinline void take_from_space_station(Building *building)
 // Blowing itself up in 5 seconds, begun or stopped
 static __forceinline void blow_up_or_stop(Building *building)
 {
-    if (building->building_flags & 4)
+    if (building->building_flags & BUILDING_COLLAPSES)
         return;
-    if (building->building_flags & 1) {
+    if (building->building_flags & BUILDING_DESTROYS_ITSELF) {
         building->ticks_to_destruction = 0x7fff;
-        building->building_flags &= ~1;
+        building->building_flags &= ~BUILDING_DESTROYS_ITSELF;
     } else {
-        building->building_flags |= 1;
+        building->building_flags |= BUILDING_DESTROYS_ITSELF;
         building->ticks_to_destruction = (WORD)g_ticks_a_second * 5;
-        building->building_flags &= ~8;
+        building->building_flags &= ~BUILDING_IS_SOLD;
     }
     building->set_changed();
 }
@@ -305,15 +306,15 @@ static __forceinline void blow_up_or_stop(Building *building)
 // Being sold in 5 seconds, begun or stopped
 static __forceinline void sell_or_stop(Building *building)
 {
-    if (building->building_flags & 4)
+    if (building->building_flags & BUILDING_COLLAPSES)
         return;
-    if (building->building_flags & 8) {
+    if (building->building_flags & BUILDING_IS_SOLD) {
         building->ticks_to_destruction = 0x7fff;
-        building->building_flags &= ~8;
+        building->building_flags &= ~BUILDING_IS_SOLD;
     } else {
-        building->building_flags |= 8;
+        building->building_flags |= BUILDING_IS_SOLD;
         building->ticks_to_destruction = (WORD)g_ticks_a_second * 5;
-        building->building_flags &= ~1;
+        building->building_flags &= ~BUILDING_DESTROYS_ITSELF;
     }
     building->set_changed();
 }
@@ -324,7 +325,7 @@ static __forceinline void make_rain(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568160())
         return;
-    if (building->state != 0x25 && building->state != 0x26)
+    if (building->state != STATE_WEATHER_CHARGES && building->state != STATE_WEATHER_READY)
         return;
     if (building->state_ticks < 9000)
         return;
@@ -335,7 +336,7 @@ static __forceinline void make_snow(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568150())
         return;
-    if (building->state != 0x25 && building->state != 0x26)
+    if (building->state != STATE_WEATHER_CHARGES && building->state != STATE_WEATHER_READY)
         return;
     if (building->state_ticks < 9000)
         return;
@@ -348,7 +349,7 @@ static __forceinline void make_storm(Building *building, UnitCommand *command)
         return;
     if (!level_of(building)->FUN_00568160())
         return;
-    if (building->state != 0x26)
+    if (building->state != STATE_WEATHER_READY)
         return;
     send_weather(building, command->parameters[0], command->parameters[1], 2);
 }
@@ -357,7 +358,7 @@ static __forceinline void make_meteors(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568180())
         return;
-    if (building->state != 0x26)
+    if (building->state != STATE_WEATHER_READY)
         return;
     send_weather(building, command->parameters[0], command->parameters[1], 3);
 }
@@ -366,7 +367,7 @@ static __forceinline void make_wind(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_005681a0())
         return;
-    if (building->state != 0x25 && building->state != 0x26)
+    if (building->state != STATE_WEATHER_CHARGES && building->state != STATE_WEATHER_READY)
         return;
     if (building->state_ticks < 9000)
         return;

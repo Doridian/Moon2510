@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "command.h"
 #include "interface.h"
 #include "player.h"
@@ -124,7 +125,7 @@ static __forceinline void list_sale(Building *building, SelectionCommandArray *c
     if (building->get_recycle_percent() > 0 && (building->entry_values[0xac / 4] != -1
         || building->player_part()->player->race == RACE_LC
         && building->entry_values[0xc8 / 4] != -1)) {
-        if (building->building_flags & 8) {
+        if (building->building_flags & BUILDING_IS_SOLD) {
             list_sale_progress(building, commands);
         } else {
             ADD(commands, COMMAND_SELL_BUILDING, "translateCommandSoldBuilding",
@@ -168,7 +169,7 @@ static __forceinline void list_weapon_change(Building *building, SelectionComman
                 break;
             }
         if ((armed || building->find_better_shield() || building->is_shield_on)
-            && building->building_kind != 0x22 && !(g_forbidden_commands & 4))
+            && building->building_kind != BUILDING_OF_ANOTHER_RACE && !(g_forbidden_commands & 4))
             ADD(commands, COMMAND_CHANGE_WEAPON, "translateCommandChangeWeapon",
                 "translateCommandChangeWeaponDescription", 0)
     }
@@ -362,7 +363,7 @@ static __forceinline Level *level_of(Building *building)
 // What it can make once it is ready (state 0x26), or has waited long enough
 static __forceinline void list_weather(Building *building, SelectionCommandArray *commands)
 {
-    if (building->state == 0x26) {
+    if (building->state == STATE_WEATHER_READY) {
         if (level_of(building)->FUN_00568160() && level_of(building)->FUN_00568160())
             ADD(commands, COMMAND_CREATE_RAIN_STORM, "translateCommandRainStorm",
                 "translateCommandRainStormDescription", 0)
@@ -373,7 +374,8 @@ static __forceinline void list_weather(Building *building, SelectionCommandArray
             ADD(commands, COMMAND_REMOVE_CLOUD, "translateCommandClearSky",
                 "translateCommandClearSkyDescription", 0)
     }
-    if ((building->state == 0x25 || building->state == 0x26) && building->state_ticks >= 9000) {
+    if ((building->state == STATE_WEATHER_CHARGES || building->state == STATE_WEATHER_READY)
+        && building->state_ticks >= 9000) {
         if (level_of(building)->FUN_00568160())
             ADD(commands, COMMAND_CREATE_RAIN, "translateCommandRain",
                 "translateCommandRainDescription", 0)
@@ -392,9 +394,9 @@ void Building::list_commands(SelectionCommandArray *commands)
         return;
     if (building_kind == BUILDING_COPULA && raising_ticks == -1)
         return;
-    if (building_flags & 0x10)
+    if (building_flags & BUILDING_IS_TAKEN_DOWN)
         return;
-    if (building_flags & 1) {
+    if (building_flags & BUILDING_DESTROYS_ITSELF) {
         list_self_destruction_progress(this, commands);
     } else {
         ADD(commands, COMMAND_BUILDING_AUTODESTRUCTION, "translateCommandAutodestruction",
@@ -452,7 +454,7 @@ void Building::list_commands(SelectionCommandArray *commands)
         add_shown(commands, 0x39, text.chars(), about.chars());
     }
     list_weapon_change(this, commands);
-    if (FUN_00411280() && building_kind != 0x22)
+    if (FUN_00411280() && building_kind != BUILDING_OF_ANOTHER_RACE)
         ADD(commands, COMMAND_UPGRADE_ALL_WEAPONS, "translateCommandUpgradeAllWeapons",
             "translateCommandUpgradeAllWeaponsDescription", 0)
     if (FUN_00414fe0())

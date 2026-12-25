@@ -139,7 +139,7 @@ void Building::FUN_0041ad80(int x, int y, int direction)
     set_timed_flags(8);
     place_at(&position, &heading, 2);
     put_at_tile(x, y, 0, direction, 1);
-    if (values()->kind == 0x19) {
+    if (values()->kind == BUILDING_TUNNEL_ENTRANCE) {
         int layer;
         int entry;
         if (position.layer() == 0) {
@@ -584,10 +584,10 @@ int Building::FUN_0041e870(int x, int y, int layer, int height)
 
 // --- where it can stand -----------------------------------------------------
 
-BYTE Building::can_stand_at(const Position *position, int direction, int a)
+BYTE Building::can_stand_at(const Position *position, int direction, int any)
 {
     Position point(0, 0, 0);
-    return FUN_00428630(position, direction, a, 0, &point);
+    return FUN_00428630(position, direction, any, 0, &point);
 }
 
 // Whether a source reaches a tile for it: 3 one does (or it needs none), 2
@@ -595,12 +595,14 @@ BYTE Building::can_stand_at(const Position *position, int direction, int a)
 BYTE Building::supply_reaches(const Position *position, int needed)
 {
     int kind = values()->kind;
-    if (kind != 1 && kind != 2 && kind != 3 && kind != 4 && kind != 0x16) {
-        if (kind == 0x17)
+    if (kind != BUILDING_POWER_PLANT && kind != BUILDING_SOLAR_POWER_PLANT
+        && kind != BUILDING_ENERGY_TRANSMITTER && kind != BUILDING_ENERGY_BATTERY
+        && kind != BUILDING_GENERATOR) {
+        if (kind == BUILDING_SOLAR_BATTERY)
             return 3;
         if (needed == 0)
             return 3;
-    } else if (kind == 0x17 || kind == 0x16)
+    } else if (kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_GENERATOR)
         return 3;
     int any = 0;
     int index = -1;
@@ -611,13 +613,14 @@ BYTE Building::supply_reaches(const Position *position, int needed)
         if (!source.object)
             break;
         any = 1;
-        if (values()->kind == 4 || values()->kind == 1 || values()->kind == 2
+        if (values()->kind == BUILDING_ENERGY_BATTERY || values()->kind == BUILDING_POWER_PLANT
+            || values()->kind == BUILDING_SOLAR_POWER_PLANT
             || source.object->FUN_0041f9e0(needed))
             return 3;
     }
     if (any)
         return 2;
-    if (values()->kind == 1 || values()->kind == 2) {
+    if (values()->kind == BUILDING_POWER_PLANT || values()->kind == BUILDING_SOLAR_POWER_PLANT) {
         ObjectArray **buildings = player_part()->get_sources();
         int first = -1;
         int none = *buildings == 0;
@@ -643,13 +646,14 @@ int Building::FUN_00419e10(int x, int y, int layer, int direction)
 }
 
 // The points before its two doors, as tiles: x and y of each, or -1
-void Building::door_points(int x, int y, int facing, int *a, int *b, int *c, int *d)
+void Building::door_points(int x, int y, int facing, int *inside_x, int *inside_y,
+                           int *outside_x, int *outside_y)
 {
     Position offset(0, 0, 0);
-    *d = -1;
-    *c = -1;
-    *b = -1;
-    *a = -1;
+    *outside_y = -1;
+    *outside_x = -1;
+    *inside_y = -1;
+    *inside_x = -1;
     Position middle(x * 256 + 128, y * 256 + 128, 0);
     if (building_kind == BUILDING_FACTORY || building_kind == BUILDING_FACTORY_LC
         || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE
@@ -657,14 +661,14 @@ void Building::door_points(int x, int y, int facing, int *a, int *b, int *c, int
         || building_kind == BUILDING_RECYCLE_CENTER) {
         mesh->point_of_slot(0x2f, facing, &offset);
         if (offset.x != 0x8000) {
-            *a = (WORD)(offset.x + middle.x) >> 8;
-            *b = (WORD)(offset.y + middle.y) >> 8;
+            *inside_x = (WORD)(offset.x + middle.x) >> 8;
+            *inside_y = (WORD)(offset.y + middle.y) >> 8;
         }
     } else if (building_kind == BUILDING_TRANSPORT_CENTER) {
         mesh->point_of_slot(0x30, facing, &offset);
         if (offset.x != 0x8000) {
-            *a = (WORD)(offset.x + middle.x) >> 8;
-            *b = (WORD)(offset.y + middle.y) >> 8;
+            *inside_x = (WORD)(offset.x + middle.x) >> 8;
+            *inside_y = (WORD)(offset.y + middle.y) >> 8;
         }
     } else if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
         || building_kind == BUILDING_MINE_TRANSPORT_LC || building_kind == BUILDING_REFINERY
@@ -672,13 +676,13 @@ void Building::door_points(int x, int y, int facing, int *a, int *b, int *c, int
         if (values()->field_f4 & 0x31) {
             mesh->point_of_slot(0x14, facing, &offset);
             if (offset.x != 0x8000) {
-                *a = (WORD)(offset.x + middle.x) >> 8;
-                *b = (WORD)(offset.y + middle.y) >> 8;
+                *inside_x = (WORD)(offset.x + middle.x) >> 8;
+                *inside_y = (WORD)(offset.y + middle.y) >> 8;
             }
             mesh->point_of_slot(0x15, facing, &offset);
             if (offset.x != 0x8000) {
-                *c = (WORD)(offset.x + middle.x) >> 8;
-                *d = (WORD)(offset.y + middle.y) >> 8;
+                *outside_x = (WORD)(offset.x + middle.x) >> 8;
+                *outside_y = (WORD)(offset.y + middle.y) >> 8;
             }
         }
     }

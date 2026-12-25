@@ -126,7 +126,7 @@ void SortedNumberArray::destruct()
     destruct_array(this, &NumberArrayBase::vftable, elements);
 }
 
-// An array of points' (its last user the grid's: 0x54c590)
+// An array of points' (its last user the grid's: SupplyVehicle::own_deleting_destructor)
 void Type_00438a80::destruct()
 {
     destruct_array(this, &Class_0072cd80::vftable, elements);

@@ -96,7 +96,8 @@ static __forceinline int ground_is_free(Building *building, const Position *posi
                 return 0;
             if (FUN_0042a240(x, y, 0, &edges))
                 return 0;
-            if (building->values()->kind == 0x19 && FUN_0042a240(x, y, 1, &edges))
+            if (building->values()->kind == BUILDING_TUNNEL_ENTRANCE
+                && FUN_0042a240(x, y, 1, &edges))
                 return 0;
             if (on_it && g_resources[y][x])
                 some = 1;
@@ -153,9 +154,10 @@ static __forceinline int find_doors(Building *building, int kind, const Position
 {
     WORD x = position->x * 256 + 128;
     WORD y = position->y * 256 + 128;
-    if (kind == 6 || kind == 0x21 || kind == 5 || kind == 0x10 || kind == 0x1e) {
+    if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
+        || kind == BUILDING_TELEPORT || kind == BUILDING_RECYCLE_CENTER) {
         has_first = door_at(building, 0x2f, direction, x, y, 0, first);
-    } else if (kind == 0x19) {
+    } else if (kind == BUILDING_TUNNEL_ENTRANCE) {
         has_first = door_at(building, 0x2f, direction, x, y, position->z, first);
         if (has_first) {
             if (first.z == 0) {
@@ -173,7 +175,7 @@ static __forceinline int find_doors(Building *building, int kind, const Position
                 has_second = 1;
             }
         }
-    } else if (kind == 0x1d) {
+    } else if (kind == BUILDING_TRANSPORT_CENTER) {
         has_first = door_at(building, 0x30, direction, x, y, 0, first);
     } else {
         has_first = door_at(building, 0x14, direction, x, y, 0, first);
@@ -228,9 +230,9 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     Held<Building> found(0, 0);
     if (!player_part()->is_near_starting_place(position->x, position->y, position->z))
         return 0;
-    if (position->z == 1 && values()->kind != 0x19)
+    if (position->z == 1 && values()->kind != BUILDING_TUNNEL_ENTRANCE)
         return 0;
-    if (values()->kind == 7)
+    if (values()->kind == BUILDING_WATER_BASE)
         return FUN_004292d0(position, direction, any, one, taken);
     unsigned cells = mesh->turned_footprints[direction];
     edges = player_part()->get_level()->edges;
@@ -243,21 +245,24 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
     turned_footprint_rows(cells, &rows);
     around &= ~rows;
     // Those that stand on what the ground has there
-    int on_it = values()->kind == 9 || values()->kind == 0x1f || values()->kind == 0x20;
+    int on_it = values()->kind == BUILDING_MINE || values()->kind == BUILDING_MINE_LC
+        || values()->kind == BUILDING_MINE_TRANSPORT_LC;
     int some = 0;
     if (!ground_is_free(this, position, rows, left, up, edges, any, one, taken, on_it, some))
         return 0;
-    if (values()->kind == 0x19
+    if (values()->kind == BUILDING_TUNNEL_ENTRANCE
         && !tunnels_are_free(position, rows, left, up, edges, one, taken))
         return 0;
     Position first(0, 0, 0);
     Position second(0, 0, 0);
     int has_first = 0;
     int kind = values()->kind;
-    if (kind == 6 || kind == 0x21 || kind == 5 || kind == 0x10 || kind == 0x19 || kind == 0x1e
-        || kind == 0x1d
-        || ((kind == 9 || kind == 0x1f || kind == 0x20 || kind == 10 || kind == 0xb)
-            && values()->field_f4 & 0x31)) {
+    if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
+        || kind == BUILDING_TELEPORT || kind == BUILDING_TUNNEL_ENTRANCE
+        || kind == BUILDING_RECYCLE_CENTER || kind == BUILDING_TRANSPORT_CENTER
+        || ((kind == BUILDING_MINE || kind == BUILDING_MINE_LC
+        || kind == BUILDING_MINE_TRANSPORT_LC || kind == BUILDING_REFINERY
+        || kind == BUILDING_RESOURCE_TRANSPORT_BASE) && values()->field_f4 & 0x31)) {
         int has_second = 0;
         if (!find_doors(this, kind, position, direction, first, second, has_first, has_second))
             return 0;
@@ -280,7 +285,7 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int any, in
         return 0;
     if (has_first && !is_level_at_door(first, tiles, height))
         return 0;
-    if (values()->kind == 0x19)
+    if (values()->kind == BUILDING_TUNNEL_ENTRANCE)
         return supply_reaches(position, values()->power_needed * 2);
     return supply_reaches(position, values()->power_needed);
 }
@@ -368,7 +373,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
                 return 0;
             if (FUN_0042a240(x, y, 0, &edges))
                 return 0;
-            if (values()->kind == 0x19 && FUN_0042a240(x, y, 1, &edges))
+            if (values()->kind == BUILDING_TUNNEL_ENTRANCE && FUN_0042a240(x, y, 1, &edges))
                 return 0;
         }
     Position point((WORD)(position->x * 256 + 128),

@@ -3,6 +3,7 @@
 // production's queue changed, and what their source's others need.
 #include <windows.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "lists.h"
 #include "vehicle.h"
 #include "weapon.h"
@@ -387,7 +388,7 @@ extern "C" BYTE DAT_0075e2e4;           // whether the tiles' array has been mad
 // The tiles between two buildings being joined
 POINTS(DAT_0075e2d0, FUN_0042cb60)
 
-void Building::switch_join(Building *other, int on, int a)
+void Building::switch_join(Building *other, int on, int flags_only)
 {
     NEED(DAT_0075e2d0, DAT_0075e2e4, 1, FUN_0042cb60)
     KeptPositions &tiles = *(KeptPositions *)&DAT_0075e2d0;
@@ -412,7 +413,7 @@ void Building::switch_join(Building *other, int on, int a)
         Position from(0, 0, 0);
         Position to(0, 0, 0);
         line_between(tiles, this, other, from, to);
-        if (!a) {
+        if (!flags_only) {
             int last = tiles->count - 1;
             if (on) {
                 int held_up = 0;
@@ -434,7 +435,7 @@ void Building::switch_join(Building *other, int on, int a)
                     }
                 }
                 if (held_up) {
-                    state = 0xe;
+                    state = STATE_JOIN_WAITS;
                     held_up_joins |= 1 << place;
                 }
                 for (int n = 0; n < 2; n++) {
@@ -447,10 +448,10 @@ void Building::switch_join(Building *other, int on, int a)
             } else {
                 held_up_joins &= ~(1 << place);
                 if (!held_up_joins)
-                    state = 0;
+                    state = STATE_IDLE;
                 other->held_up_joins &= ~(1 << theirs);
                 if (!other->held_up_joins)
-                    other->state = 0;
+                    other->state = STATE_IDLE;
                 end_beams(joined_objects[place]);
                 end_beams(other->joined_objects[theirs]);
             }
@@ -560,10 +561,12 @@ void Building::FUN_0042be60(CountedObject *object, Building *other)
 static __forceinline int has_doors(const BuildingValues *values)
 {
     int kind = values->kind;
-    if (kind == 6 || kind == 0x21 || kind == 5 || kind == 0x10 || kind == 0x19 || kind == 0x1e
-        || kind == 0x1d)
+    if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
+        || kind == BUILDING_TELEPORT || kind == BUILDING_TUNNEL_ENTRANCE
+        || kind == BUILDING_RECYCLE_CENTER || kind == BUILDING_TRANSPORT_CENTER)
         return 1;
-    if ((kind == 9 || kind == 0x1f || kind == 0x20 || kind == 10 || kind == 0xb)
+    if ((kind == BUILDING_MINE || kind == BUILDING_MINE_LC || kind == BUILDING_MINE_TRANSPORT_LC
+        || kind == BUILDING_REFINERY || kind == BUILDING_RESOURCE_TRANSPORT_BASE)
         && (values->field_f4 & 0x31))
         return 1;
     return 0;
@@ -591,9 +594,11 @@ int Building::FUN_0042a790(int x, int y, int layer, const Position *position,
     Position offset(0, 0, 0);
     int kind = values()->kind;
     int slot;
-    if (kind == 6 || kind == 0x21 || kind == 5 || kind == 0x10 || kind == 0x1e || kind == 0x19)
+    if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
+        || kind == BUILDING_TELEPORT || kind == BUILDING_RECYCLE_CENTER
+        || kind == BUILDING_TUNNEL_ENTRANCE)
         slot = 0x2f;
-    else if (kind == 0x1d)
+    else if (kind == BUILDING_TRANSPORT_CENTER)
         slot = 0x30;
     else {
         mesh->point_of_slot(0x14, direction, &offset);
@@ -665,8 +670,8 @@ void Building::FUN_0042ea30(int id, int on)
 {
     if (on) {
         production_queue.add_sized(id);
-        if (state == 0) {
-            state = 9;
+        if (state == STATE_IDLE) {
+            state = STATE_NEXT_RECORD;
             production_index = 0;
         }
         return;
@@ -674,9 +679,9 @@ void Building::FUN_0042ea30(int id, int on)
     int i = last_of(&production_queue, id);
     if (i == -1)
         return;
-    if (state != 0) {
+    if (state != STATE_IDLE) {
         say_message(0xb, 0);
-        if (state == 1 && i == production_index) {
+        if (state == STATE_WORKING && i == production_index) {
             production_queue.remove_at(i);
             production_index--;
             if (production_mode && last_of(&production_queue, id) != -1)
@@ -686,7 +691,7 @@ void Building::FUN_0042ea30(int id, int on)
                 player_part()->give_back_units_limit(production_money);
                 production_money = 0;
             }
-            state = 9;
+            state = STATE_NEXT_RECORD;
             production_index++;
             return;
         }
@@ -708,10 +713,10 @@ void Building::LS_0042b930(MapObject *object)
     if (!(values()->sides.bits_0 & 3)) {
         set_flags(0x20);
         state_ticks = 40;
-        state = 0x15;
+        state = STATE_TAKES_DOWN;
         return;
     }
-    state = 0x13;
+    state = STATE_COPULA_OPENS;
     if (values()->sides.bits_0 & 2) {
         set_frame(2, mesh->frames(2) - 1);
         set_frame(1, 0);
@@ -746,7 +751,8 @@ int Building::FUN_0042eed0()
         if (ammunition_objects[0]) {
             return ticks_to_load((Weapon *)ammunition_objects[0]) < 1;
         }
-    } else if (state == 10 || building_kind == BUILDING_SILO && state == 0x2a)
+    } else if (state == STATE_READY_TO_SHOOT || building_kind == BUILDING_SILO
+        && state == STATE_SILO_LOADS)
         return 1;
     return 0;
 }
@@ -755,7 +761,7 @@ int Building::FUN_0042eed0()
 int Building::FUN_0042ef50()
 {
     if (building_kind != BUILDING_SDI_DEFENCE) {
-        if (state == 12)
+        if (state == STATE_CANNON_CHARGES)
             return state_ticks / g_ticks_a_second;
         return values()->field_128 / g_ticks_a_second;
     }

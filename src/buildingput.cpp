@@ -129,7 +129,7 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
         turned_footprint_rows(cells, &rows);
         edges_of_bits(rows, x - left - 1, y - up - 1, &tiles);
         levelled_area = tiles;
-        if (is_a(raised_building, 0x1d)) {
+        if (is_a(raised_building, BUILDING_TRANSPORT_CENTER)) {
             // The tile its transport comes down on with it
             Position point(0, 0, 0);
             Position offset(0, 0, 0);
@@ -145,7 +145,7 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
             else if (point.x >> 8 > x)
                 levelled_area.right++;
         }
-        if (is_a(raised_building, 7)) {
+        if (is_a(raised_building, BUILDING_WATER_BASE)) {
             int column;
             int row;
             unsigned side;
@@ -162,7 +162,7 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
         }
         position.z = levelled_height;
         if (field_248) {
-            if (is_a(raised_building, 7)) {
+            if (is_a(raised_building, BUILDING_WATER_BASE)) {
                 int column;
                 int row;
                 unsigned side;
@@ -174,7 +174,7 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
             int greatest = 0;
             for (int at_y = levelled_area.top; at_y <= levelled_area.bottom; at_y++)
                 for (int at_x = levelled_area.left; at_x <= levelled_area.right; at_x++) {
-                    if (is_a(raised_building, 7) && is_wet(at_x, at_y, layer))
+                    if (is_a(raised_building, BUILDING_WATER_BASE) && is_wet(at_x, at_y, layer))
                         continue;
                     int by = levelled_height - height_at(at_x, at_y, layer);
                     if (abs(by) > abs(greatest))
@@ -185,9 +185,9 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
             if (raising_step == 0)
                 raising_step = 1;
         }
-        if (layer == 1
-            && ((raised_building && ((Building *)raised_building)->values()->kind != 0x19)
-                || !is_paired)) {
+        if (layer == 1 && ((raised_building
+            && ((Building *)raised_building)->values()->kind != BUILDING_TUNNEL_ENTRANCE)
+            || !is_paired)) {
             int look = ((Building *)raised_building)->values()->field_b0;
             if (look == -1)
                 look = 0;
@@ -215,14 +215,14 @@ static __forceinline void sink(int x, int y, int water)
 }
 
 // Finished there at once: a, with what stands on it
-void Building::level_ground_at(int x, int y, int layer, int direction, int a)
+void Building::level_ground_at(int x, int y, int layer, int direction, int makes_objects)
 {
     RECT tiles = { 0, 0, 0, 0 };
     Level *level = player_part()->get_level();
     int water = -1;
     int height;
     if (layer != 0) {
-        if (values()->kind != 0x19 || !is_paired) {
+        if (values()->kind != BUILDING_TUNNEL_ENTRANCE || !is_paired) {
             unsigned cells = footprint_at(direction);
             unsigned __int64 rows;
             turned_footprint_rows(cells & 0xffff, &rows);
@@ -242,7 +242,7 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
         turned_footprint_rows(cells, &rows);
         edges_of_bits(rows, x - left - 1, y - up - 1, &tiles);
         RECT level_tiles = tiles;
-        if (values()->kind == 0x1d) {
+        if (values()->kind == BUILDING_TRANSPORT_CENTER) {
             Position point(0, 0, 0);
             int out;
             FUN_00434580(&position, heading, &point, &out);
@@ -258,7 +258,7 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
         unsigned side = 0;
         int row = 0;
         int column = 0;
-        if (values()->kind == 7) {
+        if (values()->kind == BUILDING_WATER_BASE) {
             door_tile(direction >> 6, &column, &row, &side);
             if (side == 0)
                 level_tiles.top++;
@@ -272,7 +272,7 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
             height = g_ground_height[y][x];
             can_be_levelled(level_tiles, &player_part()->get_level()->edges, &height, &volume);
         }
-        if (values()->kind == 7) {
+        if (values()->kind == BUILDING_WATER_BASE) {
             water = water_before(cells, x - left, y - up, column, row, side, 1, 0);
             if (water == -1)
                 water = water_before(cells, x - left, y - up, column, row, side, 2, 0);
@@ -281,7 +281,7 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
         }
         for (int at_y = level_tiles.top; at_y <= level_tiles.bottom; at_y++)
             for (int at_x = level_tiles.left; at_x <= level_tiles.right; at_x++) {
-                if (values()->kind == 7 && is_wet(at_x, at_y, 0))
+                if (values()->kind == BUILDING_WATER_BASE && is_wet(at_x, at_y, 0))
                     continue;
                 g_ground_height[at_y][at_x] = height;
                 tell_map(2, at_x, at_y, 0);
@@ -290,7 +290,7 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
             }
         paint(tiles);
         int look = values()->field_b0;
-        if (look != -1 && (values()->kind != 0x19 || is_paired)) {
+        if (look != -1 && (values()->kind != BUILDING_TUNNEL_ENTRANCE || is_paired)) {
             dig_under(tiles, look);
             RECT around;
             around.left = tiles.left - 3;
@@ -301,7 +301,8 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
         }
     }
     position.z = height;
-    if (values()->kind == 7 && layer == 0 && water > 0 && abs(height - water) < 0x200) {
+    if (values()->kind == BUILDING_WATER_BASE && layer == 0 && water > 0
+        && abs(height - water) < 0x200) {
         // The way ships leave it, dug from one point to the other
         Position from(0, 0, 0);
         Position to(0, 0, 0);
@@ -346,11 +347,13 @@ void Building::level_ground_at(int x, int y, int layer, int direction, int a)
             }
         } while (steps++ < 4);
     }
-    if (a && building_kind != BUILDING_UNDER_COPULA)
+    if (makes_objects && building_kind != BUILDING_UNDER_COPULA)
         FUN_0041b520();
     int kind = values()->kind;
-    if (kind != 0x1b && (kind != 0x19 || (position.z & 0xe000) != 0x2000)) {
-        if (kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15)
+    if (kind != BUILDING_LASER_WALL && (kind != BUILDING_TUNNEL_ENTRANCE
+        || (position.z & 0xe000) != 0x2000)) {
+        if (kind != BUILDING_GENERATOR && kind != BUILDING_SOLAR_BATTERY && kind != BUILDING_SILO
+            && kind != BUILDING_PLASMA_CANNON)
             player_part()->statistics.field_3c++;
         else
             player_part()->statistics.field_40[1]++;

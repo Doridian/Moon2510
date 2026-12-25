@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <string.h>
 #include "building.h"
+#include "buildingstate.h"
 #include "lists.h"
 #include "level.h"
 #include "player.h"
@@ -102,7 +103,7 @@ void Building::own_leave_level(Level *level)
 {
     CActive::own_leave_level(level);
     if (is_of(leaving_vehicle, level)) {
-        state = 0;
+        state = STATE_IDLE;
         clear(leaving_vehicle, g_null_object_building);
     }
     int i = -1;
@@ -188,8 +189,9 @@ void Building::own_be_destroyed()
         is_on = 0;
     leave_supply();
     int kind = values()->kind;
-    if ((kind == 1 && values()->carried_building_entry != -1) || kind == 2 || kind == 0xe
-        || (kind == 0xf && !(building_flags & 0x10)))
+    if ((kind == BUILDING_POWER_PLANT && values()->carried_building_entry != -1)
+        || kind == BUILDING_SOLAR_POWER_PLANT || kind == BUILDING_BALLISTIC_CONTROL
+        || (kind == BUILDING_PLASMA_CONTROL && !(building_flags & BUILDING_IS_TAKEN_DOWN)))
         FUN_00422170();
     int count = carried.count;
     for (i = 0; i < count; i++) {
@@ -203,9 +205,10 @@ void Building::own_be_destroyed()
         leaving_vehicle->tell_and_destroy(0, 0);
     if ((building_kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_TELEPORT)
         && linked_building && field_298)
-        linked_building->state = 0;
-    if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && linked_building
-        && !(building_flags & 0x10) && !(linked_building->building_flags & 0x10)) {
+        linked_building->state = STATE_IDLE;
+    if ((values()->kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_COPULA)
+        && linked_building && !(building_flags & BUILDING_IS_TAKEN_DOWN)
+        && !(linked_building->building_flags & BUILDING_IS_TAKEN_DOWN)) {
         linked_building->go_with(building_flags);
         Held<Building> other(linked_building);
         clear(linked_building, g_null_object_building);
@@ -244,8 +247,10 @@ void Building::own_be_destroyed()
                                     heading, entry_id, carrier);
     }
     kind = values()->kind;
-    if (kind != 0x1b && (kind != 0x19 || (position.z & 0xe000) != 0x2000)) {
-        if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
+    if (kind != BUILDING_LASER_WALL && (kind != BUILDING_TUNNEL_ENTRANCE
+        || (position.z & 0xe000) != 0x2000)) {
+        if (kind == BUILDING_GENERATOR || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_SILO
+            || kind == BUILDING_PLASMA_CANNON)
             player_part()->statistics.field_40[2]++;
         else
             player_part()->statistics.field_40[0]++;
@@ -274,14 +279,14 @@ static __forceinline void centre(Position &position)
 }
 
 // Slot 40: its tick. While it's falling, that; else what its kind does
-int Building::own_tick(int a)
+int Building::own_tick(int bits)
 {
     if (!building_flags || !(building_flags & 0xef)) {
         if (is_to_be_on && is_on) {
-            if (!CActive::own_tick(a))
+            if (!CActive::own_tick(bits))
                 return 0;
         } else {
-            if (!FUN_0040eaf0(a))
+            if (!FUN_0040eaf0(bits))
                 return 0;
             if (lights_on)
                 set_lights(0);
@@ -305,12 +310,13 @@ int Building::own_tick(int a)
             (this->*tick_function)();
         return 1;
     }
-    FUN_0040eaf0(a);
+    FUN_0040eaf0(bits);
     if (!is_to_be_on || !is_on)
         set_lights(0);
     if (ticks_to_destruction) {
-        if (building_flags & 4) {
-            if (ticks_to_destruction == raising_ticks && !(building_flags & 0x13))
+        if (building_flags & BUILDING_COLLAPSES) {
+            if (ticks_to_destruction == raising_ticks
+                && !(building_flags & (BUILDING_DESTROYS_ITSELF | BUILDING_IS_DOOMED | BUILDING_IS_TAKEN_DOWN)))
                 leave_remains((WORD)raising_step, ((short *)&raising_step)[1]);
             int ticks = raising_ticks;
             if (ticks_to_destruction <= ticks) {
@@ -331,7 +337,7 @@ int Building::own_tick(int a)
         return 1;
     }
     ++references;
-    if (building_flags & 4) {
+    if (building_flags & BUILDING_COLLAPSES) {
         if (!is_centred(position))
             centre(position);
         leave_map(0);
@@ -354,10 +360,10 @@ int Building::own_tick(int a)
                 found.object->set_footprint_tiles(4, -1, -1, -1, -1);
             break;
         }
-    } else if (building_flags & 8) {
+    } else if (building_flags & BUILDING_IS_SOLD) {
         LS_00434e80();
-    } else if (!(building_flags & 0x10)) {
-        if (building_flags & 1)
+    } else if (!(building_flags & BUILDING_IS_TAKEN_DOWN)) {
+        if (building_flags & BUILDING_DESTROYS_ITSELF)
             take_hit(&position, 0, 0x7fff, 3);
         else
             take_hit(&position, 0, (WORD)GetHP() + 10, 3);
@@ -366,9 +372,10 @@ int Building::own_tick(int a)
             part->statistics.vehicles_destroyed_by_player[player_part()->player_number]++;
         else if (IS_A(this, OBJECT_BUILDING)) {
             int kind = values()->kind;
-            if (kind != 0x1b && (building_kind != BUILDING_TUNNEL_ENTRANCE
-                || (position.z & 0xe000) != 0x2000) && kind != 0x16 && kind != 0x17 && kind != 0x14
-                && kind != 0x15)
+            if (kind != BUILDING_LASER_WALL && (building_kind != BUILDING_TUNNEL_ENTRANCE
+                || (position.z & 0xe000) != 0x2000) && kind != BUILDING_GENERATOR
+                && kind != BUILDING_SOLAR_BATTERY && kind != BUILDING_SILO
+                && kind != BUILDING_PLASMA_CANNON)
                 part->statistics.buildings_destroyed_by_player[player_part()->player_number]++;
         }
         if (flags & 2)

@@ -98,9 +98,9 @@ STATIC_TEXT(g_building_copula_money_short_in_buildingtip_2_text,
 STATIC_TEXT(DAT_0076bf98, FUN_00495190)
 extern "C" BYTE g_own_frame_passed_statics;
 
-static __forceinline int magnitude(int a)
+static __forceinline int magnitude(int value)
 {
-    return a < 0 ? -a : a;
+    return value < 0 ? -value : value;
 }
 
 int BuildingTip::own_frame_passed(DWORD ticks)
