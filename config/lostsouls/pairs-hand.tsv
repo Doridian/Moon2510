@@ -41,6 +41,12 @@
 004b9930	004ba6e0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
 004b9c00	004ba920	func	the instructions 73% alike, between paired neighbours
 004ba3d0	004bb0b0	func	the instructions 81% alike, and 1 of the calls of it in paired functions
+004bb2d0	004bbfa0	func	in the same place among the functions called before WinMain, the same constants given to the same constructor
+004bb310	004bbfe0	func	in the same place among the functions called before WinMain, the same constants given to the same constructor
+004bb390	004bc060	func	in the same place among the functions called before WinMain, the same constants given to the same constructor
+004bb5a0	004bc270	func	in the same place among the functions called before WinMain, the same constants given to the same constructor
+004bb5e0	004bc2b0	func	in the same place among the functions called before WinMain, the same constants given to the same constructor
+004bb620	004bc2f0	func	in the same place among the functions called before WinMain, the same constants given to the same constructor
 004c96e0	004ca030	func	the instructions 94% alike, and 6 of the calls of it in paired functions
 004c99a0	004ca420	func	the instructions 99% alike, and 2 of the calls of it in paired functions
 004c9d00	004ca770	func	the instructions 99% alike, and 2 of the calls of it in paired functions
@@ -133,6 +139,12 @@
 00767b3c	00788cc0	data	3 uses of it in paired functions
 0076c110	0078d2b8	data	the second text FUN_0048d690 looks up, beside 0076c118
 0076c114	0078d2bc	data	the first text FUN_0048d690 looks up, beside 0076c118
+0076ce58	0078e00c	data	the object that 004bb620 / 004bc2f0 makes
+0076ce5c	0078e010	data	the object that 004bb5e0 / 004bc2b0 makes
+0076ce60	0078e014	data	the object that 004bb5a0 / 004bc270 makes
+0076ce84	0078e038	data	the object that 004bb390 / 004bc060 makes
+0076ce90	0078e044	data	the object that 004bb310 / 004bbfe0 makes
+0076ce94	0078e048	data	the object that 004bb2d0 / 004bbfa0 makes
 0099c8b8	009bda98	data	285 uses of it in paired functions; 2 others say 009bde9c
 009cc8b8	009eda98	data	23 uses of it in paired functions
 009d08d8	009f1ab4	data	5 uses of it in paired functions

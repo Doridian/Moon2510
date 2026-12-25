@@ -1,28 +1,9 @@
-// The original's globals, filled from the player's own executable. What to
-// copy where is in the tables tools/port_link.py writes at the build; the
-// bytes themselves are only ever the player's.
+// The player's own executable read, and known by its sha1. What the original's
+// globals start with comes from it (places.cpp).
 #include <windows.h>
 #include "runtime.h"
 
-// What to copy: a global, its address in the original and its size
-struct Load {
-    void *to;
-    uintptr_t address;
-    uintptr_t size;
-};
-// Which words are addresses, and of what
-struct Address {
-    const void **at;
-    const void *target;
-};
-extern "C" const Load moon_loads[];
-extern "C" const Address moon_addresses[];
 extern "C" const char moon_executable_sha1[];
-
-static uint32_t word(const unsigned char *at)
-{
-    return at[0] | at[1] << 8 | at[2] << 16 | (uint32_t)at[3] << 24;
-}
 
 static unsigned char *read_file(const char *path, size_t *size)
 {
@@ -39,29 +20,6 @@ static unsigned char *read_file(const char *path, size_t *size)
     fclose(file);
     *size = length > 0 ? length : 0;
     return data;
-}
-
-// The place in the file of what the program finds at an address, with so
-// many bytes after it; 0 where the file has none
-static const unsigned char *find(const unsigned char *file, size_t size, uint32_t address,
-                                 uint32_t wanted)
-{
-    uint32_t header = word(file + 0x3c);
-    if (header > size - 0x100)
-        return 0;
-    uint32_t base = word(file + header + 0x34);
-    int sections = file[header + 6] | file[header + 7] << 8;
-    const unsigned char *section
-        = file + header + 24 + (file[header + 20] | file[header + 21] << 8);
-    for (int i = 0; i < sections && section + 40 <= file + size; i++, section += 40) {
-        uint32_t from = base + word(section + 12);
-        uint32_t length = word(section + 16);
-        uint32_t place = word(section + 20);
-        if (address >= from && address - from < length && wanted <= length - (address - from)
-            && place <= size && length <= size - place)
-            return file + place + (address - from);
-    }
-    return 0;
 }
 
 int moon_load_data(const char *directory)
@@ -83,20 +41,8 @@ int moon_load_data(const char *directory)
         free(file);
         return 0;
     }
-    int good = 1;
-    for (const Load *load = moon_loads; load->to; load++) {
-        const unsigned char *from = find(file, size, load->address, load->size);
-        if (from)
-            memcpy(load->to, from, load->size);
-        else {
-            fprintf(stderr, "moon2510: %s has nothing at %#lx\n", path, (unsigned long)load->address);
-            good = 0;
-        }
-    }
-    for (const Address *address = moon_addresses; address->at; address++)
-        *address->at = address->target;
     moon_keep_executable(file, size);
-    return good;
+    return moon_fill_globals(file, size);
 }
 
 // --- SHA-1 (FIPS 180) ---------------------------------------------------------

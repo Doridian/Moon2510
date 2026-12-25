@@ -160,27 +160,48 @@ MOON_USER=DIRECTORY build/lostsouls/port/g++-32/moon2510 --install orig-lostsoul
 
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
 undefined, writes that as assembly (`tools/port_link.py`) and links again
-until nothing is. The tables are derived from the player's executable, so they
-stay in `build/`:
+until nothing is. **It doesn't need the game**: a machine that never had it
+builds the same program. Python, gdb (it reads the types' layouts), gcc with
+the C library's headers for 32 bits, Go and the libraries' headers do.
 
 | File in `tables/` | What |
 | --- | --- |
 | `vtables.s` | the original's tables with our functions, under both our name for them (`X::vftable`) and the compiler's |
-| `data.s` | the globals, all zero: 2793 names, 69 of them inside another |
-| `load.s` | what to copy from the player's executable (names, addresses, sizes, no contents), and which words are addresses of what |
+| `data.s` | the globals, all zero, with the size `src/` declares; some lie inside another |
+| `load.s` | what to copy into them from the player's executable (names, addresses, sizes, no contents), which words are addresses, and what's ours at which address |
 | `startup.s` | the functions the C runtime calls before `WinMain`, in its order |
 | `stubs.s` | the rest: each says its name and who called it, and stops |
 | `notes.txt`, `stubs.txt` | what had to be assumed, and the stubs |
 
-`port/runtime/` is the other half: it checks the executable's sha1, copies
-the data, runs the start-up functions and calls `WinMain`. It also has VC6's
+What the link has to know of the original comes from three places:
+
+- **`src/` and `config/`**: which function and which global has which address
+  (the names, `pairs*.tsv`), the globals' sizes and which of their words are
+  addresses (the types).
+- **The player's executable, as the program starts**
+  (`port/runtime/places.cpp`): every value and every text, and what an address
+  in them is of. One of a global, a vtable or a function of ours becomes that;
+  one of a text that no name is for stays in the file's copy; one of a variable
+  that's zero and that nothing in `src/` names gets a word of its own.
+- **`config/lostsouls/port-*.tsv`**, for what neither can say
+  (`tools/port_facts.py`): addresses, offsets and sizes only, as in
+  `classes.tsv`. `make port-facts` writes them where the game is, `make
+  port-facts-check` compares, and `make selftest` sees that they're whole.
+
+| Table | Rows | Why not from `src/` |
+| --- | --- | --- |
+| `port-slots.tsv` | 3245 | a derived class's function doesn't override its base's as far as C++ knows ("Vtables"). Real overrides will end it |
+| `port-starts.tsv` | 500 | the order is the original's linker's; the last is a function that only a global's first value points at |
+| `port-fields.tsv` | 51 | which functions only give a field back: for 64 bits each class needs its own ("Vtables") |
+
+`game.py` has where the file's data ends (`filled`): past it all is zero.
+
+`port/runtime/` is the other half: it checks the executable's sha1, fills the
+globals, runs the start-up functions and calls `WinMain`. It also has VC6's
 `rand`, `qsort` and 16-bit texts, the resources, and `replaced.cpp`: what the
 port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
-`unwritten.cpp` stands in for functions `src/` hasn't got yet.
-
-Of the start-up functions, those nobody wrote mostly store constants, share an
-empty text or call a constructor of ours. The generator reads that out of the
-machine code and does the same. One is left out, and the program says so:
+`unwritten.cpp` stands in for functions `src/` hasn't got yet, ten start-up
+functions among them. One of those is left out, and the program says so:
 0x5e57e0, which registers Glide's console commands.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
@@ -202,6 +223,19 @@ Written wrong, these fail without a word:
   only, not each at its callers.
 - the executable's sections are larger in memory than in the file. What's
   past the file's end is zero, not an error.
+
+### Built on GitHub
+
+`.github/workflows/build.yml` makes the AppImage (`make appimage`) on each push to
+`main` and by hand, and keeps it with the run for 30 days. A tag `v*` makes a release
+with it and its sha256. GitHub never has the game, not as a secret or in a cache
+either: what the build knows of it is what the repository has.
+
+So nothing there can compare what's made with the game. That's done here, before a
+tag is pushed: `make release-check` builds the AppImage from a clean copy of the
+commit in which the game isn't, looks for runs of the executable's bytes and for
+the game's texts in it (`tools/game_in.py`), and checks `port-*.tsv` against the
+executable.
 
 ## What's missing to link
 
@@ -834,7 +868,8 @@ a frame with Vulkan and 4.2 ms with OpenGL (64 bits; 2.9 and 5.5 ms at 32 bits).
 
 ## The order
 
-1. `make` the CMake build where there's a CMake, and put both widths in CI.
+1. `make` the CMake build where there's a CMake, and put both widths in CI. *Begun*:
+   the 64-bit program is built there ("Built on GitHub").
 2. The generators: data definitions with their aliases and the loader's list,
    then vtables with the type check. *Done.*
 3. The unwritten functions that no seam replaces, and the names without a
@@ -887,6 +922,7 @@ make port-replay     # the replay's games by the native build, against the origi
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port BITS=64    # the program for x86-64 (32 without)
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
+make port-facts-check  # config/lostsouls/port-*.tsv against the executable; port-facts writes them
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far

@@ -37,6 +37,7 @@ from typing import NamedTuple
 import capstone
 import names
 import port
+import port_facts
 import port_layout
 import port_link
 import port_width
@@ -129,7 +130,7 @@ def owner(member: str) -> str:
     return member.split("(")[0].rsplit("::", 1)[0]
 
 
-def blind(original: port_link.Original, address: int) -> bool:
+def blind(original: port_facts.Original, address: int) -> bool:
     """Whether a function looks at nothing it's given: it's a constant or
     nothing, and the return."""
     machine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -143,7 +144,7 @@ def blind(original: port_link.Original, address: int) -> bool:
     return False
 
 
-def looked_at(original: port_link.Original, address: int) -> set[int]:
+def looked_at(original: port_facts.Original, address: int) -> set[int]:
     """The offsets a function reads or writes in the object it's called on, as
     far as its registers and locals hold it; not what it calls does there."""
     machine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -190,7 +191,7 @@ def results() -> dict[str, str]:
 
 def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
     """The slots that are wrong, and how many were looked at."""
-    original = port_link.Original()
+    original = port_facts.Original()
     out = port.objects(cxx, bits)
     users: dict[str, list[str]] = {}
     ours: dict[int, list[str]] = {}
@@ -234,7 +235,7 @@ def check(cxx: str, bits: int) -> tuple[list[Wrong], int]:
             if not members:
                 continue            # a C function: its symbol has no types to look at
             looked += 1
-            if blind(original, function) or bits == 64 and port_link.field_given(original, function):
+            if blind(original, function) or bits == 64 and original.field_given(function):
                 continue
             returned = kind(re.sub(r"\b(?:const|class|struct) ?", "", declared.split("(")[0].rsplit(" ", 1)[0] +
                                    re.sub(r"\w.*", "", declared.split("(")[0].rsplit(" ", 1)[-1])).strip())

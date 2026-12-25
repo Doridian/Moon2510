@@ -24,6 +24,8 @@ int moon_load_data(const char *directory);
 // The executable's name, and the whole of it kept for its resources (executable.cpp)
 extern "C" const char moon_executable[];
 void moon_keep_executable(const void *file, size_t size);
+// What the globals start with, from it (places.cpp); it has to stay. 0: not all is there
+int moon_fill_globals(const unsigned char *file, size_t size);
 
 // The functions the original's C runtime calls before WinMain
 void moon_run_starts();

@@ -225,7 +225,7 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
 
-    with ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 16))) as pool:
+    with ThreadPoolExecutor(game.JOBS) as pool:
         done = list(pool.map(one, sources(side, harness, net)))
     stamp.write_text(given)
     return done
@@ -266,15 +266,14 @@ def source_named(file: str) -> Path:
     return ROOT / f"{file}.cpp" if "/" in file else ROOT / "src" / f"{file}.cpp"
 
 
-def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "sizeof") -> dict[str, int]:
-    """The size of each of the original's globals as a file declares it (or
-    with __alignof__ its alignment): an array of that size defined beside it,
-    for nm to tell."""
+def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, int]:
+    """The size of each of the original's globals as a file declares it: an
+    array of that size defined beside it, for nm to tell."""
     out = objects(cxx, bits)
     probe, obj = (object_of(out, source).with_suffix(f".sizes.{kind}") for kind in ("cpp", "o"))
     while names:
         text = [f'#include "{source}"']
-        text += [f'extern "C" char size_of_{n}[{of}({n})]; char size_of_{n}[{of}({n})];' for n in names]
+        text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
         r = subprocess.run([cxx, *flags(cxx, bits), *own_flags(source), "-w", "-c", str(probe), "-o", str(obj)],
                            capture_output=True, text=True)
@@ -326,7 +325,7 @@ def text_size(data: bytes) -> int | None:
 
 def cmd_missing(args: argparse.Namespace) -> int:
     import hook
-    import port_link
+    import port_facts
     compile_all(args.cxx, args.bits)
     out = objects(args.cxx, args.bits)
     defined: set[str] = set()
@@ -344,7 +343,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
     _, imports, named = hook.original_addresses()
     # functions and data, told apart by how the objects use them: by the
     # name, and by where the address is in the executable
-    original = port_link.Original()
+    original = port_facts.Original()
     exe, base = original.exe, original.base
     ours = {address for name in demangled(sorted(defined)).values()
             if (address := hook.resolve("_" + name.split("(")[0], {}, named)) is not None}
@@ -375,7 +374,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
             for user in users[symbol]:
                 wanted.setdefault(user, []).append(symbol)
     sizes: dict[str, int] = {}
-    with ThreadPoolExecutor(16) as pool:
+    with ThreadPoolExecutor(game.JOBS) as pool:
         for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1]),
                               wanted.items()):
             for name, size in found.items():
@@ -420,8 +419,8 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
     """Where the parts of the globals go in 64 bits, and those of src/'s
     classes and of more (a macro's aren't found), both by address names; a
     global whose size isn't known reaches to the next."""
-    import port_link
-    original = port_link.Original()
+    import port_facts
+    original = port_facts.Places()
     places = {n: a for those in wanted.values() for n in those if (a := original.place(n)) is not None}
     in_order = sorted(set(places.values()))
     after = dict(zip(in_order, in_order[1:], strict=False))
@@ -442,6 +441,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
+    import port_facts
     import port_link
     done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness, args.net)
     known = blocked(args.bits)
@@ -476,35 +476,22 @@ def cmd_link(args: argparse.Namespace) -> int:
             wanted.setdefault(user, []).append(name)
     sizes: dict[str, int] = {}          # as the original has them
     objects(args.cxx, 32).mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(16) as pool:
+    with ThreadPoolExecutor(game.JOBS) as pool:
         for found in pool.map(lambda w: sizes_of(args.cxx, 32, source_named(w[0]), w[1]),
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
     fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"__fastcall (\w+)\(", names.source(f))}
-    # The globals declared as pointers: what's in one is an address, even
-    # where its bytes could be a short text
-    pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
-                for name in re.findall(r"^extern .*\*(?:const )?(\w+)[;\[]", f.read_text(), re.M)}
-    # No address is in one whose fields are all bytes and halves, or that is
-    # declared as numbers, whatever its bytes look like
-    numbers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
-               for name in re.findall(r'^extern (?:"C" )?(?:const )?(?:int|unsigned|DWORD|float|double|__int64|unsigned __int64|GUID)'
-                                      r" (\w+)[;\[]", f.read_text(), re.M)}
-    with ThreadPoolExecutor(16) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, source_named(w[0]), w[1], "__alignof__"),
-                              wanted.items()):
-            numbers |= {name for name, alignment in found.items() if alignment < 4}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
-                              layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
     try:
+        linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall,
+                                  layouts_of(args.cxx, wanted, sizes))
         linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
-    except port_link.LinkError as e:
+    except (port_link.LinkError, port_facts.FactsError) as e:
         print(f"port: {e}")
         return 1
     print(f"port: {program.relative_to(ROOT)}: {len(linker.vtables)} vtables, {len(linker.globals)} globals, "

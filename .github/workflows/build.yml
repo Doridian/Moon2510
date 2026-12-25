@@ -1,0 +1,68 @@
+# The port as an AppImage: for each push to main and by hand it's kept with the
+# run, for a tag v* it becomes a release. GitHub has nothing of the game, and the
+# build needs nothing of it (docs/PORT.md, "Built on GitHub")
+name: build
+
+on:
+  push:
+    branches: ['main']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+env:
+  MOON_GAME: lostsouls
+  MOON_JOBS: '4'
+
+jobs:
+  appimage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          # Its modules and what it compiled of them, by go.sum; nothing else is kept
+          cache-dependency-path: port/net/hub/go.sum
+      - name: gdb, which reads the types' layouts
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends gdb
+      - name: The AppImage
+        run: make appimage PY='python3 -I'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: moon2510-x86_64
+          path: build/appimage/*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: appimage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: moon2510-x86_64
+      - name: The release, with the AppImage and its sum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -- *.AppImage > SHA256SUMS
+          gh release create "$TAG" --verify-tag --title "Moon2510 $TAG" --generate-notes \
+            --notes "For Linux on x86-64. It takes your own copy of Earth 2150: Lost Souls: nothing of the game is in it. Make the file executable and start it." \
+            -- *.AppImage SHA256SUMS

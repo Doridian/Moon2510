@@ -22,13 +22,9 @@ extern "C" __attribute__((weak)) void moon_harness_start();
 
 const char *moon_install;
 
-// Address and function; the last has neither. A function that's 0 is one
-// nobody has written (tools/port_link.py)
-struct Start {
-    void (*function)();
-    uintptr_t address;
-};
-extern "C" const Start moon_starts[];
+// The functions that make the game's static objects, in the original's order,
+// and 0 (tools/port_link.py)
+extern "C" void (*const moon_starts[])();
 
 void moon_start_fpu()
 {
@@ -40,15 +36,8 @@ void moon_start_fpu()
 
 void moon_run_starts()
 {
-    int skipped = 0;
-    for (const Start *start = moon_starts; start->address; start++) {
-        if (start->function)
-            start->function();
-        else
-            skipped++;
-    }
-    if (skipped)
-        platform::log_line("%d start-up functions aren't written", skipped);
+    for (void (*const *start)() = moon_starts; *start; start++)
+        (*start)();
 }
 
 // The arguments as WinMain gets them: one line

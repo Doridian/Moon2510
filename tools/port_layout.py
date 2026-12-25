@@ -210,7 +210,9 @@ def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[st
     """Each global's, by the files that use it, and each class's, as "class
     NAME". Where files declare a global differently, the largest."""
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(16) as pool:
+
+    import game     # (not at the top: gdb runs this file too)
+    with ThreadPoolExecutor(game.JOBS) as pool:
         pairs = list(pool.map(lambda f: (compile_probe(f, files[f], 32), compile_probe(f, files[f], 64)), files))
     wanted: dict[Path, list[str]] = {}
     for (source, names), pair in zip(files.items(), pairs, strict=True):
@@ -223,7 +225,7 @@ def layouts(files: dict[Path, list[str]], compile_probe: Callable[[Path, list[st
     each = [{o: wanted[o] for o in objects[i::4] if o is not None} for objects in zip(*pairs, strict=True)
             for i in range(4)]
     found: dict[Path, dict[str, list[Any]]] = {}
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(min(8, game.JOBS)) as pool:
         for part in pool.map(lambda e: trees(e, classes), each):
             found |= part
     made: dict[str, Layout] = {}

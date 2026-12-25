@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""What the port's link knows of the original's layout (docs/PORT.md,
+"Linking"): our functions' places, from config/ alone, so that the port is
+built where the game isn't.
+
+  port_facts.py make    the tables written anew from the player's executable,
+                        after make import, make map and make classes
+  port_facts.py check   whether they're what the executable says
+  port_facts.py form    only whether they're whole and fit classes.tsv (CI:
+                        needs no executable)
+
+  port-slots.tsv    which function stands in which slot of a class's vtable,
+                    where it isn't the base class's
+  port-starts.tsv   the functions the C runtime calls before WinMain, in order,
+                    and those that only a global points at
+  port-fields.tsv   the functions that only give a field of their object back
+
+Each is of addresses, offsets and sizes, as config/lostsouls/classes.tsv and
+hooks.tsv are. Nothing in them is a value, a text or code of the game's:
+those the port reads from the player's executable as it starts
+(port/runtime/places.cpp). Before a row of another kind goes in, read
+CLAUDE.md, "Nothing of the game".
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import struct
+import sys
+from collections.abc import Iterable
+from pathlib import Path
+from typing import NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game  # noqa: E402
+import symbols  # noqa: E402
+
+SLOTS = game.CONFIG / "port-slots.tsv"
+STARTS = game.CONFIG / "port-starts.tsv"
+FIELDS = game.CONFIG / "port-fields.tsv"
+
+ADDRESS = re.compile(r"[0-9a-f]{8}")
+FIELD_KINDS = {"u32": (4, False), "u16": (2, False), "u8": (1, False), "s16": (2, True), "s8": (1, True)}
+
+HEADS = {
+    SLOTS: """\
+# Which function stands in which slot of a vtable, by their addresses (tools/port_facts.py;
+# docs/PORT.md, "Linking"). For a class of classes.tsv only the slots it adds or overrides,
+# as many as its `new` column says; the others are its base's. For any other vtable all.
+# Generated: make port-facts.
+# Columns: vtable	slot	function
+""",
+    STARTS: """\
+# Our functions that nothing in the code calls (tools/port_facts.py; docs/PORT.md, "Linking").
+# start: the C runtime calls it before WinMain, in the order they have here, which is the
+# linker's; pointed: a global starts with its address.
+# Generated: make port-facts.
+# Columns: function	how
+""",
+    FIELDS: """\
+# The functions that do nothing but give a field of their object back (tools/port_facts.py;
+# docs/PORT.md, "Linking"). The linker kept one for all classes with a field of that size at
+# that offset; in 64 bits the offsets differ, so the port has one for each class.
+# Generated: make port-facts.
+# Columns: function	offset	field (its bits; u: the rest of the result is 0, s: the sign's)
+""",
+}
+
+
+class FactsError(Exception):
+    pass
+
+
+class Field(NamedTuple):
+    offset: int
+    size: int
+    signed: bool
+
+
+class Class(NamedTuple):
+    """A row of config/<game>/classes.tsv."""
+    base: int | None
+    slots: int
+    new: int
+
+
+def classes() -> dict[int, Class]:
+    found: dict[int, Class] = {}
+    for line in (game.CONFIG / "classes.tsv").read_text().splitlines():
+        c = line.split("\t")
+        if ADDRESS.fullmatch(c[0]):
+            base = c[2].rstrip("?")
+            found[int(c[0], 16)] = Class(int(base, 16) if ADDRESS.fullmatch(base) else None, int(c[3]), int(c[4]))
+    return found
+
+
+def rows(path: Path) -> list[list[str]]:
+    if not path.exists():
+        raise FactsError(f"no {path.relative_to(game.ROOT)}: make port-facts writes it, where the game is")
+    return [line.split("\t") for line in path.read_text().splitlines() if line and line[0] != "#"]
+
+
+# --- what the link reads -------------------------------------------------------------
+
+def tables() -> dict[int, list[int]]:
+    """{a vtable: the function in each of its slots}"""
+    own: dict[int, dict[int, int]] = {}
+    for vtable, slot, function in rows(SLOTS):
+        own.setdefault(int(vtable, 16), {})[int(slot)] = int(function, 16)
+    known = classes()
+    made: dict[int, list[int]] = {}
+
+    def table(vtable: int) -> list[int]:
+        if vtable not in made:
+            here, of = own.get(vtable, {}), known.get(vtable)
+            if of is not None and len(here) != of.new:
+                raise FactsError(f"{vtable:08x} has {of.new} slots of its own in classes.tsv, {len(here)} in "
+                                 f"{SLOTS.name}: make port-facts")
+            count = of.slots if of else len(here)
+            slots = dict(enumerate(table(of.base)[:count] if of and of.base else [])) | here
+            if sorted(slots) != list(range(count)):
+                raise FactsError(f"{vtable:08x}: not each of its {count} slots has a function: make port-facts")
+            made[vtable] = [slots[i] for i in range(count)]
+        return made[vtable]
+
+    return {vtable: table(vtable) for vtable in sorted(own.keys() | known.keys())}
+
+
+def starts() -> tuple[list[int], list[int]]:
+    """The functions called before WinMain, in order, and those a global points at."""
+    found = rows(STARTS)
+    return [int(f, 16) for f, how in found if how == "start"], [int(f, 16) for f, how in found if how == "pointed"]
+
+
+def fields() -> dict[int, Field]:
+    """{a function: the field it gives}"""
+    return {int(f, 16): Field(int(offset, 0), *FIELD_KINDS[kind]) for f, offset, kind in rows(FIELDS)}
+
+
+class Places:
+    """Where src/'s names are in the original, as config/ says."""
+
+    def __init__(self) -> None:
+        self.names = symbols.addresses()
+        self.code_end = game.THIS.text[1]
+        self.base, self.end = game.THIS.image
+
+    def place(self, name: str) -> int | None:
+        """The address of a plain name of src/'s."""
+        found = None
+        if re.fullmatch(r"[\w:]+", name):
+            found = self.names.get(name)
+            if found is None and (a := game.named(name)) is not None and self.base <= a < self.end:
+                found = a
+        if found is None and "::" in name:
+            found = game.named(name.rsplit("::", 1)[1])
+        return found
+
+    def is_code(self, address: int) -> bool:
+        return game.THIS.text[0] <= address < self.code_end
+
+    def filled(self, address: int) -> int:
+        """How many bytes of data the executable's file has from there on: the rest starts as zero."""
+        return next((end - address for start, end in game.THIS.filled if start <= address < end), 0)
+
+
+# --- what the executable says --------------------------------------------------------
+
+class Original(Places):
+    """The player's executable, for the tools that look into it. The link doesn't."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        import fcompare
+        self.exe = fcompare.Exe()
+        self.pe = self.exe.pe
+        self.known = classes()
+
+    def read(self, address: int, size: int) -> bytes:
+        """The bytes the program finds there when it starts: 0 past what the file has."""
+        for s in self.pe.sections:
+            offset = address - self.base - (s.VirtualAddress or 0)
+            if 0 <= offset < max(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0):
+                return s.get_data()[offset:s.SizeOfRawData][:size].ljust(size, b"\0")
+        return bytes(size)
+
+    def words(self, address: int, count: int) -> list[int]:
+        return list(struct.unpack(f"<{count}I", self.read(address, 4 * count)))
+
+    def table(self, address: int, end: int | None = None) -> list[int]:
+        """A vtable's slots; one that isn't in classes.tsv has them as far as
+        there are functions, or to the end."""
+        if address in self.known:
+            return self.words(address, self.known[address].slots)
+        count = 0
+        while count < 512 and address + 4 * count != end and self.is_code(self.words(address + 4 * count, 1)[0]):
+            count += 1
+        return self.words(address, count)
+
+    def field_given(self, address: int) -> Field | None:
+        """Of a function that only gives a field of its object back: which."""
+        code = self.read(address, 12)
+        for start, size, signed in ((b"\x8b", 4, False), (b"\x66\x8b", 2, False), (b"\x8a", 1, False),
+                                    (b"\x0f\xb7", 2, False), (b"\x0f\xb6", 1, False),
+                                    (b"\x0f\xbf", 2, True), (b"\x0f\xbe", 1, True)):
+            rest = code.removeprefix(start)
+            if rest == code:
+                continue
+            if rest[0] == 0x41 and rest[2] == 0xc3:
+                return Field(rest[1], size, signed)
+            if rest[0] == 0x81 and rest[5] == 0xc3:
+                return Field(struct.unpack_from("<I", rest, 1)[0], size, signed)
+        return None
+
+    def startup_table(self) -> list[int]:
+        """The functions the C runtime's start calls before main: the longest of the ranges
+        _initterm is given (push end; push begin; call)."""
+        text = self.pe.sections[0].get_data()
+        best: list[int] = []
+        for m in re.finditer(rb"\x68(....)\x68(....)\xe8", text, re.S):
+            end, begin = struct.unpack("<I", m[1])[0], struct.unpack("<I", m[2])[0]
+            if self.code_end <= begin < end < self.end and (end - begin) % 4 == 0 and end - begin < 0x4000:
+                words = self.words(begin, (end - begin) // 4)
+                if all(w == 0 or self.is_code(w) for w in words) and len(words) > len(best):
+                    best = words
+        return [w for w in best if w]
+
+
+def vtables_of_ours(original: Original) -> set[int]:
+    """The vtables src/ names that classes.tsv doesn't have."""
+    text = "\n".join(f.read_text() for f in sorted((game.ROOT / "src").iterdir()) if f.suffix in (".h", ".cpp"))
+    names = [f"{name}::vftable" for name in re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", text, re.M)]
+    names += re.findall(r'^extern "C" const Vftable (\w+);', text, re.M)
+    names += [f"{name}::vftable" for name in set(re.findall(r"\b(?:LS)?Class_[0-9a-f]{8}\b", text))]     # (a macro's)
+    found = {a for name in names if (a := original.place(name)) is not None and a >= original.code_end}
+    return found - original.known.keys()
+
+
+def pointed_functions(original: Original) -> list[int]:
+    """The functions of ours whose address a global of src/'s starts with."""
+    text = "\n".join(f.read_text() for f in sorted((game.ROOT / "src").iterdir()) if f.suffix in (".h", ".cpp"))
+    found: set[int] = set()
+    for name in sorted(set(re.findall(r"^extern .*\((?:__\w+ )?\*(?:const )?(\w+)(?:\[\w*\])*\)\(", text, re.M))):
+        at = original.place(name)
+        if at is not None and original.filled(at) and original.is_code(word := original.words(at, 1)[0]):
+            found.add(word)
+    return sorted(found)
+
+
+def facts(original: Original) -> dict[Path, str]:
+    """The tables as they should be."""
+    others = vtables_of_ours(original)
+    everything = sorted(original.known.keys() | others)
+    after = dict(zip(everything, [*everything[1:], None], strict=True))
+    slots: list[str] = []
+    functions = set(original.exe.sizes)
+    for vtable in everything:
+        table = original.table(vtable, after[vtable])
+        functions.update(table)
+        base = original.known[vtable].base if vtable in original.known else None
+        inherited = original.table(base) if base else []
+        slots += [f"{vtable:08x}\t{i}\t{function:08x}" for i, function in enumerate(table)
+                  if i >= len(inherited) or inherited[i] != function]
+    kinds = {of: name for name, of in FIELD_KINDS.items()}
+    given = [f"{function:08x}\t{field.offset:#x}\t{kinds[field.size, field.signed]}" for function in sorted(functions)
+             if (field := original.field_given(function))]
+    first = [f"{function:08x}\tstart" for function in original.startup_table()]
+    first += [f"{function:08x}\tpointed" for function in pointed_functions(original)]
+    return {path: HEADS[path] + "".join(f"{line}\n" for line in lines)
+            for path, lines in ((SLOTS, slots), (STARTS, first), (FIELDS, given))}
+
+
+def filled(original: Original) -> tuple[tuple[int, int], ...]:
+    """What game.py's `filled` should be: the data the file has, up to what starts as zero."""
+    found: list[tuple[int, int]] = []
+    resources = original.pe.OPTIONAL_HEADER.DATA_DIRECTORY[2].VirtualAddress
+    for s in original.pe.sections[1:]:
+        if s.VirtualAddress == resources:
+            continue
+        start = original.base + (s.VirtualAddress or 0)
+        end = start + (s.SizeOfRawData or 0)
+        if found and found[-1][1] == start:
+            start = found.pop()[0]
+        found.append((start, end))
+    return tuple(found)
+
+
+def differences(old: Iterable[str], new: Iterable[str]) -> str:
+    before, after = set(old), set(new)
+    some = [f"  not in the executable: {line}" for line in sorted(before - after)[:3]]
+    some += [f"  missing: {line}" for line in sorted(after - before)[:3]]
+    return "\n".join(some or ["  the order"])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("make", "check", "form"))
+    command = parser.parse_args().command
+    if command == "form":
+        try:
+            print(f"port-facts: {len(tables())} vtables, {len(starts()[0])} functions before WinMain, "
+                  f"{len(fields())} that give a field: ok")
+        except (FactsError, KeyError, ValueError) as e:
+            print(f"port-facts: {e}")
+            return 1
+        return 0
+    if not game.EXE.exists():
+        print(f"port-facts: {game.missing()}")
+        return 1
+    original = Original()
+    bad = 0
+    if filled(original) != game.THIS.filled:
+        print("port-facts: tools/game.py's `filled` should be "
+              + ", ".join(f"({a:#010x}, {b:#010x})" for a, b in filled(original)))
+        bad += 1
+    for path, text in facts(original).items():
+        old = path.read_text() if path.exists() else ""
+        if command == "make":
+            path.write_text(text)
+        elif old != text:
+            print(f"port-facts: {path.relative_to(game.ROOT)} isn't what the executable says: make port-facts\n"
+                  + differences(old.splitlines(), text.splitlines()))
+            bad += 1
+        print(f"port-facts: {path.name}: {sum(line[0] != '#' for line in text.splitlines())} rows, {len(text)} bytes")
+    return bad > 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

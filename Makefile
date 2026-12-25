@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
 
 all: check
 
@@ -13,7 +13,8 @@ setup:
 	chmod +x tools/hooks/pre-commit tools/*.sh tools/*.py
 	@if command -v uv >/dev/null; then UV_PROJECT_ENVIRONMENT=.env uv sync -q --locked; \
 	else python3 -m venv .env && .env/bin/pip install -q 'pip>=25.1' && .env/bin/pip install -q --group tools --group dev; fi
-	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))'
+	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))' \
+		|| echo "setup: only make analyze and what reads its project need those; the port is built without"
 
 # copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
 import:
@@ -181,6 +182,14 @@ port-x11:
 
 port-play: port-x11
 	build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls $(ARGS)
+
+# what the port's link knows of the original's layout, config/lostsouls/port-*.tsv, from the player's executable
+# (docs/PORT.md, "Linking"); port-facts-check: whether they're what it says
+port-facts port-facts-check: export MOON_GAME = lostsouls
+port-facts:
+	$(PY) tools/port_facts.py make
+port-facts-check:
+	$(PY) tools/port_facts.py check
 
 # the original's traces for port-replay, by its OpenGL renderer (GAME=skirmish,lc): Wine, make hook
 port-originals:
@@ -371,6 +380,7 @@ selftest: guard names-check symbols-check objects-check hooks-check pairs-check 
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
 	python3 -I tools/shaders.py check
+	MOON_GAME=lostsouls python3 -I tools/port_facts.py form
 
 # the network game's hub, which is Go: the library beside the native program and the
 # hub by itself; hub-check: its tests, and two programs in a session (docs/NETPLAY.md, "The hub")

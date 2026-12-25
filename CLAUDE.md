@@ -104,6 +104,7 @@ make objects        # object-boundary candidates in build/; objects-check checks
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
 MOON_GAME=lostsouls make hook   # what `src/` is for: the same targets below take it too (docs/LOSTSOULS.md)
+make port-facts-check  # what the port's link knows of the layout (config/lostsouls/port-*.tsv) against the executable; port-facts writes it
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
