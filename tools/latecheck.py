@@ -10,10 +10,14 @@ changes it, and an emulator's run only shows that with an input on which it
 does. This finds such places without running anything: beside each call that
 both versions make, the fields that one loads before it and the other only
 after it, if the callee may store at such an offset. It looks along straight
-code only, back and on to the next call or to where ways part or meet, and
-at an offset, not at whose field it is. So some of what it lists is nothing
-(two writes in another order, a value both keep), and each is to be read.
-What it doesn't list is not proven.
+code, back and on to the next call or to where ways part or meet, leaving out
+what both load on both sides further on; and along all ways to the calls
+before and after. Of several calls to one callee it sets those side by side
+that have the most alike about them, as a compiler joins the ends of ways that
+are alike. It looks at an offset, not at whose field it is, so some of what
+it lists is nothing (a local's release in another place, a value both keep,
+another base for the same address), and each is to be read. What it doesn't
+list is not proven. tools/latecheck_test.py tries it (make late-test).
 
 --again looks along every way to the next calls, and back along all to the
 start: a state that the call may have moved on, which one side asks about
