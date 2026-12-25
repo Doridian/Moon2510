@@ -1,7 +1,6 @@
-// A vehicle of the kind 0x4c00101 (0x1d0 bytes; vtable 0x731b44; constructor
-// 0x498c60), as far as the code so far looks at it. The script natives
-// 0x49b460 to 0x49b9f0 (src/natives_unit.cpp) ask it through its slots 178
-// to 196.
+// The harvester (HarvesterVehicle, kind 0x4c00101): it goes to a tile with resources, loads
+// there, and brings them to a building that takes them. What its script
+// asks of it comes from src/natives_unit.cpp.
 #ifndef E2150_VEHICLE731B44_H
 #define E2150_VEHICLE731B44_H
 
@@ -9,71 +8,87 @@
 #include "effects.h"
 #include "building.h"
 
+// Its values: how much it carries, how long a load takes, the angle to the
+// building it unloads at, the effect as it loads (its entry), and frames of
+// its mesh's third row: where lowering and loading begin and end, and lifting
+enum HarvesterValue {
+    HARVESTER_LOADS = 49,
+    HARVESTER_LOAD_TIME = 50,
+    UNLOADING_ANGLE = 51,
+    FRAME_LIFTED = 52,
+    FRAME_LOWERED = 53,
+    FRAME_LOADING = 54,
+    FRAME_LOADING_END = 55,
+    FRAME_LIFTING = 56,
+    FRAME_LIFTING_END = 57,
+    LOADING_EFFECT = 59
+};
+
 class HarvesterVehicle : public Vehicle {
 public:
     static const Vftable vftable;
 
-    // Its own functions in the base's slots
-    int own_read(Stream *stream);               // 1: read
-    int own_write(Stream *stream);              // 2: written
-    void own_release_all();             // 14: let go of by a level,
-    void own_leave_level(Level *level);         // 15: and by the one its building's in
-    HarvesterVehicle *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
-    int own_make_from_entry(int entry);  // 6: made from a parameter entry
+    // Its own of what the base has
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
+    void own_release_all();             // let go of by a level,
+    void own_leave_level(Level *level);         // and by the one its building's in
+    HarvesterVehicle *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_make_from_entry(int entry);  // made from a parameter entry
     void own_leave_map(int a);          // 16
-    void own_set_cursors(class CursorTable *cursors); // 350: what a click on each kind of thing does
+    void own_set_cursors(class CursorTable *cursors); // what a click on each kind of thing does
     void FUN_00499330();                // 355
     void FUN_004993d0();                // 356
     void own_change_player(PlayerPart *part, int b);    // 360, ChangePlayer
-    void own_add_script_commands(SelectionCommandArray *commands);  // 361: its script's commands added
-    int own_carry_out_action();         // 364: a tick of its action
-    void own_take_up_action();          // 365: the action asked for taken up
-    void own_stop_action();             // 366: stopped
-    void FUN_0049b480();                // 178 and 179: the actions 0xe and 0xf
+    void own_add_script_commands(SelectionCommandArray *commands);  // its script's commands added
+    int own_carry_out_action();         // a tick of its action
+    void own_take_up_action();          // the action asked for taken up
+    void own_stop_action();             // stopped
+    void FUN_0049b480();                // the actions 0xe and 0xf
     void FUN_0049b4b0();
-    int FUN_0049b4e0();                 // 180: whether its state is one of the first's, 0xd to 0x11,
-    int FUN_0049b530();                 // 181: or of the second's, 0x12 to 0x18
-    int own_set_harvest_building(Building *building);  // 182: a building given it, or none
-    Building *own_get_harvest_building();  // 183: it, while it's live
-    void own_set_harvest_tile(int x, int y, int layer);  // 184: a tile given it
-    void own_clear_harvest_tile();      // 185: and none
-    int own_harvest_place_x();          // 186 to 188: the building's place's tile
+    int FUN_0049b4e0();                 // whether its state is one of the first's, 0xd to 0x11,
+    int FUN_0049b530();                 // or of the second's, 0x12 to 0x18
+    int own_set_harvest_building(Building *building);  // a building given it, or none
+    Building *own_get_harvest_building();  // it, while it's live
+    void own_set_harvest_tile(int x, int y, int layer);  // a tile given it
+    void own_clear_harvest_tile();      // and none
+    int own_harvest_place_x();          // the building's place's tile
     int own_harvest_place_y();
     int own_harvest_place_layer();
-    int own_is_harvester_full();        // 189: whether +0x198 is at its values' +0xc4
-    int own_has_harvest();              // 190: or above 0
-    int own_find_harvest_tile();        // 191: the next tile found
-    int own_found_harvest_x();          // 192 to 194: that tile
+    int own_is_harvester_full();        // whether it has all the loads it can carry
+    int own_has_harvest();              // or above 0
+    int own_find_harvest_tile();        // the next tile found
+    int own_found_harvest_x();          // that tile
     int own_found_harvest_y();
     int own_found_harvest_layer();
-    Building *FUN_0049b9d0();           // 195 and 196: a building of the kinds 10 and 11 with
-    Building *FUN_0049ba10();           // bit 5 of its values' +0xf4
+    Building *FUN_0049b9d0();           // a building of the kinds 10 and 11 with
+    Building *FUN_0049ba10();           // where harvesters can unload
 
     HarvesterVehicle *construct();      // the constructor
     void FUN_00499cc0();                // the actions 0xe and 0xf taken up
     void give_up_work(int a);           // what it's doing given up
     int FUN_0049a530(Building *building);           // a building given it
-    void make_loading_effects();        // two effects, at its mesh's slots 36 and 37
+    void make_loading_effects();        // two effects, at two places of its mesh
     void end_loading_effects();         // its two effects ended
     int has_source_tile();              // whether it has a tile, and the tile
     void get_source_tile(Position *tile);
-    int own_has_command(int command);   // LS 396: whether its script has a command
+    int own_has_command(int command);   // whether its script has a command
     int has_target_tile();              // whether it has a building, and its place's tile
     void get_target_tile(Position *tile);
 
-    // The mesh's third animation to its last frame, the one at its values' +0xe4
+    // The mesh's third row of frames on to FRAME_LIFTING_END
     __forceinline void lift()
     {
-        if (entry_values[0xe0 / 4] < entry_values[0xe4 / 4]) {
+        if (entry_values[FRAME_LIFTING] < entry_values[FRAME_LIFTING_END]) {
             frame_step = 1;
-            frames_left = entry_values[0xe4 / 4] - animation_frames[2];
+            frames_left = entry_values[FRAME_LIFTING_END] - animation_frames[2];
         } else {
             frame_step = -1;
-            frames_left = animation_frames[2] - entry_values[0xe4 / 4];
+            frames_left = animation_frames[2] - entry_values[FRAME_LIFTING_END];
         }
     }
 
-    BYTE loads;                         // the loads of resources it has, up to its values' +0xc4
+    BYTE loads;                         // the loads of resources it has, up to HARVESTER_LOADS
     int load_ticks;                     // the ticks until the next is in or they're all out
     int frames_left;                    // how many frames are left of its mesh's third
     int frame_step;                     // animation, and which way they go (1 at first)

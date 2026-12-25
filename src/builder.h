@@ -38,7 +38,7 @@ struct CornerHeight {
     int wanted_height;                  // the height it's to have
 };
 
-// That array (0x14 bytes; vtable 0x72d8b0)
+// That array (0x14 bytes)
 class GroundPointArray {
 public:
     virtual unsigned class_bits();
@@ -60,13 +60,39 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// A builder's parameters, what its code reads of them (+0x10's). The pairs
-// from +0xf4 are the first and last frames of its mesh's third animation,
-// by its work: for the works 1 and 2, 7 to 9, and 3 and 4; three each, as it
-// starts, goes on and ends
+// BuilderVehicle::work
+enum BuilderWork {
+    BUILDS_NOTHING = 0,
+    BUILDS_BUILDING = 1,
+    BUILDS_WALL = 2,
+    BUILDS_DITCH = 3,
+    BUILDS_FLAT_GROUND = 4,
+    BUILDS_WIDE_BRIDGE = 5,             // two tiles wide
+    BUILDS_NARROW_BRIDGE = 6,
+    BUILDS_WIDE_TUNNEL = 7,
+    BUILDS_NARROW_TUNNEL = 8,
+    BUILDS_GROUND_4 = 9                 // the ground's kind made 4; no name for it was found
+};
+
+// Its action's states
+enum BuilderState {
+    BUILDER_LOOKS = 0x3f,               // for what's next, and turns to it
+    BUILDER_TURNS = 0x40,
+    BUILDER_TURNS_AND_STOPS = 0x41,
+    BUILDER_BEGINS = 0x42,              // its mesh's frames before the work
+    BUILDER_WAITS = 0x43,               // for money, or for the place to be free
+    BUILDER_WORKS = 0x44,
+    BUILDER_ENDS = 0x45,                // the frames after it, and then it's done,
+    BUILDER_ENDS_TO_GO_ON = 0x46,       // or it looks for what's next
+    BUILDER_STOPS = 0x47
+};
+
+// A builder's parameters, what its code reads of them. The pairs of frames
+// are the first and last of its mesh's third row: as it begins, goes on and
+// ends, for buildings, walls and bridges, for tunnels, and for the ground
 struct BuilderValues {
     BYTE unknown_00[0xc8];
-    int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
+    int field_c8;                       // the entry of the walls it builds, -1 none
     BYTE unknown_cc[4];
     int field_d0;                       // an entry: what its commands 0x21 and 0x22 build
     int field_d4;                       // the look of the tunnels it digs, the first of four
@@ -97,58 +123,58 @@ struct BuilderValues {
     int field_134;
     int field_138;
     BYTE unknown_13c[4];
-    int field_140;                      // the effect its two slots 0x24 and 0x25 have, or -1
+    int field_140;                      // the entry of the effects as it works, -1 none
 };
 
-// A vehicle that builds (0x238 bytes; constructor 0x43a0d0)
+// A vehicle that builds (0x238 bytes)
 class BuilderVehicle : public Vehicle {
 public:
     static const Vftable vftable;
 
-    // Its own functions in the base's slots
-    int own_read(Stream *stream);               // 1 and 2: read, written
+    // Its own of what the base has
+    int own_read(Stream *stream);               // read, written
     int own_write(Stream *stream);
-    int own_make_from_entry(int entry) ;  // 6: made from a parameter entry
-    void own_release_all();             // 14 and 15: let go of by a level
+    int own_make_from_entry(int entry) ;  // made from a parameter entry
+    void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
     void own_leave_map(int a);          // 16
     void own_set_cursors(class CursorTable *cursors); // 350
     void own_change_player(PlayerPart *part, int b);    // 360, ChangePlayer
     void FUN_0043aed0();                // 355
     void FUN_0043af70();                // 356
-    void own_take_up_action();          // 365: the action asked for taken up
-    void own_stop_action();             // 366: stopped
-    void own_put_building_down();       // 270 and 271: the actions 0x19 and 0x1a
+    void own_take_up_action();          // the action asked for taken up
+    void own_stop_action();             // stopped
+    void own_put_building_down();       // the actions 0x19 and 0x1a
     void own_start_ground_work();
-    int own_is_doing_work();            // 272: whether it's at work
-    void own_set_building_to_put(int x, int y, int z, int facing, int entry);  // 273: a building to
+    int own_is_doing_work();            // whether it's at work
+    void own_set_building_to_put(int x, int y, int z, int facing, int entry);  // a building to
                                         // put at a tile
-    void own_set_ground_work(int work);  // 274: a work to do, 2 to 9
-    int own_get_work();                 // 275: which
-    int own_can_work_here();            // 276: slot 277 for the tile it's on
-    int own_can_work_from(int x, int y, int z);  // 277: whether it can do it from a tile
+    void own_set_ground_work(int work);  // a work to do, 2 to 9
+    int own_get_work();                 // which
+    int own_can_work_here();            // the same for the tile it's on
+    int own_can_work_from(int x, int y, int z);  // whether it can do it from a tile
     int own_work_tile_y();              // 279 and 280
     int own_work_tile_layer();
-    int own_add_work_line(int x, int y, int z, int to_x, int to_y, int to_z);  // 281: the points
+    int own_add_work_line(int x, int y, int z, int to_x, int to_y, int to_z);  // the points
                                         // from one to another added
-    int own_add_work_point(int x, int y, int z);  // 282: a point added to its list
-    int own_can_work_at_point(int x, int y, int z);  // 283: whether it's one that can be
-    void own_clear_work_points();       // 284: the list and the rest cleared, the work kept
-    int own_work_point_x();             // 285 to 287: the point it's at in the list, or the
+    int own_add_work_point(int x, int y, int z);  // a point added to its list
+    int own_can_work_at_point(int x, int y, int z);  // whether it's one that can be
+    void own_clear_work_points();       // the list and the rest cleared, the work kept
+    int own_work_point_x();             // the point it's at in the list, or the
     int own_work_point_y();             // tile it's on
     int own_work_point_layer();
-    int own_has_work_points();          // 288: whether there's a point left
-    int own_next_work_point();          // 289: on to the next
+    int own_has_work_points();          // whether there's a point left
+    int own_next_work_point();          // on to the next
 
-    void own_add_script_commands(SelectionCommandArray *commands);  // 395: the script's commands that it can
+    void own_add_script_commands(SelectionCommandArray *commands);  // the script's commands that it can
                                                                     // be
     int own_has_command(int command);   // given added; 396: whether one is (src/unitcommands.cpp)
 
     // Its other functions
     BuilderVehicle *construct();        // the constructor
-    BuilderVehicle *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_carry_out_action();         // slot 368: a tick of its action
-    int own_work_tile_x();              // slot 278: the tile to go to for its work, its x
+    BuilderVehicle *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_carry_out_action();         // a tick of its action
+    int own_work_tile_x();              // the tile to go to for its work, its x
     int start_action();                 // whether its work can begin
     BYTE FUN_0043cbb0();                // begun: 0 it can't be, 1 not yet, 2 it is
     int FUN_0043e0b0();                 // a tick of it: 0 once it's done
@@ -186,30 +212,32 @@ public:
     // The point it's at, by index; -1 none
     __forceinline int current()
     {
-        if (work == 2 || work == 3 || work == 4 || work == 9)
+        if (work == BUILDS_WALL || work == BUILDS_DITCH || work == BUILDS_FLAT_GROUND
+            || work == BUILDS_GROUND_4)
             return 0;
-        if (work == 5 || work == 6 || work == 7 || work == 8) {
+        if (work == BUILDS_WIDE_BRIDGE || work == BUILDS_NARROW_BRIDGE
+            || work == BUILDS_WIDE_TUNNEL || work == BUILDS_NARROW_TUNNEL) {
             if (point_index != -1)
                 return point_index;
         }
         return -1;
     }
 
-    WORD work;                          // its work: 0 none, 1 a building, 2 to 9 the ground
+    WORD work;                          // its work: BUILDS_...
     MapObject *building_made;           // the building to put down, made, held;
-    MapObject *building_or_site;        // and the one its entry's +0xac names, or the same
+    MapObject *building_or_site;        // and the one that stands there until it's built, or the same
     BYTE building_x;                    // where: x, y and z in tiles, and the facing (its
     BYTE building_y;                    // high bits)
     BYTE building_layer;
     BYTE building_direction;
-    BYTE work_x;                        // the tile it's changing with the works 5 and 6:
+    BYTE work_x;                        // the tile a bridge's end is levelled from:
     BYTE work_y;                        // x, y
     BYTE work_layer;
     BYTE work_heading;
     int animation_frames_left;          // frames left of the animation
     signed char animation_step;         // and the way it goes, 1 or -1
     int work_ticks;                     // -1: none
-    BYTE field_1b8;                     // its values' +0xc8 has the kind 0x10101
+    BYTE field_1b8;                     // whether the walls it builds are buildings
     PositionArray points;               // the points, in tiles; the third word whether one
                                         // is any good
     Position last_point;                // the last point it did,
@@ -220,16 +248,16 @@ public:
     int corners_left;
     int level_height;
     int height_step;
-    int field_204;                      // with either, the works 5 and 6 are at +0x1a8
-    int field_208;
+    int field_204;                      // with either, a bridge's work is at work_x: the
+    int field_208;                      // ground at its start or its end is levelled
     int corner_count;
     int field_210;
-    SavedRect changed_area;             // the tiles the works 5 and 6 change
+    SavedRect changed_area;             // the tiles a bridge's ends change
     int point_index;                    // the point it's at, by index; -1 none
     int bridge_height;
     BYTE bridge_start_way;
     BYTE bridge_end_way;
-    PuffSource *work_effects[2];        // the effects at its slots 0x24 and 0x25, held
+    PuffSource *work_effects[2];        // the effects as it works, held
 };
 
 #endif

@@ -1,12 +1,12 @@
-// The shots in flight (constructor 0x49ba30), as far as the code so far looks
-// at them.
+// The shots in flight (src/shot.cpp): what they were shot at, how they go
+// there by their kind, and what they do where they hit.
 #ifndef E2150_SHOT_H
 #define E2150_SHOT_H
 
 #include "objects.h"
 #include "effects.h"
 
-// An ammunition's parameters, what its shots' code reads of them (+0x10's)
+// An ammunition's parameters, what its shots' code reads of them
 struct AmmunitionValues {
     BYTE unknown_00[0x24];
     int trail_effect_entry;             // the entry of the effect it goes with, -1 for none
@@ -14,7 +14,7 @@ struct AmmunitionValues {
     int shot_kind;                      // its kind (Shot::choose_tick_function has what each does in a tick)
     int field_58;
     BYTE unknown_5c[0x68 - 0x5c];
-    int is_told;                        // whether what it's shot at is told (slot 17)
+    int is_told;                        // whether what it's shot at is told (answer_shot)
     unsigned speed;                     // how fast it goes, 0 for at once
     int burst_ticks;                    // the ticks a burst of it takes
     int field_74;                       // more of how far it goes
@@ -62,8 +62,7 @@ struct ObjectDistance {
     int distance;
 };
 
-// Objects held by how far they are, the farthest first (0x18 bytes; vtable
-// 0x732640, its base's ObjectDistanceArrayBase as it's made and 0x732650 as it's destroyed)
+// Objects held by how far they are, the farthest first (0x18 bytes)
 class __declspec(novtable) ObjectDistanceArray {
 public:
     virtual unsigned class_bits();
@@ -109,20 +108,20 @@ public:
     void FUN_0049d4c0();                // where its target is looked up again
     int effect_kind();                  // its kind: 1 heats what it hits, 3 and 12 take its
                                         // electronics (CActive::own_take_shot)
-    // Its own functions in the base's slots
-    Shot *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
-    int own_make_from_entry(unsigned entry);  // 6: made of an entry
-    void own_release_all();             // 14: let go of by a level
-    void own_leave_map(int a);          // 16: taken away
+    // Its own of what the base has
+    Shot *own_deleting_destructor(unsigned flags);  // the deleting destructor
+    int own_make_from_entry(unsigned entry);  // made of an entry
+    void own_release_all();             // let go of by a level
+    void own_leave_map(int a);          // taken away
     int own_tick(int a);                // 40, a tick: what its kind does
-    void FUN_0049e690(Position *out);       // 321: where it's shot at
+    void FUN_0049e690(Position *out);       // where it's shot at
     // 60, hit by a shot: gone, and 1
     int own_take_shot(Shot *shot, const Position *position, int part, int amount,
                       int kinds, int *held, int now);
     // What the kinds do in a tick
     void FUN_0049e570();                // 1, 3 and 15
     void FUN_0049e540();                // 2
-    void FUN_0049e6c0();                // 6, with +0x80 1,
+    void FUN_0049e6c0();                // 6, with one of its values 1,
     void FUN_0049f280();                // and else
     void FUN_004a08a0();                // 7 and 14
     void FUN_004a1010();                // 8
@@ -134,7 +133,7 @@ public:
     void spread_blast();                // 18
     void FUN_004a13e0();                // the others
     void choose_tick_function(int kind);  // the function chosen by the kind
-    void FUN_0049cfc0();                // +0x130 set
+    void FUN_0049cfc0();                // a word of its own set
     void FUN_0049cfd0();                // and cleared
     // Shot at a point of an object's part, from where it is
     int FUN_0049d400(CountedObject *object, const Position *position, BYTE part, int a);
@@ -142,8 +141,8 @@ public:
     int hit_ground(const Position *position);           // the ground, and what lies there
     int hit_in_reach(const Position *position);         // all around: those found hit, tick
                                         // by tick, by spread_blast
-    int own_read(Stream *stream);               // 1: read
-    int own_write(Stream *stream);              // 2: written
+    int own_read(Stream *stream);               // read
+    int own_write(Stream *stream);              // written
     int harm_target(int amount);        // some of its harm done to its target: 1 if that's gone
     // What it leaves where it hits, on an object if it hits one and not its shield
     void leave_hit_effect(CountedObject *object, PositionArgument position, int shield);
@@ -156,7 +155,7 @@ public:
     void FUN_004a20d0();                // 6 and 9, and
     void FUN_004a25c0();                // at an object
     void FUN_004a27c0();                // 10
-    void FUN_004a2b90();                // 7 and 14: up first
+    void FUN_004a2b90();                // up first
     void turn_and_go_on();              // how it goes on from where it is, for the kinds that turn
     void warn_interceptors();           // those that shoot rockets down told of it
     void end_soon();                   // with bit 2 of +4, over by the next tick
@@ -201,7 +200,7 @@ public:
     int aim_kind;                       // 1 shot at an object, 2 at a point of its part
     int distance_left;                  // how far it is from there
     int whole_distance;                 // and was when it was shot
-    int harm;                           // end_soon sets +0x8c to it
+    int harm;                           // how much it does where it hits
     int range;                          // how far it goes
     int field_114;
     Position field_118;
