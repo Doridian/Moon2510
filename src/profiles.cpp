@@ -225,6 +225,7 @@ static __forceinline void read_chosen(Dialog *window, WideText &name)
         return result;                                                          \
     }
 
+// The dialog that asks for a player's name: one of those there chosen or deleted, or a new one
 extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, int param)
 {
     WideText name;

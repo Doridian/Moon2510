@@ -385,10 +385,11 @@ void SelectionPage::refresh()
             }
         } else if (!field_1d9) {
             int state, hp, shield, max_shield, armour, damage, range, ammo, mines, resources;
-            get_object_values((MapObject *)g_selected_object, &state, &hp, &shield, &max_shield, &armour, &damage, &range, &ammo,
-                              &mines, &resources);
-            if (shown_state != state || shown_hit_points != hp || shown_shield != shield || field_230 != max_shield
-                || shown_armour != armour || field_238 != damage || field_23c != range || field_240 != ammo
+            get_object_values((MapObject *)g_selected_object, &state, &hp, &shield, &max_shield, &armour,
+                              &damage, &range, &ammo, &mines, &resources);
+            if (shown_state != state || shown_hit_points != hp || shown_shield != shield
+                || field_230 != max_shield || shown_armour != armour || field_238 != damage
+                || field_23c != range || field_240 != ammo
                 || field_244 != mines || field_248 != resources) {
                 shown_state = state;
                 shown_hit_points = hp;

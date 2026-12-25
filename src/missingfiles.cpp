@@ -91,6 +91,8 @@ extern "C" int __stdcall LS_00666d10(Dialog *dialog, unsigned message, int id, i
     return default_dialog_procedure(dialog, message, id, param);
 }
 
+// Called as the main menu comes up: the second time it says once that files are missing, if they
+// are and the player has not said to be told no more
 extern "C" void __stdcall LS_00666f00()
 {
     if (g_missing_files_state == 0) {

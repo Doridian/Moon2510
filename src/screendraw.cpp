@@ -144,6 +144,7 @@ __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
 
 // --- the start and the end ---------------------------------------------------------------
 
+// The light, the sun, the fog, the rain and the snow in each of the six parts of a day
 static __forceinline void set_climates()
 {
     static const float light[PARTS][3] = {
@@ -713,6 +714,8 @@ static __forceinline void keep_time(__int64 time)
 bool moon_draws_here();
 #endif
 
+// A frame: each view, the current one last, the interface over them, and the cursor; the object
+// under the mouse is found on the way. still: the weather is left as it is
 extern "C" void __stdcall draw_screen(int still)
 {
     HWND window = g_game_window;

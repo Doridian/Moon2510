@@ -140,7 +140,8 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index, int number);
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
+                                       int number);
 
 // A random number, 0 to 0x7fff
 static __forceinline int random()
@@ -181,6 +182,8 @@ static __forceinline void shuffle(const GameStart *settings, int *colours)
         deallocate(left.elements);
 }
 
+// A game started as the dialogs have it: its players made, its map read, and an interface for those
+// of them who are shown; 0 if the map cannot be read
 extern "C" int __stdcall FUN_00464530(const GameStart *settings)
 {
     reset_progress();

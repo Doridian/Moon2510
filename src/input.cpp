@@ -508,6 +508,8 @@ static __forceinline int by_speed(DWORD moved)
     return (int)far_by;
 }
 
+// One change that DirectInput tells of the mouse: moved, which is only kept, or the wheel turned or
+// a button pressed or released, which is told on
 extern "C" void __stdcall mouse_button_event(const DIDEVICEOBJECTDATA *event)
 {
     int button;

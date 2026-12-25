@@ -123,6 +123,8 @@ static __forceinline void set_point(PointTable &points, unsigned key, unsigned v
     entry->value = value;
 }
 
+// What a mission has besides its header (docs/FORMATS.md, ".mis"): the ground and the tunnels as
+// they differ from the .lnd, and what stands there; the objects that go together are joined last
 int Level::ReadMisBody(Stream *stream, unsigned version)
 {
     ByteText unused;
@@ -287,6 +289,7 @@ static __forceinline void write_name(Stream *stream, const char *text)
         write_value(stream, 0);
 }
 
+// And written, for the editor
 int Level::WriteMisBody(Stream *stream, unsigned version)
 {
     ByteText unused;

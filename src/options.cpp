@@ -565,7 +565,8 @@ extern "C" void __stdcall apply_options(Options *options)
     g_least_view_distance = (float)options->least_view_distance;
     g_greatest_camera_distance = options->greatest_camera_distance;
     if (g_game_state != GAME_EDITOR && options->interface_bits & OPTION_PANELS_MOVED) {
-        FUN_0064f0f0(!(options->interface_bits & OPTION_BAR_ABOVE), options->panel_place, options->interface_bits & OPTION_ITEMS_LEFT_OR_ABOVE);
+        FUN_0064f0f0(!(options->interface_bits & OPTION_BAR_ABOVE), options->panel_place,
+                     options->interface_bits & OPTION_ITEMS_LEFT_OR_ABOVE);
         options->interface_bits &= ~OPTION_PANELS_MOVED;
     }
     g_most_messages = options->most_messages;
@@ -1513,7 +1514,8 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
             break;
         }
         if (id == CAMERA_DISTANCE_SLIDER) {
-            if (slider(window, CAMERA_DISTANCE_SLIDER)->slider_value > 16 && !(g_options->interface_bits & OPTION_DISTANCE_WARNED)) {
+            if (slider(window, CAMERA_DISTANCE_SLIDER)->slider_value > 16
+                && !(g_options->interface_bits & OPTION_DISTANCE_WARNED)) {
                 g_options->interface_bits |= OPTION_DISTANCE_WARNED;
                 LSDAT_0075eae0 = 0;
             }

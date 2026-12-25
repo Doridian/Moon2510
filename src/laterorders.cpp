@@ -309,6 +309,7 @@ extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record
     return stream;
 }
 
+// And written, the same way round
 extern "C" Stream *__stdcall FUN_00526460(Stream *stream,
                                           const PartStatistics *record)
 {

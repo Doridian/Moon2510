@@ -217,9 +217,8 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
     remove_all(&g_area_object_positions);
 }
 
-// The same in Lost Souls, which can also tell the objects there, by their
-// kinds (1 0x201, 2 a building, 4 a wall): shown to the players, unless they
-// see them already
+// The objects of a cell shown to the players, unless they see them already, by
+// their kinds: 1 scenery, 2 a building, 4 a vehicle. Lost Souls' own
 #define TELL_OBJECTS                                                           \
     if (kinds) {                                                               \
         int place = row * GRID_WIDTH + column;                                 \
@@ -238,6 +237,9 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
         }                                                                      \
     }
 
+// The cells round a tile, so far away, are seen by these players from now on,
+// and the objects in them of these kinds (TELL_OBJECTS). If the view shown is
+// one of the players', the map is drawn again there
 extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y, int layer,
                                       int radius, int kinds)
 {

@@ -559,6 +559,7 @@ int GameInterface::select_in_rectangle(int x1, int y1, int x2, int y2, int layer
 extern "C" Span g_shown_tile_rows[256];         // by tile's row,
 extern "C" Span g_shown_cell_rows[64];          // and by cell's
 
+// The same for a rectangle on the screen: which tiles that is depends on how the camera looks
 int GameInterface::select_in_camera_rectangle(int x1, int y1, int x2, int y2, int layer, int camera, BYTE how)
 {
     Found found;
@@ -686,6 +687,7 @@ __forceinline CActive *GameInterface::own_building()
     return 0;
 }
 
+// The cursor over a tile, by its number in g_cursors_texture: 1 where nothing can be ordered
 int GameInterface::FUN_00481c60(int x, int y)
 {
     int layer = !is_camera_on_surface(-1);
@@ -738,6 +740,7 @@ int GameInterface::FUN_00481c60(int x, int y)
     return 1;
 }
 
+// And over an object, by what it is, whose, and whether what is selected reaches it
 int GameInterface::FUN_00481e10(MapObject *over)
 {
     CActive *object = (CActive *)over;
@@ -1595,7 +1598,8 @@ static __forceinline void leave(GameInterface *game)
     case 1:
         game->pressed_x = -1;
         game->pressed_y = -1;
-        game->order_marks.draw_drag_rectangle(0, &game->drag_from, &game->drag_to, game->drag_camera_direction, game->drag_keys);
+        game->order_marks.draw_drag_rectangle(0, &game->drag_from, &game->drag_to,
+                                              game->drag_camera_direction, game->drag_keys);
         break;
     case 4:
         game->order_marks.hide_place();

@@ -104,6 +104,8 @@ static __forceinline void let_go_text(WideText *text)
     }
 }
 
+// The credits' two windows made, with the frame of the first look round where the lines are: the
+// frame's, which is kept, and the lines', which is returned (0 if the first wasn't made)
 extern "C" Dialog *__stdcall FUN_00625620(Dialog *background)
 {
     RECT place = {0, 0, 0, 0};

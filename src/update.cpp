@@ -548,6 +548,7 @@ STATIC_STRING(DAT_0076cb84, FUN_0047e910)
 STATIC_TEXT(DAT_0076cb80, FUN_0047e8e0)
 extern "C" BYTE g_update_interface_statics;
 
+// The interface's work of a tick. The panels and dialogs are brought up to date every 15th only
 int GameInterface::update_interface(int a)
 {
     if (is_paused() && OPEN() && DIALOG(20))

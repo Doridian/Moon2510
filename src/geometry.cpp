@@ -633,6 +633,8 @@ __forceinline void swap_points(int &x1, int &y1, int &x2, int &y2)
     y2 = t;
 }
 
+// Sorted from the top down, then row by row: both ends of a row go along the
+// edges by whole dots, and what is between them is set
 void ShadowPicture::add_dots_triangle(int x1, int y1, int x2, int y2, int x3, int y3)
 {
     if (y2 < y1)
