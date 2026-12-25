@@ -15,10 +15,13 @@ wrong, and joins:
 - the real one, copied by the host's button, pasted and sent off by the keyboard, with
   blanks around it
 - changed by single keys; long ones, and one that has to be shortened, shown and joined by
+- left again before the session's page has had its first tick: the host has to know at once, and
+  the invite stays good
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
 - the host leaves, by Escape, the Back button or the window's close button, after a question
   whether to, as somebody has joined: the guest is told, and both can begin again
+- the guest's program stands still, though connected: it's put out after the original's 45 seconds
 
 --renderer and --card: what draws, and on the graphics card (as port_replay.py has
 them; Vulkan's pictures are only seen with --card).
@@ -229,6 +232,33 @@ def typed(guest: Menu, invite: str) -> None:
     print("net_pages: the invite is changed by single keys", flush=True)
 
 
+def leaves_at_once(host: Menu, guest: Menu, invite: str) -> None:
+    """Escape before the guest's page has read who's in the session. The guest once stayed in it
+    unseen, and the host put it out after 45 silent seconds, which made the invite expire."""
+    guest.paste(invite)
+    guest.ask(f"escape at {GUESTS}")
+    guest.click(JOIN)
+    guest.page(SESSIONS_AGAIN)
+    time.sleep(1)                       # (the host may not have shown it yet)
+    host.wait("the guest that left at once to be gone", lambda: host.ask("player 1") == "-", 20)
+    if host.invite(HOSTS_INVITE) != invite:
+        raise Bad("the invite changed because a guest left")
+    print("net_pages: a guest that leaves as soon as it's in is gone at once", flush=True)
+
+
+def stands_still(host: Menu, guest: Menu) -> None:
+    """A guest that says nothing for 45 seconds is put out, and no sooner."""
+    host.wait("the guest", lambda: host.ask("player 1") != "-")
+    guest.ask("stand 52")
+    begin = time.monotonic()            # (it was last heard of up to 3 seconds before)
+    host.wait("the silent guest to be put out", lambda: host.ask("player 1") == "-")
+    after = time.monotonic() - begin
+    if not 40 < after < 52:
+        raise Bad(f"the silent guest is put out after {after:.0f} seconds, not 45")
+    guest.told_on_the_way_back("removed from the game")
+    print(f"net_pages: a guest that stands still is put out, {after:.0f} seconds after", flush=True)
+
+
 def play(host: Menu, guest: Menu) -> None:
     host.enter()
     host.shot("sessions")
@@ -284,6 +314,7 @@ def play(host: Menu, guest: Menu) -> None:
     print(f"net_pages: the guest is told: {guest.ask(f'text {SAID}')}", flush=True)
     guest.shot("nobody")
     typed(guest, invite)
+    leaves_at_once(host, guest, invite)
     long_invites(host, guest, invite)
     # The shortened one is joined by whole: its first address is the host's
     guest.click(JOIN)
@@ -360,6 +391,7 @@ def play(host: Menu, guest: Menu) -> None:
     guest.click(JOIN)
     guest.page(GUESTS)
     print("net_pages: another session is made and joined after it", flush=True)
+    stands_still(host, guest)
 
 
 def main() -> int:

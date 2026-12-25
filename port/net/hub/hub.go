@@ -31,7 +31,8 @@ type Hub struct {
 	owner       int // the player whose going ends the hub, or 0
 	description []byte
 	ended       bool
-	over        chan struct{} // closed when all have been told of the end
+	over        chan struct{}  // closed when all have been told of the end
+	out         sync.WaitGroup // those put out, until they've been told: End waits for them
 }
 
 type player struct {
@@ -547,19 +548,27 @@ func (h *Hub) remove(p *player, why int) {
 	} else if newHost != 0 {
 		h.tellInvite()
 	}
+	if why == GonePutOut {
+		h.out.Add(1) // (with the lock held: h.ended isn't set yet)
+	}
 	h.mu.Unlock()
 	p.datagrams.close()
 	if why == GonePutOut {
 		p.stream.closeWith(outFrame(LostPutOut))
 		// It has a moment to read that; what it says now goes nowhere
-		time.AfterFunc(lingerTime, p.conn.Close)
+		go func() {
+			defer h.out.Done()
+			linger(p.conn, p.stream)
+			p.conn.Close()
+		}()
 	} else {
 		p.stream.close()
 	}
 }
 
 // End ends the session for all that are in it: they're told, after what was still
-// on its way to them, for a second at most. It waits for that, whoever began it.
+// on its way to them, for a second at most. It waits for that, and until those put out
+// just before have been told, whoever began it.
 func (h *Hub) End() {
 	h.mu.Lock()
 	if h.ended {
@@ -582,4 +591,5 @@ func (h *Hub) End() {
 		})
 	}
 	all.Wait()
+	h.out.Wait()
 }
