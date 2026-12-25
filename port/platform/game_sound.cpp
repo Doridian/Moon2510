@@ -212,28 +212,17 @@ extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int l
     if (!sounds)
         return;
     unsigned volume = 100;
-#define ONCE(bit, which)                                                        \
-    if (does & bit) {                                                           \
-        Sound *sound = one_of(sounds, which, &volume, 0);                       \
-        play_on_channel(0, sound, g_unit_volume * volume * left / 51200,        \
-                        g_unit_volume * volume * right / 51200, 0);             \
+    for (int which = 0; which < 8; which++) {
+        if (!(does & 1 << which))
+            continue;
+        Sound *sound = one_of(sounds, which, &volume, 0);
+        int left_volume = g_unit_volume * volume * left / 51200;
+        int right_volume = g_unit_volume * volume * right / 51200;
+        if (which < 4)
+            play_on_channel(0, sound, left_volume, right_volume, 0);
+        else
+            play_repeated((uintptr_t)object, sound, left_volume, right_volume);
     }
-#define ALL_ALONG(bit, which)                                                   \
-    if (does & bit) {                                                           \
-        Sound *sound = one_of(sounds, which, &volume, 0);                       \
-        play_repeated((uintptr_t)object, sound, g_unit_volume * volume * left / 51200, \
-                      g_unit_volume * volume * right / 51200);                  \
-    }
-    ONCE(1, 0)
-    ONCE(2, 1)
-    ONCE(4, 2)
-    ONCE(8, 3)
-    ALL_ALONG(0x10, 4)
-    ALL_ALONG(0x20, 5)
-    ALL_ALONG(0x40, 6)
-    ALL_ALONG(0x80, 7)
-#undef ONCE
-#undef ALL_ALONG
 }
 
 // The track: the one asked for started once none plays, or the one that
@@ -278,8 +267,74 @@ static void change_track()
     mixer->track_volume(g_playing_track_volume * 32767 / 255);
 }
 
-// A frame's sounds: what's near where the current view looks, the rain and
-// the wind
+// What a unit and its weapons do heard, as loud as it's near
+static void play_unit(CActive *unit)
+{
+    BYTE does = unit->FUN_00477850();
+    float left, right;
+    FUN_005fb6c0(unit->position.x * (1.0f / 256), unit->position.y * (1.0f / 256),
+                 (unit->position.z & 0x1fff) * (1.0f / 256), &left, &right);
+    if (does)
+        play_object_sounds(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
+    for (int weapon = 0; weapon < 4; weapon++) {
+        MapObject *part = unit->child(weapon);
+        if (!part)
+            continue;
+        does = part->FUN_00477850();
+        if (does)
+            play_object_sounds(part, does, (int)(left * 127.0f), (int)(right * 127.0f));
+    }
+}
+
+// The wind, and the rain: by how thick it falls where the view looks, 1 at most
+static void play_weather(float rain)
+{
+    if (g_weather_volume <= 0)
+        return;
+    if (g_current_level->FUN_00568110() && rain > 0.0f) {
+        int volume = (int)(g_weather_volume * rain);
+        play_repeated(1, rain_sound, volume / 2, -(volume / 2));
+    }
+    float wind = g_current_level->wind_strength * (1.0f / 15);
+    if (wind != 0.0f) {
+        int volume = (int)(g_weather_volume * wind);
+        play_repeated(2, wind_sound, volume / 2, volume / 2);
+    }
+}
+
+// What's heard of the level where the current view looks: some 20 tiles
+// around that, by cells of 4 by 4
+static void play_level()
+{
+    const RECT &edges = g_current_level->edges;
+    const CameraRecord &camera = g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index];
+    int x = (int)camera.look_at[0];
+    unsigned from_x = max(x - 20, edges.left) >> 2;
+    unsigned to_x = min(x + 24, edges.right) >> 2;
+    int y = (int)camera.look_at[1];
+    unsigned from_y = max(y - 20, edges.top) >> 2;
+    unsigned to_y = min(y + 24, edges.bottom) >> 2;
+    WORD player = (WORD)g_interface->get_part()->player->player_bit;
+    unsigned layer = camera.layer != 0;
+    int clouds = 0;
+    for (unsigned column = from_x; column < to_x; column++)
+        for (unsigned row = from_y; row < to_y; row++) {
+            int index = -1;
+            while (List<ByDestructor>::next_live(g_cells[row * GRID_WIDTH + column], index)) {
+                MapObject *object = (MapObject *)g_cells[row * GRID_WIDTH + column]->elements[index];
+                CActive *unit = (CActive *)object->visit_once(1);
+                if (unit && unit->position.z >> 13 == layer
+                    && (unit->is_seen_by(player) || g_unseen_units_heard))
+                    play_unit(unit);
+            }
+            for (int a = 0; a < 4; a++)
+                for (int b = 0; b < 4; b++)
+                    clouds += g_cell_darkness[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
+        }
+    play_weather((float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y)));
+}
+
+// A frame's sounds: the level's, if one is shown, and the track
 extern "C" void __stdcall play_frame_sounds(int start)
 {
     if (!g_has_sound)
@@ -287,62 +342,8 @@ extern "C" void __stdcall play_frame_sounds(int start)
     g_sound_frame++;
     mixer->begin_frame(start != 0);
     change_track();
-    if (g_game_state < 4 && g_view_index >= 0) {
-        const RECT &edges = g_current_level->edges;
-        int x = (int)g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].look_at[0];
-        unsigned from_x = max(x - 20, edges.left) >> 2;
-        unsigned to_x = min(x + 24, edges.right) >> 2;
-        int y = (int)g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].look_at[1];
-        unsigned from_y = max(y - 20, edges.top) >> 2;
-        unsigned to_y = min(y + 24, edges.bottom) >> 2;
-        WORD player = (WORD)g_interface->get_part()->player->player_bit;
-        unsigned layer = g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].layer != 0;
-        int clouds = 0;
-        for (unsigned column = from_x; column < to_x; column++)
-            for (unsigned row = from_y; row < to_y; row++) {
-                int index = -1;
-                while (List<ByDestructor>::next_live(g_cells[row * GRID_WIDTH + column],
-                                                     index)) {
-                    CActive *unit = (CActive *)((MapObject *)
-                        g_cells[row * GRID_WIDTH + column]->elements[index])->visit_once(1);
-                    if (unit && unit->position.z >> 13 == layer
-                        && (unit->is_seen_by(player) || g_unseen_units_heard)) {
-                        BYTE does = unit->FUN_00477850();
-                        float left, right;
-                        FUN_005fb6c0(unit->position.x * (1.0f / 256),
-                                     unit->position.y * (1.0f / 256),
-                                     (unit->position.z & 0x1fff) * (1.0f / 256), &left,
-                                     &right);
-                        if (does)
-                            play_object_sounds(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
-                        for (int weapon = 0; weapon < 4; weapon++) {
-                            MapObject *part = unit->child(weapon);
-                            if (part) {
-                                does = part->FUN_00477850();
-                                if (does)
-                                    play_object_sounds(part, does, (int)(left * 127.0f),
-                                                       (int)(right * 127.0f));
-                            }
-                        }
-                    }
-                }
-                for (int a = 0; a < 4; a++)
-                    for (int b = 0; b < 4; b++)
-                        clouds += g_cell_darkness[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
-            }
-        if (g_current_level->FUN_00568110() && g_weather_volume > 0) {
-            float rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
-            if (rain > 0.0f) {
-                int volume = (int)(g_weather_volume * rain);
-                play_repeated(1, rain_sound, volume / 2, -(volume / 2));
-            }
-        }
-        float wind = g_current_level->wind_strength * (1.0f / 15);
-        if (wind != 0.0f && g_weather_volume > 0) {
-            int volume = (int)(g_weather_volume * wind);
-            play_repeated(2, wind_sound, volume / 2, volume / 2);
-        }
-    }
+    if (g_game_state < 4 && g_view_index >= 0)
+        play_level();
     mixer->end_frame();
     platform::update_sound();
 }
@@ -408,28 +409,27 @@ extern "C" void FUN_00672360()
 
 // --- what the rest of the game calls ---------------------------------------------------------
 
-extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot)
+// One of a voice's sounds for a message, at a volume of 255 the player has set
+static int say(MessageSoundArray *voice, int message, int lot, int setting)
 {
     if (!g_has_sound)
         return 0;
-    if (!g_units_talk || !g_speech_volume)
+    if (!g_units_talk || !setting)
         return 1;
     unsigned volume;
     Sound *sound = one_of(voice, message, &volume, lot);
-    volume = g_speech_volume * volume / 200;
+    volume = setting * volume / 200;
     return play_on_channel(0, sound, volume, volume, 0);
+}
+
+extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot)
+{
+    return say(voice, message, lot, g_speech_volume);
 }
 
 extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
 {
-    if (!g_has_sound)
-        return 0;
-    if (!g_units_talk || !g_effects_volume)
-        return 1;
-    unsigned volume;
-    Sound *sound = one_of(voice, message, &volume, 0);
-    volume = g_effects_volume * volume / 200;
-    return play_on_channel(0, sound, volume, volume, 0);
+    return say(voice, message, 0, g_effects_volume);
 }
 
 // A file played again and again, for a test
