@@ -17,6 +17,7 @@
 #include "gamestate.h"
 #include "objectkind.h"
 #include "windowmessages.h"
+#include "constructionids.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static CountedObject *const g_null_object_pages = 0;
@@ -1846,7 +1847,7 @@ void VehiclesPage::make_sort_list()
     }
     ListControl *list = (ListControl *)allocate_cleared(sizeof *list);
     sort_list = list ? list->construct() : 0;
-    sort_list->make_list(0x90000400, &rect, this, 0x6013, 0);
+    sort_list->make_list(0x90000400, &rect, this, ITEMS_SORTS, 0);
     refill_sorts();
 }
 
@@ -2553,7 +2554,7 @@ void ProductionPanel::show_builder(CountedObject *object)
     close_page_tips();
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     page_tabs = tabs ? tabs->construct() : 0;
-    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
+    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, CONSTRUCTION_KINDS, 0);
     set_vehicle(g_page_builder, object);
     for (int i = 0, tab = 0; i < 4; i++) {
         if (!LS_004f40d0((CActive *)g_page_builder, i))

@@ -12,6 +12,7 @@
 #include "port.h"
 #include "turnflags.h"
 #include "objectkind.h"
+#include "constructionids.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" float g_screen_scale;        // the screen's width in 640ths
@@ -470,8 +471,8 @@ void ConstructionDialog::close_part_controls()
         part_buttons.elements[i]->close();
     if (part_buttons.count > 0)
         part_buttons.count = 0;
-    set_button(0x6025, 0);
-    set_button(0x6026, 0);
+    set_button(CONSTRUCTION_PARTS_BACK, 0);
+    set_button(CONSTRUCTION_PARTS_FORWARD, 0);
 }
 
 // --- the cost --------------------------------------------------------------------
@@ -500,58 +501,58 @@ void ConstructionDialog::show_cost(int shown, int cost)
 
 void ConstructionDialog::enable_parts_back(int on)
 {
-    set_button(0x6025, on);
+    set_button(CONSTRUCTION_PARTS_BACK, on);
 }
 
 void ConstructionDialog::enable_parts_forward(int on)
 {
-    set_button(0x6026, on);
+    set_button(CONSTRUCTION_PARTS_FORWARD, on);
 }
 
 void ConstructionDialog::refresh_parts_scrolling()
 {
     int parts = this->parts.count;
     if (parts <= part_columns * 2) {
-        set_button(0x6025, 0);
+        set_button(CONSTRUCTION_PARTS_BACK, 0);
         enable_parts_forward(0);
         return;
     }
     if (first_part_column > 0)
-        set_button(0x6025, 1);
+        set_button(CONSTRUCTION_PARTS_BACK, 1);
     else
-        set_button(0x6025, 0);
+        set_button(CONSTRUCTION_PARTS_BACK, 0);
     int count = parts / 2;
     if (parts % 2)
         count++;
     if (count - first_part_column <= part_columns)
-        set_button(0x6026, 0);
+        set_button(CONSTRUCTION_PARTS_FORWARD, 0);
     else
-        set_button(0x6026, 1);
+        set_button(CONSTRUCTION_PARTS_FORWARD, 1);
 }
 
 void ConstructionDialog::enable_models_back(int on)
 {
-    set_button(0x6039, on);
+    set_button(CONSTRUCTION_MODELS_BACK, on);
 }
 
 void ConstructionDialog::enable_models_forward(int on)
 {
-    set_button(0x603a, on);
+    set_button(CONSTRUCTION_MODELS_FORWARD, on);
 }
 
 void ConstructionDialog::refresh_models_scrolling()
 {
     if (g_models_shown.count <= models_across) {
-        set_button(0x6039, 0);
+        set_button(CONSTRUCTION_MODELS_BACK, 0);
         enable_models_forward(0);
         return;
     }
     if (first_model > 0)
-        set_button(0x6039, 1);
+        set_button(CONSTRUCTION_MODELS_BACK, 1);
     else
-        set_button(0x6039, 0);
+        set_button(CONSTRUCTION_MODELS_BACK, 0);
     if (g_models_shown.count - first_model <= models_across)
-        set_button(0x603a, 0);
+        set_button(CONSTRUCTION_MODELS_FORWARD, 0);
     else
-        set_button(0x603a, 1);
+        set_button(CONSTRUCTION_MODELS_FORWARD, 1);
 }

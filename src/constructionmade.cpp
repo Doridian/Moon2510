@@ -14,6 +14,7 @@
 #include "port.h"
 #include "controlflags.h"
 #include "windowmessages.h"
+#include "constructionids.h"
 
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" float g_screen_scale;        // the interface's scale
@@ -504,11 +505,11 @@ static __forceinline void remake_record(ConstructionDialog *dialog)
         part = dialog->parts.elements[dialog->chosen_part];
     VehicleDesign old;
     keep_design(old, dialog->shown_design);
-    Control *name = (Control *)dialog->control(0x6029);
+    Control *name = (Control *)dialog->control(CONSTRUCTION_NAME);
     if (name)
         name->get_text(&old.design_name);
     int script = -1;
-    ComboBox *scripts = (ComboBox *)dialog->control(0x602a);
+    ComboBox *scripts = (ComboBox *)dialog->control(CONSTRUCTION_SCRIPT);
     if (scripts)
         script = scripts->list->selection();
     dialog->show_record(dialog->chosen_record_id);
@@ -548,7 +549,7 @@ static __forceinline void remake_record(ConstructionDialog *dialog)
         scripts->select_line(script);
     if (choose_again(dialog, chosen, kind, part))
         changed = 0;
-    name = (Control *)dialog->control(0x6029);
+    name = (Control *)dialog->control(CONSTRUCTION_NAME);
     if (name)
         name->set_text(&old.design_name);
     if (changed)
@@ -570,11 +571,11 @@ static __forceinline void remake_new_design(ConstructionDialog *dialog)
         part = dialog->parts.elements[dialog->chosen_part];
     VehicleDesign old;
     keep_design(old, dialog->shown_design);
-    Control *name = (Control *)dialog->control(0x6029);
+    Control *name = (Control *)dialog->control(CONSTRUCTION_NAME);
     if (name)
         name->get_text(&old.design_name);
     int script = -1;
-    ComboBox *scripts = (ComboBox *)dialog->control(0x602a);
+    ComboBox *scripts = (ComboBox *)dialog->control(CONSTRUCTION_SCRIPT);
     if (scripts)
         script = scripts->list->selection();
     dialog->start_empty_design();
@@ -610,7 +611,7 @@ static __forceinline void remake_new_design(ConstructionDialog *dialog)
     if (chosen != -1) {
         if (choose_again(dialog, chosen, kind, part))
             changed = 0;
-        name = (Control *)dialog->control(0x6029);
+        name = (Control *)dialog->control(CONSTRUCTION_NAME);
         if (name)
             name->set_text(&old.design_name);
         if (scripts && script != -1 && script < scripts->list->texts.count)
@@ -788,7 +789,7 @@ void ConstructionDialog::refresh()
                 }
             }
         }
-        if (LSDAT_007650b0 && !control(0x603f)
+        if (LSDAT_007650b0 && !control(CONSTRUCTION_SHIELDS)
             && g_interface->get_part()->player->research->best_entries[6].count > 0) {
             if (is_for_buildings == 1)
                 building_changed(0, 1);
@@ -800,7 +801,7 @@ void ConstructionDialog::refresh()
                 place.right -= g_looks[45]->width;
                 place.left = place.right - width;
                 place.bottom = g_looks[37]->height + place.top;
-                new_button()->make_button(g_empty_text, 0x90000000, &place, this, 0x603f,
+                new_button()->make_button(g_empty_text, 0x90000000, &place, this, CONSTRUCTION_SHIELDS,
                                           g_looks[production_waits ? 39 : 37]);
             } else {
                 FORMAT(g_upgrade_all_shields_in_buildings_in_constructionmade_text, g_refresh_statics_2, 2,
@@ -814,17 +815,17 @@ void ConstructionDialog::refresh()
                 place.left = place.right - width;
                 place.bottom = g_looks[3]->height + place.top;
                 new_button()->make_by_text(g_upgrade_all_shields_in_buildings_in_constructionmade_text.buffer->text, 0x90000000, &place, this,
-                                           0x603f, g_looks[3]);
+                                           CONSTRUCTION_SHIELDS, g_looks[3]);
                 width += scaled(2.0f);
             }
             // The texts beside it make room
-            Window *control = this->control(0x603b);
+            Window *control = this->control(CONSTRUCTION_MONEY_LABEL);
             if (control)
                 control->move_by(-width, 0);
-            control = this->control(0x603c);
+            control = this->control(CONSTRUCTION_MONEY);
             if (control)
                 control->move_by(-width, 0);
-            control = this->control(0x603d);
+            control = this->control(CONSTRUCTION_PAUSED);
             if (control)
                 control->move_by(-width, 0);
         }
@@ -833,13 +834,13 @@ void ConstructionDialog::refresh()
     if (production_waits == g_interface->get_part()->player->is_production_paused)
         return;
     production_waits = g_interface->get_part()->player->is_production_paused;
-    Control *button = (Control *)control(0x603e);
+    Control *button = (Control *)control(CONSTRUCTION_PAUSE);
     if (!button)
         return;
     if (LSDAT_007a263c) {
         RECT place = button->screen_place;
         button->close();
-        new_button()->make_button(g_empty_text, 0x90000000, &place, this, 0x603e,
+        new_button()->make_button(g_empty_text, 0x90000000, &place, this, CONSTRUCTION_PAUSE,
                                   g_looks[production_waits ? 39 : 37]);
         return;
     }
@@ -1008,7 +1009,7 @@ static __forceinline void choose_part_at(ConstructionDialog *dialog, int positio
         return;
     int count = dialog->part_buttons.count;
     for (i = 0; i < count; i++) {
-        Window *control = dialog->control(i + 0x6980);
+        Window *control = dialog->control(i + CONSTRUCTION_PART_BUTTONS);
         if (control && is_at(&control->screen_place, position)) {
             dialog->press_part(i, 1);
             return;
@@ -1050,7 +1051,7 @@ static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
     if (g_interface->dialog_key_pressed(g_window_key, &paused)) {
         if (!paused)
             return;
-        Control *control = (Control *)dialog->control(0x603d);
+        Control *control = (Control *)dialog->control(CONSTRUCTION_PAUSED);
         if (control) {
             show_whether_paused(control);
         }
@@ -1077,69 +1078,74 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
     int i;
     switch (message) {
     case TOLD_USED:                             // a control
-        if (commands_are_blocked() && control_id != 0x602d)
+        if (commands_are_blocked() && control_id != CONSTRUCTION_CLOSE)
             return 1;
         switch (control_id) {
-        case 0x602e:
+        case CONSTRUCTION_PICTURE:
             dialog->press_change();
             return 1;
-        case 0x602b:
+        case CONSTRUCTION_ADD:
             if (dialog->can_add && dialog->can_change)
                 dialog->add_design_to_records();
             return 1;
-        case 0x602c:
+        case CONSTRUCTION_CHANGE:
             change_model(dialog);
             return 1;
-        case 0x6033:
+        case CONSTRUCTION_NEW:
             dialog->start_empty_design();
             return 1;
-        case 0x6035:
+        case CONSTRUCTION_NEXT:
             change_with_next(dialog);
             return 1;
-        case 0x6036:
+        case CONSTRUCTION_PREVIOUS:
             change_with_one_before(dialog);
             return 1;
-        case 0x6037:
+        case CONSTRUCTION_REMOVE:
             if (dialog->chosen_model == -1)
                 return 1;
             g_interface->FUN_0048e2c0(dialog->chosen_record_id);
             dialog->clear_design_shown();
             return 1;
-        case 0x6038:
+        case CONSTRUCTION_SAVE:
             dialog->press_add();
             return 1;
-        case 0x6025:
+        case CONSTRUCTION_PARTS_BACK:
             dialog->scroll_parts_back(shift());
             return 1;
-        case 0x6026:
+        case CONSTRUCTION_PARTS_FORWARD:
             dialog->scroll_parts_forward(shift());
             return 1;
-        case 0x6039:
+        case CONSTRUCTION_MODELS_BACK:
             dialog->scroll_models_back(shift());
             return 1;
-        case 0x603a:
+        case CONSTRUCTION_MODELS_FORWARD:
             dialog->scroll_models_forward(shift());
             return 1;
-        case 0x603e:
+        case CONSTRUCTION_PAUSE:
             g_interface->LS_004901b0(!g_interface->get_part()->player->is_production_paused);
             return 1;
-        case 0x603f:
+        case CONSTRUCTION_SHIELDS:
             g_interface->LS_00490220();
             return 1;
-        case 0x602d:
+        case CONSTRUCTION_CLOSE:
             dialog->close(-1);
             return 1;
         default: {
             unsigned id = control_id;
-            if (dialog->kind_tabs && (id == 0x6010 || id == 0x6011 || (id >= 0x6200 && id < 0x6280)))
+            if (dialog->kind_tabs && (id == ITEMS_BACK || id == ITEMS_FORWARD
+                                      || (id >= ITEMS_BUTTONS && id < ITEMS_NAMES)))
                 ((ItemPage *)dialog->kind_tabs->current())->page_message(TOLD_USED, id, param);
-            else if (id >= 0x6900 && control_id < dialog->kind_buttons.count + 0x6900) {
-                dialog->chosen_part_kind = control_id - 0x6900;
+            else if (id >= CONSTRUCTION_KIND_BUTTONS
+                     && control_id < dialog->kind_buttons.count + CONSTRUCTION_KIND_BUTTONS) {
+                dialog->chosen_part_kind = control_id - CONSTRUCTION_KIND_BUTTONS;
                 dialog->show_parts();
-            } else if (id >= 0x6980 && control_id < dialog->part_buttons.count + 0x6980)
-                dialog->press_part(control_id - 0x6980, 0);
-            else if (id >= 0x6b00 && control_id < dialog->model_button_list.count + 0x6b00)
-                dialog->press_model(control_id - 0x6b00, (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
+            } else if (id >= CONSTRUCTION_PART_BUTTONS
+                       && control_id < dialog->part_buttons.count + CONSTRUCTION_PART_BUTTONS)
+                dialog->press_part(control_id - CONSTRUCTION_PART_BUTTONS, 0);
+            else if (id >= CONSTRUCTION_MODEL_BUTTONS
+                     && control_id < dialog->model_button_list.count + CONSTRUCTION_MODEL_BUTTONS)
+                dialog->press_model(control_id - CONSTRUCTION_MODEL_BUTTONS,
+                                    (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
             return 1;
         }
         }

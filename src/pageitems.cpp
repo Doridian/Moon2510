@@ -6,6 +6,7 @@
 #include "pagetools.h"
 #include "widgets.h"
 #include "window.h"
+#include "constructionids.h"
 
 extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" int g_animbutton_useconsole;  // the console's: the pictures looked at as these say
@@ -104,7 +105,7 @@ int ItemPage::make_arrows(const RECT *rect)
         place.top = place.bottom - height;
     }
     back_button = new_button();
-    back_button->make_button(g_empty_text, 0x90000000, &place, this, 0x6010, look);
+    back_button->make_button(g_empty_text, 0x90000000, &place, this, ITEMS_BACK, look);
     if (is_across) {
         look = g_looks[41];
         place.right = rect->right;
@@ -119,7 +120,7 @@ int ItemPage::make_arrows(const RECT *rect)
         place.top = place.bottom - height;
     }
     forward_button = new_button();
-    forward_button->make_button(g_empty_text, 0x90000000, &place, this, 0x6011, look);
+    forward_button->make_button(g_empty_text, 0x90000000, &place, this, ITEMS_FORWARD, look);
     items_place.left = rect->left;
     if (is_across) {
         items_place.right = rect->right - width;
@@ -535,7 +536,7 @@ static __forceinline void add_second_bar(ItemPage *page, int value_2, const RECT
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
     place.bottom = page->second_bar_look()->height + place.top;
     bar->make_progress_bar(value_2 < 0 ? 0x80800000 : 0x90800000, &place, button->mesh_window,
-                           page->item_count + 0x647f, page->second_bar_look());
+                           page->item_count + ITEMS_SECOND_BARS - 1, page->second_bar_look());
     bar->set_range(0, 100);
     if (value_2 >= 0)
         bar->set_value(value_2);
@@ -562,7 +563,7 @@ static __forceinline void add_first_bar(ItemPage *page, int value, const RECT &i
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
     place.bottom = page->first_bar_look()->height + place.top;
     bar->make_progress_bar(value < 0 ? 0x80800000 : 0x90800000, &place, button->mesh_window,
-                           page->item_count + 0x63ff, page->first_bar_look());
+                           page->item_count + ITEMS_FIRST_BARS - 1, page->first_bar_look());
     bar->set_range(0, 100);
     if (value >= 0)
         bar->set_value(value);
@@ -584,7 +585,7 @@ static __forceinline void add_right_text(ItemPage *page, WideText *third, const 
     line.top = line.bottom - size.cy - margin;
     TextControl *label = new_label();
     label->make_text(third->buffer->text, 0x90000002, &line, button->mesh_window,
-                     page->item_count + 0x637f, g_looks[52]);
+                     page->item_count + ITEMS_RIGHT_TEXTS - 1, g_looks[52]);
     page->third_text_controls.add(label);
 }
 
@@ -602,7 +603,7 @@ static __forceinline void add_left_text(ItemPage *page, WideText *second, const 
     line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
     TextControl *label = new_label();
     label->make_text(second->buffer->text, 0x90000000, &line, button->mesh_window,
-                     page->item_count + 0x62ff, g_looks[52]);
+                     page->item_count + ITEMS_LEFT_TEXTS - 1, g_looks[52]);
     page->second_text_controls.add(label);
 }
 
@@ -625,7 +626,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->mesh_window,
-                         page->item_count + 0x627f, g_looks[52]);
+                         page->item_count + ITEMS_NAMES - 1, g_looks[52]);
         page->item_names.add(label);
     } else if (!g_items_have_tips || !page->has_item_names()) {
         line.left = inside.left;
@@ -641,7 +642,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->mesh_window,
-                         page->item_count + 0x627f, g_looks[52]);
+                         page->item_count + ITEMS_NAMES - 1, g_looks[52]);
         page->item_names.add(label);
     } else if (page->has_own_tips()) {
         line.left = inside.left;
@@ -653,7 +654,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         WideText empty;
         empty.init();
         label->make_text(empty.buffer->text, page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c,
-                         &line, button->mesh_window, page->item_count + 0x627f, g_looks[52]);
+                         &line, button->mesh_window, page->item_count + ITEMS_NAMES - 1, g_looks[52]);
         empty.release();
         page->item_names.add(label);
     }
@@ -726,7 +727,7 @@ int ItemPage::add_item(WideText *name, WideText *second,
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
     button = button ? button->construct() : 0;
     button->make_mesh_button(has_kept_buttons() ? 0x90001003 : 0x90000000, &place, this,
-                             item_count + 0x61ff, 0);
+                             item_count + ITEMS_BUTTONS - 1, 0);
     const MeshPose *&shown = item_poses.elements[item_count - 1];
     shown = get_item_meshes(item_count - 1, &item_meshes.elements[(item_count - 1) * 9]);
     meshes_loaded.elements[item_count - 1] = 1;
@@ -815,7 +816,8 @@ static __forceinline void make_second_bar(ItemPage *page, int item, const RECT &
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
     place.bottom = page->second_bar_look()->height + place.top;
     bar->make_progress_bar(page->second_bar_values.elements[item] < 0 ? 0x80800000 : 0x90800000, &place,
-                           button->mesh_window, item - page->first_item + 0x6480, page->second_bar_look());
+                           button->mesh_window, item - page->first_item + ITEMS_SECOND_BARS,
+                           page->second_bar_look());
     bar->set_range(0, 100);
     if (page->second_bar_values.elements[item] >= 0)
         bar->set_value(page->second_bar_values.elements[item]);
@@ -842,7 +844,8 @@ static __forceinline void make_first_bar(ItemPage *page, int item, const RECT &i
     place.right = (inside.right - inside.left) * 2 / 3 + place.left;
     place.bottom = page->first_bar_look()->height + place.top;
     bar->make_progress_bar(page->first_bar_values.elements[item] < 0 ? 0x80800000 : 0x90800000, &place,
-                           button->mesh_window, item - page->first_item + 0x6400, page->first_bar_look());
+                           button->mesh_window, item - page->first_item + ITEMS_FIRST_BARS,
+                           page->first_bar_look());
     bar->set_range(0, 100);
     if (page->first_bar_values.elements[item] >= 0)
         bar->set_value(page->first_bar_values.elements[item]);
@@ -864,7 +867,7 @@ static __forceinline void make_right_text(ItemPage *page, int item, const RECT &
     line.top = line.bottom - size.cy - margin;
     TextControl *label = new_label();
     label->make_text(page->third_texts.elements[item].buffer->text, 0x90000002, &line,
-                     button->mesh_window, item - page->first_item + 0x6380, g_looks[52]);
+                     button->mesh_window, item - page->first_item + ITEMS_RIGHT_TEXTS, g_looks[52]);
     page->third_text_controls.add(label);
 }
 
@@ -882,7 +885,7 @@ static __forceinline void make_left_text(ItemPage *page, int item, const RECT &i
     line.top = line.bottom - (int)(g_screen_scale * 2.0f) - size.cy;
     TextControl *label = new_label();
     label->make_text(page->second_texts.elements[item].buffer->text, 0x90000000, &line,
-                     button->mesh_window, item - page->first_item + 0x6300, g_looks[52]);
+                     button->mesh_window, item - page->first_item + ITEMS_LEFT_TEXTS, g_looks[52]);
     page->second_text_controls.add(label);
 }
 
@@ -905,7 +908,7 @@ static __forceinline void make_name(ItemPage *page, int item, const RECT &inside
         const WCHAR *text = g_made_item_own_text.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->mesh_window, item - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, item - page->first_item + ITEMS_NAMES, g_looks[52]);
         page->item_names.add(label);
     } else if (!g_items_have_tips || !page->has_item_names()) {
         line.left = inside.left;
@@ -920,7 +923,7 @@ static __forceinline void make_name(ItemPage *page, int item, const RECT &inside
         const WCHAR *text = g_made_item_name_text.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->mesh_window, item - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, item - page->first_item + ITEMS_NAMES, g_looks[52]);
         page->item_names.add(label);
     } else if (page->has_own_tips()) {
         line.left = inside.left;
@@ -933,7 +936,7 @@ static __forceinline void make_name(ItemPage *page, int item, const RECT &inside
         empty.init();
         label->make_text(empty.buffer->text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
-                         button->mesh_window, item - page->first_item + 0x6280, g_looks[52]);
+                         button->mesh_window, item - page->first_item + ITEMS_NAMES, g_looks[52]);
         empty.release();
         page->item_names.add(label);
     }
@@ -999,7 +1002,7 @@ void ItemPage::make_item_controls()
         MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
         button = button ? button->construct() : 0;
         button->make_mesh_button(has_kept_buttons() ? 0x90001003 : 0x90000000, &place, this,
-                                 i - first_item + 0x6200, 0);
+                                 i - first_item + ITEMS_BUTTONS, 0);
         if (has_kept_buttons())
             button->set_checked(pressed_marks.elements[i]);
         Mesh **meshes = item_meshes.elements;
