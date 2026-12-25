@@ -8,6 +8,7 @@
 #include <strings.h>
 #include <string>
 #include <vector>
+#include "../platform/clock.h"
 #include "../platform/window.h"     // (before windows.h, whose max is a macro)
 #include "pages.h"
 #include "session.h"
@@ -47,7 +48,10 @@ enum {
 #define THIS_MACHINE_ONLY "127.0.0.1:0"
 
 static const char ONLY_HERE[] = "Only programs on this computer can join.";
-static const char FROM_OUTSIDE[] = "Whoever has the invite and reaches this computer can join (UDP port 2510).";
+static const char FROM_OUTSIDE[] =
+    "People with the invite can join over the network. Your router may have to let UDP port 2510 in.";
+static const char COPIED[] = "Copied.";
+enum { COPIED_SHOWS = 2500 };           // milliseconds
 
 enum { ENTER_PRESSED = 0x501 };         // a text field's message
 
@@ -102,7 +106,7 @@ static void make_network_page(Template &page, const WCHAR *original)
     page.words[OF_COUNT] = 0;
     page.words[OF_STYLE] &= ~HAS_FONT;     // no font follows
     page.words[OF_HEIGHT - 1] = 312;
-    page.words[OF_HEIGHT] = 226;
+    page.words[OF_HEIGHT] = 238;
     page.words.insert(page.words.end(), 3, 0);              // no menu, class or title
     struct {
         int kind;
@@ -112,14 +116,14 @@ static void make_network_page(Template &page, const WCHAR *original)
     } controls[] = {
         {LABEL, 0, -1, 7, 7, 298, 12, "A new game"},
         {BUTTON, REACHED_BY_KEYS | CHECK_BOX, REACHABLE, 7, 22, 298, 14, "&Others can reach it over the network"},
-        {LABEL, 0, REACH_SAID, 7, 39, 298, 12, ONLY_HERE},
-        {BUTTON, REACHED_BY_KEYS, HOST, 7, 55, 298, 20, "&Host a game"},
-        {LABEL, 0, -1, 7, 88, 298, 12, "A game that somebody hosts: its invite"},
-        {EDIT, REACHED_BY_KEYS | SCROLLS_ACROSS, INVITE, 7, 103, 214, 18, ""},
-        {BUTTON, REACHED_BY_KEYS, PASTE, 227, 103, 78, 18, "&Paste"},
-        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 7, 127, 298, 20, "&Join"},
-        {LABEL, 0, SAID, 7, 156, 298, 36, ""},
-        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 198, 298, 20, "translateNetworkBack"},
+        {LABEL, 0, REACH_SAID, 7, 39, 298, 24, ONLY_HERE},
+        {BUTTON, REACHED_BY_KEYS, HOST, 7, 67, 298, 20, "&Host a game"},
+        {LABEL, 0, -1, 7, 100, 298, 12, "A game that somebody hosts: its invite"},
+        {EDIT, REACHED_BY_KEYS | SCROLLS_ACROSS, INVITE, 7, 115, 214, 18, ""},
+        {BUTTON, REACHED_BY_KEYS, PASTE, 227, 115, 78, 18, "&Paste"},
+        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 7, 139, 298, 20, "&Join"},
+        {LABEL, 0, SAID, 7, 168, 298, 36, ""},
+        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 210, 298, 20, "translateNetworkBack"},
     };
     for (auto &one : controls) {
         page.add_control(one.kind, one.style, one.id, one.left, one.top, one.width, one.height, one.text);
@@ -229,6 +233,37 @@ static void say(const std::string &text)
         put_text(g_main_menu_dialog, SAID, text.c_str());
 }
 
+// What stands in the field for the invite, as it was last looked at
+static std::string g_invite_there;
+
+// How many characters came in between what has stayed the same
+static size_t put_in(const std::string &before, const std::string &now)
+{
+    size_t start = 0, end = 0, shorter = before.size() < now.size() ? before.size() : now.size();
+    while (start < shorter && before[start] == now[start])
+        start++;
+    while (end < shorter - start && before[before.size() - 1 - end] == now[now.size() - 1 - end])
+        end++;
+    return now.size() - start - end;
+}
+
+// What was said of the invite before no longer holds for another one. One that's pasted, by
+// the button or by the keys, shows from its start: by the keys the field would show its end,
+// where the caret is
+static void look_at_invite(Dialog *page)
+{
+    std::string there = text_of(page, INVITE);
+    if (there == g_invite_there)
+        return;
+    if (put_in(g_invite_there, there) > 1) {
+        there = without_blanks(there);
+        put_text(page, INVITE, there.c_str());
+    }
+    g_invite_there = there;
+    if (!moon_session_joining())
+        say("");
+}
+
 static void host_a_game(Dialog *page)
 {
     if (!moon_session_host(g_reachable ? REACHABLE_AT : THIS_MACHINE_ONLY)) {
@@ -246,7 +281,7 @@ static void join_a_game(Dialog *page)
         say("Paste the invite that the host has sent you, then join.");
         return;
     }
-    say("Asking the host...");
+    say("Connecting to the host...");
     moon_session_join_begin(invite.c_str());
 }
 
@@ -258,7 +293,12 @@ static int network_page(Dialog *page, unsigned message, int id, int param)
     }
     if (message == ENTER_PRESSED && id == INVITE && param == 1)
         message = 0, id = JOIN;
+    if (message == EN_CHANGE && id == INVITE) {
+        look_at_invite(page);
+        return 1;
+    }
     if (message == 1) {
+        g_invite_there.clear();
         ((Button *)page->control(REACHABLE))->set_checked(g_reachable);
         put_text(page, REACH_SAID, g_reachable ? FROM_OUTSIDE : ONLY_HERE);
         ((EditControl *)page->control(INVITE))->set_wrapped(1);
@@ -275,6 +315,7 @@ static int network_page(Dialog *page, unsigned message, int id, int param)
         return 0;
     case PASTE:
         put_text(page, INVITE, without_blanks(platform::clipboard_text()).c_str());
+        look_at_invite(page);
         return 0;
     case HOST:
         if (!moon_session_joining())
@@ -352,6 +393,9 @@ static void look_at_answer()
     }
 }
 
+static bool g_copied;
+static uint32_t g_copied_at;
+
 int moon_host_page_chosen(int id)
 {
     if (id == SESSIONS_PAGE && !g_answered_yes && others_would_lose_it()) {
@@ -362,8 +406,10 @@ int moon_host_page_chosen(int id)
     if (id != COPY)
         return 0;
     char invite[LINK_INVITE_MOST + 1];
-    if (moon_session_invite(invite, sizeof invite))
-        platform::set_clipboard_text(invite);
+    if (moon_session_invite(invite, sizeof invite) && platform::set_clipboard_text(invite)) {
+        g_copied = true;
+        g_copied_at = platform::clock_milliseconds();
+    }
     return 1;
 }
 
@@ -374,10 +420,15 @@ static void show_invite_there_is(Dialog *page)
         return;
     char invite[LINK_INVITE_MOST + 1];
     moon_session_invite(invite, sizeof invite);
-    if (text_of(page, HOSTS_INVITE) == invite)
-        return;
-    put_text(page, HOSTS_INVITE, invite);
-    put_text(page, HOSTS_REACH, moon_session_reachable() ? FROM_OUTSIDE : ONLY_HERE);
+    if (text_of(page, HOSTS_INVITE) != invite) {
+        put_text(page, HOSTS_INVITE, invite);
+        g_copied = false;               // (that was the one before)
+    }
+    if (g_copied && platform::clock_milliseconds() - g_copied_at > COPIED_SHOWS)
+        g_copied = false;
+    const char *said = g_copied ? COPIED : moon_session_reachable() ? FROM_OUTSIDE : ONLY_HERE;
+    if (text_of(page, HOSTS_REACH) != said)
+        put_text(page, HOSTS_REACH, said);
 }
 
 // The host has said so itself, on its page, and the guest's page is about to go

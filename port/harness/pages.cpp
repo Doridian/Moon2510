@@ -28,6 +28,7 @@
 #include "../../src/looks.h"
 #include "../../src/state.h"
 #include "../platform/windows_objects.h"
+#include "../net/session.h"
 
 extern "C" Dialog *g_main_menu_dialog;
 extern "C" int g_view_layout;
@@ -110,6 +111,8 @@ void pages_frame()
     if (!asked_in)
         return;
     if (asks < 0) {
+        // No test is for other machines, also where the page says that they can join
+        moon_session_listens_only_at = "127.0.0.1:0";
         // (both ways, so that neither end's closing shows)
         asks = open(asked_in, O_RDWR | O_NONBLOCK | O_CLOEXEC);
         says = open((std::string(asked_in) + ".said").c_str(), O_RDWR | O_CLOEXEC);

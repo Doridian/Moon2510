@@ -556,12 +556,19 @@ static void give_up_in_time()
         first = g_world_tick;
     if (g_world_tick - first < (unsigned)ticks)
         return;
+    static bool told;
+    int vehicles = 0;
     for (int c = grid_cells(cells); c-- > 0;) {
         const CellArray *cell = grid_cell(cells[c]);
         for (int i = 0; cell && i < cell->count; i++) {
             GridObject *object = (GridObject *)cell->elements[i];
-            if (!object || !(object->flags & 1) || !is_unit(object) || !is_kind_of(object, OBJECT_BUILDING))
+            if (!object || !(object->flags & 1) || !is_unit(object))
                 continue;
+            if (!is_kind_of(object, OBJECT_BUILDING)) {
+                vehicles += static_cast<CActive *>(static_cast<CountedObject *>(object))->player_part()
+                    == g_interface->part;
+                continue;
+            }
             CActive *building = static_cast<CActive *>(static_cast<CountedObject *>(object));
             if (building->player_part() != g_interface->part || !given.insert(number_of(building)).second)
                 continue;
@@ -571,6 +578,13 @@ static void give_up_in_time()
             release(command);
             return;                     // (one a frame)
         }
+    }
+    if (!told) {
+        char said[120];
+        sprintf(said, "tick %u: %d buildings were told to destroy themselves; %d vehicles are left\n",
+                g_world_tick, (int)given.size(), vehicles);
+        say(said);
+        told = true;
     }
 }
 
@@ -633,6 +647,26 @@ static void write_invite(const char *invite)
 
 static const bool g_invite_written = getenv("MOON_NET_INVITE") && (moon_invite_to = write_invite);
 
+// The choices that this kind of game has, for MOON_NET_BOXES
+static void say_choices(Dialog *page)
+{
+    for (int i = 0; i < CHOICES; i++) {
+        ComboBox *box = (ComboBox *)page->control(CHOICES_ID + i);
+        if (!box)
+            continue;
+        WideText title;
+        title.init();
+        page->get_wide_text(CHOICE_TITLES_ID + i, &title);
+        char id[16];
+        sprintf(id, "%#x", CHOICES_ID + i);
+        std::string said = std::string("choice ") + id + ", " + platform::utf8_of(title.chars());
+        title.release();
+        for (int line = 0; line < box->list->texts.count; line++)
+            said += " " + std::to_string(line) + "=" + platform::utf8_of(box->list->texts.elements[line].chars()) + ";";
+        say((said + "\n").c_str());
+    }
+}
+
 static void choose_boxes(Dialog *page)
 {
     for (const char *at = getenv("MOON_NET_BOXES"); at && *at;) {
@@ -680,6 +714,7 @@ void net_game_frame()
         if (kind >= 0) {
             kinds->select_line(kind);
             page->message(5, KINDS_ID, kind);
+            say_choices(page);
         }
         if (map >= 0) {
             ((ListControl *)page->control(MAPS_ID))->select_line(map);

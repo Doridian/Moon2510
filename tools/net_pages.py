@@ -173,8 +173,19 @@ def play(host: Menu, guest: Menu) -> None:
     if "Only programs on this computer" not in host.ask(f"text {REACH_SAID}"):
         raise Bad("the page doesn't begin with this computer only")
     host.click(REACHABLE)
-    if "UDP port" not in host.ask(f"text {REACH_SAID}"):
+    if "over the network" not in (said := host.ask(f"text {REACH_SAID}")) or "UDP port 2510" not in said:
         raise Bad("the page doesn't say that others can reach it")
+    host.shot("reachable")
+    # Such a session's page; the harness has it on 127.0.0.1 all the same
+    host.click(HOST)
+    host.page(HOSTS)
+    host.wait("who can join", lambda: "UDP port 2510" in host.ask(f"text {HOSTS_REACH}"))
+    if not host.ask(f"text {HOSTS_INVITE}").startswith("https://127.0.0.1:"):
+        raise Bad("a test's session is at another address than 127.0.0.1")
+    time.sleep(3)
+    host.shot("reachable-session")
+    host.input("key", "Escape")         # nobody has joined: no question
+    host.page(SESSIONS_AGAIN)
     host.click(REACHABLE)
     if "Only programs on this computer" not in host.ask(f"text {REACH_SAID}"):
         raise Bad("the choice can't be taken back")
@@ -182,11 +193,12 @@ def play(host: Menu, guest: Menu) -> None:
     host.page(HOSTS)
     host.wait("its invite", lambda: "#" in host.ask(f"text {HOSTS_INVITE}"))
     host.click(COPY)
+    host.wait("a word that it's copied", lambda: host.ask(f"text {HOSTS_REACH}") == "Copied.", 2)
+    host.shot("copied")
     invite = host.ask("clipboard")
     if invite != host.ask(f"text {HOSTS_INVITE}") or not invite.startswith("https://127.0.0.1:"):
         raise Bad("what's copied isn't the invite of a hub on 127.0.0.1")
-    if "Only programs on this computer" not in host.ask(f"text {HOSTS_REACH}"):
-        raise Bad("the host's page doesn't say who can join")
+    host.wait("who can join again", lambda: "Only programs on this computer" in host.ask(f"text {HOSTS_REACH}"), 10)
     host.shot("session")
     print("net_pages: the host has a session and its invite in the clipboard", flush=True)
 
@@ -200,7 +212,14 @@ def play(host: Menu, guest: Menu) -> None:
     guest.says_of("hello", "no invite")
     guest.says_of(other(invite, "hash"), "a game that's over")
     guest.says_of(other(invite, "key"), "no good any more")
-    guest.says_of(re.sub(r":\d+/", ":9/", invite), "Nobody answers")
+    guest.paste(re.sub(r":\d+/", ":9/", invite))
+    if guest.ask(f"text {SAID}") not in ("", "-"):
+        raise Bad("what was said of the last invite still stands beside another one")
+    guest.click(JOIN)
+    guest.wait("a word that it connects", lambda: "Connecting" in guest.ask(f"text {SAID}"), 5)
+    guest.shot("connecting")
+    guest.wait("'Nobody answers'", lambda: "Nobody answers" in guest.ask(f"text {SAID}"))
+    print(f"net_pages: the guest is told: {guest.ask(f'text {SAID}')}", flush=True)
     guest.shot("nobody")
     # By the keyboard: all in the field selected, the invite pasted over it, and Enter
     guest.ask(f"copy   {invite} ")
@@ -208,7 +227,9 @@ def play(host: Menu, guest: Menu) -> None:
     guest.input("key", "ctrl+a")
     time.sleep(0.5)
     guest.input("key", "ctrl+v")
-    guest.wait("the invite in its field", lambda: guest.ask(f"text {INVITE}").strip() == invite)
+    guest.wait("the invite in its field", lambda: guest.ask(f"text {INVITE}") == invite)
+    if guest.ask(f"text {SAID}") not in ("", "-"):
+        raise Bad("'Nobody answers' still stands beside another invite")
     guest.shot("invite")
     guest.input("key", "Return")
     guest.page(GUESTS)

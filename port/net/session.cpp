@@ -858,6 +858,8 @@ static std::string own_name()
 
 static std::string g_listens;           // where this program's own hub does
 
+const char *moon_session_listens_only_at;
+
 int moon_session_reachable()
 {
     return g_listens.compare(0, 4, "127.") && g_listens.compare(0, 5, "[::1]") && g_listens.compare(0, 1, "/");
@@ -869,6 +871,8 @@ int moon_session_host(const char *listen)
     char invite[LINK_INVITE_MOST + 1];
     FUN_0067d650(0);
     g_invite.clear();
+    if (moon_session_listens_only_at)
+        listen = moon_session_listens_only_at;
     if (!link_host(listen, own_name().c_str(), invite, sizeof invite)) {
         g_error = link_error();
         return 0;

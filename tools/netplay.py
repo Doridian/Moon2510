@@ -42,9 +42,11 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     --jitter are then of UDP's packets, of the guests' connections,
                     and the hub always goes with the first program.
                     --kind: the kind of game, by its line. --give-up: program
-                    N's buildings destroy themselves after so many ticks. The game
-                    has to end, with a defeat for it and a victory for the others
-                    (of a kind that's lost with the last building).
+                    N's buildings destroy themselves after so many ticks, and it
+                    gives no other orders. The game has to end, with a defeat for it
+                    and a victory for the other. As a player is only defeated without
+                    vehicles too, the other needs --orders and a map with a base, to
+                    build some and find it: --map 6 --kind 0 --boxes 0x461:0
                     --server: the same with the hub as a program of its own
                     (make hub), so that the game goes on when the host leaves.
                     --place: another name for the programs' directories (net), so
@@ -751,7 +753,9 @@ def play(args: argparse.Namespace) -> int:
             if args.leave:
                 own[int(args.leave.split(":")[0])]["MOON_NET_LEAVE"] = args.leave.split(":")[1]
             if args.give_up:
-                own[int(args.give_up.split(":")[0])]["MOON_NET_GIVE_UP"] = args.give_up.split(":")[1]
+                loser = own[int(args.give_up.split(":")[0])]
+                loser["MOON_NET_GIVE_UP"] = args.give_up.split(":")[1]
+                loser.pop("MOON_NET_ORDERS", None)
             extra.update(own[0])
             if isinstance(hub, ServerHub):
                 # Who joins first is the host
