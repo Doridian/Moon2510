@@ -11,6 +11,8 @@
 #include "lists.h"
 #include "mission.h"
 #include "race.h"
+#include "aifeatures.h"
+#include "buildingkind.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -74,7 +76,8 @@ static __forceinline void plan_carried(PartAi *ai, int number, int count)
 // Whether it's one of the kinds that make power or pass it on
 static __forceinline int is_supply(int kind)
 {
-    return kind == 1 || kind == 2 || kind == 0x17 || kind == 0x16;
+    return kind == BUILDING_POWER_PLANT || kind == BUILDING_SOLAR_POWER_PLANT
+        || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_GENERATOR;
 }
 
 static __forceinline BOOL needs_power(Building *building)
@@ -84,8 +87,8 @@ static __forceinline BOOL needs_power(Building *building)
 
 void PartAi::FUN_00586280()
 {
-    if (features & 0x400) {
-        ai_flags |= 0x10;
+    if (features & FEATURE_POWER) {
+        ai_flags |= AI_HAS_POWER;
         ObjectArray **list = part->buildings_slot();
         int i = -1;
         if (part->player->race == RACE_LC) {
@@ -94,7 +97,7 @@ void PartAi::FUN_00586280()
                 Building *building = building_at(*list, i);
                 int kind = building->building_kind;
                 if (!is_supply(kind)) {
-                    if (kind == 4)
+                    if (kind == BUILDING_ENERGY_BATTERY)
                         given += building->values()->field_f0;
                     else
                         needed += building->values()->power_needed;
@@ -102,23 +105,23 @@ void PartAi::FUN_00586280()
                     made += building->FUN_004203c0();
             }
             if (given < needed)
-                want_building(5, -1, -1, -1, 0xff);
+                want_building(AI_ENERGY_BATTERY, -1, -1, -1, 0xff);
             if (needed * 2 < made)
                 return;
-            int number = 0x10000;
+            int number = AI_POWER_PLANT << 16;
             Building *building;
             for (; (building = numbered(part, number)) != 0; number++)
                 if (building->carried_count() < 7) {
                     plan_carried(this, number, 7);
-                    ai_flags &= ~0x10;
+                    ai_flags &= ~AI_HAS_POWER;
                     return;
                 }
-            number = 0x10000;
+            number = AI_POWER_PLANT << 16;
             while (FUN_005784a0(number))
                 number++;
             plan_carried(this, number, 7);
-            want_building(1, number, -1, -1, 0xff);
-            ai_flags &= ~0x10;
+            want_building(AI_POWER_PLANT, number, -1, -1, 0xff);
+            ai_flags &= ~AI_HAS_POWER;
             return;
         }
         while (List<ByDeleting>::next_live(*list, i)) {
@@ -138,26 +141,27 @@ void PartAi::FUN_00586280()
                     int number = supplier->ai_number;
                     int count = supplier->carried_count() + 1;
                     plan_carried(this, number, count);
-                    ai_flags &= ~0x10;
+                    ai_flags &= ~AI_HAS_POWER;
                     return;
                 }
             }
-            switch ((unsigned)count_of(part, 1)) {
+            switch ((unsigned)count_of(part, AI_POWER_PLANT)) {
             case 0:
             case 1:
                 next_random();
             case 2:
                 next_random();
             }
-            if (next_random() & 1 && part->player->race == RACE_UCS && count_inline(part, 1) > 0)
-                want_building(4, -1, high_byte(building->position.x), high_byte(building->position.y),
-                              0xff);
+            if (next_random() & 1 && part->player->race == RACE_UCS
+                && count_inline(part, AI_POWER_PLANT) > 0)
+                want_building(AI_ENERGY_TRANSMITTER, -1, high_byte(building->position.x),
+                              high_byte(building->position.y), 0xff);
             else
-                want_building(1, -1, high_byte(building->position.x), high_byte(building->position.y),
-                              0xff);
+                want_building(AI_POWER_PLANT, -1, high_byte(building->position.x),
+                              high_byte(building->position.y), 0xff);
         }
     } else
-        ai_flags |= 0x10;
+        ai_flags |= AI_HAS_POWER;
 }
 
 // --- its launchers ---------------------------------------------------------------------
@@ -192,7 +196,7 @@ static __forceinline void fire(Building *launcher, int type, Building *target)
 
 void PartAi::FUN_00580b30()
 {
-    if (!(features & 0x80000))
+    if (!(features & FEATURE_SUPERWEAPON))
         return;
     choose_enemy();
     if (chosen_enemy < 0)

@@ -19,6 +19,7 @@
 #include "commandnumbers.h"
 #include "race.h"
 #include "objectkind.h"
+#include "aifeatures.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
@@ -384,7 +385,7 @@ ResearchAi *ResearchAi::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-int ResearchAi::FUN_00573a20(int a)
+int ResearchAi::FUN_00573a20(int unused)
 {
     if (work_to_do & 2) {
         work_to_do &= ~2;
@@ -394,21 +395,21 @@ int ResearchAi::FUN_00573a20(int a)
         work_to_do &= ~1;
         for (int i = 0; i < 16; i++)
             record_by_role[i] = -1;
-        record_for_role(1, 1);
-        record_for_role(7, 1);
-        record_for_role(0, 1);
-        record_for_role(6, 1);
+        record_for_role(ROLE_HARVESTER, 1);
+        record_for_role(ROLE_BUILDER, 1);
+        record_for_role(ROLE_CARRIER, 1);
+        record_for_role(ROLE_SUPPLY_VEHICLE, 1);
     }
     return 1;
 }
 
 // ResearchAi::best_ammunition_damage's, inline in ResearchAi::choose_weapon_to_research
-static __forceinline unsigned best_of(const ResearchAi *ai, unsigned a, unsigned id)
+static __forceinline unsigned best_of(const ResearchAi *ai, unsigned ammunition_kind, unsigned id)
 {
     unsigned best = 0;
     int count = ai->ammunition_to_research.count;
     for (int i = 0; i < count; i++)
-        if (ai->ammunition_to_research.elements[i].ammunition_kind == a
+        if (ai->ammunition_to_research.elements[i].ammunition_kind == ammunition_kind
             && ai->ammunition_to_research.elements[i].research_time == 0
             && ((id ^ ai->ammunition_to_research.elements[i].entry_id) & 0xffff0000) == 0
             && best < ai->ammunition_to_research.elements[i].damage)
@@ -416,9 +417,9 @@ static __forceinline unsigned best_of(const ResearchAi *ai, unsigned a, unsigned
     return best;
 }
 
-unsigned ResearchAi::best_ammunition_damage(unsigned a, unsigned id)
+unsigned ResearchAi::best_ammunition_damage(unsigned ammunition_kind, unsigned id)
 {
-    return best_of(this, a, id);
+    return best_of(this, ammunition_kind, id);
 }
 
 // Whether one that needs no research goes with the mask
@@ -1065,34 +1066,39 @@ int ResearchAi::record_for_role(int role, int update)
 {
     if (!update)
         return record_by_role[role];
-    if (role == 8)
-        return record_by_role[8] = choose_armed_record(record_by_role[8], role);
-    if (role == 7)
-        return record_by_role[7] = FUN_00575b40(record_by_role[7]);
-    if (role == 1)
-        return record_by_role[1] = FUN_00575ca0(record_by_role[1]);
-    if (role == 0)
-        return record_by_role[0] = FUN_005760e0(record_by_role[0]);
-    if (role == 6)
-        return record_by_role[6] = FUN_00575f80(record_by_role[6]);
-    if (role == 5)
-        return record_by_role[5] = FUN_00575e10(record_by_role[5]);
-    if (role == 2)
-        return record_by_role[2] = choose_record_of_kinds(record_by_role[2], 8);
-    if (role == 3)
-        return record_by_role[3] = choose_record_of_kinds(record_by_role[3], 4);
-    if (role == 4)
-        return record_by_role[4] = choose_record_of_kinds(record_by_role[4], 2);
-    if (role == 11)
-        return record_by_role[11] = choose_armed_record(record_by_role[11], role);
-    if (role == 13)
-        return record_by_role[13] = choose_armed_record(record_by_role[13], role);
-    if (role == 12)
-        return record_by_role[12] = FUN_005762b0(record_by_role[12], role);
-    if (role == 14)
-        return record_by_role[14] = FUN_005762b0(record_by_role[14], role);
-    if (role == 15)
-        return record_by_role[15] = LS_00578170(record_by_role[15]);
+    if (role == ROLE_ARMED_VEHICLE)
+        return record_by_role[ROLE_ARMED_VEHICLE]
+            = choose_armed_record(record_by_role[ROLE_ARMED_VEHICLE], role);
+    if (role == ROLE_BUILDER)
+        return record_by_role[ROLE_BUILDER] = FUN_00575b40(record_by_role[ROLE_BUILDER]);
+    if (role == ROLE_HARVESTER)
+        return record_by_role[ROLE_HARVESTER] = FUN_00575ca0(record_by_role[ROLE_HARVESTER]);
+    if (role == ROLE_CARRIER)
+        return record_by_role[ROLE_CARRIER] = FUN_005760e0(record_by_role[ROLE_CARRIER]);
+    if (role == ROLE_SUPPLY_VEHICLE)
+        return record_by_role[ROLE_SUPPLY_VEHICLE]
+            = FUN_00575f80(record_by_role[ROLE_SUPPLY_VEHICLE]);
+    if (role == ROLE_MINE_LAYER)
+        return record_by_role[ROLE_MINE_LAYER] = FUN_00575e10(record_by_role[ROLE_MINE_LAYER]);
+    if (role == ROLE_SHADOW)
+        return record_by_role[ROLE_SHADOW] = choose_record_of_kinds(record_by_role[ROLE_SHADOW], 8);
+    if (role == ROLE_SCREAMER)
+        return record_by_role[ROLE_SCREAMER]
+            = choose_record_of_kinds(record_by_role[ROLE_SCREAMER], 4);
+    if (role == ROLE_RADAR)
+        return record_by_role[ROLE_RADAR] = choose_record_of_kinds(record_by_role[ROLE_RADAR], 2);
+    if (role == ROLE_ARMED_FLIER)
+        return record_by_role[ROLE_ARMED_FLIER]
+            = choose_armed_record(record_by_role[ROLE_ARMED_FLIER], role);
+    if (role == ROLE_ARMED_SHIP)
+        return record_by_role[ROLE_ARMED_SHIP]
+            = choose_armed_record(record_by_role[ROLE_ARMED_SHIP], role);
+    if (role == ROLE_REPAIRER)
+        return record_by_role[ROLE_REPAIRER] = FUN_005762b0(record_by_role[ROLE_REPAIRER], role);
+    if (role == ROLE_CAPTURER)
+        return record_by_role[ROLE_CAPTURER] = FUN_005762b0(record_by_role[ROLE_CAPTURER], role);
+    if (role == ROLE_TRANSPORTER)
+        return record_by_role[ROLE_TRANSPORTER] = LS_00578170(record_by_role[ROLE_TRANSPORTER]);
     return record_by_role[role];
 }
 
@@ -1249,21 +1255,21 @@ int ResearchAi::FUN_005760e0(int id)
 static __forceinline int worth_in_role(unsigned bits, int role)
 {
     int worth = 0;
-    if ((bits & 1) && role == 12)
+    if ((bits & 1) && role == ROLE_REPAIRER)
         worth = 100;
-    if ((bits & 2) && role == 12)
+    if ((bits & 2) && role == ROLE_REPAIRER)
         worth += 100;
-    if ((bits & 4) && role == 12)
+    if ((bits & 4) && role == ROLE_REPAIRER)
         worth += 10;
-    if ((bits & 8) && role == 12)
+    if ((bits & 8) && role == ROLE_REPAIRER)
         worth += 10;
-    if ((bits & 0x10) && role == 12)
+    if ((bits & 0x10) && role == ROLE_REPAIRER)
         worth += 1;
-    if ((bits & 0x20) && role == 12)
+    if ((bits & 0x20) && role == ROLE_REPAIRER)
         worth += 10;
-    if ((bits & 0x40) && role == 14)
+    if ((bits & 0x40) && role == ROLE_CAPTURER)
         worth += 100;
-    if ((bits & 0x80) && role == 14)
+    if ((bits & 0x80) && role == ROLE_CAPTURER)
         worth += 100;
     return worth;
 }
@@ -1393,7 +1399,7 @@ int ResearchAi::accepts_alliance_with(int player)
 }
 
 void ResearchAi::choose_parts_for_slot(CActive *unit, int slot, unsigned *first,
-                                       unsigned *second, int b)
+                                       unsigned *second, int wanted_targets)
 {
     SortedNumberArray *parts = &player->get_research()->best_entries[3];
     *first = 0xffffffff;
@@ -1401,7 +1407,7 @@ void ResearchAi::choose_parts_for_slot(CActive *unit, int slot, unsigned *first,
     unsigned mask = unit->entry_values[27 + slot];
     if (mask) {
         unsigned worth;
-        *first = choose_weapon_for_mask(mask, &worth, 0, b);
+        *first = choose_weapon_for_mask(mask, &worth, 0, wanted_targets);
         if (*first != 0xffffffff) {
             *first = parts->elements[*first];
             mask = value(values_of(*first), 16);
@@ -1418,7 +1424,8 @@ void ResearchAi::choose_parts_for_slot(CActive *unit, int slot, unsigned *first,
 // A weapon for a mask of the player's own, the best by its worth: by chance
 // a little better or worse, and one whose word 27 has none of b's bits only
 // if there's no other. Its index in the player's, or -1
-int ResearchAi::choose_weapon_for_mask(unsigned mask, unsigned *worth, int chance, int b)
+int ResearchAi::choose_weapon_for_mask(unsigned mask, unsigned *worth, int chance,
+                                       int wanted_targets)
 {
     SortedNumberArray *made = &player->get_research()->best_entries[3];
     int chosen = -1;
@@ -1437,7 +1444,7 @@ int ResearchAi::choose_weapon_for_mask(unsigned mask, unsigned *worth, int chanc
         unsigned kept = kept_rate_of(values);
         unsigned its_worth = lasts_of(values)
             + best_ammunition_damage(value(values, 26), value(values, 25)) * (most * rate + kept * 200) * 10;
-        if (!(b & value(values, 27)))
+        if (!(wanted_targets & value(values, 27)))
             its_worth = 1;
         if (chance)
             its_worth = its_worth * (next_random() % chance + chance / 2 + 100) / 100;
@@ -1460,7 +1467,7 @@ int ResearchAi::FUN_00577000(int role)
 // --- a player's part's computer player -----------------------------------------
 
 // An array of references' element let go of and the rest moved down (MFC's
-// RemoveAt with a count of one), 0x497010's body inline
+// RemoveAt with a count of one), FUN_00497010's body inline
 template <class A>
 static __forceinline void remove_deleting(A *array, int index)
 {
@@ -1472,7 +1479,7 @@ static __forceinline void remove_deleting(A *array, int index)
 }
 
 // A list's next live element (src/lists.h has the forms of others), with the elements let go of inline too, as
-// the game has it in 0x5784a0 and others
+// the game has it in PartAi::FUN_005784a0 and others
 static __forceinline bool next_live_deleting(ObjectArray **slot, int &index)
 {
     if (!*slot)
@@ -1734,7 +1741,7 @@ int PartAi::is_idle()
 
 int PartAi::FUN_00580320(int player)
 {
-    return !(features & 0x80000000);
+    return !(features & FEATURE_NO_ALLIANCES);
 }
 
 #define STREAM_PART(part, slot) \
@@ -1854,7 +1861,7 @@ int PartAi::count_of_kind(unsigned kind)
     return count;
 }
 
-// A bit a tile, by y * 256 + x: 0x5786b0 sets those near some buildings
+// A bit a tile, by y * 256 + x: PartAi::FUN_005786b0 sets those near some buildings
 extern "C" unsigned g_tiles_near_buildings[256 * 256 / 32];
 
 static __forceinline void set_near(int tile)
@@ -1871,7 +1878,8 @@ void PartAi::FUN_005786b0()
     while (next_live_deleting(list, i)) {
         Building *building = building_at(list, i);
         int kind = building->building_kind;
-        if (kind == 9 || kind == 0x1f || kind == 0x20) {
+        if (kind == BUILDING_MINE || kind == BUILDING_MINE_LC
+            || kind == BUILDING_MINE_TRANSPORT_LC) {
             ClearedPosition at(building->position);
             int middle_x = at.x >> 8;
             int middle_y = at.y >> 8;
@@ -1910,36 +1918,36 @@ const char *PartAi::building_name(int kind)
 {
     int race = part->player->race;
     switch (kind) {
-    NAMES(1, DAT_00749a74, DAT_00749a7c, DAT_00749a84)
-    NAMES(2, DAT_00749a6c, 0, 0)
-    NAMES(3, 0, 0, DAT_00749a64)
-    NAMES(4, DAT_00749a5c, 0, 0)
-    NAMES(5, 0, 0, DAT_00749a54)
-    NAMES(6, 0, DAT_00749a4c, 0)
-    NAMES(7, DAT_00749a3c, DAT_00749a44, 0)
-    NAMES(8, 0, 0, DAT_00749a34)
-    NAMES(9, DAT_00749a24, DAT_00749a2c, 0)
-    NAMES(0xa, 0, 0, DAT_00749a1c)
-    NAMES(0xb, DAT_00749a0c, DAT_00749a14, 0)
-    NAMES(0xc, DAT_007499fc, DAT_00749a04, 0)
-    NAMES(0xd, 0, 0, DAT_007499f4)
-    NAMES(0xe, DAT_007499e4, DAT_007499ec, 0)
-    NAMES(0xf, DAT_007499cc, DAT_007499d4, DAT_007499dc)
-    NAMES(0x10, DAT_007499b4, DAT_007499bc, DAT_007499c4)
-    NAMES(0x11, 0, DAT_007499ac, 0)
-    NAMES(0x12, 0, 0, DAT_007499a4)
-    NAMES(0x13, LSDAT_007684b4, LSDAT_007684bc, DAT_0074999c)
-    NAMES(0x14, DAT_00749994, 0, 0)
-    NAMES(0x15, DAT_00749984, DAT_0074998c, LSDAT_007684a4)
-    NAMES(0x16, DAT_00749974, DAT_0074997c, 0)
-    NAMES(0x17, DAT_0074995c, DAT_00749964, DAT_0074996c)
-    NAMES(0x18, DAT_0074994c, DAT_00749954, 0)
-    NAMES(0x19, DAT_0074993c, 0, DAT_00749944)
-    NAMES(0x1a, DAT_00749924, DAT_0074992c, DAT_00749934)
-    NAMES(0x1b, 0, DAT_0074991c, 0)
-    NAMES(0x1c, DAT_00749914, 0, 0)
-    NAMES(0x1d, DAT_0074990c, 0, 0)
-    NAMES(0x1e, DAT_007498fc, DAT_00749904, 0)
+    NAMES(AI_POWER_PLANT, DAT_00749a74, DAT_00749a7c, DAT_00749a84)
+    NAMES(AI_GENERATOR, DAT_00749a6c, 0, 0)
+    NAMES(AI_SOLAR_BATTERY, 0, 0, DAT_00749a64)
+    NAMES(AI_ENERGY_TRANSMITTER, DAT_00749a5c, 0, 0)
+    NAMES(AI_ENERGY_BATTERY, 0, 0, DAT_00749a54)
+    NAMES(AI_MINE, 0, DAT_00749a4c, 0)
+    NAMES(AI_REFINERY, DAT_00749a3c, DAT_00749a44, 0)
+    NAMES(AI_MINE_LC, 0, 0, DAT_00749a34)
+    NAMES(AI_RESOURCE_TRANSPORT_BASE, DAT_00749a24, DAT_00749a2c, 0)
+    NAMES(AI_MINE_TRANSPORT_LC, 0, 0, DAT_00749a1c)
+    NAMES(AI_BASE, DAT_00749a0c, DAT_00749a14, 0)
+    NAMES(AI_FACTORY, DAT_007499fc, DAT_00749a04, 0)
+    NAMES(AI_FACTORY_LC, 0, 0, DAT_007499f4)
+    NAMES(AI_WATER_BASE, DAT_007499e4, DAT_007499ec, 0)
+    NAMES(AI_RESEARCH_CENTER, DAT_007499cc, DAT_007499d4, DAT_007499dc)
+    NAMES(AI_SUPPLY_CENTER, DAT_007499b4, DAT_007499bc, DAT_007499c4)
+    NAMES(AI_FIRST_TOWER, 0, DAT_007499ac, 0)
+    NAMES(AI_FIRST_TOWER + 1, 0, 0, DAT_007499a4)
+    NAMES(AI_FIRST_TOWER + 2, LSDAT_007684b4, LSDAT_007684bc, DAT_0074999c)
+    NAMES(AI_FIRST_TOWER + 3, DAT_00749994, 0, 0)
+    NAMES(AI_FIRST_TOWER + 4, DAT_00749984, DAT_0074998c, LSDAT_007684a4)
+    NAMES(AI_FIRST_TOWER + 5, DAT_00749974, DAT_0074997c, 0)
+    NAMES(AI_SUPERWEAPON_CONTROL, DAT_0074995c, DAT_00749964, DAT_0074996c)
+    NAMES(AI_SUPERWEAPON, DAT_0074994c, DAT_00749954, 0)
+    NAMES(AI_SDI_DEFENCE, DAT_0074993c, 0, DAT_00749944)
+    NAMES(AI_HEADQUARTERS, DAT_00749924, DAT_0074992c, DAT_00749934)
+    NAMES(AI_RADAR, 0, DAT_0074991c, 0)
+    NAMES(AI_SHADOW_TOWER, DAT_00749914, 0, 0)
+    NAMES(AI_TELEPORT, DAT_0074990c, 0, 0)
+    NAMES(AI_TUNNEL_ENTRANCE, DAT_007498fc, DAT_00749904, 0)
     }
     return 0;
 }
@@ -1988,7 +1996,7 @@ static __forceinline void add_order(OrderedBuildingArray *array, CountedObject *
     order->building_number = number;
 }
 
-// 0x5784a0's, with the list's next out of line
+// PartAi::FUN_005784a0's, with the list's next out of line
 static __forceinline Building *numbered(PlayerPart *part, int number)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
@@ -2056,7 +2064,7 @@ static __forceinline void add_unit(OrderedProductArray *array, const OrderedProd
     array->elements[index].FUN_0058fff0(order);
 }
 
-int PartAi::FUN_0057b690(int unused, int a, int role)
+int PartAi::FUN_0057b690(int unused, int building_number, int role)
 {
     int id = part->player->get_research_ai()->record_for_role(role, 0);
     if (id == -1)
@@ -2090,7 +2098,7 @@ int PartAi::FUN_0057b690(int unused, int a, int role)
     {
         OrderedProduct order(building);
         order.field_8 = id;
-        order.building_number = a;
+        order.building_number = building_number;
         order.role = role;
         order.field_c = 0;
         add_unit(&ordered_units, order);
@@ -2130,7 +2138,7 @@ void PartAi::FUN_005856a0(unsigned x, unsigned y)
     }
 }
 
-void PartAi::FUN_00586120(Building *a, Building *building)
+void PartAi::FUN_00586120(Building *carrier, Building *building)
 {
     if (part->player->control == 2) {
         ClearedPosition at(building->position);
@@ -2152,7 +2160,7 @@ void PartAi::FUN_00585110(Building *building)
     FUN_005857b0(high_byte(building->position.x), high_byte(building->position.y), building);
 }
 
-// 0x5784a0's, inline
+// PartAi::FUN_005784a0's, inline
 static __forceinline void remove_by_call(ObjectArray *array, int index)
 {
     int move = array->count - (index + 1);
@@ -2326,7 +2334,7 @@ BuildingPlan *BuildingPlan::FUN_0057d380()
 
 PlayerPart *PartAi::enemy_part()
 {
-    if (chosen_enemy >= 0 && (features & 0x8000000)) {
+    if (chosen_enemy >= 0 && (features & FEATURE_AS_MANY_AS_ENEMY)) {
         Level *level = part->get_level();
         Player *enemy = g_players[chosen_enemy];
         return enemy->part_in(level_index(level));
@@ -2367,7 +2375,7 @@ static __forceinline void add_wanted(WantedUnitArray *array, const WantedUnit &w
 
 void PartAi::FUN_00580070()
 {
-    if (!(ai_flags & 2))
+    if (!(ai_flags & AI_MAY_MAKE_UNITS))
         return;
     int i;
     for (i = 0; i < mine_layers.count; i++)
@@ -2375,20 +2383,20 @@ void PartAi::FUN_00580070()
             remove_by_deleting(&mine_layers, i);
             i--;
         }
-    if (!(features_2 & 8))
+    if (!(features_2 & FEATURE_2_MINE_LAYERS))
         return;
     int patrolling = mine_layers.count;
     int count = 0;
     for (i = 0; i < ordered_units.count; i++)
-        if (ordered_units.elements[i].role == 5)
+        if (ordered_units.elements[i].role == ROLE_MINE_LAYER)
             count++;
     for (i = 0; i < wanted_units.count; i++)
-        if (wanted_units.elements[i].role == 5)
+        if (wanted_units.elements[i].role == ROLE_MINE_LAYER)
             count++;
     if (count + patrolling < 4) {
         WantedUnit wanted;
         wanted.field_0 = -1;
-        wanted.role = 5;
+        wanted.role = ROLE_MINE_LAYER;
         add_wanted(&wanted_units, wanted);
     }
     for (i = 0; i < mine_layers.count; i++) {
@@ -2446,10 +2454,10 @@ void PartAi::choose_enemy()
         Player *player = g_players[chosen_enemy];
         PlayerPart *part;
         if (!player || !(part = player->part_in(level_index(level)))
-            || !(part->get_ai()->features & 1))
+            || !(part->get_ai()->features & FEATURE_PLAYS))
             chosen_enemy = -1;
     }
-    if ((features_2 & 0x10) && chosen_enemy < 0) {
+    if ((features_2 & FEATURE_2_CHOOSES_ENEMY) && chosen_enemy < 0) {
         Level *level = part->get_level();
         PlayerPart *enemy = 0;
         for (int i = 0; i < 16; i++) {
@@ -2461,7 +2469,7 @@ void PartAi::choose_enemy()
                 enemy = part;
                 chosen_enemy = i;
             } else if (!DAT_009da98c && part->player->control == 2 && part != this->part
-                       && (features_2 & 0x20)) {
+                       && (features_2 & FEATURE_2_NEUTRAL_TO_COMPUTERS)) {
                 make_diplomacy(0x15a, g_set_neutral_name, this->part, part);
             }
         }
@@ -2471,7 +2479,7 @@ void PartAi::choose_enemy()
 
 int PartAi::FUN_005806b0()
 {
-    if (chosen_enemy >= 0 && (features & 0x8000000)) {
+    if (chosen_enemy >= 0 && (features & FEATURE_AS_MANY_AS_ENEMY)) {
         Level *level = part->get_level();
         Player *player = g_players[chosen_enemy];
         PlayerPart *enemy = player->part_in(level_index(level));
@@ -2480,7 +2488,7 @@ int PartAi::FUN_005806b0()
             int count = 0;
             int i = -1;
             while (next_live_deleting(list, i))
-                if ((building_at(list, i)->ai_number & 0xffff0000) == 0xf0000)
+                if ((building_at(list, i)->ai_number & 0xffff0000) == AI_RESEARCH_CENTER << 16)
                     count++;
             if (count)
                 return count;
@@ -2631,15 +2639,15 @@ int ResearchAi::choose_armed_record(int id, int role)
     for (int level = 0; level < 4; level++) {
         PlayerPart *part = player->part_in(level);
         if (part)
-            shields = part->get_ai()->features_2 & 0x80;
+            shields = part->get_ai()->features_2 & FEATURE_2_UNIT_SHIELDS;
     }
     ProductionRecord record;
     record.construct();
     SortedNumberArray *made = &player->get_research()->best_entries[0];
     SortedNumberArray *parts = &player->get_research()->best_entries[3];
-    if (role == 0xb)
+    if (role == ROLE_ARMED_FLIER)
         made = &player->get_research()->best_entries[2];
-    else if (role == 0xd)
+    else if (role == ROLE_ARMED_SHIP)
         made = &player->get_research()->best_entries[1];
     unsigned best = 0;
     int armed = 0;                      // (the original's: kept from one to the next without mounts)
@@ -2656,14 +2664,15 @@ int ResearchAi::choose_armed_record(int id, int role)
         int chassis = made->elements[i];
         tried.product = chassis;
         ParameterValue *values = values_of(chassis);
-        if (role == 0xd ? !value(values, 0x23) : role == 0xb && !value(values, 0x25)) {
+        if (role == ROLE_ARMED_SHIP ? !value(values, 0x23)
+                                    : role == ROLE_ARMED_FLIER && !value(values, 0x25)) {
             tried.destruct_called();
             continue;
         }
         unsigned kind = value(values, 0);
         if ((kind & OBJECT_MINELAYER) == OBJECT_MINELAYER
             || (kind & OBJECT_BUILDER) == OBJECT_BUILDER || (kind & 0x4c00101) == 0x4c00101
-            || (kind & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE || role == 8
+            || (kind & OBJECT_SUPPLY_VEHICLE) == OBJECT_SUPPLY_VEHICLE || role == ROLE_ARMED_VEHICLE
             && !value(values, 0x1f)) {
             tried.destruct_called();
             continue;
@@ -2709,11 +2718,11 @@ int ResearchAi::choose_armed_record(int id, int role)
         return -1;
     }
     if (player->control == 2) {
-        if (role == 0xb)
+        if (role == ROLE_ARMED_FLIER)
             record.script_id = DAT_00748e68;
         else
             record.script_id = DAT_00748de8;
-    } else if (role == 0xb)
+    } else if (role == ROLE_ARMED_FLIER)
         record.script_id = DAT_00748dc8;
     else
         record.script_id = g_vehicle_script_ids;

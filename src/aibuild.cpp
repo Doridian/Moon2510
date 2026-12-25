@@ -17,6 +17,8 @@
 #include "names.h"
 #include "commandnumbers.h"
 #include "race.h"
+#include "aifeatures.h"
+#include "buildingkind.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -222,7 +224,7 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
         g_tiles_to_search.put((y) << 16 | (x));       \
     }
 
-int PartAi::FUN_00583620(CountedObject *object, int a, int x, int y, int *at_x,
+int PartAi::FUN_00583620(CountedObject *object, int layer, int x, int y, int *at_x,
                          int *at_y)
 {
     Level *level = part->get_level();
@@ -238,7 +240,7 @@ int PartAi::FUN_00583620(CountedObject *object, int a, int x, int y, int *at_x,
         int tile = g_tiles_to_search.take();
         int tile_x = tile & 0xffff;
         int tile_y = tile >> 16;
-        ((MapObject *)object)->put_at_tile(tile_x, tile_y, a, 0, 1);
+        ((MapObject *)object)->put_at_tile(tile_x, tile_y, layer, 0, 1);
         if (object->flags & 4) {
             *at_x = tile_x;
             *at_y = tile_y;
@@ -313,17 +315,17 @@ static __forceinline void add_command(PartAi *ai, CountedObject *building,
 }
 
 // The point, and the entry of what's to be built there
-static __forceinline void fill(UnitCommand *command, unsigned x, unsigned y, int c, int d,
-                               int entry)
+static __forceinline void fill(UnitCommand *command, unsigned x, unsigned y, int layer,
+                               int direction, int entry)
 {
     command->parameters[0] = (BYTE)x;
     command->parameters[1] = (BYTE)y;
-    command->parameters[2] = (BYTE)c;
-    command->parameters[3] = (BYTE)d;
+    command->parameters[2] = (BYTE)layer;
+    command->parameters[3] = (BYTE)direction;
     command->field_1c = entry;
 }
 
-void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
+void PartAi::FUN_00585140(unsigned x, unsigned y, int layer, int direction, int entry,
                           CountedObject *building)
 {
     if (part->player->control != 2)
@@ -343,7 +345,7 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
             return;
         }
         UnitCommand *command = make_command(COMMAND_BUILDING_ADD_PART);
-        fill(command, x, y, c, d, entry);
+        fill(command, x, y, layer, direction, entry);
         kept = command;
         add_command(this, building, command);
     } else {
@@ -353,12 +355,12 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
         }
         if (part->player->race == RACE_LC) {
             UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
-            fill(command, x, y, c, d, entry);
+            fill(command, x, y, layer, direction, entry);
             kept = command;
             add_command(this, 0, command);
         } else {
             UnitCommand *command = make_command(COMMAND_BUILD);
-            fill(command, x, y, c, d, entry);
+            fill(command, x, y, layer, direction, entry);
             kept = command;
             for (int i = 0; i < ordered_buildings.count; i++)
                 if (ordered_buildings.elements[i].tile.x == x
