@@ -39,6 +39,10 @@ Where a parameter or a local has the same name it writes `this->`, also for
 what stands after a `for (int count = ...)`: VC6's `count` lives on to the
 block's end, clang's doesn't. The proof found that; run it every time.
 
+The port is linked and plays a game after a renaming too (`tools/port.py link`,
+docs/PORT.md): compiling it doesn't show a tool that still goes by a name. The
+tools list address names and translate (`names.old`).
+
 Code that still says a renamed thing's address name doesn't compile, and
 `apply` can't tell whose it is there. So a branch from before a renaming takes
 over `names.tsv` and `tools/names*`, applies them to itself, and merges then:
