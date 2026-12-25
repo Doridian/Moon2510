@@ -71,6 +71,8 @@ class Container:
     def __enter__(self) -> Container:
         run("podman", "build", "-q", "-t", IMAGE, PARTS)
         jobs = os.environ.get("MOON_JOBS")
+        if jobs and int(jobs) >= (os.cpu_count() or 1):
+            jobs = None                         # (GitHub's podman may have no say over processors)
         places = [ROOT, *(Path(p) for p in run("go", "env", "GOROOT", "GOMODCACHE").split())]
         self.name = run("podman", "run", "-d", "--rm", "--network", "none", *(["--cpus", jobs] if jobs else []),
                         "-v", f"{ROOT}:{ROOT}", *(a for p in places[1:] for a in ("-v", f"{p}:{p}:ro")), IMAGE).strip()
