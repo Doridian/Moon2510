@@ -6,8 +6,8 @@
 #include "vehicle.h"
 #include "region.h"
 
-extern "C" const signed char DAT_0073a878[8];   // the ways' steps in x,
-extern "C" const signed char DAT_0073a880[8];   // and in y
+extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
+extern "C" const signed char g_way_steps_y[8];  // and in y
 
 extern "C" const Vftable DAT_0072b394;          // CObject's: a destructor's last
 
@@ -16,38 +16,39 @@ extern "C" const Vftable DAT_0072b394;          // CObject's: a destructor's las
 enum { GROUNDS = 3 };
 static __forceinline WORD grounds_of(int i)
 {
-    return i == 0 ? (WORD)DAT_0073a890 : i == 1 ? (WORD)(DAT_0073a890 >> 16) : (WORD)DAT_0073a894;
+    return i == 0 ? (WORD)g_ground_kinds_to_stand : i == 1
+        ? (WORD)(g_ground_kinds_to_stand >> 16) : (WORD)g_water_kinds;
 }
 
 extern "C" void __stdcall FUN_005636f0(int column, int row, int other_column, int other_row, int layer);
 extern "C" void __stdcall FUN_00563a60(int column, int row, int layer);
 
-MapRegion *MapRegion::FUN_00562b30(unsigned flags)
+MapRegion *MapRegion::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    for (int i = field_28.count - 1; i >= 0; i--) {
-        MapRegion *other = field_28.elements[i].region;
+    for (int i = neighbours.count - 1; i >= 0; i--) {
+        MapRegion *other = neighbours.elements[i].region;
         int at = other->find(this);
         if (at >= 0)
             other->unlink(at);
         unlink(i);
     }
-    set_vftable(&field_3c, &Class_00733d80::vftable);
-    if (field_3c.elements) {
-        deallocate(field_3c.elements);
-        field_3c.elements = 0;
+    set_vftable(&neighbour_ways, &NumberWordArray::vftable);
+    if (neighbour_ways.elements) {
+        deallocate(neighbour_ways.elements);
+        neighbour_ways.elements = 0;
     }
-    set_vftable(&field_3c, &DAT_0072b394);
-    set_vftable(&field_28, &RegionArray::vftable);
-    if (field_28.elements) {
-        Type_0063b4f0 *element = field_28.elements;
-        for (int count = field_28.count; count; count--, element++)
+    set_vftable(&neighbour_ways, &DAT_0072b394);
+    set_vftable(&neighbours, &RegionArray::vftable);
+    if (neighbours.elements) {
+        HeldRegion *element = neighbours.elements;
+        for (int count = neighbours.count; count; count--, element++)
             if (element->region)
                 element->region->less();
-        deallocate(field_28.elements);
-        field_28.elements = 0;
+        deallocate(neighbours.elements);
+        neighbours.elements = 0;
     }
-    set_vftable(&field_28, &DAT_0072b394);
+    set_vftable(&neighbours, &DAT_0072b394);
     destruct();
     if (flags & 1)
         FUN_00461aa0(this);
@@ -56,18 +57,18 @@ MapRegion *MapRegion::FUN_00562b30(unsigned flags)
 
 void MapRegion::FUN_00562d50(int index, int closed)
 {
-    if (index < field_3c.count) {
+    if (index < neighbour_ways.count) {
         if (closed)
-            field_3c.elements[index] |= LINK_CLOSED;
+            neighbour_ways.elements[index] |= LINK_CLOSED;
         else
-            field_3c.elements[index] &= ~LINK_CLOSED;
+            neighbour_ways.elements[index] &= ~LINK_CLOSED;
     }
 }
 
 int MapRegion::FUN_00562d90(const MapRegion *region)
 {
-    for (int i = field_28.count - 1; i >= 0; i--)
-        if (field_28.elements[i].region == region)
+    for (int i = neighbours.count - 1; i >= 0; i--)
+        if (neighbours.elements[i].region == region)
             return i;
     return 0;                           // the first's too
 }
@@ -87,15 +88,15 @@ static __forceinline int off_middle(int x, int y)
 // A tile's neighbours in its sector that are of the region too, and theirs:
 // its number put in each, its edges widened; the tile kept is the nearest to
 // the sector's middle
-extern "C" void __stdcall FUN_005634d0(unsigned x, unsigned y, int layer, int kind, WORD grounds,
-                                       BYTE number, int *middle_x, int *middle_y, RECT *edges)
+extern "C" void __stdcall number_region_tiles(unsigned x, unsigned y, int layer, int kind, WORD grounds,
+                                              BYTE number, int *middle_x, int *middle_y, RECT *edges)
 {
     for (int way = 0; way < 8; way++) {
-        unsigned next_x = DAT_0073a878[way] + x;
-        unsigned next_y = DAT_0073a880[way] + y;
+        unsigned next_x = g_way_steps_x[way] + x;
+        unsigned next_y = g_way_steps_y[way] + y;
         if (next_x >> 4 != x >> 4 || (next_y ^ y) & ~15)
             continue;
-        BYTE &there = DAT_0089c8a0[layer][kind][next_y][next_x];
+        BYTE &there = g_region_numbers[layer][kind][next_y][next_x];
         if (there)
             continue;
         if (!(1 << ground(g_tiles[next_y][next_x], layer) & grounds))
@@ -107,7 +108,7 @@ extern "C" void __stdcall FUN_005634d0(unsigned x, unsigned y, int layer, int ki
             *middle_y = next_y;
         }
         there = number;
-        FUN_005634d0(next_x, next_y, layer, kind, grounds, number, middle_x, middle_y, edges);
+        number_region_tiles(next_x, next_y, layer, kind, grounds, number, middle_x, middle_y, edges);
     }
     if ((int)x < edges->left)
         edges->left = x;
@@ -124,24 +125,24 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
 {
     int number = 0;
     RECT edges = {0, 0, 0, 0};
-    RegionArray *regions = &DAT_0089a0a0[layer * 16 + row][column];
+    RegionArray *regions = &g_sector_regions[layer * 16 + row][column];
     int i;
     for (i = regions->count - 1; i >= 0; i--) {
-        regions->elements[i].region->field_10 &= 0x7f;
+        regions->elements[i].region->ground_kind &= 0x7f;
         MapRegion *region = regions->elements[i].region;
-        for (int j = region->field_28.count - 1; j >= 0; j--) {
-            MapRegion *other = region->field_28.elements[j].region;
+        for (int j = region->neighbours.count - 1; j >= 0; j--) {
+            MapRegion *other = region->neighbours.elements[j].region;
             int at = other->find(region);
             if (at >= 0)
                 other->unlink(at);
             region->unlink(j);
         }
     }
-    regions->FUN_0063b4f0(0, -1, 1);
+    regions->set_size(0, -1, 1);
     int y;
     for (int kind = 0; kind < 2; kind++)
         for (y = row * 16; y < (row + 1) * 16; y++)
-            memset(&DAT_0089c8a0[layer][kind][y][column * 16], 0, 16);
+            memset(&g_region_numbers[layer][kind][y][column * 16], 0, 16);
     for (i = 0; i < GROUNDS; i++) {
         WORD grounds = grounds_of(i);
         if (!grounds)
@@ -149,7 +150,7 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
         int kind = i & 1;
         for (y = row * 16; y < (row + 1) * 16; y++)
             for (int x = column * 16; x < (column + 1) * 16; x++) {
-                if (DAT_0089c8a0[layer][kind][y][x])
+                if (g_region_numbers[layer][kind][y][x])
                     continue;
                 DWORD cell = g_tiles[y][x];
                 if (!(1 << ground(cell, layer) & grounds))
@@ -162,18 +163,18 @@ extern "C" int __stdcall FUN_00562fb0(int column, int row, int layer)
                     if (way == 8)
                         continue;
                 }
-                DAT_0089c8a0[layer][kind][y][x] = (BYTE)++number;
+                g_region_numbers[layer][kind][y][x] = (BYTE)++number;
                 int middle_x = x;
                 int middle_y = y;
                 edges.left = x;
                 edges.top = y;
                 edges.right = x + 1;
                 edges.bottom = y + 1;
-                FUN_005634d0(x, y, layer, kind, grounds, (BYTE)number, &middle_x, &middle_y, &edges);
+                number_region_tiles(x, y, layer, kind, grounds, (BYTE)number, &middle_x, &middle_y, &edges);
                 MapRegion *region = new MapRegion(middle_x, middle_y,
                     (BYTE)((i & 3 | 0xc0) << 1 | layer & 1), edges);
                 int size = regions->count;
-                regions->FUN_0063b4f0(size + 1, -1, 1);
+                regions->set_size(size + 1, -1, 1);
                 regions->elements[size].set(region);
                 region->less();
             }

@@ -12,11 +12,11 @@
 
 extern "C" int g_turn_flags;            // bits: 2 it's one of several machines, 20 another kind of
                                         // session, whose names are of bytes
-extern "C" ByteText DAT_00789da8;       // the player's name, of bytes
-extern "C" WideText DAT_00789db4;           // and of UTF-16
+extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
+extern "C" WideText g_default_computer_name;  // and of UTF-16
 extern "C" HINSTANCE g_instance;        // the texts' module
 extern "C" const char DAT_00752024[];   // how an id is written
-extern "C" int __stdcall FUN_005602e0(const GUID *id, Type_00568f70 *header, unsigned version);
+extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 
 // --- the records and their arrays ---------------------------------------------
 
@@ -26,44 +26,44 @@ static __forceinline void destruct_elements(PlayerFiles *elements, int count)
         elements->~PlayerFiles();
 }
 
-static __forceinline void destruct_elements(Type_0064c990 *elements, int count)
+static __forceinline void destruct_elements(SessionPlayer *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->~Type_0064c990();
+        elements->~SessionPlayer();
 }
 
-static __forceinline void destruct_elements(Type_0064cee0 *elements, int count)
+static __forceinline void destruct_elements(SessionEntry *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->~Type_0064cee0();
+        elements->~SessionEntry();
 }
 
-void Class_0073c714::FUN_0064d4c0(int size, int grow, int release)
+void FileTransferArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void Class_0073c704::FUN_0064d630(int size, int grow, int release)
+void PlayerFilesArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void PlayersArray::FUN_0064c990(int size, int grow, int release)
+void PlayersArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void SessionsArray::FUN_0064cee0(int size, int grow, int release)
+void SessionsArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void TurnOrdersArray::FUN_0064d910(int size, int grow, int release)
+void TurnOrdersArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-Class_0073c714 *Class_0073c714::FUN_0064c850(unsigned flags)
+FileTransferArray *FileTransferArray::FUN_0064c850(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
@@ -71,9 +71,9 @@ Class_0073c714 *Class_0073c714::FUN_0064c850(unsigned flags)
     return this;
 }
 
-static __forceinline void destruct_transfers(Class_0073c704 *array)
+static __forceinline void destruct_transfers(PlayerFilesArray *array)
 {
-    set_vftable(array, &Class_0073c704::vftable);
+    set_vftable(array, &PlayerFilesArray::vftable);
     if (array->elements) {
         destruct_elements(array->elements, array->count);
         deallocate(array->elements);
@@ -82,7 +82,7 @@ static __forceinline void destruct_transfers(Class_0073c704 *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-Class_0073c704 *Class_0073c704::FUN_0064c890(unsigned flags)
+PlayerFilesArray *PlayerFilesArray::FUN_0064c890(unsigned flags)
 {
     destruct_transfers(this);
     if (flags & 1)
@@ -92,47 +92,47 @@ Class_0073c704 *Class_0073c704::FUN_0064c890(unsigned flags)
 
 PlayerFiles *PlayerFiles::deleting_destructor(unsigned flags)
 {
-    destruct_ids(&field_8);
+    destruct_ids(&file_ids);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Type_0064c990 *Type_0064c990::LS_0065caf0(const Type_0064c990 &other)
+SessionPlayer *SessionPlayer::copy_construct(const SessionPlayer &other)
 {
-    field_0 = other.field_0;
-    field_4.buffer = 0;
-    field_4.buffer = other.field_4.buffer;
-    field_4.buffer->references++;
+    number = other.number;
+    name.buffer = 0;
+    name.buffer = other.name.buffer;
+    name.buffer->references++;
     field_8 = other.field_8;
-    field_10 = other.field_10;
-    field_18 = other.field_18;
+    last_heard = other.last_heard;
+    player_flags = other.player_flags;
     field_20 = other.field_20;
     return this;
 }
 
-Type_0064c990 &Type_0064c990::LS_0065d8c0(const Type_0064c990 &other)
+SessionPlayer &SessionPlayer::assign(const SessionPlayer &other)
 {
-    field_0 = other.field_0;
-    field_4.ref(&other.field_4);
+    number = other.number;
+    name.ref(&other.name);
     field_8 = other.field_8;
-    field_10 = other.field_10;
-    field_18 = other.field_18;
+    last_heard = other.last_heard;
+    player_flags = other.player_flags;
     field_20 = other.field_20;
     return *this;
 }
 
-Type_0064cee0 &Type_0064cee0::LS_0065d920(const Type_0064cee0 &other)
+SessionEntry &SessionEntry::assign(const SessionEntry &other)
 {
-    field_0 = other.field_0;
+    session = other.session;
     field_50.ref(&other.field_50);
     return *this;
 }
 
 HeldScript *HeldScript::deleting_destructor(unsigned flags)
 {
-    if (field_0)
-        field_0->release_reference();
+    if (script)
+        script->release_reference();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -140,58 +140,58 @@ HeldScript *HeldScript::deleting_destructor(unsigned flags)
 
 // --- the maps' headers ----------------------------------------------------------
 
-static __forceinline void destruct_header(Type_00568f70 &header)
+static __forceinline void destruct_header(FullMissionHeader &header)
 {
-    header.field_b8.release();
-    header.field_b8.buffer = 0;
-    header.field_a4.release();
-    header.field_a4.buffer = 0;
-    header.header.field_0.release();
-    header.header.field_0.buffer = 0;
+    header.tile_set_file.release();
+    header.tile_set_file.buffer = 0;
+    header.land_name.release();
+    header.land_name.buffer = 0;
+    header.header.mission_name.release();
+    header.header.mission_name.buffer = 0;
 }
 
-void Type_0064db00::destruct()
+void MapHeaderEntry::destruct()
 {
-    destruct_header(field_0);
+    destruct_header(header);
 }
 
-void *Type_0064db00::deleting_destructor(unsigned flags)
+void *MapHeaderEntry::deleting_destructor(unsigned flags)
 {
-    destruct_header(field_0);
+    destruct_header(header);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-Type_00568f70 &Type_0064db00::FUN_0064c730(const Type_00568f70 &other)
+FullMissionHeader &MapHeaderEntry::assign(const FullMissionHeader &other)
 {
-    MissionHeader &to = field_0.header;
+    MissionHeader &to = header.header;
     const MissionHeader &from = other.header;
-    to.field_0.ref(&from.field_0);
-    to.field_4 = from.field_4;
-    to.field_14 = from.field_14;
-    to.field_18 = from.field_18;
-    to.field_1c = from.field_1c;
-    to.field_1e = from.field_1e;
-    to.field_20 = from.field_20;
+    to.mission_name.ref(&from.mission_name);
+    to.land_id = from.land_id;
+    to.liquid = from.liquid;
+    to.resources_left = from.resources_left;
+    to.land_width = from.land_width;
+    to.land_height = from.land_height;
+    to.header_flags = from.header_flags;
     for (int i = 0; i < 16; i++)
         to.starting_points[i] = from.starting_points[i];
-    field_0.field_a4.ref(&other.field_a4);
-    field_0.field_a8 = other.field_a8;
-    field_0.field_b8.ref(&other.field_b8);
-    field_0.field_bc = other.field_bc;
-    return field_0;
+    header.land_name.ref(&other.land_name);
+    header.tile_set_id = other.tile_set_id;
+    header.tile_set_file.ref(&other.tile_set_file);
+    header.tile_set_first_byte = other.tile_set_first_byte;
+    return header;
 }
 
-__forceinline void Class_0073c724::destruct_entries()
+__forceinline void MapHeaderTable::destruct_entries()
 {
     if (buckets)
-        for (unsigned i = 0; i < field_8; i++)
-            for (Entry *entry = buckets[i]; entry; entry = entry->field_0)
-                destruct_header(entry->field_18.field_0);
+        for (unsigned i = 0; i < bucket_count; i++)
+            for (Entry *entry = buckets[i]; entry; entry = entry->next)
+                destruct_header(entry->header.header);
 }
 
-void Class_0073c724::destruct()
+void MapHeaderTable::destruct()
 {
     set_vftable(this, &vftable);
     destruct_entries();
@@ -199,7 +199,7 @@ void Class_0073c724::destruct()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-Class_0073c724 *Class_0073c724::FUN_0064c610(unsigned flags)
+MapHeaderTable *MapHeaderTable::FUN_0064c610(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct_entries();
@@ -210,23 +210,23 @@ Class_0073c724 *Class_0073c724::FUN_0064c610(unsigned flags)
     return this;
 }
 
-Class_0073c724::Entry *Class_0073c724::LS_0065da80()
+MapHeaderTable::Entry *MapHeaderTable::new_entry()
 {
-    if (!field_10) {
-        BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Entry));
-        Entry *entry = (Entry *)(block + 1) + field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->field_0 = field_10;
-            field_10 = entry;
+    if (!free_entries) {
+        BlockLink *block = add_pool_block(&blocks, block_size, sizeof(Entry));
+        Entry *entry = (Entry *)(block + 1) + block_size - 1;
+        for (int i = block_size - 1; i >= 0; i--, entry--) {
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    Entry *entry = field_10;
-    field_10 = entry->field_0;
-    field_c++;
-    memset(&entry->field_8, 0, sizeof entry->field_8);
-    memset(&entry->field_18, 0, sizeof entry->field_18);
-    if (&entry->field_18)
-        entry->field_18.field_0.construct();
+    Entry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
+    memset(&entry->map_id, 0, sizeof entry->map_id);
+    memset(&entry->header, 0, sizeof entry->header);
+    if (&entry->header)
+        entry->header.header.construct();
     return entry;
 }
 
@@ -234,7 +234,7 @@ Class_0073c724::Entry *Class_0073c724::LS_0065da80()
 
 static __forceinline void construct_ids(IdArray *ids)
 {
-    set_vftable(ids, &Class_007309f0::vftable);
+    set_vftable(ids, &HeldArrayBase::vftable);
     ids->elements = 0;
     ids->grow_by = 0;
     ids->room = 0;
@@ -243,51 +243,51 @@ static __forceinline void construct_ids(IdArray *ids)
 
 GameSetup *GameSetup::construct()
 {
-    field_4.construct();
+    map_headers.construct();
     chosen_map.construct();
-    field_e0.field_0 = 0;
-    construct_ids(&field_e8);
-    construct_ids(&field_fc);
-    construct_ids(&field_110);
+    kind_script.script = 0;
+    construct_ids(&map_ids);
+    construct_ids(&kind_ids);
+    construct_ids(&listed_ids);
     construct_ids(&field_124);
-    construct_ids(&field_138);
+    construct_ids(&computer_scripts);
     for (int i = 0; i < 16; i++) {
-        field_14c.field_80[i].buffer = 0;
-        field_14c.field_80[i].init();
+        game_start.player_names[i].buffer = 0;
+        game_start.player_names[i].init();
     }
-    field_224.LS_00718670();
-    set_vftable(&transfers, &Class_0073c714::vftable);
+    player_box_lines.construct_empty();
+    set_vftable(&transfers, &FileTransferArray::vftable);
     transfers.elements = 0;
     transfers.grow_by = 0;
     transfers.room = 0;
     transfers.count = 0;
-    set_vftable(&player_files, &Class_0073c704::vftable);
+    set_vftable(&player_files, &PlayerFilesArray::vftable);
     player_files.elements = 0;
     player_files.grow_by = 0;
     player_files.room = 0;
     player_files.count = 0;
-    field_31c = 0;
+    message_window = 0;
     flags = 1;
     return this;
 }
 
 void GameSetup::destruct()
 {
-    if (field_4.buckets)
-        for (unsigned i = 0; i < field_4.field_8; i++)
-            for (Class_0073c724::Entry *entry = field_4.buckets[i]; entry; entry = entry->field_0)
-                entry->field_18.deleting_destructor(0);
-    field_4.remove_all();
-    field_fc.FUN_004741c0(0, -1, 1);
-    field_110.FUN_004741c0(0, -1, 1);
-    field_e8.FUN_004741c0(0, -1, 1);
-    field_224.set_size(0, -1, 1);
-    field_138.FUN_004741c0(0, -1, 1);
-    transfers.FUN_0064d4c0(0, -1, 1);
-    player_files.FUN_0064d630(0, -1, 1);
-    if (field_31c)
-        field_31c->release_reference();
-    set_vftable(&player_files, &Class_0073c704::vftable);
+    if (map_headers.buckets)
+        for (unsigned i = 0; i < map_headers.bucket_count; i++)
+            for (MapHeaderTable::Entry *entry = map_headers.buckets[i]; entry; entry = entry->next)
+                entry->header.deleting_destructor(0);
+    map_headers.remove_all();
+    kind_ids.set_size(0, -1, 1);
+    listed_ids.set_size(0, -1, 1);
+    map_ids.set_size(0, -1, 1);
+    player_box_lines.set_size(0, -1, 1);
+    computer_scripts.set_size(0, -1, 1);
+    transfers.set_size(0, -1, 1);
+    player_files.set_size(0, -1, 1);
+    if (message_window)
+        message_window->release_reference();
+    set_vftable(&player_files, &PlayerFilesArray::vftable);
     if (player_files.elements) {
         PlayerFiles *element = player_files.elements;
         for (int count = player_files.count; count; count--, element++)
@@ -297,20 +297,20 @@ void GameSetup::destruct()
     }
     set_vftable(&player_files, &ArrayRoot::vftable);
     array_destruct(&transfers);
-    ((LSClass_0074fc38 *)&field_224)->destruct();
+    ((WideTextArrayBase *)&player_box_lines)->destruct();
     for (int i = 15; i >= 0; i--) {
-        field_14c.field_80[i].release();
-        field_14c.field_80[i].buffer = 0;
+        game_start.player_names[i].release();
+        game_start.player_names[i].buffer = 0;
     }
-    destruct_ids(&field_138);
+    destruct_ids(&computer_scripts);
     destruct_ids(&field_124);
-    destruct_ids(&field_110);
-    destruct_ids(&field_fc);
-    destruct_ids(&field_e8);
-    if (field_e0.field_0)
-        field_e0.field_0->release_reference();
+    destruct_ids(&listed_ids);
+    destruct_ids(&kind_ids);
+    destruct_ids(&map_ids);
+    if (kind_script.script)
+        kind_script.script->release_reference();
     destruct_header(chosen_map);
-    field_4.destruct();
+    map_headers.destruct();
 }
 
 static __forceinline ComboBox *box(Dialog *page, int id)
@@ -318,12 +318,12 @@ static __forceinline ComboBox *box(Dialog *page, int id)
     return (ComboBox *)page->control(id);
 }
 
-BYTE GameSetup::FUN_00645350(Dialog *page, int a)
+BYTE GameSetup::choose_map_alone(Dialog *page, int a)
 {
-    FUN_0063f480(page, a);
+    choose_map(page, a);
     int show = ready(page) ? 0 : 5;
-    place_owners[0] = field_308 + 1;
-    box(page, PLAYERS_ID)->select_line(field_308 + 1);
+    place_owners[0] = script_count + 1;
+    box(page, PLAYERS_ID)->select_line(script_count + 1);
     box(page, RACES_ID)->set_shown(show);
     if (place_owners[1] >= 0) {
         place_owners[1] = 1;
@@ -333,10 +333,10 @@ BYTE GameSetup::FUN_00645350(Dialog *page, int a)
     return 1;
 }
 
-void GameSetup::FUN_00645440(Dialog *page, int place, int who)
+void GameSetup::choose_place_owner(Dialog *page, int place, int who)
 {
     int show = ready(page) ? 0 : 5;
-    if (who > field_308) {
+    if (who > script_count) {
         // A player of the machine's: the place it had takes what this one had
         for (int i = 0; i < PLACES; i++) {
             if (i != place && box(page, PLAYERS_ID + i)->list->selection() == who) {
@@ -347,7 +347,7 @@ void GameSetup::FUN_00645440(Dialog *page, int place, int who)
                 break;
             }
         }
-    } else if (place_owners[place] > field_308) {
+    } else if (place_owners[place] > script_count) {
         // One is needed: it stays
         who = place_owners[place];
         box(page, PLAYERS_ID + place)->select_line(who);
@@ -355,7 +355,7 @@ void GameSetup::FUN_00645440(Dialog *page, int place, int who)
         // And so is a script
         int i;
         for (i = 0; i < PLACES; i++)
-            if (i != place && place_owners[i] > 0 && place_owners[i] <= field_308)
+            if (i != place && place_owners[i] > 0 && place_owners[i] <= script_count)
                 break;
         if (i == PLACES) {
             who = place_owners[place];
@@ -366,23 +366,23 @@ void GameSetup::FUN_00645440(Dialog *page, int place, int who)
     box(page, RACES_ID + place)->set_shown(who ? show : 0);
 }
 
-BYTE GameSetup::LS_00655e30(Dialog *page)
+BYTE GameSetup::start_alone(Dialog *page)
 {
-    LSClass_0074facc names;
+    WideTextArrayInUse names;
     names.construct();
     ByteText bytes;
     WideText wide;
     WideText name;
     int its_kind = g_turn_flags & TURNS_LOBBY;
     if (its_kind) {
-        bytes.buffer = DAT_00789da8.buffer;
+        bytes.buffer = g_player_name_bytes.buffer;
         bytes.buffer->references++;
         bytes.to_wide(&wide);
         name.copy(&wide);
     } else
-        name.copy(&DAT_00789db4);
+        name.copy(&g_default_computer_name);
     int index = names.count;
-    names.FUN_004095a0(index + 1, -1, 1);
+    names.set_size(index + 1, -1, 1);
     names.elements[index].ref(&name);
     name.release();
     if (its_kind) {
@@ -390,7 +390,7 @@ BYTE GameSetup::LS_00655e30(Dialog *page)
         bytes.release();
     }
     GUID map;
-    flags = FUN_006405d0(page, 0, 0, 1, &map, &names);
+    flags = start_game(page, 0, 0, 1, &map, &names);
     page->close(-1);
     names.destruct();
     return 1;
@@ -398,7 +398,7 @@ BYTE GameSetup::LS_00655e30(Dialog *page)
 
 // The place's race, 1 to 3: the one chosen, or one of those a line of the
 // box leaves to chance
-static __forceinline int race(Class_0073c3d4 *list)
+static __forceinline int race(ComboList *list)
 {
     if (list->control_flags & 0x300000)
         return 1;
@@ -424,46 +424,46 @@ static __forceinline int race(Class_0073c3d4 *list)
 // A computer player's script, loaded once
 static __forceinline LoadedScript *script_of(HeldScript *scripts, const GUID *ids, int index)
 {
-    if (!scripts[index].field_0) {
+    if (!scripts[index].script) {
         ByteText path;
         g_index.name_of_id(&path, &ids[index]);
         scripts[index].take(load_script_by_path(path.buffer->text));
         path.release();
     }
-    return scripts[index].field_0;
+    return scripts[index].script;
 }
 
-int GameSetup::FUN_006405d0(Dialog *page, int own, BYTE network, BYTE chosen,
-                            const GUID *map, LSClass_0074faa4 *names)
+int GameSetup::start_game(Dialog *page, int own, BYTE network, BYTE chosen,
+                          const GUID *map, WideTextList *names)
 {
     WideText name;
     name.buffer = 0;
     name.init();
-    Type_0064db00 header;
-    header.field_0.construct();
+    MapHeaderEntry header;
+    header.header.construct();
     if (!chosen) {
-        FUN_005602e0(map, &header.field_0, 0);
+        read_map_header(map, &header.header, 0);
     } else {
         ListControl *list = (ListControl *)page->control(0x511);
         int index;
-        if (list->control_flags & 0x300000 || (index = list->selected_line) < 0 || index > field_e8.count) {
-            destruct_header(header.field_0);
+        if (list->control_flags & 0x300000 || (index = list->selected_line) < 0 || index > map_ids.count) {
+            destruct_header(header.header);
             name.release();
             return 0;
         }
-        Type_0064db00 *known = field_4.find(&field_e8.elements[index]);
+        MapHeaderEntry *known = map_headers.find(&map_ids.elements[index]);
         if (known)
-            header.FUN_0064c730(known->field_0);
+            header.assign(known->header);
         else
-            FUN_005602e0(&field_e8.elements[index], &header.field_0, 0);
-        map = &field_e8.elements[index];
+            read_map_header(&map_ids.elements[index], &header.header, 0);
+        map = &map_ids.elements[index];
     }
     int e = ((Button *)page->control(0x553))->is_checked();
     int c = call_script_event(game_script, 9);
     int b = call_script_event(game_script, 8) ? 0 : 15;
-    field_14c.FUN_0046a3a0(map, game_script, b, c, (BYTE)network, e);
+    game_start.set_game(map, game_script, b, c, (BYTE)network, e);
 
-    int script_count = field_138.count;
+    int script_count = computer_scripts.count;
     HeldScript *scripts = 0;
     if (script_count) {
         scripts = (HeldScript *)allocate_cleared(script_count * sizeof(HeldScript));
@@ -495,16 +495,16 @@ int GameSetup::FUN_006405d0(Dialog *page, int own, BYTE network, BYTE chosen,
     }
     int by_map = !call_script_event(game_script, 9)
                  && ((Button *)page->control(0x553))->is_checked();
-    Type_006ce670_0 nobody;
+    ScriptOwner nobody;
     nobody.player = 0;
     RunningScript *copy = 0;
     // The page's places go to the starting points that are set, in order
     int place = 0;
     int i;
     for (i = 0; i < PLACES; i++) {
-        const MissionHeader::Start &start = header.field_0.header.starting_points[i];
-        if (!(start.field_4 & 1)) {
-            field_14c.FUN_0046a2b0(i, 0x11, 1, 0, 0, 0);
+        const MissionHeader::Start &start = header.header.header.starting_points[i];
+        if (!(start.start_flags & 1)) {
+            game_start.set_place(i, 0x11, 1, 0, 0, 0);
             continue;
         }
         WideText none;
@@ -519,8 +519,8 @@ int GameSetup::FUN_006405d0(Dialog *page, int own, BYTE network, BYTE chosen,
             if (who == 0) {
                 kind = 0x11;
                 copy = 0;
-            } else if (who <= field_308) {
-                LoadedScript *script = script_of(scripts, field_138.elements, who - 1);
+            } else if (who <= this->script_count) {
+                LoadedScript *script = script_of(scripts, computer_scripts.elements, who - 1);
                 if (script)
                     copy = start_script_copy(script, nobody);
                 kind = 0x10;
@@ -534,7 +534,7 @@ int GameSetup::FUN_006405d0(Dialog *page, int own, BYTE network, BYTE chosen,
             kind = 0x11;
             copy = 0;
         } else if (who < 0x100) {
-            LoadedScript *script = script_of(scripts, field_138.elements, who - 2);
+            LoadedScript *script = script_of(scripts, computer_scripts.elements, who - 2);
             if (script)
                 copy = start_script_copy(script, nobody);
             kind = 0x10;
@@ -545,11 +545,11 @@ int GameSetup::FUN_006405d0(Dialog *page, int own, BYTE network, BYTE chosen,
                 is_own = 1;
             copy = 0;
         }
-        int its_race = by_map ? start.field_4 >> 2 & 3 : race(box(page, RACES_ID + place)->list);
+        int its_race = by_map ? start.start_flags >> 2 & 3 : race(box(page, RACES_ID + place)->list);
         box(page, RACES_ID + place)->select_line(its_race);
         place++;
-        field_14c.FUN_0046a2b0(i, kind, its_race, is_own, kind == 0x10 ? 0 : name.buffer->text,
-                               copy);
+        game_start.set_place(i, kind, its_race, is_own, kind == 0x10 ? 0 : name.buffer->text,
+                             copy);
         if (kind != 0x10) {
             // What was made of these is gone
             ByteText bytes;
@@ -561,16 +561,16 @@ int GameSetup::FUN_006405d0(Dialog *page, int own, BYTE network, BYTE chosen,
             bytes.release();
         }
     }
-    field_14c.FUN_0046a2b0(i, 0x11, 1, 0, 0, 0);
-    if (field_e0.field_0)
-        field_e0.field_0->release_reference();
-    field_e0.field_0 = 0;
+    game_start.set_place(i, 0x11, 1, 0, 0, 0);
+    if (kind_script.script)
+        kind_script.script->release_reference();
+    kind_script.script = 0;
     if (scripts) {
         for (HeldScript *held = scripts; script_count; script_count--, held++)
             held->deleting_destructor(0);
         deallocate(scripts);
     }
-    destruct_header(header.field_0);
+    destruct_header(header.header);
     name.release();
     return 1;
 }
@@ -611,14 +611,14 @@ void GameSetup::read_ids(unsigned resource)
     name.buffer->length = size;
     name.buffer->text[size] = 0;
     ByteText path;
-    FUN_0051b160(&path, format.buffer->text, name.buffer->text);
+    join_path_called(&path, format.buffer->text, name.buffer->text);
     name.release();
     format.release();
     IndexedFile file;
-    file.FUN_006f5730(path.buffer->text, MODE_READ | 0x40);
+    file.construct_opened(path.buffer->text, MODE_READ | 0x40);
     path.release();
     GUID id;
-    field_110.FUN_004741c0(0, -1, 1);
+    listed_ids.set_size(0, -1, 1);
     while (file.mode & (MODE_READ | MODE_WRITE) && !file.status) {
         char line[260];
         line[0] = 0;
@@ -638,26 +638,26 @@ void GameSetup::read_ids(unsigned resource)
         id.Data3 = (WORD)data3;
         for (int i = 0; i < 8; i++)
             id.Data4[i] = (BYTE)bytes[i];
-        int index = field_110.count;
-        array_set_size((GuidArray *)&field_110, index + 1);
-        field_110.elements[index] = id;
+        int index = listed_ids.count;
+        array_set_size((GuidArray *)&listed_ids, index + 1);
+        listed_ids.elements[index] = id;
     }
-    file.FUN_006f5910();
+    file.destruct_called();
 }
 
-void Class_00730a00::FUN_0064c030()
+void ByteTextArrayBase::destruct_called()
 {
     destruct();
 }
 
-void LSClass_0074faa4::LS_0065cab0()
+void WideTextList::destruct_called()
 {
     destruct();
 }
 
-Type_0064cee0 *Type_0064cee0::LS_00652030(const Type_0064cee0 &other)
+SessionEntry *SessionEntry::copy_construct(const SessionEntry &other)
 {
-    field_0 = other.field_0;
+    session = other.session;
     field_50.buffer = 0;
     field_50.copy(&other.field_50);
     return this;

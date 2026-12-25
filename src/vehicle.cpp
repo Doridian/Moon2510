@@ -17,13 +17,13 @@
 #include "objectkind.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
-static CountedObject *const DAT_00732684 = 0;
+static CountedObject *const g_null_object_vehicle = 0;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
 extern "C" const int g_arc_tangents[257];
 
-// What slot 112 found (0x4b6060): the angle, the layer, y and x, which slots
+// What slot 112 found (Vehicle::own_next_tile_x): the angle, the layer, y and x, which slots
 // 113 to 115 return
 extern "C" int DAT_0076cc84;
 extern "C" int DAT_0076cc88;
@@ -111,41 +111,42 @@ static inline int eighth(int angle)
 
 // Made, let go of
 
-int Vehicle::FUN_004a5ca0(int entry)
+int Vehicle::own_make_from_entry(int entry)
 {
-    if (!FUN_0040c020(entry))
+    if (!CActive::own_make_from_entry(entry))
         return 0;
     leader = 0;
-    field_18c = mesh->footprint_heights[0];
+    top_height = mesh->footprint_heights[0];
     return 1;
 }
 
-void Vehicle::FUN_004a5ff0()
+void Vehicle::own_release_held()
 {
-    FUN_005356e0();
+    ScriptedUnit::own_release_held();
 }
 
-void Vehicle::FUN_004a6ef0()
+void Vehicle::own_release_all()
 {
-    FUN_004b34c0(field_17c, -1, 0x31, 0x31, 1, 1);
-    FUN_004b34c0(field_184, -1, 0x31, 0x31, 1, 1);
-    clear(field_194, DAT_00732684);
-    FUN_00535700();
+    replace_effects(moving_effects, -1, 0x31, 0x31, 1, 1);
+    replace_effects(ground_effects, -1, 0x31, 0x31, 1, 1);
+    clear(followed_object, g_null_object_vehicle);
+    ScriptedUnit::own_release_all();
 }
 
-void Vehicle::FUN_004a6f70(Level *level)
+void Vehicle::own_leave_level(Level *level)
 {
-    FUN_00535750(level);
-    if (field_194 && field_194->player_part() && field_194->player_part()->get_level() == level) {
-        clear(field_194, DAT_00732684);
+    ScriptedUnit::own_leave_level(level);
+    if (followed_object && followed_object->player_part() && followed_object->player_part()->get_level()
+        == level) {
+        clear(followed_object, g_null_object_vehicle);
     }
 }
 
 int Vehicle::FUN_004a5f90(int x, int y, int z, int facing)
 {
     ++references;
-    FUN_00476a20(0);
-    FUN_0049bd80(x, y, z, facing, 1);
+    leave_map(0);
+    put_at_tile(x, y, z, facing, 1);
     this->give_up();
     return 1;
 }
@@ -155,12 +156,12 @@ int Vehicle::FUN_004a5f90(int x, int y, int z, int facing)
 void Vehicle::FUN_004a7db0()
 {
     if (flies() && !is_down())
-        FUN_0054a1c0(&position, 0, 0x7fff, 3);
+        take_hit(&position, 0, 0x7fff, 3);
     else
         CActive::FUN_00411e50();
 }
 
-void Vehicle::FUN_004a7e20(PlayerPart *part, int b)
+void Vehicle::own_change_player(PlayerPart *part, int b)
 {
     PlayerPart *old = player_part();
     if (!old->is_friend(part)) {
@@ -183,13 +184,13 @@ void Vehicle::FUN_004a7e20(PlayerPart *part, int b)
         }
     }
     player_part()->FUN_004cb810(this, b ? 2 : 1);
-    FUN_00535850(part, b);
-    player_part()->FUN_004cb670(this, b ? 3 : 2, 0);
+    ScriptedUnit::own_change_player(part, b);
+    player_part()->add_vehicle(this, b ? 3 : 2, 0);
 }
 
 // The action asked for taken up; without one, the vehicle stops
 
-void Vehicle::FUN_004a8980()
+void Vehicle::own_take_up_action()
 {
     int asked = asked_action.action;
     if (asked >= 2 && asked <= 12) {
@@ -217,12 +218,12 @@ void Vehicle::FUN_004a8980()
         }
         return;
     }
-    ScriptedUnit::FUN_00535c60();
+    ScriptedUnit::take_up_action();
 }
 
-void Vehicle::FUN_004a8f40()
+void Vehicle::own_stop_action()
 {
-    ScriptedUnit::FUN_00535dd0();
+    ScriptedUnit::stop_action();
     switch (action_state) {
     case 2:
     case 3: {
@@ -259,7 +260,7 @@ static inline void turn_at(Vehicle *vehicle, BYTE angle, WORD height)           
 {
     if (vehicle->flies()) {
         vehicle->set_destination(-1, -1, 1, angle, 0xff, -1);
-        vehicle->field_120 = height;
+        vehicle->destination_height = height;
         vehicle->flags |= 0x200000;
         vehicle->FUN_004ad420();
         return;
@@ -273,60 +274,60 @@ void Vehicle::FUN_004a8a40()
     action.action_object.object = 0;
     action.FUN_0043bc50(asked_action);
     asked_action.action = 0;
-    clear(asked_action.action_object.object, DAT_00732684);
+    clear(asked_action.action_object.object, g_null_object_vehicle);
     switch (action.action) {
     case 2:
-        set_destination(action.field_2, action.field_4, action.field_6, 0xff, 0xff, -1);
+        set_destination(action.x, action.y, action.z, 0xff, 0xff, -1);
         set_done(1);
         set_state(2);
         break;
     case 3:
-        set_destination(action.field_2, action.field_4, action.field_6, 0xff, 0xf1, -1);
+        set_destination(action.x, action.y, action.z, 0xff, 0xf1, -1);
         set_done(1);
         set_state(2);
         break;
     case 4:
         if (flies())
-            set_destination(action.field_2, action.field_4, 1, (BYTE)action.field_e, 0xff, -1);
+            set_destination(action.x, action.y, 1, (BYTE)action.value, 0xff, -1);
         else
-            set_destination(action.field_2, action.field_4, action.field_6, (BYTE)action.field_e, 0xff, -1);
+            set_destination(action.x, action.y, action.z, (BYTE)action.value, 0xff, -1);
         set_done(1);
         set_state(2);
         break;
     case 5:
         if (flies())
-            set_destination(action.field_2, action.field_4, 1, (BYTE)action.field_e, 0xf1, -1);
+            set_destination(action.x, action.y, 1, (BYTE)action.value, 0xf1, -1);
         else
-            set_destination(action.field_2, action.field_4, action.field_6, (BYTE)action.field_e, 0xf1, -1);
+            set_destination(action.x, action.y, action.z, (BYTE)action.value, 0xf1, -1);
         set_done(1);
         set_state(2);
         break;
     case 6:
         if (flies())
-            set_destination(action.field_2, action.field_4, 2, 0xff, 0xff, -1);
+            set_destination(action.x, action.y, 2, 0xff, 0xff, -1);
         else
-            set_destination(action.field_2, action.field_4, action.field_6, 0xff, 0xff, -1);
+            set_destination(action.x, action.y, action.z, 0xff, 0xff, -1);
         set_done(1);
         set_state(2);
         break;
     case 7:
         if (flies())
-            set_destination(action.field_2, action.field_4, 2, 0xff, 0xf1, -1);
+            set_destination(action.x, action.y, 2, 0xff, 0xf1, -1);
         else
-            set_destination(action.field_2, action.field_4, action.field_6, 0xff, 0xf1, -1);
+            set_destination(action.x, action.y, action.z, 0xff, 0xf1, -1);
         set_done(1);
         set_state(2);
         break;
     case 8:
         if (flies())
-            set_destination(action.field_2, action.field_4, 2, 0xff, 0xff, action.field_e);
+            set_destination(action.x, action.y, 2, 0xff, 0xff, action.value);
         else
-            set_destination(action.field_2, action.field_4, action.field_6, 0xff, 0xff, action.field_e);
+            set_destination(action.x, action.y, action.z, 0xff, 0xff, action.value);
         set_done(1);
         set_state(2);
         break;
     case 9:
-        set_destination(-1, -1, -1, (BYTE)action.field_e, 0xff, -1);
+        set_destination(-1, -1, -1, (BYTE)action.value, 0xff, -1);
         set_state(3);
         break;
     case 10: {
@@ -347,7 +348,7 @@ void Vehicle::FUN_004a8a40()
     case 12:
         if (flies()) {
             CountedObject *object = 0;
-            FUN_00549010(tile_x(), tile_y(), layer(), &object);
+            first_object_on(tile_x(), tile_y(), layer(), &object);
             if (object) {
                 if (is_building(object)
                     && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
@@ -369,7 +370,7 @@ void Vehicle::FUN_004a8a40()
     let_go(action.action_object.object);
 }
 
-int Vehicle::FUN_004a90d0()
+int Vehicle::tick_move()
 {
     if (!flies()) {
         if (FUN_004a9330())
@@ -393,57 +394,57 @@ void Vehicle::FUN_004a9150()
 // By the kind of thing a click is on, what it would do: 8 and 9 with
 // weapons, 16 without one
 
-void Vehicle::FUN_004a9160(Class_0072eaac *cursors)
+void Vehicle::own_set_cursors(CursorTable *cursors)
 {
     if (entry_values[32] > 0 && !entry_values[37]) {
-        cursors->field_4.field_0[0] = 8;
-        cursors->field_4.field_0[2] = 8;
-        cursors->field_4.field_0[5] = 8;
-        cursors->field_4.field_0[28] = 9;
-        cursors->field_4.field_0[30] = 9;
-        cursors->field_4.field_0[32] = 9;
-        cursors->field_4.field_0[62] = 8;
-        cursors->field_4.field_0[33] = 9;
-        cursors->field_4.field_0[34] = 9;
-        cursors->field_4.field_0[35] = 10;
-        cursors->field_4.field_0[36] = 10;
-        cursors->field_4.field_0[55] = 9;
+        cursors->cursors.cursor_by_target[0] = 8;
+        cursors->cursors.cursor_by_target[2] = 8;
+        cursors->cursors.cursor_by_target[5] = 8;
+        cursors->cursors.cursor_by_target[28] = 9;
+        cursors->cursors.cursor_by_target[30] = 9;
+        cursors->cursors.cursor_by_target[32] = 9;
+        cursors->cursors.cursor_by_target[62] = 8;
+        cursors->cursors.cursor_by_target[33] = 9;
+        cursors->cursors.cursor_by_target[34] = 9;
+        cursors->cursors.cursor_by_target[35] = 10;
+        cursors->cursors.cursor_by_target[36] = 10;
+        cursors->cursors.cursor_by_target[55] = 9;
     }
     if (entry_values[35] > 0)
-        cursors->field_4.field_0[3] = 8;
+        cursors->cursors.cursor_by_target[3] = 8;
     if (entry_values[36] > 0)
-        cursors->field_4.field_0[4] = 8;
+        cursors->cursors.cursor_by_target[4] = 8;
     if (entry_values[37] > 0) {
-        cursors->field_4.field_0[0] = 8;
-        cursors->field_4.field_0[1] = 8;
-        cursors->field_4.field_0[2] = 8;
-        cursors->field_4.field_0[3] = 8;
-        cursors->field_4.field_0[4] = 8;
-        cursors->field_4.field_0[5] = 8;
-        cursors->field_4.field_0[62] = 8;
-        cursors->field_4.field_0[35] = 10;
-        cursors->field_4.field_0[36] = 10;
-        cursors->field_4.field_0[55] = 9;
+        cursors->cursors.cursor_by_target[0] = 8;
+        cursors->cursors.cursor_by_target[1] = 8;
+        cursors->cursors.cursor_by_target[2] = 8;
+        cursors->cursors.cursor_by_target[3] = 8;
+        cursors->cursors.cursor_by_target[4] = 8;
+        cursors->cursors.cursor_by_target[5] = 8;
+        cursors->cursors.cursor_by_target[62] = 8;
+        cursors->cursors.cursor_by_target[35] = 10;
+        cursors->cursors.cursor_by_target[36] = 10;
+        cursors->cursors.cursor_by_target[55] = 9;
     }
-    if (field_c2 & 1) {
-        cursors->field_4.field_0[16] = 16;
-        cursors->field_4.field_0[17] = 16;
-        cursors->field_4.field_0[18] = 16;
-        cursors->field_4.field_0[19] = 16;
-        cursors->field_4.field_0[20] = 16;
-        cursors->field_4.field_0[21] = 16;
-        cursors->field_4.field_0[26] = 16;
-        cursors->field_4.field_0[27] = 16;
-        cursors->field_4.field_0[59] = 16;
+    if (weapon_flags & 1) {
+        cursors->cursors.cursor_by_target[16] = 16;
+        cursors->cursors.cursor_by_target[17] = 16;
+        cursors->cursors.cursor_by_target[18] = 16;
+        cursors->cursors.cursor_by_target[19] = 16;
+        cursors->cursors.cursor_by_target[20] = 16;
+        cursors->cursors.cursor_by_target[21] = 16;
+        cursors->cursors.cursor_by_target[26] = 16;
+        cursors->cursors.cursor_by_target[27] = 16;
+        cursors->cursors.cursor_by_target[59] = 16;
     }
 }
 
-void Vehicle::FUN_004a9230(int a)
+void Vehicle::own_show_on_tiles(int a)
 {
     int x = tile_x();
     int y = tile_y();
     int z = layer();
-    FUN_00547ad0(flies() ? 0x20 : 0x10, x, y, z, a);
+    show_on_tile(flies() ? 0x20 : 0x10, x, y, z, a);
 }
 
 int Vehicle::FUN_004a92a0()
@@ -451,7 +452,7 @@ int Vehicle::FUN_004a92a0()
     return flies();
 }
 
-int Vehicle::FUN_004a92d0()
+int Vehicle::own_is_flier_down()
 {
     return flies() && is_down();
 }
@@ -468,35 +469,35 @@ void Vehicle::set_destination(int x, int y, int z, BYTE angle, BYTE flags, int s
     }
     if (flies() && z < 0)
         z = 0;
-    field_11c = x;
-    field_11d = y;
-    field_11e = field_11e & ~0xf0 | (BYTE)(angle & 0xf0);
+    destination_x = x;
+    destination_y = y;
+    destination_flags = destination_flags & ~0xf0 | (BYTE)(angle & 0xf0);
     if (!flies())
-        field_11e = field_11e & ~2 | (z ? 2 : 0);
+        destination_flags = destination_flags & ~2 | (z ? 2 : 0);
     else
-        field_11e = field_11e & ~3 | z;
+        destination_flags = destination_flags & ~3 | z;
     if (flags & 4)
-        field_11e |= 4;
+        destination_flags |= 4;
     else
-        field_11e &= ~4;
+        destination_flags &= ~4;
     if (flags & 8)
-        field_11e |= 8;
+        destination_flags |= 8;
     else
-        field_11e &= ~8;
+        destination_flags &= ~8;
     if (flags & 2)
-        field_11e |= 0x100;
+        destination_flags |= 0x100;
     else
-        field_11e &= ~0x100;
+        destination_flags &= ~0x100;
     if (flags & 1)
-        field_11e |= 0x200;
+        destination_flags |= 0x200;
     else
-        field_11e &= ~0x200;
+        destination_flags &= ~0x200;
     if (speed < 0)
-        field_11e |= 0x800;
+        destination_flags |= 0x800;
     else
-        field_11e = field_11e & 0x7ff | speed << 12;
-    if (!field_16c && !field_16e && !field_172 && !field_174 && !field_170)
-        can_start = 1;
+        destination_flags = destination_flags & 0x7ff | speed << 12;
+    if (!step_x && !step_y && !step_turn && !step_frames && !step_z)
+        step_ticks_left = 1;
 }
 
 void Vehicle::FUN_004b29a0(int *x, int *y, int *z, BYTE *angle)
@@ -506,14 +507,14 @@ void Vehicle::FUN_004b29a0(int *x, int *y, int *z, BYTE *angle)
         int next_y = *y;
         int next_x = *x;
         step(next_x, next_y, way);
-        FUN_00547380(0, next_x, next_y, *z, 0);
+        set_footprint_tiles(0, next_x, next_y, *z, 0);
         flags &= ~0x2000;
     }
-    field_11c = *x;
-    field_11d = *y;
-    field_11e = field_11e & ~0xf0 | (BYTE)(*angle & 0xf0);
+    destination_x = *x;
+    destination_y = *y;
+    destination_flags = destination_flags & ~0xf0 | (BYTE)(*angle & 0xf0);
     if (!flies())
-        field_11e = field_11e & ~2 | (*z ? 2 : 0);
+        destination_flags = destination_flags & ~2 | (*z ? 2 : 0);
 }
 
 // The tile it's in, or the one it steps to (bit 0x2000 of +4). 1: it hasn't
@@ -527,11 +528,11 @@ int Vehicle::FUN_004b2a90(int *x, int *y, int *z, BYTE *angle)
     *x >>= 8;
     *y >>= 8;
     *z >>= 13;
-    *angle = field_169;
+    *angle = step_end_heading;
     if (!flies()) {
         if (flags & 0x2000) {
             step(*x, *y, (int)way & 7);
-            if (field_172 && field_168 == -1 && !(flags & 0x14000)) {
+            if (step_turn && step_curve == -1 && !(flags & 0x14000)) {
                 *x = position.x;
                 *y = position.y;
                 *z = position.z;
@@ -569,7 +570,7 @@ void Vehicle::FUN_004b2c90(Position *position, BYTE *facing)
     if (!IsMoving())
         position->z = this->position.z;
     else
-        position->z = FUN_00547c50(x, y, z) + (this->position.z & 0xe000);
+        position->z = height_on_tile(x, y, z) + (this->position.z & 0xe000);
 }
 
 // Whether it's in the tile of a point, or steps to it
@@ -597,42 +598,42 @@ int Vehicle::FUN_004b2d20(const Position *position)
 
 void Vehicle::FUN_004b2de0(Position *position, BYTE *facing, int down)
 {
-    field_18c = height(this);
+    top_height = height(this);
     if (child(0))
-        field_18c += height(child(0));
+        top_height += height(child(0));
     place_at(position, facing, 1);
-    field_175 = 0;
+    step_roll = 0;
     settle_on_ground(&this->position, &heading, 1, 0);
     way = way_of(heading);
-    field_162 = this->position.x;
-    field_164 = this->position.y;
-    field_166 = this->position.z & 0x1fff;
-    field_169 = heading;
+    step_end_x = this->position.x;
+    step_end_y = this->position.y;
+    step_end_z = this->position.z & 0x1fff;
+    step_end_heading = heading;
     route = 0;
-    field_130 = 0;
-    can_start = 0;
-    field_15e = 0;
-    field_16b = 0;
-    field_16a = 0;
-    field_168 = -1;
+    kept_way = 0;
+    step_ticks_left = 0;
+    step_ticks = 0;
+    step_end_frame = 0;
+    curve_end_point = 0;
+    step_curve = -1;
     field_156 = 0;
-    field_170 = 0;
+    step_z = 0;
     field_158 = 0;
-    field_15a = 0;
-    field_15c = 0;
+    waited_way = 0;
+    way_wait_ticks = 0;
     set_done(1);
     if (down) {
         int x = high_byte(position->x);
         int y = high_byte(position->y);
         int z = position->z >> 13;
-        field_11d = y;
-        field_11c = x;
-        field_11e = heading | 0xff0f;
+        destination_y = y;
+        destination_x = x;
+        destination_flags = heading | 0xff0f;
         if (!flies())
-            field_11e = field_11e & ~3 | (z ? 3 : 0);
+            destination_flags = destination_flags & ~3 | (z ? 3 : 0);
         if (flies())
             flags |= 0x40000;
-        FUN_0054c020();
+        join_numbered_objects();
     }
     flags |= 0x20000;
     set_done(1);
@@ -642,7 +643,7 @@ void Vehicle::FUN_004b2de0(Position *position, BYTE *facing, int down)
 void Vehicle::FUN_004b3290(CountedObject *building, int in)
 {
     if (in)
-        player_part()->FUN_004cb670(this, 1, building);
+        player_part()->add_vehicle(this, 1, building);
 }
 
 // Put at a point as a player's, and its script told
@@ -655,37 +656,37 @@ void Vehicle::FUN_004b32c0(Position *position, BYTE *facing, PlayerPart *part)
     int x = tile_x();
     int y = tile_y();
     int z = layer();
-    FUN_00547380(((flags & 0x1800000) != 0) + 2, x, y, z, 1);
-    FUN_00547ad0(flies() ? 0x20 : 0x10, x, y, z, 1);
-    field_175 = 0;
+    set_footprint_tiles(((flags & 0x1800000) != 0) + 2, x, y, z, 1);
+    show_on_tile(flies() ? 0x20 : 0x10, x, y, z, 1);
+    step_roll = 0;
     settle_on_ground(&this->position, &heading, 1, 0);
     way = way_of(heading);
-    field_162 = this->position.x;
-    field_164 = this->position.y;
-    field_166 = this->position.z & 0x1fff;
-    field_169 = heading;
+    step_end_x = this->position.x;
+    step_end_y = this->position.y;
+    step_end_z = this->position.z & 0x1fff;
+    step_end_heading = heading;
     route = 0;
-    field_130 = 0;
-    can_start = 0;
-    field_15e = 0;
-    field_16b = 0;
-    field_16a = 0;
-    field_168 = -1;
-    field_11c = x;
-    field_11d = y;
-    field_11e = 0xfffd | (z ? 2 : 0);
+    kept_way = 0;
+    step_ticks_left = 0;
+    step_ticks = 0;
+    step_end_frame = 0;
+    curve_end_point = 0;
+    step_curve = -1;
+    destination_x = x;
+    destination_y = y;
+    destination_flags = 0xfffd | (z ? 2 : 0);
     field_156 = 0;
-    field_170 = 0;
+    step_z = 0;
     field_158 = 0;
-    field_15a = 0;
-    field_15c = 0;
+    waited_way = 0;
+    way_wait_ticks = 0;
     set_done(1);
-    route_regions.FUN_0063b4f0(0, -1, 1);
+    route_regions.set_size(0, -1, 1);
     if (flies())
         flags |= 0x40000;
     if (part) {
-        player_part()->FUN_004cb670(this, 4, 0);
-        FUN_00535960(6);
+        player_part()->add_vehicle(this, 4, 0);
+        call_script_event(6);
     }
 }
 
@@ -721,7 +722,7 @@ int Vehicle::FUN_004b5210(int index)
 // Bits 0x800000 and 0x1000000 of +4: while neither is set its tile is 3 in
 // the cells, else 2
 
-void Vehicle::FUN_004b52d0(int on)
+void Vehicle::own_set_done(int on)
 {
     int x = tile_x();
     int y = tile_y();
@@ -761,7 +762,7 @@ Weapon *Vehicle::weapon(int index)
     return 0;
 }
 
-int Vehicle::FUN_004b57f0(CountedObject *weapon)
+int Vehicle::number_for_script(CountedObject *weapon)
 {
     int index = 0;
     for (int i = 0; i < 4; ++i) {
@@ -783,92 +784,92 @@ int Vehicle::FUN_004b57f0(CountedObject *weapon)
     return 0;
 }
 
-void Vehicle::FUN_004b5870(MapObject *weapon)
+void Vehicle::own_fill_weapon(MapObject *weapon)
 {
     if (!flies())
-        player_part()->FUN_004ce360(this, 0);
+        player_part()->send_to_supply_building(this, 0);
 }
 
-void Vehicle::FUN_004b58a0(Position *out)
+void Vehicle::own_get_target_point(Position *out)
 {
     out->x = position.x;
     out->y = position.y;
-    out->z = position.z + field_18c;
+    out->z = position.z + top_height;
 }
 
 int Vehicle::FUN_004b58d0()
 {
-    return position.z + (WORD)field_18c * 2;
+    return position.z + (WORD)top_height * 2;
 }
 
-CountedObject *Vehicle::FUN_004b58f0()
+CountedObject *Vehicle::get_followed_object()
 {
-    return field_194;
+    return followed_object;
 }
 
 // Sent to a point
 
-void Vehicle::FUN_004b5930(int x, int y, int z)
+void Vehicle::own_move_to_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535ef0(2, x, y, z);
+        start_action_at_point(2, x, y, z);
     }
 }
 
-void Vehicle::FUN_004b59a0(int x, int y, int z)
+void Vehicle::own_move_to_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535ef0(3, x, y, z);
+        start_action_at_point(3, x, y, z);
     }
 }
 
-void Vehicle::FUN_004b5a10(int x, int y, int z)
+void Vehicle::own_land_at_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535f40(4, x, y, z, 0xff);
+        start_action_at_point_with(4, x, y, z, 0xff);
     }
 }
 
-void Vehicle::FUN_004b5a80(int x, int y, int z)
+void Vehicle::own_land_at_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535f40(5, x, y, z, 0xff);
+        start_action_at_point_with(5, x, y, z, 0xff);
     }
 }
 
-void Vehicle::FUN_004b5af0(int x, int y, int z)
+void Vehicle::own_fly_to_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535ef0(6, x, y, z);
+        start_action_at_point(6, x, y, z);
     }
 }
 
-void Vehicle::FUN_004b5b60(int x, int y, int z)
+void Vehicle::own_fly_to_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535ef0(7, x, y, z);
+        start_action_at_point(7, x, y, z);
     }
 }
 
-void Vehicle::FUN_004b5bd0(int x, int y, int z)
+void Vehicle::own_move_one_step_towards(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535f40(8, x, y, z, 1);
+        start_action_at_point_with(8, x, y, z, 1);
     }
 }
 
-void Vehicle::FUN_004b5c40(int x, int y, int z, int e)
+void Vehicle::own_move_steps_towards(int x, int y, int z, int e)
 {
     if (is_in_level(x, y, z)) {
         flags &= ~0x2000000;
-        FUN_00535f40(8, x, y, z, e);
+        start_action_at_point_with(8, x, y, z, e);
     }
 }
 
@@ -888,118 +889,118 @@ void Vehicle::FUN_004b5ca0(CActive *object)
             int direction;
             int other;
             object->FUN_00410c40(&from, &direction);
-            object->FUN_005e4480_s331(&to, &other);
+            object->best_weapon_range(&to, &other);
             int angle = angle_of(from.tile_x() - to.tile_x(), from.tile_y() - to.tile_y());
-            FUN_00535f40(5, to.x >> 8, to.y >> 8, to.z >> 13, angle & 0xffe0);
+            start_action_at_point_with(5, to.x >> 8, to.y >> 8, to.z >> 13, angle & 0xffe0);
             return;
         }
         Position position(0, 0, 0);
         int direction;
         object->FUN_00410c40(&position, &direction);
-        FUN_00535ef0(3, position.x >> 8, position.y >> 8, position.z >> 13);
+        start_action_at_point(3, position.x >> 8, position.y >> 8, position.z >> 13);
         return;
     }
     if (IS_A(object, OBJECT_TRANSPORT)) {
         if (flies()) {
             Position position(Position::unset);
             position.copy(object->position);
-            FUN_00535f40(5, position.x >> 8, position.y >> 8, position.z >> 13,
-                         0xff);
+            start_action_at_point_with(5, position.x >> 8, position.y >> 8, position.z >> 13,
+                                       0xff);
         } else {
             Position position(Position::unset);
             position.copy(object->position);
-            FUN_00535ef0(3, position.x >> 8, position.y >> 8, position.z >> 13);
+            start_action_at_point(3, position.x >> 8, position.y >> 8, position.z >> 13);
         }
         return;
     }
     Position position(Position::unset);
     position.copy(object->position);
-    FUN_00535ef0(2, position.x >> 8, position.y >> 8, position.z >> 13);
+    start_action_at_point(2, position.x >> 8, position.y >> 8, position.z >> 13);
 }
 
-void Vehicle::FUN_004b5e10()
+void Vehicle::own_stop_moving()
 {
     flags &= ~0x2000000;
-    FUN_00535e10(10);
+    start_action(10);
 }
 
-void Vehicle::FUN_004b5e40()
+void Vehicle::own_land()
 {
     flags &= ~0x2000000;
-    FUN_00535e10(11);
+    start_action(11);
 }
 
-void Vehicle::FUN_004b5e70(int e)
+void Vehicle::own_turn_to_angle(int e)
 {
     flags &= ~0x2000000;
     FUN_00535e40(9, e);
 }
 
-void Vehicle::FUN_004b5eb0()
+void Vehicle::own_enter_supply_building()
 {
-    FUN_00535e10(12);
+    start_action(12);
 }
 
-int Vehicle::FUN_004b5ee0()
+int Vehicle::own_is_moving()
 {
     return flags & 0x1000;
 }
 
-int Vehicle::FUN_004b5f10()
+int Vehicle::own_is_entering_building()
 {
     return action_state == 4 || action_state == 6;
 }
 
 // Where it is, or steps to
 
-int Vehicle::FUN_004b6060()
+int Vehicle::own_next_tile_x()
 {
     FUN_004b2a90(&DAT_0076cc90, &DAT_0076cc8c, &DAT_0076cc88, (BYTE *)&DAT_0076cc84);
     return DAT_0076cc90;
 }
 
-int Vehicle::FUN_004b60a0()
+int Vehicle::own_next_tile_y()
 {
     return DAT_0076cc8c;
 }
 
-int Vehicle::FUN_004b60d0()
+int Vehicle::own_next_tile_layer()
 {
     return DAT_0076cc88;
 }
 
-int Vehicle::FUN_004b6100()
+int Vehicle::own_next_tile_angle()
 {
     return DAT_0076cc84 & 0xff;
 }
 
-void Vehicle::FUN_004b6130(int a)
+void Vehicle::own_change_light_mode(int a)
 {
     if (a >= 0 && a < 3)
-        FUN_00410bf0(a);
+        set_light_mode(a);
 }
 
-int Vehicle::FUN_004b6180(int x, int y, int z)
+int Vehicle::own_can_stand_on_tile(int x, int y, int z)
 {
     DWORD cell = g_tiles[y][x];
     if (cell >> (z * 3 + 12) & 7)
         return 0;
     if (!(entry_values[38] >> 3 & 7) || flies())
-        return 1 << ground(cell, z) & (WORD)DAT_0073a890;
+        return 1 << ground(cell, z) & (WORD)g_ground_kinds_to_stand;
     if ((entry_values[38] >> 3 & 7) == 2)
-        return 1 << ground(cell, z) & DAT_0073a894;
-    return (WORD)DAT_0073a890 & 1 << ground(cell, z) || DAT_0073a894 & 1 << ground(cell, z);
+        return 1 << ground(cell, z) & g_water_kinds;
+    return (WORD)g_ground_kinds_to_stand & 1 << ground(cell, z) || g_water_kinds & 1 << ground(cell, z);
 }
 
-void Vehicle::FUN_004b62e0()
+void Vehicle::own_ask_for_supply()
 {
     if (FUN_00414fe0() && !flies())
-        player_part()->FUN_004ce360(this, 1);
+        player_part()->send_to_supply_building(this, 1);
 }
 
 // What's asked of its weapons
 
-int Vehicle::FUN_004b6340()
+int Vehicle::own_weapon_count()
 {
     int count = 0;
     for (int i = 0; i < 4; ++i) {
@@ -1015,19 +1016,19 @@ int Vehicle::FUN_004b6340()
     return count;
 }
 
-int Vehicle::FUN_004b63d0(int weapon)
+int Vehicle::own_firing_kind_of_weapon(int weapon)
 {
     Weapon *object = this->weapon(weapon);
     if (object)
-        return object->FUN_00455670();
+        return object->firing_kind();
     return 0;
 }
 
-int Vehicle::FUN_004b6420(int weapon)
+int Vehicle::own_range_of_weapon(int weapon)
 {
     Weapon *object = this->weapon(weapon);
     if (object)
-        return object->FUN_004554c0() >> 8;
+        return object->weapon_range() >> 8;
     return 0;
 }
 
@@ -1039,7 +1040,7 @@ int Vehicle::FUN_004b6470(int weapon)
     return 0;
 }
 
-void Vehicle::FUN_004b64d0(int weapon, CountedObject *object, int a)
+void Vehicle::own_fire_weapon_at_object(int weapon, CountedObject *object, int a)
 {
     if (weapon < 0) {
         for (int i = 0; i < 4; ++i) {
@@ -1047,19 +1048,19 @@ void Vehicle::FUN_004b64d0(int weapon, CountedObject *object, int a)
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->FUN_0044e970(object, a, weapon);
+                ((Weapon *)mount)->fire_at_object(object, a, weapon);
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->FUN_0044e970(object, a, weapon);
+                ((Weapon *)mount)->fire_at_object(object, a, weapon);
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount && object)
-            mount->FUN_0044e970(object, a, weapon);
+            mount->fire_at_object(object, a, weapon);
     }
 }
 
-void Vehicle::FUN_004b65c0(int weapon, int x, int y, int z, int a)
+void Vehicle::own_fire_weapon_at_tile(int weapon, int x, int y, int z, int a)
 {
     if (!is_in_level(x, y, z))
         return;
@@ -1069,19 +1070,19 @@ void Vehicle::FUN_004b65c0(int weapon, int x, int y, int z, int a)
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->FUN_0044ea00(x, y, z, a, weapon);
+                ((Weapon *)mount)->fire_at_tile(x, y, z, a, weapon);
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->FUN_0044ea00(x, y, z, a, weapon);
+                ((Weapon *)mount)->fire_at_tile(x, y, z, a, weapon);
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount)
-            mount->FUN_0044ea00(x, y, z, a, weapon);
+            mount->fire_at_tile(x, y, z, a, weapon);
     }
 }
 
-int Vehicle::FUN_004b66e0(int weapon, CountedObject *object)
+int Vehicle::own_check_shot_at_object(int weapon, CountedObject *object)
 {
     Weapon *mount = this->weapon(weapon);
     if (mount && object)
@@ -1089,7 +1090,7 @@ int Vehicle::FUN_004b66e0(int weapon, CountedObject *object)
     return 0;
 }
 
-int Vehicle::FUN_004b6740(int weapon, int x, int y, int z)
+int Vehicle::own_check_shot_at_tile(int weapon, int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         Weapon *mount = this->weapon(weapon);
@@ -1099,7 +1100,7 @@ int Vehicle::FUN_004b6740(int weapon, int x, int y, int z)
     return 0;
 }
 
-void Vehicle::FUN_004b67b0(int weapon, int a)
+void Vehicle::own_set_weapon_seeks_targets(int weapon, int a)
 {
     if (a != 0 && a != 1)
         return;
@@ -1109,19 +1110,19 @@ void Vehicle::FUN_004b67b0(int weapon, int a)
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->FUN_00452990(a);
+                ((Weapon *)mount)->set_seeks_targets(a);
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->FUN_00452990(a);
+                ((Weapon *)mount)->set_seeks_targets(a);
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount)
-            mount->FUN_00452990(a);
+            mount->set_seeks_targets(a);
     }
 }
 
-void Vehicle::FUN_004b6870(int weapon)
+void Vehicle::own_clear_weapon_target(int weapon)
 {
     if (weapon < 0) {
         for (int i = 0; i < 4; ++i) {
@@ -1129,19 +1130,19 @@ void Vehicle::FUN_004b6870(int weapon)
             if (!mount)
                 continue;
             if (is_weapon(mount))
-                ((Weapon *)mount)->FUN_0044ed30();
+                ((Weapon *)mount)->clear_target_and_turn_back();
             mount = mount->child(0);
             if (mount && is_weapon(mount))
-                ((Weapon *)mount)->FUN_0044ed30();
+                ((Weapon *)mount)->clear_target_and_turn_back();
         }
     } else {
         Weapon *mount = this->weapon(weapon);
         if (mount)
-            mount->FUN_0044ed30();
+            mount->clear_target_and_turn_back();
     }
 }
 
-int Vehicle::FUN_004b6920(int weapon)
+int Vehicle::own_weapon_waits_for_ammunition(int weapon)
 {
     if (weapon < 0) {
         for (int i = 0; i < 4; ++i) {
@@ -1191,10 +1192,10 @@ int Vehicle::FUN_004b6aa0()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 1)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 1)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 1)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 1)
             return 1;
     }
     return 0;
@@ -1206,10 +1207,10 @@ int Vehicle::FUN_004b6b30()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 2)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 2)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 2)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 2)
             return 1;
     }
     return 0;
@@ -1221,10 +1222,10 @@ int Vehicle::FUN_004b6bc0()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 4)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 4)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 4)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 4)
             return 1;
     }
     return 0;
@@ -1236,10 +1237,10 @@ int Vehicle::FUN_004b6c50()
         MapObject *mount = child(i);
         if (!mount)
             continue;
-        if (is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 8)
+        if (is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 8)
             return 1;
         mount = mount->child(0);
-        if (mount && is_mount_802(mount) && ((Class_0073118c *)mount)->field_6c & 8)
+        if (mount && is_mount_802(mount) && ((EquipmentMount *)mount)->equipment_kinds & 8)
             return 1;
     }
     return 0;
@@ -1247,19 +1248,19 @@ int Vehicle::FUN_004b6c50()
 
 void Vehicle::FUN_004b6d10()
 {
-    clear(field_cc, DAT_00732684);
+    clear(held_target, g_null_object_vehicle);
 }
 
-void Vehicle::FUN_004b6d80(CountedObject *object)
+void Vehicle::own_set_followed(CountedObject *object)
 {
-    CountedObject *old = field_194;
-    field_194 = (MapObject *)object;
+    CountedObject *old = followed_object;
+    followed_object = (MapObject *)object;
     if (object)
         ++object->references;
     release(old);
 }
 
-void Vehicle::FUN_004b6df0(int a)
+void Vehicle::own_say_by_number(int a)
 {
     if (a >= 0 && a < 7)
         FUN_00410690(a);
@@ -1267,7 +1268,7 @@ void Vehicle::FUN_004b6df0(int a)
 
 // The angles
 
-int Vehicle::FUN_004b6e30(MapObject *object)
+int Vehicle::own_direction_to_object(MapObject *object)
 {
     if (object) {
         Position to(Position::unset);
@@ -1279,7 +1280,7 @@ int Vehicle::FUN_004b6e30(MapObject *object)
     return 0;
 }
 
-int Vehicle::FUN_004b7000(int x, int y, int z)
+int Vehicle::own_direction_to_tile(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
@@ -1288,23 +1289,23 @@ int Vehicle::FUN_004b7000(int x, int y, int z)
     return eighth(angle);
 }
 
-int Vehicle::FUN_004b71c0(int weapon, CountedObject *object)
+int Vehicle::own_weapon_direction_to_object(int weapon, CountedObject *object)
 {
     if (object) {
         Weapon *mount = this->weapon(weapon);
         if (mount)
-            return mount->FUN_00453200(object);
+            return mount->way_to_object(object);
     }
     return 0;
 }
 
-int Vehicle::FUN_004b7220(int weapon, int x, int y, int z)
+int Vehicle::own_weapon_direction_to_tile(int weapon, int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
         Weapon *mount = this->weapon(weapon);
         if (mount) {
             Position position((BYTE)x << 8, (BYTE)y << 8, 0);
-            return mount->FUN_004533e0(position);
+            return mount->way_to_point(position);
         }
     }
     return 0;
@@ -1314,11 +1315,11 @@ int Vehicle::FUN_004b72c0(int weapon)
 {
     Weapon *object = this->weapon(weapon);
     if (object)
-        return object->field_5c;
+        return object->turns_all_round;
     return 0;
 }
 
-void Vehicle::FUN_004b7500(int on)
+void Vehicle::own_set_makes_room(int on)
 {
     int x = tile_x();
     int y = tile_y();
@@ -1335,14 +1336,14 @@ void Vehicle::FUN_004b7500(int on)
     }
 }
 
-int Vehicle::FUN_004b7680()
+int Vehicle::own_makes_room()
 {
     return !(flags & 0x1800000);
 }
 
 // The building of kind 8 it finds, and the one it stands in
 
-int Vehicle::FUN_004b76b0()
+int Vehicle::own_find_supply_place()
 {
     Building *building = FUN_00413240(8);
     if (building) {
@@ -1360,30 +1361,30 @@ int Vehicle::FUN_004b76b0()
     return 0;
 }
 
-int Vehicle::FUN_004b7780()
+int Vehicle::own_supply_place_x()
 {
     return DAT_0076cc80;
 }
 
-int Vehicle::FUN_004b77b0()
+int Vehicle::own_supply_place_y()
 {
     return DAT_0076cc7c;
 }
 
-int Vehicle::FUN_004b77e0()
+int Vehicle::own_supply_place_layer()
 {
     return DAT_0076cc78;
 }
 
-int Vehicle::FUN_004b7810()
+int Vehicle::own_supply_exit_x()
 {
     CountedObject *object = 0;
-    FUN_00549010(tile_x(), tile_y(), layer(), &object);
+    first_object_on(tile_x(), tile_y(), layer(), &object);
     if (object && is_building(object)
         && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
         // Its words as they are, not in tiles
         Position position(0, 0, 0);
-        ((Building *)object)->FUN_004346e0(&position);
+        ((Building *)object)->get_exit_target(&position);
         DAT_0076cc74 = position.x;
         DAT_0076cc70 = position.y;
         DAT_0076cc6c = position.z;
@@ -1397,20 +1398,20 @@ int Vehicle::FUN_004b7810()
     return x;
 }
 
-int Vehicle::FUN_004b7940()
+int Vehicle::own_supply_exit_y()
 {
     return DAT_0076cc70;
 }
 
-int Vehicle::FUN_004b7970()
+int Vehicle::own_supply_exit_layer()
 {
     return DAT_0076cc6c;
 }
 
-int Vehicle::FUN_004b79a0()
+int Vehicle::own_is_in_supply_building()
 {
     CountedObject *object = 0;
-    FUN_00549010(tile_x(), tile_y(), layer(), &object);
+    first_object_on(tile_x(), tile_y(), layer(), &object);
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
@@ -1424,10 +1425,10 @@ int Vehicle::FUN_004b79a0()
     return 0;
 }
 
-int Vehicle::FUN_004b7ab0(int x, int y, int z)
+int Vehicle::own_is_supply_building_at(int x, int y, int z)
 {
     CountedObject *object = 0;
-    FUN_00549010(x, y, z, &object);
+    first_object_on(x, y, z, &object);
     if (object) {
         if (is_building(object)) {
             Building *building = (Building *)object;
@@ -1445,32 +1446,32 @@ int Vehicle::FUN_004b7ab0(int x, int y, int z)
 
 void Vehicle::FUN_004b7b80()
 {
-    FUN_00535960(0);
+    call_script_event(0);
 }
 
 void Vehicle::FUN_004b7b90(CountedObject *weapon)
 {
-    FUN_00535980(1, FUN_004b57f0(weapon));
+    call_script_event_with(1, number_for_script(weapon));
 }
 
 void Vehicle::FUN_004b7bb0(CountedObject *weapon)
 {
-    FUN_00535980(2, FUN_004b57f0(weapon));
+    call_script_event_with(2, number_for_script(weapon));
 }
 
 int Vehicle::FUN_004b7bd0(CountedObject *weapon, CountedObject *target)
 {
-    return FUN_005359a0(3, FUN_004b57f0(weapon), ADDRESS_WORD(target));
+    return FUN_005359a0(3, number_for_script(weapon), ADDRESS_WORD(target));
 }
 
 void Vehicle::FUN_004b7c00(CountedObject *weapon, int a)
 {
-    FUN_005359a0(4, FUN_004b57f0(weapon), a);
+    FUN_005359a0(4, number_for_script(weapon), a);
 }
 
 void Vehicle::FUN_004b7c30(int a)
 {
-    FUN_00535980(5, a);
+    call_script_event_with(5, a);
 }
 
 RegionArray *RegionArray::deleting_destructor(unsigned flags)
@@ -1491,108 +1492,108 @@ static __forceinline void read_held(Stream *stream, CountedObject *&slot)
     stream->read_object(&slot);
 }
 
-int Vehicle::FUN_004a6ff0(Stream *stream)
+int Vehicle::own_read(Stream *stream)
 {
-    if (!FUN_005352b0(stream))
+    if (!ScriptedUnit::own_read(stream))
         return 0;
-    read_value(stream, field_11c);
-    read_value(stream, field_11d);
-    read_value(stream, field_11e);
-    read_value(stream, field_120);
+    read_value(stream, destination_x);
+    read_value(stream, destination_y);
+    read_value(stream, destination_flags);
+    read_value(stream, destination_height);
     read_value(stream, way);
     read_value(stream, route);
-    read_value(stream, field_130);
-    read_value(stream, field_154);
-    read_value(stream, field_155);
+    read_value(stream, kept_way);
+    read_value(stream, routed_x);
+    read_value(stream, routed_y);
     read_value(stream, field_158);
-    read_value(stream, field_15a);
-    read_value(stream, field_15c);
-    read_value(stream, field_15e);
-    read_value(stream, can_start);
-    read_value(stream, field_162);
-    read_value(stream, field_164);
-    read_value(stream, field_166);
-    read_value(stream, field_168);
-    read_value(stream, field_169);
-    read_value(stream, field_16a);
-    read_value(stream, field_16b);
-    read_value(stream, field_16c);
-    read_value(stream, field_16e);
-    read_value(stream, field_170);
-    read_value(stream, field_172);
-    read_value(stream, field_173);
-    read_value(stream, field_174);
-    read_value(stream, field_175);
-    read_value(stream, field_176);
-    read_value(stream, field_177);
-    read_value(stream, field_178);
+    read_value(stream, waited_way);
+    read_value(stream, way_wait_ticks);
+    read_value(stream, step_ticks);
+    read_value(stream, step_ticks_left);
+    read_value(stream, step_end_x);
+    read_value(stream, step_end_y);
+    read_value(stream, step_end_z);
+    read_value(stream, step_curve);
+    read_value(stream, step_end_heading);
+    read_value(stream, curve_end_point);
+    read_value(stream, step_end_frame);
+    read_value(stream, step_x);
+    read_value(stream, step_y);
+    read_value(stream, step_z);
+    read_value(stream, step_turn);
+    read_value(stream, curve_points);
+    read_value(stream, step_frames);
+    read_value(stream, step_roll);
+    read_value(stream, step_end_tilt);
+    read_value(stream, step_tilt);
+    read_value(stream, wheel_frame);
     read_value(stream, field_179);
-    read_held(stream, field_17c[0]);
-    read_held(stream, field_17c[1]);
-    read_held(stream, field_184[0]);
-    read_held(stream, field_184[1]);
-    read_value(stream, field_18c);
-    read_value(stream, field_18e);
+    read_held(stream, moving_effects[0]);
+    read_held(stream, moving_effects[1]);
+    read_held(stream, ground_effects[0]);
+    read_held(stream, ground_effects[1]);
+    read_value(stream, top_height);
+    read_value(stream, state_wait_ticks);
     read_value(stream, field_190);
-    read_held(stream, (CountedObject *&)field_194);
+    read_held(stream, (CountedObject *&)followed_object);
     return 1;
 }
 
-int Vehicle::FUN_004a7400(Stream *stream)
+int Vehicle::own_write(Stream *stream)
 {
-    if (!FUN_00535440(stream))
+    if (!ScriptedUnit::own_write(stream))
         return 0;
-    write_value(stream, field_11c);
-    write_value(stream, field_11d);
-    write_value(stream, field_11e);
-    write_value(stream, field_120);
+    write_value(stream, destination_x);
+    write_value(stream, destination_y);
+    write_value(stream, destination_flags);
+    write_value(stream, destination_height);
     write_value(stream, way);
     write_value(stream, route);
-    write_value(stream, field_130);
-    write_value(stream, field_154);
-    write_value(stream, field_155);
+    write_value(stream, kept_way);
+    write_value(stream, routed_x);
+    write_value(stream, routed_y);
     write_value(stream, field_158);
-    write_value(stream, field_15a);
-    write_value(stream, field_15c);
-    write_value(stream, field_15e);
-    write_value(stream, can_start);
-    write_value(stream, field_162);
-    write_value(stream, field_164);
-    write_value(stream, field_166);
-    write_value(stream, field_168);
-    write_value(stream, field_169);
-    write_value(stream, field_16a);
-    write_value(stream, field_16b);
-    write_value(stream, field_16c);
-    write_value(stream, field_16e);
-    write_value(stream, field_170);
-    write_value(stream, field_172);
-    write_value(stream, field_173);
-    write_value(stream, field_174);
-    write_value(stream, field_175);
-    write_value(stream, field_176);
-    write_value(stream, field_177);
-    write_value(stream, field_178);
+    write_value(stream, waited_way);
+    write_value(stream, way_wait_ticks);
+    write_value(stream, step_ticks);
+    write_value(stream, step_ticks_left);
+    write_value(stream, step_end_x);
+    write_value(stream, step_end_y);
+    write_value(stream, step_end_z);
+    write_value(stream, step_curve);
+    write_value(stream, step_end_heading);
+    write_value(stream, curve_end_point);
+    write_value(stream, step_end_frame);
+    write_value(stream, step_x);
+    write_value(stream, step_y);
+    write_value(stream, step_z);
+    write_value(stream, step_turn);
+    write_value(stream, curve_points);
+    write_value(stream, step_frames);
+    write_value(stream, step_roll);
+    write_value(stream, step_end_tilt);
+    write_value(stream, step_tilt);
+    write_value(stream, wheel_frame);
     write_value(stream, field_179);
-    stream->write_object(field_17c[0]);
-    stream->write_object(field_17c[1]);
-    stream->write_object(field_184[0]);
-    stream->write_object(field_184[1]);
-    write_value(stream, field_18c);
-    write_value(stream, field_18e);
+    stream->write_object(moving_effects[0]);
+    stream->write_object(moving_effects[1]);
+    stream->write_object(ground_effects[0]);
+    stream->write_object(ground_effects[1]);
+    write_value(stream, top_height);
+    write_value(stream, state_wait_ticks);
     write_value(stream, field_190);
-    stream->write_object(field_194);
+    stream->write_object(followed_object);
     return 1;
 }
 
 // --- only in Lost Souls ----------------------------------------------------------
 
-// Where LS_004b8410 found what it looked for (src/natives_unit.cpp)
+// Where native_find_nearest_artefact found what it looked for (src/natives_unit.cpp)
 extern "C" int LSDAT_0078de1c;          // x
 extern "C" int LSDAT_0078de18;          // y
 extern "C" int LSDAT_0078de14;          // the layer
 
-int Vehicle::LS_004b70a0()
+int Vehicle::own_is_on_ground()
 {
     if (flies() && !(flags & 0xc0000))
         return 0;
@@ -1632,22 +1633,22 @@ int Vehicle::LS_004b78e0(int weapon)
     return 0;
 }
 
-CountedObject *Vehicle::FUN_004b6ce0()
+CountedObject *Vehicle::own_get_last_shooter()
 {
-    return FUN_0040de10();
+    return CActive::own_get_last_shooter();
 }
 
-int Vehicle::LS_004b84b0()
+int Vehicle::own_found_object_x()
 {
     return LSDAT_0078de1c;
 }
 
-int Vehicle::LS_004b84e0()
+int Vehicle::own_found_object_y()
 {
     return LSDAT_0078de18;
 }
 
-int Vehicle::LS_004b8510()
+int Vehicle::own_found_object_layer()
 {
     return LSDAT_0078de14;
 }

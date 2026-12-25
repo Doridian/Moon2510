@@ -1,7 +1,7 @@
 // What the map editor does to the ground (0x6ab5f0 to 0x6c4b20): the kinds of
 // its corners, its heights, its water, its resources and its tunnels. Three
 // of these the game uses too: whether a building's place is flat enough
-// (0x6ae180, 0x6af180), and a field's resources counted (0x6be830).
+// (can_be_levelled, is_flat_enough), and a field's resources counted (resources_of_field).
 #include <windows.h>
 #include <math.h>
 #include "editor.h"
@@ -51,20 +51,20 @@ extern "C" int __stdcall corners_kind(const int *corners)
 
 // --- whether a place is flat ------------------------------------------------
 
-extern "C" int DAT_00749418;            // how much a building's edge may rise in a tile,
-extern "C" int DAT_00749420;            // how much a tile may bend,
-extern "C" int DAT_00749424;            // and how much it may rise
+extern "C" int g_bridge_height_tolerance;  // how much a building's edge may rise in a tile,
+extern "C" int g_most_tile_bend;        // how much a tile may bend,
+extern "C" int g_most_tile_rise;        // and how much it may rise
 
 static __forceinline int lower(int a, int b) { return a < b ? a : b; }
 static __forceinline int higher(int a, int b) { return a >= b ? a : b; }
 
 // Whether a tile of these four corners' heights is flat enough: the slope
 // too, along the diagonal its lowest and highest corners say
-extern "C" int __stdcall FUN_006af180(const int *heights)
+extern "C" int __stdcall is_flat_enough(const int *heights)
 {
     int lowest = min(min(heights[0], heights[1]), min(heights[2], heights[3]));
     int highest = max(max(heights[0], heights[1]), max(heights[2], heights[3]));
-    if (highest - lowest > DAT_00749424)
+    if (highest - lowest > g_most_tile_rise)
         return 0;
     int low = 0;                        // the corners nearer the lowest
     if (abs(heights[0] - lowest) <= abs(heights[0] - highest))
@@ -92,7 +92,7 @@ extern "C" int __stdcall FUN_006af180(const int *heights)
         bend = heights[3] - ((heights[2] + heights[0]) >> 1) * 2 + heights[1];
     else
         bend = heights[2] - ((heights[3] + heights[1]) >> 1) * 2 + heights[0];
-    if (abs(bend) > DAT_00749420)
+    if (abs(bend) > g_most_tile_bend)
         return 0;
     return 1;
 }
@@ -107,10 +107,10 @@ extern "C" int __stdcall FUN_006af180(const int *heights)
         for (int i = from; i <= to; i++) {                                      \
             int near_one = (first)[(i - from) * step + inner];                  \
             int far_one = (first)[(i - from) * step + outer];                   \
-            int least = higher(near_one - DAT_00749418,                         \
-                               near_one * 2 - DAT_00749418 - far_one);          \
-            int most = lower(near_one + DAT_00749418,                           \
-                             near_one * 2 - far_one + DAT_00749418);            \
+            int least = higher(near_one - g_bridge_height_tolerance,            \
+                               near_one * 2 - g_bridge_height_tolerance - far_one); \
+            int most = lower(near_one + g_bridge_height_tolerance,              \
+                             near_one * 2 - far_one + g_bridge_height_tolerance); \
             least = higher(low, least);                                         \
             most = lower(high, most);                                           \
             if (least <= most) {                                                \
@@ -128,8 +128,8 @@ extern "C" int __stdcall FUN_006af180(const int *heights)
 // height (its corners' mean), if one of its sides allows that. How much ground
 // that would move is always given as 0: the original adds it up at the end and
 // throws it away
-extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height,
-                                      float *volume)
+extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height,
+                                         float *volume)
 {
     *volume = 0;
     int north = 0, south = 0, west = 0, east = 0;
@@ -171,17 +171,17 @@ extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height
 
 // --- the resources ----------------------------------------------------------
 
-extern "C" int DAT_0074119c;
-extern "C" int DAT_007411a0;
-extern "C" const WCHAR DAT_007536a8[];   // %d
+extern "C" int g_resource_load;
+extern "C" int g_money_per_load;
+extern "C" const WCHAR g_wide_number_format[];  // %d
 
 // A number shown in the resources' window, as the money it's worth
 static __forceinline void show_worth(Dialog *const &window, int id, int resources)
 {
     WideText text;
     text.init();
-    format_wide(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
-    window->FUN_0062af90(id, text.buffer->text);
+    format_wide(&text, g_wide_number_format, (unsigned)(resources * g_money_per_load) / g_resource_load);
+    window->set_text(id, text.buffer->text);
     text.release();
 }
 
@@ -212,7 +212,7 @@ void MapEditor::change_resources(int left, int top, int right, int bottom, int k
         show_worth(pages[3], 0x52d, resources);
 }
 
-extern "C" DWORD DAT_00a40294[0x19cc];        // the way back, 2 bits a step, 16 steps in each
+extern "C" DWORD g_way_back_steps[0x19cc];    // the way back, 2 bits a step, 16 steps in each
 
 static __forceinline void walk(int direction, int &x, int &y)
 {
@@ -236,9 +236,9 @@ static __forceinline void walk_back(int direction, int &x, int &y)
 
 // The resources of the field a tile is in, within the edges (their first
 // column and row left out): the tiles next to each other that have any
-extern "C" int __stdcall FUN_006be830(int x, int y, const RECT *edges)
+extern "C" int __stdcall resources_of_field(int x, int y, const RECT *edges)
 {
-    DWORD *way = DAT_00a40294;
+    DWORD *way = g_way_back_steps;
     int shift = 30;
     for (int row = edges->top; row < edges->bottom; row++)
         memset(&g_kept_heights[row][edges->left], 0, (edges->right - edges->left) * sizeof(WORD));
@@ -271,7 +271,7 @@ extern "C" int __stdcall FUN_006be830(int x, int y, const RECT *edges)
             shift = 0;
             way--;
         }
-        if (way < DAT_00a40294)
+        if (way < g_way_back_steps)
             return sum;
         direction = *way >> shift & 3;
         *way &= ~3 << shift;
@@ -279,8 +279,8 @@ extern "C" int __stdcall FUN_006be830(int x, int y, const RECT *edges)
     }
 }
 
-extern "C" int DAT_009dcd8c;            // the tile the mouse is over
-extern "C" int DAT_009dcd90;
+extern "C" int g_tile_under_mouse_x;    // the tile the mouse is over
+extern "C" int g_tile_under_mouse_y;
 
 void MapEditor::show_resources()
 {
@@ -289,21 +289,21 @@ void MapEditor::show_resources()
     for (y = level->edges.top; y < level->edges.bottom; y++)
         for (x = level->edges.left; x < level->edges.right; x++)
             g_kept_heights[y][x] = 0;
-    int column = DAT_009dcd8c, row = DAT_009dcd90, resources;
+    int column = g_tile_under_mouse_x, row = g_tile_under_mouse_y, resources;
     if (column >= 0 && row >= 0 && g_resources[row][column] > 0)
-        resources = FUN_006be830(column, row, &level->edges);
+        resources = resources_of_field(column, row, &level->edges);
     else
         resources = 0;
     WideText text;
     text.init();
-    format_wide(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
-    pages[3]->FUN_0062af90(0x52e, text.buffer->text);
+    format_wide(&text, g_wide_number_format, (unsigned)(g_money_per_load * resources) / g_resource_load);
+    pages[3]->set_text(0x52e, text.buffer->text);
     text.release();
 }
 
 // --- the heights ------------------------------------------------------------
 
-extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
 
 int MapEditor::bound_heights(int how)
 {
@@ -359,16 +359,16 @@ int MapEditor::bound_heights(int how)
     for (int i = 0; i < 3; i++) {
         View *view = view_by_index(i);
         if (view)
-            camera(view)->FUN_0065b060(-1, -1, 1);
+            camera(view)->look_at(-1, -1, 1);
     }
     if (rise == 0)
         return 0;
     int middle = (highest - lowest) / 2 + rise + lowest;
     if (middle > HIGHEST)
         middle = HIGHEST;
-    level->field_2c = middle;
+    level->map_base_height = middle;
     if (g_map_level == level)
-        FUN_0056b430(-1, -1, -1, -1, -1, 1);
+        redraw_map_area(-1, -1, -1, -1, -1, 1);
     for (y = level->edges.top >> 2; y < level->edges.bottom >> 2; y++)
         for (x = level->edges.left >> 2; x < level->edges.right >> 2; x++) {
             CellArray *&cell = g_cells[y * GRID_WIDTH + x];
@@ -381,8 +381,8 @@ int MapEditor::bound_heights(int how)
                     continue;
                 BYTE directions[3];
                 directions[0] = object->heading;
-                directions[1] = object->field_2b;
-                directions[2] = object->field_2c;
+                directions[1] = object->tilt;
+                directions[2] = object->roll;
                 // One that floats or stands in the water is at its height
                 unsigned stands;
                 if (is_kind(object, OBJECT_VEHICLE)
@@ -420,7 +420,7 @@ extern "C" int FUN_006b6280()
     for (int i = 0; i < 3; i++) {
         View *view = view_by_index(i);
         if (view)
-            camera(view)->FUN_0065b060(-1, -1, 1);
+            camera(view)->look_at(-1, -1, 1);
     }
     return 1;
 }
@@ -443,7 +443,7 @@ extern "C" void __stdcall FUN_006bd520(int)
 
 // A height kept within a step of its two neighbours in a triangle's three,
 // and between them where it can't be
-extern "C" int __stdcall FUN_006c4a80(int *heights, int corner, int step)
+extern "C" int __stdcall keep_near(int *heights, int corner, int step)
 {
     int before = corner - 1;
     if (before < 0)
@@ -488,7 +488,7 @@ static __forceinline int goes_across(int x, int y, int direction)
 {
     static const int cell[4][2] = {{0, -1}, {0, 0}, {-1, 0}, {-1, -1}};
     const int *beside = cell[direction >> 1];
-    int turned = DAT_008780a0[y + beside[1]][x + beside[0]] & 0x80;
+    int turned = g_terrain_kinds[y + beside[1]][x + beside[0]] & 0x80;
     return direction & 2 ? !turned : turned;
 }
 
@@ -509,7 +509,7 @@ static __forceinline RECT fill_water(int x, int y, int height, int rising, int r
     RECT filled;
     filled.left = filled.right = x;
     filled.top = filled.bottom = y;
-    DAT_00a40294[0] = 0;
+    g_way_back_steps[0] = 0;
     set_water(x, y, height);
     for (;;) {
         while (direction < 8) {
@@ -544,7 +544,7 @@ static __forceinline RECT fill_water(int x, int y, int height, int rising, int r
                 filled.top = y;
             if (filled.bottom <= y)
                 filled.bottom = y;
-            DAT_00a40294[place] |= direction << shift;
+            g_way_back_steps[place] |= direction << shift;
             direction = 0;
             shift -= 3;
             if (shift < 0) {
@@ -553,7 +553,7 @@ static __forceinline RECT fill_water(int x, int y, int height, int rising, int r
                     return none;
                 }
                 shift = 27;
-                DAT_00a40294[place] = 0;
+                g_way_back_steps[place] = 0;
             }
         }
         shift += 3;
@@ -563,14 +563,14 @@ static __forceinline RECT fill_water(int x, int y, int height, int rising, int r
         }
         if (place < 0)
             return filled;
-        direction = DAT_00a40294[place] >> shift & 7;
-        DAT_00a40294[place] &= ~7 << shift;
+        direction = g_way_back_steps[place] >> shift & 7;
+        g_way_back_steps[place] &= ~7 << shift;
         x -= step_x(direction);         // the same direction again: its water is right now
         y -= step_y(direction);
     }
 }
 
-extern "C" RECT __stdcall FUN_006b08a0(int x, int y, int height)    // raised,
+extern "C" RECT __stdcall raise_water(int x, int y, int height)     // raised,
 {
     return fill_water(x, y, height, 1, 6604);
 }
@@ -596,33 +596,33 @@ RECT MapEditor::change_water(int x, int y, int keys)
     ground = lower(ground, g_ground_height[y + 1][x + 1]);
     int water = g_water_height[y][x] & 0x1fff;
     if (raised)
-        return FUN_006b08a0(x, y, max(water, ground) + 5);
+        return raise_water(x, y, max(water, ground) + 5);
     if (keys & 2) {
         if (water - ground > -5)
             water -= 5;
         return FUN_006b0cd0(x, y, water);
     }
-    return DAT_00a469c8;
+    return g_flooded_area;
 }
 
 // The water of the tiles that have any run over what's around them:
-// DAT_00a469c8 grows by the tiles it covers
+// g_flooded_area grows by the tiles it covers
 extern "C" void __stdcall find_water(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++) {
             int water = g_water_height[y][x] & 0x1fff;
             if (water > g_ground_height[y][x]) {
-                RECT run = FUN_006b08a0(x, y, water);
+                RECT run = raise_water(x, y, water);
                 if (run.right > run.left && run.bottom > run.top) {
-                    if (DAT_00a469c8.left >= run.left)
-                        DAT_00a469c8.left = run.left;
-                    if (DAT_00a469c8.top >= run.top)
-                        DAT_00a469c8.top = run.top;
-                    if (DAT_00a469c8.right <= run.right)
-                        DAT_00a469c8.right = run.right;
-                    if (DAT_00a469c8.bottom <= run.bottom)
-                        DAT_00a469c8.bottom = run.bottom;
+                    if (g_flooded_area.left >= run.left)
+                        g_flooded_area.left = run.left;
+                    if (g_flooded_area.top >= run.top)
+                        g_flooded_area.top = run.top;
+                    if (g_flooded_area.right <= run.right)
+                        g_flooded_area.right = run.right;
+                    if (g_flooded_area.bottom <= run.bottom)
+                        g_flooded_area.bottom = run.bottom;
                 }
                 if (top >= run.top && left >= run.left && right <= run.right
                     && bottom <= run.bottom)
@@ -663,7 +663,7 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
             || IS_A(object, OBJECT_SCENERY)) {
             Position position = object->position;
             if (position.tile_x() == x && position.tile_y() == y) {
-                object->FUN_00476a20(0);
+                object->leave_map(0);
                 return;
             }
         }
@@ -671,7 +671,7 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
 }
 
 // The tunnels' walls again, by which of the tiles around have a tunnel
-extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom)
+extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++)
         for (int x = left; x < right; x++) {
@@ -728,10 +728,10 @@ extern "C" void __stdcall show_tunnels(int shown)
     }
 }
 
-extern "C" BYTE DAT_007b00a0[256][256];
+extern "C" BYTE g_tunnel_tile_looks[256][256];
 
-// The console's command of 0x7543b4: every tunnel within the border filled
-extern "C" void __stdcall FUN_006baf00()
+// The console's command of g_editor_clear_tunnels_name: every tunnel within the border filled
+extern "C" void __stdcall editor_clear_tunnels_command()
 {
     Level *level = g_current_level;
     int border = level->border;
@@ -741,8 +741,8 @@ extern "C" void __stdcall FUN_006baf00()
             g_tiles[y][x] &= ~TUNNEL;
             tell_map(1, x, y, 1);
             tell_map(1, x, y, 1);
-            DAT_0095c8b8[1][y][x] += 0x200;
-            DAT_007b00a0[y][x] = 0x40;
+            g_heights_reached[1][y][x] += 0x200;
+            g_tunnel_tile_looks[y][x] = 0x40;
             g_tiles[y][x] &= ~0xd00;
             g_tiles[y][x + 1] &= ~0x200;
         }
@@ -848,7 +848,7 @@ void MapEditor::add_noise(int times, float amount, float factor, int flat)
     for (int i = 0; i < 3; i++) {
         View *view = view_by_index(i);
         if (view)
-            camera(view)->FUN_0065b060(-1, -1, 1);
+            camera(view)->look_at(-1, -1, 1);
     }
 }
 

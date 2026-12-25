@@ -81,7 +81,7 @@ static __forceinline void set_width(float *size, float half)
     size[3] = -half;
 }
 
-int TreeMesh::FUN_005c8610(Stream *stream)
+int TreeMesh::read_text(Stream *stream)
 {
     if (_stricmp(g_mesh_line, "Dynamic"))
         return 0;
@@ -95,12 +95,12 @@ int TreeMesh::FUN_005c8610(Stream *stream)
     read_mesh_line(stream);
     if (IS("Materials"))
         return 0;
-    if (IS("Object") && !FUN_005c8710(stream))
+    if (IS("Object") && !read_tree(stream))
         return 0;
     return 1;
 }
 
-int TreeMesh::FUN_005c8710(Stream *stream)
+int TreeMesh::read_tree(Stream *stream)
 {
     set_defaults(this);
     if (!IS("Object"))
@@ -218,7 +218,7 @@ int TreeMesh::FUN_005c8710(Stream *stream)
             int index = children.count;
             array_set_size(&children, index + 1);
             children.elements[index] = child;
-            child->FUN_005c8710(stream);
+            child->read_tree(stream);
         } else if (IS("Texture")) {
             char text[256];
             unsigned length = LoadStringA(g_instance, 0x1000, text, 255);
@@ -227,7 +227,7 @@ int TreeMesh::FUN_005c8710(Stream *stream)
             char name[MAX_PATH];
             sprintf(name, "%s\\%s", directory.chars(), AFTER("Texture"));
             directory.destroy();
-            Texture *texture = FUN_005ece90(name);
+            Texture *texture = find_texture(name);
             Texture *old = this->texture;
             this->texture = texture;
             if (texture)

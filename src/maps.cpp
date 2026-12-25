@@ -13,8 +13,8 @@
 #include "string.h"
 #include "port.h"
 
-extern "C" int DAT_00767a2c;            // the number of the level read or written, and
-extern "C" int DAT_00767b28;            // whether one is
+extern "C" int g_level_in_file;         // the number of the level read or written, and
+extern "C" int g_is_one_level_file;     // whether one is
 
 // The files' names, with their directories (src/names.h)
 enum { NAME_LND = 0x1301, NAME_MIS = 0x1302 };
@@ -26,7 +26,7 @@ extern "C" const GUID g_no_guid;        // no id
 static __forceinline IndexedFile *open(const GUID *id)
 {
     IndexedFile *stream = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    return stream ? stream->FUN_006f5780(id, MODE_READ | 0x6000) : 0;
+    return stream ? stream->construct_by_id(id, MODE_READ | 0x6000) : 0;
 }
 
 #pragma warning(disable: 4238)          // the address of a temporary
@@ -52,13 +52,13 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
 {
     int loaded = 0;
     MissionHeader header;
-    header.FUN_00568a30();
+    header.construct_called();
     ObjectStream land;
-    land.FUN_006eece0();
-    if ((index == 0 || index == 1) && !DAT_00767a28)
+    land.construct_called();
+    if ((index == 0 || index == 1) && !g_progress_window)
         show_progress(g_empty_wide_text, 0);
     ObjectStream stream;
-    stream.FUN_006eee00(open(id));
+    stream.construct_on(open(id));
     unsigned magic = value_of(id);
     unsigned land_magic;
     int width;
@@ -73,24 +73,24 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
         goto end;
     if (index != 0 || g_levels[1]) {
         for (i = 0; i < 16; i++) {
-            if (header.starting_points[i].field_4 & 1 && header.starting_points[i].field_0 != -1
+            if (header.starting_points[i].start_flags & 1 && header.starting_points[i].x != -1
                 && !g_players[i]) {
-                if (!make_player(i, i, (int)header.starting_points[i].field_4 >> 2 & 3, 16, 0, 0, 0,
+                if (!make_player(i, i, (int)header.starting_points[i].start_flags >> 2 & 3, 16, 0, 0, 0,
                                  true))
                     goto end;
             }
         }
     }
     file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    if (!land.FUN_006eee80(file ? file->FUN_006f5730(
-            Name_maps(&header.field_4).buffer->text,
+    if (!land.attach(file ? file->construct_opened(
+            Name_maps(&header.land_id).buffer->text,
             MODE_READ | 0x6000) : 0))
         goto end;
-    land_magic = value_of(&header.field_4);
+    land_magic = value_of(&header.land_id);
     if (!read_magic(land, land_magic, MAGIC_LND_4, MAGIC_LND_3))
         goto end;
-    if (!land.read(&width, sizeof width)->good() || width != header.field_1c
-        || !land.read(&height, sizeof height)->good() || height != header.field_1e)
+    if (!land.read(&width, sizeof width)->good() || width != header.land_width
+        || !land.read(&height, sizeof height)->good() || height != header.land_height)
         goto end;
     if (index > 0 && (width != 64 || height != 80 || g_levels[index]))
         goto end;
@@ -114,29 +114,29 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
     }
     level = (Level *)allocate_cleared(sizeof(Level));
     if (!level || !(level = level->FUN_0055bae0(&header, script))
-        || !level->ReadLnd(&land, &header.field_4, width, height,
+        || !level->ReadLnd(&land, &header.land_id, width, height,
                            (land_magic & 0xffff0000) | version, x, y, index)) {
         change(4, CALLS_DESTROY);
         hide_progress();
-        stream.FUN_006eeed0();
-        land.FUN_006eeed0();
-        header.field_0.release();
+        stream.destruct_called();
+        land.destruct_called();
+        header.mission_name.release();
         return 0;
     }
     FUN_00469000(level, index, number);
-    DAT_00767b28 = 1;
-    DAT_00767a2c = index;
+    g_is_one_level_file = 1;
+    g_level_in_file = index;
     i = level->ReadMisBody(&stream, (magic & 0xffff0000) | version);
-    DAT_00767b28 = 0;
-    DAT_00767a2c = index;
+    g_is_one_level_file = 0;
+    g_level_in_file = index;
     if (i)
         loaded = 1;
 end:
     if (LSDAT_00788cb8 || ((index == 0 || index == 3) && !LSDAT_00788cb4))
         hide_progress();
-    stream.FUN_006eeed0();
-    land.FUN_006eeed0();
-    header.field_0.release();
+    stream.destruct_called();
+    land.destruct_called();
+    header.mission_name.release();
     return loaded;
 }
 
@@ -160,10 +160,10 @@ static int place_map(Level *level, const GUID &old_land, const char *land)
 {
     if (moon_files_placed())
         return 1;
-    level->header.field_4 = old_land;
+    level->header.land_id = old_land;
     ByteText path;
-    g_index.FUN_006f8570(DAT_00759fb8.buffer->text,
-                         resource_name(&path, NAME_LND, g_empty_text, land)->chars());
+    g_index.add_file(g_data_directory.buffer->text,
+                     resource_name(&path, NAME_LND, g_empty_text, land)->chars());
     path.release();
     return 0;
 }
@@ -181,12 +181,12 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
         version &= 0xffff;
     }
 #ifdef PORT
-    GUID old_land = g_current_level->header.field_4;
+    GUID old_land = g_current_level->header.land_id;
     moon_files_together();
 #endif
     ObjectStream stream;
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    stream.FUN_006eee00(file ? file->FUN_006f5730(
+    stream.construct_on(file ? file->construct_opened(
         resource_name(TEMPORARY(Name_maps()), NAME_MIS, g_empty_text, name)->chars(),
         MODE_WRITE | 0x6000) : 0);
     GUID made;
@@ -194,15 +194,15 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
         if (CoCreateGuid(&made) != S_OK)
             stream.status = STATUS_FAILED;
         else
-            stream.FUN_006f5d30(&made, name, magic, 1);
+            stream.write_header(&made, name, magic, 1);
     } else
-        stream.FUN_006f5d30(id, name, magic, 1);
-    if (g_current_level->header.field_4 == g_no_guid)
+        stream.write_header(id, name, magic, 1);
+    if (g_current_level->header.land_id == g_no_guid)
         land.assign(name);
     else {
         {
             ByteText path;
-            g_index.name_of_id(&path, &g_current_level->header.field_4);
+            g_index.name_of_id(&path, &g_current_level->header.land_id);
             land.ref(&path);
             path.release();
         }
@@ -213,7 +213,7 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
 #ifdef PORT
         stream.status = STATUS_FAILED;  // no mission without its land
 #endif
-        stream.FUN_006eeed0();
+        stream.destruct_called();
 #ifdef PORT
         place_map(g_current_level, old_land, land.buffer->text);
 #endif
@@ -221,19 +221,19 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
         return 0;
     }
     int number = current_number();
-    DAT_00767b28 = 1;
-    DAT_00767a2c = number;
+    g_is_one_level_file = 1;
+    g_level_in_file = number;
     int saved = g_current_level->WriteMisBody(&stream, (magic & 0xffff0000) | version);
-    DAT_00767a2c = current_number();
-    DAT_00767b28 = 0;
+    g_level_in_file = current_number();
+    g_is_one_level_file = 0;
 #ifdef PORT
     if (!saved)
         stream.status = STATUS_FAILED;
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     if (!place_map(g_current_level, old_land, land.buffer->text))
         saved = 0;
 #else
-    stream.FUN_006eeed0();
+    stream.destruct_called();
 #endif
     land.release();
     return saved;
@@ -244,11 +244,11 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
 // the land by itself first, and then both
 int save_map(const char *name)
 {
-    GUID old_land = g_current_level->header.field_4;
-    g_current_level->header.field_4 = g_no_guid;
+    GUID old_land = g_current_level->header.land_id;
+    g_current_level->header.land_id = g_no_guid;
     if (SaveMisAndLnd(name, &g_no_guid, 0))
         return 1;
-    g_current_level->header.field_4 = old_land;
+    g_current_level->header.land_id = old_land;
     return 0;
 }
 #endif
@@ -257,7 +257,7 @@ int save_map(const char *name)
 extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)
 {
     ObjectStream stream;
-    stream.FUN_006eee00(open(id));
+    stream.construct_on(open(id));
     unsigned magic = value_of(id);
     int width;
     int height;
@@ -270,11 +270,11 @@ extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)
             && level->ReadLnd(&stream, id, width, height, (magic & 0xffff0000) | version, 0, 0, 0)) {
             FUN_00469000(level, 0, -1);
             each_level(level, 1);
-            stream.FUN_006eeed0();
+            stream.destruct_called();
             return 1;
         }
         change(4, CALLS_DESTROY);
     }
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return 0;
 }

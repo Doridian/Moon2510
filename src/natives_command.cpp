@@ -16,14 +16,14 @@ static inline int is_unit(CountedObject *object)
 
 static inline void give(CountedObject *unit, UnitCommand *command)
 {
-    static_cast<CActive *>(unit)->FUN_0040df70(command);
+    static_cast<CActive *>(unit)->take_command(command);
     release(command);
 }
 
 // The same for a command that has a point: it's there, so nothing tests it
 static inline void give_point(CountedObject *unit, UnitCommand *command)
 {
-    static_cast<CActive *>(unit)->FUN_0040df70(command);
+    static_cast<CActive *>(unit)->take_command(command);
     command->give_up();
 }
 
@@ -31,87 +31,87 @@ static inline void give_point(CountedObject *unit, UnitCommand *command)
 // first three bytes); a target, held at +0x24; and six integers, of which
 // only the last three are kept, as a point (the lines, double lines and
 // areas: what the first three are for, the code doesn't say).
-extern "C" const char DAT_00749e80[];   // CommandStop
-extern "C" const char DAT_00749e8c[];   // CommandLand
-extern "C" const char DAT_00749e98[];   // CommandMove
-extern "C" const char DAT_00749ea4[];   // CommandAttack
-extern "C" const char DAT_00749eb4[];   // CommandAttackOnPoint
-extern "C" const char DAT_00749ecc[];   // CommandEscort
-extern "C" const char DAT_00749edc[];   // CommandHoldPosition
-extern "C" const char DAT_00749ef0[];   // CommandPatrol
-extern "C" const char DAT_00749f00[];   // CommandSetHarvestPoint
-extern "C" const char DAT_00749f18[];   // CommandRepair
-extern "C" const char DAT_00749f28[];   // CommandConvert
-extern "C" const char DAT_00749f38[];   // CommandRepaint
-extern "C" const char DAT_00749f48[];   // CommandUpgrade
-extern "C" const char DAT_00749f58[];   // CommandSetContainerSource
-extern "C" const char DAT_00749f74[];   // CommandGetSingleContainer
-extern "C" const char DAT_00749f90[];   // CommandSetContainerDestination
-extern "C" const char DAT_00749fb0[];   // CommandEnter
-extern "C" const char DAT_00749fc0[];   // CommandSendSupplyRequest
-extern "C" const char DAT_00749fdc[];   // CommandFlyForSupply
-extern "C" const char DAT_00749ff0[];   // CommandSetTransporterSupplyCenter
-extern "C" const char DAT_0074a014[];   // CommandMoveToSupplyCenterForLoading
-extern "C" const char DAT_0074a038[];   // CommandUserNoParam0
-extern "C" const char DAT_0074a04c[];   // CommandUserNoParam1
-extern "C" const char DAT_0074a060[];   // CommandUserNoParam2
-extern "C" const char DAT_0074a074[];   // CommandUserNoParam3
-extern "C" const char DAT_0074a088[];   // CommandUserNoParam4
-extern "C" const char DAT_0074a09c[];   // CommandUserNoParam5
-extern "C" const char DAT_0074a0b0[];   // CommandUserNoParam6
-extern "C" const char DAT_0074a0c4[];   // CommandUserNoParam7
-extern "C" const char DAT_0074a0d8[];   // CommandUserNoParam8
-extern "C" const char DAT_0074a0ec[];   // CommandUserNoParam9
-extern "C" const char DAT_0074a100[];   // CommandUserObject0
-extern "C" const char DAT_0074a114[];   // CommandUserObject1
-extern "C" const char DAT_0074a128[];   // CommandUserObject2
-extern "C" const char DAT_0074a13c[];   // CommandUserObject3
-extern "C" const char DAT_0074a150[];   // CommandUserObject4
-extern "C" const char DAT_0074a164[];   // CommandUserObject5
-extern "C" const char DAT_0074a178[];   // CommandUserObject6
-extern "C" const char DAT_0074a18c[];   // CommandUserObject7
-extern "C" const char DAT_0074a1a0[];   // CommandUserObject8
-extern "C" const char DAT_0074a1b4[];   // CommandUserObject9
-extern "C" const char DAT_0074a1c8[];   // CommandUserPoint0
-extern "C" const char DAT_0074a1dc[];   // CommandUserPoint1
-extern "C" const char DAT_0074a1f0[];   // CommandUserPoint2
-extern "C" const char DAT_0074a204[];   // CommandUserPoint3
-extern "C" const char DAT_0074a218[];   // CommandUserPoint4
-extern "C" const char DAT_0074a22c[];   // CommandUserPoint5
-extern "C" const char DAT_0074a240[];   // CommandUserPoint6
-extern "C" const char DAT_0074a254[];   // CommandUserPoint7
-extern "C" const char DAT_0074a268[];   // CommandUserPoint8
-extern "C" const char DAT_0074a27c[];   // CommandUserPoint9
-extern "C" const char DAT_0074a290[];   // CommandUserLine0
-extern "C" const char DAT_0074a2a4[];   // CommandUserLine1
-extern "C" const char DAT_0074a2b8[];   // CommandUserLine2
-extern "C" const char DAT_0074a2cc[];   // CommandUserLine3
-extern "C" const char DAT_0074a2e0[];   // CommandUserLine4
-extern "C" const char DAT_0074a2f4[];   // CommandUserLine5
-extern "C" const char DAT_0074a308[];   // CommandUserLine6
-extern "C" const char DAT_0074a31c[];   // CommandUserLine7
-extern "C" const char DAT_0074a330[];   // CommandUserLine8
-extern "C" const char DAT_0074a344[];   // CommandUserLine9
-extern "C" const char DAT_0074a358[];   // CommandUserDoubleLine0
-extern "C" const char DAT_0074a370[];   // CommandUserDoubleLine1
-extern "C" const char DAT_0074a388[];   // CommandUserDoubleLine2
-extern "C" const char DAT_0074a3a0[];   // CommandUserDoubleLine3
-extern "C" const char DAT_0074a3b8[];   // CommandUserDoubleLine4
-extern "C" const char DAT_0074a3d0[];   // CommandUserDoubleLine5
-extern "C" const char DAT_0074a3e8[];   // CommandUserDoubleLine6
-extern "C" const char DAT_0074a400[];   // CommandUserDoubleLine7
-extern "C" const char DAT_0074a418[];   // CommandUserDoubleLine8
-extern "C" const char DAT_0074a430[];   // CommandUserDoubleLine9
-extern "C" const char DAT_0074a448[];   // CommandUserArea0
-extern "C" const char DAT_0074a45c[];   // CommandUserArea1
-extern "C" const char DAT_0074a470[];   // CommandUserArea2
-extern "C" const char DAT_0074a484[];   // CommandUserArea3
-extern "C" const char DAT_0074a498[];   // CommandUserArea4
-extern "C" const char DAT_0074a4ac[];   // CommandUserArea5
-extern "C" const char DAT_0074a4c0[];   // CommandUserArea6
-extern "C" const char DAT_0074a4d4[];   // CommandUserArea7
-extern "C" const char DAT_0074a4e8[];   // CommandUserArea8
-extern "C" const char DAT_0074a4fc[];   // CommandUserArea9
+extern "C" const char g_command_stop_name[];  // CommandStop
+extern "C" const char g_command_land_name[];  // CommandLand
+extern "C" const char g_command_move_name[];  // CommandMove
+extern "C" const char g_command_attack_name[];  // CommandAttack
+extern "C" const char g_command_attack_on_point_name[];  // CommandAttackOnPoint
+extern "C" const char g_command_escort_name[];  // CommandEscort
+extern "C" const char g_command_hold_position_name[];  // CommandHoldPosition
+extern "C" const char g_command_patrol_name[];  // CommandPatrol
+extern "C" const char g_command_set_harvest_point_name[];  // CommandSetHarvestPoint
+extern "C" const char g_command_repair_name[];  // CommandRepair
+extern "C" const char g_command_convert_name[];  // CommandConvert
+extern "C" const char g_command_repaint_name[];  // CommandRepaint
+extern "C" const char g_command_upgrade_name[];  // CommandUpgrade
+extern "C" const char g_command_set_container_source_name[];  // CommandSetContainerSource
+extern "C" const char g_command_get_single_container_name[];  // CommandGetSingleContainer
+extern "C" const char g_command_set_container_destination_name[];  // CommandSetContainerDestination
+extern "C" const char g_command_enter_name[];  // CommandEnter
+extern "C" const char g_command_send_supply_request_name[];  // CommandSendSupplyRequest
+extern "C" const char g_command_fly_for_supply_name[];  // CommandFlyForSupply
+extern "C" const char g_command_set_transporter_supply_center_name[];  // CommandSetTransporterSupplyCenter
+extern "C" const char g_command_move_to_supply_center_for_loading_name[];  // CommandMoveToSupplyCenterForLoading
+extern "C" const char g_command_user_no_param0_name[];  // CommandUserNoParam0
+extern "C" const char g_command_user_no_param1_name[];  // CommandUserNoParam1
+extern "C" const char g_command_user_no_param2_name[];  // CommandUserNoParam2
+extern "C" const char g_command_user_no_param3_name[];  // CommandUserNoParam3
+extern "C" const char g_command_user_no_param4_name[];  // CommandUserNoParam4
+extern "C" const char g_command_user_no_param5_name[];  // CommandUserNoParam5
+extern "C" const char g_command_user_no_param6_name[];  // CommandUserNoParam6
+extern "C" const char g_command_user_no_param7_name[];  // CommandUserNoParam7
+extern "C" const char g_command_user_no_param8_name[];  // CommandUserNoParam8
+extern "C" const char g_command_user_no_param9_name[];  // CommandUserNoParam9
+extern "C" const char g_command_user_object0_name[];  // CommandUserObject0
+extern "C" const char g_command_user_object1_name[];  // CommandUserObject1
+extern "C" const char g_command_user_object2_name[];  // CommandUserObject2
+extern "C" const char g_command_user_object3_name[];  // CommandUserObject3
+extern "C" const char g_command_user_object4_name[];  // CommandUserObject4
+extern "C" const char g_command_user_object5_name[];  // CommandUserObject5
+extern "C" const char g_command_user_object6_name[];  // CommandUserObject6
+extern "C" const char g_command_user_object7_name[];  // CommandUserObject7
+extern "C" const char g_command_user_object8_name[];  // CommandUserObject8
+extern "C" const char g_command_user_object9_name[];  // CommandUserObject9
+extern "C" const char g_command_user_point0_name[];  // CommandUserPoint0
+extern "C" const char g_command_user_point1_name[];  // CommandUserPoint1
+extern "C" const char g_command_user_point2_name[];  // CommandUserPoint2
+extern "C" const char g_command_user_point3_name[];  // CommandUserPoint3
+extern "C" const char g_command_user_point4_name[];  // CommandUserPoint4
+extern "C" const char g_command_user_point5_name[];  // CommandUserPoint5
+extern "C" const char g_command_user_point6_name[];  // CommandUserPoint6
+extern "C" const char g_command_user_point7_name[];  // CommandUserPoint7
+extern "C" const char g_command_user_point8_name[];  // CommandUserPoint8
+extern "C" const char g_command_user_point9_name[];  // CommandUserPoint9
+extern "C" const char g_command_user_line0_name[];  // CommandUserLine0
+extern "C" const char g_command_user_line1_name[];  // CommandUserLine1
+extern "C" const char g_command_user_line2_name[];  // CommandUserLine2
+extern "C" const char g_command_user_line3_name[];  // CommandUserLine3
+extern "C" const char g_command_user_line4_name[];  // CommandUserLine4
+extern "C" const char g_command_user_line5_name[];  // CommandUserLine5
+extern "C" const char g_command_user_line6_name[];  // CommandUserLine6
+extern "C" const char g_command_user_line7_name[];  // CommandUserLine7
+extern "C" const char g_command_user_line8_name[];  // CommandUserLine8
+extern "C" const char g_command_user_line9_name[];  // CommandUserLine9
+extern "C" const char g_command_user_double_line0_name[];  // CommandUserDoubleLine0
+extern "C" const char g_command_user_double_line1_name[];  // CommandUserDoubleLine1
+extern "C" const char g_command_user_double_line2_name[];  // CommandUserDoubleLine2
+extern "C" const char g_command_user_double_line3_name[];  // CommandUserDoubleLine3
+extern "C" const char g_command_user_double_line4_name[];  // CommandUserDoubleLine4
+extern "C" const char g_command_user_double_line5_name[];  // CommandUserDoubleLine5
+extern "C" const char g_command_user_double_line6_name[];  // CommandUserDoubleLine6
+extern "C" const char g_command_user_double_line7_name[];  // CommandUserDoubleLine7
+extern "C" const char g_command_user_double_line8_name[];  // CommandUserDoubleLine8
+extern "C" const char g_command_user_double_line9_name[];  // CommandUserDoubleLine9
+extern "C" const char g_command_user_area0_name[];  // CommandUserArea0
+extern "C" const char g_command_user_area1_name[];  // CommandUserArea1
+extern "C" const char g_command_user_area2_name[];  // CommandUserArea2
+extern "C" const char g_command_user_area3_name[];  // CommandUserArea3
+extern "C" const char g_command_user_area4_name[];  // CommandUserArea4
+extern "C" const char g_command_user_area5_name[];  // CommandUserArea5
+extern "C" const char g_command_user_area6_name[];  // CommandUserArea6
+extern "C" const char g_command_user_area7_name[];  // CommandUserArea7
+extern "C" const char g_command_user_area8_name[];  // CommandUserArea8
+extern "C" const char g_command_user_area9_name[];  // CommandUserArea9
 
 extern "C" void __stdcall CommandStop(CountedObject *unit)
 {
@@ -119,7 +119,7 @@ extern "C" void __stdcall CommandStop(CountedObject *unit)
         give(unit, make_command(COMMAND_STOP));
         return;
     }
-    ReportScriptError_V(DAT_00749e80, unit);
+    ReportScriptError_V(g_command_stop_name, unit);
 }
 
 extern "C" void __stdcall CommandLand(CountedObject *unit)
@@ -128,7 +128,7 @@ extern "C" void __stdcall CommandLand(CountedObject *unit)
         give(unit, make_command(COMMAND_LAND));
         return;
     }
-    ReportScriptError_V(DAT_00749e8c, unit);
+    ReportScriptError_V(g_command_land_name, unit);
 }
 
 extern "C" void __stdcall CommandMove(CountedObject *unit, int x, int y, int z)
@@ -141,7 +141,7 @@ extern "C" void __stdcall CommandMove(CountedObject *unit, int x, int y, int z)
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_00749e98, unit, x, y, z);
+    ReportScriptError_III(g_command_move_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandAttack(CountedObject *unit, CountedObject *target)
@@ -152,7 +152,7 @@ extern "C" void __stdcall CommandAttack(CountedObject *unit, CountedObject *targ
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749ea4, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_attack_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandAttackOnPoint(CountedObject *unit, int x, int y, int z)
@@ -165,7 +165,7 @@ extern "C" void __stdcall CommandAttackOnPoint(CountedObject *unit, int x, int y
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_00749eb4, unit, x, y, z);
+    ReportScriptError_III(g_command_attack_on_point_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandEscort(CountedObject *unit, CountedObject *target)
@@ -176,7 +176,7 @@ extern "C" void __stdcall CommandEscort(CountedObject *unit, CountedObject *targ
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749ecc, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_escort_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandHoldPosition(CountedObject *unit)
@@ -185,7 +185,7 @@ extern "C" void __stdcall CommandHoldPosition(CountedObject *unit)
         give(unit, make_command(COMMAND_HOLD_POSITION));
         return;
     }
-    ReportScriptError_V(DAT_00749edc, unit);
+    ReportScriptError_V(g_command_hold_position_name, unit);
 }
 
 extern "C" void __stdcall CommandPatrol(CountedObject *unit, int x, int y, int z)
@@ -198,7 +198,7 @@ extern "C" void __stdcall CommandPatrol(CountedObject *unit, int x, int y, int z
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_00749ef0, unit, x, y, z);
+    ReportScriptError_III(g_command_patrol_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandSetHarvestPoint(CountedObject *unit, int x, int y, int z)
@@ -211,7 +211,7 @@ extern "C" void __stdcall CommandSetHarvestPoint(CountedObject *unit, int x, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_00749f00, unit, x, y, z);
+    ReportScriptError_III(g_command_set_harvest_point_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandRepair(CountedObject *unit, CountedObject *target)
@@ -222,7 +222,7 @@ extern "C" void __stdcall CommandRepair(CountedObject *unit, CountedObject *targ
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f18, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_repair_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandConvert(CountedObject *unit, CountedObject *target)
@@ -233,7 +233,7 @@ extern "C" void __stdcall CommandConvert(CountedObject *unit, CountedObject *tar
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f28, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_convert_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandRepaint(CountedObject *unit, CountedObject *target)
@@ -244,7 +244,7 @@ extern "C" void __stdcall CommandRepaint(CountedObject *unit, CountedObject *tar
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f38, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_repaint_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUpgrade(CountedObject *unit, CountedObject *target)
@@ -255,7 +255,7 @@ extern "C" void __stdcall CommandUpgrade(CountedObject *unit, CountedObject *tar
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f48, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_upgrade_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandSetContainerSource(CountedObject *unit, CountedObject *target)
@@ -266,7 +266,7 @@ extern "C" void __stdcall CommandSetContainerSource(CountedObject *unit, Counted
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f58, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_set_container_source_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandGetSingleContainer(CountedObject *unit, CountedObject *target)
@@ -277,7 +277,7 @@ extern "C" void __stdcall CommandGetSingleContainer(CountedObject *unit, Counted
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f74, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_get_single_container_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandSetContainerDestination(CountedObject *unit, CountedObject *target)
@@ -288,7 +288,7 @@ extern "C" void __stdcall CommandSetContainerDestination(CountedObject *unit, Co
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f90, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_set_container_destination_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandEnter(CountedObject *unit, CountedObject *target)
@@ -299,7 +299,7 @@ extern "C" void __stdcall CommandEnter(CountedObject *unit, CountedObject *targe
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749fb0, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_enter_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandSendSupplyRequest(CountedObject *unit)
@@ -308,7 +308,7 @@ extern "C" void __stdcall CommandSendSupplyRequest(CountedObject *unit)
         give(unit, make_command(COMMAND_SEND_SUPPLY_REQUEST));
         return;
     }
-    ReportScriptError_V(DAT_00749fc0, unit);
+    ReportScriptError_V(g_command_send_supply_request_name, unit);
 }
 
 extern "C" void __stdcall CommandFlyForSupply(CountedObject *unit)
@@ -317,7 +317,7 @@ extern "C" void __stdcall CommandFlyForSupply(CountedObject *unit)
         give(unit, make_command(COMMAND_FLY_FOR_SUPPLY));
         return;
     }
-    ReportScriptError_V(DAT_00749fdc, unit);
+    ReportScriptError_V(g_command_fly_for_supply_name, unit);
 }
 
 extern "C" void __stdcall CommandSetTransporterSupplyCenter(CountedObject *unit, CountedObject *target)
@@ -328,7 +328,7 @@ extern "C" void __stdcall CommandSetTransporterSupplyCenter(CountedObject *unit,
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749ff0, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_set_transporter_supply_center_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(CountedObject *unit)
@@ -337,7 +337,7 @@ extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(CountedObject *uni
         give(unit, make_command(COMMAND_MOVE_TO_SUPPLY_CENTER_FOR_LOADING));
         return;
     }
-    ReportScriptError_V(DAT_0074a014, unit);
+    ReportScriptError_V(g_command_move_to_supply_center_for_loading_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam0(CountedObject *unit)
@@ -346,7 +346,7 @@ extern "C" void __stdcall CommandUserNoParam0(CountedObject *unit)
         give(unit, make_command(COMMAND_USER_NO_PARAM_0));
         return;
     }
-    ReportScriptError_V(DAT_0074a038, unit);
+    ReportScriptError_V(g_command_user_no_param0_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam1(CountedObject *unit)
@@ -355,7 +355,7 @@ extern "C" void __stdcall CommandUserNoParam1(CountedObject *unit)
         give(unit, make_command(0x41));
         return;
     }
-    ReportScriptError_V(DAT_0074a04c, unit);
+    ReportScriptError_V(g_command_user_no_param1_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam2(CountedObject *unit)
@@ -364,7 +364,7 @@ extern "C" void __stdcall CommandUserNoParam2(CountedObject *unit)
         give(unit, make_command(0x42));
         return;
     }
-    ReportScriptError_V(DAT_0074a060, unit);
+    ReportScriptError_V(g_command_user_no_param2_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam3(CountedObject *unit)
@@ -373,7 +373,7 @@ extern "C" void __stdcall CommandUserNoParam3(CountedObject *unit)
         give(unit, make_command(0x43));
         return;
     }
-    ReportScriptError_V(DAT_0074a074, unit);
+    ReportScriptError_V(g_command_user_no_param3_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam4(CountedObject *unit)
@@ -382,7 +382,7 @@ extern "C" void __stdcall CommandUserNoParam4(CountedObject *unit)
         give(unit, make_command(0x44));
         return;
     }
-    ReportScriptError_V(DAT_0074a088, unit);
+    ReportScriptError_V(g_command_user_no_param4_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam5(CountedObject *unit)
@@ -391,7 +391,7 @@ extern "C" void __stdcall CommandUserNoParam5(CountedObject *unit)
         give(unit, make_command(0x45));
         return;
     }
-    ReportScriptError_V(DAT_0074a09c, unit);
+    ReportScriptError_V(g_command_user_no_param5_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam6(CountedObject *unit)
@@ -400,7 +400,7 @@ extern "C" void __stdcall CommandUserNoParam6(CountedObject *unit)
         give(unit, make_command(0x46));
         return;
     }
-    ReportScriptError_V(DAT_0074a0b0, unit);
+    ReportScriptError_V(g_command_user_no_param6_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam7(CountedObject *unit)
@@ -409,7 +409,7 @@ extern "C" void __stdcall CommandUserNoParam7(CountedObject *unit)
         give(unit, make_command(0x47));
         return;
     }
-    ReportScriptError_V(DAT_0074a0c4, unit);
+    ReportScriptError_V(g_command_user_no_param7_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam8(CountedObject *unit)
@@ -418,7 +418,7 @@ extern "C" void __stdcall CommandUserNoParam8(CountedObject *unit)
         give(unit, make_command(0x48));
         return;
     }
-    ReportScriptError_V(DAT_0074a0d8, unit);
+    ReportScriptError_V(g_command_user_no_param8_name, unit);
 }
 
 extern "C" void __stdcall CommandUserNoParam9(CountedObject *unit)
@@ -427,7 +427,7 @@ extern "C" void __stdcall CommandUserNoParam9(CountedObject *unit)
         give(unit, make_command(COMMAND_USER_NO_PARAM_9));
         return;
     }
-    ReportScriptError_V(DAT_0074a0ec, unit);
+    ReportScriptError_V(g_command_user_no_param9_name, unit);
 }
 
 extern "C" void __stdcall CommandUserObject0(CountedObject *unit, CountedObject *target)
@@ -438,7 +438,7 @@ extern "C" void __stdcall CommandUserObject0(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a100, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object0_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject1(CountedObject *unit, CountedObject *target)
@@ -449,7 +449,7 @@ extern "C" void __stdcall CommandUserObject1(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a114, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object1_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject2(CountedObject *unit, CountedObject *target)
@@ -460,7 +460,7 @@ extern "C" void __stdcall CommandUserObject2(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a128, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object2_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject3(CountedObject *unit, CountedObject *target)
@@ -471,7 +471,7 @@ extern "C" void __stdcall CommandUserObject3(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a13c, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object3_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject4(CountedObject *unit, CountedObject *target)
@@ -482,7 +482,7 @@ extern "C" void __stdcall CommandUserObject4(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a150, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object4_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject5(CountedObject *unit, CountedObject *target)
@@ -493,7 +493,7 @@ extern "C" void __stdcall CommandUserObject5(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a164, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object5_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject6(CountedObject *unit, CountedObject *target)
@@ -504,7 +504,7 @@ extern "C" void __stdcall CommandUserObject6(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a178, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object6_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject7(CountedObject *unit, CountedObject *target)
@@ -515,7 +515,7 @@ extern "C" void __stdcall CommandUserObject7(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a18c, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object7_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject8(CountedObject *unit, CountedObject *target)
@@ -526,7 +526,7 @@ extern "C" void __stdcall CommandUserObject8(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a1a0, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object8_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject9(CountedObject *unit, CountedObject *target)
@@ -537,7 +537,7 @@ extern "C" void __stdcall CommandUserObject9(CountedObject *unit, CountedObject 
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a1b4, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_user_object9_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserPoint0(CountedObject *unit, int x, int y, int z)
@@ -550,7 +550,7 @@ extern "C" void __stdcall CommandUserPoint0(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a1c8, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point0_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint1(CountedObject *unit, int x, int y, int z)
@@ -563,7 +563,7 @@ extern "C" void __stdcall CommandUserPoint1(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a1dc, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point1_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint2(CountedObject *unit, int x, int y, int z)
@@ -576,7 +576,7 @@ extern "C" void __stdcall CommandUserPoint2(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a1f0, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point2_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint3(CountedObject *unit, int x, int y, int z)
@@ -589,7 +589,7 @@ extern "C" void __stdcall CommandUserPoint3(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a204, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point3_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint4(CountedObject *unit, int x, int y, int z)
@@ -602,7 +602,7 @@ extern "C" void __stdcall CommandUserPoint4(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a218, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point4_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint5(CountedObject *unit, int x, int y, int z)
@@ -615,7 +615,7 @@ extern "C" void __stdcall CommandUserPoint5(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a22c, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point5_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint6(CountedObject *unit, int x, int y, int z)
@@ -628,7 +628,7 @@ extern "C" void __stdcall CommandUserPoint6(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a240, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point6_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint7(CountedObject *unit, int x, int y, int z)
@@ -641,7 +641,7 @@ extern "C" void __stdcall CommandUserPoint7(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a254, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point7_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint8(CountedObject *unit, int x, int y, int z)
@@ -654,7 +654,7 @@ extern "C" void __stdcall CommandUserPoint8(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a268, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point8_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserPoint9(CountedObject *unit, int x, int y, int z)
@@ -667,7 +667,7 @@ extern "C" void __stdcall CommandUserPoint9(CountedObject *unit, int x, int y, i
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(DAT_0074a27c, unit, x, y, z);
+    ReportScriptError_III(g_command_user_point9_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine0(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -680,7 +680,7 @@ extern "C" void __stdcall CommandUserLine0(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a290, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line0_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine1(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -693,7 +693,7 @@ extern "C" void __stdcall CommandUserLine1(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a2a4, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line1_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine2(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -706,7 +706,7 @@ extern "C" void __stdcall CommandUserLine2(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a2b8, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line2_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine3(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -719,7 +719,7 @@ extern "C" void __stdcall CommandUserLine3(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a2cc, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line3_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine4(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -732,7 +732,7 @@ extern "C" void __stdcall CommandUserLine4(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a2e0, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line4_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine5(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -745,7 +745,7 @@ extern "C" void __stdcall CommandUserLine5(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a2f4, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line5_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine6(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -758,7 +758,7 @@ extern "C" void __stdcall CommandUserLine6(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a308, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line6_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine7(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -771,7 +771,7 @@ extern "C" void __stdcall CommandUserLine7(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a31c, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line7_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine8(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -784,7 +784,7 @@ extern "C" void __stdcall CommandUserLine8(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a330, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line8_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserLine9(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -797,7 +797,7 @@ extern "C" void __stdcall CommandUserLine9(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a344, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_line9_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine0(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -810,7 +810,7 @@ extern "C" void __stdcall CommandUserDoubleLine0(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a358, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line0_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine1(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -823,7 +823,7 @@ extern "C" void __stdcall CommandUserDoubleLine1(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a370, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line1_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine2(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -836,7 +836,7 @@ extern "C" void __stdcall CommandUserDoubleLine2(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a388, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line2_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine3(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -849,7 +849,7 @@ extern "C" void __stdcall CommandUserDoubleLine3(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a3a0, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line3_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine4(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -862,7 +862,7 @@ extern "C" void __stdcall CommandUserDoubleLine4(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a3b8, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line4_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine5(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -875,7 +875,7 @@ extern "C" void __stdcall CommandUserDoubleLine5(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a3d0, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line5_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine6(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -888,7 +888,7 @@ extern "C" void __stdcall CommandUserDoubleLine6(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a3e8, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line6_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine7(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -901,7 +901,7 @@ extern "C" void __stdcall CommandUserDoubleLine7(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a400, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line7_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine8(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -914,7 +914,7 @@ extern "C" void __stdcall CommandUserDoubleLine8(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a418, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line8_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserDoubleLine9(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -927,7 +927,7 @@ extern "C" void __stdcall CommandUserDoubleLine9(CountedObject *unit, int a, int
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a430, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_double_line9_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea0(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -940,7 +940,7 @@ extern "C" void __stdcall CommandUserArea0(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a448, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area0_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea1(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -953,7 +953,7 @@ extern "C" void __stdcall CommandUserArea1(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a45c, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area1_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea2(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -966,7 +966,7 @@ extern "C" void __stdcall CommandUserArea2(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a470, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area2_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea3(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -979,7 +979,7 @@ extern "C" void __stdcall CommandUserArea3(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a484, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area3_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea4(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -992,7 +992,7 @@ extern "C" void __stdcall CommandUserArea4(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a498, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area4_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea5(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -1005,7 +1005,7 @@ extern "C" void __stdcall CommandUserArea5(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a4ac, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area5_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea6(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -1018,7 +1018,7 @@ extern "C" void __stdcall CommandUserArea6(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a4c0, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area6_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea7(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -1031,7 +1031,7 @@ extern "C" void __stdcall CommandUserArea7(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a4d4, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area7_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea8(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -1044,7 +1044,7 @@ extern "C" void __stdcall CommandUserArea8(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a4e8, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area8_name, unit, a, b, c, x, y, z);
 }
 
 extern "C" void __stdcall CommandUserArea9(CountedObject *unit, int a, int b, int c, int x, int y, int z)
@@ -1057,34 +1057,34 @@ extern "C" void __stdcall CommandUserArea9(CountedObject *unit, int a, int b, in
         give_point(unit, command);
         return;
     }
-    ReportScriptError_IIIIII(DAT_0074a4fc, unit, a, b, c, x, y, z);
+    ReportScriptError_IIIIII(g_command_user_area9_name, unit, a, b, c, x, y, z);
 }
 
 // Lost Souls' own: a game recorded into a unit's commands, the transporters', the
 // buildings' that make weather and more. Their names, the reports':
-extern "C" const char LSDAT_0076887c[];   // BeginRecord
-extern "C" const char LSDAT_00768888[];   // EndRecord
-extern "C" const char LSDAT_00768894[];   // BeginQuickRecord
-extern "C" const char LSDAT_007688a8[];   // EndQuickRecord
-extern "C" const char LSDAT_007688b8[];   // RepeatRecordExecution
-extern "C" const char LSDAT_007688d0[];   // ExecuteRecord
-extern "C" const char LSDAT_00768ce0[];   // CommandTransporterGetUnit
-extern "C" const char LSDAT_00768cfc[];   // CommandTransporterPutUnit
-extern "C" const char LSDAT_00768d18[];   // CommandTransporterPutUnitToPoint
-extern "C" const char LSDAT_00768d3c[];   // CommandTransporterDropUnit
-extern "C" const char LSDAT_00768d58[];   // CommandTransporterDropUnitToPoint
-extern "C" const char LSDAT_00768d7c[];   // CommandTransporterSetAutoGetUnit
-extern "C" const char LSDAT_00768da0[];   // CommandTransporterSetAutoPutUnit
-extern "C" const char LSDAT_0076929c[];   // BuildingTurnOnOff
-extern "C" const char LSDAT_007692b0[];   // BuildingSuperAttack
-extern "C" const char LSDAT_007692c4[];   // BuildingAutodestruction
-extern "C" const char LSDAT_007692dc[];   // SoldBuilding
-extern "C" const char LSDAT_007692ec[];   // BuildingCreateRain
-extern "C" const char LSDAT_00769300[];   // BuildingCreateSnow
-extern "C" const char LSDAT_00769314[];   // BuildingCreateRainStorm
-extern "C" const char LSDAT_0076932c[];   // BuildingCreateMeteorRain
-extern "C" const char LSDAT_00769348[];   // BuildingCreateWind
-extern "C" const char LSDAT_0076935c[];   // BuildingRemoveCloud
+extern "C" const char g_begin_record_name[];  // BeginRecord
+extern "C" const char g_end_record_name[];  // EndRecord
+extern "C" const char g_begin_quick_record_name[];  // BeginQuickRecord
+extern "C" const char g_end_quick_record_name[];  // EndQuickRecord
+extern "C" const char g_repeat_record_execution_name[];  // RepeatRecordExecution
+extern "C" const char g_execute_record_name[];  // ExecuteRecord
+extern "C" const char g_command_transporter_get_unit_name[];  // CommandTransporterGetUnit
+extern "C" const char g_command_transporter_put_unit_name[];  // CommandTransporterPutUnit
+extern "C" const char g_command_transporter_put_unit_to_point_name[];  // CommandTransporterPutUnitToPoint
+extern "C" const char g_command_transporter_drop_unit_name[];  // CommandTransporterDropUnit
+extern "C" const char g_command_transporter_drop_unit_to_point_name[];  // CommandTransporterDropUnitToPoint
+extern "C" const char g_command_transporter_set_auto_get_unit_name[];  // CommandTransporterSetAutoGetUnit
+extern "C" const char g_command_transporter_set_auto_put_unit_name[];  // CommandTransporterSetAutoPutUnit
+extern "C" const char g_building_turn_on_off_name[];  // BuildingTurnOnOff
+extern "C" const char g_building_super_attack_name[];  // BuildingSuperAttack
+extern "C" const char g_building_autodestruction_name[];  // BuildingAutodestruction
+extern "C" const char g_sold_building_name[];  // SoldBuilding
+extern "C" const char g_building_create_rain_name[];  // BuildingCreateRain
+extern "C" const char g_building_create_snow_name[];  // BuildingCreateSnow
+extern "C" const char g_building_create_rain_storm_name[];  // BuildingCreateRainStorm
+extern "C" const char g_building_create_meteor_rain_name[];  // BuildingCreateMeteorRain
+extern "C" const char g_building_create_wind_name[];  // BuildingCreateWind
+extern "C" const char g_building_remove_cloud_name[];  // BuildingRemoveCloud
 
 extern "C" void __stdcall BeginRecord(CountedObject *unit)
 {
@@ -1092,7 +1092,7 @@ extern "C" void __stdcall BeginRecord(CountedObject *unit)
         give(unit, make_command(COMMAND_BEGIN_RECORD));
         return;
     }
-    ReportScriptError_V(LSDAT_0076887c, unit);
+    ReportScriptError_V(g_begin_record_name, unit);
 }
 
 extern "C" void __stdcall EndRecord(CountedObject *unit)
@@ -1101,7 +1101,7 @@ extern "C" void __stdcall EndRecord(CountedObject *unit)
         give(unit, make_command(COMMAND_END_RECORD));
         return;
     }
-    ReportScriptError_V(LSDAT_00768888, unit);
+    ReportScriptError_V(g_end_record_name, unit);
 }
 
 extern "C" void __stdcall BeginQuickRecord(CountedObject *unit)
@@ -1110,7 +1110,7 @@ extern "C" void __stdcall BeginQuickRecord(CountedObject *unit)
         give(unit, make_command(COMMAND_BEGIN_QUICK_RECORD));
         return;
     }
-    ReportScriptError_V(LSDAT_00768894, unit);
+    ReportScriptError_V(g_begin_quick_record_name, unit);
 }
 
 extern "C" void __stdcall EndQuickRecord(CountedObject *unit)
@@ -1119,7 +1119,7 @@ extern "C" void __stdcall EndQuickRecord(CountedObject *unit)
         give(unit, make_command(COMMAND_END_QUICK_RECORD));
         return;
     }
-    ReportScriptError_V(LSDAT_007688a8, unit);
+    ReportScriptError_V(g_end_quick_record_name, unit);
 }
 
 extern "C" void __stdcall RepeatRecordExecution(CountedObject *unit)
@@ -1128,7 +1128,7 @@ extern "C" void __stdcall RepeatRecordExecution(CountedObject *unit)
         give(unit, make_command(COMMAND_REPEAT_RECORD_EXECUTION));
         return;
     }
-    ReportScriptError_V(LSDAT_007688b8, unit);
+    ReportScriptError_V(g_repeat_record_execution_name, unit);
 }
 
 extern "C" void __stdcall ExecuteRecord(CountedObject *unit)
@@ -1137,7 +1137,7 @@ extern "C" void __stdcall ExecuteRecord(CountedObject *unit)
         give(unit, make_command(COMMAND_EXECUTE_RECORD));
         return;
     }
-    ReportScriptError_V(LSDAT_007688d0, unit);
+    ReportScriptError_V(g_execute_record_name, unit);
 }
 
 extern "C" void __stdcall CommandTransporterGetUnit(CountedObject *unit, CountedObject *target)
@@ -1148,7 +1148,7 @@ extern "C" void __stdcall CommandTransporterGetUnit(CountedObject *unit, Counted
         give(unit, command);
         return;
     }
-    ReportScriptError_X(LSDAT_00768ce0, unit, SHOWN_ADDRESS(target));
+    ReportScriptError_X(g_command_transporter_get_unit_name, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandTransporterPutUnit(CountedObject *unit)
@@ -1157,7 +1157,7 @@ extern "C" void __stdcall CommandTransporterPutUnit(CountedObject *unit)
         give(unit, make_command(COMMAND_TRANSPORTER_PUT_UNIT));
         return;
     }
-    ReportScriptError_V(LSDAT_00768cfc, unit);
+    ReportScriptError_V(g_command_transporter_put_unit_name, unit);
 }
 
 extern "C" void __stdcall CommandTransporterPutUnitToPoint(CountedObject *unit, int x, int y, int z)
@@ -1170,7 +1170,7 @@ extern "C" void __stdcall CommandTransporterPutUnitToPoint(CountedObject *unit, 
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00768d18, unit, x, y, z);
+    ReportScriptError_III(g_command_transporter_put_unit_to_point_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandTransporterDropUnit(CountedObject *unit)
@@ -1179,7 +1179,7 @@ extern "C" void __stdcall CommandTransporterDropUnit(CountedObject *unit)
         give(unit, make_command(COMMAND_TRANSPORTER_DROP_UNIT));
         return;
     }
-    ReportScriptError_V(LSDAT_00768d3c, unit);
+    ReportScriptError_V(g_command_transporter_drop_unit_name, unit);
 }
 
 extern "C" void __stdcall CommandTransporterDropUnitToPoint(CountedObject *unit, int x, int y, int z)
@@ -1192,7 +1192,7 @@ extern "C" void __stdcall CommandTransporterDropUnitToPoint(CountedObject *unit,
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00768d58, unit, x, y, z);
+    ReportScriptError_III(g_command_transporter_drop_unit_to_point_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandTransporterSetAutoGetUnit(CountedObject *unit, int x, int y, int z)
@@ -1205,7 +1205,7 @@ extern "C" void __stdcall CommandTransporterSetAutoGetUnit(CountedObject *unit, 
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00768d7c, unit, x, y, z);
+    ReportScriptError_III(g_command_transporter_set_auto_get_unit_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall CommandTransporterSetAutoPutUnit(CountedObject *unit, int x, int y, int z)
@@ -1218,7 +1218,7 @@ extern "C" void __stdcall CommandTransporterSetAutoPutUnit(CountedObject *unit, 
         give_point(unit, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00768da0, unit, x, y, z);
+    ReportScriptError_III(g_command_transporter_set_auto_put_unit_name, unit, x, y, z);
 }
 
 extern "C" void __stdcall BuildingTurnOnOff(CountedObject *building, int on)
@@ -1229,7 +1229,7 @@ extern "C" void __stdcall BuildingTurnOnOff(CountedObject *building, int on)
         give_point(building, command);
         return;
     }
-    ReportScriptError_I(LSDAT_0076929c, building, on);
+    ReportScriptError_I(g_building_turn_on_off_name, building, on);
 }
 
 extern "C" void __stdcall BuildingSuperAttack(CountedObject *building, int x, int y, int z)
@@ -1242,7 +1242,7 @@ extern "C" void __stdcall BuildingSuperAttack(CountedObject *building, int x, in
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_007692b0, building, x, y, z);
+    ReportScriptError_III(g_building_super_attack_name, building, x, y, z);
 }
 
 extern "C" void __stdcall BuildingAutodestruction(CountedObject *building)
@@ -1251,7 +1251,7 @@ extern "C" void __stdcall BuildingAutodestruction(CountedObject *building)
         give(building, make_command(COMMAND_BUILDING_AUTODESTRUCTION));
         return;
     }
-    ReportScriptError_V(LSDAT_007692c4, building);
+    ReportScriptError_V(g_building_autodestruction_name, building);
 }
 
 extern "C" void __stdcall SoldBuilding(CountedObject *building)
@@ -1260,7 +1260,7 @@ extern "C" void __stdcall SoldBuilding(CountedObject *building)
         give(building, make_command(COMMAND_SELL_BUILDING));
         return;
     }
-    ReportScriptError_V(LSDAT_007692dc, building);
+    ReportScriptError_V(g_sold_building_name, building);
 }
 
 extern "C" void __stdcall BuildingCreateRain(CountedObject *building, int x, int y, int z)
@@ -1273,7 +1273,7 @@ extern "C" void __stdcall BuildingCreateRain(CountedObject *building, int x, int
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_007692ec, building, x, y, z);
+    ReportScriptError_III(g_building_create_rain_name, building, x, y, z);
 }
 
 extern "C" void __stdcall BuildingCreateSnow(CountedObject *building, int x, int y, int z)
@@ -1286,7 +1286,7 @@ extern "C" void __stdcall BuildingCreateSnow(CountedObject *building, int x, int
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00769300, building, x, y, z);
+    ReportScriptError_III(g_building_create_snow_name, building, x, y, z);
 }
 
 extern "C" void __stdcall BuildingCreateRainStorm(CountedObject *building, int x, int y, int z)
@@ -1299,7 +1299,7 @@ extern "C" void __stdcall BuildingCreateRainStorm(CountedObject *building, int x
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00769314, building, x, y, z);
+    ReportScriptError_III(g_building_create_rain_storm_name, building, x, y, z);
 }
 
 extern "C" void __stdcall BuildingCreateMeteorRain(CountedObject *building, int x, int y, int z)
@@ -1312,7 +1312,7 @@ extern "C" void __stdcall BuildingCreateMeteorRain(CountedObject *building, int 
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_0076932c, building, x, y, z);
+    ReportScriptError_III(g_building_create_meteor_rain_name, building, x, y, z);
 }
 
 extern "C" void __stdcall BuildingCreateWind(CountedObject *building, int x, int y, int z)
@@ -1325,7 +1325,7 @@ extern "C" void __stdcall BuildingCreateWind(CountedObject *building, int x, int
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_00769348, building, x, y, z);
+    ReportScriptError_III(g_building_create_wind_name, building, x, y, z);
 }
 
 extern "C" void __stdcall BuildingRemoveCloud(CountedObject *building, int x, int y, int z)
@@ -1338,5 +1338,5 @@ extern "C" void __stdcall BuildingRemoveCloud(CountedObject *building, int x, in
         give_point(building, command);
         return;
     }
-    ReportScriptError_III(LSDAT_0076935c, building, x, y, z);
+    ReportScriptError_III(g_building_remove_cloud_name, building, x, y, z);
 }

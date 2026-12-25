@@ -421,7 +421,7 @@ not in the file. The groups' two words take 24 pairs of values (the first
 their entries, some up to ten, and a group holds 1 to 55 entries. What
 the words mean isn't established.
 
-Once loaded, the database is the global at 0x767ac0 (`Class_00732cd4`,
+Once loaded, the database is the global at 0x767ac0 (`ParameterDatabase`,
 loaded by 0x4b9d40 through its slot 1, 0x4ba160): its groups are an array
 at +4, each with its entries at +0x10, 0x1c bytes apart. An entry keeps
 its name at +4, its words at +0xc, its kinds at +0x14 and its values at
@@ -474,14 +474,14 @@ second word) hold data, not objects, and these checks skip them.
 | --- | --- | --- | --- |
 | 0 | `MapObject` | 14 | 6, 8, 10, 12 |
 | 0x1 | `PlacedObject` | 21 | |
-| 0x2 | `Class_0072f50c` | 19 | |
+| 0x2 | `Mount` | 19 | |
 | 0x101 | `CActive` | 31 | 22, 24 |
 | 0x102 | `Weapon` | 37 | 24, 35 |
 | 0x201 | `Scenery` | 24 | 22 |
 | 0x10101 | `Building` (the building) | 82 | 16 values from 34 to 79 |
 | 0x20101 | `UnitList` (the unit with a list) | none of its own | |
 | 0xc00101 | `Vehicle` | 49 | 39, 41, 43, 45, 47 |
-| 0x10004 | `Class_00732c88` (on the counted base, not a map object) | 57 | 17 to 52, every fifth |
+| 0x10004 | `TimedSteps` (on the counted base, not a map object) | 57 | 17 to 52, every fifth |
 
 The check (0x4bd4e0, with 0x4bd6b0, 0x4bd790, 0x4bd890) and the lookups
 by name (0x4ba660 for an entry's id, 0x4ba6b0 for an item's index) are
@@ -900,7 +900,7 @@ and (x, y+1). In memory each is 256 × 256, the level at its place in it.
 | heights | u16s, into 0x99c8b8 and 0x95c8b8 | the ground's height. An object put on the surface takes it as its position's third word (0x4397c0, 0x498030, through slot 13); in the tunnels the word is 0x2000 × layer + 0x800 instead. 0x95c8b8 is the height by layer, 0x10000 points each: the surface's from this grid, the tunnels' (0x97c8b8) 0x800 where there's a tunnel and 0xa00 elsewhere (0x560c60) |
 | tunnels | bytes, into 0x7b00a0 | below 0x40 the point is in a tunnel, and the value is the tunnel's kind in `Tunnels.atd`: 0x560c60 marks those points (bit 19 of 0x8dc8a0, which 0x4a2f70 reads for layer 1) and 0x60d7a0 draws the tunnels with the kind's points and lights. 0x40: no tunnel (0x55c5d0's default). 0x41: forbidden: 0x443ce0 won't dig there, and 0x60d7a0 draws those points when the console variable `Graph.Tunnels.Forbidden` (0x751a2c) is on |
 | terrain | bytes, into 0x8780a0 | bits 0 to 2 the point's terrain kind, which picks the cells' tiles (below). The editor's texture buttons are controls 0x4d8 + kind (0x6c16e0 hands 0x6a7890 the kind), its brush writes the kind here (0x6b51c0), and the table at 0x753bc0 pairs each control with its language key, `translateEditorTexture` and the kind's name: 0 `Soil2`, 1 `Rock1`, 2 `Rock2`, 3 `Soil1`, 4 `Grass1`, 5 `Sand1`, 6 `Sand2`, 7 `Grass2`. Bit 3 goes into the tile key (0x6abd00 passes it to 0x562620). Bit 7 picks, in 0x6c3d80, between two numbers for each of the cell's sides; it isn't established what for (the diagonal that halves the cell, perhaps). Bits 5 and 6 are 0 in the install, bit 4 set at some points |
-| resources | bytes, into 0x9bc8b8 | what there is to mine at the point. 0x4993f0 (slot 364 of Class_00731b44) takes up to 0x74119c's worth from it and the same from the level's +0x5c, which ResourcesLeftInMoney (0x5b5310) returns scaled; +0x5c starts as this grid's sum (the `.mis` header's resources, 0x55eb20), and 0x4d0640 sums the grid too, scaled the same way. Multiples of 5 in the install |
+| resources | bytes, into 0x9bc8b8 | what there is to mine at the point. 0x4993f0 (slot 364 of HarvesterVehicle) takes up to 0x74119c's worth from it and the same from the level's +0x5c, which ResourcesLeftInMoney (0x5b5310) returns scaled; +0x5c starts as this grid's sum (the `.mis` header's resources, 0x55eb20), and 0x4d0640 sums the grid too, scaled the same way. Multiples of 5 in the install |
 | map's base height | u32, at +0x28 | the height the map's height colours count from: 0x56a730 (the map's picture) takes (height − it) / +0x2c as the colour's index. 914 to 5,573 |
 | water | u16s, into 0x8180a0 | bits 0 to 12 the water's height, 0 where there's none: 0x612f30 draws it with `Terrains\Water.tex` (or 0x615a90 with `Terrains\Lava.tex`, by the `.mis`) where it's above the ground, 0x56a730 colours the map there, and 0x4a2f70 gives it as the height to stand on where it's higher, for some of the cells' classes (0x73a894). Bits 13 to 15 aren't read, and the editor (0x6b1f60) keeps them when it drains a point; bit 13 is set at some points in the install |
 

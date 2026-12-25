@@ -10,26 +10,26 @@
 #include "spans.h"
 #include "terrain.h"
 #include "levels.h"
-extern "C" Type_00752078 g_panels_shown;
+extern "C" ScreenState g_panels_shown;
 #include "view.h"
 
 extern "C" HINSTANCE g_instance;
-extern "C" Class_0073a920 DAT_0078a058;     // the surfaces' pixels
-extern "C" NumberArray DAT_0078a040;        // and whether they've changed
+extern "C" PixelPointerArray g_map_surface_points;  // the surfaces' pixels
+extern "C" NumberArray g_map_surfaces_changed;  // and whether they've changed
 
 // The tiles to draw again, by cell, in order (WordArray's shape)
-class Class_0073a930 : public NumberArray {
+class SortedTileArray : public NumberArray {
 public:
     int (__stdcall *field_14)(const unsigned *a, unsigned b);   // whether a comes first
 };
-extern "C" Class_0073a930 DAT_0078a028;
+extern "C" SortedTileArray g_map_tiles_to_draw;
 
 extern "C" const BYTE DAT_00749433[9];      // which of a player's colours a kind of object has
 extern "C" DWORD g_tiles[256][256];
-extern "C" BYTE DAT_008780a0[256][256];
+extern "C" BYTE g_terrain_kinds[256][256];
 extern "C" BYTE g_resources[256][256];
 extern "C" CellArray *g_cells[64 * 64];
-extern "C" WORD DAT_00767f70[2][64][64];
+extern "C" WORD g_unseen_cells[2][64][64];
 
 enum {
     SURFACE = 32,                       // a surface's width and height
@@ -51,12 +51,12 @@ enum {
 
 static __forceinline DWORD *surface(int index)
 {
-    return DAT_0078a058.elements[index];
+    return g_map_surface_points.elements[index];
 }
 
 static __forceinline int surfaces()
 {
-    return DAT_0078a010 * DAT_0078a010;
+    return g_map_surfaces_across * g_map_surfaces_across;
 }
 
 static __forceinline DWORD lighter(DWORD colour)
@@ -89,13 +89,13 @@ static __forceinline Texture *load_texture(unsigned id, char *directory, char *n
         load(&format, id & 0xffffff00, directory);
         ByteText file;
         load(&file, id, name);
-        FUN_0051b160(&path, format.buffer->text, file.buffer->text);
+        join_path_called(&path, format.buffer->text, file.buffer->text);
         file.release();
         file.buffer = 0;
         format.release();
         format.buffer = 0;
     }
-    Texture *texture = FUN_005ece90(path.buffer->text);
+    Texture *texture = find_texture(path.buffer->text);
     path.release();
     path.buffer = 0;
     return texture;
@@ -103,36 +103,37 @@ static __forceinline Texture *load_texture(unsigned id, char *directory, char *n
 
 // The colours of the map, and the players': two textures, by the numbers of
 // their names' resources
-extern "C" int __stdcall FUN_00569070(unsigned colours, unsigned players)
+extern "C" int __stdcall load_map_colours(unsigned colours, unsigned players)
 {
     char first[256];
     char second[256];
     Texture *texture = load_texture(colours, second, first);
     if (!texture)
         return 0;
-    texture->field_8++;
-    memcpy(DAT_0078a094, texture->texture_images.elements[texture->image(0u)].field_2c, sizeof DAT_0078a094);
-    if (--texture->field_8 == 0)
-        texture->texture_images.elements[texture->image(0u)].FUN_0061aaf0();
+    texture->writers++;
+    memcpy(g_map_shades, texture->texture_images.elements[texture->image(0u)].pixels, sizeof g_map_shades);
+    if (--texture->writers == 0)
+        texture->texture_images.elements[texture->image(0u)].forget_upload();
     texture->release_reference();
 
     texture = load_texture(players, first, second);
     if (!texture)
         return 0;
-    int size = texture->texture_images.elements[0].field_c
-        * texture->texture_images.elements[texture->image(0u)].field_10;
-    texture->field_8++;
-    memcpy(DAT_00789e00, texture->texture_images.elements[texture->image(0u)].field_2c, size * sizeof(DWORD));
-    if (--texture->field_8 == 0)
-        texture->texture_images.elements[texture->image(0u)].FUN_0061aaf0();
+    int size = texture->texture_images.elements[0].width
+        * texture->texture_images.elements[texture->image(0u)].height;
+    texture->writers++;
+    memcpy(g_map_mark_colours, texture->texture_images.elements[texture->image(0u)].pixels, size
+           * sizeof(DWORD));
+    if (--texture->writers == 0)
+        texture->texture_images.elements[texture->image(0u)].forget_upload();
     texture->release_reference();
 
     for (int row = 0; row < 8; row++) {
         for (int i = 0; i < SHADES; i++)
-            DAT_0078a094[row][i] = (DWORD)DAT_0078a094[row][i] >> 1 & 0x7f7f7f | 0xff000000;
+            g_map_shades[row][i] = (DWORD)g_map_shades[row][i] >> 1 & 0x7f7f7f | 0xff000000;
     }
-    for (int n = 0; n < sizeof DAT_00789e00 / sizeof(DWORD); n++)
-        DAT_00789e00[0][n] = DAT_00789e00[0][n] & 0xf0f0f0 | 0xf0000000;
+    for (int n = 0; n < sizeof g_map_mark_colours / sizeof(DWORD); n++)
+        g_map_mark_colours[0][n] = g_map_mark_colours[0][n] & 0xf0f0f0 | 0xf0000000;
     return 1;
 }
 
@@ -140,14 +141,14 @@ extern "C" int __stdcall FUN_00569070(unsigned colours, unsigned players)
 
 static __forceinline void let_go()
 {
-    if (DAT_0078a06c) {
+    if (g_map_view_texture) {
         for (int i = 0; i < surfaces() * 2; i++)
-            DAT_0078a06c->FUN_00569a50(i);
-        set_texture(DAT_0078a06c, 0);
+            g_map_view_texture->release_image(i);
+        set_texture(g_map_view_texture, 0);
     }
 }
 
-extern "C" int FUN_00569460()
+extern "C" int close_map()
 {
     let_go();
     g_map_scroller = 0;
@@ -156,39 +157,39 @@ extern "C" int FUN_00569460()
 
 // The surfaces made for a place to draw on, as many as cover it; those there
 // were are let go of by the new number of them, as in the original
-extern "C" int __stdcall FUN_00569650(MapScroller *map)
+extern "C" int __stdcall make_map_surfaces(MapScroller *map)
 {
     int across = (map->screen_place.right - map->screen_place.left + SURFACE - 1) / SURFACE;
-    DAT_0078a010 = (map->screen_place.bottom - map->screen_place.top + SURFACE - 1) / SURFACE;
-    if (DAT_0078a010 <= across)
-        DAT_0078a010 = across;
+    g_map_surfaces_across = (map->screen_place.bottom - map->screen_place.top + SURFACE - 1) / SURFACE;
+    if (g_map_surfaces_across <= across)
+        g_map_surfaces_across = across;
     let_go();
     g_map_scroller = map;
-    Texture *texture = FUN_005ecb00(SURFACE, SURFACE, surfaces() * 2, 0, 0);
-    set_texture(DAT_0078a06c, texture);
+    Texture *texture = make_texture(SURFACE, SURFACE, surfaces() * 2, 0, 0);
+    set_texture(g_map_view_texture, texture);
     texture->texture_flags |= 0x80;
     for (int n = 0; n < texture->texture_images.count; n++) {
         TextureImage *image = &texture->texture_images.elements[n];
-        image->field_4 = image->field_4 & ~0x50 | 0x20;
+        image->image_flags = image->image_flags & ~0x50 | 0x20;
     }
-    array_set_size(&DAT_0078a058, surfaces() * 2);
-    DAT_0078a040.FUN_006c5cd0(surfaces() * 2, -1, 1);
+    array_set_size(&g_map_surface_points, surfaces() * 2);
+    g_map_surfaces_changed.set_size_called(surfaces() * 2, -1, 1);
     int i;
     for (i = 0; i < surfaces() * 2; i++) {
-        Texture *made = DAT_0078a06c;
-        int image = made->FUN_00569a10(i);
-        made->field_8++;
-        DAT_0078a058.elements[i] = made->texture_images.elements[image].field_2c;
+        Texture *made = g_map_view_texture;
+        int image = made->image_index(i);
+        made->writers++;
+        g_map_surface_points.elements[i] = made->texture_images.elements[image].pixels;
     }
     if (g_map_scroller && g_map_level)
         refresh();
     for (i = 0; i < surfaces() * 2; i++) {
         memset(surface(i), 0, PIXELS * sizeof(DWORD));
-        DAT_0078a040.elements[i] = 1;
+        g_map_surfaces_changed.elements[i] = 1;
     }
     g_shown_tiles.left = g_shown_tiles.top = g_shown_tiles.right = g_shown_tiles.bottom = 0;
-    if (g_map_scroller && g_map_level && DAT_009d08c8)
-        FUN_00569d50();
+    if (g_map_scroller && g_map_level && g_shown_player)
+        redraw_map();
     return 1;
 }
 
@@ -196,7 +197,7 @@ extern "C" int __stdcall FUN_00569650(MapScroller *map)
 
 // The map at a scale, about the same middle: so many points a tile, or below
 // 0 so many tiles a point; 0 for all of the level
-extern "C" int __stdcall FUN_00569f30(int scale)
+extern "C" int __stdcall set_map_scale(int scale)
 {
     if (!g_map_level || !g_map_scroller)
         return 0;
@@ -208,10 +209,10 @@ extern "C" int __stdcall FUN_00569f30(int scale)
     tiles.right -= edge;
     tiles.bottom -= edge;
     if (scale == 0)
-        scale = FUN_00569de0();
+        scale = whole_map_scale();
     if (scale == -1)
         scale = 1;
-    int old = g_map_level->field_24;
+    int old = g_map_level->map_scale;
     if (old == scale && scale != 0)
         return 1;
     int x, y;
@@ -228,16 +229,16 @@ extern "C" int __stdcall FUN_00569f30(int scale)
     if (scale > 0) {
         room = g_map_scroller->screen_place;
         int width = (tiles.right - tiles.left) * scale;
-        g_map_scroller->FUN_00631020(0, room.right - room.left < width
+        g_map_scroller->set_range_across(0, room.right - room.left < width
             ? tiles.right - (room.right - room.left) / scale - tiles.left : 0);
         int height = (tiles.bottom - tiles.top) * scale;
-        g_map_scroller->FUN_00631710(0, room.bottom - room.top < height
+        g_map_scroller->set_range_upright(0, room.bottom - room.top < height
             ? tiles.bottom - (room.bottom - room.top) / scale - tiles.top : 0);
         // Again, with the room the bars leave
         room = g_map_scroller->inner_place();
-        g_map_scroller->FUN_00631020(0, room.right - room.left < width
+        g_map_scroller->set_range_across(0, room.right - room.left < width
             ? tiles.right - (room.right - room.left) / scale - tiles.left : 0);
-        g_map_scroller->FUN_00631710(0, room.bottom - room.top < height
+        g_map_scroller->set_range_upright(0, room.bottom - room.top < height
             ? tiles.bottom - (room.bottom - room.top) / scale - tiles.top : 0);
         room = g_map_scroller->inner_place();
         int right = tiles.right * scale;
@@ -270,12 +271,12 @@ extern "C" int __stdcall FUN_00569f30(int scale)
             g_shown_area.bottom = height + g_shown_area.top;
         }
         if (g_map_scroller->bar_across)
-            g_map_scroller->bar_across->FUN_00630310(x - tiles.left, 1);
+            g_map_scroller->bar_across->set_value(x - tiles.left, 1);
         if (g_map_scroller->bar_upright)
-            g_map_scroller->bar_upright->FUN_00630310(y - tiles.top, 1);
+            g_map_scroller->bar_upright->set_value(y - tiles.top, 1);
     } else {
-        g_map_scroller->FUN_00631020(0, 0);
-        g_map_scroller->FUN_00631710(0, 0);
+        g_map_scroller->set_range_across(0, 0);
+        g_map_scroller->set_range_upright(0, 0);
         room = g_map_scroller->inner_place();
         int width = (room.right - room.left) * scale;       // below 0
         int height = (room.bottom - room.top) * scale;
@@ -298,9 +299,9 @@ extern "C" int __stdcall FUN_00569f30(int scale)
         g_shown_area.top = y;
         g_shown_area.bottom = room.bottom - room.top + y;
     }
-    g_map_level->field_24 = scale;
-    FUN_0056b430(-1, -1, -1, -1, -1, 1);
-    g_map_scroller->FUN_0065aa70(DAT_0078a06c, DAT_0078a010);
+    g_map_level->map_scale = scale;
+    redraw_map_area(-1, -1, -1, -1, -1, 1);
+    g_map_scroller->set_texture(g_map_view_texture, g_map_surfaces_across);
     g_map_scroller->update();
     return 1;
 }
@@ -311,10 +312,10 @@ extern "C" int __stdcall FUN_00569f30(int scale)
 static __forceinline int find_tile(unsigned value)
 {
     int low = 0;
-    int high = DAT_0078a028.count;
+    int high = g_map_tiles_to_draw.count;
     while (low < high) {
         int middle = (low + high) / 2;
-        if (DAT_0078a028.field_14((const unsigned *)&DAT_0078a028.elements[middle], value))
+        if (g_map_tiles_to_draw.field_14((const unsigned *)&g_map_tiles_to_draw.elements[middle], value))
             low = middle + 1;
         else
             high = middle;
@@ -324,32 +325,32 @@ static __forceinline int find_tile(unsigned value)
 
 static __forceinline void insert_tile(int index, unsigned value)
 {
-    int size = DAT_0078a028.count;
+    int size = g_map_tiles_to_draw.count;
     if (index < size) {
-        DAT_0078a028.FUN_006c5cd0(size + 1, -1, 1);
-        FUN_0071eb10(&DAT_0078a028.elements[index + 1], &DAT_0078a028.elements[index],
-                     (size - index) * sizeof(int));
-        DAT_0078a028.elements[index] = 0;
+        g_map_tiles_to_draw.set_size_called(size + 1, -1, 1);
+        move_bytes(&g_map_tiles_to_draw.elements[index + 1], &g_map_tiles_to_draw.elements[index],
+                   (size - index) * sizeof(int));
+        g_map_tiles_to_draw.elements[index] = 0;
     } else {
-        DAT_0078a028.FUN_006c5cd0(index + 1, -1, 1);
+        g_map_tiles_to_draw.set_size_called(index + 1, -1, 1);
     }
-    DAT_0078a028.elements[index] = value;
+    g_map_tiles_to_draw.elements[index] = value;
 }
 
 // An object's mark put on a tile, or taken away; where there are more, the
-// tile is drawn again later (0x56c120)
-extern "C" int __stdcall FUN_0056a4b0(BYTE kind, WORD players, BYTE player, int x, int y, int layer,
-                                      int shown)
+// tile is drawn again later (update_map)
+extern "C" int __stdcall mark_on_map(BYTE kind, WORD players, BYTE player, int x, int y, int layer,
+                                     int shown)
 {
-    if (!g_map_level || !g_map_scroller || !DAT_009d08c8
-        || !players && !(g_map_level->field_28 & SHOWS_ALL_PLAYERS))
+    if (!g_map_level || !g_map_scroller || !g_shown_player
+        || !players && !(g_map_level->map_bits & SHOWS_ALL_PLAYERS))
         return 0;
-    if (!(layer == 0 ? g_map_level->field_28 & SHOWS_SURFACE : g_map_level->field_28 & SHOWS_TUNNELS))
+    if (!(layer == 0 ? g_map_level->map_bits & SHOWS_SURFACE : g_map_level->map_bits & SHOWS_TUNNELS))
         return 0;
     int left = x;
     int top = y;
     int right, bottom;
-    int at = FUN_0056bdb0(&left, &top, &right, &bottom, 1);
+    int at = map_surface_of_tile(&left, &top, &right, &bottom, 1);
     if (at < 0)
         return 0;
     at += surfaces();
@@ -364,10 +365,10 @@ extern "C" int __stdcall FUN_0056a4b0(BYTE kind, WORD players, BYTE player, int 
         }
         colour &= LIT;
     } else if (colour == 0 || !(colour & MARKS)) {
-        colour = DAT_00789e00[player][DAT_00749433[kind >> 4]] | (player & 0xf) << 16 | MARK_ONE
+        colour = g_map_mark_colours[player][DAT_00749433[kind >> 4]] | (player & 0xf) << 16 | MARK_ONE
             | colour & LIT;
     } else {
-        colour = DAT_00789e00[player][DAT_00749433[kind >> 4]] | (player & 0xf) << 16 | MARK_MORE
+        colour = g_map_mark_colours[player][DAT_00749433[kind >> 4]] | (player & 0xf) << 16 | MARK_MORE
             | colour & LIT;
     }
     for (int row = top; row <= bottom; row++) {
@@ -375,7 +376,7 @@ extern "C" int __stdcall FUN_0056a4b0(BYTE kind, WORD players, BYTE player, int 
             DWORD &pixel = surface(at)[row * SURFACE + column];
             if (pixel != colour) {
                 pixel = colour;
-                DAT_0078a040.elements[at] = 1;
+                g_map_surfaces_changed.elements[at] = 1;
             }
         }
     }
@@ -404,18 +405,18 @@ static __forceinline int under_water(int x, int y, unsigned layer)
 
 // A tile drawn again after a change of what's asked for (1 what it has, 2 its
 // height, 4 a spot on it, 8 its ground), if the map shows that
-extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, unsigned layer)
+extern "C" int __stdcall redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer)
 {
-    if (!g_map_level || (int)g_map_level->field_28 < 0 || !g_map_scroller)
+    if (!g_map_level || (int)g_map_level->map_bits < 0 || !g_map_scroller)
         return 0;
-    int scale = g_map_level->field_24;
-    if (scale == 0 || !DAT_009d08c8)
+    int scale = g_map_level->map_scale;
+    if (scale == 0 || !g_shown_player)
         return 0;
-    if (g_map_level->field_28 & SHOWS_SEEN
-        && DAT_009d08c8->player_bit & DAT_00767f70[layer][(int)y >> 2][(int)x >> 2])
+    if (g_map_level->map_bits & SHOWS_SEEN
+        && g_shown_player->player_bit & g_unseen_cells[layer][(int)y >> 2][(int)x >> 2])
         return 0;
-    unsigned spots = g_map_level->field_28 & SHOWS_SPOTS;
-    int mode = g_map_level->field_28 & SHOWS_GROUND;
+    unsigned spots = g_map_level->map_bits & SHOWS_SPOTS;
+    int mode = g_map_level->map_bits & SHOWS_GROUND;
     if (layer == 0) {
         if (!spots && (mode <= 0 || mode >= 5))
             return 0;
@@ -428,7 +429,7 @@ extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, uns
     int left = x;
     int top = y;
     int right, bottom;
-    int at = FUN_0056bdb0(&left, &top, &right, &bottom, 1);
+    int at = map_surface_of_tile(&left, &top, &right, &bottom, 1);
     if (at < 0)
         return 0;
     int last_x = x;
@@ -449,47 +450,47 @@ extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, uns
             int spot = spots && g_resources[row][column] >= 0x71;
             if (mode == 1) {
                 if (!spot)
-                    sum.add(DAT_0078a094[7][g_tiles[row][column] & 0xf]);
+                    sum.add(g_map_shades[7][g_tiles[row][column] & 0xf]);
             } else if ((mode == 2 || mode == 3) && !spot) {
                 int shade = mode == 3 ? 3 : 0;
                 DWORD colour;
                 if (under_water(column, row, layer)) {
-                    colour = DAT_0078a094[7][SHADE_WATER];
-                    if (g_map_level->header.field_14 < 2) {
+                    colour = g_map_shades[7][SHADE_WATER];
+                    if (g_map_level->header.liquid < 2) {
                         int depth = ((g_water_height[row][column] & 0x1fff)
                                      - (layer == 0 ? g_ground_height[row][column] : 0x800))
-                            / g_map_level->field_30;
+                            / g_map_level->map_colour_height;
                         if (depth > SHADES - 1)
                             depth = SHADES - 1;
-                        colour = DAT_0078a094[shade + 2][depth];
+                        colour = g_map_shades[shade + 2][depth];
                     }
                 } else {
                     int height = ((layer == 0 ? g_ground_height[row][column] : 0x800)
-                                  - g_map_level->field_2c) / g_map_level->field_30;
+                                  - g_map_level->map_base_height) / g_map_level->map_colour_height;
                     if (height < 0) {
                         int below = height <= -(SHADES - 1) ? SHADES - 1 : -height;
-                        colour = DAT_0078a094[shade + 1][below];
+                        colour = g_map_shades[shade + 1][below];
                     } else {
                         if (height > SHADES - 1)
                             height = SHADES - 1;
-                        colour = DAT_0078a094[shade][height];
+                        colour = g_map_shades[shade][height];
                     }
                 }
                 sum.add(colour);
             } else if (mode == 5) {
                 if (!spot)
-                    sum.add(DAT_0078a094[7][g_tiles[row][column] & 0x80000 ? 16 : 17]);
+                    sum.add(g_map_shades[7][g_tiles[row][column] & 0x80000 ? 16 : 17]);
             } else if (mode == 4 && !spot) {
                 sum.add(under_water(column, row, layer)
-                        ? DAT_0078a094[7][SHADE_FLAT_WATER + g_map_level->header.field_14]
-                        : DAT_0078a094[7][SHADE_GROUND + (DAT_008780a0[row][column] & 7)]);
+                        ? g_map_shades[7][SHADE_FLAT_WATER + g_map_level->header.liquid]
+                        : g_map_shades[7][SHADE_GROUND + (g_terrain_kinds[row][column] & 7)]);
             }
             if (spots && mode == 0)
                 sum.add(under_water(column, row, layer)
-                        ? DAT_0078a094[7][SHADE_FLAT_WATER + g_map_level->header.field_14]
-                        : DAT_0078a094[6][g_resources[row][column] >> 1]);
+                        ? g_map_shades[7][SHADE_FLAT_WATER + g_map_level->header.liquid]
+                        : g_map_shades[6][g_resources[row][column] >> 1]);
             if (spot && mode != 0)
-                sum.add(DAT_0078a094[6][SHADES - 1]);
+                sum.add(g_map_shades[6][SHADES - 1]);
         }
     }
     int half = sum.count / 2;
@@ -502,7 +503,7 @@ extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, uns
             DWORD &pixel = surface(at)[line * SURFACE + point];
             if (pixel != colour) {
                 pixel = colour;
-                DAT_0078a040.elements[at] = 1;
+                g_map_surfaces_changed.elements[at] = 1;
             }
         }
     }
@@ -518,7 +519,7 @@ static __forceinline void light(int at, int row, int column)
         mark |= LIT;
         DWORD &pixel = surface(at)[row * SURFACE + column];
         pixel = lighter(pixel);
-        DAT_0078a040.elements[at] = 1;
+        g_map_surfaces_changed.elements[at] = 1;
     }
 }
 
@@ -529,12 +530,12 @@ static __forceinline void unlight(int at, int row, int column)
         mark &= ~LIT;
         DWORD &pixel = surface(at)[row * SURFACE + column];
         pixel = darker(pixel);
-        DAT_0078a040.elements[at] = 1;
+        g_map_surfaces_changed.elements[at] = 1;
     }
 }
 
 // The tiles the camera shows lit, those it no longer does not
-extern "C" int FUN_0056af50()
+extern "C" int light_camera_tiles()
 {
     if (!g_map_scroller)
         return 0;
@@ -546,14 +547,14 @@ extern "C" int FUN_0056af50()
     int x = 0;
     int y = 0;
     int last_x, last_y;
-    FUN_0056bf40(&x, &y, &last_x, &last_y);
+    map_tiles_at_point(&x, &y, &last_x, &last_y);
     if (left < x)
         left = x;
     if (top < y)
         top = y;
     x = room.right - room.left;
     y = room.bottom - room.top;
-    FUN_0056bf40(&x, &y, &last_x, &last_y);
+    map_tiles_at_point(&x, &y, &last_x, &last_y);
     if (last_x < right)
         right = last_x;
     if (last_y < bottom)
@@ -563,7 +564,7 @@ extern "C" int FUN_0056af50()
             int column = x;
             int row = y;
             int last_column, last_row;
-            int at = FUN_0056bdb0(&column, &row, &last_column, &last_row, 1);
+            int at = map_surface_of_tile(&column, &row, &last_column, &last_row, 1);
             if (at < 0)
                 continue;
             for (; row <= last_row; row++) {
@@ -578,18 +579,19 @@ extern "C" int FUN_0056af50()
     }
     if (left >= g_shown_tiles.right || right <= g_shown_tiles.left || bottom <= g_shown_tiles.top
         || top >= g_shown_tiles.bottom) {
-        FUN_0056b300(g_shown_tiles.left, g_shown_tiles.top, g_shown_tiles.right, g_shown_tiles.bottom);
+        unlight_map_tiles(g_shown_tiles.left, g_shown_tiles.top, g_shown_tiles.right, g_shown_tiles.bottom);
     } else {
         if (left > g_shown_tiles.left)
-            FUN_0056b300(g_shown_tiles.left, g_shown_tiles.top, left, g_shown_tiles.bottom);
+            unlight_map_tiles(g_shown_tiles.left, g_shown_tiles.top, left, g_shown_tiles.bottom);
         if (right < g_shown_tiles.right)
-            FUN_0056b300(right, g_shown_tiles.top, g_shown_tiles.right, g_shown_tiles.bottom);
+            unlight_map_tiles(right, g_shown_tiles.top, g_shown_tiles.right, g_shown_tiles.bottom);
         if (top > g_shown_tiles.top)
-            FUN_0056b300(max(g_shown_tiles.left, left), g_shown_tiles.top, min(g_shown_tiles.right, right),
-                         top);
+            unlight_map_tiles(max(g_shown_tiles.left, left), g_shown_tiles.top,
+                              min(g_shown_tiles.right, right),
+                              top);
         if (bottom < g_shown_tiles.bottom)
-            FUN_0056b300(max(g_shown_tiles.left, left), bottom, min(g_shown_tiles.right, right),
-                         g_shown_tiles.bottom);
+            unlight_map_tiles(max(g_shown_tiles.left, left), bottom, min(g_shown_tiles.right, right),
+                              g_shown_tiles.bottom);
     }
     g_shown_tiles.left = left;
     g_shown_tiles.top = top;
@@ -598,14 +600,14 @@ extern "C" int FUN_0056af50()
     return 1;
 }
 
-extern "C" int __stdcall FUN_0056b300(int left, int top, int right, int bottom)
+extern "C" int __stdcall unlight_map_tiles(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++) {
         for (int x = left; x < right; x++) {
             int column = x;
             int row = y;
             int last_column, last_row;
-            int at = FUN_0056bdb0(&column, &row, &last_column, &last_row, 1);
+            int at = map_surface_of_tile(&column, &row, &last_column, &last_row, 1);
             if (at < 0)
                 continue;
             for (; row <= last_row; row++) {
@@ -644,7 +646,7 @@ static __forceinline void put_marks(int left, int top, int right, int bottom, in
                 PlacedObject *object
                     = (PlacedObject *)((MapObject *)cell->elements[i])->vehicle();
                 if (tunnels ? object->position.z >> 13 != 0 : object->position.z >> 13 == 0)
-                    object->FUN_00547ac0_s318(1);
+                    object->show_on_tiles(1);
             }
         }
     }
@@ -652,9 +654,9 @@ static __forceinline void put_marks(int left, int top, int right, int bottom, in
 
 // An area of tiles drawn again, or all that's shown without one: now the
 // ground too, or only the marks
-extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now)
+extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now)
 {
-    if (!g_map_scroller || !DAT_009d08c8 || !g_map_level)
+    if (!g_map_scroller || !g_shown_player || !g_map_level)
         return 0;
     RECT room = g_map_scroller->inner_place();
     g_current_level = g_map_level;
@@ -662,22 +664,22 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
         int marks = surfaces();
         for (int i = 0; i < surfaces(); i++, marks++) {
             if (now) {
-                fill(surface(i), DAT_0078a094[7][18], PIXELS);
+                fill(surface(i), g_map_shades[7][18], PIXELS);
                 fill(surface(marks), 0, PIXELS);
-                DAT_0078a040.elements[i] = 1;
+                g_map_surfaces_changed.elements[i] = 1;
             } else {
                 fill(surface(marks), LIT, PIXELS);
             }
-            DAT_0078a040.elements[marks] = 1;
+            g_map_surfaces_changed.elements[marks] = 1;
         }
         g_shown_tiles.left = g_shown_tiles.top = g_shown_tiles.right = g_shown_tiles.bottom = 0;
         left = room.right - room.left - 1;
         top = room.bottom - room.top - 1;
-        FUN_0056bf40(&left, &top, &right, &bottom);
+        map_tiles_at_point(&left, &top, &right, &bottom);
         top = 0;
         left = 0;
         int last_x, last_y;
-        FUN_0056bf40(&left, &top, &last_x, &last_y);
+        map_tiles_at_point(&left, &top, &last_x, &last_y);
     } else {
         left &= ~3;
         top &= ~3;
@@ -686,20 +688,20 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
         int x = right - 1;
         int y = bottom - 1;
         int last_x, last_y, first_x, first_y;
-        FUN_0056bdb0(&x, &y, &last_x, &last_y, 0);
+        map_surface_of_tile(&x, &y, &last_x, &last_y, 0);
         y = top;
         x = left;
-        FUN_0056bdb0(&x, &y, &first_x, &first_y, 0);
+        map_surface_of_tile(&x, &y, &first_x, &first_y, 0);
         if (x < 0)
             x = 0;
         if (y < 0)
             y = 0;
         last_x++;
-        if (last_x >= DAT_0078a010 * SURFACE)
-            last_x = DAT_0078a010 * SURFACE;
+        if (last_x >= g_map_surfaces_across * SURFACE)
+            last_x = g_map_surfaces_across * SURFACE;
         last_y++;
-        if (last_y >= DAT_0078a010 * SURFACE)
-            last_y = DAT_0078a010 * SURFACE;
+        if (last_y >= g_map_surfaces_across * SURFACE)
+            last_y = g_map_surfaces_across * SURFACE;
         if (x >= last_x || y >= last_y)
             return 1;
         for (int row = y / SURFACE; row <= (last_y - 1) / SURFACE; row++) {
@@ -718,8 +720,8 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
                 if (end > SURFACE - 1)
                     end = SURFACE;
                 unsigned count = end - start;
-                DWORD colour = DAT_0078a094[7][18];
-                int ground = DAT_0078a010 * row + column;
+                DWORD colour = g_map_shades[7][18];
+                int ground = g_map_surfaces_across * row + column;
                 int marks = surfaces() + ground;
                 if (start == 0 && count == SURFACE) {
                     if (now) {
@@ -732,7 +734,7 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
                     int offset = from * SURFACE + start;
                     for (int n = 0; n < rows; n++, offset += SURFACE) {
                         if (now) {
-                            fill(surface(ground) + offset, DAT_0078a094[7][18], count);
+                            fill(surface(ground) + offset, g_map_shades[7][18], count);
                             fill(surface(marks) + offset, 0, count);
                         } else {
                             take_marks(surface(marks) + offset, count);
@@ -740,17 +742,17 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
                     }
                 }
                 if (now)
-                    DAT_0078a040.elements[ground] = 1;
-                DAT_0078a040.elements[marks] = 1;
+                    g_map_surfaces_changed.elements[ground] = 1;
+                g_map_surfaces_changed.elements[marks] = 1;
             }
         }
         // The tiles of those points
         left = last_x - 1;
         top = last_y - 1;
-        FUN_0056bf40(&left, &top, &right, &bottom);
+        map_tiles_at_point(&left, &top, &right, &bottom);
         left = x;
         top = y;
-        FUN_0056bf40(&left, &top, &first_x, &first_y);
+        map_tiles_at_point(&left, &top, &first_x, &first_y);
     }
     if (left < g_map_level->edges.left)
         left = g_map_level->edges.left;
@@ -763,20 +765,20 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
     if (bottom >= g_map_level->edges.bottom)
         bottom = g_map_level->edges.bottom;
     int x, y;
-    if (g_map_level->field_28 & SHOWS_SURFACE) {
+    if (g_map_level->map_bits & SHOWS_SURFACE) {
         put_marks(left, top, right, bottom, 0);
         if (now) {
             for (y = top; y < bottom; y++)
                 for (x = left; x < right; x++)
-                    FUN_0056a730(0xf, x, y, 0);
+                    redraw_map_tile(0xf, x, y, 0);
         }
     }
-    if (g_map_level->field_28 & SHOWS_TUNNELS) {
+    if (g_map_level->map_bits & SHOWS_TUNNELS) {
         put_marks(left, top, right, bottom, 1);
         if (now) {
             for (y = top; y < bottom; y++)
                 for (x = left; x < right; x++)
-                    FUN_0056a730(3, x, y, 1);
+                    redraw_map_tile(3, x, y, 1);
         }
     }
     return 1;
@@ -785,11 +787,11 @@ extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, 
 // --- the control's -----------------------------------------------------------
 
 // Scrolled to a tile, from its edge
-extern "C" int __stdcall FUN_0056bce0(int x, int y)
+extern "C" int __stdcall scroll_map_to(int x, int y)
 {
     if (!g_map_level || !g_map_scroller)
         return 0;
-    int scale = g_map_level->field_24;
+    int scale = g_map_level->map_scale;
     RECT room = g_map_scroller->inner_place();
     RECT tiles = g_map_level->edges;
     int edge = g_map_level->border;
@@ -797,16 +799,16 @@ extern "C" int __stdcall FUN_0056bce0(int x, int y)
     g_shown_area.right = g_shown_area.left - room.left + room.right;
     g_shown_area.top = (y + tiles.top + edge) * scale;
     g_shown_area.bottom = g_shown_area.top - room.top + room.bottom;
-    FUN_0056b430(-1, -1, -1, -1, -1, 1);
+    redraw_map_area(-1, -1, -1, -1, -1, 1);
     return 1;
 }
 
 // Which surface a tile is on, or -1 if it isn't shown; the tile made the
 // points it has there, from the surface's corner or the map's
-extern "C" int __stdcall FUN_0056bdb0(int *x, int *y, int *last_x, int *last_y, int in_surface)
+extern "C" int __stdcall map_surface_of_tile(int *x, int *y, int *last_x, int *last_y, int in_surface)
 {
     RECT room = g_map_scroller->inner_place();
-    int scale = g_map_level->field_24;
+    int scale = g_map_level->map_scale;
     if (scale > 0) {
         *last_x = *x = *x * scale - g_shown_area.left;
         *last_y = *y = *y * scale - g_shown_area.top;
@@ -831,7 +833,7 @@ extern "C" int __stdcall FUN_0056bdb0(int *x, int *y, int *last_x, int *last_y, 
             return -1;
     } else
         return -1;
-    int at = (*y >> 5) * DAT_0078a010 + (*x >> 5);
+    int at = (*y >> 5) * g_map_surfaces_across + (*x >> 5);
     if (in_surface) {
         *x &= SURFACE - 1;
         *y &= SURFACE - 1;
@@ -848,12 +850,12 @@ static __forceinline Camera *shown_camera()
 }
 
 // The right button released on it: the camera goes there
-extern "C" int __stdcall FUN_0056c000(int x, int y, int)
+extern "C" int __stdcall bring_camera_to_map_point(int x, int y, int)
 {
     int last_x, last_y;
-    if (FUN_0056bf40(&x, &y, &last_x, &last_y) && !(g_panels_shown.bits & 0x1000000)) {
-        shown_camera()->FUN_0065aff0(g_map_level);
-        shown_camera()->FUN_0065b060((last_x + x) / 2, (last_y + y) / 2, 1);
+    if (map_tiles_at_point(&x, &y, &last_x, &last_y) && !(g_panels_shown.bits & 0x1000000)) {
+        shown_camera()->look_at_level_middle(g_map_level);
+        shown_camera()->look_at((last_x + x) / 2, (last_y + y) / 2, 1);
     }
     return 1;
 }
@@ -861,18 +863,18 @@ extern "C" int __stdcall FUN_0056c000(int x, int y, int)
 // Every frame: the tiles with a mark less drawn again, those of a cell
 // together, what the camera shows lit, and the surfaces that changed let go
 // of by the renderer
-extern "C" int __stdcall FUN_0056c120(int)
+extern "C" int __stdcall update_map(int)
 {
-    if (!DAT_0078a06c)
+    if (!g_map_view_texture)
         return 0;
-    if (DAT_0078a028.count) {
-        unsigned first = DAT_0078a028.elements[0];
+    if (g_map_tiles_to_draw.count) {
+        unsigned first = g_map_tiles_to_draw.elements[0];
         unsigned left = first & 0xff;
         unsigned right = left;
         unsigned top = first >> 8 & 0xff;
         unsigned bottom = top;
-        for (int i = 1; i < DAT_0078a028.count; i++) {
-            unsigned value = DAT_0078a028.elements[i];
+        for (int i = 1; i < g_map_tiles_to_draw.count; i++) {
+            unsigned value = g_map_tiles_to_draw.elements[i];
             unsigned differs = value ^ first;
             if (!(differs & 0xfff0000)) {
                 if (differs & 0xff) {
@@ -890,21 +892,21 @@ extern "C" int __stdcall FUN_0056c120(int)
                         bottom = y;
                 }
             } else {
-                FUN_0056b430(left, top, right + 1, bottom + 1, -1, 0);
-                first = DAT_0078a028.elements[i];
+                redraw_map_area(left, top, right + 1, bottom + 1, -1, 0);
+                first = g_map_tiles_to_draw.elements[i];
                 right = left = first & 0xff;
                 bottom = top = first >> 8 & 0xff;
             }
         }
-        FUN_0056b430(left, top, right + 1, bottom + 1, -1, 0);
-        DAT_0078a028.FUN_006c5cd0(0, -1, 1);
+        redraw_map_area(left, top, right + 1, bottom + 1, -1, 0);
+        g_map_tiles_to_draw.set_size_called(0, -1, 1);
     }
     if (current_view() && g_map_level == current_view_level())
-        FUN_0056af50();
-    for (int i = 0; i < DAT_0078a040.count; i++) {
-        if (DAT_0078a040.elements[i]) {
-            DAT_0078a06c->texture_images.elements[DAT_0078a06c->image((unsigned)i)].FUN_0061aaf0();
-            DAT_0078a040.elements[i] = 0;
+        light_camera_tiles();
+    for (int i = 0; i < g_map_surfaces_changed.count; i++) {
+        if (g_map_surfaces_changed.elements[i]) {
+            g_map_view_texture->texture_images.elements[g_map_view_texture->image((unsigned)i)].forget_upload();
+            g_map_surfaces_changed.elements[i] = 0;
         }
     }
     return 0;

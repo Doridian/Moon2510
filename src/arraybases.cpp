@@ -13,7 +13,7 @@
 #pragma inline_depth(255)
 
 extern "C" void __stdcall destruct_strings(ByteText *elements, int count); // strings let go of
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
 // The deleting destructor of an array's base (src/arrays.h)
 #define ARRAY_BASE_DELETED(name, destructor)                                \
@@ -46,7 +46,7 @@ static __forceinline void construct_elements(ByteText *elements, int count)
     construct_strings(elements, count);
 }
 
-Class_00730a00 *Class_00730a00::FUN_0046b1a0(unsigned flags)
+ByteTextArrayBase *ByteTextArrayBase::FUN_0046b1a0(unsigned flags)
 {
     return delete_array(this, &vftable, elements, flags);
 }
@@ -60,12 +60,12 @@ ARRAY_BASE_DELETED(Class_00733c90, FUN_004d27a0)
 ARRAY_BASE_DELETED(Class_00733c80, FUN_004d2960)
 ARRAY_BASE_DELETED(Class_00733bd4, FUN_004d2830)
 
-Class_007309c0 *Class_007309c0::deleting_destructor(unsigned flags)
+RectangleArray *RectangleArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_007309c0::vftable, elements, flags);
+    return delete_array(this, &RectangleArray::vftable, elements, flags);
 }
 
-Class_00730ab8 *Class_00730ab8::deleting_destructor(unsigned flags)
+WaitingVehicleArray *WaitingVehicleArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_00730ac8::vftable, elements, flags);
 }
@@ -78,27 +78,27 @@ UnitListArray *UnitListArray::construct()
 
 // --- arrays 0x471870 keeps between its calls ---------------------------------
 
-extern "C" CommandArray DAT_00767b40;     // commands
-extern "C" PositionArray DAT_00767b58;    // tiles
+extern "C" CommandArray g_row_commands;   // commands
+extern "C" PositionArray g_row_tiles;     // tiles
 
 void __cdecl FUN_00471fb0()
 {
-    set_vftable(&DAT_00767b40, &Class_0072bcb8::vftable);
-    if (DAT_00767b40.elements) {
-        Reference *gone = (Reference *)DAT_00767b40.elements;
-        int count = DAT_00767b40.count;
+    set_vftable(&g_row_commands, &Class_0072bcb8::vftable);
+    if (g_row_commands.elements) {
+        Reference *gone = (Reference *)g_row_commands.elements;
+        int count = g_row_commands.count;
         if (count)
             for (; count; count--, gone++)
                 gone->destroy();
-        deallocate(DAT_00767b40.elements);
-        DAT_00767b40.elements = 0;
+        deallocate(g_row_commands.elements);
+        g_row_commands.elements = 0;
     }
-    set_vftable(&DAT_00767b40, &ArrayRoot::vftable);
+    set_vftable(&g_row_commands, &ArrayRoot::vftable);
 }
 
 void __cdecl FUN_00472030()
 {
-    destruct_array(&DAT_00767b58, &Class_0072cd20::vftable, DAT_00767b58.elements);
+    destruct_array(&g_row_tiles, &PositionArrayBase::vftable, g_row_tiles.elements);
 }
 
 // --- a reference made once and let go of when the game ends --------------------
@@ -117,7 +117,7 @@ void __cdecl FUN_004d2fb0()
 void __cdecl FUN_004d2f90()
 {
     g_selected_object = 0;
-    FUN_0071e4c5(FUN_004d2fb0);
+    register_exit(FUN_004d2fb0);
 }
 
 // --- saved games ---------------------------------------------------------------
@@ -130,8 +130,8 @@ static __forceinline void write_sizes(Stream *stream, A *array)
     write_value(stream, array->grow_by);
 }
 
-// The references' array written: each object by 0x6ef0b0
-int ObjectArray::FUN_00474150(Stream *stream)
+// The references' array written: each object by Stream::write_object
+int ObjectArray::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -146,7 +146,7 @@ int Type_004d29f0::FUN_004d29f0(Stream *stream)
     read_value(stream, there);
     if (there) {
         field_0 = new_array((UnitListArray *)0);
-        field_0->FUN_004159c0(stream);
+        field_0->read(stream);
     }
     return 1;
 }
@@ -157,12 +157,12 @@ int Type_004d2a60::FUN_004d2a60(Stream *stream)
     read_value(stream, there);
     if (there) {
         field_0 = new_array((VehicleArray *)0);
-        field_0->FUN_004159c0(stream);
+        field_0->read(stream);
     }
     return 1;
 }
 
-int Class_00730a68::FUN_00473d40(Stream *stream)
+int OrderedVehicleArray::FUN_00473d40(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -200,17 +200,17 @@ int ResearchQueue::FUN_00473dc0(Stream *stream)
     read_sizes(stream, this, size);
     for (int i = 0; i < size; i++) {
         ResearchQueueEntry entry;
-        read_value(stream, entry.field_0);
-        read_value(stream, entry.field_4);
-        read_value(stream, entry.field_8);
+        read_value(stream, entry.item_index);
+        read_value(stream, entry.queue_state);
+        read_value(stream, entry.paid);
         for (int k = 0; k < 4; k++)
-            read_value(stream, entry.field_c[k]);
-        read_value(stream, entry.field_1c);
-        read_value(stream, entry.field_20);
-        read_value(stream, entry.field_24);
-        read_value(stream, entry.field_28);
+            read_value(stream, entry.paid_by_part[k]);
+        read_value(stream, entry.cost);
+        read_value(stream, entry.time_left);
+        read_value(stream, entry.whole_time);
+        read_value(stream, entry.queue_number);
         int index = count;
-        FUN_00474800(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = entry;
     }
     return 1;
@@ -221,15 +221,15 @@ int ResearchQueue::FUN_00473f60(Stream *stream)
     write_sizes(stream, this);
     for (int i = 0; i < count; i++) {
         const ResearchQueueEntry &entry = elements[i];
-        write_value(stream, entry.field_0);
-        write_value(stream, entry.field_4);
-        write_value(stream, entry.field_8);
+        write_value(stream, entry.item_index);
+        write_value(stream, entry.queue_state);
+        write_value(stream, entry.paid);
         for (int k = 0; k < 4; k++)
-            write_value(stream, entry.field_c[k]);
-        write_value(stream, entry.field_1c);
-        write_value(stream, entry.field_20);
-        write_value(stream, entry.field_24);
-        write_value(stream, entry.field_28);
+            write_value(stream, entry.paid_by_part[k]);
+        write_value(stream, entry.cost);
+        write_value(stream, entry.time_left);
+        write_value(stream, entry.whole_time);
+        write_value(stream, entry.queue_number);
     }
     return 1;
 }
@@ -243,7 +243,7 @@ int IdArray::FUN_0046a5d0(Stream *stream)
         GUID record;
         read_value(stream, record);
         int index = count;
-        FUN_004741c0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = record;
     }
     return 1;
@@ -257,7 +257,7 @@ int IdArray::FUN_0046a6a0(Stream *stream)
     return 1;
 }
 
-int Class_00730990::FUN_0046a900(Stream *stream)
+int FileValueArray::FUN_0046a900(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -265,17 +265,17 @@ int Class_00730990::FUN_0046a900(Stream *stream)
     read_value(stream, grow);
     begin(this, grow);
     for (int i = 0; i < size; i++) {
-        Type_0046ae60 record;
+        MessageTime record;
         read_value(stream, record);
-        const Type_0046ae60 added = record;
+        const MessageTime added = record;
         int index = count;
-        FUN_0046ae60(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = added;
     }
     return 1;
 }
 
-int Class_00730990::FUN_0046a9d0(Stream *stream)
+int FileValueArray::FUN_0046a9d0(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -288,11 +288,11 @@ int Class_007309b0::FUN_0046aa50(Stream *stream)
     int size = 0;
     read_sizes(stream, this, size);
     for (int i = 0; i < size; i++) {
-        Inline_006ffa90 edges;
+        EmptyRect edges;
         if (!edges.read(stream))
             stream->status = 2;
         int index = count;
-        FUN_0046afc0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = edges;
     }
     return 1;
@@ -307,12 +307,12 @@ int Class_007309b0::FUN_0046ab30(Stream *stream)
     return 1;
 }
 
-void Class_007309b0::FUN_0046afc0(int size, int grow, int release)
+void Class_007309b0::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-int Class_007309e0::FUN_0046a720(Stream *stream)
+int ByteTextArrayInUse::read(Stream *stream)
 {
     int size = 0;
     read_sizes(stream, this, size);
@@ -332,7 +332,7 @@ int Class_007309e0::FUN_0046a720(Stream *stream)
 }
 
 // Each one's length and characters, without the 0 after them
-int Class_007309e0::FUN_0046a820(Stream *stream)
+int ByteTextArrayInUse::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++) {
@@ -349,16 +349,16 @@ int Class_007309e0::FUN_0046a820(Stream *stream)
     return 1;
 }
 
-void ResearchQueue::FUN_00474800(int size, int grow, int release)
+void ResearchQueue::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
 // The string arrays' destructor and SetSize, which they all share
-void ByteTextArray::FUN_00409700()
+void ByteTextArray::destruct_called()
 {
-    Class_0072b690 *strings = (Class_0072b690 *)this;
-    set_vftable(strings, &Class_0072b690::vftable);
+    ByteTextList *strings = (ByteTextList *)this;
+    set_vftable(strings, &ByteTextList::vftable);
     if (strings->elements) {
         destruct_strings(strings->elements, strings->count);
         deallocate(strings->elements);
@@ -367,7 +367,7 @@ void ByteTextArray::FUN_00409700()
     set_vftable(strings, &ArrayRoot::vftable);
 }
 
-void ByteTextArray::FUN_004095a0(int size, int grow, int release)
+void ByteTextArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
@@ -375,10 +375,10 @@ void ByteTextArray::FUN_004095a0(int size, int grow, int release)
 // An array of words: let go of, and read
 NumberArray *NumberArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0072b6b0::vftable, elements, flags);
+    return delete_array(this, &NumberArrayBase::vftable, elements, flags);
 }
 
-int NumberArray::FUN_00409470(Stream *stream)
+int NumberArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;

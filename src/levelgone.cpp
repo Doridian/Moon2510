@@ -10,7 +10,7 @@
 #include "lists.h"
 #include "arrays.h"
 
-static CountedObject *const DAT_00730a14 = 0;       // no object
+static CountedObject *const g_null_object_player = 0;  // no object
 
 static __forceinline PlayerPart *part_of(CountedObject *object)
 {
@@ -26,21 +26,21 @@ static __forceinline int is_of(CountedObject *object, PlayerPart *part)
 static __forceinline void end_alliances(Player *player, WORD bits)
 {
     if (!(player->player_bit & bits)) {
-        WORD allies = player->field_3c & bits;
+        WORD allies = player->allies & bits;
         if (allies)
             for (int k = 0; k < 16; k++)
                 if ((allies & (1 << k)) && g_players[k])
-                    g_players[k]->FUN_0046fda0(player->player_bit);
-        player->FUN_0046fda0(bits);
+                    g_players[k]->make_enemies(player->player_bit);
+        player->make_enemies(bits);
     }
 }
 
 // The orders of the part taken out
-static __forceinline void remove_orders(Class_00730a68 *orders, PlayerPart *part)
+static __forceinline void remove_orders(OrderedVehicleArray *orders, PlayerPart *part)
 {
     int count = orders->count;
     for (int k = 0; k < count; )
-        if (orders->elements[k].field_8 == part) {
+        if (orders->elements[k].paying_part == part) {
             orders->remove_at(k);
             count--;
         } else {
@@ -67,7 +67,7 @@ static __forceinline void remove_of_part(ObjectArray *&list, PlayerPart *part)
     int i = -1;
     while (List<ByDestructor>::next_live(list, i))
         if (is_of(list->elements[i], part)) {
-            ((ListSlot *)&list)->FUN_0056cbf0(i);
+            ((ListSlot *)&list)->let_go_at(i);
             i--;
         }
 }
@@ -79,7 +79,7 @@ void Player::FUN_0046d0d0(Level *level, int b)
     int index = 0;
     int base = -1;
     PlayerPart *base_part = 0;
-    research->FUN_00528a30(level ? level_index(level) : -1);
+    research->end_level(level ? level_index(level) : -1);
     end_alliances(this, (WORD)~player_bit);
     if (level)
         index = level_index(level);
@@ -93,87 +93,87 @@ void Player::FUN_0046d0d0(Level *level, int b)
 
     PlayerPart *gone = parts[index];
     if (gone && !b) {
-        if (field_98 && is_of(field_98, gone))
-            clear(field_98, DAT_00730a14);
+        if (orbit_building && is_of(orbit_building, gone))
+            clear(orbit_building, g_null_object_player);
         // the transport between the base and the mission goes to the base
         if (transport && (is_of(transport, gone)
-                          || transport->field_128 == gone)) {
+                          || transport->destination_part == gone)) {
             if (!base_part || base_part == gone) {
-                clear(transport, DAT_00730a14);
-                empty(field_174);
+                clear(transport, g_null_object_player);
+                empty(transports_from_orbit);
             } else {
                 if (transport->flags & 0x80 && is_of(transport, gone))
                     transport->flags &= ~0x80;
                 transport->FUN_0055a0a0(base_part);
                 if (!transport->FUN_00558b70()) {
-                    clear(transport, DAT_00730a14);
-                    empty(field_174);
+                    clear(transport, g_null_object_player);
+                    empty(transports_from_orbit);
                 } else
-                    empty(field_174);
+                    empty(transports_from_orbit);
             }
         }
-        remove_of_part(field_9c, gone);
+        remove_of_part(buildings_waiting_for_transport, gone);
         remove_of_part(field_a0, gone);
         remove_orders(&ordered_vehicles, gone);
-        remove_orders(&field_ec, gone);
-        remove_orders(&field_100, gone);
+        remove_orders(&orders_on_their_way, gone);
+        remove_orders(&orders_on_their_way_up, gone);
         i = -1;
         while (List<ByDestructor>::next_live(labs, i))
             if (is_of(labs->elements[i], gone)) {
                 List<ByDeleting>::remove_at(labs, i);
                 if (labs->count == 0)
-                    FUN_0056d130(&labs);
-                field_14c[index]--;
+                    delete_object_array(&labs);
+                labs_by_level[index]--;
                 lab_count--;
                 i--;
             }
         i = -1;
-        while (List<ByDestructor>::next_live(field_174, i))
-            if (is_of(field_174->elements[i], gone)
-                || ((Transport *)field_174->elements[i])->field_128 == gone) {
-                List<ByDeleting>::remove_at(field_174, i);
-                if (field_174->count == 0)
-                    FUN_0056d130((ObjectArray **)&field_174);
-                clear(transport, DAT_00730a14);
+        while (List<ByDestructor>::next_live(transports_from_orbit, i))
+            if (is_of(transports_from_orbit->elements[i], gone)
+                || ((Transport *)transports_from_orbit->elements[i])->destination_part == gone) {
+                List<ByDeleting>::remove_at(transports_from_orbit, i);
+                if (transports_from_orbit->count == 0)
+                    delete_object_array((ObjectArray **)&transports_from_orbit);
+                clear(transport, g_null_object_player);
                 i--;
             }
         // what the part paid for research counts as the base's
         if (base != -1)
             for (i = 0; i < research_queue.count; i++) {
-                int paid = research_queue.elements[i].field_c[index];
+                int paid = research_queue.elements[i].paid_by_part[index];
                 if (paid > 0) {
-                    research_queue.elements[i].field_c[base] += paid;
-                    research_queue.elements[i].field_c[index] = 0;
+                    research_queue.elements[i].paid_by_part[base] += paid;
+                    research_queue.elements[i].paid_by_part[index] = 0;
                 }
             }
-        remove_objects(field_29c, gone);
-        FUN_0046ef20();
-        field_a4 -= field_a8[index];
-        field_a8[index] = 0;
-        field_114 -= field_118[index];
-        field_118[index] = 0;
+        remove_objects(special_tab_units, gone);
+        labs_changed();
+        building_transports_out -= building_transports_by_level[index];
+        building_transports_by_level[index] = 0;
+        vehicles_awaited -= vehicles_awaited_by_level[index];
+        vehicles_awaited_by_level[index] = 0;
     }
 
     // its units, and those its buildings are letting out, off the units' limit
     if (index == 0 && parts[0] && !b) {
         int used = 0;
-        VehicleArray **units = parts[0]->FUN_004cd390();
+        VehicleArray **units = parts[0]->vehicles_slot();
         i = -1;
         while (List<Inline>::next_live(*units, i))
-            used += LS_004cc3f0((CActive *)(*units)->elements[i]);
+            used += counted_unit_cost((CActive *)(*units)->elements[i]);
         ObjectArray **buildings = parts[0]->buildings_slot();
         i = -1;
         while (List<Inline>::next_live(*buildings, i)) {
-            if (((Building *)(*buildings)->elements[i])->FUN_0042ea00()) {
+            if (((Building *)(*buildings)->elements[i])->get_makes_units()) {
                 ((Building *)(*buildings)->elements[i])->FUN_0042ed20();
                 CountedObject *vehicle =
                     ((Building *)(*buildings)->elements[i])->FUN_0042ed70();
                 if (vehicle)
-                    used += LS_004cc3f0((CActive *)vehicle);
+                    used += counted_unit_cost((CActive *)vehicle);
             }
         }
         if (used > 0)
-            field_6c -= used;
+            units_limit_used -= used;
     }
 
     FUN_0046df00(index);
@@ -182,12 +182,12 @@ void Player::FUN_0046d0d0(Level *level, int b)
             if (parts[i])
                 parts[i]->FUN_004caaa0(level);
         if (transport)
-            transport->FUN_00547ac0_s15(level);
+            transport->leave_level(level);
     }
     for (i = 0; i < 20; i++)
         if (script_units[i] && part_of(script_units[i])
             && part_of(script_units[i])->get_level() == level)
-            clear(script_units[i], DAT_00730a14);
+            clear(script_units[i], g_null_object_player);
     if (parts[index]) {
         parts[index]->deleting_destructor(1);
         parts[index] = 0;

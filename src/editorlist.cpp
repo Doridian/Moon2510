@@ -1,4 +1,4 @@
-// What the map editor's list of entries (control 0x528) shows (0x6bd650).
+// What the map editor's list of entries (control 0x528) shows (MapEditor::list_entries).
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -23,7 +23,7 @@ static __forceinline void join(WideText &line, const WCHAR *separator, const Wid
 {
     WideText between, begun, whole;
     between.make(separator);
-    line.ref(LS_00716de0(&whole, LS_00716de0(&begun, &line, &between), &part));
+    line.ref(join_wide_texts(&whole, join_wide_texts(&begun, &line, &between), &part));
     whole.release();
     begun.release();
     between.release();
@@ -72,7 +72,7 @@ static __forceinline int describe(const ByteText &names, WideText &line, WideTex
 
 // The lines of the panel's list made again: a race's buildings or units, or
 // without a race the level's points or nobody's things
-void MapEditor::FUN_006bd650(int what, int race)
+void MapEditor::list_entries(int what, int race)
 {
     ListControl *list = entries(pages[2]);
     const ByteTextArray *names = 0;
@@ -90,7 +90,7 @@ void MapEditor::FUN_006bd650(int what, int race)
             text.release();
             break;
         }
-        case LIST_NOBODYS: names = &field_1098; break;
+        case LIST_NOBODYS: names = &neutral_objects; break;
         case LIST_ARTEFACTS: names = &field_10ac; break;
         case LIST_MARKERS: {
             WideText marker, text;
@@ -107,15 +107,15 @@ void MapEditor::FUN_006bd650(int what, int race)
         }
     else if (what == LIST_BUILDINGS)
         switch (race) {
-        case 1: names = &field_1020; break;
-        case 2: names = &field_1034; break;
-        case 3: names = &field_1048; break;
+        case 1: names = &race_1_buildings; break;
+        case 2: names = &race_2_buildings; break;
+        case 3: names = &race_3_buildings; break;
         }
     else if (what == LIST_UNITS)
         switch (race) {
-        case 1: names = &field_105c; break;
-        case 2: names = &field_1070; break;
-        case 3: names = &field_1084; break;
+        case 1: names = &race_1_units; break;
+        case 2: names = &race_2_units; break;
+        case 3: names = &race_3_units; break;
         }
     if (names) {
         list->clear();

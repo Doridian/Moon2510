@@ -6,16 +6,16 @@
 #include "mission.h"
 #include "scene.h"
 
-extern "C" Colour DAT_00a20450;         // the rain's and the snow's colours
-extern "C" Colour DAT_00a20440;         // (src/rainsnow.cpp)
+extern "C" Colour g_rain_low_colour;    // the rain's and the snow's colours
+extern "C" Colour g_rain_high_colour;   // (src/rainsnow.cpp)
 extern "C" Colour DAT_00a20430;
 extern "C" Colour DAT_00a20420;
-extern "C" float DAT_00a30874;          // the fog's three numbers
-extern "C" float DAT_00a30878;          // (src/terrain.cpp)
-extern "C" float DAT_00a3087c;
-extern "C" LightColour g_light_everywhere;  // the sun's light
-extern "C" LightColour DAT_009dd008;
-extern "C" LightColour DAT_009dd018;
+extern "C" float g_fog_factor;          // the fog's three numbers
+extern "C" float g_fog_power;           // (src/terrain.cpp)
+extern "C" float g_fog_offset;
+extern "C" LightColour g_sun_colour;        // the sun's light
+extern "C" LightColour g_underwater_ambient_colour;
+extern "C" LightColour g_underwater_sun_colour;
 
 extern "C" int DAT_007501d4[PARTS];     // how long each part of the day is
 
@@ -76,7 +76,7 @@ extern "C" void set_day_light()
     else
         time = within_day((int)((g_world_tick & (DAY_TICKS - 1)) + DAT_009db8bc + PART / 2)) * DAY
             / DAY_TICKS;
-    DAT_009db894 = time;
+    g_sun_place = time;
 
     int part = 0;
     int next = 1;
@@ -92,30 +92,30 @@ extern "C" void set_day_light()
     }
     double along = time * (1.0f / PART);
 
-    between(g_ambient_light, DAT_009db740, part, next, along);
-    DAT_009dcfe8 = g_ambient_light;
-    between(g_light_everywhere, DAT_009db6f8, part, next, along);
-    between(DAT_009dd008, DAT_009db4e0, part, next, along);
+    between(g_ambient_light, g_ambient_light_colours, part, next, along);
+    g_scene_ambient_light = g_ambient_light;
+    between(g_sun_colour, g_sun_light_colours, part, next, along);
+    between(g_underwater_ambient_colour, DAT_009db4e0, part, next, along);
     if (DAT_009db8c8)
-        set_light(DAT_009dd008, 1.0f, 1.0f, 1.0f);
-    between(DAT_009dd018, DAT_009db498, part, next, along);
+        set_light(g_underwater_ambient_colour, 1.0f, 1.0f, 1.0f);
+    between(g_underwater_sun_colour, DAT_009db498, part, next, along);
     if (DAT_009db8c8)
-        set_light(DAT_009dd018, 1.0f, 1.0f, 1.0f);
-    between(DAT_00a20450, DAT_009db698, part, next, along);
-    between(DAT_00a20440, DAT_009db638, part, next, along);
-    between(DAT_00a20430, DAT_009db5d8, part, next, along);
-    between(DAT_00a20420, DAT_009db578, part, next, along);
-    DAT_009db7f0[0] = (float)BETWEEN_AT(DAT_009db528, 0);
-    DAT_009db7f0[1] = (float)BETWEEN_AT(DAT_009db528, 1);
-    DAT_009db7f0[2] = (float)BETWEEN_AT(DAT_009db528, 2);
-    DAT_00a30874 = (float)BETWEEN(DAT_009db7c0);
-    DAT_00a30878 = (float)BETWEEN(DAT_009db7a8);
-    DAT_00a3087c = (float)BETWEEN(DAT_009db790);
+        set_light(g_underwater_sun_colour, 1.0f, 1.0f, 1.0f);
+    between(g_rain_low_colour, g_rain_colours, part, next, along);
+    between(g_rain_high_colour, g_rain_end_colours, part, next, along);
+    between(DAT_00a20430, g_snow_colours, part, next, along);
+    between(DAT_00a20420, g_snow_end_colours, part, next, along);
+    g_fog_colour[0] = (float)BETWEEN_AT(g_fog_colours, 0);
+    g_fog_colour[1] = (float)BETWEEN_AT(g_fog_colours, 1);
+    g_fog_colour[2] = (float)BETWEEN_AT(g_fog_colours, 2);
+    g_fog_factor = (float)BETWEEN(g_fog_a);
+    g_fog_power = (float)BETWEEN(g_fog_b);
+    g_fog_offset = (float)BETWEEN(g_fog_c);
 
     // Where the sun is, going round once a day: x and y, and z from them
-    double angle = DAT_009db894 * (2 * PI_DOUBLE / DAY);
+    double angle = g_sun_place * (2 * PI_DOUBLE / DAY);
     float x = rounded(sin(angle));
-    double y = -cos(angle) * g_sines[DAT_007501a8];
+    double y = -cos(angle) * g_sines[g_sun_light_angle];
     float y_square = rounded(y * y);
     float x_square = rounded((double)x * x);
     double square = (double)x * x + y_square;
@@ -128,18 +128,18 @@ extern "C" void set_day_light()
     g_shadow_length = (float)(sqrt((double)across) / (z + 1.0f));
     g_sun_direction = (-(TURN / 4) - (int)(atan2(y, (double)x) * (TURN / 2 / PI_DOUBLE))) & (TURN - 1);
 
-    if (view_camera().field_84) {
+    if (view_camera().layer) {
         // A tunnel: one light everywhere, no sun and no fog
-        DAT_009db7f0[0] = 0;
-        DAT_009db7f0[1] = 0;
-        DAT_009db7f0[2] = 0;
-        g_ambient_light = DAT_00a30868;
-        DAT_009dcfe8 = DAT_00a30868;
-        set_light(g_light_everywhere, 0, 0, 0);
-        set_light(DAT_009dd018, 0, 0, 0);
-        g_sun_vector.direction[0] = DAT_009db450[3][0];
-        g_sun_vector.direction[1] = DAT_009db450[3][1];
-        g_sun_vector.direction[2] = DAT_009db450[3][2];
-        DAT_009dd008 = DAT_00a30868;
+        g_fog_colour[0] = 0;
+        g_fog_colour[1] = 0;
+        g_fog_colour[2] = 0;
+        g_ambient_light = g_tunnel_ambient;
+        g_scene_ambient_light = g_tunnel_ambient;
+        set_light(g_sun_colour, 0, 0, 0);
+        set_light(g_underwater_sun_colour, 0, 0, 0);
+        g_sun_vector.direction[0] = g_light_sun_directions[3][0];
+        g_sun_vector.direction[1] = g_light_sun_directions[3][1];
+        g_sun_vector.direction[2] = g_light_sun_directions[3][2];
+        g_underwater_ambient_colour = g_tunnel_ambient;
     }
 }

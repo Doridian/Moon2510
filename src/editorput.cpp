@@ -1,6 +1,6 @@
 // What the map editor puts on the ground: what's held made again, what
 // stands on changed ground put at its height, and things put at random under
-// the brush (0x6ad5f0 to 0x6b1670, 0x6c33d0).
+// the brush (0x6ad5f0 to 0x6b1670, MapEditor::put_point).
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +12,7 @@
 #include "race.h"
 #include "objectkind.h"
 
-extern "C" int __stdcall FUN_00561e90(Position *position);          // the ground's height there
+extern "C" int __stdcall put_on_ground(Position *position);         // the ground's height there
 
 // --- after the ground's height has changed ----------------------------------
 
@@ -52,8 +52,8 @@ void MapEditor::settle_objects(RECT *tiles)
                 if (position.z & 0xe000)            // in a tunnel
                     continue;
                 directions[0] = object->heading;
-                directions[1] = object->field_2b;
-                directions[2] = object->field_2c;
+                directions[1] = object->tilt;
+                directions[2] = object->roll;
                 if (is_kind(object, OBJECT_BUILDING)) {
                     // A building: the corners of all its tiles at their mean
                     int cells = object->mesh->turned_footprints[directions[0] >> 6];
@@ -89,7 +89,7 @@ void MapEditor::settle_objects(RECT *tiles)
                     position.z = height;
                 } else if (is_kind(object, OBJECT_SCENERY)
                     || is_kind(object, OBJECT_STARTING_POINT))
-                    FUN_00561e90(&position);
+                    put_on_ground(&position);
                 else {
                     switch (object->entry_values[38] >> 3 & 7) {
                     case 2:             // on the water,
@@ -97,14 +97,14 @@ void MapEditor::settle_objects(RECT *tiles)
                         break;
                     case 1: {           // or on whichever is higher
                         int water = water_at(position);
-                        if (FUN_00561e90(&position) > water)
-                            position.z = FUN_00561e90(&position);
+                        if (put_on_ground(&position) > water)
+                            position.z = put_on_ground(&position);
                         else
                             position.z = water_at(position);
                         break;
                     }
                     default:
-                        FUN_00561e90(&position);
+                        put_on_ground(&position);
                         break;
                     }
                 }
@@ -189,7 +189,7 @@ void MapEditor::sow_things(RECT tiles)
                         if (is_kind(object, OBJECT_SCENERY)) {
                             Position at = object->position;
                             if (at.x >> 8 == x && at.y >> 8 == y) {
-                                object->FUN_00476a20(0);
+                                object->leave_map(0);
                                 break;
                             }
                         } else if (is_kind(object, OBJECT_STARTING_POINT)) {
@@ -245,7 +245,7 @@ void MapEditor::sow_things(RECT tiles)
                     MapObject *made = make_map_object(g_parameters.find_entry(name), 0, 1);
                     let_go(put);
                     put = made;
-                    made->FUN_0049bd80(x, y, 0, 0, 1);
+                    made->put_at_tile(x, y, 0, 0, 1);
                 }
                 rows++;
             }
@@ -260,9 +260,9 @@ done:
 // --- tunnels ----------------------------------------------------------------
 
 extern "C" DWORD g_tiles[256][256];
-extern "C" WORD DAT_0097c8b8[256][256];     // the tunnels' heights: 0x200 more where there's none
-extern "C" BYTE DAT_007b00a0[256][256];     // their looks: 0x40 none, 0x41 marked
-extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom);   // their walls again
+extern "C" WORD g_tunnel_heights[256][256];  // the tunnels' heights: 0x200 more where there's none
+extern "C" BYTE g_tunnel_tile_looks[256][256];  // their looks: 0x40 none, 0x41 marked
+extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);  // their walls again
 
 
 const int DEPTH = 0x200;
@@ -279,7 +279,7 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
             for (y = tiles.top; y < tiles.bottom; y++)
                 for (x = tiles.left; x < tiles.right; x++)
                     if (!(g_tiles[y][x] & TUNNEL))
-                        DAT_007b00a0[y][x] = 0x41;
+                        g_tunnel_tile_looks[y][x] = 0x41;
             return;
         }
         if (!tunnel_looks)
@@ -296,12 +296,12 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
                     g_tiles[y][x] |= TUNNEL;
                     tell_map(1, x, y, 1);
                     tell_map(1, x, y, 1);
-                    DAT_0097c8b8[y][x] -= DEPTH;
+                    g_tunnel_heights[y][x] -= DEPTH;
                 }
                 int look = random_bit(tunnel_looks);
-                DAT_007b00a0[y][x] = (BYTE)((tunnel_set << 4) + look);
+                g_tunnel_tile_looks[y][x] = (BYTE)((tunnel_set << 4) + look);
             }
-        FUN_006b9ac0(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
+        make_tunnel_walls(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
     } else if (keys & 2) {
         for (y = tiles.top; y < tiles.bottom; y++)
             for (x = tiles.left; x < tiles.right; x++) {
@@ -309,10 +309,10 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
                     g_tiles[y][x] &= ~TUNNEL;
                     tell_map(1, x, y, 1);
                     tell_map(1, x, y, 1);
-                    DAT_0097c8b8[y][x] += DEPTH;
-                    DAT_007b00a0[y][x] = 0x40;
-                } else if (DAT_007b00a0[y][x] == 0x41)
-                    DAT_007b00a0[y][x] = 0x40;
+                    g_tunnel_heights[y][x] += DEPTH;
+                    g_tunnel_tile_looks[y][x] = 0x40;
+                } else if (g_tunnel_tile_looks[y][x] == 0x41)
+                    g_tunnel_tile_looks[y][x] = 0x40;
             }
         for (int cell_y = tiles.top >> 2; cell_y <= tiles.bottom >> 2; cell_y++)
             for (int cell_x = tiles.left >> 2; cell_x <= tiles.right >> 2; cell_x++) {
@@ -324,16 +324,16 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
                     if ((at.z & 0xe000) == 0x2000
                         && at.x >> 8 >= tiles.left && at.x >> 8 < tiles.right
                         && at.y >> 8 >= tiles.top && at.y >> 8 < tiles.bottom)
-                        object->FUN_00476a20(0);
+                        object->leave_map(0);
                 }
             }
-        FUN_006b9ac0(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
+        make_tunnel_walls(tiles.left - 1, tiles.top - 1, tiles.right + 1, tiles.bottom + 1);
     }
 }
 
 // --- what's held to put -----------------------------------------------------
 
-extern "C" const char DAT_007544b4[];   // MARKPOINT
+extern "C" const char g_mark_point_name[];  // MARKPOINT
 
 // What's chosen in the panel made, to put with the mouse, and shown in the
 // window beside the panel: a building or an artefact with the parts its line
@@ -351,10 +351,10 @@ int MapEditor::make_chosen()
     }
     if (g_editor_bits & PUT_POINTS) {
         entry = field_1100;
-        name.assign(DAT_007544b4);
+        name.assign(g_mark_point_name);
     } else if (g_editor_bits & PUT_MARKERS) {
-        entry = field_1104;
-        name.assign(DAT_007544b4);
+        entry = point_entry;
+        name.assign(g_mark_point_name);
     } else if (g_editor_bits & PUT_ARTEFACTS) {
         if (object_line < 0 || object_line >= field_10ac.count) {
             name.release();
@@ -366,15 +366,15 @@ int MapEditor::make_chosen()
         brush_tiles = 1;
     } else {
         if (object_line < 0) {
-            clear(chosen, DAT_0073cd98);
+            clear(chosen, g_null_object_editor);
             name.release();
             return 0;
         }
         switch (race) {
-        case 0: lines = &field_1098; break;
-        case RACE_UCS: lines = &field_1020; break;
-        case RACE_ED: lines = &field_1034; break;
-        case RACE_LC: lines = &field_1048; break;
+        case 0: lines = &neutral_objects; break;
+        case RACE_UCS: lines = &race_1_buildings; break;
+        case RACE_ED: lines = &race_2_buildings; break;
+        case RACE_LC: lines = &race_3_buildings; break;
         default:
             name.release();
             return 0;
@@ -430,12 +430,12 @@ int MapEditor::make_chosen()
             distance += 3;
     }
     for (i = 0; i < 5; i++)
-        view->FUN_0062f060(i);
+        view->remove_mesh(i);
     char names[5][0x20];
     for (i = 0; i < 5; i++)
         names[i][0] = 0;
     if (object_line < 0)
-        strcpy(names[0], g_parameters.entry_by_id(entry)->field_4);
+        strcpy(names[0], g_parameters.entry_by_id(entry)->name);
     else {
         ByteText line;
         line.copy(&lines->elements[object_line]);
@@ -456,10 +456,10 @@ int MapEditor::make_chosen()
         if (strlen(names[i]))
             add_named_mesh(meshes, count, names[i]);
         else if (own_parts && own[i] != -1)
-            hold_mesh(meshes.field_0[count++], g_parameters.values_by_id(own[i])[1].text);
+            hold_mesh(meshes.meshes[count++], g_parameters.values_by_id(own[i])[1].text);
     }
-    view->FUN_0062ec80(meshes.field_0, 0, distance, look[0], look[1], look[3], look[4]);
-    view->FUN_0062ed00(-0.1f, 0, 0);
+    view->set_meshes(meshes.meshes, 0, distance, look[0], look[1], look[3], look[4]);
+    view->set_turning(-0.1f, 0, 0);
     g_editor_preview->set_shown(5);
     meshes.drop();
     name.release();

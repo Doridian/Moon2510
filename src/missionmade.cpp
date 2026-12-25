@@ -13,20 +13,20 @@ const int MISSION_BUDGET = 0x10000;
 const int NO_TIMER = 0x7fffffff;
 
 // An array embedded, given back: its elements let go of
-static __forceinline void end_goals(Class_0073ac34 *goals)
+static __forceinline void end_goals(GoalArray *goals)
 {
     set_vftable(goals, &Class_0073ac44::vftable);
     if (goals->elements) {
-        Class_0073ac34::Element *goal = goals->elements;
+        GoalArray::Element *goal = goals->elements;
         for (int count = goals->count; count; count--, goal++)
-            goal->field_0.destroy();
+            goal->goal_text.destroy();
         deallocate(goals->elements);
         goals->elements = 0;
     }
     set_vftable(goals, &ArrayRoot::vftable);
 }
 
-static __forceinline void end_objects(Class_0073ab50 *objects)
+static __forceinline void end_objects(CountedObjectArray *objects)
 {
     set_vftable(objects, &Class_0073ac00::vftable);
     if (objects->elements) {
@@ -39,7 +39,7 @@ static __forceinline void end_objects(Class_0073ab50 *objects)
     set_vftable(objects, &ArrayRoot::vftable);
 }
 
-Class_0073ac34 *Class_0073ac34::deleting_destructor(unsigned flags)
+GoalArray *GoalArray::deleting_destructor(unsigned flags)
 {
     end_goals(this);
     if (flags & 1)
@@ -49,36 +49,36 @@ Class_0073ac34 *Class_0073ac34::deleting_destructor(unsigned flags)
 
 Mission *Mission::FUN_00590150()
 {
-    ((Class_0073d16c *)this)->construct();
-    construct_array(&field_50);
+    ((CountedRoot *)this)->construct();
+    construct_array(&goals);
     construct_array(&briefings);
     construct_array(&field_80);
     set_vftable(this, &vftable);
-    field_48 = 0;
+    script = 0;
     level = 0;
-    field_7c = 0;
-    memset(field_8, 0, sizeof field_8);
+    mission_flags = 0;
+    memset(parts_by_number, 0, sizeof parts_by_number);
     field_78 = 1;
     return this;
 }
 
 Mission *Mission::construct(Level *level, RunningScript *script)
 {
-    ((Class_0073d16c *)this)->construct();
-    construct_array(&field_50);
+    ((CountedRoot *)this)->construct();
+    construct_array(&goals);
     construct_array(&briefings);
     construct_array(&field_80);
     set_vftable(this, &vftable);
-    field_7c = 0;
+    mission_flags = 0;
     this->level = level;
-    field_48 = script;
+    this->script = script;
     if (script)
         script->FUN_006ce660(MISSION_BUDGET);
-    if (field_48)
-        field_48->field_0.mission = this;
+    if (this->script)
+        this->script->owner.mission = this;
     for (int i = 0; i < 8; i++)
-        field_94[i] = NO_TIMER;
-    memset(field_8, 0, sizeof field_8);
+        timers[i] = NO_TIMER;
+    memset(parts_by_number, 0, sizeof parts_by_number);
     field_78 = 1;
     return this;
 }
@@ -86,16 +86,16 @@ Mission *Mission::construct(Level *level, RunningScript *script)
 Mission *Mission::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_48) {
-        RunningScript *script = field_48;
-        script->FUN_006ce200();
+    if (script) {
+        RunningScript *script = this->script;
+        script->end();
         deallocate(script);
-        field_48 = 0;
+        this->script = 0;
     }
     end_objects(&field_80);
     briefings.destruct();
-    end_goals(&field_50);
-    ((Class_0073d16c *)this)->destruct();
+    end_goals(&goals);
+    ((CountedRoot *)this)->destruct();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -103,7 +103,7 @@ Mission *Mission::deleting_destructor(unsigned flags)
 
 int Mission::FUN_005903b0()
 {
-    memset(field_8, 0, sizeof field_8);
+    memset(parts_by_number, 0, sizeof parts_by_number);
     return 1;
 }
 
@@ -122,7 +122,7 @@ int Mission::FUN_005903d0()
     for (int i = 0; i < 16; i++) {
         PlayerPart *part = part_in(g_players[i], level);
         if (part)
-            field_8[i] = part;
+            parts_by_number[i] = part;
     }
     return 1;
 }
@@ -131,7 +131,7 @@ void Mission::FUN_00590430(Player *player)
 {
     PlayerPart *part = part_in(player, level_index(level));
     if (part)
-        field_8[part->player_number] = part;
+        parts_by_number[part->player_number] = part;
 }
 
 void Mission::FUN_00590480(Player *player)
@@ -140,29 +140,29 @@ void Mission::FUN_00590480(Player *player)
     if (player) {
         PlayerPart *part = player->part_in(level);
         if (part)
-            field_8[part->player_number] = 0;
+            parts_by_number[part->player_number] = 0;
     }
 }
 
 int Mission::FUN_005904d0(Stream *stream)
 {
     for (int i = 0; i < 16; i++)
-        stream->read_object((CountedObject **)&field_8[i]);
-    Type_006ce670_0 owner;
+        stream->read_object((CountedObject **)&parts_by_number[i]);
+    ScriptOwner owner;
     owner.mission = this;
-    if (!FUN_006ce550(stream, &field_48, owner))
+    if (!read_running_script(stream, &script, owner))
         return 0;
     stream->read_object((CountedObject **)&level);
-    if (!(&field_50)->FUN_005b55f0(stream))
+    if (!(&goals)->FUN_005b55f0(stream))
         stream->status = STATUS_MISUSE;
     if (!(&briefings)->LS_00525ff0(stream))
         stream->status = STATUS_MISUSE;
-    stream->read(&field_7c, 4);
-    if (!(&field_80)->FUN_004159c0(stream))
+    stream->read(&mission_flags, 4);
+    if (!(&field_80)->read(stream))
         stream->status = STATUS_MISUSE;
     stream->read(&field_78, 4);
     for (int j = 0; j < 8; j++)
-        stream->read(&field_94[j], 4);
+        stream->read(&timers[j], 4);
     return 1;
 }
 
@@ -174,19 +174,19 @@ static __forceinline void write_word_of(Stream *stream, int word)
 int Mission::FUN_005905b0(Stream *stream)
 {
     for (int i = 0; i < 16; i++)
-        stream->write_object((CountedObject *)field_8[i]);
-    if (!FUN_006ce5e0(stream, field_48))
+        stream->write_object((CountedObject *)parts_by_number[i]);
+    if (!write_running_script(stream, script))
         return 0;
     stream->write_object((CountedObject *)level);
-    if (!(&field_50)->FUN_005b5750(stream))
+    if (!(&goals)->FUN_005b5750(stream))
         stream->status = STATUS_MISUSE;
     if (!(&briefings)->LS_00526130(stream))
         stream->status = STATUS_MISUSE;
-    write_word_of(stream, field_7c);
-    if (!(&field_80)->FUN_00474150(stream))
+    write_word_of(stream, mission_flags);
+    if (!(&field_80)->write(stream))
         stream->status = STATUS_MISUSE;
     write_word_of(stream, field_78);
     for (int j = 0; j < 8; j++)
-        write_word_of(stream, field_94[j]);
+        write_word_of(stream, timers[j]);
     return 1;
 }

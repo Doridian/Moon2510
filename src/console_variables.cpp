@@ -1,4 +1,4 @@
-// The console's variables 0x4d9ad0 and the drawing functions after it read,
+// The console's variables SelectionPage::show_picture and the drawing functions after it read,
 // each registered as the program starts.
 #include <windows.h>
 #include "console.h"
@@ -12,30 +12,48 @@
         done = Command().record(name, variable)->add();                         \
     }
 
-VARIABLE(FUN_004d2ba0, DAT_00781438, add_int, DAT_00746960, int, DAT_0078143c)
-VARIABLE(FUN_004d2c10, DAT_00781434, add_float, DAT_00746978, float, DAT_00746554)
-VARIABLE(FUN_004d2c80, DAT_00781430, add_float, DAT_00746988, float, DAT_00746558)
-VARIABLE(FUN_004d2cf0, DAT_0078142c, add_float, DAT_00746998, float, DAT_0074655c)
-VARIABLE(FUN_004d2d60, DAT_00781428, add_float, DAT_007469a8, float, DAT_00781440)
-VARIABLE(FUN_004d2dd0, DAT_00781424, add_float, DAT_007469bc, float, DAT_00746560)
-VARIABLE(FUN_004d2e40, DAT_00781420, add_float, DAT_007469cc, float, DAT_00746564)
-VARIABLE(FUN_004d2eb0, DAT_0078141c, add_float, DAT_007469e4, float, DAT_00781444)
-VARIABLE(FUN_004d2f20, DAT_00781418, add_float, DAT_007469fc, float, DAT_00781448)
+VARIABLE(add_animbutton_useconsole_variable, g_animbutton_useconsole_added, add_int,
+         g_animbutton_useconsole_name, int, g_animbutton_useconsole)
+VARIABLE(add_animbutton_x_variable, g_animbutton_x_added, add_float, g_animbutton_x_name, float,
+         g_animbutton_x)
+VARIABLE(add_animbutton_y_variable, g_animbutton_y_added, add_float, g_animbutton_y_name, float,
+         g_animbutton_y)
+VARIABLE(add_animbutton_z_variable, g_animbutton_z_added, add_float, g_animbutton_z_name, float,
+         g_animbutton_z)
+VARIABLE(add_animbutton_alpha_variable, g_animbutton_alpha_added, add_float, g_animbutton_alpha_name, float,
+         g_animbutton_alpha)
+VARIABLE(add_animbutton_beta_variable, g_animbutton_beta_added, add_float, g_animbutton_beta_name, float,
+         g_animbutton_beta)
+VARIABLE(add_animbutton_speed_alpha_variable, g_animbutton_speed_alpha_added, add_float,
+         g_animbutton_speed_alpha_name, float, g_animbutton_speed_alpha)
+VARIABLE(add_animbutton_speed_beta_variable, g_animbutton_speed_beta_added, add_float,
+         g_animbutton_speed_beta_name, float, g_animbutton_speed_beta)
+VARIABLE(add_animbutton_speed_phi_variable, g_animbutton_speed_phi_added, add_float,
+         g_animbutton_speed_phi_name, float, g_animbutton_speed_phi)
 
 // The interface's settings
-VARIABLE(FUN_0047b280, DAT_0076cbac, add_int, DAT_00745724, int, DAT_00745714)
-VARIABLE(FUN_0047b2f0, DAT_0076cba8, add_int, DAT_00745740, int, DAT_00745718)
-VARIABLE(FUN_0047b360, DAT_0076cba4, add_int, DAT_0074575c, int, DAT_0074571c)
-VARIABLE(FUN_0047b3d0, DAT_0076cba0, add_int, DAT_00745784, int, DAT_0074570c)
-VARIABLE(FUN_0047b440, DAT_0076cb9c, add_int, DAT_007457a8, int, DAT_00745710)
+VARIABLE(add_interface_show_map_at_start_variable, g_interface_show_map_at_start_added, add_int,
+         g_interface_show_map_at_start_name, int, g_interface_show_map_at_start)
+VARIABLE(add_interface_show_panel_at_start_variable, g_interface_show_panel_at_start_added, add_int,
+         g_interface_show_panel_at_start_name, int, g_interface_show_panel_at_start)
+VARIABLE(add_interface_rest_money_in_building_tooltip_variable,
+         g_interface_rest_money_in_building_tooltip_added, add_int,
+         g_interface_rest_money_in_building_tooltip_name, int, g_interface_rest_money_in_building_tooltip)
+VARIABLE(add_interface_show_set_speed_text_in_single_variable,
+         g_interface_show_set_speed_text_in_single_added, add_int,
+         g_interface_show_set_speed_text_in_single_name, int, g_interface_show_set_speed_text_in_single)
+VARIABLE(add_interface_switch_to_selection_tab_on_dbl_click_variable,
+         g_interface_switch_to_selection_tab_on_dbl_click_added, add_int,
+         g_interface_switch_to_selection_tab_on_dbl_click_name, int,
+         g_interface_switch_to_selection_tab_on_dbl_click)
 
 // The panels' settings, each registered if the one before it was
 extern "C" int LSDAT_007a25f4;
-extern "C" int DAT_0074657c;
-extern "C" int DAT_00746580;
-extern "C" int DAT_00746584;
-extern "C" int DAT_007466bc;
-extern "C" int DAT_0078145c;
+extern "C" int g_tab_tips_shown;
+extern "C" int g_shortcuts_in_tips;
+extern "C" int g_controls_have_tips;
+extern "C" int g_research_tree_tips_shown;
+extern "C" int g_research_tree_first;
 extern "C" int DAT_00781460;
 extern "C" int DAT_00746590;
 extern "C" int LSDAT_007650ac;
@@ -53,14 +71,14 @@ extern "C" void __stdcall FUN_004d3350(int value);
 
 static __forceinline int add_settings()
 {
-    ADDED(Command().FUN_006f07c0("interface.ShowResearchToolTips", FUN_004d3340))
-    ADDED(Command().FUN_006f07c0("interface.ShowResearchNumbers", FUN_004d3350))
-    ADDED(Command().FUN_006f07c0("interface.UseRightListClickToSwitchNextTab", FUN_004d3330))
-    ADDED(Command().add_int("interface.ShowTabToolTips", DAT_0074657c))
-    ADDED(Command().add_int("interface.ShowShortcutsInToolTips", DAT_00746580))
-    ADDED(Command().add_int("interface.ShowOtherToolTips", DAT_00746584))
-    ADDED(Command().add_int("interface.ShowResearchTreeToolTips", DAT_007466bc))
-    ADDED(Command().add_int("interface.ShowResearchTreeDialogFirst", DAT_0078145c))
+    ADDED(Command().set_int_function("interface.ShowResearchToolTips", FUN_004d3340))
+    ADDED(Command().set_int_function("interface.ShowResearchNumbers", FUN_004d3350))
+    ADDED(Command().set_int_function("interface.UseRightListClickToSwitchNextTab", FUN_004d3330))
+    ADDED(Command().add_int("interface.ShowTabToolTips", g_tab_tips_shown))
+    ADDED(Command().add_int("interface.ShowShortcutsInToolTips", g_shortcuts_in_tips))
+    ADDED(Command().add_int("interface.ShowOtherToolTips", g_controls_have_tips))
+    ADDED(Command().add_int("interface.ShowResearchTreeToolTips", g_research_tree_tips_shown))
+    ADDED(Command().add_int("interface.ShowResearchTreeDialogFirst", g_research_tree_first))
     ADDED(Command().add_int("interface.OldResearchNextDialogButton", DAT_00781460))
     ADDED(Command().add_int("interface.ShowBuildingNumbers", DAT_00746590))
     ADDED(Command().add_int("interface.ShowPauseProductionButton", LSDAT_007650ac))

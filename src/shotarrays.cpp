@@ -1,4 +1,4 @@
-// The array of objects a shot holds, by how far they are (Class_00732640 in
+// The array of objects a shot holds, by how far they are (ObjectDistanceArray in
 // src/shot.h): how it's made, read, sized, sorted and given back, as
 // src/unitarrays.cpp's of units found; and two more arrays made as the
 // program starts.
@@ -11,7 +11,7 @@
 #include "shot.h"
 
 // The vtable of its base, as it's made
-struct Class_00732664 {
+struct ObjectDistanceArrayBase {
     static const Vftable vftable;
 };
 
@@ -19,39 +19,39 @@ struct Class_00732664 {
 static __forceinline void let_go_elements(ObjectDistance *element, int count)
 {
     for (; count; count--, element++)
-        let_go(element->field_0);
+        let_go(element->object);
 }
 
-Class_00732640 *Class_00732640::FUN_004a5320()
+ObjectDistanceArray *ObjectDistanceArray::FUN_004a5320()
 {
     elements = 0;
     grow_by = 0;
     room = 0;
     count = 0;
-    set_vftable(this, &Class_00732664::vftable);
+    set_vftable(this, &ObjectDistanceArrayBase::vftable);
     return this;
 }
 
 extern "C" int __stdcall FUN_004a5300(const ObjectDistance *a, const ObjectDistance *b)
 {
-    return a->field_4 > b->field_4;
+    return a->distance > b->distance;
 }
 
-static __forceinline void destroy(Class_00732640 *array)
+static __forceinline void destroy(ObjectDistanceArray *array)
 {
     set_vftable(array, &Class_00732650::vftable);
     if (array->elements) {
         ObjectDistance *element = array->elements;
         for (int count = array->count; count; count--, element++)
-            if (element->field_0)
-                element->field_0->release_reference();
+            if (element->object)
+                element->object->release_reference();
         deallocate(array->elements);
         array->elements = 0;
     }
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-Class_00732640 *Class_00732640::deleting_destructor(unsigned flags)
+ObjectDistanceArray *ObjectDistanceArray::deleting_destructor(unsigned flags)
 {
     destroy(this);
     if (flags & 1)
@@ -60,7 +60,7 @@ Class_00732640 *Class_00732640::deleting_destructor(unsigned flags)
 }
 
 // Its base's slot 3
-Class_00732640 *Class_00732640::FUN_004a5820(unsigned flags)
+ObjectDistanceArray *ObjectDistanceArray::FUN_004a5820(unsigned flags)
 {
     set_vftable(this, &Class_00732650::vftable);
     if (elements) {
@@ -78,7 +78,7 @@ Class_00732640 *Class_00732640::FUN_004a5820(unsigned flags)
 static __forceinline void destruct(ObjectDistance *element, int count)
 {
     for (; count; count--, element++)
-        ((Type_00404820 *)element)->FUN_00404820(0);
+        ((ArrayElement *)element)->deleting_destructor(0);
 }
 
 template <class A>
@@ -102,7 +102,7 @@ static __forceinline void set(CountedObject *&slot, CountedObject *const &object
     let_go(old);
 }
 
-int Class_00732640::FUN_004a5120(Stream *stream)
+int ObjectDistanceArray::FUN_004a5120(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -113,18 +113,18 @@ int Class_00732640::FUN_004a5120(Stream *stream)
     ::remove_all(this);
     for (int i = 0; i < count; i++) {
         ObjectDistance read;
-        stream->read_object(&read.field_0);
-        read_value(stream, read.field_4);
+        stream->read_object(&read.object);
+        read_value(stream, read.distance);
         int index = this->count;
-        FUN_004a53a0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         ObjectDistance &element = elements[index];
-        ::set(element.field_0, read.field_0);
-        element.field_4 = read.field_4;
+        ::set(element.object, read.object);
+        element.distance = read.distance;
     }
     return 1;
 }
 
-void Class_00732640::FUN_004a53a0(int size, int grow, int release)
+void ObjectDistanceArray::set_size(int size, int grow, int release)
 {
     if (grow != -1)
         grow_by = grow;
@@ -163,7 +163,7 @@ void Class_00732640::FUN_004a53a0(int size, int grow, int release)
 }
 
 // Quicksort, about the middle one; last -1: the whole array.
-void Class_00732640::FUN_004a5610(int first, int last)
+void ObjectDistanceArray::sort(int first, int last)
 {
     if (last == -1) {
         last = count - 1;
@@ -175,9 +175,9 @@ void Class_00732640::FUN_004a5610(int first, int last)
     ObjectDistance middle(elements[(first + last) / 2]);
     if (first < last) {
         do {
-            while (field_14(&elements[first], &middle))
+            while (is_before(&elements[first], &middle))
                 first++;
-            while (field_14(&middle, &elements[last]))
+            while (is_before(&middle, &elements[last]))
                 last--;
             if (first > last)
                 break;
@@ -188,25 +188,25 @@ void Class_00732640::FUN_004a5610(int first, int last)
             last--;
         } while (first < last);
         if (from < last)
-            FUN_004a5610(from, last);
+            sort(from, last);
         if (first < to)
-            FUN_004a5610(first, to);
+            sort(first, to);
     }
 }
 
 ObjectDistance *ObjectDistance::assign(const ObjectDistance *other)
 {
-    CountedObject *old = field_0;
-    field_0 = other->field_0;
-    if (field_0)
-        field_0->references++;
+    CountedObject *old = object;
+    object = other->object;
+    if (object)
+        object->references++;
     ::release(old);
-    field_4 = other->field_4;
+    distance = other->distance;
     return this;
 }
 
 // What a reference refers to
-CountedObject *Type_00537590::get()
+CountedObject *HeldCounted::get()
 {
     return object;
 }

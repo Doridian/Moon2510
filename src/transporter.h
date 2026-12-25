@@ -10,18 +10,18 @@
 
 // The mount (0x6c bytes; constructor 0x550020). Its first place holds the
 // vehicle carried
-class TransporterMount : public Class_0072e3d8 {
+class TransporterMount : public WorkingMount {
 public:
     static const Vftable vftable;
 
     TransporterMount *construct();      // the constructor
-    TransporterMount *LS_00550040(unsigned flags);  // slot 3, the deleting destructor
-    int LS_005500b0();                  // slot 37: what it's on's
+    TransporterMount *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_is_on_flier();              // slot 37: what it's on's
     Position LS_005500c0();             // where it holds it, by what it's on
     int LS_005501a0();                  // how many ticks it takes to let it down
 
     // The vehicle carried, or 0
-    __forceinline Vehicle *carried() { return (Vehicle *)FUN_005463a0_s33(0); }
+    __forceinline Vehicle *carried() { return (Vehicle *)mounted_object(0); }
 };
 
 class Transporter : public Vehicle {
@@ -30,60 +30,60 @@ public:
 
     Transporter *construct();           // the constructor
     // Its own functions in the bases' slots
-    Transporter *LS_005502d0(unsigned flags);       // 3: the deleting destructor
-    int LS_00550330(int entry);         // 6: made from a parameter entry
-    int LS_00550350(Stream *stream);            // 1: read
-    int LS_00550430(Stream *stream);            // 2: written
-    void LS_005504f0();                 // 322: put on the map from a saved game
-    int LS_00550550();                  // 398
+    Transporter *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
+    int own_make_from_entry(int entry);  // 6: made from a parameter entry
+    int own_read(Stream *stream);               // 1: read
+    int own_write(Stream *stream);              // 2: written
+    void own_put_from_save();           // 322: put on the map from a saved game
+    int own_tick_fall();                // 398
     void LS_005505a0();                 // 387: seen by its players, and by the carried's
-    void LS_005506c0();                 // 14 and 15: let go of by a level
-    void LS_00550700(Level *level);
-    void LS_005507b0(int a);             // 16
+    void own_release_all();             // 14 and 15: let go of by a level
+    void own_leave_level(Level *level);
+    void own_leave_map(int a);           // 16
     void LS_00550850();                 // 8
     int LS_00550860();                  // 47: whether it flies
-    void LS_00550920(Class_0072eaac *cursors);   // 381: what a click on each kind of thing does
-    void LS_00550950(PlayerPart *part, int b);      // 394, ChangePlayer
-    int LS_00550ae0();                  // 399: a tick of its action
-    void LS_00551b90();                 // 400: the action asked for taken up
-    void LS_00552070();                 // 401: stopped, as its script is
-    void LS_00552340(SelectionCommandArray *commands); // 395: its script's commands added
-    int LS_005526d0(int slot);          // 396: whether it can be given a command
+    void own_set_cursors(CursorTable *cursors);  // 381: what a click on each kind of thing does
+    void own_change_player(PlayerPart *part, int b);  // 394, ChangePlayer
+    int own_carry_out_action();         // 399: a tick of its action
+    void own_take_up_action();          // 400: the action asked for taken up
+    void own_stop_action();             // 401: stopped, as its script is
+    void own_add_script_commands(SelectionCommandArray *commands); // 395: its script's commands added
+    int own_has_command(int slot);      // 396: whether it can be given a command
     // What the scripts ask (slots 304 to 320)
-    void LS_005527c0(int x, int y, int layer);  // 304 to 306: told to take one from a tile, to
-    void LS_00552830(int x, int y, int layer);  // put it on one, and to let it fall
-    void LS_005528a0(int x, int y, int layer);
-    int LS_00552900();                  // 307 to 309: whether it's at each of them
-    int LS_00552960();
-    int LS_005529c0();
-    int LS_00552a20();                  // 310: whether it carries one
-    int LS_00552a70(int x, int y, int layer);   // 311: whether it can put it on a tile,
-    int LS_00552c00(int x, int y, int layer);   // 312: and take one from there
-    int LS_00552d20(int x, int y, int layer, int distance); // 313: the tile nearest where it
+    void own_take_unit_at(int x, int y, int layer);  // 304 to 306: told to take one from a tile, to
+    void own_put_unit_at(int x, int y, int layer);  // put it on one, and to let it fall
+    void own_drop_unit_at(int x, int y, int layer);
+    int own_is_taking_unit();           // 307 to 309: whether it's at each of them
+    int own_is_putting_unit();
+    int own_is_dropping_unit();
+    int own_carries_unit();             // 310: whether it carries one
+    int own_can_put_unit_at(int x, int y, int layer);  // 311: whether it can put it on a tile,
+    int own_can_take_unit_at(int x, int y, int layer);  // 312: and take one from there
+    int own_find_tile_to_put(int x, int y, int layer, int distance); // 313: the tile nearest where it
                                         // can put it,
-    int LS_005532b0();                  // 314 to 316: and that one
-    int LS_005532e0();
-    int LS_00553310();
-    void LS_00553350(int x, int y, int layer);  // 317 and 318: the tile to take from set, and none
-    void LS_005533b0();
-    void LS_00553400(int x, int y, int layer);  // 319 and 320: and the one to put on
-    void LS_00553460();
-    void LS_00553480(int x, int y, int layer);  // 105: a flying one with something sent low
-    void LS_005534d0();                 // 113
-    void LS_00553510(CountedObject *object);    // 111
+    int own_found_put_tile_x();         // 314 to 316: and that one
+    int own_found_put_tile_y();
+    int own_found_put_tile_layer();
+    void own_set_taking_tile(int x, int y, int layer);  // 317 and 318: the tile to take from set, and none
+    void own_clear_taking_tile();
+    void own_set_putting_tile(int x, int y, int layer);  // 319 and 320: and the one to put on
+    void own_clear_putting_tile();
+    void own_land_at_point(int x, int y, int layer);  // 105: a flying one with something sent low
+    void own_land();                    // 113
+    void own_move_to_object(CountedObject *object);  // 111
 
     // Its other functions
     void LS_00550890();                 // its mount found
-    void LS_005509d0();                 // what it carries let fall
+    void own_be_destroyed();            // what it carries let fall
     void start_transporter_order();     // actions 0x1b to 0x1d taken up
     void LS_00551fb0(int done);         // its state led back to none
     void LS_00552090(int all);          // what it's about to take told to wait for it
     void LS_00552190(int x, int y, int layer, int on);   // a tile kept free for what it
                                         // carries, or no longer
-    int LS_005522c0();                  // whether it has a tile to take from on its own
-    void LS_005522d0(Position *point);
-    int LS_00552300();                  // and to put on
-    void LS_00552310(Position *point);
+    int has_source_tile();              // whether it has a tile to take from on its own
+    void get_source_tile(Position *point);
+    int has_target_tile();              // and to put on
+    void get_target_tile(Position *point);
     __forceinline void give_tile_back();
     __forceinline int give_up();        // back to nothing to do; 1
     __forceinline int near_tile();      // whether it's where it can reach field_1a0
@@ -92,13 +92,13 @@ public:
     __forceinline Position above(Vehicle *unit);
 
     TransporterMount *transport_mount;  // its mount, held
-    int field_19c;                      // what it does: 1 takes one, 2 puts it down, 3 lets
+    int work;                           // what it does: 1 takes one, 2 puts it down, 3 lets
                                         // it fall
     Position target_position;           // on this tile
-    Position field_1a6;                 // the tile it takes from on its own; layer 0xffff none
-    Position field_1ac;                 // and the one it puts on
-    int field_1b4;                      // whether it keeps a tile free
-    Position field_1b8;                 // which
+    Position taking_tile;               // the tile it takes from on its own; layer 0xffff none
+    Position putting_tile;              // and the one it puts on
+    int keeps_tile_free;                // whether it keeps a tile free
+    Position kept_tile;                 // which
 };
 
 #endif

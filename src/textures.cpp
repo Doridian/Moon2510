@@ -15,24 +15,24 @@
 extern "C" BYTE DAT_009dc39d;           // bit 0 once they're let go of
 extern "C" int DAT_009dc398;            // whether the commands below were added
 extern "C" int DAT_009dc3cc;            // the number of the next name made up
-extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
+extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 extern "C" int DAT_00750ddc;            // whether there are any textures
-extern "C" const char DAT_00750de0[];   // the commands' names
-extern "C" const char DAT_00750e00[];
+extern "C" const char g_graph_texture_reload_objects_name[];  // the commands' names
+extern "C" const char g_graph_texture_reload_all_name[];
 extern "C" const char DAT_00750e1c[];   // a made-up name's form
 extern "C" const char DAT_00750e24[];   // the texture for the ones that aren't there
-extern "C" const char DAT_00750e3c[];   // the terrain's names start so
+extern "C" const char g_teren_name[];   // the terrain's names start so
 extern "C" const char DAT_00750b30[];   // the banner's name
-extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, int *sides, int *b,
+extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides, int *b,
                                       int *c);
 
 class Class_0073ae30 { public: static const Vftable vftable; };     // the sorted array's base
 
 // --- the parts let go of -----------------------------------------------------
 
-static __forceinline void destruct_images(Class_0073ae50 *images)
+static __forceinline void destruct_images(TextureImageArray *images)
 {
-    set_vftable(images, &Class_0073ae50::vftable);
+    set_vftable(images, &TextureImageArray::vftable);
     if (images->elements) {
         TextureImage *image = images->elements;
         for (int count = images->count; count; count--, image++)
@@ -49,12 +49,12 @@ void Type_0061b330::destruct()
         deallocate(field_0);
 }
 
-void Class_0073ae50::destruct()
+void TextureImageArray::destruct()
 {
     destruct_images(this);
 }
 
-Class_0073ae50 *Class_0073ae50::deleting_destructor(unsigned flags)
+TextureImageArray *TextureImageArray::deleting_destructor(unsigned flags)
 {
     destruct_images(this);
     if (flags & 1)
@@ -84,8 +84,8 @@ Class_0073ae60 *Class_0073ae60::deleting_destructor(unsigned flags)
 Texture *Texture::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    field_5c.release();
-    field_5c.buffer = 0;
+    texture_name.release();
+    texture_name.buffer = 0;
     set_vftable(&field_30, &Class_0073ae60::vftable);
     if (field_30.elements) {
         Type_0073ae60 *element = field_30.elements;
@@ -112,7 +112,7 @@ extern "C" int __stdcall FUN_005edb30(Texture **element, Texture *texture)
     return _stricmp((*element)->name(), texture->name()) < 0;
 }
 
-int TextureTable::FUN_005ec990(const char *name)
+int TextureTable::find_name(const char *name)
 {
     return find(name);
 }
@@ -124,7 +124,7 @@ __forceinline void TextureTable::add(Texture *texture)
     int high = count;
     while (low < high) {
         int middle = (high + low) / 2;
-        if (field_14(&elements[middle], texture))
+        if (comes_before(&elements[middle], texture))
             low = middle + 1;
         else
             high = middle;
@@ -133,8 +133,8 @@ __forceinline void TextureTable::add(Texture *texture)
     if (low >= size)
         array_set_size(this, low + 1);
     else {
-        FUN_00496090(size + 1, -1, 1);
-        FUN_0071eb10(&elements[low + 1], &elements[low], (size - low) * sizeof *elements);
+        set_size(size + 1, -1, 1);
+        move_bytes(&elements[low + 1], &elements[low], (size - low) * sizeof *elements);
         elements[low] = 0;
     }
     elements[low] = texture;
@@ -159,7 +159,7 @@ int TextureTable::FUN_005eda90(int stream)
     this->count = 0;
     for (int i = 0; i < count; i++) {
         int index = this->count;
-        FUN_00496090(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = (Texture *)from;
     }
     return 1;
@@ -195,7 +195,7 @@ extern "C" void FUN_005ec650()
 {
     g_texture_table.elements = 0;
     g_texture_table.count = g_texture_table.room = g_texture_table.grow_by = 0;
-    g_texture_table.field_14 = FUN_005edb30;
+    g_texture_table.comes_before = FUN_005edb30;
     set_vftable(&g_texture_table, &TextureTable::vftable);
     atexit(FUN_005ec690);
 }
@@ -210,8 +210,8 @@ int Texture::release_reference()
 __forceinline void Texture::construct()
 {
     set_vftable(this, &ArrayRoot::vftable);
-    field_8 = 0;
-    set_vftable(&texture_images, &Class_0073ae50::vftable);
+    writers = 0;
+    set_vftable(&texture_images, &TextureImageArray::vftable);
     texture_images.elements = 0;
     texture_images.count = texture_images.room = texture_images.grow_by = 0;
     set_vftable(&field_30, &Class_0073ae60::vftable);
@@ -219,8 +219,8 @@ __forceinline void Texture::construct()
     field_30.count = field_30.room = field_30.grow_by = 0;
     field_54 = 0;
     field_58 = 0;
-    field_5c.buffer = 0;
-    field_5c.init();
+    texture_name.buffer = 0;
+    texture_name.init();
     set_vftable(this, &vftable);
     references = 1;
 }
@@ -233,24 +233,24 @@ static __forceinline Texture *new_texture()
     return texture;
 }
 
-extern "C" Texture *__stdcall FUN_005ecb00(int width, int height, int count, unsigned flags,
+extern "C" Texture *__stdcall make_texture(int width, int height, int count, unsigned flags,
                                            const char *name)
 {
     Texture *texture = new_texture();
-    FUN_00619b00(&texture->texture_images, count, width, height, flags == 0x80 ? 0x20 : 0);
+    make_images(&texture->texture_images, count, width, height, flags == 0x80 ? 0x20 : 0);
     if (!name) {
         char made[20];
         sprintf(made, DAT_00750e1c, DAT_009dc3cc++);
-        texture->field_5c.assign(made);
+        texture->texture_name.assign(made);
     } else
-        texture->field_5c.assign(name);
+        texture->texture_name.assign(name);
     texture->texture_flags = flags | 1;
-    texture->FUN_005ed670(count, 0, 0);
+    texture->set_image_counts(count, 0, 0);
     g_texture_table.add(texture);
     return texture;
 }
 
-extern "C" Texture *__stdcall FUN_005ece90(const char *name)
+extern "C" Texture *__stdcall find_texture(const char *name)
 {
     if (name) {
         int index = g_texture_table.find(name);
@@ -266,72 +266,72 @@ extern "C" Texture *__stdcall FUN_005ece90(const char *name)
     if (!FUN_00619e40(&texture->texture_images, name, &a, &b, &c)) {
         if (texture)
             texture->deleting_destructor(1);
-        return FUN_005ece90(DAT_00750e24);
+        return find_texture(DAT_00750e24);
     }
-    texture->FUN_005ed670(a, b, c);
-    texture->field_5c.assign(name);
-    texture->FUN_005ed3d0();
+    texture->set_image_counts(a, b, c);
+    texture->texture_name.assign(name);
+    texture->find_flags();
     g_texture_table.add(texture);
     return texture;
 }
 
 void Texture::use(int number, unsigned detail)
 {
-    if (DAT_009dc3d0)
+    if (g_takes_no_images)
         return;
     if (texture_images.count && DAT_00750ddc)
-        texture_images.elements[image((unsigned)number)].FUN_0061a5b0(detail);
+        texture_images.elements[image((unsigned)number)].take(detail);
     else
-        DAT_009dd130(0);
+        g_set_textured(0);
 }
 
-void Texture::FUN_005ed3d0()
+void Texture::find_flags()
 {
     texture_flags = 2;
     if (texture_images.count > 0) {
         TextureImage *first = texture_images.elements;
         texture_flags = 1;
-        if (first->field_4 & 0x10)
+        if (first->image_flags & 0x10)
             texture_flags = 0x81;
-        if (first->field_4 & 0x60)
+        if (first->image_flags & 0x60)
             texture_flags |= 0x80;
-        if (first->field_4 & 0x400)
+        if (first->image_flags & 0x400)
             texture_flags |= 0x40;
-        if (first->field_4 & 0x200)
+        if (first->image_flags & 0x200)
             texture_flags |= 8;
-        if (first->field_4 & 0x100)
+        if (first->image_flags & 0x100)
             texture_flags |= 0x20;
     }
 }
 
-void Texture::FUN_005ed670(unsigned a, unsigned b, unsigned c)
+void Texture::set_image_counts(unsigned a, unsigned b, unsigned c)
 {
     BYTE shift = 0;
     unsigned bit = 1;
-    field_c = field_10 = field_14 = 0;
-    field_1a = 0;
+    third_mask = second_mask = first_mask = 0;
+    first_shift = 0;
     field_1b = 4;
     while (c > 1) {
-        field_14 |= bit;
+        first_mask |= bit;
         bit += bit;
         c >>= 1;
         shift++;
         field_1b--;
     }
-    field_18 = shift;
+    third_shift = shift;
     bit = 1;
     while (a > 1) {
-        field_c |= bit;
+        third_mask |= bit;
         if (a > 2 && a & 1)
             a++;
         a >>= 1;
         bit += bit;
         shift++;
     }
-    field_19 = shift;
+    second_shift = shift;
     bit = 1;
     while (b > 1) {
-        field_10 |= bit;
+        second_mask |= bit;
         bit += bit;
         b >>= 1;
     }
@@ -342,7 +342,7 @@ void Texture::FUN_005ed670(unsigned a, unsigned b, unsigned c)
 static __forceinline void unload(Texture *texture)
 {
     for (int i = 0; i < texture->texture_images.count; i++)
-        texture->texture_images.elements[i].FUN_0061aaf0();
+        texture->texture_images.elements[i].forget_upload();
 }
 
 // Whether a texture was drawn by the game: its name starts and ends so
@@ -357,12 +357,12 @@ static __forceinline int read_again(int index)
     if (!FUN_00619e40(&g_texture_table.elements[index]->texture_images,
                       g_texture_table.elements[index]->name(), &a, &b, &c))
         return 0;
-    g_texture_table.elements[index]->FUN_005ed670(a, b, c);
-    g_texture_table.elements[index]->FUN_005ed3d0();
+    g_texture_table.elements[index]->set_image_counts(a, b, c);
+    g_texture_table.elements[index]->find_flags();
     return 1;
 }
 
-extern "C" int __stdcall FUN_005ed440()
+extern "C" int __stdcall graph_texture_reload_all_command()
 {
     for (int i = 0; i < g_texture_table.count; i++) {
         unload(g_texture_table.elements[i]);
@@ -374,12 +374,12 @@ extern "C" int __stdcall FUN_005ed440()
     return 1;
 }
 
-extern "C" int __stdcall FUN_005ed550()
+extern "C" int __stdcall graph_texture_reload_objects_command()
 {
     for (int i = 0; i < g_texture_table.count; i++) {
         unload(g_texture_table.elements[i]);
         const char *name = g_texture_table.elements[i]->name();
-        if (!is_made(name) && _strnicmp(name, DAT_00750e3c, 5) != 0
+        if (!is_made(name) && _strnicmp(name, g_teren_name, 5) != 0
             && _stricmp(name, DAT_00750b30) != 0)
             if (!read_again(i))
                 return 0;
@@ -389,6 +389,8 @@ extern "C" int __stdcall FUN_005ed550()
 
 extern "C" void FUN_005ec8b0()
 {
-    DAT_009dc398 = Command().add_int_function(DAT_00750e00, FUN_005ed440)->add()
-                   && Command().add_int_function(DAT_00750de0, FUN_005ed550)->add();
+    DAT_009dc398 = Command().add_int_function(g_graph_texture_reload_all_name,
+                                              graph_texture_reload_all_command)->add()
+                   && Command().add_int_function(g_graph_texture_reload_objects_name,
+                                                 graph_texture_reload_objects_command)->add();
 }

@@ -1,5 +1,5 @@
 // A list's texts in bytes, its size to hold them all, and a combo box's list
-// made (ListControl and Class_0073c3d4, src/widgets.cpp).
+// made (ListControl and ComboList, src/widgets.cpp).
 #include <windows.h>
 #include "widgets.h"
 #include "mission.h"
@@ -26,7 +26,7 @@ int ListControl::LS_006436b0(int line, ByteText *text)
     return length;
 }
 
-int ListControl::LS_006437e0(Class_00734fac *lines)
+int ListControl::LS_006437e0(FileNameArray *lines)
 {
     for (int i = 0; i < lines->count; i++) {
         ByteText bytes;
@@ -56,23 +56,23 @@ void ListControl::fit_to_lines(int wide)
     client.right = client.left + wide;
     client.bottom = client.top;
     for (int i = 0; i < texts.count; i++) {
-        Class_0073c320 *line = shown_lines.elements[i];
+        ListLine *line = shown_lines.elements[i];
         unsigned flags = control_flags;
-        const WCHAR *text = line->field_58.chars();
-        GameFont *font = line->look->FUN_006378e0(line->state());
+        const WCHAR *text = line->line_text.chars();
+        GameFont *font = line->look->state_font(line->state());
         SIZE size = measure_text(text, flags, font,
                                  flags & 0x10 ? width(line->inner_place()) : -1, 0);
         client.bottom += size.cy;
     }
-    FUN_00633cb0(&client, 0);
+    make_shown_lines(&client, 0);
     client.left -= width(look->held_piece(0, 3));
     client.right += width(look->held_piece(0, 4));
     client.bottom += height(look->held_piece(0, 2));
     client.top -= height(look->held_piece(0, 1));
-    LS_00674530(&client);
+    place_bare(&client);
 }
 
-Class_0073c3d4 *Class_0073c3d4::construct()
+ComboList *ComboList::construct()
 {
     ListControl::construct();
     set_vftable(this, &vftable);

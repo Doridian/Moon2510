@@ -7,47 +7,47 @@
 #include "effects.h"
 
 // An ammunition's parameters, what its shots' code reads of them (+0x10's)
-struct Type_0049bea0 {
+struct AmmunitionValues {
     BYTE unknown_00[0x24];
-    int field_24;                       // the entry of the effect it goes with, -1 for none
+    int trail_effect_entry;             // the entry of the effect it goes with, -1 for none
     BYTE unknown_28[0x54 - 0x28];
-    int field_54;                       // its kind (0x49bda0 has what each does in a tick)
+    int shot_kind;                      // its kind (Shot::choose_tick_function has what each does in a tick)
     int field_58;
     BYTE unknown_5c[0x68 - 0x5c];
-    int field_68;                       // whether what it's shot at is told (slot 17)
-    unsigned field_6c;                  // how fast it goes, 0 for at once
-    int field_70;                       // the ticks a burst of it takes
+    int is_told;                        // whether what it's shot at is told (slot 17)
+    unsigned speed;                     // how fast it goes, 0 for at once
+    int burst_ticks;                    // the ticks a burst of it takes
     int field_74;                       // more of how far it goes
-    int field_78;                       // whether it hits all around it (0x49da90), as far as
-    int field_7c;                       // so many tiles
-    int field_80;                       // the kinds of harm it does
-    int field_84;                       // more of it by the unit's rank: 0x49bea0 adds it to
+    int harms_area;                     // whether it hits all around it (Shot::hit_in_reach), as far as
+    int area_tiles;                     // so many tiles
+    int harm_kinds;                     // the kinds of harm it does
+    int field_84;                       // more of it by the unit's rank: Shot::set_shooter adds it to
                                         // what the weapon says
     BYTE unknown_88[4];
-    int field_8c;                       // the entry of what it leaves where it hits, -1 for none
+    int hit_effect_entry;               // the entry of what it leaves where it hits, -1 for none
 };
 
 // An object held, and how far it is
 struct ObjectDistance {
-    ObjectDistance() : field_0(0), field_4(0) {}
+    ObjectDistance() : object(0), distance(0) {}
     ObjectDistance(const ObjectDistance &other)
     {
-        field_0 = other.field_0;
-        if (field_0)
-            field_0->references++;
-        field_4 = other.field_4;
+        object = other.object;
+        if (object)
+            object->references++;
+        distance = other.distance;
     }
     __forceinline ObjectDistance &operator=(const ObjectDistance &other)
     {
-        set(other.field_0);
-        field_4 = other.field_4;
+        set(other.object);
+        distance = other.distance;
         return *this;
     }
     // Its object set, the one before let go of
     __forceinline void set(CountedObject *object)
     {
-        CountedObject *old = field_0;
-        field_0 = object;
+        CountedObject *old = this->object;
+        this->object = object;
         if (object)
             object->references++;
         ::let_go(old);
@@ -55,34 +55,34 @@ struct ObjectDistance {
     ObjectDistance *assign(const ObjectDistance *other);       // the same, out of line
     ~ObjectDistance()
     {
-        ::let_go(field_0);
+        ::let_go(object);
     }
 
-    CountedObject *field_0;
-    int field_4;
+    CountedObject *object;
+    int distance;
 };
 
 // Objects held by how far they are, the farthest first (0x18 bytes; vtable
-// 0x732640, its base's 0x732664 as it's made and 0x732650 as it's destroyed)
-class __declspec(novtable) Class_00732640 {
+// 0x732640, its base's ObjectDistanceArrayBase as it's made and 0x732650 as it's destroyed)
+class __declspec(novtable) ObjectDistanceArray {
 public:
     virtual unsigned class_bits();
     virtual int FUN_004a5120(Stream *stream);           // read, and
-    virtual int FUN_00415930(Stream *stream);           // written (0x72b6ec's)
-    virtual Class_00732640 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int FUN_00415930(Stream *stream);           // written (FoundUnitArray's)
+    virtual ObjectDistanceArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_00732640 *FUN_004a5320();     // the base's constructor: empty
-    Class_00732640 *FUN_004a5820(unsigned flags);   // and its deleting destructor
-    void FUN_004a53a0(int size, int grow, int release);     // MFC's SetSize
-    void FUN_004a5610(int first, int last);     // sorted (quicksort); last -1: all
+    ObjectDistanceArray *FUN_004a5320();  // the base's constructor: empty
+    ObjectDistanceArray *FUN_004a5820(unsigned flags);  // and its deleting destructor
+    void set_size(int size, int grow, int release);         // MFC's SetSize
+    void sort(int first, int last);             // sorted (quicksort); last -1: all
 
     ObjectDistance *elements;           // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    int (__stdcall *field_14)(const ObjectDistance *a, const ObjectDistance *b);  // whether a
+    int (__stdcall *is_before)(const ObjectDistance *a, const ObjectDistance *b);  // whether a
                                         // is before b
 };
 // The vtable its destructors store
@@ -97,28 +97,28 @@ class Shot : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    virtual int FUN_0049cd60(CountedObject *object, int part);      // shot at an object
-    virtual int FUN_0049ca20(const Position *position);             // and at a point
+    virtual int aim_at_object(CountedObject *object, int part);     // shot at an object
+    virtual int aim_at_position(const Position *position);          // and at a point
 
     Shot *construct();                  // the constructor
     // What it's shot by: its unit, the weapon's number and the shot's
-    void FUN_0049bea0(int more, int distance, MapObject *unit, BYTE weapon, BYTE number);
+    void set_shooter(int more, int distance, MapObject *unit, BYTE weapon, BYTE number);
     // Shot at a point of an object's part
-    int FUN_0049cfe0(CountedObject *object, const Position *position, BYTE part, int a);
+    int aim_at_part(CountedObject *object, const Position *position, BYTE part, int a);
     void FUN_0049d4a0(const Position *position, const BYTE *angles);        // moved
     void FUN_0049d4c0();                // where its target is looked up again
-    int FUN_0049d6b0();                 // its kind: 1 heats what it hits, 3 and 12 take its
-                                        // electronics (0x40d880)
+    int effect_kind();                  // its kind: 1 heats what it hits, 3 and 12 take its
+                                        // electronics (CActive::own_take_shot)
     // Its own functions in the base's slots
-    Shot *FUN_0049bb80(unsigned flags);             // 3: the deleting destructor
-    int FUN_0049bc90(unsigned entry);   // 6: made of an entry
-    void FUN_0049c0d0();                // 14: let go of by a level
-    void FUN_0049c060(int a);           // 16: taken away
-    int FUN_0049e210(int a);            // 40, a tick: what its kind does
+    Shot *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
+    int own_make_from_entry(unsigned entry);  // 6: made of an entry
+    void own_release_all();             // 14: let go of by a level
+    void own_leave_map(int a);          // 16: taken away
+    int own_tick(int a);                // 40, a tick: what its kind does
     void FUN_0049e690(Position *out);       // 321: where it's shot at
     // 60, hit by a shot: gone, and 1
-    int FUN_004a5040(Shot *shot, const Position *position, int part, int amount,
-                     int kinds, int *held, int now);
+    int own_take_shot(Shot *shot, const Position *position, int part, int amount,
+                      int kinds, int *held, int now);
     // What the kinds do in a tick
     void FUN_0049e570();                // 1, 3 and 15
     void FUN_0049e540();                // 2
@@ -133,23 +133,23 @@ public:
     void FUN_004a0090();                // 17
     void spread_blast();                // 18
     void FUN_004a13e0();                // the others
-    void FUN_0049bda0(int kind);        // the function chosen by the kind
+    void choose_tick_function(int kind);  // the function chosen by the kind
     void FUN_0049cfc0();                // +0x130 set
     void FUN_0049cfd0();                // and cleared
     // Shot at a point of an object's part, from where it is
     int FUN_0049d400(CountedObject *object, const Position *position, BYTE part, int a);
-    int FUN_0049d6c0(CountedObject *object, const Position *position);          // an object hit
-    int FUN_0049d8b0(const Position *position);         // the ground, and what lies there
+    int hit_object(CountedObject *object, const Position *position);            // an object hit
+    int hit_ground(const Position *position);           // the ground, and what lies there
     int hit_in_reach(const Position *position);         // all around: those found hit, tick
-                                        // by tick, by 0x49e220
-    int FUN_0049c210(Stream *stream);           // 1: read
-    int FUN_0049c600(Stream *stream);           // 2: written
-    int FUN_0049d7b0(int amount);       // some of its harm done to its target: 1 if that's gone
+                                        // by tick, by spread_blast
+    int own_read(Stream *stream);               // 1: read
+    int own_write(Stream *stream);              // 2: written
+    int harm_target(int amount);        // some of its harm done to its target: 1 if that's gone
     // What it leaves where it hits, on an object if it hits one and not its shield
-    void FUN_004a47d0(CountedObject *object, Type_0042cb30 position, int shield);
+    void leave_hit_effect(CountedObject *object, PositionArgument position, int shield);
     // The mark on an object, or on the ground
     void put_hit_mark(CountedObject *object, Position *position, const BYTE *angles);
-    void FUN_004a5060();                // the effect it goes with made
+    void make_trail_effect();           // the effect it goes with made
     // Set going to the point it's shot at, by its kind: how far it goes in a tick each way
     void FUN_004a1a00();                // 12 and 13
     void FUN_004a1d80();                // 16
@@ -157,62 +157,62 @@ public:
     void FUN_004a25c0();                // at an object
     void FUN_004a27c0();                // 10
     void FUN_004a2b90();                // 7 and 14: up first
-    void FUN_004a22e0();                // how it goes on from where it is, for the kinds that turn
-    void FUN_004a1030();                // those that shoot rockets down told of it
-    void FUN_0049e670();               // with bit 2 of +4, over by the next tick
+    void turn_and_go_on();              // how it goes on from where it is, for the kinds that turn
+    void warn_interceptors();           // those that shoot rockets down told of it
+    void end_soon();                   // with bit 2 of +4, over by the next tick
 
-    Type_0049bea0 *values() { return (Type_0049bea0 *)entry_values; }
+    AmmunitionValues *values() { return (AmmunitionValues *)entry_values; }
 
-    void (Shot::*field_70)(); // what it does in a tick, by its kind
+    void (Shot::*tick_function)(); // what it does in a tick, by its kind
     int shot_kind;                      // its kind,
-    int field_78;                       // and of the kind 6 which
-    int field_7c;                       // the ticks until it looks where its target is again
-    BYTE field_80;                      // its number among the weapon's
+    int shot_subkind;                   // and of the kind 6 which
+    int ticks_to_look_at_target;        // the ticks until it looks where its target is again
+    BYTE number_in_weapon;              // its number among the weapon's
     BYTE field_81;
     BYTE unknown_82[2];
-    int field_84;
-    int field_88;                       // how much it does each time
-    Class_00732640 field_8c;            // objects, held
-    int field_a4;                       // how far the kind 18 has come, in 1/256 of a tile
+    int harm_done;
+    int damage;                         // how much it does each time
+    ObjectDistanceArray objects_by_distance;  // objects, held
+    int distance_covered;               // how far the kind 18 has come, in 1/256 of a tile
     Position target_position;           // where it's shot at,
     CountedObject *target;              // the object there, held,
-    BYTE field_b4;                      // and which part of it
-    MapObject *field_b8;                // who shot it
+    BYTE target_part;                   // and which part of it
+    MapObject *shooter;                 // who shot it
     int field_bc;
-    BYTE field_c0;                      // the weapon's number
+    BYTE weapon_number;                 // the weapon's number
     BYTE unknown_c1[3];
     // How it flies: the angles in 1/65536 of a 256th of a turn, the lengths
     // in 1/256 of a position's
-    int field_c4;                       // its heading,
-    int field_c8;                       // and how steeply it goes up
-    int field_cc;                       // how fast it can turn in a tick, and
-    int field_d0;                       // that up and down
-    int field_d4;                       // where it is
-    int field_d8;
-    int field_dc;
-    int field_e0;                       // how far it goes in a tick, each way
-    int field_e4;
-    int field_e8;
-    int field_ec;                       // on the ground,
-    int field_f0;                       // and in all
-    int field_f4;                       // whether it goes straight up or down to its target
-    int field_f8;                      // how it turns in a tick up or down,
-    int field_fc;                      // and around
-    int field_100;                      // 1 shot at an object, 2 at a point of its part
-    int field_104;                      // how far it is from there
-    int field_108;                      // and was when it was shot
-    int field_10c;                      // 0x49e670 sets +0x8c to it
-    int field_110;                      // how far it goes
+    int flight_heading;                 // its heading,
+    int flight_slope;                   // and how steeply it goes up
+    int turning_speed;                  // how fast it can turn in a tick, and
+    int slope_speed;                    // that up and down
+    int exact_x;                        // where it is
+    int exact_y;
+    int exact_z;
+    int speed_x;                        // how far it goes in a tick, each way
+    int speed_y;
+    int speed_z;
+    int ground_speed;                   // on the ground,
+    int speed;                          // and in all
+    int is_vertical;                    // whether it goes straight up or down to its target
+    int slope_change;                  // how it turns in a tick up or down,
+    int heading_change;                // and around
+    int aim_kind;                       // 1 shot at an object, 2 at a point of its part
+    int distance_left;                  // how far it is from there
+    int whole_distance;                 // and was when it was shot
+    int harm;                           // end_soon sets +0x8c to it
+    int range;                          // how far it goes
     int field_114;
     Position field_118;
     BYTE unknown_11e[2];
     int field_120;
-    WORD field_124;                     // how high the kinds 7 and 14 go first
+    WORD climb_height;                  // how high the kinds 7 and 14 go first
     BYTE unknown_126[2];
     int field_128;
     int field_12c;
-    PuffSource *field_130;              // an effect, held
-    BYTE field_134;                     // saved
+    PuffSource *trail_effect;           // an effect, held
+    BYTE target_answer;                 // saved
 };
 
 #endif

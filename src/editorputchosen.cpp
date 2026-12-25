@@ -1,4 +1,4 @@
-// What's chosen in the map editor's panel put on a tile (0x6ad5f0): a
+// What's chosen in the map editor's panel put on a tile (MapEditor::put_chosen): a
 // building, an artefact, a point, a unit, or one of the things put one by one.
 #include <windows.h>
 #include "editor.h"
@@ -20,10 +20,10 @@ const unsigned POWER_SWITCHED = 0x1b;   // a building's type (its entry's value 
 static __forceinline const ByteTextArray *building_names(const MapEditor *editor)
 {
     switch (editor->race) {
-    case 0: return &editor->field_1098;
-    case 1: return &editor->field_1020;
-    case 2: return &editor->field_1034;
-    case 3: return &editor->field_1048;
+    case 0: return &editor->neutral_objects;
+    case 1: return &editor->race_1_buildings;
+    case 2: return &editor->race_2_buildings;
+    case 3: return &editor->race_3_buildings;
     }
     return 0;
 }
@@ -31,9 +31,9 @@ static __forceinline const ByteTextArray *building_names(const MapEditor *editor
 static __forceinline const ByteTextArray *unit_names(const MapEditor *editor)
 {
     switch (editor->race) {
-    case 1: return &editor->field_105c;
-    case 2: return &editor->field_1070;
-    case 3: return &editor->field_1084;
+    case 1: return &editor->race_1_units;
+    case 2: return &editor->race_2_units;
+    case 3: return &editor->race_3_units;
     }
     return 0;
 }
@@ -64,7 +64,7 @@ static __forceinline void put_entry(const char *name, const Position &tile, int 
 {
     MapObject *made = make_map_object(g_parameters.find_entry(name), 0, 1);
     show_to_all(made);
-    made->FUN_0049bd80(tile.x, tile.y, tile.z, facing << 6, 1);
+    made->put_at_tile(tile.x, tile.y, tile.z, facing << 6, 1);
     let_go(made);
 }
 
@@ -84,7 +84,7 @@ __forceinline void MapEditor::add_player(const Position &tile)
             while (List<ByDestructor>::next_live(cell, index)) {
                 MapObject *object = (MapObject *)cell->elements[index];
                 if (!object->parent)
-                    ((PlacedObject *)object)->FUN_00547ac0_s303(1);
+                    ((PlacedObject *)object)->set_seen_by_player(1);
             }
             show_cell(made, x, y, 0);
             show_cell(made, x, y, 1);
@@ -97,7 +97,7 @@ __forceinline void MapEditor::add_player(const Position &tile)
 __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
 {
     if (chosen && is_kind(chosen, 0x10101))
-        can_put = ((Building *)chosen)->FUN_00428600(&tile, facing, 0);
+        can_put = ((Building *)chosen)->can_stand_at(&tile, facing, 0);
     if (!can_put)
         return 0;
     if ((chosen && !is_kind(chosen, 0x201) && !(g_editor_bits & EDIT_KEEP) || g_editor_bits & MODE_UNITS)
@@ -131,10 +131,10 @@ __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
             MapObject *made = make_map_object(g_parameters.find_entry(name.buffer->text), 0, 1);
             name.release();
             show_to_all(made);
-            made->FUN_0049bd80(tile.x, tile.y, tile.z, facing << 6, 1);
+            made->put_at_tile(tile.x, tile.y, tile.z, facing << 6, 1);
             let_go(made);
         } else if (chosen && is_kind(chosen, 0x80101))
-            FUN_006c33d0(tile);
+            put_point(tile);
         else {
             const ByteTextArray *names = building_names(this);
             if (!names)

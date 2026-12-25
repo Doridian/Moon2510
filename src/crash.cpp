@@ -9,8 +9,8 @@
 #include "string.h"
 #include "index.h"
 
-struct Type_006f3310 {
-    Type_006f3310 *construct(int a); // the constructor: Windows is to tell it
+struct CrashHandler {
+    CrashHandler *construct(int a); // the constructor: Windows is to tell it
     void destruct();                    // the destructor (src/setup.cpp)
 };
 
@@ -20,19 +20,19 @@ struct Description {
 };
 extern "C" const Description DAT_00756b58[21];
 extern "C" int DAT_00a66eb4;            // what the constructor was given
-extern "C" HWND DAT_00a66eb8;           // a control that's to show it too
-extern "C" EXCEPTION_POINTERS *DAT_00a66ecc;
-extern "C" char DAT_00a66ff4[260];      // the last module told of
-extern "C" char DAT_00a66ef0[260];      // and source file
-extern "C" char DAT_00a670f8[260];      // a symbol's name
+extern "C" HWND g_crash_control;        // a control that's to show it too
+extern "C" EXCEPTION_POINTERS *g_exception;
+extern "C" char g_last_module_name[260];  // the last module told of
+extern "C" char g_last_source_file[260];  // and source file
+extern "C" char g_symbol_name[260];     // a symbol's name
 // A module's debugging information (IMAGE_DEBUG_TYPE_COFF)
 extern "C" int DAT_00a66ee4;            // there is some
-extern "C" IMAGE_COFF_SYMBOLS_HEADER *DAT_00a66ed0;
+extern "C" IMAGE_COFF_SYMBOLS_HEADER *g_symbols_header;
 extern "C" const char *DAT_00a66ed4;    // the long names
-extern "C" int DAT_00a66ed8;            // how many symbols
-extern "C" const IMAGE_SYMBOL *DAT_00a66edc;
-extern "C" const char *DAT_00756c00;    // a line between the parts
-extern "C" HANDLE DAT_00756c04;         // the file, once there's something to write
+extern "C" int g_symbol_count;          // how many symbols
+extern "C" const IMAGE_SYMBOL *g_symbols;
+extern "C" const char *g_crash_line;    // a line between the parts
+extern "C" HANDLE g_crash_file;         // the file, once there's something to write
 
 // The formats of the lines
 extern "C" const char DAT_00757018[];   // the exception,
@@ -64,7 +64,7 @@ extern "C" void __stdcall name_place(DWORD offset);
 extern "C" void __stdcall LS_0070b1f0(DWORD offset);
 extern "C" void __cdecl write_log_line(const char *format, ...);
 
-Type_006f3310 *Type_006f3310::construct(int a)
+CrashHandler *CrashHandler::construct(int a)
 {
     DAT_00a66eb4 = a;
     SetUnhandledExceptionFilter(FUN_006f3350);
@@ -73,7 +73,7 @@ Type_006f3310 *Type_006f3310::construct(int a)
 
 extern "C" LONG __stdcall FUN_006f3350(EXCEPTION_POINTERS *exception)
 {
-    DAT_00a66ecc = exception;
+    g_exception = exception;
     FUN_006f3370();
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -81,35 +81,35 @@ extern "C" LONG __stdcall FUN_006f3350(EXCEPTION_POINTERS *exception)
 extern "C" void FUN_006f3370()
 {
 #ifndef PORT
-    write_log_line(DAT_00757018, DAT_00a66ecc->ExceptionRecord->ExceptionCode);
+    write_log_line(DAT_00757018, g_exception->ExceptionRecord->ExceptionCode);
     int i;
     for (i = 20; i >= 0; i--)
-        if (DAT_00756b58[i].field_0 == DAT_00a66ecc->ExceptionRecord->ExceptionCode)
+        if (DAT_00756b58[i].field_0 == g_exception->ExceptionRecord->ExceptionCode)
             break;
     if (i >= 0)
         write_log_line(DAT_00756eac, DAT_00756b58[i].field_4);
     else
         write_log_line(DAT_00756ffc);
-    write_log_line(DAT_00756fe0, DAT_00a66ecc->ExceptionRecord->ExceptionAddress);
-    CONTEXT *context = DAT_00a66ecc->ContextRecord;
+    write_log_line(DAT_00756fe0, g_exception->ExceptionRecord->ExceptionAddress);
+    CONTEXT *context = g_exception->ContextRecord;
     write_log_line(DAT_00756f9c, context->Eax, context->Ebx, context->Ecx, context->Edx);
-    context = DAT_00a66ecc->ContextRecord;
+    context = g_exception->ContextRecord;
     write_log_line(DAT_00756f58, context->Esi, context->Edi, context->Ebp, context->Esp);
-    context = DAT_00a66ecc->ContextRecord;
+    context = g_exception->ContextRecord;
     write_log_line(DAT_00756f14, context->Eip, context->SegCs, context->SegSs, context->EFlags);
-    context = DAT_00a66ecc->ContextRecord;
+    context = g_exception->ContextRecord;
     write_log_line(DAT_00756ed0, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
     write_log_line(DAT_00756ec0);
-    write_log_line(DAT_00756c00);
+    write_log_line(g_crash_line);
     // Each function's frame begins with its caller's and where it returns to
     struct Frame {
         const Frame *field_0;
         const void *field_4;
     };
-    const Frame *frame = (const Frame *)DAT_00a66ecc->ContextRecord->Ebp;
-    const void *address = (const void *)DAT_00a66ecc->ContextRecord->Eip;
-    DAT_00a66ff4[0] = 0;
-    DAT_00a66ef0[0] = 0;
+    const Frame *frame = (const Frame *)g_exception->ContextRecord->Ebp;
+    const void *address = (const void *)g_exception->ContextRecord->Eip;
+    g_last_module_name[0] = 0;
+    g_last_source_file[0] = 0;
     while (!((DWORD)frame & 3) && !IsBadReadPtr(frame, sizeof *frame)) {
         if (!address) {
             address = frame->field_4;
@@ -122,7 +122,7 @@ extern "C" void FUN_006f3370()
         FUN_006f3550(address, (HMODULE)memory.AllocationBase);
         address = 0;
     }
-    write_log_line(DAT_00756c00);
+    write_log_line(g_crash_line);
 #endif
 }
 
@@ -131,16 +131,16 @@ extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module)
 {
     char path[260];
     GetModuleFileNameA(module, path, sizeof path);
-    if (_stricmp(path, DAT_00a66ff4)) {
-        strcpy(DAT_00a66ff4, path);
-        write_log_line(DAT_007570b0, DAT_00a66ff4);
+    if (_stricmp(path, g_last_module_name)) {
+        strcpy(g_last_module_name, path);
+        write_log_line(DAT_007570b0, g_last_module_name);
     }
     if (DAT_00a66ee4) {
         try {
             DWORD offset = (const char *)address - (const char *)module;
-            if (DAT_00a66ed8 && DAT_00a66edc) {
+            if (g_symbol_count && g_symbols) {
                 name_place(offset);
-                if (DAT_00a66ed0)
+                if (g_symbols_header)
                     LS_0070b1f0(offset);
             } else {
                 write_log_line(DAT_00757070);
@@ -157,27 +157,27 @@ extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module)
 static __forceinline void name_symbol(const IMAGE_SYMBOL *symbol)
 {
     if (symbol->N.Name.Short) {
-        strncpy(DAT_00a670f8, (const char *)symbol->N.ShortName, 8);
-        DAT_00a670f8[8] = 0;
+        strncpy(g_symbol_name, (const char *)symbol->N.ShortName, 8);
+        g_symbol_name[8] = 0;
     } else {
-        strncpy(DAT_00a670f8, DAT_00a66ed4 + symbol->N.Name.Long, 260);
-        DAT_00a670f8[259] = 0;
+        strncpy(g_symbol_name, DAT_00a66ed4 + symbol->N.Name.Long, 260);
+        g_symbol_name[259] = 0;
     }
 }
 
 // The source file and the function of a place in the module
 extern "C" void __stdcall name_place(DWORD offset)
 {
-    const IMAGE_SYMBOL *symbol = DAT_00a66edc;
+    const IMAGE_SYMBOL *symbol = g_symbols;
     const IMAGE_SYMBOL *function = 0;
     const IMAGE_SYMBOL *file = 0;           // the last file's symbol,
     const IMAGE_SYMBOL *found = 0;          // and that of the code that has the place
     DWORD nearest = 0;
-    for (int i = 0; i < DAT_00a66ed8; i++) {
+    for (int i = 0; i < g_symbol_count; i++) {
         if (symbol->StorageClass == IMAGE_SYM_CLASS_FILE)
             file = symbol;
         name_symbol(symbol);
-        if (!_strnicmp(DAT_00a670f8, DAT_00757110, 5) && symbol->Value <= offset
+        if (!_strnicmp(g_symbol_name, DAT_00757110, 5) && symbol->Value <= offset
             && symbol->Value + ((const IMAGE_AUX_SYMBOL *)(symbol + 1))->Section.Length >= offset)
             found = file;
         if ((symbol->Type & 0x30) == IMAGE_SYM_DTYPE_FUNCTION << 4
@@ -192,17 +192,17 @@ extern "C" void __stdcall name_place(DWORD offset)
     }
     if (found) {
         const char *name = (const char *)((const IMAGE_AUX_SYMBOL *)(found + 1))->File.Name;
-        if (_stricmp(DAT_00a66ef0, name)) {
-            strcpy(DAT_00a66ef0, name);
+        if (_stricmp(g_last_source_file, name)) {
+            strcpy(g_last_source_file, name);
             write_log_line(DAT_00757100, name);
         }
     } else {
-        DAT_00a66ef0[0] = 0;
+        g_last_source_file[0] = 0;
         write_log_line(DAT_007570ec);
     }
     if (function) {
         name_symbol(function);
-        write_log_line(DAT_007570d8, DAT_00a670f8);
+        write_log_line(DAT_007570d8, g_symbol_name);
     } else {
         write_log_line(DAT_007570c0);
     }
@@ -211,11 +211,11 @@ extern "C" void __stdcall name_place(DWORD offset)
 // And the line
 extern "C" void __stdcall LS_0070b1f0(DWORD offset)
 {
-    const IMAGE_LINENUMBER *line = (const IMAGE_LINENUMBER *)((const char *)DAT_00a66ed0
-                                                              + DAT_00a66ed0->LvaToFirstLinenumber);
+    const IMAGE_LINENUMBER *line = (const IMAGE_LINENUMBER *)((const char *)g_symbols_header
+                                                              + g_symbols_header->LvaToFirstLinenumber);
     DWORD nearest = 0;
     int number = -1;
-    for (DWORD i = 0; i < DAT_00a66ed0->NumberOfLinenumbers; i++, line++) {
+    for (DWORD i = 0; i < g_symbols_header->NumberOfLinenumbers; i++, line++) {
         if (line->Linenumber && line->Type.VirtualAddress <= offset
             && line->Type.VirtualAddress > nearest) {
             nearest = line->Type.VirtualAddress;
@@ -234,24 +234,24 @@ extern "C" void __cdecl write_log_line(const char *format, ...)
     char text[260];
     memset(text, 0, sizeof text);
     DWORD written;
-    if (DAT_00756c04 == INVALID_HANDLE_VALUE) {
+    if (g_crash_file == INVALID_HANDLE_VALUE) {
         ByteText directory;
-        directory.copy(&g_index.field_60);
+        directory.copy(&g_index.data_directory);
         strcpy(text, directory.buffer->text);
         directory.release();
         written = sizeof text - strlen(text);
         GetComputerNameA(text + strlen(text), &written);
         strncat(text, DAT_00757118, sizeof text);
-        DAT_00756c04 = CreateFileA(text, GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS,
+        g_crash_file = CreateFileA(text, GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS,
                                    FILE_ATTRIBUTE_NORMAL, 0);
-        SetFilePointer(DAT_00756c04, 0, 0, FILE_END);
-        memset(text, '*', strlen(DAT_00756c00) - 2);
-        text[strlen(DAT_00756c00) - 2] = 0;
+        SetFilePointer(g_crash_file, 0, 0, FILE_END);
+        memset(text, '*', strlen(g_crash_line) - 2);
+        text[strlen(g_crash_line) - 2] = 0;
         strcat(text, "\r\n");
-        WriteFile(DAT_00756c04, text, strlen(DAT_00756c00), &written, 0);
+        WriteFile(g_crash_file, text, strlen(g_crash_line), &written, 0);
         GetModuleFileNameA(GetModuleHandleA(0), text, sizeof text);
-        WriteFile(DAT_00756c04, text, strlen(text), &written, 0);
-        WriteFile(DAT_00756c04, "\r\n", 2, &written, 0);
+        WriteFile(g_crash_file, text, strlen(text), &written, 0);
+        WriteFile(g_crash_file, "\r\n", 2, &written, 0);
         HANDLE program = CreateFileA(text, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING,
                                      0, 0);
         if (program != INVALID_HANDLE_VALUE) {
@@ -274,23 +274,23 @@ extern "C" void __cdecl write_log_line(const char *format, ...)
             strcpy(text, asctime(&when));
             text[strlen(text) - 1] = 0;
             strcat(text, "\r\n");
-            WriteFile(DAT_00756c04, text, strlen(text), &written, 0);
+            WriteFile(g_crash_file, text, strlen(text), &written, 0);
         }
         time_t now = time(0);
         strcpy(text, asctime(localtime(&now)));
         text[strlen(text) - 1] = 0;
         strcat(text, "\r\n");
-        WriteFile(DAT_00756c04, text, strlen(text), &written, 0);
-        WriteFile(DAT_00756c04, DAT_00756c00, strlen(DAT_00756c00), &written, 0);
+        WriteFile(g_crash_file, text, strlen(text), &written, 0);
+        WriteFile(g_crash_file, g_crash_line, strlen(g_crash_line), &written, 0);
     }
     va_list arguments;
     va_start(arguments, format);
     _vsnprintf(text, sizeof text, format, arguments);
     va_end(arguments);
-    WriteFile(DAT_00756c04, text, strlen(text), &written, 0);
-    FlushFileBuffers(DAT_00756c04);
-    if (DAT_00a66eb8)
-        SendMessageA(DAT_00a66eb8, EM_REPLACESEL, 0, (LPARAM)text);
+    WriteFile(g_crash_file, text, strlen(text), &written, 0);
+    FlushFileBuffers(g_crash_file);
+    if (g_crash_control)
+        SendMessageA(g_crash_control, EM_REPLACESEL, 0, (LPARAM)text);
 }
 
 // Where Windows' OutputDebugStringA is, kept as the program starts; nothing

@@ -4500,3 +4500,24 @@
 006cc2f0	[[00788c30]+c]	2,1	
 006cc2f0	[[00788c30]+10]	4,5	
 006cc2f0	[[00788c30]+14]	4,5	
+00516110	00716ea0>out arg0	900000	the text and the part joined: always made
+00516110	00716de0>out arg0	900000	the two texts joined: always made
+006d46b0	00716ea0>out arg0	900000	the text and the part joined: always made
+006d46b0	00716de0>out arg0	900000	the two texts joined: always made
+005625a0	0070c020>out arg0	1,2	what's read
+0068f710	size 00638770 arg2	10	a rectangle
+0053feb0	run	004126d0,004048d0,00544d90	a mark made and let go of, inline in ours
+00544dc0	run	005382e0,004126d0	a mark constructed, inline in the original
+00631f70	size 0070cf90 ecx	40	the file, on the stack
+00631f70	size 0070d460 ecx	40	
+00631f70	size 0070d3a0 ecx	40	
+00631f70	size 00632580 arg0	40	
+00631f70	size 00632580 arg1	208	the line's 260 characters
+00631f70	size 00464420 arg0	4	a text: one pointer
+006d46b0	size 00716de0 arg0	4	a text: one pointer
+006d46b0	size 00716de0 arg1	4	
+006d46b0	size 00716de0 arg2	4	
+006d46b0	size 00716ea0 arg0	4	
+006d46b0	size 00715ff0 ecx	4	
+006d46b0	size 00715f20 ecx	4	
+006d46b0	size 00408f00 arg0	4	

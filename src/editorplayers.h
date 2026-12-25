@@ -5,18 +5,18 @@
 
 #include "editor.h"
 
-extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];    // the players a cell is hidden from
-extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
+extern "C" WORD g_unseen_cells[2][GRID_WIDTH][GRID_WIDTH];  // the players a cell is hidden from
+extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
 
 // A cell of a layer hidden no longer from a player and those whose view it has
 static __forceinline void show_cell_to(Player *owner, int x, int y, int layer)
 {
-    WORD &cell = DAT_00767f70[layer][y][x];
+    WORD &cell = g_unseen_cells[layer][y][x];
     WORD bits = cell;
-    if ((WORD)((owner->field_42 | owner->field_3e) & bits)) {
-        cell = owner->field_44 & owner->field_40 & bits;
-        if (DAT_0078b094 & (WORD)((owner->field_42 | owner->field_3e) & bits))
-            FUN_0046fa20(x, y, layer);
+    if ((WORD)((owner->friends | owner->lent_views) & bits)) {
+        cell = owner->not_friends & owner->views_not_lent & bits;
+        if (g_sight_shown_bit & (WORD)((owner->friends | owner->lent_views) & bits))
+            redraw_map_cell(x, y, layer);
     }
 }
 

@@ -21,8 +21,8 @@
 
 // Added to the edges of a rectangle's part of a texture: the left and the
 // top, and the right and the bottom
-extern "C" float DAT_009dd0f0;
-extern "C" float DAT_009dd0f8;
+extern "C" float g_texture_edge_near;
+extern "C" float g_texture_edge_far;
 
 
 enum {
@@ -52,149 +52,150 @@ static __forceinline void put_bits(DWORD *row, int across, const BYTE *bits, int
     }
 }
 
-int GameFont::LS_006700c0(DWORD character)
+int GameFont::add_texture(DWORD character)
 {
     int sizes[4] = {256, 128, 64, 32};
-    int line = line_height + size_of(field_52065);
+    int line = line_height + size_of(shadow_y);
     int i;
     for (i = 0; i < 4; i++)
-        if ((unsigned)(sizes[i] * sizes[i]) <= (unsigned)(field_5206c * 9) / 10 || sizes[i] < line)
+        if ((unsigned)(sizes[i] * sizes[i]) <= (unsigned)(glyphs_area * 9) / 10 || sizes[i] < line)
             break;
     if (i == 4 || sizes[i] < line)
         i--;
     int size = sizes[i];
-    field_54 = 0;
-    field_50 = 0;
-    Texture *texture = FUN_005ecb00(size, size, 1, 0x80, 0);
-    int last = field_52074.count;
-    field_52074.FUN_0063b300(last + 1, -1, 1);
-    Texture *&slot = field_52074.elements[last];
+    next_glyph_y = 0;
+    next_glyph_x = 0;
+    Texture *texture = make_texture(size, size, 1, 0x80, 0);
+    int last = textures.count;
+    textures.set_size(last + 1, -1, 1);
+    Texture *&slot = textures.elements[last];
     Texture *old = slot;
     slot = texture;
     if (texture)
         texture->references++;
     if (old)
         old->release_reference();
-    Texture *made = field_52074.elements[field_52074.count - 1];
-    made->field_8++;
-    memset(image(made, 0, 0, 0)->field_2c, 0, size * size * sizeof(DWORD));
-    made = field_52074.elements[field_52074.count - 1];
-    if (--made->field_8 == 0)
-        image(made, 0, 0, 0)->FUN_0061aaf0();
-    field_52074.elements[field_52074.count - 1]->release_reference();  // the one it was made with
-    field_52068 = field_52074.count - 1;
-    glyphs[(WORD)character].field_3 = (WORD)field_52068;
+    Texture *made = textures.elements[textures.count - 1];
+    made->writers++;
+    memset(image(made, 0, 0, 0)->pixels, 0, size * size * sizeof(DWORD));
+    made = textures.elements[textures.count - 1];
+    if (--made->writers == 0)
+        image(made, 0, 0, 0)->forget_upload();
+    textures.elements[textures.count - 1]->release_reference();        // the one it was made with
+    last_texture = textures.count - 1;
+    glyphs[(WORD)character].texture_index = (WORD)last_texture;
     return 1;
 }
 
-int GameFont::LS_0066ff20(DWORD character)
+int GameFont::place_character(DWORD character)
 {
-    if (field_52068 == field_52074.count) {
-        LS_006700c0(character);
-        field_52068 = field_52074.count - 1;
+    if (last_texture == textures.count) {
+        add_texture(character);
+        last_texture = textures.count - 1;
     }
-    int line = line_height + size_of(field_52065);
-    Texture **texture = &field_52074.elements[field_52068];
+    int line = line_height + size_of(shadow_y);
+    Texture **texture = &textures.elements[last_texture];
     Glyph &glyph = glyphs[(WORD)character];
-    if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(glyph.glyph_width + field_50 + size_of(field_52064))) {
-        field_54 += line;
-        field_50 = 0;
-        if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(field_54 + line))
-            LS_006700c0(character);
+    if (image(*texture, 0, 0, 0)->height < (unsigned)(glyph.glyph_width + next_glyph_x + size_of(shadow_x))) {
+        next_glyph_y += line;
+        next_glyph_x = 0;
+        if (image(*texture, 0, 0, 0)->height < (unsigned)(next_glyph_y + line))
+            add_texture(character);
     }
-    glyph.field_0 = (BYTE)field_50;
-    glyph.field_1 = (BYTE)field_54;
-    glyph.field_3 = (WORD)(field_52074.count - 1);
-    field_5206c -= (glyph.glyph_width + size_of(field_52064)) * line;
-    field_50 += glyph.glyph_width + size_of(field_52064);
-    LS_00670290(character, character, 0, 0);
+    glyph.place_x = (BYTE)next_glyph_x;
+    glyph.place_y = (BYTE)next_glyph_y;
+    glyph.texture_index = (WORD)(textures.count - 1);
+    glyphs_area -= (glyph.glyph_width + size_of(shadow_x)) * line;
+    next_glyph_x += glyph.glyph_width + size_of(shadow_x);
+    draw_glyphs(character, character, 0, 0);
     return 1;
 }
 
-int GameFont::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across)
+int GameFont::draw_glyphs(DWORD first, DWORD last, DWORD *pixels, int across)
 {
-    if (!field_40) {
-        field_40 = CreateBitmap(field_58, field_8.tmHeight, 1, 1, 0);
-        SelectObject(field_0, field_40);
-        SelectObject(field_0, field_4);
+    if (!glyph_bitmap) {
+        glyph_bitmap = CreateBitmap(widest_glyph, text_metrics.tmHeight, 1, 1, 0);
+        SelectObject(device_context, glyph_bitmap);
+        SelectObject(device_context, windows_font);
     }
-    int height = field_8.tmHeight;
+    int height = text_metrics.tmHeight;
     WCHAR text[2];
     text[1] = 0;
-    BYTE *bits = (BYTE *)allocate_cleared((field_58 + 31) / 32 * height * 4);
+    BYTE *bits = (BYTE *)allocate_cleared((widest_glyph + 31) / 32 * height * 4);
     for (int character = (WORD)first; character <= (int)(WORD)last; character++) {
         Glyph &glyph = glyphs[character];
-        if (!field_52074.elements[glyph.field_3])
+        if (!textures.elements[glyph.texture_index])
             break;
         text[0] = (WCHAR)character;
         if (character == 0xf0)
             text[0] = ' ';
         int x, y;
-        if (!BitBlt(field_0, 0, 0, field_58, field_8.tmHeight, 0, 0, 0, BLACKNESS)) {
-            for (x = 0; x < field_58; x++)
+        if (!BitBlt(device_context, 0, 0, widest_glyph, text_metrics.tmHeight, 0, 0, 0, BLACKNESS)) {
+            for (x = 0; x < widest_glyph; x++)
                 for (y = 0; y < height; y++)
-                    SetPixelV(field_0, x, y, 0);
+                    SetPixelV(device_context, x, y, 0);
         }
         if (character == 1) {
             // The line under a character
             for (x = 0; x < glyphs[1].glyph_width; x++)
-                for (y = field_8.tmHeight - 1; y < field_8.tmHeight; y++)
-                    SetPixelV(field_0, x, y, 0xffffff);
+                for (y = text_metrics.tmHeight - 1; y < text_metrics.tmHeight; y++)
+                    SetPixelV(device_context, x, y, 0xffffff);
         } else if (character != '\n')
-            TextOutW(field_0, 0, 0, text, wcslen(text));
-        GetDIBits(field_0, field_40, 0, field_8.tmHeight, bits, field_44, DIB_RGB_COLORS);
+            TextOutW(device_context, 0, 0, text, wcslen(text));
+        GetDIBits(device_context, glyph_bitmap, 0, text_metrics.tmHeight, bits, bitmap_format,
+                  DIB_RGB_COLORS);
 
         // The shadow, then the character over it
-        x = field_52064 > 0 ? field_52064 : 0;
-        y = field_52065 > 0 ? field_52065 : 0;
+        x = shadow_x > 0 ? shadow_x : 0;
+        y = shadow_y > 0 ? shadow_y : 0;
         if (!pixels) {
-            Texture *texture = field_52074.elements[glyph.field_3];
-            int wide = texture->texture_images.elements->field_c;
-            texture->field_8++;
-            put_bits(&image(texture, 0, 0, 0)->field_2c[(glyph.field_1 + y + field_8.tmHeight - 1) * wide
-                                                        + glyph.field_0 + x],
-                     wide, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_4c);
-            texture->FUN_00569a50(0);
+            Texture *texture = textures.elements[glyph.texture_index];
+            int wide = texture->texture_images.elements->width;
+            texture->writers++;
+            put_bits(&image(texture, 0, 0, 0)->pixels[(glyph.place_y + y + text_metrics.tmHeight - 1) * wide
+                                                        + glyph.place_x + x],
+                     wide, bits, glyph.glyph_width, text_metrics.tmHeight, widest_glyph, shadow_colour);
+            texture->release_image(0);
         } else
-            put_bits(&pixels[(glyph.field_1 + y + field_8.tmHeight - 1) * across + glyph.field_0 + x],
-                     across, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_4c);
-        x = field_52064 > 0 ? 0 : -field_52064;
-        y = field_52065 > 0 ? 0 : -field_52065;
+            put_bits(&pixels[(glyph.place_y + y + text_metrics.tmHeight - 1) * across + glyph.place_x + x],
+                     across, bits, glyph.glyph_width, text_metrics.tmHeight, widest_glyph, shadow_colour);
+        x = shadow_x > 0 ? 0 : -shadow_x;
+        y = shadow_y > 0 ? 0 : -shadow_y;
         if (!pixels) {
-            Texture *texture = field_52074.elements[glyph.field_3];
-            int wide = texture->texture_images.elements->field_c;
-            texture->field_8++;
-            put_bits(&image(texture, 0, 0, 0)->field_2c[(glyph.field_1 + y + field_8.tmHeight - 1) * wide
-                                                        + glyph.field_0 + x],
-                     wide, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_48);
-            if (--texture->field_8 == 0)
-                image(texture, 0, 0, 0)->FUN_0061aaf0();
+            Texture *texture = textures.elements[glyph.texture_index];
+            int wide = texture->texture_images.elements->width;
+            texture->writers++;
+            put_bits(&image(texture, 0, 0, 0)->pixels[(glyph.place_y + y + text_metrics.tmHeight - 1) * wide
+                                                        + glyph.place_x + x],
+                     wide, bits, glyph.glyph_width, text_metrics.tmHeight, widest_glyph, text_colour);
+            if (--texture->writers == 0)
+                image(texture, 0, 0, 0)->forget_upload();
         } else      // in the shadow's colour too, in the original
-            put_bits(&pixels[(glyph.field_1 + y + field_8.tmHeight - 1) * across + glyph.field_0 + x],
-                     across, bits, glyph.glyph_width, field_8.tmHeight, field_58, field_4c);
-        field_50060[character / 64] |= (unsigned __int64)1 << character % 64;
+            put_bits(&pixels[(glyph.place_y + y + text_metrics.tmHeight - 1) * across + glyph.place_x + x],
+                     across, bits, glyph.glyph_width, text_metrics.tmHeight, widest_glyph, shadow_colour);
+        drawn_glyphs[character / 64] |= (unsigned __int64)1 << character % 64;
     }
     deallocate(bits);
     return 1;
 }
 
-ScreenPicture *GameFont::FUN_0065e970(DWORD character, int x, int y, const RECT *place,
-                                      DWORD color, WORD blinks, DWORD shown, int underline,
-                                      int whole)
+ScreenPicture *GameFont::draw_character(DWORD character, int x, int y, const RECT *place,
+                                        DWORD color, WORD blinks, DWORD shown, int underline,
+                                        int whole)
 {
     DWORD drawn = underline ? 1 : character;
     int index = (WORD)drawn;
-    if (!(field_50060[(unsigned)index / 64] & (unsigned __int64)1 << index % 64))
-        LS_0066ff20(drawn);
+    if (!(drawn_glyphs[(unsigned)index / 64] & (unsigned __int64)1 << index % 64))
+        place_character(drawn);
     // its part of the texture, and where that goes: the shadow's with it
-    int left = glyphs[index].field_0;
-    int top = glyphs[index].field_1;
-    int more = underline ? -GetTextCharacterExtra(field_0) : size_of(field_52064);
+    int left = glyphs[index].place_x;
+    int top = glyphs[index].place_y;
+    int more = underline ? -GetTextCharacterExtra(device_context) : size_of(shadow_x);
     int right = glyphs[(WORD)character].glyph_width + more + left;
-    int bottom = line_height + size_of(field_52065) + top;
+    int bottom = line_height + size_of(shadow_y) + top;
     RECT at;
-    at.left = x + (field_52064 > 0 ? 0 : field_52064);
-    at.top = y + (field_52065 > 0 ? 0 : field_52065);
+    at.left = x + (shadow_x > 0 ? 0 : shadow_x);
+    at.top = y + (shadow_y > 0 ? 0 : shadow_y);
     at.right = right - left + at.left;
     at.bottom = at.top - top + bottom;
     if (!whole) {
@@ -219,15 +220,15 @@ ScreenPicture *GameFont::FUN_0065e970(DWORD character, int x, int y, const RECT 
     }
     ScreenPicture *made = new_rectangle(&at);
     if ((WORD)character != ' ' || underline) {
-        Texture *texture = field_52074.elements[glyphs[index].field_3];
+        Texture *texture = textures.elements[glyphs[index].texture_index];
         float part[4];
-        float wide = (float)(unsigned)texture->texture_images.elements->field_c;
-        part[0] = (DAT_009dd0f0 * 32.0f + left) / wide;
-        part[1] = (DAT_009dd0f8 * 32.0f + right) / wide;
-        float high = (float)(unsigned)image(texture, 0, 0, 0)->field_10;
-        part[2] = (DAT_009dd0f0 * 32.0f + top) / high;
-        part[3] = (DAT_009dd0f8 * 32.0f + bottom) / high;
-        made->LS_0066eda0(part, texture, 0, color, (WORD)blinks, 1, 0, HIWORD(shown), LOWORD(shown), 0);
+        float wide = (float)(unsigned)texture->texture_images.elements->width;
+        part[0] = (g_texture_edge_near * 32.0f + left) / wide;
+        part[1] = (g_texture_edge_far * 32.0f + right) / wide;
+        float high = (float)(unsigned)image(texture, 0, 0, 0)->height;
+        part[2] = (g_texture_edge_near * 32.0f + top) / high;
+        part[3] = (g_texture_edge_far * 32.0f + bottom) / high;
+        made->make_picture(part, texture, 0, color, (WORD)blinks, 1, 0, HIWORD(shown), LOWORD(shown), 0);
     }
     return made;
 }
@@ -267,7 +268,7 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
     int height = font->line_height;
     int width = font->glyphs[' '].glyph_width >> 1;
     if (above)
-        *above = *above < font->field_52070 ? *above : font->field_52070;
+        *above = *above < font->ascent ? *above : font->ascent;
     for (int i = 0; text[i]; i++) {
         WCHAR character = 0;
         if (text[i] == '\n')
@@ -299,15 +300,15 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
                         font = first;
                     else if (swscanf(&text[i + 2], L"%i%c", &number, &character) == 2
                              && character == '>') {
-                        if (DAT_00a3d2e8.count > 99 && g_looks[99])
-                            font = g_looks[99]->FUN_006378e0(
-                                number % (int)g_looks[99]->states.field_c);
+                        if (g_look_array.count > 99 && g_looks[99])
+                            font = g_looks[99]->state_font(
+                                number % (int)g_looks[99]->states.count);
                         else
-                            font = g_looks[2]->FUN_006378e0(0);
+                            font = g_looks[2]->state_font(0);
                     }
                 }
                 if (above)
-                    *above = larger(font->field_52070, *above);
+                    *above = larger(font->ascent, *above);
                 height = larger(font->line_height, height);
                 character = 0;
                 break;
@@ -317,7 +318,7 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
                 // two thirds above); its part of the texture; its name
                 RECT part;
                 part.left = part.top = part.right = part.bottom = 0;
-                double scale = DAT_009dcfc8 * 0.0015625;
+                double scale = g_screen_width_float * 0.0015625;
                 int size = 32;
                 int unused;
                 WCHAR comma;
@@ -352,10 +353,10 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
                     file.ref(file.left(&cut, length));
                     cut.destroy();
                 }
-                Texture *texture = FUN_005ece90(file.chars());
+                Texture *texture = find_texture(file.chars());
                 if (texture) {
                     if (read != 9) {
-                        int whole = image(texture, 0, 0, 0)->field_10;
+                        int whole = image(texture, 0, 0, 0)->height;
                         if (read == 4)
                             size = whole;
                         part.left = part.top = 0;
@@ -363,7 +364,7 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
                     }
                     size = (int)(size * scale);
                     if (character == 'b') {
-                        size += font->field_52071;
+                        size += font->descent;
                         if ((!paragraph || !broken) && above)
                             *above = larger(*above, size);
                     }
@@ -438,23 +439,23 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
     return size;
 }
 
-__forceinline void add_line(Class_0073c974 *lines, const SIZE &size, int start, int length)
+__forceinline void add_line(TextLineArray *lines, const SIZE &size, int start, int length)
 {
     int last = lines->count;
-    lines->FUN_004741c0(last + 1, -1, 1);
-    Class_0073c974::Line &line = lines->elements[last];
-    line.field_0 = size.cx;
-    line.field_4 = start;
-    line.field_8 = length;
-    line.field_c = size.cy;
+    lines->set_size(last + 1, -1, 1);
+    TextLineArray::Line &line = lines->elements[last];
+    line.width = size.cx;
+    line.first_character = start;
+    line.character_count = length;
+    line.height = size.cy;
 }
 
 // A text's lines, added to an array, and its size: with TEXT_WRAPPED, lines
 // wider than this are broken at the last space that lets them fit, or the
 // first there is. A paragraph with a picture is one line, up to its "<p/>".
 // A mark that starts as one's and isn't ends the text.
-extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, GameFont *font,
-                                       int width, Class_0073c974 *lines)
+extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
+                                        int width, TextLineArray *lines)
 {
     LocalText line;
     LocalText part;
@@ -539,8 +540,8 @@ extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, GameFo
         }
     }
     SIZE whole;
-    whole.cx = size_of(font->field_52064) + widest;
-    whole.cy = size_of(font->field_52065) + height;
+    whole.cx = size_of(font->shadow_x) + widest;
+    whole.cy = size_of(font->shadow_y) + height;
     return whole;
 }
 
@@ -557,16 +558,16 @@ extern "C" SIZE __stdcall measure_text(const WCHAR *text, unsigned flags, GameFo
         lines.count = 0;
     if (width <= 0 && flags & TEXT_WRAPPED)
         flags &= ~TEXT_WRAPPED;
-    SIZE size = FUN_00665b70(text, flags, font, width, &lines);
+    SIZE size = measure_lines(text, flags, font, width, &lines);
     if (at && flags & TEXT_EDITED) {
         for (int i = lines.count - 1; i >= 0; i--) {
-            if (*at >= lines.elements[i].field_4
-                && *at < lines.elements[i].field_8 + lines.elements[i].field_4) {
-                line.assign(&text[lines.elements[i].field_4]);
+            if (*at >= lines.elements[i].first_character
+                && *at < lines.elements[i].character_count + lines.elements[i].first_character) {
+                line.assign(&text[lines.elements[i].first_character]);
                 WideText cut;
-                line.ref(line.left(&cut, lines.elements[i].field_8 - 1));
+                line.ref(line.left(&cut, lines.elements[i].character_count - 1));
                 cut.release();
-                *at -= lines.elements[i].field_4;
+                *at -= lines.elements[i].first_character;
                 measure_line(line.chars(), flags, font, &unused, at, 0, 0);
                 *at = *at & 0x3fffff | i << 22;
                 break;

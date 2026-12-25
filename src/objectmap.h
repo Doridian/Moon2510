@@ -12,27 +12,27 @@ class PlacedObject;
 
 // How the map's functions let go of its values: inline, and in two forms
 // out of line (src/lists.h)
-struct Type_007372a8 {
-    Type_007372a8 *field_0;             // the next in its bucket, or in the free list
+struct ObjectNumberEntry {
+    ObjectNumberEntry *next;            // the next in its bucket, or in the free list
     unsigned field_4;                   // its hash: a sixteenth of the number
     unsigned field_8;                   // the number
     CountedObject *field_c;             // the object, held
 };
 
-// The map (the shape of MFC's CMap; the static at 0x789cd0, made by
+// The map (the shape of MFC's CMap; the static at g_objects_by_number, made by
 // 0x5463c0 with 17 buckets and blocks of 10)
-class Class_007372a8 {
+class ObjectNumberTable {
 public:
     static const Vftable vftable;
 
-    Class_007372a8 *FUN_0054c310(unsigned flags);   // slot 3, the deleting destructor
-    Type_007372a8 *FUN_0054c3f0();      // an entry, empty (MFC's NewAssoc)
+    ObjectNumberTable *FUN_0054c310(unsigned flags);  // slot 3, the deleting destructor
+    ObjectNumberEntry *FUN_0054c3f0();  // an entry, empty (MFC's NewAssoc)
 
     // MFC's Lookup
     __forceinline bool find(unsigned number, CountedObject *&object)
     {
         unsigned bucket;
-        Type_007372a8 *entry = find_or_bucket(number, bucket);
+        ObjectNumberEntry *entry = find_or_bucket(number, bucket);
         if (!entry)
             return false;
         object = entry->field_c;
@@ -43,55 +43,55 @@ public:
     __forceinline CountedObject *&at(unsigned number)
     {
         unsigned bucket;
-        Type_007372a8 *entry = find_or_bucket(number, bucket);
+        ObjectNumberEntry *entry = find_or_bucket(number, bucket);
         if (!entry) {
-            if (!field_4)
-                init_table(field_8);
+            if (!buckets)
+                init_table(bucket_count);
             entry = FUN_0054c3f0();
             entry->field_4 = bucket;
             entry->field_8 = number;
-            entry->field_0 = field_4[bucket];
-            field_4[bucket] = entry;
+            entry->next = buckets[bucket];
+            buckets[bucket] = entry;
         }
         return entry->field_c;
     }
-    __forceinline Type_007372a8 *find_or_bucket(unsigned number, unsigned &bucket)
+    __forceinline ObjectNumberEntry *find_or_bucket(unsigned number, unsigned &bucket)
     {
-        bucket = (number >> 4) % field_8;
-        if (!field_4)
+        bucket = (number >> 4) % bucket_count;
+        if (!buckets)
             return 0;
-        for (Type_007372a8 *entry = field_4[bucket]; entry; entry = entry->field_0)
+        for (ObjectNumberEntry *entry = buckets[bucket]; entry; entry = entry->next)
             if (entry->field_8 == number)
                 return entry;
         return 0;
     }
     __forceinline void init_table(unsigned size)
     {
-        field_4 = (Type_007372a8 **)allocate_cleared(size * sizeof *field_4);
-        memset(field_4, 0, size * sizeof *field_4);
-        field_8 = size;
+        buckets = (ObjectNumberEntry **)allocate_cleared(size * sizeof *buckets);
+        memset(buckets, 0, size * sizeof *buckets);
+        bucket_count = size;
     }
 
     // An entry taken out (MFC's RemoveKey)
     template <class Release, class ReleaseAll>
     __forceinline void remove(unsigned number, Release *, ReleaseAll *all)
     {
-        if (!field_4)
+        if (!buckets)
             return;
-        Type_007372a8 **previous = &field_4[(number >> 4) % field_8];
-        for (Type_007372a8 *entry = *previous; entry; entry = entry->field_0) {
+        ObjectNumberEntry **previous = &buckets[(number >> 4) % bucket_count];
+        for (ObjectNumberEntry *entry = *previous; entry; entry = entry->next) {
             if (entry->field_8 == number) {
-                *previous = entry->field_0;
+                *previous = entry->next;
                 CountedObject **value = &entry->field_c;
                 for (int count = 1; count; count--, value++)
                     Release::let_go(value);
-                entry->field_0 = field_10;
-                field_10 = entry;
+                entry->next = free_entries;
+                free_entries = entry;
                 if (--field_c == 0)
                     remove_all(all);
                 return;
             }
-            previous = &entry->field_0;
+            previous = &entry->next;
         }
     }
 
@@ -99,31 +99,31 @@ public:
     template <class Release>
     __forceinline void remove_all(Release *)
     {
-        if (field_4) {
-            for (unsigned i = 0; i < field_8; i++)
-                for (Type_007372a8 *entry = field_4[i]; entry; entry = entry->field_0) {
+        if (buckets) {
+            for (unsigned i = 0; i < bucket_count; i++)
+                for (ObjectNumberEntry *entry = buckets[i]; entry; entry = entry->next) {
                     CountedObject **value = &entry->field_c;
                     for (int count = 1; count; count--, value++)
                         Release::let_go(value);
                 }
         }
-        if (field_4)
-            deallocate(field_4);
-        field_4 = 0;
+        if (buckets)
+            deallocate(buckets);
+        buckets = 0;
         field_c = 0;
-        field_10 = 0;
+        free_entries = 0;
         field_14->free_chain();
         field_14 = 0;
     }
 
     Vftable *field_0;                   // the vtable
-    Type_007372a8 **field_4;            // the buckets
-    unsigned field_8;                   // how many
+    ObjectNumberEntry **buckets;        // the buckets
+    unsigned bucket_count;              // how many
     int field_c;                        // the entries
-    Type_007372a8 *field_10;            // the free entries
+    ObjectNumberEntry *free_entries;    // the free entries
     BlockLink *field_14;                // the blocks
     int field_18;                       // entries to a block
 };
-extern "C" Class_007372a8 DAT_00789cd0;
+extern "C" ObjectNumberTable g_objects_by_number;
 
 #endif

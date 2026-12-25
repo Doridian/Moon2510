@@ -7,7 +7,7 @@
 #include <ctype.h>
 #include "string.h"
 
-extern "C" const char LSDAT_0077ac84[];     // the empty line, in bytes
+extern "C" const char g_empty_line[];       // the empty line, in bytes
 extern "C" const WCHAR g_empty_wide_text[];  // and in UTF-16
 extern "C" const char DAT_00753b0c[];       // what's written for "<",
 extern "C" const char DAT_00753b08[];       // for "%"
@@ -24,9 +24,9 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
     made.init();
     one.init();
     if (what & 2) {
-        made.assign(LSDAT_0077ac84);
+        made.assign(g_empty_line);
         while ((at = left.find('<', -1)) >= 0) {
-            made.append(FUN_006ff6a0(&joined, left.left(&part, at), DAT_00753b0c)->buffer->text);
+            made.append(join_byte_texts(&joined, left.left(&part, at), DAT_00753b0c)->buffer->text);
             joined.destroy();
             part.destroy();
             left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -37,7 +37,7 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
     }
     if (what & 4) {
         if (what & 1) {
-            made.assign(LSDAT_0077ac84);
+            made.assign(g_empty_line);
             while ((at = left.find('%', -1)) >= 0) {
                 // The second digit is taken for one by what the first is
                 char high = tolower(left.own_char(at + 1)) < ':'
@@ -54,9 +54,9 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
             made.append(left.buffer->text);
             left.ref(&made);
         } else {
-            made.assign(LSDAT_0077ac84);
+            made.assign(g_empty_line);
             while ((at = left.find('%', -1)) >= 0) {
-                made.append(FUN_006ff6a0(&joined, left.left(&part, at), DAT_00753b08)->buffer->text);
+                made.append(join_byte_texts(&joined, left.left(&part, at), DAT_00753b08)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -64,9 +64,9 @@ extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsig
             }
             made.append(left.buffer->text);
             left.ref(&made);
-            made.assign(LSDAT_0077ac84);
+            made.assign(g_empty_line);
             while ((at = left.find('"', -1)) >= 0) {
-                made.append(FUN_006ff6a0(&joined, left.left(&part, at), DAT_00753b04)->buffer->text);
+                made.append(join_byte_texts(&joined, left.left(&part, at), DAT_00753b04)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -93,7 +93,8 @@ extern "C" WideText *__stdcall LS_006b0230(WideText *out, const WCHAR *text, uns
     if (what & 2) {
         made.assign(g_empty_wide_text);
         while ((at = left.find(L'<', -1)) >= 0) {
-            made.append(LS_00716ea0(&joined, left.left(&part, at), LSDAT_00772cc8)->buffer->text);
+            made.append(join_wide_text_and_characters(&joined, left.left(&part, at),
+                                                      LSDAT_00772cc8)->buffer->text);
             joined.destroy();
             part.destroy();
             left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -112,7 +113,7 @@ extern "C" WideText *__stdcall LS_006b0230(WideText *out, const WCHAR *text, uns
                 WCHAR low = tolower(left.own_char(at + 1)) < ':'
                     ? left.own_char(at + 2) - '0' : tolower(left.own_char(at + 2)) - ('a' - 10);
                 one.assign((WCHAR)(high * 16 + low));
-                made.append(LS_00716de0(&joined, left.left(&part, at), &one)->buffer->text);
+                made.append(join_wide_texts(&joined, left.left(&part, at), &one)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 3));
@@ -123,7 +124,8 @@ extern "C" WideText *__stdcall LS_006b0230(WideText *out, const WCHAR *text, uns
         } else {
             made.assign(g_empty_wide_text);
             while ((at = left.find(L'%', -1)) >= 0) {
-                made.append(LS_00716ea0(&joined, left.left(&part, at), LSDAT_00772cc0)->buffer->text);
+                made.append(join_wide_text_and_characters(&joined, left.left(&part, at),
+                                                          LSDAT_00772cc0)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));
@@ -133,7 +135,8 @@ extern "C" WideText *__stdcall LS_006b0230(WideText *out, const WCHAR *text, uns
             left.ref(&made);
             made.assign(g_empty_wide_text);
             while ((at = left.find(L'"', -1)) >= 0) {
-                made.append(LS_00716ea0(&joined, left.left(&part, at), LSDAT_00772cb8)->buffer->text);
+                made.append(join_wide_text_and_characters(&joined, left.left(&part, at),
+                                                          LSDAT_00772cb8)->buffer->text);
                 joined.destroy();
                 part.destroy();
                 left.ref(left.right(&rest, left.buffer->length - at - 1));

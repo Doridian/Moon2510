@@ -9,18 +9,18 @@
 #include "index.h"
 #include "mission.h"
 
-extern "C" Class_00730990 DAT_007679d8; // the values of the campaigns found
+extern "C" FileValueArray g_campaign_values; // the values of the campaigns found
 extern "C" BYTE DAT_007679ec;           // bit 0: it's made
 extern "C" void FUN_004644b0();
 
 extern "C" void __stdcall construct_strings(ByteText *elements, int count); // strings made
-extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size); // memmove
+extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size); // memmove
 
 // A text of the language's, by its key: whether there is one
-extern "C" int __stdcall FUN_006ee020(WideText *out, const char *key);
+extern "C" int __stdcall look_up_text_or_empty(WideText *out, const char *key);
 
 extern "C" const char DAT_007454a0[19]; // the scripts' directory
-extern "C" const char DAT_007454bc[12]; // what a description's key ends in
+extern "C" const char g_description_name[12]; // what a description's key ends in
 extern "C" const char DAT_007454b4[];   // the scripts' names
 
 // The title the index has for a file, or 0. The entry's reference to it is
@@ -30,7 +30,7 @@ static __forceinline const char *title_of(const char *file)
     IndexRecord entry;
     entry.construct();
     if (!g_index.find_file(file, &entry)) {
-        ((HeldReference &)entry.archive_id).FUN_006cde90();
+        ((HeldReference &)entry.archive_id).let_go_called();
         entry.entry_name.destroy();
         return 0;
     }
@@ -77,23 +77,23 @@ static __forceinline void insert_at(A *array, int index, const S &string, int co
         int size = array->count;
         array->set_size(size + count, -1, 1);
         destruct_strings((ByteText *)&array->elements[size], count);
-        FUN_0071eb10(&array->elements[index + count], &array->elements[index],
-                     (size - index) * sizeof *array->elements);
+        move_bytes(&array->elements[index + count], &array->elements[index],
+                   (size - index) * sizeof *array->elements);
         construct_strings((ByteText *)&array->elements[index], count);
     }
     for (; count; count--)
         set(array->elements[index++], string);
 }
-static __forceinline void insert_at(Class_00730990 &array, int index, const __int64 &value,
+static __forceinline void insert_at(FileValueArray &array, int index, const __int64 &value,
                                     int count)
 {
     if (index >= array.count) {
-        array.FUN_0046ae60(index + count, -1, 1);
+        array.set_size(index + count, -1, 1);
     } else {
         int size = array.count;
-        array.FUN_0046ae60(size + count, -1, 1);
-        FUN_0071eb10(&array.elements[index + count], &array.elements[index],
-                     (size - index) * sizeof *array.elements);
+        array.set_size(size + count, -1, 1);
+        move_bytes(&array.elements[index + count], &array.elements[index],
+                   (size - index) * sizeof *array.elements);
         memset(&array.elements[index], 0, count * sizeof *array.elements);
     }
     for (; count; count--)
@@ -104,9 +104,9 @@ static __forceinline void insert_at(Class_00730990 &array, int index, const __in
 // without the directory and the extension, their titles in the game's
 // language, and their descriptions. With a name, those whose own start with
 // it are left out, unless it's the directory's.
-extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
-                                       Class_007309e0 *names, WideTextArray *titles,
-                                       WideTextArray *descriptions)
+extern "C" void __stdcall list_campaign_scripts(const char *directory, const char *name,
+                                                ByteTextArrayInUse *names, WideTextArray *titles,
+                                                WideTextArray *descriptions)
 {
     ByteText path;
     path.init();
@@ -123,9 +123,9 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
     struct Text19 { char text[19]; };
     struct Text12 { char text[12]; };
     Text19 scripts = *(const Text19 *)DAT_007454a0;
-    Text12 suffix = *(const Text12 *)DAT_007454bc;
-    make_once(DAT_007679d8, DAT_007679ec, 1, FUN_004644b0);
-    empty_array(DAT_007679d8);
+    Text12 suffix = *(const Text12 *)g_description_name;
+    make_once(g_campaign_values, DAT_007679ec, 1, FUN_004644b0);
+    empty_array(g_campaign_values);
     empty_array(*names);
     empty_array(*titles);
     empty_array(*descriptions);
@@ -158,7 +158,7 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
             look_up_text(&title, known);
             key.assign(known);
             key.append(suffix.text);
-            if (!FUN_006ee020(&description, key.buffer->text)) {
+            if (!look_up_text_or_empty(&description, key.buffer->text)) {
                 WideText none;
                 none.init();
                 description.ref(&none);
@@ -187,8 +187,8 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
         // The place, by the files' values, then by their names
         unsigned __int64 value = g_index.stamp_of(file.buffer->text);
         int index;
-        for (index = 0; index < DAT_007679d8.count; index++) {
-            unsigned __int64 other = (unsigned __int64 &)DAT_007679d8.elements[index];
+        for (index = 0; index < g_campaign_values.count; index++) {
+            unsigned __int64 other = (unsigned __int64 &)g_campaign_values.elements[index];
             if (value < other)
                 break;
             if (value == other && _stricmp(bare.chars(), names->elements[index].chars()) < 0)
@@ -197,10 +197,10 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
         insert_at(names, index, bare, 1);
         insert_at(titles, index, title, 1);
         insert_at(descriptions, index, description, 1);
-        insert_at(DAT_007679d8, index, (const __int64 &)value, 1);
+        insert_at(g_campaign_values, index, (const __int64 &)value, 1);
     } while (!g_index.find_next(search, &file));
     g_index.find_close(search);
-    empty_array(DAT_007679d8);
+    empty_array(g_campaign_values);
     description.destroy();
     title.destroy();
     key.destroy();

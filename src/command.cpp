@@ -1,6 +1,6 @@
 // The commands (UnitCommand, src/command.h): made, copied, read, written
 // and let go of; and what the game knows of each type of command, a sorted
-// array (DAT_0075e3b0) that 0x456050 fills.
+// array (g_command_types) that 0x456050 fills.
 #include <stdlib.h>
 #include <windows.h>
 #include <string.h>
@@ -16,7 +16,7 @@
 extern "C" void __stdcall FUN_004615e0(void *object);
 
 // The null reference, in .rdata
-static CountedObject *const DAT_0072dd90 = 0;
+static CountedObject *const g_null_object_command = 0;
 
 // --- the commands -----------------------------------------------------------
 
@@ -32,14 +32,14 @@ UnitCommand *UnitCommand::FUN_00455a60()
     parameters[5] = 0;
     parameters[4] = 0;
     parameters[3] = 0;
-    field_18 = 0;
+    parameter = 0;
     field_1c = -1;
     field_20 = -1;
-    clear(target_object, DAT_0072dd90);
+    clear(target_object, g_null_object_command);
     return this;
 }
 
-UnitCommand *UnitCommand::FUN_00455af0(unsigned flags)
+UnitCommand *UnitCommand::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     let_go(target_object);
@@ -61,10 +61,10 @@ UnitCommand *UnitCommand::construct(int type)
     parameters[5] = 0;
     parameters[4] = 0;
     parameters[3] = 0;
-    field_18 = 0;
+    parameter = 0;
     field_1c = -1;
     field_20 = -1;
-    clear(target_object, DAT_0072dd90);
+    clear(target_object, g_null_object_command);
     return this;
 }
 
@@ -80,7 +80,7 @@ UnitCommand *UnitCommand::FUN_00455be0(const UnitCommand *from)
     parameters[3] = from->parameters[3];
     parameters[4] = from->parameters[4];
     parameters[5] = from->parameters[5];
-    field_18 = from->field_18;
+    parameter = from->parameter;
     field_1c = from->field_1c;
     field_20 = from->field_20;
     hold(target_object, from->target_object);
@@ -89,7 +89,7 @@ UnitCommand *UnitCommand::FUN_00455be0(const UnitCommand *from)
 
 // A command of type 0x15f is written with its parameters as they are, the
 // others field by field
-int UnitCommand::FUN_00455c80(Stream *stream)
+int UnitCommand::own_read(Stream *stream)
 {
     if (!CountedObject::read(stream))
         return 0;
@@ -103,7 +103,7 @@ int UnitCommand::FUN_00455c80(Stream *stream)
         read_value(stream, parameters[3]);
         read_value(stream, parameters[4]);
         read_value(stream, parameters[5]);
-        read_value(stream, field_18);
+        read_value(stream, parameter);
         read_entry_id(stream, &field_1c);
         read_entry_id(stream, &field_20);
     }
@@ -113,7 +113,7 @@ int UnitCommand::FUN_00455c80(Stream *stream)
     return 1;
 }
 
-int UnitCommand::FUN_00455da0(Stream *stream)
+int UnitCommand::own_write(Stream *stream)
 {
     if (!CountedObject::write(stream))
         return 0;
@@ -127,7 +127,7 @@ int UnitCommand::FUN_00455da0(Stream *stream)
         write_value(stream, parameters[3]);
         write_value(stream, parameters[4]);
         write_value(stream, parameters[5]);
-        write_value(stream, field_18);
+        write_value(stream, parameter);
         write_entry_id(stream, field_1c);
         write_entry_id(stream, field_20);
     }
@@ -138,8 +138,8 @@ int UnitCommand::FUN_00455da0(Stream *stream)
 // --- the types' table -------------------------------------------------------
 
 // The table: by type, the element for each (0x456050 fills it)
-extern "C" UnitCommandArray DAT_0075e3b0;
-extern "C" BYTE DAT_0075e3a8;           // bit 0: it's been destroyed
+extern "C" UnitCommandArray g_command_types;
+extern "C" BYTE g_command_types_gone;   // bit 0: it's been destroyed
 
 
 extern "C" void __stdcall FUN_005f0340(CommandType *elements, int count); // DestructElements:
@@ -156,20 +156,20 @@ struct Class_0072ddd0 { static const Vftable vftable; };
 struct Class_0072dde0 { static const Vftable vftable; };
 struct Class_0072ddf0 { static const Vftable vftable; };
 
-int UnitCommandArray::FUN_00455ec0(int type)
+int UnitCommandArray::index_of_type(int type)
 {
     int low = 0;
-    int high = FUN_00536cf0();
+    int high = get_count();
     while (low < high) {
         int middle = (high + low) / 2;
-        if (FUN_00458ea0(middle)->field_0 < type)
+        if (at(middle)->type < type)
             low = middle + 1;
         else
             high = middle;
     }
-    if (low >= FUN_00536cf0())
+    if (low >= get_count())
         return -1;
-    return type < FUN_00458ea0(low)->field_0 ? -1 : low;
+    return type < at(low)->type ? -1 : low;
 }
 
 extern "C" void __stdcall FUN_00455f50(UnitCommandArray *array, const CommandType *element)
@@ -179,9 +179,9 @@ extern "C" void __stdcall FUN_00455f50(UnitCommandArray *array, const CommandTyp
 
 extern "C" void FUN_00455fa0()
 {
-    if (!(DAT_0075e3a8 & 1)) {
-        DAT_0075e3a8 |= 1;
-        DAT_0075e3b0.destruct();
+    if (!(g_command_types_gone & 1)) {
+        g_command_types_gone |= 1;
+        g_command_types.destruct();
     }
 }
 
@@ -193,7 +193,7 @@ extern "C" void FUN_00455f90()
 // The array made as the program starts
 extern "C" void FUN_00455f80()
 {
-    DAT_0075e3b0.FUN_00455fd0();
+    g_command_types.FUN_00455fd0();
 }
 
 extern "C" void FUN_00455f70()
@@ -219,10 +219,10 @@ UnitCommandArray *UnitCommandArray::deleting_destructor(unsigned flags)
 
 CommandType *CommandType::construct()
 {
-    field_0 = 0;
+    type = 0;
     field_4 = 0;
-    field_5 = 3;
-    field_6 = 4;
+    layers = 3;
+    target_kind = 4;
     field_8 = 0;
     field_c = 0;
     return this;
@@ -230,15 +230,15 @@ CommandType *CommandType::construct()
 
 int CommandType::FUN_004589f0(const CommandType *other) const
 {
-    return field_0 < other->field_0;
+    return type < other->type;
 }
 
 CommandType *CommandType::FUN_00458a10(const CommandType *from)
 {
-    field_0 = from->field_0;
+    type = from->type;
     field_4 = from->field_4;
-    field_5 = from->field_5;
-    field_6 = from->field_6;
+    layers = from->layers;
+    target_kind = from->target_kind;
     field_8 = from->field_8;
     field_c = from->field_c;
     return this;
@@ -246,21 +246,21 @@ CommandType *CommandType::FUN_00458a10(const CommandType *from)
 
 void CommandType::FUN_00458a40()
 {
-    field_0 = 0;
+    type = 0;
     field_4 = 0;
-    field_5 = 3;
-    field_6 = 4;
+    layers = 3;
+    target_kind = 4;
     field_8 = 0;
     field_c = 0;
 }
 
 // What's known of a type, or 0
-extern "C" CommandType *__stdcall FUN_00458a60(int type)
+extern "C" CommandType *__stdcall command_type_of(int type)
 {
-    int index = DAT_0075e3b0.FUN_00455ec0(type);
+    int index = g_command_types.index_of_type(type);
     if (index == -1)
         return 0;
-    return DAT_0075e3b0.FUN_00458ea0(index);
+    return g_command_types.at(index);
 }
 
 UnitCommandArray *UnitCommandArray::FUN_00458b00()
@@ -274,8 +274,8 @@ int UnitCommandArray::FUN_00458b20(Stream *stream)
 {
     int count = 0;
     int grow = 0;
-    stream->FUN_00458b80(count)->FUN_00458b80(grow);
-    FUN_00458d30(0, grow, 1);
+    stream->read_number(count)->read_number(grow);
+    set_size(0, grow, 1);
     for (int i = 0; i < count; i++)
         FUN_00458f60(stream, this);
     return 1;
@@ -283,19 +283,19 @@ int UnitCommandArray::FUN_00458b20(Stream *stream)
 
 int UnitCommandArray::FUN_00458ba0(Stream *stream)
 {
-    stream->FUN_00458bf0(FUN_00536cf0())->FUN_00458bf0(grow_by);
-    for (int i = 0; i < FUN_00536cf0(); i++)
+    stream->write_number(get_count())->write_number(grow_by);
+    for (int i = 0; i < get_count(); i++)
         FUN_00459000(stream, this, i);
     return 1;
 }
 
-Stream *Stream::FUN_00458b80(int &value)
+Stream *Stream::read_number(int &value)
 {
     read(&value, 4);
     return this;
 }
 
-Stream *Stream::FUN_00458bf0(int value)
+Stream *Stream::write_number(int value)
 {
     write(&value, 4);
     return this;
@@ -319,7 +319,7 @@ UnitCommandArray *UnitCommandArray::FUN_00458c60(int (__stdcall *less)(const Com
 {
     FUN_00458cb0();
     set_vftable(this, &Class_0072ddd0::vftable);
-    field_14 = less;
+    is_before = less;
     return this;
 }
 
@@ -379,7 +379,7 @@ extern "C" void __stdcall FUN_004591c0(CommandType *elements, int count)
     }
 }
 
-void UnitCommandArray::FUN_00458d30(int size, int grow, int a)
+void UnitCommandArray::set_size(int size, int grow, int a)
 {
     if (grow != -1)
         grow_by = grow;
@@ -419,10 +419,10 @@ void UnitCommandArray::FUN_00458d30(int size, int grow, int a)
 
 void UnitCommandArray::FUN_00458e90()
 {
-    FUN_00458d30(0, -1, 1);
+    set_size(0, -1, 1);
 }
 
-CommandType *UnitCommandArray::FUN_00458ea0(int index)
+CommandType *UnitCommandArray::at(int index)
 {
     return &elements[index];
 }
@@ -441,10 +441,10 @@ void UnitCommandArray::FUN_00458ec0()
 int UnitCommandArray::FUN_00458f00(const CommandType *element)
 {
     int low = 0;
-    int high = FUN_00536cf0();
+    int high = get_count();
     while (low < high) {
         int middle = (high + low) / 2;
-        if (field_14(FUN_00458ea0(middle), element))
+        if (is_before(at(middle), element))
             low = middle + 1;
         else
             high = middle;
@@ -463,10 +463,10 @@ extern "C" void __stdcall FUN_00458f60(Stream *stream, UnitCommandArray *array)
 
 extern "C" Stream *__stdcall FUN_00458f90(Stream *stream, CommandType *element)
 {
-    read_value(stream, element->field_0);
+    read_value(stream, element->type);
     read_value(stream, element->field_4);
-    read_value(stream, element->field_5);
-    read_value(stream, element->field_6);
+    read_value(stream, element->layers);
+    read_value(stream, element->target_kind);
     read_value(stream, element->field_8);
     read_value(stream, element->field_c);
     return stream;
@@ -474,16 +474,16 @@ extern "C" Stream *__stdcall FUN_00458f90(Stream *stream, CommandType *element)
 
 extern "C" void __stdcall FUN_00459000(Stream *stream, UnitCommandArray *array, int index)
 {
-    FUN_00459020(stream, array->FUN_00458ea0(index));
+    FUN_00459020(stream, array->at(index));
 }
 
 extern "C" Stream *__stdcall FUN_00459020(Stream *stream,
                                           const CommandType *element)
 {
-    write_value(stream, element->field_0);
+    write_value(stream, element->type);
     write_value(stream, element->field_4);
-    write_value(stream, element->field_5);
-    write_value(stream, element->field_6);
+    write_value(stream, element->layers);
+    write_value(stream, element->target_kind);
     write_value(stream, element->field_8);
     write_value(stream, element->field_c);
     return stream;
@@ -507,13 +507,13 @@ int UnitCommandArray::FUN_004590f0(const CommandType *element)
 void UnitCommandArray::FUN_00459110(int index, const CommandType *element, int count)
 {
     if (index >= this->count) {
-        FUN_00458d30(index + count, -1, 1);
+        set_size(index + count, -1, 1);
     } else {
         int old_size = this->count;
-        FUN_00458d30(this->count + count, -1, 1);
+        set_size(this->count + count, -1, 1);
         FUN_005f0340(&elements[old_size], count);
-        FUN_0071eb10(&elements[index + count], &elements[index],
-                     (old_size - index) * sizeof(CommandType));
+        move_bytes(&elements[index + count], &elements[index],
+                   (old_size - index) * sizeof(CommandType));
         FUN_004591c0(&elements[index], count);
     }
     for (; count; count--)
@@ -523,33 +523,33 @@ void UnitCommandArray::FUN_00459110(int index, const CommandType *element, int c
 void UnitCommandArray::FUN_00459220(int index, const CommandType *element)
 {
     if (index >= count)
-        FUN_00458d30(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
     elements[index].FUN_00458a10(element);
 }
 
 // --- the keys ---------------------------------------------------------------
 
-// The keys by their characters: DAT_00742054 has each scan code's character,
+// The keys by their characters: g_keys_by_character has each scan code's character,
 // 0x458a90 makes the other way round, 0xff where there's none
-extern "C" const WORD DAT_00742054[0x168];
-extern "C" WORD DAT_0075e91c[0x168];
+extern "C" const WORD g_keys_by_character[0x168];
+extern "C" WORD g_characters_by_key[0x168];
 
 extern "C" void FUN_00458a90()
 {
     for (int i = 0; i < 0x168; i++)
-        DAT_0075e91c[i] = 0xff;
+        g_characters_by_key[i] = 0xff;
     for (int code = 0; code < 0x168; code++)
-        if (DAT_00742054[code])
-            DAT_0075e91c[DAT_00742054[code]] = code;
+        if (g_keys_by_character[code])
+            g_characters_by_key[g_keys_by_character[code]] = code;
 }
 
 extern "C" void FUN_00458ad0()
 {
     for (int i = 0; i < 0x196; i++)
-        DAT_0075e3c8[i] = -1;
+        g_command_places[i] = -1;
     int place = 0;
-    for (const Type_007422a8 *entry = DAT_007422a8; entry < &DAT_007422a8[210]; entry++, place++)
-        DAT_0075e3c8[entry->field_0] = place;
+    for (const Type_007422a8 *entry = g_command_table; entry < &g_command_table[210]; entry++, place++)
+        g_command_places[entry->command_number] = place;
 }
 
 // Whether a code is one of the 14 of DAT_00742ff0
@@ -566,7 +566,7 @@ extern "C" int __stdcall FUN_00459260(int code)
 // The first of the six keys of DAT_00743028 that's down, or 0
 extern "C" const int DAT_00743028[6];
 
-extern "C" int FUN_00459290()
+extern "C" int dialog_command_key()
 {
     int i = 0;
     for (const int *key = DAT_00743028; key < &DAT_00743028[6]; key++, i++)
@@ -577,7 +577,7 @@ extern "C" int FUN_00459290()
 
 // What a code has in g_key_names, sorted by it, or 0
 struct Type_00743040 {
-    int field_0;                        // a key's code,
+    int code;                           // a key's code,
     const char *field_4;                // and its name's in the language table
 };
 extern "C" const Type_00743040 g_key_names[120];
@@ -588,32 +588,32 @@ extern "C" const char *__stdcall key_name(int code)
     int high = 120;
     while (low < high) {
         int middle = (high + low) / 2;
-        if (g_key_names[middle].field_0 < code)
+        if (g_key_names[middle].code < code)
             low = middle + 1;
         else
             high = middle;
     }
     if ((unsigned)low >= 120)
         return 0;
-    return code < g_key_names[low].field_0 ? 0 : g_key_names[low].field_4;
+    return code < g_key_names[low].code ? 0 : g_key_names[low].field_4;
 }
 
 // The key a command has now, or -1
 extern "C" int __stdcall FUN_00459320(int command)
 {
-    int index = DAT_0075e3c8[command];
-    if (index == -1 || !DAT_0075eb70[index].field_0 || !DAT_0075eb70[index].field_4)
+    int index = g_command_places[command];
+    if (index == -1 || !g_command_keys[index].command_number || !g_command_keys[index].key)
         return -1;
-    return DAT_0075eb70[index].field_4;
+    return g_command_keys[index].key;
 }
 
-extern "C" WORD DAT_0075f368[3];        // a position (0x45bd60 reads it)
+extern "C" WORD g_place_to_go[3];       // a position (0x45bd60 reads it)
 
 extern "C" void FUN_00459360()
 {
-    DAT_0075f368[0] = 0;
-    DAT_0075f368[1] = 0;
-    DAT_0075f368[2] = 0;
+    g_place_to_go[0] = 0;
+    g_place_to_go[1] = 0;
+    g_place_to_go[2] = 0;
 }
 
 // --- its destructor, and those of its bases ------------------------------------

@@ -21,21 +21,21 @@
 
 // --- a window's controls -----------------------------------------------------------------
 
-int Dialog::FUN_0062ae70(int id, char *out, int size)
+int Dialog::copy_text(int id, char *out, int size)
 {
     WCHAR text[MAX_PATH];
     int length = 0;
     Control *control = (Control *)this->control(id);
     text[0] = 0;
     if (control) {
-        wcsncpy(text, control->FUN_0062b510(), MAX_PATH);
+        wcsncpy(text, control->get_shown_text(), MAX_PATH);
         length = lstrlenW(text);
     }
-    LS_00715ee0(out, text, size);
+    wide_to_bytes(out, text, size);
     return length;
 }
 
-int Dialog::FUN_0062aec0(int id, ByteText *out)
+int Dialog::get_byte_text(int id, ByteText *out)
 {
     char bytes[MAX_PATH];
     WCHAR text[MAX_PATH];
@@ -43,29 +43,29 @@ int Dialog::FUN_0062aec0(int id, ByteText *out)
     Control *control = (Control *)this->control(id);
     text[0] = 0;
     if (control) {
-        wcsncpy(text, control->FUN_0062b510(), MAX_PATH);
+        wcsncpy(text, control->get_shown_text(), MAX_PATH);
         length = lstrlenW(text);
     } else
         length = 0;
-    LS_00715ee0(bytes, text, MAX_PATH);
+    wide_to_bytes(bytes, text, MAX_PATH);
     out->assign(bytes);
     return length;
 }
 
-void Dialog::LS_00637590(int id, const char *text)
+void Dialog::set_byte_characters(int id, const char *text)
 {
     ByteText bytes;
     bytes.make(text);
     IN_UTF16(bytes, Control *control = (Control *)this->control(id);
-             if (control) control->FUN_005463a0_s37(wide.buffer->text))
+             if (control) control->set_shown_text(wide.buffer->text))
 }
 
-void Dialog::LS_00637670(int id, const ByteText *text)
+void Dialog::set_byte_text(int id, const ByteText *text)
 {
     ByteText bytes;
     bytes.copy(text);
     IN_UTF16(bytes, Control *control = (Control *)this->control(id);
-             if (control) control->FUN_005463a0_s37(wide.buffer->text))
+             if (control) control->set_shown_text(wide.buffer->text))
 }
 
 // --- a control ---------------------------------------------------------------------------
@@ -75,14 +75,14 @@ void Control::destruct()
     destroy_control(this);
 }
 
-int Control::LS_006379a0()
+int Control::own_close_window()
 {
     control_flags &= ~0x8000;
     return 1;
 }
 
 // The key a text has: the letter after its '&', small, or -1
-extern "C" int __stdcall FUN_0062b2c0(const WCHAR *text)
+extern "C" int __stdcall key_of_text(const WCHAR *text)
 {
     for (int i = 0; i < lstrlenW(text) - 1; i++)
         if (text[i] == '&')
@@ -93,32 +93,32 @@ extern "C" int __stdcall FUN_0062b2c0(const WCHAR *text)
 void Control::LS_00638340(ByteText *out)
 {
     char bytes[MAX_PATH];
-    LS_00715ee0(bytes, FUN_0062b510(), MAX_PATH);
+    wide_to_bytes(bytes, get_shown_text(), MAX_PATH);
     out->assign(bytes);
 }
 
-void Control::LS_006383f0(ByteText text)
+void Control::set_byte_text(ByteText text)
 {
     ByteText bytes;
     bytes.copy(&text);
-    IN_UTF16(bytes, FUN_005463a0_s37(wide.buffer->text))
+    IN_UTF16(bytes, set_shown_text(wide.buffer->text))
     text.buffer->less();
     if (text.buffer->unused())
         deallocate(text.buffer);
 }
 
-Class_0073ba34 *Class_0073ba34::construct()
+LabelledControl *LabelledControl::construct()
 {
     construct_control(this);
     keep_vftable(this, &Control::vftable);
-    field_68.buffer = 0;
-    field_68.init();
+    label.buffer = 0;
+    label.init();
     set_vftable(this, &vftable);
     return this;
 }
 
 // A slider's and a scroll bar's
-Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
+RangeControl *RangeControl::LS_0063ca50()
 {
     construct_control(this);
     thumb = 0;
@@ -128,8 +128,8 @@ Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
 
 // --- made --------------------------------------------------------------------------------
 
-int TextControl::LS_00638770(const char *text, unsigned flags, const RECT *rect,
-                             Window *window, int id, Look *look)
+int TextControl::make_byte_text(const char *text, unsigned flags, const RECT *rect,
+                                Window *window, int id, Look *look)
 {
     int made_it;
     ByteText bytes;
@@ -138,13 +138,13 @@ int TextControl::LS_00638770(const char *text, unsigned flags, const RECT *rect,
     return made_it;
 }
 
-int ImageControl::LS_00638c90(const ByteText *file, unsigned flags, int a, const RECT *rect,
-                              Window *window, int id)
+int ImageControl::make_image_by_byte_name(const ByteText *file, unsigned flags, int a, const RECT *rect,
+                                          Window *window, int id)
 {
     int made_it;
     ByteText bytes;
     bytes.copy(file);
-    IN_UTF16(bytes, made_it = FUN_0062bec0(wide.buffer->text, flags, a, rect, window, id))
+    IN_UTF16(bytes, made_it = make_image_by_name(wide.buffer->text, flags, a, rect, window, id))
     return made_it;
 }
 
@@ -154,12 +154,12 @@ int Button::make_button(const char *text, unsigned flags, const RECT *rect,
     int made_it;
     ByteText bytes;
     bytes.make(text);
-    IN_UTF16(bytes, made_it = LS_00639840(wide.buffer->text, flags, 0, rect, window, id, look))
+    IN_UTF16(bytes, made_it = make_extended(wide.buffer->text, flags, 0, rect, window, id, look))
     return made_it;
 }
 
-int Button::LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect,
-                        Window *window, int id, Look *look)
+int Button::make_by_text(const WCHAR *text, unsigned flags, const RECT *rect,
+                         Window *window, int id, Look *look)
 {
-    return LS_00639840(text, flags, 0, rect, window, id, look);
+    return make_extended(text, flags, 0, rect, window, id, look);
 }

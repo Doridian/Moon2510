@@ -5,13 +5,13 @@
 #include "menu.h"
 
 // The null item the slots are cleared with
-static MenuItem *const DAT_0073c9f4 = 0;
+static MenuItem *const g_null_menu_item = 0;
 
-extern "C" float DAT_00a3d2dc;          // the height a dialog's units are scaled by
+extern "C" float g_dialog_unit_scale;   // the height a dialog's units are scaled by
 extern "C" float g_screen_scale;        // and the width
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
-extern "C" void __stdcall FUN_006681b0(Window *window, int mouse);
+extern "C" void __stdcall give_keys_to(Window *window, int mouse);
 
 __forceinline void assign_item(MenuItem *&slot, MenuItem *item)
 {
@@ -43,17 +43,17 @@ __forceinline void destroy_elements(MenuItem **elements, int count)
 
 __forceinline void clear_item(MenuItem *&slot)
 {
-    MenuItem *none = DAT_0073c9f4;
+    MenuItem *none = g_null_menu_item;
     if (slot)
         slot->give_up();
     slot = none;
 }
 
-MenuItem *MenuItem::FUN_00669990(unsigned flags)
+MenuItem *MenuItem::own_deleting_destructor(unsigned flags)
 {
     keep_vftable(this, &MenuItem::vftable);
-    field_5c.release();
-    field_5c.buffer = 0;
+    item_text.release();
+    item_text.buffer = 0;
     Window::destruct();
     if (flags & 1)
         deallocate(this);
@@ -63,30 +63,30 @@ MenuItem *MenuItem::FUN_00669990(unsigned flags)
 __forceinline void MenuItem::set_up(MenuWindow *menu, DWORD bits, int id, const WCHAR *key,
                                             DWORD more)
 {
-    field_64 = menu;
-    field_60 = id;
+    this->menu = menu;
+    this->id = id;
     if (!key)
-        field_5c.assign(g_empty_wide_text);
+        item_text.assign(g_empty_wide_text);
     else {
         char bytes[260];
-        LS_00715ee0(bytes, key, sizeof bytes);
+        wide_to_bytes(bytes, key, sizeof bytes);
         WideText text;
         text.buffer = 0;
         look_up_text(&text, bytes);
-        field_5c.ref(&text);
+        item_text.ref(&text);
         text.release();
     }
     item_flags = (bits & MF_MENUBARBREAK) >> 3 | (bits & MF_DISABLED) >> 1 | more
         | (bits & MF_POPUP) << 12 | (bits & MF_SEPARATOR) << 6 | (bits & MF_CHECKED ? 0xc : 0);
 }
 
-int MenuItem::FUN_006699e0(MenuWindow *menu, DWORD bits, int id, const WCHAR *key)
+int MenuItem::make_item(MenuWindow *menu, DWORD bits, int id, const WCHAR *key)
 {
     set_up(menu, bits, id, key);
     return 1;
 }
 
-int MenuItem::FUN_00669ac0()
+int MenuItem::own_close_window()
 {
     if (images.elements) {
         WindowLook **images = this->images.elements;
@@ -102,141 +102,141 @@ int MenuItem::FUN_00669ac0()
     return 0;
 }
 
-int MenuItem::FUN_00669b20()
+int MenuItem::close_menu()
 {
     if (item_flags & 0x8000)
-        FUN_00668980(this);
+        remove_shown_window(this);
     give_up();
     return 1;
 }
 
-int MenuItem::FUN_00669b50()
+int MenuItem::own_state()
 {
     if (item_flags & 0x4000)
         return -1;
     return item_flags & 0x3fff;
 }
 
-void MenuItem::FUN_00669b70(int a)
+void MenuItem::own_draw_window(int a)
 {
-    Window::FUN_00667640(0);
+    Window::draw_window(0);
 }
 
 // Pressed: the menus closed when it's outside them, or the item there pressed
-int MenuItem::FUN_00669b80(int x, int y, int keys)
+int MenuItem::own_left_pressed(int x, int y, int keys)
 {
-    if (!root()->field_84) {
-        assign_item_called(root()->field_84, this);
-        FUN_006681b0(this, 1);
+    if (!root()->chosen_item) {
+        assign_item_called(root()->chosen_item, this);
+        give_keys_to(this, 1);
         return 1;
     }
-    MenuItem *item = root()->FUN_0066b330(x, y);
+    MenuItem *item = root()->item_at(x, y);
     if (!item) {
-        root()->FUN_0066b500();
-        root()->field_84->FUN_0066a210(0);
-        clear_item(root()->field_84);
-        root()->field_7c((Dialog *)root(), 0x10, 0, 0);
-        FUN_006681b0(0, 0);
+        root()->hide_items();
+        root()->chosen_item->close_from_item(0);
+        clear_item(root()->chosen_item);
+        root()->menu_procedure((Dialog *)root(), 0x10, 0, 0);
+        give_keys_to(0, 0);
         return 1;
     }
     MenuWindow *top = root();
-    assign_item(top->field_84, item);
-    if (top->field_84 != this)
-        return root()->field_84->FUN_00667c90_s17(x, y, keys);
+    assign_item(top->chosen_item, item);
+    if (top->chosen_item != this)
+        return root()->chosen_item->left_pressed(x, y, keys);
     return 1;
 }
 
-MenuWindow *MenuWindow::FUN_00669d30()
+MenuWindow *MenuWindow::outermost_menu()
 {
     MenuWindow *menu = this;
     MenuWindow *up;
-    while ((up = menu->field_64) != 0)
+    while ((up = menu->menu) != 0)
         menu = up;
     return menu;
 }
 
-int MenuItem::FUN_00669d50(int x, int y, int keys)
+int MenuItem::own_mouse_moved(int x, int y, int keys)
 {
-    if (!root()->field_84)
+    if (!root()->chosen_item)
         return -1;
-    MenuItem *item = root()->FUN_0066b330(x, y);
+    MenuItem *item = root()->item_at(x, y);
     if (item) {
         if (item != this)
-            return item->FUN_00667c90(x, y, keys);
-        FUN_0066a1e0(this);
+            return item->mouse_moved(x, y, keys);
+        item_chosen(this);
         set_bits(2);
-        assign_item(root()->field_84, this);
+        assign_item(root()->chosen_item, this);
     } else {
-        root()->field_84->FUN_0066a210(0);
+        root()->chosen_item->close_from_item(0);
         clear_bits(2);
-        assign_item(root()->field_84, root());
+        assign_item(root()->chosen_item, root());
     }
     return -1;
 }
 
-int MenuItem::FUN_00669ea0(int x, int y, int keys)
+int MenuItem::own_left_released(int x, int y, int keys)
 {
-    MenuItem *item = root()->FUN_0066b330(x, y);
+    MenuItem *item = root()->item_at(x, y);
     if (!item)
         return 0;
     if (item != this)
-        return item->FUN_00667c90_s18(x, y, keys);
+        return item->left_released(x, y, keys);
     if (item->item_flags & 0x10000)
         return 0;
-    root()->FUN_0066b500();
-    root()->field_84->FUN_0066a210(0);
-    clear_item(root()->field_84);
-    FUN_006681b0(0, 0);
+    root()->hide_items();
+    root()->chosen_item->close_from_item(0);
+    clear_item(root()->chosen_item);
+    give_keys_to(0, 0);
     if (item_flags & 4)
         turn(~item_flags & 8);
-    root()->field_7c((Dialog *)root(), 0x111, field_60, 0);
+    root()->menu_procedure((Dialog *)root(), 0x111, id, 0);
     return 1;
 }
 
-int MenuItem::FUN_00669fe0(int focus)
+int MenuItem::own_set_focus(int focus)
 {
     if (focus) {
-        assign_item(root()->field_84, root());
+        assign_item(root()->chosen_item, root());
     } else {
-        root()->FUN_0066b500();
-        if (root()->field_84) {
-            root()->field_84->FUN_0066a210(0);
-            clear_item(root()->field_84);
+        root()->hide_items();
+        if (root()->chosen_item) {
+            root()->chosen_item->close_from_item(0);
+            clear_item(root()->chosen_item);
         }
-        root()->field_7c((Dialog *)root(), 0x10, 0, 0);
+        root()->menu_procedure((Dialog *)root(), 0x10, 0, 0);
     }
     return 1;
 }
 
-void MenuItem::FUN_0066a1e0(MenuItem *item)
+void MenuItem::item_chosen(MenuItem *item)
 {
-    field_64->FUN_0066a1e0(item);
+    menu->item_chosen(item);
     set_bits(2);
 }
 
-void MenuItem::FUN_0066a210(MenuItem *item)
+void MenuItem::close_from_item(MenuItem *item)
 {
     clear_bits(2);
-    field_64->FUN_0066a210(item);
+    menu->close_from_item(item);
 }
 
-int MenuItem::FUN_0066a100(RECT *rect, unsigned where, Look *look)
+int MenuItem::open_menu(RECT *rect, unsigned where, Look *look)
 {
     if (item_flags & 0x8000) {
         item_flags ^= 0x8000;
-        FUN_00668980(this);
+        remove_shown_window(this);
     }
     if (!look)
         look = g_looks[1];
     item_flags = item_flags & ~0x4038 | (item_flags & 0x10000 | 0x8060000) >> 13 & where;
-    if (!FUN_00667a40(rect, look, item_flags & 0x3fff))
+    if (!cut_to_look_size(rect, look, item_flags & 0x3fff))
         return 0;
-    if (!Window::FUN_0065f100(rect, look))
+    if (!Window::open_window(rect, look))
         return 0;
-    int index = DAT_00a3d2b0.size();
-    if (index >= DAT_00a3d2b0.size())
-        DAT_00a3d2b0.set_size(index + 1);
-    assign_window(DAT_00a3d2b0.elements[index], this);
+    int index = g_shown_windows.size();
+    if (index >= g_shown_windows.size())
+        g_shown_windows.set_size(index + 1);
+    assign_window(g_shown_windows.elements[index], this);
     item_flags |= 0x8000;
     update();
     return 1;
@@ -244,14 +244,14 @@ int MenuItem::FUN_0066a100(RECT *rect, unsigned where, Look *look)
 
 // --- a menu ---------------------------------------------------------------------------
 
-MenuWindow *MenuWindow::FUN_0066a240(unsigned flags)
+MenuWindow *MenuWindow::own_deleting_destructor(unsigned flags)
 {
-    if (field_84)
-        field_84->give_up();
+    if (chosen_item)
+        chosen_item->give_up();
     destroy_array(&items);
     keep_vftable(this, &MenuItem::vftable);
-    field_5c.release();
-    field_5c.buffer = 0;
+    item_text.release();
+    item_text.buffer = 0;
     Window::destruct();
     if (flags & 1)
         deallocate(this);
@@ -260,12 +260,12 @@ MenuWindow *MenuWindow::FUN_0066a240(unsigned flags)
 
 __forceinline void MenuWindow::construct_items()
 {
-    set_vftable(&items, &Class_0073cb20::vftable);
+    set_vftable(&items, &MenuItemArray::vftable);
     items.elements = 0;
     items.grow_by = 0;
     items.room = 0;
     items.count = 0;
-    *(MenuItem *volatile *)&field_84 = 0;
+    *(MenuItem *volatile *)&chosen_item = 0;
     set_vftable(this, &MenuWindow::vftable);
 }
 
@@ -274,14 +274,14 @@ MenuWindow *MenuWindow::construct(HMENU menu)
     construct_item();
     set_up(0, 0, 0, 0);
     construct_items();
-    FUN_0066a3d0(menu);
+    make_items(menu);
     return this;
 }
 
 __forceinline void MenuWindow::close_items()
 {
     for (int i = items.count - 1; i >= 0; i--) {
-        items.elements[i]->FUN_00669b20();
+        items.elements[i]->close_menu();
         items.remove_at(i);
     }
 }
@@ -290,17 +290,17 @@ __forceinline void MenuWindow::close_items()
 __forceinline MenuWindow *MenuWindow::construct_menu(HMENU menu)
 {
     construct_item();
-    FUN_006699e0(0, 0, 0, 0);
+    make_item(0, 0, 0, 0);
     construct_items();
-    FUN_0066a3d0(menu);
+    make_items(menu);
     return this;
 }
 
-int MenuWindow::FUN_0066a3d0(HMENU menu)
+int MenuWindow::make_items(HMENU menu)
 {
     int i;
     for (i = items.count - 1; i >= 0; i--) {
-        items.elements[i]->FUN_00669b20();
+        items.elements[i]->close_menu();
         items.remove_at(i);
     }
     item_flags &= ~0x8000;
@@ -350,11 +350,11 @@ int MenuWindow::FUN_0066a3d0(HMENU menu)
     return 1;
 }
 
-int MenuWindow::FUN_0066a5d0()
+int MenuWindow::own_close_menu()
 {
     close_items();
     if (item_flags & 0x8000)
-        FUN_00668980(this);
+        remove_shown_window(this);
     give_up();
     return 1;
 }
@@ -363,7 +363,7 @@ int MenuWindow::FUN_0066a5d0()
 // another
 #define INSERT_ITEM(index, item, LET_GO)                                                    \
     {                                                                                       \
-        Class_0073cb20 *items = &this->items;                                               \
+        MenuItemArray *items = &this->items;                                                \
         int at = index, count = 1;                                                          \
         int size = items->count;                                                            \
         if (at >= size) {                                                                   \
@@ -371,8 +371,8 @@ int MenuWindow::FUN_0066a5d0()
         } else {                                                                            \
             items->set_size(size + count);                                                  \
             LET_GO(&items->elements[size], count);                                          \
-            FUN_0071eb10(&items->elements[at + count], &items->elements[at],                \
-                         (size - at) * sizeof *items->elements);                            \
+            move_bytes(&items->elements[at + count], &items->elements[at],                  \
+                       (size - at) * sizeof *items->elements);                              \
             items->make_elements((WindowSlot *)&items->elements[at], count);                \
         }                                                                                   \
         for (; count; count--)                                                                     \
@@ -382,7 +382,7 @@ int MenuWindow::FUN_0066a5d0()
 __forceinline void let_go_called(MenuItem **items, int count)
 {
     for (HeldReference *gone = (HeldReference *)items; count; count--, gone++)
-        gone->FUN_006cde90();
+        gone->let_go_called();
 }
 
 int MenuWindow::insert_item(unsigned index, unsigned bits, size_t item, const WCHAR *key)
@@ -409,7 +409,7 @@ int MenuWindow::insert_item(unsigned index, unsigned bits, size_t item, const WC
     return 1;
 }
 
-int MenuWindow::FUN_0066ab10(RECT *rect, unsigned where, Look *look)
+int MenuWindow::own_open_menu(RECT *rect, unsigned where, Look *look)
 {
     RECT place = *rect;
     this->look = look;
@@ -417,12 +417,12 @@ int MenuWindow::FUN_0066ab10(RECT *rect, unsigned where, Look *look)
         this->look = g_looks[1];
     screen_place = *rect;
     int count = items.count;
-    if (!field_64 && !(where & 8)) {
+    if (!menu && !(where & 8)) {
         if (where & 2) {
-            rect->top = place.bottom - (int)(DAT_00a3d2dc * 16.0f);
+            rect->top = place.bottom - (int)(g_dialog_unit_scale * 16.0f);
             place.top = rect->top;
         } else {
-            rect->bottom = place.top - (int)(DAT_00a3d2dc * -16.0f);
+            rect->bottom = place.top - (int)(g_dialog_unit_scale * -16.0f);
             place.bottom = rect->bottom;
         }
         int back = where & 1;           // from the right
@@ -434,7 +434,7 @@ int MenuWindow::FUN_0066ab10(RECT *rect, unsigned where, Look *look)
             MenuItem *item = items.elements[back ? count - 1 - i : i];
             if (item->item_flags & 0x20000)
                 continue;
-            if (!item->FUN_0066a100(&place, 0x30, this->look))
+            if (!item->open_menu(&place, 0x30, this->look))
                 return 0;
             if (i < count - 1) {
                 int step = back ? (int)(g_screen_scale * -260.0f) : (int)(g_screen_scale * 260.0f);
@@ -447,22 +447,22 @@ int MenuWindow::FUN_0066ab10(RECT *rect, unsigned where, Look *look)
             rect->right = place.right;
         return 1;
     }
-    if (field_64 && !MenuItem::FUN_0066a100(rect, where, look))
+    if (menu && !MenuItem::open_menu(rect, where, look))
         return 0;
-    unsigned bits = (field_64 ? 0x4000 : 0) | where | 8;
+    unsigned bits = (menu ? 0x4000 : 0) | where | 8;
     int width;
-    int height = FUN_0066afa0(&bits, &width);
+    int height = choose_place(&bits, &width);
     int first = 0;
     int column = 0;
     do {
-        place = FUN_0066b1b0(bits, width, column++);
-        int fits = FUN_0066aec0(first, bits, height);
+        place = column_place(bits, width, column++);
+        int fits = items_in_column(first, bits, height);
         for (int i = 0; i < fits; i++) {
             int index = bits & 2 ? fits - 1 - i : i;
-            if (!FUN_0066ae00(index + first, first, fits + first - 1, &bits, &place))
+            if (!item_place(index + first, first, fits + first - 1, &bits, &place))
                 continue;
             MenuItem *item = items.elements[index + first];
-            if (!item->FUN_0066a100(&place, bits, this->look))
+            if (!item->open_menu(&place, bits, this->look))
                 return 0;
         }
         first += fits;
@@ -470,21 +470,21 @@ int MenuWindow::FUN_0066ab10(RECT *rect, unsigned where, Look *look)
     return 1;
 }
 
-int MenuWindow::FUN_0066aec0(int index, unsigned where, int height)
+int MenuWindow::items_in_column(int index, unsigned where, int height)
 {
     RECT rect = { 0, 0, 1, 1 };
     int count = items.count;
     int tall = 0;
     int next = index;
     for (; next < count && tall < height; next++)
-        tall += FUN_0066ae00(next, index, count - 1, &where, &rect);
+        tall += item_place(next, index, count - 1, &where, &rect);
     if (tall <= height && next == count)
         return next - index;
     if (!next)
         return 0;
     // The last again, as the last of its column
-    tall -= FUN_0066ae00(next - 1, index, count - 1, &where, &rect);
-    tall += FUN_0066ae00(next - 1, index, next - 1, &where, &rect);
+    tall -= item_place(next - 1, index, count - 1, &where, &rect);
+    tall += item_place(next - 1, index, next - 1, &where, &rect);
     if (tall <= height)
         return next - index;
     return next - index - 1;
@@ -493,18 +493,18 @@ int MenuWindow::FUN_0066aec0(int index, unsigned where, int height)
 // Its text's size in a look, without the look's own width
 __forceinline SIZE MenuItem::size(Look *look)
 {
-    SIZE size = measure_text(field_5c.chars(), 5, look->called_font_first(0), -1, 0);
+    SIZE size = measure_text(item_text.chars(), 5, look->called_font_first(0), -1, 0);
     size.cx -= look->width;
     return size;
 }
 
-int MenuWindow::FUN_0066afa0(unsigned *where, int *width)
+int MenuWindow::choose_place(unsigned *where, int *width)
 {
     RECT screen;
     screen.left = 0;
     screen.top = 0;
-    screen.right = (int)DAT_009dcfc8;
-    screen.bottom = (int)DAT_009dcfc4;
+    screen.right = (int)g_screen_width_float;
+    screen.bottom = (int)g_screen_height_float;
     *width = 0;
     int i;
     for (i = 0; i < items.count; i++) {
@@ -515,8 +515,8 @@ int MenuWindow::FUN_0066afa0(unsigned *where, int *width)
     }
     *where &= ~4;
     // Below or above, wherever it fits, or where there's more
-    int room = FUN_0066b1b0(2, 0, 0).top;
-    int other = screen.bottom - FUN_0066b1b0(0, 0, 0).bottom;
+    int room = column_place(2, 0, 0).top;
+    int other = screen.bottom - column_place(0, 0, 0).bottom;
     int swap;
     if (!(*where & 2)) {
         swap = room;
@@ -524,25 +524,25 @@ int MenuWindow::FUN_0066afa0(unsigned *where, int *width)
         other = swap;
     }
     int count = items.count;
-    if (FUN_0066aec0(0, *where, room) < count) {
+    if (items_in_column(0, *where, room) < count) {
         if (other > room) {
             *where ^= 2;
             room = other;
         }
         int count = items.count;
-        if (FUN_0066aec0(0, *where, room) < count)
+        if (items_in_column(0, *where, room) < count)
             *where |= 4;
     }
     int columns = 1;
-    i = FUN_0066aec0(0, *where, room);
+    i = items_in_column(0, *where, room);
     while (i < items.count) {
         columns++;
-        i += FUN_0066aec0(i, *where, room);
+        i += items_in_column(i, *where, room);
     }
     i = room;
     // To the left or to the right
-    room = FUN_0066b1b0(1, *width, 0).right;
-    other = screen.right - FUN_0066b1b0(0, *width, 0).left;
+    room = column_place(1, *width, 0).right;
+    other = screen.right - column_place(0, *width, 0).left;
     if (!(*where & 1)) {
         swap = room;
         room = other;
@@ -559,37 +559,37 @@ int MenuWindow::FUN_0066afa0(unsigned *where, int *width)
 // An item of the array held while it's looked at (an MFC GetAt that returns
 // a counted pointer)
 struct HeldItem {
-    __forceinline HeldItem(MenuItem *item) : field_0(item)
+    __forceinline HeldItem(MenuItem *item) : item(item)
     {
-        if (field_0)
-            ++field_0->references;
+        if (this->item)
+            ++this->item->references;
     }
     __forceinline ~HeldItem()
     {
-        if (field_0)
-            field_0->give_up();
+        if (item)
+            item->give_up();
     }
-    __forceinline MenuItem *operator->() const { return field_0; }
-    __forceinline MenuWindow *menu() const { return (MenuWindow *)field_0; }
+    __forceinline MenuItem *operator->() const { return item; }
+    __forceinline MenuWindow *menu() const { return (MenuWindow *)item; }
 
-    MenuItem *field_0;
+    MenuItem *item;
 };
 
 // The same let go of by a call
 struct HeldItemCalled {
-    __forceinline HeldItemCalled(MenuItem *item) : field_0(item)
+    __forceinline HeldItemCalled(MenuItem *item) : item(item)
     {
-        if (field_0)
-            ++field_0->references;
+        if (this->item)
+            ++this->item->references;
     }
     __forceinline ~HeldItemCalled()
     {
-        if (field_0)
-            field_0->release_reference();
+        if (item)
+            item->release_reference();
     }
-    __forceinline MenuItem *operator->() const { return field_0; }
+    __forceinline MenuItem *operator->() const { return item; }
 
-    MenuItem *field_0;
+    MenuItem *item;
 };
 
 // Held and let go of at once
@@ -602,7 +602,7 @@ __forceinline MenuItem *held_once(MenuItem *item)
     return item;
 }
 
-MenuItem *MenuWindow::FUN_0066b330(int x, int y)
+MenuItem *MenuWindow::item_at(int x, int y)
 {
     for (int i = 0; i < items.count; i++) {
         if (HeldItemCalled(items.elements[i])->is_open()
@@ -613,7 +613,7 @@ MenuItem *MenuWindow::FUN_0066b330(int x, int y)
                 return held_once(items.elements[i]);
             if (HeldItem(items.elements[i])->item_flags & 0x10000) {
                 MenuItem *found;
-                if ((found = HeldItem(items.elements[i]).menu()->FUN_0066b330(x, y)) != 0)
+                if ((found = HeldItem(items.elements[i]).menu()->item_at(x, y)) != 0)
                     return found;
             }
         }
@@ -621,7 +621,7 @@ MenuItem *MenuWindow::FUN_0066b330(int x, int y)
     return 0;
 }
 
-Class_0073cb20 *Class_0073cb20::FUN_0066b670(unsigned flags)
+MenuItemArray *MenuItemArray::FUN_0066b670(unsigned flags)
 {
     destroy_array(this);
     if (flags & 1)
@@ -634,30 +634,30 @@ extern "C" int __stdcall FUN_0066b320(Dialog *window, unsigned message, int id, 
     return 1;
 }
 
-int MenuWindow::FUN_0066aa70(RECT *rect, int (__stdcall *procedure)(Dialog *window,
-                                                                    unsigned message, int id,
-                                                                    int param),
-                             unsigned flags, int a)
+int MenuWindow::show_menu(RECT *rect, int (__stdcall *procedure)(Dialog *window,
+                                                                 unsigned message, int id,
+                                                                 int param),
+                          unsigned flags, int a)
 {
-    if (field_64)
+    if (menu)
         return 0;
     if (procedure)
-        field_7c = procedure;
+        menu_procedure = procedure;
     else
-        field_7c = FUN_0066b320;
-    clear_item(field_84);
+        menu_procedure = FUN_0066b320;
+    clear_item(chosen_item);
     field_80 = 0;
     if (flags & 8)
         item_flags |= 0x10000;
     else
         item_flags &= ~0x10000;
-    if (!FUN_0066a100(rect, flags, 0))
+    if (!open_menu(rect, flags, 0))
         return 0;
-    field_7c((Dialog *)this, 1, 0, a);
+    menu_procedure((Dialog *)this, 1, 0, a);
     return 1;
 }
 
-int MenuWindow::FUN_0066ae00(int index, int first, int last, unsigned *where, RECT *rect)
+int MenuWindow::item_place(int index, int first, int last, unsigned *where, RECT *rect)
 {
     *where &= ~0x30;
     if (items.elements[index]->item_flags & 0x20000)
@@ -670,7 +670,7 @@ int MenuWindow::FUN_0066ae00(int index, int first, int last, unsigned *where, RE
         *where |= 0x10;
     if (index < last && items.elements[index + 1]->item_flags & 0x20000)
         *where |= 0x20;
-    int tall = (int)(DAT_00a3d2dc * 16.0f);
+    int tall = (int)(g_dialog_unit_scale * 16.0f);
     if (*where & 2) {
         rect->bottom = rect->top;
         rect->top -= tall;
@@ -681,12 +681,12 @@ int MenuWindow::FUN_0066ae00(int index, int first, int last, unsigned *where, RE
     return rect->bottom - rect->top;
 }
 
-RECT MenuWindow::FUN_0066b1b0(unsigned char where, int width, int column)
+RECT MenuWindow::column_place(unsigned char where, int width, int column)
 {
     RECT rect;
     rect.top = 0;
     rect.bottom = 0;
-    if (field_64 && (item_flags & 0x10008) != 0x10008) {
+    if (menu && (item_flags & 0x10008) != 0x10008) {
         rect = screen_place;
     } else {
         if (where & 2)
@@ -710,29 +710,29 @@ __forceinline void MenuWindow::show_items()
         items.elements[i]->clear_bits(0x4000);
 }
 
-int MenuWindow::FUN_0066b230(int x, int y, int keys)
+int MenuWindow::own_left_pressed(int x, int y, int keys)
 {
-    if (!MenuItem::FUN_00669b80(x, y, keys))
+    if (!MenuItem::own_left_pressed(x, y, keys))
         return 0;
-    if (root()->field_84 == this)
+    if (root()->chosen_item == this)
         show_items();
     return 1;
 }
 
-int MenuWindow::FUN_0066b2a0(int x, int y, int keys)
+int MenuWindow::own_mouse_moved(int x, int y, int keys)
 {
-    if (!MenuItem::FUN_00669d50(x, y, keys))
+    if (!MenuItem::own_mouse_moved(x, y, keys))
         return -1;
-    if (root()->field_84 == this && item_flags & 0x10000)
+    if (root()->chosen_item == this && item_flags & 0x10000)
         show_items();
     return -1;
 }
 
-void MenuWindow::FUN_0066b500()
+void MenuWindow::hide_items()
 {
     for (int i = 0; i < items.count; i++) {
         if (items.elements[i]->item_flags & 0x10000)
-            ((MenuWindow *)items.elements[i])->FUN_0066b500();
+            ((MenuWindow *)items.elements[i])->hide_items();
         if (root() != this || root()->item_flags & 0x10000) {
             if (!(items.elements[i]->item_flags & 0x20000))
                 items.elements[i]->set_bits(0x4000);
@@ -740,22 +740,22 @@ void MenuWindow::FUN_0066b500()
     }
 }
 
-void MenuWindow::FUN_0066b580(MenuItem *item)
+void MenuWindow::own_item_chosen(MenuItem *item)
 {
-    if (!(item_flags & 2) && field_64) {
-        field_64->FUN_0066a1e0(item);
+    if (!(item_flags & 2) && menu) {
+        menu->item_chosen(item);
         set_bits(2);
-    } else if (root()->field_84) {
-        MenuItem *chosen = root()->field_84;
+    } else if (root()->chosen_item) {
+        MenuItem *chosen = root()->chosen_item;
         if (chosen != root())
-            root()->field_84->FUN_0066a210(this);
+            root()->chosen_item->close_from_item(this);
     }
 }
 
-void MenuWindow::FUN_0066b630(MenuItem *item)
+void MenuWindow::own_close_from_item(MenuItem *item)
 {
-    if (this != item && field_64) {
+    if (this != item && menu) {
         clear_bits(2);
-        field_64->FUN_0066a210(item);
+        menu->close_from_item(item);
     }
 }

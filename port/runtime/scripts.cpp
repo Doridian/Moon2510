@@ -50,10 +50,10 @@ void complain(const LoadedScript *script, const EcoMachine &machine)
     };
     static std::vector<Said> said;
     for (size_t i = 0; i < said.size(); i++)
-        if (said[i].id == script->field_c8.Data1 && said[i].at == machine.error_at)
+        if (said[i].id == script->script_id.Data1 && said[i].at == machine.error_at)
             return;
-    said.push_back({script->field_c8.Data1, machine.error_at});
-    platform::log_line("the script %08x stops at %#x: %s", (unsigned)script->field_c8.Data1,
+    said.push_back({script->script_id.Data1, machine.error_at});
+    platform::log_line("the script %08x stops at %#x: %s", (unsigned)script->script_id.Data1,
             (unsigned)machine.error_at, machine.error);
 }
 
@@ -77,7 +77,7 @@ void moon_natives_exchanged(int one, int other)
     all[(size_t)other] = held;
 }
 
-void script_text_linked(Class_00751cc0 *code, unsigned place)
+void script_text_linked(ScriptByteArray *code, unsigned place)
 {
     unsigned offset;
     if (code->count < 4 || place > (unsigned)code->count - 4)
@@ -122,25 +122,25 @@ void *cell_variable(const ScriptCells &cells, int cell)
 
 int g_scripts_stopped;
 
-int run_script(RunningScript *copy, Type_006ce670_f function, const int *arguments, int count)
+int run_script(RunningScript *copy, ScriptFunction function, const int *arguments, int count)
 {
-    const LoadedScript *script = copy->script.FUN_004a5110();
+    const LoadedScript *script = copy->script.get_script();
     ScriptCells cells;
-    cells.strings = (const char *)script->field_48.elements;
-    cells.strings_size = (unsigned)script->field_48.count;
-    cells.variables = &copy->field_c.field_0;
-    cells.variables_size = script->field_c0 & ~3u;
+    cells.strings = (const char *)script->data.elements;
+    cells.strings_size = (unsigned)script->data.count;
+    cells.variables = &copy->script_variables.field_0;
+    cells.variables_size = script->variables_size & ~3u;
     cells.variables_at = VARIABLES_AT;
 
     EcoMachine machine;
-    machine.code = script->field_8.elements;
-    machine.code_size = (uint32_t)script->field_8.count;
-    machine.links = (const EcoLink *)script->field_5c.elements;
-    machine.link_count = (uint32_t)script->field_5c.count;
+    machine.code = script->code.elements;
+    machine.code_size = (uint32_t)script->code.count;
+    machine.links = (const EcoLink *)script->native_calls.elements;
+    machine.link_count = (uint32_t)script->native_calls.count;
     machine.variables = cells.variables;
     machine.variables_size = cells.variables_size;
     machine.variables_at = cells.variables_at;
-    machine.owner = ADDRESS_WORD(copy->field_0.mission);
+    machine.owner = ADDRESS_WORD(copy->owner.mission);
     machine.native = call_native;
     machine.user = &cells;
     int answer = eco_run(&machine, (uint32_t)function - 1, arguments, (uint32_t)count);

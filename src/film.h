@@ -6,14 +6,14 @@
 #include "mesh.h"
 
 // A film shown on a texture, by DirectShow: its interfaces and its pictures
-class Type_006790b0 {
+class ShownFilm {
 public:
-    int FUN_00678880() const { return field_0 != 0; }   // whether one is shown
+    int is_shown() const { return field_0 != 0; }       // whether one is shown
     void show_frame();                  // its next picture drawn
-    void FUN_006790b0();                // let go of
-    int FUN_00678890(const char *file); // one shown
-    int FUN_00678df0(float part);       // at a part of it, 0 to 1
-    int FUN_00678e40(int on);           // going on, or held still
+    void close();                       // let go of
+    int open(const char *file); // one shown
+    int set_place(float part);          // at a part of it, 0 to 1
+    int set_running(int on);            // going on, or held still
 
     IUnknown *field_0;
     IUnknown *field_4;
@@ -24,9 +24,9 @@ public:
     Texture *field_18;
     BYTE unknown_1c[4];
     __int64 field_20;                   // how long it is
-    int field_28;                       // whether it goes on
-    float field_2c[4];                  // where it's shown
+    int is_running;                     // whether it goes on
+    float shown_part[4];                // where it's shown
 };
-extern "C" Type_006790b0 DAT_009db808;
+extern "C" ShownFilm g_film_player;
 
 #endif

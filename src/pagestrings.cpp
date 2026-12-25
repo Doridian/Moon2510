@@ -3,74 +3,84 @@
 #include <windows.h>
 #include "pagestrings.h"
 
-// FUN_004d38e0
-STATIC_TEXT(DAT_00781404, FUN_004d3b50)
-STATIC_TEXT(DAT_00781400, FUN_004d3b20)
+// make_selection_page
+STATIC_TEXT(g_tab_units_long_text, destruct_tab_units_long_text)
+STATIC_TEXT(g_tab_units_short_text, destruct_tab_units_short_text)
 
-// FUN_004d7370
-STATIC_TEXT(DAT_007813d8, FUN_004d7540)
+// show_several
+STATIC_TEXT(g_selected_object_name_text, destruct_selected_object_name_text)
 
-// FUN_004d7ef0
-STATIC_TEXT(DAT_007813c4, FUN_004d80c0)
-STATIC_TEXT(DAT_007813c0, FUN_004d8090)
+// fill_order_list
+STATIC_TEXT(g_order_line_text, destruct_order_line_text)
+STATIC_TEXT(g_interface_order_list_repeat_text, destruct_interface_order_list_repeat_text)
 
-// FUN_004d80f0
-STATIC_TEXT(LSDAT_007a25a0, FUN_004d8c20)
-STATIC_TEXT(DAT_007813b4, FUN_004d8bf0)
-STATIC_TEXT(DAT_007813b0, FUN_004d8bc0)
-STATIC_TEXT(DAT_007813ac, FUN_004d8b90)
-STATIC_TEXT(DAT_007813a8, FUN_004d8b60)
-STATIC_TEXT(DAT_007813a4, FUN_004d8b30)
-STATIC_TEXT(DAT_007813a0, FUN_004d8b00)
-STATIC_TEXT(DAT_0078139c, FUN_004d8ad0)
+// format_order
+STATIC_TEXT(g_order_first_part_text, destruct_order_first_part_text)
+STATIC_TEXT(g_order_target_text, destruct_order_target_text)
+STATIC_TEXT(g_command_format_object_text, destruct_command_format_object_text)
+STATIC_TEXT(g_command_format_point_in_selectedpage_1_text,
+            destruct_command_format_point_in_selectedpage_1_text)
+STATIC_TEXT(g_command_format_point_in_selectedpage_2_text,
+            destruct_command_format_point_in_selectedpage_2_text)
+STATIC_TEXT(g_command_format_object_at_point_text, destruct_command_format_object_at_point_text)
+STATIC_TEXT(g_command_format_point_in_selectedpage_3_text,
+            destruct_command_format_point_in_selectedpage_3_text)
+STATIC_TEXT(g_command_format_two_points_text, destruct_command_format_two_points_text)
 
-// FUN_004d8ea0
-STATIC_TEXT(DAT_00781394, FUN_004d9570)
-STATIC_TEXT(DAT_00781390, FUN_004d9540)
-STATIC_TEXT(DAT_0078138c, FUN_004d9510)
-STATIC_TEXT(DAT_00781388, FUN_004d94e0)
-STATIC_TEXT(DAT_00781384, FUN_004d94b0)
-STATIC_TEXT(DAT_00781380, FUN_004d9480)
-STATIC_TEXT(DAT_0078137c, FUN_004d9450)
-STATIC_TEXT(LSDAT_007a2560, FUN_004d9420)
-STATIC_TEXT(LSDAT_007a2558, LS_004da110)
-STATIC_TEXT(DAT_00781370, FUN_004d93f0)
-STATIC_TEXT(DAT_0078136c, FUN_004d93c0)
+// show_values
+STATIC_TEXT(g_shown_value_text, destruct_shown_value_text)
+STATIC_TEXT(g_interface_unit_complitely_disabled_text, destruct_interface_unit_complitely_disabled_text)
+STATIC_TEXT(g_interface_unit_disabled_text, destruct_interface_unit_disabled_text)
+STATIC_TEXT(g_units_hp_format_text, destruct_units_hp_format_text)
+STATIC_TEXT(g_units_shield_format_text, destruct_units_shield_format_text)
+STATIC_TEXT(g_units_armour_format_text, destruct_units_armour_format_text)
+STATIC_TEXT(g_units_damage_format_text, destruct_units_damage_format_text)
+STATIC_TEXT(g_units_ammo_miner_format_text, destruct_units_ammo_miner_format_text)
+STATIC_TEXT(g_units_ammo_format_text, destruct_units_ammo_format_text)
+STATIC_TEXT(g_units_range_format_text, destruct_units_range_format_text)
+STATIC_TEXT(g_units_resources_format_text, destruct_units_resources_format_text)
 
-// FUN_004d9630
-STATIC_TEXT(DAT_00781364, FUN_004d9850)
-STATIC_TEXT(DAT_00781360, FUN_004d9820)
-STATIC_TEXT(DAT_0078135c, FUN_004d97f0)
+// show_group_texts
+STATIC_TEXT(g_units_count_format_text, destruct_units_count_format_text)
+STATIC_TEXT(g_units_total_hp_format_text, destruct_units_total_hp_format_text)
+STATIC_TEXT(g_units_total_damage_format_text, destruct_units_total_damage_format_text)
 
-// FUN_004e3520
-STATIC_TEXT(DAT_00781164, FUN_004e38a0)
-STATIC_TEXT(DAT_00781160, FUN_004e3870)
+// make_order_tips
+STATIC_TEXT(g_order_tip_text, destruct_order_tip_text)
+STATIC_TEXT(g_order_tip_keys_text, destruct_order_tip_keys_text)
 
-// FUN_004e5550
-STATIC_TEXT(DAT_00781138, FUN_004e5760)
+// make_item_page
+STATIC_TEXT(g_item_page_name_text, destruct_item_page_name_text)
 
 
-// FUN_004ec280
-STATIC_TEXT(DAT_007810c4, FUN_004ec650)
-STATIC_TEXT(DAT_007810bc, FUN_004ec5f0)
-STATIC_TEXT(DAT_007810c0, FUN_004ec620)
+// set_own_tip_text
+STATIC_TEXT(g_set_own_text, destruct_set_own_text)
+STATIC_TEXT(g_set_own_shown_text, destruct_set_own_shown_text)
+STATIC_TEXT(g_set_own_name_text, destruct_set_own_name_text)
 
 // make_page_tips
-STATIC_TEXT(DAT_00780ec4, FUN_004f4ac0)
+STATIC_TEXT(g_production_tab_tip_text, destruct_production_tab_tip_text)
 
-// FUN_004f4d60
-STATIC_TEXT(DAT_00780ebc, FUN_004f5440)
-STATIC_TEXT(DAT_00780eb8, FUN_004f5410)
-STATIC_TEXT(DAT_00780eb4, FUN_004f53e0)
-STATIC_TEXT(DAT_00780eb0, FUN_004f53b0)
-STATIC_TEXT(DAT_00780eac, FUN_004f5380)
-STATIC_TEXT(DAT_00780ea8, FUN_004f5350)
-STATIC_TEXT(DAT_00780ea4, FUN_004f5320)
-STATIC_TEXT(DAT_00780ea0, FUN_004f52f0)
-STATIC_TEXT(DAT_00780e98, FUN_004f52c0)
-STATIC_TEXT(DAT_00780e94, FUN_004f5290)
+// make_production_page
+STATIC_TEXT(g_tab_production_land_long_in_itempages_text, destruct_tab_production_land_long_in_itempages_text)
+STATIC_TEXT(g_tab_production_land_short_in_itempages_text,
+            destruct_tab_production_land_short_in_itempages_text)
+STATIC_TEXT(g_tab_production_water_long_in_itempages_text,
+            destruct_tab_production_water_long_in_itempages_text)
+STATIC_TEXT(g_tab_production_water_short_in_itempages_text,
+            destruct_tab_production_water_short_in_itempages_text)
+STATIC_TEXT(g_tab_production_air_long_in_itempages_text, destruct_tab_production_air_long_in_itempages_text)
+STATIC_TEXT(g_tab_production_air_short_in_itempages_text, destruct_tab_production_air_short_in_itempages_text)
+STATIC_TEXT(g_tab_production_military_long_in_itempages_text,
+            destruct_tab_production_military_long_in_itempages_text)
+STATIC_TEXT(g_tab_production_military_short_in_itempages_text,
+            destruct_tab_production_military_short_in_itempages_text)
+STATIC_TEXT(g_tab_production_civil_long_in_itempages_text,
+            destruct_tab_production_civil_long_in_itempages_text)
+STATIC_TEXT(g_tab_production_civil_short_in_itempages_text,
+            destruct_tab_production_civil_short_in_itempages_text)
 
-// FUN_004f6300
-STATIC_TEXT(DAT_00780e64, FUN_004f6570)
-STATIC_TEXT(DAT_00780e60, FUN_004f6540)
-STATIC_TEXT(DAT_00780e5c, FUN_004f6510)
+// set_group_number
+STATIC_TEXT(g_grouped_record_text, destruct_grouped_record_text)
+STATIC_TEXT(g_new_unit_group_format_in_itempages_text, destruct_new_unit_group_format_in_itempages_text)
+STATIC_TEXT(g_grouped_record_group_text, destruct_grouped_record_group_text)

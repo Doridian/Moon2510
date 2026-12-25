@@ -1,5 +1,5 @@
 // The map editor's panel made: its seven pages, and on each its labels,
-// sliders, lists and buttons (0x6b6ca0).
+// sliders, lists and buttons (MapEditor::make_panel_pages).
 #include <windows.h>
 #include "editor.h"
 #include "widgets.h"
@@ -11,7 +11,7 @@
 
 extern "C" const char g_empty_text[];
 extern "C" const char DAT_00754610[];       // ?
-extern "C" const WCHAR LSDAT_00764114[];    // %d
+extern "C" const WCHAR g_wide_integer_format[];  // %d
 
 // The looks of the number's box, and of the buttons that change it
 enum { LOOK_EDIT = 6, LOOK_MORE = 53, LOOK_LESS = 55 };
@@ -22,7 +22,7 @@ const unsigned COMBO = CHILD | 3;
 const unsigned EDIT_ONLY_READ = CHILD | 0x800;
 const unsigned LIST = CHILD | 0x200400;
 
-// The buttons' flags (0x6b8bf0's): one of them pressed at a time, or each by
+// The buttons' flags (MapEditor::make_buttons's): one of them pressed at a time, or each by
 // itself
 const unsigned CHOICE = 0x1009;
 const unsigned SWITCHES = 0x1003;
@@ -72,17 +72,17 @@ static __forceinline CONTROL *make()
 
 static __forceinline void make_slider(Dialog *page, int id, const RECT &place)
 {
-    make<Class_0073b690>()->FUN_00630620(SLIDER, &place, page, id, 0);
+    make<Slider>()->make_slider(SLIDER, &place, page, id, 0);
 }
 
 static __forceinline void make_box(Dialog *page, int id, const RECT &place)
 {
-    make<EditControl>()->FUN_006357c0(EDIT_ONLY_READ, &place, page, id, 0);
+    make<EditControl>()->make_edit(EDIT_ONLY_READ, &place, page, id, 0);
 }
 
 static __forceinline void make_combo(Dialog *page, int id, const RECT &place)
 {
-    make<ComboBox>()->FUN_00638060(COMBO, &place, page, id, 0);
+    make<ComboBox>()->make_combo_box(COMBO, &place, page, id, 0);
 }
 
 static __forceinline void make_button(Dialog *page, int id, const char *text, const RECT &place,
@@ -96,14 +96,14 @@ static __forceinline void make_button(Dialog *page, int id, const char *text, co
 static __forceinline int make_page(Dialog *&slot, int index, const RECT &area, int is_wide,
                                    WideText &text, const char *name)
 {
-    Class_0073c5d0 *page = (Class_0073c5d0 *)allocate_cleared(sizeof(Class_0073c5d0));
-    page = page ? page->FUN_0063a450() : 0;
+    InnerDialog *page = (InnerDialog *)allocate_cleared(sizeof(InnerDialog));
+    page = page ? page->construct_called() : 0;
     set_window(slot, (Dialog *)page);
-    page->FUN_0063a510(0x10000001, &area, 0);
+    page->make_inner_dialog(0x10000001, &area, 0);
     look_up_text(&text, name);
     if (!is_wide)
         text.own_char(1) = 0;
-    return tabs()->insert_page(index, (Class_0073c5d0 *)slot, text.buffer->text, 0);
+    return tabs()->insert_page(index, (InnerDialog *)slot, text.buffer->text, 0);
 }
 
 // A label where the next controls go
@@ -142,10 +142,10 @@ __forceinline int MapEditor::make_kinds_page(const RECT &area, int is_wide, Wide
     if (!make_page(pages[0], 0, area, is_wide, text, "translateTabTextures"))
         return 0;
     add_label(pages[0], at, text, "translateTabTerrain");
-    at.after(FUN_006b8bf0(pages[0], at.rest(), 8, CHOICE, 1, 7, 1, 7, 0, 0, 0, 0, -1));
+    at.after(make_buttons(pages[0], at.rest(), 8, CHOICE, 1, 7, 1, 7, 0, 0, 0, 0, -1));
     add_label(pages[0], at, text, "translateEditorHold");
-    at.after(FUN_006b8bf0(pages[0], at.rest(), 8, SWITCHES, 1, 0x2d, 1, 0x2d, 0, 0, 0, 0, -1));
-    SIZE size = FUN_006b8bf0(pages[0], at.rest(), 3, 0, 1, 0x11, 1, 0x11, 0, 1, 0, 0, -1);
+    at.after(make_buttons(pages[0], at.rest(), 8, SWITCHES, 1, 0x2d, 1, 0x2d, 0, 0, 0, 0, -1));
+    SIZE size = make_buttons(pages[0], at.rest(), 3, 0, 1, 0x11, 1, 0x11, 0, 1, 0, 0, -1);
 
     // The brush's size at the page's foot
     look_up_text(&text, "translateEditorBrushSize");
@@ -160,7 +160,7 @@ __forceinline int MapEditor::make_kinds_page(const RECT &area, int is_wide, Wide
     place.top -= label.cy;
     make_label(text.buffer->text, CHILD, place, pages[0]);
     at.after(size);
-    FUN_006b8bf0(pages[0], at.rest(), 2, SWITCHES, 1, 0xf, 1, 0xf, 0, 1, 0, 0, -1);
+    make_buttons(pages[0], at.rest(), 2, SWITCHES, 1, 0xf, 1, 0xf, 0, 1, 0, 0, -1);
     return 1;
 }
 
@@ -169,8 +169,8 @@ __forceinline int MapEditor::make_heights_page(const RECT &area, int is_wide, Wi
     if (!make_page(pages[1], 1, area, is_wide, text, "translateEditorAltitiudes"))
         return 0;
     Place at(area, is_wide);
-    at.after(FUN_006b8bf0(pages[1], at.rest(), 11, CHOICE, 0, BUTTON_SHAPE, 1, 0x14, 0, 0, 0, 0, -1));
-    SIZE size = FUN_006b8bf0(pages[1], at.rest(), 1, 0, 1, 0x3f, 1, 0x3f, 0, 0, 0, 0, -1);
+    at.after(make_buttons(pages[1], at.rest(), 11, CHOICE, 0, BUTTON_SHAPE, 1, 0x14, 0, 0, 0, 0, -1));
+    SIZE size = make_buttons(pages[1], at.rest(), 1, 0, 1, 0x3f, 1, 0x3f, 0, 0, 0, 0, -1);
     look_up_text(&text, "translateEditorBrushSize");
     SIZE label = measure(text, LOOK_LABEL);
     RECT place;
@@ -225,7 +225,7 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
     make_combo(page, COMBO_GROUP, place);
     place.top = y;
     ComboBox *races = make<ComboBox>();
-    races->FUN_00638060(COMBO, &place, page, COMBO_RACE, 0);
+    races->make_combo_box(COMBO, &place, page, COMBO_RACE, 0);
     add_text(races, text, "translateRaceUCS");
     add_text(races, text, "translateRaceED");
     add_text(races, text, "translateRaceLC");
@@ -240,9 +240,9 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
     place.top = y;
     place.right = place.left + wide;
     place.bottom = area.bottom;
-    make<ListControl>()->FUN_006323a0(LIST, &place, page, LIST_ENTRIES, 0);
+    make<ListControl>()->make_list(LIST, &place, page, LIST_ENTRIES, 0);
     RECT rest = {place.left + size.cy / 2 + wide, y, area.right, area.bottom};
-    FUN_006b8bf0(page, rest, 4, SWITCHES, 1, 0x1f, 1, 0x1f, 0, 0, 0, 0, -1);
+    make_buttons(page, rest, 4, SWITCHES, 1, 0x1f, 1, 0x1f, 0, 0, 0, 0, -1);
     return 1;
 }
 
@@ -263,8 +263,8 @@ __forceinline int MapEditor::make_special_page(const RECT &area, int is_wide, Wi
         return 0;
     Dialog *page = pages[3];
     Place at(area, is_wide);
-    at.after(FUN_006bb600(page, at.rest()));
-    at.after(FUN_006b8bf0(page, at.rest(), 4, CHOICE, 1, 0x26, 1, 0x26, 0, 1, 0, 0, -1));
+    at.after(make_group_buttons(page, at.rest()));
+    at.after(make_buttons(page, at.rest(), 4, CHOICE, 1, 0x26, 1, 0x26, 0, 1, 0, 0, -1));
     RECT place;
     place.left = at.x;
     place.top = at.y;
@@ -302,11 +302,11 @@ __forceinline int MapEditor::make_tunnels_page(const RECT &area, int is_wide, Wi
     if (!make_page(pages[4], 4, area, is_wide, text, "translateEditorTabTunnels"))
         return 0;
     Place at(area, is_wide);
-    at.after(FUN_006b8bf0(pages[4], at.rest(), 4, CHOICE, 1, 0, 1, 0, 0, 0, 0, 0, -1));
-    at.after(FUN_006b8bf0(pages[4], at.rest(), 16, SWITCHES, 0, BUTTON_TUNNEL, 0, 0, 1, 0, 0,
-                          LSDAT_00764114, -1));
-    at.after(FUN_006b8bf0(pages[4], at.rest(), 3, CHOICE, 1, 4, 1, 4, 0, 1, 0, 0, -1));
-    FUN_006b8bf0(pages[4], at.rest(), 3, SWITCHES, 1, 0x2a, 1, 0x2a, 0, 1, 0, 0, -1);
+    at.after(make_buttons(pages[4], at.rest(), 4, CHOICE, 1, 0, 1, 0, 0, 0, 0, 0, -1));
+    at.after(make_buttons(pages[4], at.rest(), 16, SWITCHES, 0, BUTTON_TUNNEL, 0, 0, 1, 0, 0,
+                          g_wide_integer_format, -1));
+    at.after(make_buttons(pages[4], at.rest(), 3, CHOICE, 1, 4, 1, 4, 0, 1, 0, 0, -1));
+    make_buttons(pages[4], at.rest(), 3, SWITCHES, 1, 0x2a, 1, 0x2a, 0, 1, 0, 0, -1);
     return 1;
 }
 
@@ -337,8 +337,8 @@ __forceinline int MapEditor::make_generator_page(const RECT &area, int is_wide, 
     place.bottom += GENERATOR_HEIGHT;
     make_slider(page, SLIDER_ROUGHNESS, place);
     at.x += GENERATOR_WIDTH;
-    at.after(FUN_006b8bf0(page, at.rest(), 3, 0, 1, 0x35, 1, 0x35, 0, 1, 0, 0, -1));
-    FUN_006b8bf0(page, at.rest(), 4, SWITCHES, 1, 0x38, 1, 0x38, 0, 1, 0, 0, -1);
+    at.after(make_buttons(page, at.rest(), 3, 0, 1, 0x35, 1, 0x35, 0, 1, 0, 0, -1));
+    make_buttons(page, at.rest(), 4, SWITCHES, 1, 0x38, 1, 0x38, 0, 1, 0, 0, -1);
     return 1;
 }
 
@@ -351,7 +351,7 @@ __forceinline int MapEditor::make_view_page(const RECT &area, int is_wide, WideT
     RECT rest = area;
     if (is_wide)
         rest.left += size.cx;
-    FUN_006b8bf0(pages[6], rest, 3, SWITCHES, 1, 0x3c, 1, 0x3c, 0, 1, 0, 0, -1);
+    make_buttons(pages[6], rest, 3, SWITCHES, 1, 0x3c, 1, 0x3c, 0, 1, 0, 0, -1);
     return 1;
 }
 

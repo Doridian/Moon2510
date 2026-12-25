@@ -16,7 +16,7 @@ extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where
 extern "C" int DAT_009db7e0;            // where that was, in 1/256
 extern "C" int DAT_009db7dc;
 extern "C" int DAT_009db7d8;
-extern "C" int DAT_007501c0;            // the lamps' beams are drawn (Graph.Mesh.Spots)
+extern "C" int g_draws_lamp_spots;      // the lamps' beams are drawn (Graph.Mesh.Spots)
 extern "C" int g_view_index;            // the current view
 
 // A smoke, which is drawn with its puffs
@@ -24,7 +24,7 @@ static __forceinline void draw_smoke(PuffSource *smoke, Mesh *mesh)
 {
     place_object(smoke, height_of(smoke));
     mesh->draw(smoke);
-    for (Puff *puff = smoke->field_70; puff; puff = puff->previous) {
+    for (Puff *puff = smoke->last_puff; puff; puff = puff->previous) {
         float z = puff->place.FUN_00544f40() * (1 / 256.0f);
         float y = puff->place.FUN_00544f30() * (1 / 256.0f);
         float x = puff->place.FUN_00544f20() * (1 / 256.0f);
@@ -48,9 +48,9 @@ static __forceinline void draw_smoke(PuffSource *smoke, Mesh *mesh)
 // Any other: how much it shakes the view
 static __forceinline int draw_object(MapObject *object, Mesh *mesh)
 {
-    mesh->field_18 = frames_of(object);
+    mesh->animation_places = frames_of(object);
     place_object(object, height_of(object));
-    DAT_009dd094 = 0;
+    g_texture_image_index = 0;
     mesh->draw(object);
     return ((TimedEffect *)object)->FUN_0049bd90_s328();
 }
@@ -88,25 +88,25 @@ extern "C" void draw_effects()
                 most = shakes;
         }
     }
-    g_camera_records.elements[DAT_009dcd6c[g_view_index].field_30].field_bc = (float)most;
+    g_camera_records.elements[g_drawn_view_list[g_view_index].camera_index].shaking = (float)most;
 }
 
 // The beams of the lamps of the objects gathered
 extern "C" void draw_lamp_beams()
 {
-    if (!DAT_007501c0)
+    if (!g_draws_lamp_spots)
         return;
     for (int i = 0; i < g_seen_objects.count; i++) {
         MapObject *object = g_seen_objects.elements[i];
         place_object(object, height_of(object));
         Mesh *mesh = object->mesh;
-        mesh->field_18 = frames_of(object);
+        mesh->animation_places = frames_of(object);
         mesh->draw_spot_beams(object);
     }
 }
 
 // Their array let go of: it holds nothing of the objects'
-Class_0073ad48 *Class_0073ad48::FUN_005d9d20(unsigned flags)
+DrawnObjectArray *DrawnObjectArray::FUN_005d9d20(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {

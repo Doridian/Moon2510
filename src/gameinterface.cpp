@@ -25,118 +25,118 @@
 #include "gamestate.h"
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
-extern "C" Type_00752078 g_panels_shown;
+extern "C" ScreenState g_panels_shown;
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
-extern "C" int DAT_009dcd60;            // 1 below state 4
+extern "C" int g_cameras_move;          // 1 below state 4
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
-extern "C" int DAT_00a3d21c;            // how the views share it: 4 for the main menu, 5 for none
+extern "C" int g_view_layout;           // how the views share it: 4 for the main menu, 5 for none
 extern "C" float g_screen_scale;        // the interface's scale, across
-extern "C" float DAT_00a3d2dc;          // and down
-extern "C" RECT DAT_00a3d240;           // the compass' place: the current view's right top corner
-                                        // (0x66c290)
-extern "C" int DAT_00a3d1e4;            // what the main menu's question was closed with, -1 for
-extern "C" int DAT_00a3d1e8;            // nothing; and the game's
+extern "C" float g_dialog_unit_scale;   // and down
+extern "C" RECT g_compass_place;        // the compass' place: the current view's right top corner
+                                        // (move_mission_button)
+extern "C" int g_menu_question_answer;  // what the main menu's question was closed with, -1 for
+extern "C" int g_message_answer;        // nothing; and the game's
 extern "C" int LSDAT_0077104c;          // interface.WideVertPanel: a fifth column in the panel
 
-extern "C" Dialog *DAT_00a3d208;            // the main menu's page, held, or 0
+extern "C" Dialog *g_main_menu_window;      // the main menu's page, held, or 0
 extern "C" Dialog *DAT_00a3d20c;            // a window of its own, held, or 0
-extern "C" Dialog *DAT_00a3d210;            // the line between the second and the third view
-extern "C" Dialog *DAT_00a3d214;            // and the one between those and the first
-extern "C" Dialog *DAT_00a3d224;            // the messages'
-extern "C" Dialog *DAT_00a3d228;            // the dialog on the main menu's page, held, or 0
-extern "C" Dialog *DAT_00a3d250;            // the map's
+extern "C" Dialog *g_second_view_line;      // the line between the second and the third view
+extern "C" Dialog *g_first_view_line;       // and the one between those and the first
+extern "C" Dialog *g_text_panel;            // the messages'
+extern "C" Dialog *g_main_menu_dialog;      // the dialog on the main menu's page, held, or 0
+extern "C" Dialog *g_map_window;            // the map's
 extern "C" Dialog *g_top_bar;               // the bar
 extern "C" ProductionPanel *g_production_panel;  // the panel of what the buildings do
 extern "C" Dialog *g_selection_panel;       // the panel of what's selected
-extern "C" Texture *DAT_00a3d1bc;           // the compass' texture
-extern "C" HANDLE DAT_00a3d1c0;
-extern "C" WideText DAT_00a3d1e0;         // the last message
-static Dialog *const DAT_0073c734 = 0;          // the null one
+extern "C" Texture *g_compass_texture;      // the compass' texture
+extern "C" HANDLE g_messages_semaphore;
+extern "C" WideText g_last_message;       // the last message
+static Dialog *const g_null_object_interface = 0;  // the null one
 
 // A rectangle returned
 struct Place : public RECT {
     __forceinline const RECT *at() const { return this; }
 };
 
-extern "C" int __stdcall FUN_00654da0(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_004f28d0(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall production_panel_message(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" void __stdcall FUN_00668b20(Dialog *window, Dialog *above);
+extern "C" void __stdcall put_window_above(Dialog *window, Dialog *above);
 extern "C" void __stdcall put_below(Window *window, Window *other);
-extern "C" int __stdcall FUN_005fbd40(int view, int shown);     // told a view's shown or not
-extern "C" int __stdcall FUN_005fba90(int view);                // the current one
-extern "C" void __stdcall FUN_005fb960(int view, int *place, int camera);   // its place told
-extern "C" void __stdcall FUN_005fb9b0(int camera, int level, int x, int y, int layer, int at_once);
-extern "C" void __stdcall FUN_0066c290(int first, int level);
+extern "C" int __stdcall set_view_shown(int view, int shown);   // told a view's shown or not
+extern "C" int __stdcall use_view(int view);                    // the current one
+extern "C" void __stdcall place_view_called(int view, int *place, int camera);  // its place told
+extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once);
+extern "C" void __stdcall move_mission_button(int first, int level);
 extern "C" int __stdcall FUN_0056ace0(Level *level);            // the map is of this level
-extern "C" int FUN_00569c90();                                  // drawn anew
-extern "C" int __stdcall FUN_005729d0();                        // the levels there are, a bit each
-extern "C" void FUN_006545c0();
+extern "C" int redraw_whole_map();                              // drawn anew
+extern "C" int __stdcall open_level_bits();                     // the levels there are, a bit each
+extern "C" void show_level_name();
 extern "C" int __stdcall FUN_005f9bc0(Stream *stream);          // the cameras' records read
 extern "C" int __stdcall FUN_005f9a30(Stream *stream);          // and written
-extern "C" Place __stdcall FUN_00652310(int *above);
-extern "C" int __stdcall FUN_00653370(int across, int first);
+extern "C" Place __stdcall message_window_place(int *above);
+extern "C" int __stdcall panel_width(int across, int first);
 extern "C" int __stdcall FUN_006534d0(int first);
-extern "C" int FUN_00653c40();
-extern "C" void __stdcall FUN_00653ea0(int view);
-extern "C" int FUN_006517c0();
-extern "C" Dialog *DAT_00a3d2c4;            // the window that has the keys, or 0
-extern "C" ByteText LSDAT_00a5e3fc;         // the scheme's name
-extern "C" int LSDAT_007710a8;          // 1 until the first screen
-extern "C" float LSDAT_00771760;        // the screen's width by LSDAT_0075a160, a 80th
+extern "C" int place_views();
+extern "C" void __stdcall place_view_corner(int view);
+extern "C" int make_selection_panel();
+extern "C" Dialog *g_focus_window;          // the window that has the keys, or 0
+extern "C" ByteText g_scheme_name;          // the scheme's name
+extern "C" int g_is_first_screen;       // 1 until the first screen
+extern "C" float g_mouse_scale;         // the screen's width by LSDAT_0075a160, a 80th
 extern "C" const float LSDAT_0075a160;
-extern "C" Position DAT_00a3d1c8;       // where the right button was pressed; -2: it isn't
-extern "C" Position LSDAT_00a5e3ac;         // the middle one
-extern "C" Position DAT_00a3d1d8;       // and the left one
+extern "C" Position g_right_pressed_tile;  // where the right button was pressed; -2: it isn't
+extern "C" Position g_middle_pressed_tile;  // the middle one
+extern "C" Position g_left_pressed_tile;  // and the left one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel, and its wheel
-extern "C" int DAT_00a3d534;
-extern "C" int DAT_00a3d538;
+extern "C" int g_mouse_position_y;
+extern "C" int g_mouse_wheel;
 extern "C" void LS_0046b480();
 extern "C" int __stdcall FUN_00667dc0(const char *file);    // the looks read
 extern "C" int __stdcall load_cursors(const char *file);    // the cursors' file
-extern "C" Texture *__stdcall FUN_005ece90(const char *name);
-extern "C" void FUN_0066c120();
-extern "C" int __stdcall FUN_0064f300(int page);
-extern "C" int FUN_00650240();          // the bar made
-extern "C" int FUN_00651a10();
-extern "C" int FUN_006515f0();
-extern "C" int FUN_00651900();
-extern "C" int FUN_00652020();
-extern "C" void FUN_006536a0();
-extern "C" void __stdcall FUN_006681b0(Dialog *window, int a);          // the window with the keys
+extern "C" Texture *__stdcall find_texture(const char *name);
+extern "C" void close_mission_window_state();
+extern "C" int __stdcall show_menu_page(int page);
+extern "C" int make_top_bar();          // the bar made
+extern "C" int make_view_lines();
+extern "C" int make_map_window();
+extern "C" int make_production_panel();
+extern "C" int make_message_window();
+extern "C" void place_view_lines();
+extern "C" void __stdcall give_keys_to(Dialog *window, int a);          // the window with the keys
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
-extern "C" int DAT_00a3d1c4;            // the cursor: 0x24 for the views'
-extern "C" int DAT_00a3d1b8;            // the ticks until the menu's music starts, or 0
-extern "C" int DAT_00752080;            // the ticks a message stays
-extern "C" float DAT_00752088;          // how fast the mouse at an edge moves a view
-extern "C" float LSDAT_00771060;        // how fast the commands' keys do
-extern "C" int LSDAT_00771064;          // interface.WheelZoomFactor
-extern "C" int DAT_009dcd8c;            // the tile the mouse is over, or -1
-extern "C" int DAT_009dcd90;
-extern "C" int DAT_009dcd94;
-extern "C" Position DAT_00a3d188;       // a static position, its bit and its destructor
+extern "C" int g_view_cursor;           // the cursor: 0x24 for the views'
+extern "C" int g_menu_music_ticks;      // the ticks until the menu's music starts, or 0
+extern "C" int g_message_ticks;         // the ticks a message stays
+extern "C" float g_edge_scroll_speed;   // how fast the mouse at an edge moves a view
+extern "C" float g_key_scroll_speed;    // how fast the commands' keys do
+extern "C" int g_interface_wheel_zoom_factor;  // interface.WheelZoomFactor
+extern "C" int g_tile_under_mouse_x;    // the tile the mouse is over, or -1
+extern "C" int g_tile_under_mouse_y;
+extern "C" int g_tile_under_mouse_layer;
+extern "C" Position g_mouse_tile;       // a static position, its bit and its destructor
 extern "C" BYTE DAT_00a3d18e;
-extern "C" void __cdecl FUN_006589b0();
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
-extern "C" int DAT_00a3d2a8;            // whether the window with the keys has the mouse too
-extern "C" BYTE DAT_00a3d2a5;           // the key pressed or released, by its place on the keyboard
-extern "C" Window *__stdcall FUN_00668100(int x, int y);
-extern "C" int __stdcall FUN_0066f670(unsigned button, int *x, int *y);
-extern "C" int __stdcall FUN_0066ec40(int ticks);   // the mouse and the keyboard read
-extern "C" int __stdcall FUN_00668090(int ticks);
+extern "C" void __cdecl end_mouse_tiles();
+extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int g_focus_has_mouse;       // whether the window with the keys has the mouse too
+extern "C" BYTE g_window_key;           // the key pressed or released, by its place on the keyboard
+extern "C" Window *__stdcall window_at(int x, int y);
+extern "C" int __stdcall mouse_dragged(unsigned button, int *x, int *y);
+extern "C" int __stdcall tick_input(int ticks);     // the mouse and the keyboard read
+extern "C" int __stdcall tick_windows(int ticks);
 extern "C" int FUN_0066b870();
-extern "C" void __stdcall FUN_005fa3e0(int view, float across, float down); // a view moved,
-extern "C" void __stdcall FUN_005fa610(int view, float by);     // nearer or farther,
-extern "C" void __stdcall FUN_005fa670(int view, float by);     // turned,
-extern "C" void __stdcall FUN_005fa730(int view, float by);     // and tilted
-extern "C" BYTE __stdcall LS_004849b0(int command);     // whether a command's key is down
-extern "C" void __stdcall FUN_004b8d40(int race);
+extern "C" void __stdcall scroll_view(int view, float across, float down); // a view moved,
+extern "C" void __stdcall change_view_distance(int view, float by);  // nearer or farther,
+extern "C" void __stdcall turn_view(int view, float by);        // turned,
+extern "C" void __stdcall tilt_view(int view, float by);        // and tilted
+extern "C" BYTE __stdcall is_command_key_down(int command);  // whether a command's key is down
+extern "C" void __stdcall play_race_music(int race);
 extern "C" int is_paused();
-extern "C" void __stdcall FUN_0056c120(int a);
-extern "C" void FUN_005ff7e0();         // a picture of the screen saved
-extern "C" int __stdcall FUN_006687c0(int key, BYTE keys);
-extern "C" int __stdcall FUN_006688a0(int key, BYTE keys);
+extern "C" void __stdcall update_map(int a);
+extern "C" void save_screen_picture();  // a picture of the screen saved
+extern "C" int __stdcall press_window_key(int key, BYTE keys);
+extern "C" int __stdcall release_window_key(int key, BYTE keys);
 extern "C" int __stdcall FUN_00668340(int x, int y, BYTE keys);
 extern "C" int __stdcall FUN_00668400(int x, int y, BYTE keys);
 extern "C" int __stdcall FUN_006684c0(int x, int y, BYTE keys);
@@ -154,28 +154,28 @@ extern "C" WORD g_told_players;         // the players a line for the others goe
 extern "C" WideText g_told_name;            // whom they are, before the line: a static, its bit
 extern "C" BYTE DAT_00a3d198;           // and its destructor
 extern "C" void __cdecl free_told();
-extern "C" const DWORD LSDAT_00771068[16];  // the colours the players are named in
+extern "C" const DWORD g_player_name_colours[16];  // the colours the players are named in
 // A line sent to these players, and the text of one that can be
-extern "C" int __stdcall FUN_00698450(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" WideText *__stdcall FUN_006985e0(WideText *out, const WCHAR *text, int a);
-extern "C" int DAT_00767a40;
+extern "C" int g_ended_player_count;
 extern "C" int g_told_index;
-extern "C" ByteText DAT_00789db0;       // the name of the player's race's scheme
+extern "C" ByteText g_look_scheme;      // the name of the player's race's scheme
 extern "C" HINSTANCE g_instance;        // the texts' module
-extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *scheme, int keep);
+extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int g_frame_count;           // the tick
-extern "C" int LSDAT_007710ac;          // the one the panels last slid in
-extern "C" int DAT_00746584;            // whether the controls have tips
+extern "C" int g_last_slide_frame;      // the one the panels last slid in
+extern "C" int g_controls_have_tips;    // whether the controls have tips
 extern "C" Level *g_map_level;              // the map's level
 extern "C" int FUN_00667cc0();
 extern "C" int FUN_00667d00();
 
 // What the program holds the interface by (4 bytes; vtable 0x75a15c, one slot)
-class LSClass_0075a15c {
+class InterfaceHolder {
 public:
-    virtual LSClass_0075a15c *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual InterfaceHolder *deleting_destructor(unsigned flags);   // the deleting destructor
 
-    LSClass_0075a15c *construct();      // the constructor
+    InterfaceHolder *construct();       // the constructor
     void destruct();                    // the destructor
 
     static const Vftable vftable;
@@ -192,7 +192,7 @@ static __forceinline Camera *camera_of(View *view, int index)
 // A view's level
 static __forceinline Level *view_level(View *view)
 {
-    return g_levels[g_camera_records.elements[camera_of(view, -1)->record_index].field_88];
+    return g_levels[g_camera_records.elements[camera_of(view, -1)->record_index].level_index];
 }
 
 static __forceinline int upright()      // whether the panel is at the top or the bottom
@@ -219,7 +219,7 @@ static __forceinline Dialog *new_window(unsigned style, const RECT *rect,
                                         Look *look)
 {
     Dialog *made = (Dialog *)allocate_cleared(sizeof *made);
-    return made ? made->FUN_00626e10(style, rect, look) : 0;
+    return made ? made->construct_made(style, rect, look) : 0;
 }
 
 static __forceinline Button *new_button()
@@ -228,9 +228,9 @@ static __forceinline Button *new_button()
     return button ? button->construct() : 0;
 }
 
-static __forceinline Class_0073bcb0 *new_line()
+static __forceinline MessageText *new_line()
 {
-    Class_0073bcb0 *line = (Class_0073bcb0 *)allocate_cleared(sizeof *line);
+    MessageText *line = (MessageText *)allocate_cleared(sizeof *line);
     return line ? line->construct() : 0;
 }
 
@@ -240,7 +240,7 @@ static __forceinline const RECT &let_go_piece(Look *look, int index)
     HeldReference found;
     found.held = 0;
     look->states.find(0, found);
-    const RECT &piece = found.held->field_10[index];
+    const RECT &piece = found.held->pieces[index];
     found.let_go();
     return piece;
 }
@@ -250,14 +250,14 @@ static __forceinline GameFont *first_font(Look *look)
 {
     HeldReference found;
     found.held = 0;
-    look->states.FUN_004961e0(0, &found.held);
+    look->states.find_state(0, &found.held);
     int font = found.held->values.first();
     if (font < 0) {
-        found.FUN_006cde90();
+        found.let_go_called();
         return 0;
     }
-    GameFont *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
+    GameFont *made = g_font_list[font];
+    found.let_go_called();
     return made;
 }
 
@@ -276,7 +276,7 @@ extern "C" Place __stdcall FUN_00652e20(int shown, int *upright_slide, int *to, 
         rect.top = g_top_bar->screen_place.bottom;
     int across = map_size() - g_looks[35]->width;
     int down = map_size() - g_looks[35]->height;
-    int panel = FUN_00653370(!upright(), 1);
+    int panel = panel_width(!upright(), 1);
     if (upright() && down < panel)
         down = panel;
     if (!upright() && across < panel)
@@ -330,7 +330,7 @@ extern "C" Place __stdcall FUN_00653000(int shown, int by_map, int *upright_slid
     rect.top = 0;
     rect.right = g_screen_width;
     rect.bottom = g_screen_height;
-    int size = FUN_00653370(!upright(), 1);
+    int size = panel_width(!upright(), 1);
     if (g_panels_shown.bits & 8)
         rect.bottom = g_top_bar->screen_place.top;
     else
@@ -357,9 +357,9 @@ extern "C" Place __stdcall FUN_00653000(int shown, int by_map, int *upright_slid
         *upright_slide = 1;
         if (by_map) {
             if (g_panels_shown.bits & 4)
-                rect.right -= width(DAT_00a3d250->screen_place);
+                rect.right -= width(g_map_window->screen_place);
             else
-                rect.left += width(DAT_00a3d250->screen_place);
+                rect.left += width(g_map_window->screen_place);
         }
         *to = rect.top;
         if (!shown)
@@ -368,9 +368,9 @@ extern "C" Place __stdcall FUN_00653000(int shown, int by_map, int *upright_slid
         *upright_slide = 0;
         if (by_map) {
             if (g_panels_shown.bits & 4)
-                rect.bottom -= height(DAT_00a3d250->screen_place);
+                rect.bottom -= height(g_map_window->screen_place);
             else
-                rect.top += height(DAT_00a3d250->screen_place);
+                rect.top += height(g_map_window->screen_place);
         }
         *to = rect.left;
         if (!shown)
@@ -388,7 +388,7 @@ extern "C" Place __stdcall FUN_006531b0(int shown, int by_panel, int *upright_sl
     rect.top = 0;
     rect.right = g_screen_width;
     rect.bottom = g_screen_height;
-    int size = FUN_00653370(upright(), 0);
+    int size = panel_width(upright(), 0);
     if (g_panels_shown.bits & 8)
         rect.bottom = g_top_bar->screen_place.top;
     else
@@ -435,7 +435,7 @@ extern "C" Place __stdcall FUN_006531b0(int shown, int by_panel, int *upright_sl
 
 // How wide a panel is, or how tall without upright: what 80 units leave
 // when its frames and its tabs are taken off
-extern "C" int __stdcall FUN_00653370(int across, int first)
+extern "C" int __stdcall panel_width(int across, int first)
 {
     Look **looks = g_looks;
     Look *window = looks[35];
@@ -454,7 +454,7 @@ extern "C" int __stdcall FUN_00653370(int across, int first)
     int inside = page->height;
     const RECT &piece = let_go_piece(page, 2);
     Look *button = g_looks[21];
-    return (int)(DAT_00a3d2dc * 80.0f) - button->height - piece.bottom + piece.top - tab - frame
+    return (int)(g_dialog_unit_scale * 80.0f) - button->height - piece.bottom + piece.top - tab - frame
            + inside;
 }
 
@@ -463,7 +463,7 @@ extern "C" int __stdcall FUN_006534d0(int first)
 {
     const int *parts = g_looks[8]->held_values(0, 2);
     Look *look = g_looks[*parts];
-    SIZE size = LS_00678500("W", 0, look->found_font_first(0), -1, 0);
+    SIZE size = measure_byte_text("W", 0, look->found_font_first(0), -1, 0);
     const RECT &left = look->freed_piece(0, 3);
     const RECT &right = look->freed_piece(0, 4);
     int columns = 4;
@@ -475,9 +475,9 @@ extern "C" int __stdcall FUN_006534d0(int first)
 
 // The lines between the views put in the middle of what the panels leave,
 // and their buttons where they meet
-extern "C" void FUN_006536a0()
+extern "C" void place_view_lines()
 {
-    if (!DAT_00a3d214 || !DAT_00a3d210)
+    if (!g_first_view_line || !g_second_view_line)
         return;
     RECT room;
     room.left = 0;
@@ -507,48 +507,49 @@ extern "C" void FUN_006536a0()
     RECT second;
     if (up) {
         int middle = (room.bottom + room.top) / 2;
-        first.top = middle - height(DAT_00a3d214->screen_place) / 2;
-        second.top = middle - height(DAT_00a3d210->screen_place) / 2;
-        second.bottom = height(DAT_00a3d210->screen_place) + second.top;
+        first.top = middle - height(g_first_view_line->screen_place) / 2;
+        second.top = middle - height(g_second_view_line->screen_place) / 2;
+        second.bottom = height(g_second_view_line->screen_place) + second.top;
         first.bottom = first.top - room.top + second.top;
         if (g_panels_shown.bits & 4) {
             room.left = g_production_panel->screen_place.right;
-            first.left = (room.right - room.left) / 3 - width(DAT_00a3d214->screen_place) / 2 + room.left;
-            second.left = first.left - width(DAT_00a3d210->screen_place);
+            first.left = (room.right - room.left) / 3 - width(g_first_view_line->screen_place) / 2
+                + room.left;
+            second.left = first.left - width(g_second_view_line->screen_place);
             second.right = second.left - room.left + first.left;
         } else {
             second.right = g_production_panel->screen_place.left;
-            first.left = (second.right - room.left) * 2 / 3 - width(DAT_00a3d214->screen_place) / 2
+            first.left = (second.right - room.left) * 2 / 3 - width(g_first_view_line->screen_place) / 2
                          + room.left;
-            second.left = width(DAT_00a3d214->screen_place) + first.left;
+            second.left = width(g_first_view_line->screen_place) + first.left;
         }
-        first.right = width(DAT_00a3d214->screen_place) + first.left;
+        first.right = width(g_first_view_line->screen_place) + first.left;
     } else {
         int middle = (room.left + room.right) / 2;
-        first.left = middle - width(DAT_00a3d214->screen_place) / 2;
-        second.left = middle - width(DAT_00a3d210->screen_place) / 2;
-        second.right = width(DAT_00a3d210->screen_place) + second.left;
+        first.left = middle - width(g_first_view_line->screen_place) / 2;
+        second.left = middle - width(g_second_view_line->screen_place) / 2;
+        second.right = width(g_second_view_line->screen_place) + second.left;
         first.right = second.left - room.left + first.left;
         if (g_panels_shown.bits & 4) {
             room.top = g_production_panel->screen_place.bottom;
-            first.top = (room.bottom - room.top) / 3 - height(DAT_00a3d214->screen_place) / 2 + room.top;
-            second.top = first.top - height(DAT_00a3d210->screen_place);
+            first.top = (room.bottom - room.top) / 3 - height(g_first_view_line->screen_place) / 2 + room.top;
+            second.top = first.top - height(g_second_view_line->screen_place);
             second.bottom = first.top - room.top + second.top;
         } else {
             second.bottom = g_production_panel->screen_place.top;
-            first.top = (second.bottom - room.top) * 2 / 3 - height(DAT_00a3d214->screen_place) / 2
+            first.top = (second.bottom - room.top) * 2 / 3 - height(g_first_view_line->screen_place) / 2
                         + room.top;
-            second.top = height(DAT_00a3d214->screen_place) + first.top;
+            second.top = height(g_first_view_line->screen_place) + first.top;
         }
-        first.bottom = height(DAT_00a3d214->screen_place) + first.top;
+        first.bottom = height(g_first_view_line->screen_place) + first.top;
     }
-    DAT_00a3d214->FUN_00629d30(first.left, first.top, -1);
-    DAT_00a3d210->FUN_00629d30(second.left, second.top, -1);
+    g_first_view_line->move_to(first.left, first.top, -1);
+    g_second_view_line->move_to(second.left, second.top, -1);
 
     // The second line's button in its middle
-    Window *button = DAT_00a3d210->control(0x2108);
+    Window *button = g_second_view_line->control(0x2108);
     RECT place = button->rect();
-    button = DAT_00a3d210->control(0x2108);
+    button = g_second_view_line->control(0x2108);
     button->move_by(
         (second.right - place.right - second.left + place.left) / 2 - button->screen_place.left
             + second.left,
@@ -556,44 +557,44 @@ extern "C" void FUN_006536a0()
             + second.top);
 
     // The first's two on either side of the second
-    button = DAT_00a3d214->control(0x2109);
+    button = g_first_view_line->control(0x2109);
     place = button->rect();
     int x, y;
     if (up) {
-        button = DAT_00a3d214->control(0x2109);
+        button = g_first_view_line->control(0x2109);
         x = (first.right - place.right - first.left + place.left) / 2;
         button->move_by(x - button->screen_place.left + first.left,
                         second.top - (first.bottom - first.top - place.top + place.bottom) / 2
                                  - button->screen_place.top);
-        button = DAT_00a3d214->control(0x210a);
+        button = g_first_view_line->control(0x210a);
         y = (first.bottom - first.top - place.bottom + place.top) / 2 - button->screen_place.top
             + second.bottom;
         x = x - button->screen_place.left + first.left;
     } else {
-        button = DAT_00a3d214->control(0x2109);
+        button = g_first_view_line->control(0x2109);
         y = (first.bottom - first.top - place.bottom + place.top) / 2;
         x = (first.right - place.right - first.left + place.left) / 2;
         button->move_by(second.left - button->screen_place.left - x,
                         first.top - button->screen_place.top + y);
-        button = DAT_00a3d214->control(0x210a);
+        button = g_first_view_line->control(0x210a);
         y = first.top - button->screen_place.top + y;
         x = x - button->screen_place.left + second.left;
     }
     button->move_by(x, y);
-    DAT_00a3d214->update();
-    DAT_00a3d210->update();
+    g_first_view_line->update();
+    g_second_view_line->update();
 }
 
 // The oldest message gone, and the others moved up
-extern "C" void FUN_00653ba0()
+extern "C" void drop_oldest_message()
 {
-    if (!DAT_00a3d1f0.count)
+    if (!g_message_texts.count)
         return;
-    if (DAT_00a3d1f0.elements[0])
-        DAT_00a3d1f0.elements[0]->close();
-    DAT_00a3d1f0.remove_at_freed(0);
-    for (int i = 0; i < DAT_00a3d1f0.count; i++) {
-        Class_0073bcb0 *line = DAT_00a3d1f0.elements[i];
+    if (g_message_texts.elements[0])
+        g_message_texts.elements[0]->close();
+    g_message_texts.remove_at_freed(0);
+    for (int i = 0; i < g_message_texts.count; i++) {
+        MessageText *line = g_message_texts.elements[i];
         if (line)
             line->move_by(0, line->screen_place.top - line->screen_place.bottom);
     }
@@ -601,14 +602,14 @@ extern "C" void FUN_00653ba0()
 
 static __forceinline void place_view(View *view, const RECT &rect)
 {
-    *(RECT *)&view->field_8 = rect;
-    FUN_005fb960(view->field_4, &view->field_8, -1);
+    *(RECT *)&view->left = rect;
+    place_view_called(view->view_number, &view->left, -1);
 }
 
 // The views' places: the first alone, or with the two others by it
-extern "C" int FUN_00653c40()
+extern "C" int place_views()
 {
-    if (!g_top_bar || !g_selection_panel || !g_production_panel || !DAT_00a3d214 || !DAT_00a3d210)
+    if (!g_top_bar || !g_selection_panel || !g_production_panel || !g_first_view_line || !g_second_view_line)
         return 0;
     RECT first;
     first.left = 0;
@@ -653,85 +654,85 @@ extern "C" int FUN_00653c40()
     if (g_panels_shown.bits & 0x80) {
         if (upright()) {
             if (g_panels_shown.bits & 4) {
-                third.right = second.right = DAT_00a3d214->screen_place.left;
-                first.left = DAT_00a3d214->screen_place.right;
+                third.right = second.right = g_first_view_line->screen_place.left;
+                first.left = g_first_view_line->screen_place.right;
             } else {
-                third.left = second.left = DAT_00a3d214->screen_place.right;
-                first.right = DAT_00a3d214->screen_place.left;
+                third.left = second.left = g_first_view_line->screen_place.right;
+                first.right = g_first_view_line->screen_place.left;
             }
-            second.bottom = DAT_00a3d210->screen_place.top;
-            third.top = DAT_00a3d210->screen_place.bottom;
+            second.bottom = g_second_view_line->screen_place.top;
+            third.top = g_second_view_line->screen_place.bottom;
         } else {
             if (g_panels_shown.bits & 4) {
-                third.bottom = second.bottom = DAT_00a3d214->screen_place.top;
-                first.top = DAT_00a3d214->screen_place.bottom;
+                third.bottom = second.bottom = g_first_view_line->screen_place.top;
+                first.top = g_first_view_line->screen_place.bottom;
             } else {
-                third.top = second.top = DAT_00a3d214->screen_place.bottom;
-                first.bottom = DAT_00a3d214->screen_place.top;
+                third.top = second.top = g_first_view_line->screen_place.bottom;
+                first.bottom = g_first_view_line->screen_place.top;
             }
-            second.right = DAT_00a3d210->screen_place.left;
-            third.left = DAT_00a3d210->screen_place.right;
+            second.right = g_second_view_line->screen_place.left;
+            third.left = g_second_view_line->screen_place.right;
         }
     }
     place_view(g_views[0], first);
     place_view(g_views[1], second);
     place_view(g_views[2], third);
-    FUN_00653ea0(g_view_index);
+    place_view_corner(g_view_index);
     return 1;
 }
 
 // The square in a view's corner, a sixth of its size, moved off the map
-extern "C" void __stdcall FUN_00653ea0(int index)
+extern "C" void __stdcall place_view_corner(int index)
 {
     if (index < 0 || index >= 3)
         return;
     View *view = g_views[index];
-    int size = (int)sqrt((double)((view->field_14 - view->field_c)
-                                  * (view->field_10 - view->field_8))) / 6;
-    DAT_00a3d240.top = view->field_c;
-    DAT_00a3d240.left = view->field_10 - size;
-    DAT_00a3d240.right = DAT_00a3d240.left + size;
-    DAT_00a3d240.bottom = size + DAT_00a3d240.top;
+    int size = (int)sqrt((double)((view->bottom - view->top)
+                                  * (view->right - view->left))) / 6;
+    g_compass_place.top = view->top;
+    g_compass_place.left = view->right - size;
+    g_compass_place.right = g_compass_place.left + size;
+    g_compass_place.bottom = size + g_compass_place.top;
     if (g_panels_shown.bits & 0x40) {
-        RECT map = DAT_00a3d250->rect();
+        RECT map = g_map_window->rect();
         POINT corner;
-        corner.x = DAT_00a3d240.left;
-        corner.y = DAT_00a3d240.top;
+        corner.x = g_compass_place.left;
+        corner.y = g_compass_place.top;
         POINT other;
-        other.x = DAT_00a3d240.right;
-        other.y = DAT_00a3d240.top;
+        other.x = g_compass_place.right;
+        other.y = g_compass_place.top;
         if (PtInRect(&map, corner) || PtInRect(&map, other)) {
-            int tall = height(DAT_00a3d240);
-            int wide = width(DAT_00a3d240);
+            int tall = height(g_compass_place);
+            int wide = width(g_compass_place);
             if (g_game_state < GAME_NONE) {
                 switch (g_panels_shown.bits & 3) {
                 case 0:
-                    DAT_00a3d240.top = map.bottom;
-                    DAT_00a3d240.bottom = map.bottom + tall;
+                    g_compass_place.top = map.bottom;
+                    g_compass_place.bottom = map.bottom + tall;
                     break;
                 case 1:
-                    DAT_00a3d240.bottom = map.top;
-                    DAT_00a3d240.top = map.top - tall;
+                    g_compass_place.bottom = map.top;
+                    g_compass_place.top = map.top - tall;
                     break;
                 case 2:
-                    DAT_00a3d240.left = map.right;
-                    DAT_00a3d240.right = map.right + wide;
+                    g_compass_place.left = map.right;
+                    g_compass_place.right = map.right + wide;
                     break;
                 case 3:
-                    DAT_00a3d240.right = map.left;
-                    DAT_00a3d240.left = map.left - wide;
+                    g_compass_place.right = map.left;
+                    g_compass_place.left = map.left - wide;
                     break;
                 }
             }
         }
     }
     View *shown = view_by_index(index);
-    FUN_0066c290(index == 0,
-                 g_camera_records.elements[shown->cameras[shown->camera_index]->record_index].field_88);
+    move_mission_button(index == 0,
+                        g_camera_records.elements[shown->cameras[shown->camera_index]->record_index].level_index);
 }
 
 // The map's window, and the map in the middle of it
-extern "C" int FUN_006515f0()
+extern "C" int make_map_window()
 {
     RECT rect;
     rect.left = 0;
@@ -742,15 +743,15 @@ extern "C" int FUN_006515f0()
     Dialog *window = (Dialog *)allocate_cleared(sizeof *window);
     if (window) {
         Look *look = g_looks[35];
-        window = window->FUN_00626e10(
+        window = window->construct_made(
             (g_panels_shown.bits & 0x40) << 22 | 0x400001,
             FUN_00652e20(g_panels_shown.bits & 0x40, &upright_slide, &to, &from).at(), look);
     } else
         window = 0;
-    take_called(DAT_00a3d250, window);
-    DAT_00a3d250->FUN_00629e30(upright_slide, to, from);
-    DAT_00a3d250->set_procedure(FUN_00654da0, 0, 0, 0);
-    const RECT &inside = DAT_00a3d250->inner_place();
+    take_called(g_map_window, window);
+    g_map_window->set_slide(upright_slide, to, from);
+    g_map_window->set_procedure(menu_page_procedure, 0, 0, 0);
+    const RECT &inside = g_map_window->inner_place();
     rect.left = inside.left + (inside.right - map_size() - inside.left) / 2;
     rect.right = map_size() + rect.left;
     rect.top = inside.top + (inside.bottom - map_size() - inside.top) / 2;
@@ -758,21 +759,21 @@ extern "C" int FUN_006515f0()
     MapScroller *map = (MapScroller *)allocate_cleared(sizeof *map);
     if (map) {
         map->construct();
-        map->field_78 = 0;
+        map->map_image = 0;
         set_vftable(map, &MapScroller::vftable);
     }
-    map->FUN_0065a9a0(&rect, DAT_00a3d250);
-    FUN_00668b20(DAT_00a3d250, DAT_00a3d210);
+    map->make_map_scroller(&rect, g_map_window);
+    put_window_above(g_map_window, g_second_view_line);
     return 1;
 }
 
 // The panel of what's selected, with its tabs
-extern "C" int FUN_006517c0()
+extern "C" int make_selection_panel()
 {
     if (g_selection_panel)
         g_selection_panel->close(-1);
     int upright_slide, to, from;
-    Class_007342f8 *panel = (Class_007342f8 *)allocate_cleared(sizeof *panel);
+    SelectionPanel *panel = (SelectionPanel *)allocate_cleared(sizeof *panel);
     if (panel) {
         Look *look = g_looks[35];
         panel = panel->construct(
@@ -783,17 +784,17 @@ extern "C" int FUN_006517c0()
     } else
         panel = 0;
     take_window(g_selection_panel, (Dialog *)panel);
-    g_selection_panel->FUN_00629e30(upright_slide, to, from);
-    g_selection_panel->set_procedure(FUN_00654da0, 0, 0, 0);
+    g_selection_panel->set_slide(upright_slide, to, from);
+    g_selection_panel->set_procedure(menu_page_procedure, 0, 0, 0);
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     tabs = tabs ? tabs->construct() : 0;
-    tabs->FUN_00639560(0x90000000, TEMPORARY(g_selection_panel->inner_place()), g_selection_panel, 0x210d, 0);
+    tabs->make_tabs(0x90000000, TEMPORARY(g_selection_panel->inner_place()), g_selection_panel, 0x210d, 0);
     put_below(g_selection_panel, g_top_bar);
-    return FUN_00654da0(g_selection_panel, 0x110, 0, 1);
+    return menu_page_procedure(g_selection_panel, 0x110, 0, 1);
 }
 
 // The panel of what the buildings do
-extern "C" int FUN_00651900()
+extern "C" int make_production_panel()
 {
     if (g_production_panel)
         g_production_panel->close(-1);
@@ -801,18 +802,18 @@ extern "C" int FUN_00651900()
     take_window(g_production_panel, panel ? panel->construct() : 0);
     int upright_slide, to, from;
     Look *look = g_looks[35];
-    g_production_panel->FUN_00626f20((g_panels_shown.bits & 0x20) << 23 | 0x400001,
-                                     FUN_006531b0(g_panels_shown.bits & 0x20, g_panels_shown.bits & 0x20000,
+    g_production_panel->make_dialog((g_panels_shown.bits & 0x20) << 23 | 0x400001,
+                                    FUN_006531b0(g_panels_shown.bits & 0x20, g_panels_shown.bits & 0x20000,
                                              &upright_slide, &to, &from).at(),
-                                     look);
-    g_production_panel->FUN_00629e30(upright_slide, to, from);
-    g_production_panel->set_procedure(FUN_004f28d0, 0, 0, 0);
-    FUN_00668b20(g_production_panel, DAT_00a3d210);
-    return FUN_00654da0(g_production_panel, 0x110, 0, 2);
+                                    look);
+    g_production_panel->set_slide(upright_slide, to, from);
+    g_production_panel->set_procedure(production_panel_message, 0, 0, 0);
+    put_window_above(g_production_panel, g_second_view_line);
+    return menu_page_procedure(g_production_panel, 0x110, 0, 2);
 }
 
 // The lines between the views, with the buttons that swap two of them
-extern "C" int FUN_00651a10()
+extern "C" int make_view_lines()
 {
     RECT between;
     between.left = 0;
@@ -844,28 +845,29 @@ extern "C" int FUN_00651a10()
         other.right = other_look->width;
         other.bottom = g_screen_height / 3;
     }
-    take_window(DAT_00a3d214, new_window((g_panels_shown.bits & 0x80) << 21 | 0x400001, &line, look));
-    DAT_00a3d214->set_procedure(FUN_00654da0, 0, 0, 0);
-    take_window(DAT_00a3d210, new_window((g_panels_shown.bits & 0x80) << 21 | 0x400001, &other, other_look));
-    DAT_00a3d210->set_procedure(FUN_00654da0, 0, 0, 0);
+    take_window(g_first_view_line, new_window((g_panels_shown.bits & 0x80) << 21 | 0x400001, &line, look));
+    g_first_view_line->set_procedure(menu_page_procedure, 0, 0, 0);
+    take_window(g_second_view_line,
+                new_window((g_panels_shown.bits & 0x80) << 21 | 0x400001, &other, other_look));
+    g_second_view_line->set_procedure(menu_page_procedure, 0, 0, 0);
     line.left += (line.right - line.left - grip->width) / 2;
     line.right = grip->width + line.left;
     line.top += (line.bottom - line.top - grip->height) / 2;
     line.bottom = grip->height + line.top;
-    Class_0073bcb0 *image = new_line();
-    image->LS_00638770(g_empty_text, 0x90000001, &line, DAT_00a3d214, -1, grip);
+    MessageText *image = new_line();
+    image->make_byte_text(g_empty_text, 0x90000001, &line, g_first_view_line, -1, grip);
     line.right = swap->width + line.left;
     line.bottom = swap->height + line.top;
-    new_button()->make_button(g_empty_text, 0x90000000, &line, DAT_00a3d214, 0x2109, swap);
-    new_button()->make_button(g_empty_text, 0x90000000, &line, DAT_00a3d214, 0x210a, swap);
+    new_button()->make_button(g_empty_text, 0x90000000, &line, g_first_view_line, 0x2109, swap);
+    new_button()->make_button(g_empty_text, 0x90000000, &line, g_first_view_line, 0x210a, swap);
     other.right = across->width + other.left;
     other.bottom = across->height + other.top;
-    new_button()->make_button(g_empty_text, 0x90000000, &between, DAT_00a3d210, 0x2108, across);
+    new_button()->make_button(g_empty_text, 0x90000000, &between, g_second_view_line, 0x2108, across);
     return 1;
 }
 
 // The messages' window: its place, and whether it's above them
-extern "C" Place __stdcall FUN_00652310(int *above)
+extern "C" Place __stdcall message_window_place(int *above)
 {
     Place rect;
     int top;
@@ -891,7 +893,7 @@ extern "C" Place __stdcall FUN_00652310(int *above)
         if ((g_panels_shown.bits & 3) == 2) {
             if (g_panels_shown.bits & 0x40
                 && !(g_panels_shown.bits & 8) != !(g_panels_shown.bits & 4))
-                left = width(DAT_00a3d250->screen_place);
+                left = width(g_map_window->screen_place);
             if (g_panels_shown.bits & 0x10 && width(g_selection_panel->screen_place) > left)
                 left = width(g_selection_panel->screen_place);
         }
@@ -925,17 +927,17 @@ extern "C" Place __stdcall FUN_00652310(int *above)
 
 // The messages' window made, with the texts of the weather, the time and
 // what the console is given
-extern "C" int FUN_00652020()
+extern "C" int make_message_window()
 {
     RECT rect;
     rect.left = 0;
     rect.top = 0;
     rect.right = 0;
     rect.bottom = 0;
-    DAT_00a3d1f0.FUN_0063b4f0(0, -1, 1);
+    g_message_texts.set_size_called(0, -1, 1);
     WideText none;
     none.init();
-    DAT_00a3d1e0.ref(&none);
+    g_last_message.ref(&none);
     none.release();
     Dialog *panel;
     if ((g_panels_shown.bits & 3) == 2 || (g_panels_shown.bits & 3) == 3)
@@ -947,28 +949,28 @@ extern "C" int FUN_00652020()
     Dialog *window = (Dialog *)allocate_cleared(sizeof *window);
     if (window) {
         Look *look = g_looks[2];
-        window = window->FUN_00626e10(0x10400001, FUN_00652310(&above).at(), look);
+        window = window->construct_made(0x10400001, message_window_place(&above).at(), look);
     }
-    take_called(DAT_00a3d224, window);
-    rect = DAT_00a3d224->screen_place;
+    take_called(g_text_panel, window);
+    rect = g_text_panel->screen_place;
     rect.bottom = g_looks[50]->found_font_first(0)->line() + rect.top;
     rect.right = wide / 5 + rect.left;
-    Class_0073bcb0 *line = new_line();
-    line->LS_00638770(g_empty_text, 0x90800000, &rect, DAT_00a3d224, 0x2110, g_looks[50]);
+    MessageText *line = new_line();
+    line->make_byte_text(g_empty_text, 0x90800000, &rect, g_text_panel, 0x2110, g_looks[50]);
     line->control_flags |= 0x400000;
     rect.left = rect.right;
     rect.right += wide / 5;
     line = new_line();
-    line->LS_00638770(g_empty_text, 0x90800000, &rect, DAT_00a3d224, 0x2111, g_looks[50]);
+    line->make_byte_text(g_empty_text, 0x90800000, &rect, g_text_panel, 0x2111, g_looks[50]);
     line->control_flags |= 0x400000;
     rect.left = rect.right;
     rect.right += wide * 3 / 5;
     line = new_line();
-    line->LS_00638770(g_empty_text, 0x90800000, &rect, DAT_00a3d224, 0x2112, g_looks[50]);
+    line->make_byte_text(g_empty_text, 0x90800000, &rect, g_text_panel, 0x2112, g_looks[50]);
     line->control_flags |= 0x400000;
-    DAT_00a3d224->set_procedure(FUN_00654da0, 0, 1, 0);
+    g_text_panel->set_procedure(menu_page_procedure, 0, 1, 0);
     if (g_interface)
-        g_interface->FUN_00490d60();
+        g_interface->forget_shown_status();
     return 1;
 }
 
@@ -980,14 +982,14 @@ static __forceinline void press(int id, int pressed)
 }
 
 // The map shown or not. The panels slide one after the other: what's in the
-// way goes first (0x654860 goes on)
-extern "C" void __stdcall FUN_00652810(int shown)
+// way goes first (panel_message goes on)
+extern "C" void __stdcall show_map(int shown)
 {
     if (g_panels_shown.bits & 0x40 && shown)
         return;
     if (!(g_panels_shown.bits & 0x40) && !shown)
         return;
-    if (DAT_00a3d250->style & 0x20 && !(g_selection_panel->dialog_flags & 0xff000000)
+    if (g_map_window->style & 0x20 && !(g_selection_panel->dialog_flags & 0xff000000)
         && (!(g_selection_panel->style & 0x10000000) || !(g_production_panel->dialog_flags & 0xff000000))) {
         if (g_selection_panel->style & 0x10000000) {
             if (g_production_panel->style & 0x10000000)
@@ -995,7 +997,7 @@ extern "C" void __stdcall FUN_00652810(int shown)
             else
                 g_selection_panel->set_shown(0);
         } else
-            DAT_00a3d250->set_shown(shown ? 5 : 0);
+            g_map_window->set_shown(shown ? 5 : 0);
     }
     if (shown)
         g_panels_shown.bits |= 0x40;
@@ -1015,25 +1017,25 @@ static __forceinline void place_panel(int by_map)
         else
             bits = g_panels_shown.bits & ~0x10000;
         g_panels_shown.bits = bits & ~0x10;
-        FUN_006517c0();
+        make_selection_panel();
         g_panels_shown.bits = bits;
     }
 }
 
 // The panel, the same way
-extern "C" void __stdcall FUN_00652910(int shown)
+extern "C" void __stdcall show_selection_panel(int shown)
 {
     if (g_panels_shown.bits & 0x10 && shown)
         return;
     if (!(g_panels_shown.bits & 0x10) && !shown)
         return;
-    if (g_selection_panel->style & 0x20 && !(DAT_00a3d250->dialog_flags & 0xff000000)
+    if (g_selection_panel->style & 0x20 && !(g_map_window->dialog_flags & 0xff000000)
         && !(g_production_panel->dialog_flags & 0xff000000)) {
         if (g_production_panel->style & 0x10000000)
             g_production_panel->set_shown(0);
         else {
             if (!(g_selection_panel->dialog_flags & 0xff000000) && !(g_selection_panel->style & 0x10000000))
-                place_panel(DAT_00a3d250->style & 0x10000000);
+                place_panel(g_map_window->style & 0x10000000);
             g_selection_panel->set_shown(shown ? 5 : 0);
         }
     }
@@ -1049,23 +1051,23 @@ extern "C" void __stdcall FUN_00652910(int shown)
 static __forceinline void set_shown(View *view)
 {
     int shown = g_panels_shown.bits & 0x80 && !(g_panels_shown.bits & 0xc0000000) ? 1 : 0;
-    view->field_18 = shown;
-    FUN_005fbd40(view->field_4, shown);
+    view->is_shown = shown;
+    set_view_shown(view->view_number, shown);
 }
 
 // The second and the third view shown or not
-extern "C" void __stdcall FUN_00652b50(int shown)
+extern "C" void __stdcall show_other_views(int shown)
 {
     g_panels_shown.bits ^= ((shown ? 0x80 : 0) ^ g_panels_shown.bits) & 0x80;
     int show = shown ? 5 : 0;
-    DAT_00a3d214->set_shown(show);
-    DAT_00a3d210->set_shown(show);
-    FUN_00653c40();
+    g_first_view_line->set_shown(show);
+    g_second_view_line->set_shown(show);
+    place_views();
     set_shown(g_views[1]);
     set_shown(g_views[2]);
     if (!shown)
-        FUN_005fba90(g_views[0]->field_4);
-    FUN_00653ea0(g_view_index);
+        use_view(g_views[0]->view_number);
+    place_view_corner(g_view_index);
     press(0x2102, shown);
     Level *level = current_view_level();
     if (current_view())
@@ -1089,10 +1091,10 @@ static __forceinline Camera *new_camera(Level *const &level)
     if (camera) {
         Level *shown = level;
         camera->construct();
-        camera->field_c.buffer = 0;
-        camera->field_c.init();
+        camera->name.buffer = 0;
+        camera->name.init();
         set_vftable(camera, &Camera::vftable);
-        camera->FUN_0065af10(shown, g_empty_text);
+        camera->set_up(shown, g_empty_text);
     }
     return camera;
 }
@@ -1105,17 +1107,17 @@ static __forceinline View *new_view()
 // MFC's RemoveAt, inline, on the cameras' array
 static __forceinline void remove_camera(int index)
 {
-    int move = DAT_00a3d1a0.count - (index + 1);
-    if (DAT_00a3d1a0.elements[index])
-        DAT_00a3d1a0.elements[index]->release_reference();
+    int move = g_cameras.count - (index + 1);
+    if (g_cameras.elements[index])
+        g_cameras.elements[index]->release_reference();
     if (move)
-        memcpy(&DAT_00a3d1a0.elements[index], &DAT_00a3d1a0.elements[index + 1],
-               move * sizeof *DAT_00a3d1a0.elements);
-    DAT_00a3d1a0.count--;
+        memcpy(&g_cameras.elements[index], &g_cameras.elements[index + 1],
+               move * sizeof *g_cameras.elements);
+    g_cameras.count--;
 }
 
 // Two views' cameras exchanged
-extern "C" void __stdcall FUN_00654070(int a, int b)
+extern "C" void __stdcall swap_views(int a, int b)
 {
     if (a < 0 || a >= 3 || b < 0 || b >= 3)
         return;
@@ -1124,13 +1126,13 @@ extern "C" void __stdcall FUN_00654070(int a, int b)
     Camera *held = 0;
     for (int i = 0; i < 4; i++) {
         assign_camera(held, camera_of(g_views[a], i));
-        g_views[a]->FUN_0065b1f0(camera_of(g_views[b], i), i == other, -1);
-        g_views[b]->FUN_0065b1f0(held, i == level, -1);
+        g_views[a]->set_camera(camera_of(g_views[b], i), i == other, -1);
+        g_views[b]->set_camera(held, i == level, -1);
     }
     Level *current = current_view_level();
     if (current_view())
         bring_view_to(current, current_view(), 1);
-    FUN_006545c0();
+    show_level_name();
     if (held)
         held->less();
 }
@@ -1145,7 +1147,7 @@ extern "C" void FUN_00654250()
             if (g_levels[index % 4])
                 break;
         level = g_levels[index % 4];
-    } while (!(FUN_005729d0() & 1 << level_index(level)));
+    } while (!(open_level_bits() & 1 << level_index(level)));
     if (level != view_level(g_views[g_view_index]))
         bring_view_to(level, current_view(), 0);
 }
@@ -1153,67 +1155,67 @@ extern "C" void FUN_00654250()
 // A view brought to a level: 0 if there's none like it to see
 extern "C" int __stdcall bring_view_to(Level *level, View *view, int again)
 {
-    if (!(FUN_005729d0() & 1 << level_index(level)))
+    if (!(open_level_bits() & 1 << level_index(level)))
         return 0;
     if (view_level(view) == level && !again)
         return 1;
-    view->FUN_0065b1f0(camera_of(view, level_index(level)), 1, -1);
-    if (view->field_4 == g_view_index) {
+    view->set_camera(camera_of(view, level_index(level)), 1, -1);
+    if (view->view_number == g_view_index) {
         int index = level_index(level);
         Player *player = g_interface->get_part()->player;
-        g_interface->FUN_0047d650(player->part_in(index));
-        FUN_006545c0();
+        g_interface->show_part(player->part_in(index));
+        show_level_name();
     }
-    return FUN_006544c0(
-        g_camera_records.elements[camera_of(view, -1)->record_index].field_84 == 0, view, 0);
+    return show_surface_or_tunnels(
+        g_camera_records.elements[camera_of(view, -1)->record_index].layer == 0, view, 0);
 }
 
 // A view's camera brought to the surface or to the tunnels
-extern "C" int __stdcall FUN_006544c0(int surface, View *view, int)
+extern "C" int __stdcall show_surface_or_tunnels(int surface, View *view, int)
 {
     if (g_game_state == GAME_EDITOR)
         ((MapEditor *)g_interface)->view_changes();
-    FUN_005fb9b0(camera_of(view, -1)->record_index, -1, -1, -1, surface == 0, 1);
-    if (view->field_4 == g_view_index) {
+    move_camera(camera_of(view, -1)->record_index, -1, -1, -1, surface == 0, 1);
+    if (view->view_number == g_view_index) {
         ((Button *)g_top_bar->control(0x2105))->set_checked(surface == 0);
         Level *level = view_level(view);
         if (surface)
-            level->field_28 = level->field_28 & ~0x45 | 0x2a;
+            level->map_bits = level->map_bits & ~0x45 | 0x2a;
         else
-            level->field_28 = level->field_28 & ~0x2a | 0x45;
+            level->map_bits = level->map_bits & ~0x2a | 0x45;
         if (g_map_level == level)
-            FUN_00569c90();
+            redraw_whole_map();
     }
     return 1;
 }
 
 // The level's name on the bar, in a tip too if there isn't room
-extern "C" void FUN_006545c0()
+extern "C" void show_level_name()
 {
     WideText name;
     name.init();
     if (g_top_bar) {
         Level *level = view_level(current_view());
-        look_up_text(&name, level->field_18.buffer->text);
-        g_top_bar->FUN_0062afc0(0x2104, &name);
-        if (((Control *)g_top_bar->control(0x2104))->field_5c) {
-            ((Control *)g_top_bar->control(0x2104))->field_5c->FUN_0063aa60();
-            ((Control *)g_top_bar->control(0x2104))->FUN_0062b4b0(0);
+        look_up_text(&name, level->name_key.buffer->text);
+        g_top_bar->set_wide_text(0x2104, &name);
+        if (((Control *)g_top_bar->control(0x2104))->tip) {
+            ((Control *)g_top_bar->control(0x2104))->tip->close_tip();
+            ((Control *)g_top_bar->control(0x2104))->set_tip(0);
         }
         Look *look
             = g_top_bar->control(0x2104)->look;
         SIZE size = measure_text(name.buffer->text, 0, first_font(look), -1, 0);
-        if (size.cx > width(g_top_bar->control(0x2104)->inner_place()) && DAT_00746584) {
+        if (size.cx > width(g_top_bar->control(0x2104)->inner_place()) && g_controls_have_tips) {
             ControlTip *tip = (ControlTip *)allocate_cleared(sizeof *tip);
             tip = tip ? tip->construct() : 0;
-            tip->FUN_0063a7c0(name.buffer->text,
-                              (Control *)g_top_bar->control(0x2104), 1, 0, 0);
-            ((Control *)g_top_bar->control(0x2104))->FUN_0062b4b0(tip);
-            tip->field_70 = g_top_bar;
+            tip->make_for_control(name.buffer->text,
+                                  (Control *)g_top_bar->control(0x2104), 1, 0, 0);
+            ((Control *)g_top_bar->control(0x2104))->set_tip(tip);
+            tip->control = g_top_bar;
         }
         FUN_0056ace0(level);
         if (g_interface && g_game_state != GAME_EDITOR)
-            g_interface->FUN_0048f370();
+            g_interface->refresh_money();
     }
     name.release();
 }
@@ -1234,9 +1236,9 @@ extern "C" int __stdcall FUN_0064e860(Stream *stream)
     stream->read(&views, sizeof views);
     stream->read(&first, sizeof first);
     stream->read(&second, sizeof second);
-    FUN_00652810(map);
-    FUN_00652910(panel);
-    FUN_00652b50(views);
+    show_map(map);
+    show_selection_panel(panel);
+    show_other_views(views);
     if (first)
         g_panels_shown.bits &= ~0x800000;
     else
@@ -1255,7 +1257,7 @@ extern "C" int __stdcall FUN_0064e960(Stream *stream)
     for (int i = 0; i < 3; i++) {
         value = -1;
         if (view_by_index(i) && camera_of(view_by_index(i), -1))
-            value = g_camera_records.elements[camera_of(view_by_index(i), -1)->record_index].field_88;
+            value = g_camera_records.elements[camera_of(view_by_index(i), -1)->record_index].level_index;
         stream->write(&value, sizeof value);
     }
     value = g_panels_shown.bits & 0x10;
@@ -1288,39 +1290,39 @@ static __forceinline void close_inline(Dialog *&slot)
 }
 
 // The screen's windows closed; bit 1 keeps the game's, 0 the main menu's
-extern "C" int __stdcall FUN_0064eb40(int keep)
+extern "C" int __stdcall close_screen_windows(int keep)
 {
     if (!(keep & 2)) {
-        if (DAT_00a3d250) {
-            DAT_00a3d250->FUN_00629e30(0, 0, 0);
-            close(DAT_00a3d250);
+        if (g_map_window) {
+            g_map_window->set_slide(0, 0, 0);
+            close(g_map_window);
         }
         if (g_selection_panel) {
-            g_selection_panel->FUN_00629e30(0, 0, 0);
+            g_selection_panel->set_slide(0, 0, 0);
             close(g_selection_panel);
         }
         if (g_production_panel) {
-            g_production_panel->FUN_00629e30(0, 0, 0);
+            g_production_panel->set_slide(0, 0, 0);
             close((Dialog *&)g_production_panel);
         }
         if (g_top_bar)
             close(g_top_bar);
-        if (DAT_00a3d214)
-            close(DAT_00a3d214);
-        if (DAT_00a3d210)
-            close_inline(DAT_00a3d210);
+        if (g_first_view_line)
+            close(g_first_view_line);
+        if (g_second_view_line)
+            close_inline(g_second_view_line);
         if (DAT_00a3d20c)
             close_inline(DAT_00a3d20c);
-        if (DAT_00a3d224) {
-            close_inline(DAT_00a3d224);
-            DAT_00a3d1f0.FUN_0063b4f0(0, -1, 1);
+        if (g_text_panel) {
+            close_inline(g_text_panel);
+            g_message_texts.set_size_called(0, -1, 1);
         }
     }
     if (!(keep & 1)) {
-        if (DAT_00a3d208)
-            close_inline(DAT_00a3d208);
-        if (DAT_00a3d228)
-            close_inline(DAT_00a3d228);
+        if (g_main_menu_window)
+            close_inline(g_main_menu_window);
+        if (g_main_menu_dialog)
+            close_inline(g_main_menu_dialog);
     }
     return 1;
 }
@@ -1335,12 +1337,12 @@ static __forceinline int same_place(const RECT &a, const RECT &b)
 // What the panels' windows' procedures do first. Message 0x113, a frame
 // gone by: they slide, and the views with them. 0x14, one has stopped: the
 // next that isn't as it should be goes
-extern "C" int __stdcall FUN_00654860(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case 0x113:
-        if (LSDAT_007710ac != g_frame_count) {
-            default_dialog_procedure(DAT_00a3d250, 0x113, id, param);
+        if (g_last_slide_frame != g_frame_count) {
+            default_dialog_procedure(g_map_window, 0x113, id, param);
             RECT place = g_selection_panel->rect();
             default_dialog_procedure(g_selection_panel, 0x113, id, param);
             int moved = !same_place(place, g_selection_panel->screen_place);
@@ -1348,10 +1350,10 @@ extern "C" int __stdcall FUN_00654860(Dialog *window, unsigned message, int id, 
             default_dialog_procedure(g_production_panel, 0x113, id, param);
             if ((moved || !same_place(place, g_production_panel->screen_place))
                 && !(g_panels_shown.bits & 0xc0000000)) {
-                FUN_006536a0();
-                FUN_00653c40();
+                place_view_lines();
+                place_views();
             }
-            LSDAT_007710ac = g_frame_count;
+            g_last_slide_frame = g_frame_count;
         }
         return 1;
     case 0x14:
@@ -1359,29 +1361,29 @@ extern "C" int __stdcall FUN_00654860(Dialog *window, unsigned message, int id, 
     default:
         return 0;
     }
-    if (window == DAT_00a3d250) {
+    if (window == g_map_window) {
         if ((window->style >> 22 & 0x40) != (g_panels_shown.bits & 0x40))
             window->set_shown(g_panels_shown.bits & 0x40 ? 5 : 0);
         else if (!(g_production_panel->dialog_flags & 0xff000000)) {
-            place_panel(SHOWN(DAT_00a3d250));
+            place_panel(SHOWN(g_map_window));
             if (SHOWN(g_production_panel)) {
                 if ((g_selection_panel->style >> 24 & 0x10) != (g_panels_shown.bits & 0x10))
                     g_production_panel->set_shown(0);
             } else if ((g_selection_panel->style >> 24 & 0x10) != (g_panels_shown.bits & 0x10))
                 g_selection_panel->set_shown(g_panels_shown.bits & 0x10 ? 5 : 0);
             else
-                FUN_00654860(g_selection_panel, 0x14, id, param);
+                panel_message(g_selection_panel, 0x14, id, param);
         }
-        FUN_00653ea0(g_view_index);
-        if (!(g_panels_shown.bits & 0x40) && DAT_00a3d2c4 == DAT_00a3d250)
-            take_called(DAT_00a3d2c4, (Dialog *)0);
+        place_view_corner(g_view_index);
+        if (!(g_panels_shown.bits & 0x40) && g_focus_window == g_map_window)
+            take_called(g_focus_window, (Dialog *)0);
     }
     if (window == g_selection_panel) {
-        if ((DAT_00a3d250->style >> 22 & 0x40) != (g_panels_shown.bits & 0x40)) {
+        if ((g_map_window->style >> 22 & 0x40) != (g_panels_shown.bits & 0x40)) {
             if (SHOWN(g_selection_panel))
                 g_selection_panel->set_shown(0);
             else
-                DAT_00a3d250->set_shown(g_panels_shown.bits & 0x40 ? 5 : 0);
+                g_map_window->set_shown(g_panels_shown.bits & 0x40 ? 5 : 0);
         } else if ((window->style >> 24 & 0x10) != (g_panels_shown.bits & 0x10))
             g_selection_panel->set_shown(g_panels_shown.bits & 0x10 ? 5 : 0);
         else {
@@ -1394,25 +1396,25 @@ extern "C" int __stdcall FUN_00654860(Dialog *window, unsigned message, int id, 
                 else
                     bits = g_panels_shown.bits & ~0x20000;
                 g_panels_shown.bits = bits & ~0x20;
-                FUN_00651900();
+                make_production_panel();
                 g_panels_shown.bits = bits;
             }
             if ((g_production_panel->style >> 23 & 0x20) != (g_panels_shown.bits & 0x20))
                 g_production_panel->set_shown(g_panels_shown.bits & 0x20 ? 5 : 0);
             else
-                FUN_00654860(g_production_panel, 0x14, id, param);
+                panel_message(g_production_panel, 0x14, id, param);
         }
-        if (!(g_panels_shown.bits & 0x10) && DAT_00a3d2c4 == g_selection_panel)
-            take_called(DAT_00a3d2c4, (Dialog *)0);
+        if (!(g_panels_shown.bits & 0x10) && g_focus_window == g_selection_panel)
+            take_called(g_focus_window, (Dialog *)0);
     }
     if (window == g_production_panel) {
-        if (!(DAT_00a3d250->dialog_flags & 0xff000000) && SHOWN(g_selection_panel)
-            && (DAT_00a3d250->style >> 22 & 0x40) != (g_panels_shown.bits & 0x40)) {
+        if (!(g_map_window->dialog_flags & 0xff000000) && SHOWN(g_selection_panel)
+            && (g_map_window->style >> 22 & 0x40) != (g_panels_shown.bits & 0x40)) {
             if (SHOWN(g_production_panel))
                 g_production_panel->set_shown(0);
             else
                 g_selection_panel->set_shown(0);
-        } else if (!(DAT_00a3d250->dialog_flags & 0xff000000)
+        } else if (!(g_map_window->dialog_flags & 0xff000000)
                    && (g_selection_panel->style >> 24 & 0x10) != (g_panels_shown.bits & 0x10)) {
             if (SHOWN(g_production_panel))
                 g_production_panel->set_shown(0);
@@ -1422,54 +1424,54 @@ extern "C" int __stdcall FUN_00654860(Dialog *window, unsigned message, int id, 
                 g_selection_panel->set_shown(g_panels_shown.bits & 0x10 ? 5 : 0);
             }
         }
-        if (!(g_panels_shown.bits & 0x20) && DAT_00a3d2c4 == g_production_panel)
-            take_window(DAT_00a3d2c4, (Dialog *)0);
+        if (!(g_panels_shown.bits & 0x20) && g_focus_window == g_production_panel)
+            take_window(g_focus_window, (Dialog *)0);
     }
-    if (DAT_00a3d224) {
-        RECT place = FUN_00652310(&param);  // it's no longer needed
-        RECT now = DAT_00a3d224->inner_place();
+    if (g_text_panel) {
+        RECT place = message_window_place(&param);  // it's no longer needed
+        RECT now = g_text_panel->inner_place();
         if (place.left != now.left || place.top != now.top)
-            DAT_00a3d224->FUN_00629d30(place.left, place.top, -1);
+            g_text_panel->move_to(place.left, place.top, -1);
     }
     return 0;
 }
 
 // A text the console's or the scripts' have, in the messages' window: for good, or
 // only until the next with once set
-extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int lasting)
+extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting)
 {
     WideText shown;
     shown.init();
     Control *line
-        = DAT_00a3d224 ? (Control *)DAT_00a3d224->control(0x2112) : 0;
+        = g_text_panel ? (Control *)g_text_panel->control(0x2112) : 0;
     int change = 1;
     if (!line) {
         shown.release();
         return 0;
     }
-    WaitForSingleObject(DAT_00a3d1c0, INFINITE);
+    WaitForSingleObject(g_messages_semaphore, INFINITE);
     if (lasting) {
         // One of the others' over it stays
         line->get_text(&shown);
-        const WCHAR *last = DAT_00a3d1e0.buffer->text;
+        const WCHAR *last = g_last_message.buffer->text;
         if (lstrlenW(last) == shown.buffer->length && !wcscmp(shown.buffer->text, last))
             shown.assign(text);
         else
             change = 0;
-        DAT_00a3d1e0.assign(text);
+        g_last_message.assign(text);
     } else if (text && wcslen(text))
         shown.assign(text);
     else
-        shown.ref(&DAT_00a3d1e0);
+        shown.ref(&g_last_message);
     if (change)
         line->set_text(&shown);
-    ReleaseSemaphore(DAT_00a3d1c0, 1, 0);
+    ReleaseSemaphore(g_messages_semaphore, 1, 0);
     shown.release();
     return 1;
 }
 
 // A level's cameras for the views, when it's the first or another there is
-extern "C" void __stdcall FUN_006589d0(Level *level)
+extern "C" void __stdcall make_level_cameras(Level *level)
 {
     if (g_game_state >= GAME_NONE)
         return;
@@ -1497,49 +1499,49 @@ extern "C" void __stdcall FUN_006589d0(Level *level)
                 cameras[i][level_index(level)]->less();
         } else {
             Camera *camera = new_camera(level);
-            g_views[i]->FUN_0065b1f0(camera, 0, -1);
+            g_views[i]->set_camera(camera, 0, -1);
             camera->less();
         }
     }
-    if (DAT_00a3d21c < 4) {
-        FUN_00653c40();
-        FUN_006545c0();
+    if (g_view_layout < 4) {
+        place_views();
+        show_level_name();
     }
 }
 
 // The cameras of a level that goes: its views show another, or go too
 extern "C" void __stdcall FUN_00658c30(Level *level)
 {
-    for (int i = 0; i < DAT_00a3d1a0.count; i++)
-        if (g_levels[g_camera_records.elements[DAT_00a3d1a0.elements[i]->record_index].field_88] == level)
+    for (int i = 0; i < g_cameras.count; i++)
+        if (g_levels[g_camera_records.elements[g_cameras.elements[i]->record_index].level_index] == level)
             remove_camera(i);
     for (int view = 0; view < 3; view++) {
         if (g_views[view] && view_level(g_views[view]) == level) {
             int other = 0;
             for (; other < 4; other++)
                 if (g_levels[other] && g_levels[other] != level
-                    && FUN_005729d0() & 1 << other)
+                    && open_level_bits() & 1 << other)
                     break;
             if (other < 4) {
                 if (g_levels[other] && view >= -1 && view < 3 && view_by_index(view))
                     bring_view_to(g_levels[other], view_by_index(view), 0);
-                g_views[view]->FUN_0065b1f0(0, 0, level_index(level));
+                g_views[view]->set_camera(0, 0, level_index(level));
             } else {
                 if (g_views[view])
                     g_views[view]->deleting_destructor(1);
                 g_views[view] = 0;
             }
         } else if (g_views[view])
-            g_views[view]->FUN_0065b1f0(0, 0, level_index(level));
+            g_views[view]->set_camera(0, 0, level_index(level));
     }
     if (!g_views[0]) {
         g_view_index = -1;
-        if (DAT_009dcd68.elements) {
-            deallocate(DAT_009dcd68.elements);
-            DAT_009dcd68.elements = 0;
+        if (g_drawn_views.elements) {
+            deallocate(g_drawn_views.elements);
+            g_drawn_views.elements = 0;
         }
-        DAT_009dcd68.room = 0;
-        DAT_009dcd68.count = 0;
+        g_drawn_views.room = 0;
+        g_drawn_views.count = 0;
     }
 }
 
@@ -1553,7 +1555,7 @@ static __forceinline void drop_view(View *&view)
 // The views and the screen for a state of the game: 4 and up the main menu's.
 // The three views show what there is: the surface, then the level the player
 // has his part in; without a surface, the levels one after the other
-extern "C" void __stdcall FUN_00658e90(int state, int make)
+extern "C" void __stdcall set_up_views(int state, int make)
 {
     ByteText scheme;
     scheme.init();
@@ -1561,10 +1563,10 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
     drop_view(g_views[1]);
     drop_view(g_views[2]);
     g_view_index = -1;
-    DAT_009dcd68.FUN_0065b380(0, -1, 1);
-    DAT_00a3d1e8 = -1;
+    g_drawn_views.set_size(0, -1, 1);
+    g_message_answer = -1;
     if (state < 4) {
-        DAT_009dcd60 = 1;
+        g_cameras_move = 1;
         Camera *cameras[3][4];
         memset(cameras, 0, sizeof cameras);
         int level;
@@ -1607,7 +1609,7 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
             int third = first == 1 ? 3 : first == 2 ? 1 : 2;
             View *view = new_view();
             g_views[0] = view ? view->construct(0, cameras[0], first, 1, 1) : 0;
-            if (g_levels[second] && FUN_005729d0() & 1 << second) {
+            if (g_levels[second] && open_level_bits() & 1 << second) {
                 view = new_view();
                 g_views[1] = view ? view->construct(1, cameras[1], second, 1, 1) : 0;
             } else {
@@ -1616,7 +1618,7 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
                                                     g_panels_shown.bits >> 7 & 1, 0)
                                        : 0;
             }
-            if (g_levels[third] && FUN_005729d0() & 1 << third) {
+            if (g_levels[third] && open_level_bits() & 1 << third) {
                 view = new_view();
                 g_views[2] = view ? view->construct(2, cameras[2], third, 1, 1) : 0;
             } else {
@@ -1631,17 +1633,17 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
             for (int view = 0; view < 3; view++)
                 if (cameras[view][level])
                     cameras[view][level]->less();
-        FUN_005fba90(g_views[0]->field_4);
+        use_view(g_views[0]->view_number);
         // The scheme of the side's
-        scheme.assign(DAT_00789db0.buffer->text);
+        scheme.assign(g_look_scheme.buffer->text);
     } else {
-        ((WindowArray<Dialog> &)DAT_00a3d1a0).FUN_0063b4f0(0, -1, 1);
-        DAT_009dcd60 = 0;
+        ((WindowArray<Dialog> &)g_cameras).set_size_called(0, -1, 1);
+        g_cameras_move = 0;
         char text[256];
         unsigned length = LoadStringA(g_instance, 0x160a, text, 255);
         assign_text(scheme, text, length);
         g_panels_shown.bits &= 0x3fffffff;
-        if (g_panels_shown.bits >> 8 & 0xff && DAT_00767a40 > 0)
+        if (g_panels_shown.bits >> 8 & 0xff && g_ended_player_count > 0)
             g_panels_shown.bits |= 0x100000;
         // Back to the page before the race's
         if ((g_panels_shown.bits >> 8 & 0xff) != 0x8f) {
@@ -1660,15 +1662,15 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
                 break;
             }
         }
-        if (DAT_00a3d21c == 3)
+        if (g_view_layout == 3)
             g_panels_shown.bits &= ~0xff00;
     }
-    DAT_00a3d21c = state;
+    g_view_layout = state;
     g_told_index = 0;
     if (make)
-        FUN_0064edb0(g_screen_width, g_screen_height, scheme.buffer->text, 0);
+        make_game_screen(g_screen_width, g_screen_height, scheme.buffer->text, 0);
     else
-        FUN_0064eb40(0);
+        close_screen_windows(0);
     scheme.release();
 }
 
@@ -1681,21 +1683,21 @@ static __forceinline void open_file(ByteText &path, int kind, const char *name)
 
 // The screen for a size, made again: its cursors, its looks, its buttons and
 // its fonts from the files a scheme's file names, unless it's the scheme there is
-extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *scheme, int keep)
+extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep)
 {
     g_panels_shown.bits &= ~0x1800000;
     g_screen_width = width;
     g_screen_height = height;
-    if (DAT_00a3d21c > 4)
+    if (g_view_layout > 4)
         return 1;
-    FUN_0064eb40(0);
+    close_screen_windows(0);
     LS_0046b480();
-    if (!LSDAT_00a5e3fc.is(scheme)) {
-        LSDAT_00a5e3fc.assign(scheme);
+    if (!g_scheme_name.is(scheme)) {
+        g_scheme_name.assign(scheme);
         IndexedFile file;
         ByteText path;
         open_file(path, 0x1603, scheme);
-        file.FUN_006f5730(path.buffer->text, 1);
+        file.construct_opened(path.buffer->text, 1);
         path.release();
         char line[260];
         file.read_source_line(line, sizeof line, 4, 0);
@@ -1708,46 +1710,47 @@ extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *scheme,
         path.release();
         file.read_source_line(line, sizeof line, 4, 0);
         open_file(path, 0x1606, line);
-        Texture *texture = FUN_005ece90(path.buffer->text);
-        if (DAT_00a3d1bc)
-            DAT_00a3d1bc->release_reference();
-        DAT_00a3d1bc = texture;
+        Texture *texture = find_texture(path.buffer->text);
+        if (g_compass_texture)
+            g_compass_texture->release_reference();
+        g_compass_texture = texture;
         path.release();
-        file.FUN_006f5910();
+        file.destruct_called();
     }
     // The mouse in the middle, the first time
-    if (LSDAT_007710a8) {
-        LSDAT_007710a8 = 0;
-        DAT_00a3d538 = 0;
+    if (g_is_first_screen) {
+        g_is_first_screen = 0;
+        g_mouse_wheel = 0;
         g_mouse_position = g_screen_width / 2 << 3;
-        DAT_00a3d534 = g_screen_height / 2 << 3;
+        g_mouse_position_y = g_screen_height / 2 << 3;
     }
-    LSDAT_00771760 = (float)width * LSDAT_0075a160;
-    FUN_0066c120();
+    g_mouse_scale = (float)width * LSDAT_0075a160;
+    close_mission_window_state();
     if (keep)
         return 1;
-    if (DAT_00a3d21c == 4) {
+    if (g_view_layout == 4) {
         if (g_panels_shown.bits & 0x100000)
-            return FUN_0064f300(-1);
+            return show_menu_page(-1);
         if (g_panels_shown.bits & 0x200000)
-            return FUN_0064f300(-2);
-        return FUN_0064f300(g_panels_shown.bits >> 8 & 0xff);
+            return show_menu_page(-2);
+        return show_menu_page(g_panels_shown.bits >> 8 & 0xff);
     }
-    FUN_0064eb40(1);
-    if (!FUN_00651a10() || !FUN_00650240() || !FUN_006515f0() || !FUN_006517c0() || !FUN_00651900()
-        || !FUN_00652020())
+    close_screen_windows(1);
+    if (!make_view_lines() || !make_top_bar() || !make_map_window() || !make_selection_panel()
+        || !make_production_panel()
+        || !make_message_window())
         return 0;
     if (g_game_state == GAME_EDITOR)
-        g_interface->FUN_006c58d0();
-    FUN_006536a0();
-    FUN_00653c40();
+        g_interface->screen_size_changed();
+    place_view_lines();
+    place_views();
     View *view = g_views[1];
-    view->field_18 = g_panels_shown.bits >> 7 & 1;
-    FUN_005fbd40(view->field_4, view->field_18);
+    view->is_shown = g_panels_shown.bits >> 7 & 1;
+    set_view_shown(view->view_number, view->is_shown);
     view = g_views[2];
-    view->field_18 = g_panels_shown.bits >> 7 & 1;
-    FUN_005fbd40(view->field_4, view->field_18);
-    FUN_006681b0(0, 0);
+    view->is_shown = g_panels_shown.bits >> 7 & 1;
+    set_view_shown(view->view_number, view->is_shown);
+    give_keys_to(0, 0);
     return 1;
 }
 
@@ -1764,98 +1767,98 @@ static __forceinline void share(Dialog *&slot, Dialog *window)
 
 extern "C" void LS_0065e7e0()
 {
-    DAT_00a3d1c8.z = 0xfffe;
-    LSDAT_00a5e3ac.z = 0xfffe;
-    DAT_00a3d1d8.z = 0xfffe;
-    DAT_00a3d21c = 5;
+    g_right_pressed_tile.z = 0xfffe;
+    g_middle_pressed_tile.z = 0xfffe;
+    g_left_pressed_tile.z = 0xfffe;
+    g_view_layout = 5;
     if (DAT_00a3d20c)
         DAT_00a3d20c->release_reference();
     DAT_00a3d20c = 0;
-    Dialog *old = DAT_00a3d224;
-    DAT_00a3d224 = 0;
+    Dialog *old = g_text_panel;
+    g_text_panel = 0;
     if (old && --old->references == 0)
         old->deleting_destructor(1);
-    share(DAT_00a3d210, DAT_00a3d224);
-    share(DAT_00a3d214, DAT_00a3d210);
-    share((Dialog *&)g_production_panel, DAT_00a3d214);
+    share(g_second_view_line, g_text_panel);
+    share(g_first_view_line, g_second_view_line);
+    share((Dialog *&)g_production_panel, g_first_view_line);
     share(g_selection_panel, g_production_panel);
-    share(DAT_00a3d250, g_selection_panel);
-    share(g_top_bar, DAT_00a3d250);
-    DAT_00a3d1e8 = -1;
-    DAT_00a3d1e4 = -1;
-    if (DAT_00a3d1bc)
-        DAT_00a3d1bc->release_reference();
-    DAT_00a3d1bc = 0;
-    DAT_00a3d1f0.FUN_0063b4f0(0, -1, 1);
+    share(g_map_window, g_selection_panel);
+    share(g_top_bar, g_map_window);
+    g_message_answer = -1;
+    g_menu_question_answer = -1;
+    if (g_compass_texture)
+        g_compass_texture->release_reference();
+    g_compass_texture = 0;
+    g_message_texts.set_size_called(0, -1, 1);
     g_panels_shown.bits &= ~0x1800000;
     if (g_turn_flags & 0x400000)
         g_panels_shown.bits |= 0x8f00;
-    DAT_009dcd60 = 0;
+    g_cameras_move = 0;
     g_view_index = -1;
-    DAT_009dcd68.FUN_0065b380(0, -1, 1);
-    g_camera_records.FUN_005fcc20(0, -1, 1);
-    DAT_00a3d1c0 = CreateSemaphoreA(0, 1, 1, 0);
+    g_drawn_views.set_size(0, -1, 1);
+    g_camera_records.set_size(0, -1, 1);
+    g_messages_semaphore = CreateSemaphoreA(0, 1, 1, 0);
     FUN_00667cc0();
 }
 
 // And as it ends
-extern "C" void FUN_0064eaa0()
+extern "C" void end_interface()
 {
     g_panels_shown.bits &= ~0x1800000;
     drop_view(g_views[0]);
     drop_view(g_views[1]);
     drop_view(g_views[2]);
     g_view_index = -1;
-    DAT_009dcd68.FUN_0065b380(0, -1, 1);
-    FUN_0064eb40(0);
-    if (DAT_00a3d1bc)
-        DAT_00a3d1bc->release_reference();
-    DAT_00a3d1bc = 0;
-    if (DAT_00a3d1c0) {
-        HANDLE semaphore = DAT_00a3d1c0;
-        DAT_00a3d1c0 = 0;
+    g_drawn_views.set_size(0, -1, 1);
+    close_screen_windows(0);
+    if (g_compass_texture)
+        g_compass_texture->release_reference();
+    g_compass_texture = 0;
+    if (g_messages_semaphore) {
+        HANDLE semaphore = g_messages_semaphore;
+        g_messages_semaphore = 0;
         CloseHandle(semaphore);
     }
     ByteText none;
     none.init();
-    LSDAT_00a5e3fc.ref(&none);
+    g_scheme_name.ref(&none);
     none.release();
     FUN_00667d00();
 }
 
 // The object the program holds it by (vtable 0x75a15c)
-LSClass_0075a15c *LSClass_0075a15c::construct()
+InterfaceHolder *InterfaceHolder::construct()
 {
     set_vftable(this, &vftable);
     LS_0065e7e0();
     return this;
 }
 
-LSClass_0075a15c *LSClass_0075a15c::deleting_destructor(unsigned flags)
+InterfaceHolder *InterfaceHolder::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    FUN_0064eaa0();
+    end_interface();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-void LSClass_0075a15c::destruct()
+void InterfaceHolder::destruct()
 {
     set_vftable(this, &vftable);
-    FUN_0064eaa0();
+    end_interface();
 }
 
 // The console's GameInterface.Create and .Ground
 extern "C" void __stdcall FUN_0064dbe0(const char *scheme)
 {
-    FUN_0064edb0(g_screen_width, g_screen_height, scheme, 0);
+    make_game_screen(g_screen_width, g_screen_height, scheme, 0);
 }
 
 extern "C" void __stdcall FUN_0064dc00(int surface)
 {
     if (current_view())
-        FUN_006544c0(surface, current_view(), 0);
+        show_surface_or_tunnels(surface, current_view(), 0);
 }
 
 // --- the mouse and the keys ----------------------------------------------------------------
@@ -1865,13 +1868,13 @@ static __forceinline int view_at(int x, int y)
 {
     int i;
     for (i = 2; i >= 0; i--) {
-        if (g_views[i] && g_views[i]->field_18) {
+        if (g_views[i] && g_views[i]->is_shown) {
             POINT point = { x, y };
-            if (PtInRect((const RECT *)&g_views[i]->field_8, point))
+            if (PtInRect((const RECT *)&g_views[i]->left, point))
                 break;
         }
     }
-    if (i >= 0 && FUN_00668100(x, y))
+    if (i >= 0 && window_at(x, y))
         i = -1;
     return i;
 }
@@ -1901,15 +1904,15 @@ static __forceinline KeptFloat size_of(KeptFloat value) { return value < 0.0f ? 
 // views' cameras. The mouse stays where it was while it turns one
 extern "C" void __stdcall FUN_00657ec0(int ticks)
 {
-    FUN_0066ec40(ticks);
-    int wheel = DAT_00a3d538;
+    tick_input(ticks);
+    int wheel = g_mouse_wheel;
     BYTE buttons = g_mouse_buttons;
     int x = g_mouse_position / 8;
-    int y = DAT_00a3d534 / 8;
-    DAT_00a3d1c4 = 0x24;
+    int y = g_mouse_position_y / 8;
+    g_view_cursor = 0x24;
     if (FUN_0066b870()) {
         int column = g_mouse_position / 8;
-        int row = DAT_00a3d534 / 8;
+        int row = g_mouse_position_y / 8;
         if (column < 0)
             column = 0;
         if (column >= g_screen_width)
@@ -1919,87 +1922,89 @@ extern "C" void __stdcall FUN_00657ec0(int ticks)
         if (row >= g_screen_height)
             row = g_screen_height;
         g_mouse_position = column * 8;
-        DAT_00a3d534 = row * 8;
-        FUN_00668090(ticks);
+        g_mouse_position_y = row * 8;
+        tick_windows(ticks);
         return;
     }
-    if (DAT_00a3d21c < 4 && !(g_panels_shown.bits & 0xc0000000) && ~g_panels_shown.bits >> 24 & 1) {
+    if (g_view_layout < 4 && !(g_panels_shown.bits & 0xc0000000) && ~g_panels_shown.bits >> 24 & 1) {
         int from_x, from_y;
-        if (FUN_0066f670(2, &from_x, &from_y)) {
+        if (mouse_dragged(2, &from_x, &from_y)) {
             int view = view_at(from_x, from_y);
             if (view >= 0) {
-                FUN_005fa670(view, (x - from_x) * (1.0f / 30));
+                turn_view(view, (x - from_x) * (1.0f / 30));
                 if (x != from_x) {
                     x = from_x;
-                    DAT_00a3d1c4 = 3;
+                    g_view_cursor = 3;
                 }
                 if (buttons & 1) {
-                    FUN_005fa610(view, (y - from_y) * (1.0f / 30));
+                    change_view_distance(view, (y - from_y) * (1.0f / 30));
                     y = from_y;
-                    FUN_005fa730(view, 0);
+                    tilt_view(view, 0);
                 } else {
-                    FUN_005fa610(view, 0);
-                    FUN_005fa730(view, (y - from_y) * (1.0f / 30));
+                    change_view_distance(view, 0);
+                    tilt_view(view, (y - from_y) * (1.0f / 30));
                     y = from_y;
                 }
             }
         }
-        if (FUN_0066f670(0x10, &from_x, &from_y)) {
+        if (mouse_dragged(0x10, &from_x, &from_y)) {
             int view = view_at(from_x, from_y);
             if (view >= 0) {
-                FUN_005fa730(view, 0);
-                FUN_005fa610(view, (y - from_y) * (1.0f / 30));
+                tilt_view(view, 0);
+                change_view_distance(view, (y - from_y) * (1.0f / 30));
                 y = from_y;
             }
         }
     }
     KeptFloat across = at_edge(x, g_screen_width);
     KeptFloat down = at_edge(y, g_screen_height);
-    if (DAT_00a3d21c < 4 && !(g_panels_shown.bits & 0xc0000000) && g_view_index >= 0) {
+    if (g_view_layout < 4 && !(g_panels_shown.bits & 0xc0000000) && g_view_index >= 0) {
         if (size_of(across) >= 1.0f || size_of(down) >= 1.0f) {
             if (~g_panels_shown.bits >> 24 & 1) {
-                down *= DAT_00752088;
-                across *= DAT_00752088;
+                down *= g_edge_scroll_speed;
+                across *= g_edge_scroll_speed;
             } else {
                 down = 0;
                 across = 0;
             }
         } else if (~g_panels_shown.bits >> 24 & 1) {
-            across = LS_004849b0(0x8b) ? -LSDAT_00771060 : LS_004849b0(0x8c) ? LSDAT_00771060 : 0;
-            down = LS_004849b0(0x8d) ? -LSDAT_00771060 : LS_004849b0(0x8e) ? LSDAT_00771060 : 0;
+            across = is_command_key_down(0x8b) ? -g_key_scroll_speed : is_command_key_down(0x8c)
+                ? g_key_scroll_speed : 0;
+            down = is_command_key_down(0x8d) ? -g_key_scroll_speed : is_command_key_down(0x8e)
+                ? g_key_scroll_speed : 0;
         } else {
             across = 0;
             down = 0;
         }
-        FUN_005fa3e0(g_view_index, across, down);
+        scroll_view(g_view_index, across, down);
         for (int i = 0; i < 3; i++)
-            if (g_views[i] && g_views[i]->field_4 != g_view_index)
-                FUN_005fa3e0(i, 0, 0);
+            if (g_views[i] && g_views[i]->view_number != g_view_index)
+                scroll_view(i, 0, 0);
         if (~g_panels_shown.bits >> 24 & 1) {
-            if (LS_004849b0(0x8f))
-                FUN_005fa610(g_view_index, -LSDAT_00771060);
-            else if (LS_004849b0(0x90))
-                FUN_005fa610(g_view_index, LSDAT_00771060);
-            else if (LS_004849b0(0x91))
-                FUN_005fa730(g_view_index, -LSDAT_00771060);
-            else if (LS_004849b0(0x92))
-                FUN_005fa730(g_view_index, LSDAT_00771060);
-            else if (LS_004849b0(0x93))
-                FUN_005fa670(g_view_index, -LSDAT_00771060);
-            else if (LS_004849b0(0x94))
-                FUN_005fa670(g_view_index, LSDAT_00771060);
+            if (is_command_key_down(0x8f))
+                change_view_distance(g_view_index, -g_key_scroll_speed);
+            else if (is_command_key_down(0x90))
+                change_view_distance(g_view_index, g_key_scroll_speed);
+            else if (is_command_key_down(0x91))
+                tilt_view(g_view_index, -g_key_scroll_speed);
+            else if (is_command_key_down(0x92))
+                tilt_view(g_view_index, g_key_scroll_speed);
+            else if (is_command_key_down(0x93))
+                turn_view(g_view_index, -g_key_scroll_speed);
+            else if (is_command_key_down(0x94))
+                turn_view(g_view_index, g_key_scroll_speed);
         }
     }
-    DAT_00a3d534 = y * 8;
+    g_mouse_position_y = y * 8;
     g_mouse_position = x * 8;
-    DAT_00a3d538 = wheel;
-    if ((unsigned)g_frame_count % DAT_00752080 == 0)
-        FUN_00653ba0();
-    if (DAT_00a3d1b8 && --DAT_00a3d1b8 == 0)
-        FUN_004b8d40(0);
+    g_mouse_wheel = wheel;
+    if ((unsigned)g_frame_count % g_message_ticks == 0)
+        drop_oldest_message();
+    if (g_menu_music_ticks && --g_menu_music_ticks == 0)
+        play_race_music(0);
     if (g_game_state < GAME_NONE && is_paused() && (unsigned)g_frame_count % 11 == 0)
-        FUN_0056c120(0);
-    FUN_00668090(ticks);
+        update_map(0);
+    tick_windows(ticks);
 }
 
 // Where the mouse is on the map, made the first time (0xffff over none)
@@ -2007,17 +2012,17 @@ static __forceinline const Position &mouse_tile()
 {
     if (!(DAT_00a3d18e & 1)) {
         DAT_00a3d18e |= 1;
-        DAT_00a3d188.clear();
-        FUN_0071e4c5(FUN_006589b0);
+        g_mouse_tile.clear();
+        register_exit(end_mouse_tiles);
     }
-    if (DAT_009dcd8c == -1) {
-        DAT_00a3d188.z = 0xffff;
+    if (g_tile_under_mouse_x == -1) {
+        g_mouse_tile.z = 0xffff;
     } else {
-        DAT_00a3d188.x = DAT_009dcd8c << 8;
-        DAT_00a3d188.y = DAT_009dcd90 << 8;
-        DAT_00a3d188.z = DAT_009dcd94 << 13;
+        g_mouse_tile.x = g_tile_under_mouse_x << 8;
+        g_mouse_tile.y = g_tile_under_mouse_y << 8;
+        g_mouse_tile.z = g_tile_under_mouse_layer << 13;
     }
-    return DAT_00a3d188;
+    return g_mouse_tile;
 }
 
 // A line for the console, or for the other players, opened over the first view
@@ -2028,27 +2033,29 @@ extern "C" int FUN_00651d20()
     messages.top = 0;
     messages.right = 0;
     messages.bottom = 0;
-    RECT rect = *(RECT *)&g_views[0]->field_8;
+    RECT rect = *(RECT *)&g_views[0]->left;
     Window *tabs = g_selection_panel ? g_selection_panel->control(0x210d) : 0;
     const RECT &inside = tabs->inner_place();
     int wide = inside.top - g_looks[35]->width - inside.bottom + g_screen_width;
     int tall = first_font(g_looks[2])->line();
     rect.bottom -= 5;
     if ((g_panels_shown.bits & 3) == 1 && g_panels_shown.bits & 0x40 && !(g_panels_shown.bits & 4)) {
-        const RECT &first = g_selection_panel->FUN_00629fb0();
-        rect.bottom = (DAT_00a3d250->FUN_00629fb0().top > first.top ? g_selection_panel->FUN_00629fb0().top
-                       : DAT_00a3d250->FUN_00629fb0().top) - 5;
+        const RECT &first = g_selection_panel->shown_place_called();
+        rect.bottom = (g_map_window->shown_place_called().top > first.top
+                       ? g_selection_panel->shown_place_called().top
+                       : g_map_window->shown_place_called().top) - 5;
     }
     rect.top = rect.bottom - tall;
     rect.right = wide * 2 / 3 - 5 + rect.left;
     rect.left += 5;
     if ((g_panels_shown.bits & 3) == 2 && g_panels_shown.bits & 0x40 && g_panels_shown.bits & 4) {
-        const RECT &first = g_selection_panel->FUN_00629fb0();
-        rect.left = (DAT_00a3d250->FUN_00629fb0().right > first.right ? DAT_00a3d250->FUN_00629fb0().right
-                     : g_selection_panel->FUN_00629fb0().right) + 5;
+        const RECT &first = g_selection_panel->shown_place_called();
+        rect.left = (g_map_window->shown_place_called().right > first.right
+                     ? g_map_window->shown_place_called().right
+                     : g_selection_panel->shown_place_called().right) + 5;
     }
-    if (DAT_00a3d224)
-        messages = DAT_00a3d224->screen_place;
+    if (g_text_panel)
+        messages = g_text_panel->screen_place;
     // Off the messages
     POINT corner = { rect.left, rect.top };
     POINT second = { rect.right, rect.top };
@@ -2069,109 +2076,111 @@ extern "C" int FUN_00651d20()
 // A message of the mouse's or of a key's: to the windows, or to the game when
 // it's over a view and none of them keeps it. For a key, its number and the
 // character, else the place and what the wheel turned
-struct LSType_00667b70 {
-    int field_0;
-    int field_4;
-    int field_8;
+struct InputMessage {
+    int key_or_x;
+    int characters_or_y;
+    int repeat_time_or_wheel;
 };
 
-extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, BYTE keys)
+extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *event, BYTE keys)
 {
     if (!(~g_panels_shown.bits & 0x800000))
         return 0;
-    if (DAT_00a3d21c < 4 && current_view()) {
+    if (g_view_layout < 4 && current_view()) {
         if (get_view(-1))
             g_current_level = view_level(get_view(-1));
         else
             g_current_level = 0;
     }
-    Dialog *focus = DAT_00a3d2c4;
-    int captured = DAT_00a3d2a8;
-    if (!focus && DAT_00a3d21c < 4) {
+    Dialog *focus = g_focus_window;
+    int captured = g_focus_has_mouse;
+    if (!focus && g_view_layout < 4) {
         if (message == 0x100
-            && (view_at(g_mouse_position / 8, DAT_00a3d534 / 8) >= 0 || g_view_index >= 0)) {
-            if ((BYTE)event->field_0 == 0x1c) {
+            && (view_at(g_mouse_position / 8, g_mouse_position_y / 8) >= 0 || g_view_index >= 0)) {
+            if ((BYTE)event->key_or_x == 0x1c) {
                 FUN_00651d20();
                 return 1;
             }
-            if (!(~g_panels_shown.bits >> 24 & 1) || g_interface->FUN_00483980(event->field_0, keys))
+            if (!(~g_panels_shown.bits >> 24 & 1)
+                || g_interface->interface_key_pressed(event->key_or_x, keys))
                 return 1;
-            DAT_00a3d2a5 = event->field_0;
-            return FUN_006687c0(event->field_4, keys);
+            g_window_key = event->key_or_x;
+            return press_window_key(event->characters_or_y, keys);
         }
         if (message == 0x101) {
-            if ((BYTE)event->field_0 == 0xb7) {
-                FUN_005ff7e0();
+            if ((BYTE)event->key_or_x == 0xb7) {
+                save_screen_picture();
                 return 1;
             }
-            if (g_interface->FUN_00483cc0(event->field_0))
+            if (g_interface->interface_key_released(event->key_or_x))
                 return 1;
-            DAT_00a3d2a5 = event->field_0;
-            return FUN_006688a0(event->field_4, keys);
+            g_window_key = event->key_or_x;
+            return release_window_key(event->characters_or_y, keys);
         }
     } else {
         if (message == 0x100) {
-            DAT_00a3d2a5 = event->field_0;
-            return FUN_006687c0(event->field_4, keys);
+            g_window_key = event->key_or_x;
+            return press_window_key(event->characters_or_y, keys);
         }
         if (message == 0x101) {
-            if ((BYTE)event->field_0 == 0xb7) {
-                FUN_005ff7e0();
+            if ((BYTE)event->key_or_x == 0xb7) {
+                save_screen_picture();
                 return 1;
             }
-            DAT_00a3d2a5 = event->field_0;
-            return FUN_006688a0(event->field_4, keys);
+            g_window_key = event->key_or_x;
+            return release_window_key(event->characters_or_y, keys);
         }
     }
-    if (DAT_00a3d21c < 4) {
-        int view = view_at(event->field_0, event->field_4);
+    if (g_view_layout < 4) {
+        int view = view_at(event->key_or_x, event->characters_or_y);
         // A button pressed on a view is the game's until it's let go
-        if (message == 0x202 && DAT_00a3d1d8.z != 0xfffe)
+        if (message == 0x202 && g_left_pressed_tile.z != 0xfffe)
             view = 3;
-        else if (message == 0x208 && LSDAT_00a5e3ac.z != 0xfffe)
+        else if (message == 0x208 && g_middle_pressed_tile.z != 0xfffe)
             view = 3;
-        else if (message == 0x205 && DAT_00a3d1c8.z != 0xfffe)
+        else if (message == 0x205 && g_right_pressed_tile.z != 0xfffe)
             view = 3;
         if (view >= 0 && (!focus || !captured)) {
             switch (message) {
             case 0x201:
-                DAT_00a3d1d8 = mouse_tile();
-                return g_interface->FUN_00487e70(&DAT_00a3d1d8, keys);
+                g_left_pressed_tile = mouse_tile();
+                return g_interface->left_pressed_on_map(&g_left_pressed_tile, keys);
             case 0x202:
-                g_interface->FUN_00487f10(&mouse_tile(), keys);
-                DAT_00a3d1d8.z = 0xfffe;
+                g_interface->left_released_on_map(&mouse_tile(), keys);
+                g_left_pressed_tile.z = 0xfffe;
                 return 1;
             case 0x203:
-                g_interface->FUN_004882c0(&mouse_tile(), keys);
+                g_interface->double_clicked_on_map(&mouse_tile(), keys);
                 return 1;
             case 0x204:
-                DAT_00a3d1c8 = mouse_tile();
-                g_interface->FUN_00488410(&DAT_00a3d1c8, keys);
+                g_right_pressed_tile = mouse_tile();
+                g_interface->right_pressed_on_map(&g_right_pressed_tile, keys);
                 return 1;
             case 0x205:
-                g_interface->FUN_00488420(&DAT_00a3d1c8, keys);
-                DAT_00a3d1c8.z = 0xfffe;
+                g_interface->FUN_00488420(&g_right_pressed_tile, keys);
+                g_right_pressed_tile.z = 0xfffe;
                 return 1;
             case 0x207:
-                LSDAT_00a5e3ac = mouse_tile();
+                g_middle_pressed_tile = mouse_tile();
                 return 1;
             case 0x208:
-                LSDAT_00a5e3ac.z = 0xfffe;
+                g_middle_pressed_tile.z = 0xfffe;
                 return 1;
             case 0x20a:
-                FUN_005fa610(view, (float)event->field_8 / LSDAT_00771064);
+                change_view_distance(view, (float)event->repeat_time_or_wheel
+                                     / g_interface_wheel_zoom_factor);
                 return 1;
             case 0x211:
-                if (g_views[view]->field_4 == g_view_index)
-                    return g_interface->FUN_00488430(&mouse_tile(), keys);
+                if (g_views[view]->view_number == g_view_index)
+                    return g_interface->right_released_on_map(&mouse_tile(), keys);
                 // Another view the current one, exchanged with the first if AutoFlip is on
                 if (g_panels_shown.bits & 0x40000 && view) {
-                    FUN_00654070(0, view);
+                    swap_views(0, view);
                     view = 0;
                 }
-                if (g_views[view]->field_4 != g_view_index) {
-                    FUN_005fba90(g_views[view]->field_4);
-                    FUN_00653ea0(view);
+                if (g_views[view]->view_number != g_view_index) {
+                    use_view(g_views[view]->view_number);
+                    place_view_corner(view);
                 }
                 {
                     Level *level = current_view_level();
@@ -2185,31 +2194,31 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
     }
     switch (message) {
     case 0x201:
-        return FUN_00668340(event->field_0, event->field_4, keys);
+        return FUN_00668340(event->key_or_x, event->characters_or_y, keys);
     case 0x202:
-        return FUN_00668400(event->field_0, event->field_4, keys);
+        return FUN_00668400(event->key_or_x, event->characters_or_y, keys);
     case 0x203:
-        return FUN_00668700(event->field_0, event->field_4, keys);
+        return FUN_00668700(event->key_or_x, event->characters_or_y, keys);
     case 0x204:
-        return FUN_006684c0(event->field_0, event->field_4, keys);
+        return FUN_006684c0(event->key_or_x, event->characters_or_y, keys);
     case 0x205:
-        return FUN_00668580(event->field_0, event->field_4, keys);
+        return FUN_00668580(event->key_or_x, event->characters_or_y, keys);
     case 0x206:
-        return LS_0067bd90(event->field_0, event->field_4, keys);
+        return LS_0067bd90(event->key_or_x, event->characters_or_y, keys);
     case 0x207:
-        return LS_0067ba20(event->field_0, event->field_4, keys);
+        return LS_0067ba20(event->key_or_x, event->characters_or_y, keys);
     case 0x208:
-        return LS_0067bad0(event->field_0, event->field_4, keys);
+        return LS_0067bad0(event->key_or_x, event->characters_or_y, keys);
     case 0x209:
-        return LS_0067bef0(event->field_0, event->field_4, keys);
+        return LS_0067bef0(event->key_or_x, event->characters_or_y, keys);
     case 0x20a:
-        return LS_0067b6a0(event->field_0, event->field_4, event->field_8, keys);
+        return LS_0067b6a0(event->key_or_x, event->characters_or_y, event->repeat_time_or_wheel, keys);
     case 0x210:
-        return FUN_00668640(event->field_0, event->field_4, keys);
+        return FUN_00668640(event->key_or_x, event->characters_or_y, keys);
     case 0x211:
-        return LS_0067bce0(event->field_0, event->field_4, keys);
+        return LS_0067bce0(event->key_or_x, event->characters_or_y, keys);
     case 0x212:
-        return LS_0067be40(event->field_0, event->field_4, keys);
+        return LS_0067be40(event->key_or_x, event->characters_or_y, keys);
     }
     return 1;
 }
@@ -2219,7 +2228,7 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
 // Whether a line can go to a player: another one, a person who's still in
 static __forceinline int can_be_told(int player, WORD own)
 {
-    return player != own && g_players[player] && g_players[player]->field_4c != 2
+    return player != own && g_players[player] && g_players[player]->control != 2
         && g_players[player]->part_in(0)->get_ai()->features & 1;
 }
 
@@ -2241,12 +2250,12 @@ static __forceinline const char *told(int choice, WORD *to, Player *own_player, 
         return 0;
     case 1:
         for (i = 0; i < 16; i++)
-            if (1 << i & own_player->field_42 && can_be_told(i, own))
+            if (1 << i & own_player->friends && can_be_told(i, own))
                 *to |= 1 << i;
         return *to ? "translateChatToAllies" : 0;
     case 2:
         for (i = 0; i < 16; i++)
-            if (1 << i & (own_player->field_46 | own_player->field_42) && can_be_told(i, own))
+            if (1 << i & (own_player->neutrals | own_player->friends) && can_be_told(i, own))
                 *to |= 1 << i;
         return *to ? "translateChatToNeutral" : 0;
     }
@@ -2259,13 +2268,13 @@ static __forceinline const char *told(int choice, WORD *to, Player *own_player, 
 
 // The next choice, or the one before, that there is anybody for: its text, and
 // its number and players; empty if there's none
-extern "C" WideText *__stdcall FUN_006568b0(WideText *out, int *choice, WORD *to,
-                                            int forward)
+extern "C" WideText *__stdcall choose_next_told(WideText *out, int *choice, WORD *to,
+                                                int forward)
 {
     WideText text;
     text.init();
     Player *own_player = g_interface->get_part()->player;
-    WORD own = own_player->field_34;
+    WORD own = own_player->number_in_game;
     const char *key = 0;
     if (forward) {
         for (++*choice; *choice < 38; ++*choice)
@@ -2295,14 +2304,14 @@ extern "C" WideText *__stdcall FUN_006568b0(WideText *out, int *choice, WORD *to
     user.buffer = 0;
     look_up_text(&user, key);
     Player *player = g_players[*choice - 3];
-    DWORD colour = LSDAT_00771068[player->colour];
+    DWORD colour = g_player_name_colours[player->colour];
     WideText start;
     start.make(L"<0x%08x>");
     WideText joined;
     WideText format;
     const WideText::Buffer *whole =
-        LS_00716ea0(&format, LS_00716de0(&joined, &start, &user), L"<*>")->buffer;
-    const WCHAR *name = player->FUN_0046de30();
+        join_wide_text_and_characters(&format, join_wide_texts(&joined, &start, &user), L"<*>")->buffer;
+    const WCHAR *name = player->name_characters();
     format_wide(&text, whole->text, colour, name);
     format.destroy();
     joined.destroy();
@@ -2315,7 +2324,7 @@ extern "C" WideText *__stdcall FUN_006568b0(WideText *out, int *choice, WORD *to
 static __forceinline void choose_told(int forward)
 {
     WideText made;
-    g_told_name.ref(FUN_006568b0(&made, &g_told_index, &g_told_players, forward));
+    g_told_name.ref(choose_next_told(&made, &g_told_index, &g_told_players, forward));
     made.destroy();
 }
 
@@ -2328,7 +2337,7 @@ static __forceinline void show_told(Dialog *window, RECT &rect, int ask)
     if (ask)
         rect = window->inner_place();
     rect.right = size.cx + rect.left;
-    Class_0073bcb0 *label = new_line();
+    MessageText *label = new_line();
     label->make_text(g_told_name.buffer->text, 0x9080000c, &rect, window,
                      0x56b, g_looks[50]);
     rect = window->inner_place();
@@ -2340,9 +2349,9 @@ static __forceinline void show_typed(Dialog *window, const RECT &rect)
 {
     EditControl *line = (EditControl *)allocate_cleared(sizeof *line);
     line = line ? line->construct() : 0;
-    line->FUN_006357c0(0x90000080, &rect, window, 0x2120, g_looks[50]);
-    line->FUN_00635b90(1);
-    window->FUN_005e4480(window->control(0x2120), 0);
+    line->make_edit(0x90000080, &rect, window, 0x2120, g_looks[50]);
+    line->set_wrapped(1);
+    window->set_focus_child(window->control(0x2120), 0);
     window->update();
 }
 
@@ -2353,7 +2362,7 @@ extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message
     if (!(DAT_00a3d198 & 1)) {
         DAT_00a3d198 |= 1;
         g_told_name.init();
-        FUN_0071e4c5(free_told);
+        register_exit(free_told);
     }
     WideText text;
     text.init();
@@ -2400,14 +2409,14 @@ extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message
         break;
     case 0x501:
         if (id == 0x2120 && param == 1) {
-            window->LS_006374c0(0x2120, &text);
+            window->get_wide_text(0x2120, &text);
             window->close(-1);
-            if (DAT_00a3d21c == 2) {
+            if (g_view_layout == 2) {
                 WideText joined;
                 WideText typed;
-                const WideText *line = LS_00716de0(&joined, &g_told_name, &text);
-                FUN_00698450(FUN_006985e0(&typed, text.buffer->text, 1)->buffer->text,
-                             line->buffer->text, g_told_players);
+                const WideText *line = join_wide_texts(&joined, &g_told_name, &text);
+                send_line_to_players(FUN_006985e0(&typed, text.buffer->text, 1)->buffer->text,
+                                     line->buffer->text, g_told_players);
                 typed.destroy();
                 joined.release();
             } else {

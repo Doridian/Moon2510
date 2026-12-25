@@ -25,115 +25,115 @@
 
 extern "C" int __stdcall FUN_005fdcf0(int device, HWND window);     // the backend started,
 extern "C" void __stdcall FUN_005feb00(int window);                 // and let go of
-extern "C" int __stdcall FUN_005fba90(int view);    // the current one
-extern "C" void __stdcall FUN_005fcc10(int set);    // the view's level is drawn, or not
-extern "C" void __stdcall FUN_005fee20(int how);    // how the vertices are lit
+extern "C" int __stdcall use_view(int view);        // the current one
+extern "C" void __stdcall set_distance_follows_slope(int set);  // the view's level is drawn, or not
+extern "C" void __stdcall choose_vertex_lighting(int how);  // how the vertices are lit
 extern "C" void FUN_005fef40();                     // a picture taken, if one was asked for
-extern "C" void FUN_005ff700();                     // the frames' times
-extern "C" void FUN_005ed700();
+extern "C" void save_film_picture();                // the frames' times
+extern "C" void drop_unused_textures();
 extern "C" void FUN_005feb80();
-extern "C" void FUN_00658430();                     // the current view, and the windows over it
+extern "C" void draw_interface();                   // the current view, and the windows over it
 extern "C" int mouse_over_map();                    // the windows' cursor,
 extern "C" int __stdcall FUN_00658780(MapObject *object, int x, int y);         // and the view's
 extern "C" int is_paused();                         // whether the game is paused
-extern "C" void __stdcall FUN_00469a40(int a);
+extern "C" void __stdcall set_game_state(int a);
 extern "C" void FUN_00546c50();
 extern "C" void FUN_0060c280();
 extern "C" void FUN_0060cab0();
 extern "C" void FUN_0060d7a0();
-extern "C" void FUN_005fa4d0();                     // the camera's matrix made again
+extern "C" void make_camera_matrix();               // the camera's matrix made again
 extern "C" __int64 game_clock();                    // the clock
-extern "C" int FUN_006f3070();                      // its rate measured
+extern "C" int measure_clock_rate();                // its rate measured
 
-extern "C" HWND DAT_00759f34;           // the game's window
+extern "C" HWND g_game_window;          // the game's window
 extern "C" int g_frame_count;           // the tick
 extern "C" int g_game_state;            // the game's state: 4 and up, no game is shown
 extern "C" HINSTANCE g_instance;        // the game's module, for its resources
-extern "C" ByteText DAT_0075a028;       // the empty string
+extern "C" ByteText g_shared_empty_text;  // the empty string
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
-extern "C" int DAT_00a3d534;
-extern "C" float DAT_009dc7f8;          // the mouse on the screen, y as the backend has it
-extern "C" float DAT_009dc7f4;
-extern "C" int DAT_009dcd8c;            // the tile it's over
-extern "C" int DAT_009dcd90;
-extern "C" MapObject *DAT_009dcd10;         // the object it's over
-extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's place, copied
-extern "C" int DAT_009dcd70;            // how many views there are
+extern "C" int g_mouse_position_y;
+extern "C" float g_mouse_screen_x;      // the mouse on the screen, y as the backend has it
+extern "C" float g_mouse_screen_y;
+extern "C" int g_tile_under_mouse_x;    // the tile it's over
+extern "C" int g_tile_under_mouse_y;
+extern "C" MapObject *g_object_under_mouse;  // the object it's over
+extern "C" DrawnView g_current_view;    // the current view's place, copied
+extern "C" int g_view_count;            // how many views there are
 extern "C" int DAT_009dd0a0;            // the frames drawn
-extern "C" int DAT_009dcfc0;            // the pixels of the images drawn this frame
-extern "C" int DAT_007518f0;            // whether the time goes on
-extern "C" int DAT_009db8f0;            // only the interface is drawn
-extern "C" int DAT_007501b4;            // the cursor is drawn
-extern "C" int DAT_007501b0;            // the objects are
+extern "C" int g_drawn_image_pixels;    // the pixels of the images drawn this frame
+extern "C" int g_weather_moves;         // whether the time goes on
+extern "C" int g_only_interface_drawn;  // only the interface is drawn
+extern "C" int g_cursor_drawn;          // the cursor is drawn
+extern "C" int g_objects_drawn;         // the objects are
 extern "C" int DAT_009db7fc;            // the player's colour
-extern "C" int DAT_00751230;            // depth is compared by the smaller
+extern "C" int g_nearer_is_smaller;     // depth is compared by the smaller
 extern "C" int DAT_009db3fc;            // the view and the setting 0x5d6480 changed
 extern "C" int DAT_009db3f8;
 extern "C" Level *g_current_level;          // the current level
 
 // The console's commands' settings
-extern "C" int DAT_009db8b0;            // the views tinted, a colour each
-extern "C" int DAT_009db8b8;            // the cursor's size, in pixels
-extern "C" int DAT_009db8cc;            // the banners shown
-extern "C" int DAT_009db8d4;
-extern "C" int DAT_009db8d8;            // the screen under the mouse shown so many times larger
-extern "C" int DAT_009db8e4;            // so many textures made each frame
-extern "C" ByteText DAT_009db874;       // a texture shown
-extern "C" int DAT_007501cc;            // the cursor's number, or -1
+extern "C" int g_views_are_tinted;      // the views tinted, a colour each
+extern "C" int g_cursor_size;           // the cursor's size, in pixels
+extern "C" int g_banners_shown;         // the banners shown
+extern "C" int g_placement_test;
+extern "C" int g_zoom_in;               // the screen under the mouse shown so many times larger
+extern "C" int g_textures_a_frame;      // so many textures made each frame
+extern "C" ByteText g_shown_texture_name;  // a texture shown
+extern "C" int g_forced_cursor;         // the cursor's number, or -1
 
 extern "C" const char DAT_00750c24[];   // where the tile's place goes, on the console
 
 // How long the last frames took, in seconds, for Graph.DrawDistance
-extern "C" float DAT_009db3e0[4];
-extern "C" int DAT_009db3f0;            // the index of the oldest,
-extern "C" int DAT_009db3f4;            // and of the next
+extern "C" float g_last_frame_times[4];
+extern "C" int g_first_frame_index;     // the index of the oldest,
+extern "C" int g_next_frame_index;      // and of the next
 
 // The pictures and meshes drawn with
-extern "C" Texture *DAT_009db860;           // the cursors
-extern "C" Texture *DAT_009db89c;           // the marks in the players' colours, by their
-extern "C" Texture *DAT_009db898;           // two looks (src/options.cpp)
-extern "C" Texture *DAT_009db7e8;
-extern "C" Texture *DAT_009db448;
+extern "C" Texture *g_cursors_texture;      // the cursors
+extern "C" Texture *g_first_side_texture;   // the marks in the players' colours, by their
+extern "C" Texture *g_second_side_texture;  // two looks (src/options.cpp)
+extern "C" Texture *g_mark_texture;
+extern "C" Texture *g_bars_texture;
 extern "C" Texture *DAT_009db850;
-extern "C" Texture *DAT_009db848;           // the players' banners, an image each
-extern "C" Texture *DAT_009db85c;           // the logo's three parts
-extern "C" Texture *DAT_009db858;
-extern "C" Texture *DAT_009db854;
-extern "C" Mesh *DAT_009db86c;
-extern "C" Mesh *DAT_009db868;
-extern "C" Mesh *DAT_009db864;
-extern "C" Mesh *LSDAT_009fca30;
-extern "C" Mesh *LSDAT_009fca2c;
+extern "C" Texture *g_banner_texture;       // the players' banners, an image each
+extern "C" Texture *g_logo_texture_1;       // the logo's three parts
+extern "C" Texture *g_logo_texture_2;
+extern "C" Texture *g_logo_texture_3;
+extern "C" Mesh *g_noise_mesh;
+extern "C" Mesh *g_scream_mesh;
+extern "C" Mesh *g_disabled_mesh;
+extern "C" Mesh *g_disabled_building_mesh;
+extern "C" Mesh *g_no_power_mesh;
 extern "C" const char DAT_00750b30[];       // their files
 extern "C" const char DAT_00750b44[];
 extern "C" const char DAT_00750b60[];
 extern "C" const char DAT_00750b74[];
 extern "C" const char DAT_00750b88[];
 extern "C" const char DAT_00750ba0[];
-extern "C" const char LSDAT_0076fb28[];
-extern "C" const char LSDAT_0076fb30[];
-extern "C" const char DAT_00750bb8[];
-extern "C" const char DAT_00750bc0[];
-extern "C" const char DAT_00750bc8[];
+extern "C" const char g_no_power_name[];
+extern "C" const char g_disable_building_name[];
+extern "C" const char g_disable_name[];
+extern "C" const char g_scream_name[];
+extern "C" const char g_noise_name[];
 extern "C" const char DAT_00750bd0[];
 extern "C" const char DAT_00750c58[];
 extern "C" const char DAT_00750c44[];
 extern "C" const char DAT_00750c30[];
-extern "C" int DAT_009db904;            // how much longer the logo is shown
+extern "C" int g_logo_ticks_left;       // how much longer the logo is shown
 
-extern "C" ByteText DAT_009db7e4;       // the name of a movie to show
+extern "C" ByteText g_film_to_show;     // the name of a movie to show
 
 extern "C" int g_moving_shadows_on;
-extern "C" int DAT_009db8a0;
+extern "C" int g_statistics_asked_time;
 extern "C" int DAT_009db8a4;
-extern "C" int LSDAT_009fc73c;
-extern "C" int DAT_009db87c;            // which bars a unit has when it's selected
-extern "C" int DAT_009db880;            // (src/options.cpp)
-extern "C" int DAT_009db884;
-extern "C" int DAT_009db888;
-extern "C" int DAT_009db88c;
-extern "C" int DAT_009db890;
-extern "C" int LSDAT_009fca4c;
+extern "C" int g_damaged_selection_ticks;
+extern "C" int g_shows_temperature_bar;  // which bars a unit has when it's selected
+extern "C" int g_shows_experience_bar;  // (src/options.cpp)
+extern "C" int g_shows_ammunition_bar;
+extern "C" int g_shows_electronics_bar;
+extern "C" int g_shows_shield_bar;
+extern "C" int g_shows_hit_points_bar;
+extern "C" int g_shows_damaged_selection;
 
 #define CLOSE 0.001f
 #define WHITE 0xffffffff
@@ -181,26 +181,26 @@ static __forceinline void set_climates()
         for (int j = 0; j < 3; j++) {
             DAT_009db4e0[i][j] = 0;
             DAT_009db498[i][j] = 0;
-            DAT_009db740[i][j] = light[i][j];
-            DAT_009db6f8[i][j] = sun[i][j];
-            DAT_009db528[i][j] = fog[i][j];
-            DAT_009db450[i][j] = direction[i][j];
-            DAT_009db698[i][j] = grey[i];
-            DAT_009db638[i][j] = grey[i];
-            DAT_009db5d8[i][j] = grey[i];
-            DAT_009db578[i][j] = grey[i];
+            g_ambient_light_colours[i][j] = light[i][j];
+            g_sun_light_colours[i][j] = sun[i][j];
+            g_fog_colours[i][j] = fog[i][j];
+            g_light_sun_directions[i][j] = direction[i][j];
+            g_rain_colours[i][j] = grey[i];
+            g_rain_end_colours[i][j] = grey[i];
+            g_snow_colours[i][j] = grey[i];
+            g_snow_end_colours[i][j] = grey[i];
         }
-        DAT_009db698[i][3] = alpha[i];
-        DAT_009db638[i][3] = 0;
-        DAT_009db5d8[i][3] = 255.0f;
-        DAT_009db578[i][3] = 0;
-        DAT_009db7c0[i] = a[i];
-        DAT_009db7a8[i] = b[i];
-        DAT_009db790[i] = c[i];
+        g_rain_colours[i][3] = alpha[i];
+        g_rain_end_colours[i][3] = 0;
+        g_snow_colours[i][3] = 255.0f;
+        g_snow_end_colours[i][3] = 0;
+        g_fog_a[i] = a[i];
+        g_fog_b[i] = b[i];
+        g_fog_c[i] = c[i];
     }
-    DAT_009db7f0[0] = 0;
-    DAT_009db7f0[1] = 0;
-    DAT_009db7f0[2] = 0;
+    g_fog_colour[0] = 0;
+    g_fog_colour[1] = 0;
+    g_fog_colour[2] = 0;
 }
 
 // The renderer started on a device, over the window. 0 if it can't be
@@ -211,36 +211,36 @@ extern "C" int __stdcall start_renderer(int device, HWND window)
     array_set_size_step(&g_seen_objects, 200, -1, 1);
     array_set_size_step(&g_seen_effects, 200, -1, 1);
     array_set_size_step(&g_seen_first_effects, 200, -1, 1);
-    set_texture(DAT_009db860, FUN_005ece90(DAT_00750bd0));
-    DAT_009db8a0 = 0;
+    set_texture(g_cursors_texture, find_texture(DAT_00750bd0));
+    g_statistics_asked_time = 0;
     DAT_009db8a4 = 0;
-    set_mesh(DAT_009db86c, load_mesh(DAT_00750bc8));
-    set_mesh(DAT_009db868, load_mesh(DAT_00750bc0));
-    set_mesh(DAT_009db864, load_mesh(DAT_00750bb8));
-    set_mesh(LSDAT_009fca30, load_mesh(LSDAT_0076fb30));
-    set_mesh(LSDAT_009fca2c, load_mesh(LSDAT_0076fb28));
-    set_texture(DAT_009db89c, FUN_005ece90(DAT_00750ba0));
-    set_texture(DAT_009db898, FUN_005ece90(DAT_00750b88));
-    set_texture(DAT_009db7e8, FUN_005ece90(DAT_00750b74));
-    set_texture(DAT_009db448, FUN_005ece90(DAT_00750b60));
-    set_texture(DAT_009db850, FUN_005ece90(DAT_00750b44));
-    set_texture(DAT_009db848, FUN_005ecb00(BANNER, BANNER, BANNERS, 0, DAT_00750b30));
-    DAT_009db848->FUN_005ed670(1, BANNERS, 1);
+    set_mesh(g_noise_mesh, load_mesh(g_noise_name));
+    set_mesh(g_scream_mesh, load_mesh(g_scream_name));
+    set_mesh(g_disabled_mesh, load_mesh(g_disable_name));
+    set_mesh(g_disabled_building_mesh, load_mesh(g_disable_building_name));
+    set_mesh(g_no_power_mesh, load_mesh(g_no_power_name));
+    set_texture(g_first_side_texture, find_texture(DAT_00750ba0));
+    set_texture(g_second_side_texture, find_texture(DAT_00750b88));
+    set_texture(g_mark_texture, find_texture(DAT_00750b74));
+    set_texture(g_bars_texture, find_texture(DAT_00750b60));
+    set_texture(DAT_009db850, find_texture(DAT_00750b44));
+    set_texture(g_banner_texture, make_texture(BANNER, BANNER, BANNERS, 0, DAT_00750b30));
+    g_banner_texture->set_image_counts(1, BANNERS, 1);
     for (int i = 0; i < BANNERS; i++) {
-        HeldImage banner(DAT_009db848, BANNER_NUMBER(i));
+        HeldImage banner(g_banner_texture, BANNER_NUMBER(i));
         memset(banner.pixels, 0, BANNER * BANNER * sizeof(DWORD));
     }
-    DAT_009db904 = 0;
-    DAT_007501a8 = 35;
-    DAT_009db88c = 1;
-    DAT_009db890 = 1;
-    DAT_009db888 = 0;
-    DAT_009db880 = 1;
-    DAT_009db884 = 1;
-    DAT_009db87c = 0;
-    LSDAT_009fca4c = 1;
-    LSDAT_009fc73c = 60;
-    DAT_009db570 = 1;
+    g_logo_ticks_left = 0;
+    g_sun_light_angle = 35;
+    g_shows_shield_bar = 1;
+    g_shows_hit_points_bar = 1;
+    g_shows_electronics_bar = 0;
+    g_shows_experience_bar = 1;
+    g_shows_ammunition_bar = 1;
+    g_shows_temperature_bar = 0;
+    g_shows_damaged_selection = 1;
+    g_damaged_selection_ticks = 60;
+    g_looks_under_mouse = 1;
     g_moving_shadows_on = 1;
     set_climates();
     return 1;
@@ -249,23 +249,23 @@ extern "C" int __stdcall start_renderer(int device, HWND window)
 // Let go of, the window too if asked
 extern "C" void __stdcall stop_renderer(int window)
 {
-    set_texture(DAT_009db860, 0);
+    set_texture(g_cursors_texture, 0);
     FUN_005feb00(window);
-    set_texture(DAT_009db448, 0);
+    set_texture(g_bars_texture, 0);
     set_texture(DAT_009db850, 0);
-    set_texture(DAT_009db848, 0);
-    set_texture(DAT_009db85c, 0);
-    set_texture(DAT_009db858, 0);
-    set_texture(DAT_009db854, 0);
-    set_mesh(DAT_009db86c, 0);
-    set_mesh(DAT_009db868, 0);
-    set_mesh(DAT_009db864, 0);
-    set_mesh(LSDAT_009fca30, 0);
-    set_mesh(LSDAT_009fca2c, 0);
-    set_texture(DAT_009db89c, 0);
-    set_texture(DAT_009db898, 0);
-    set_texture(DAT_009db7e8, 0);
-    DAT_009db808.FUN_006790b0();
+    set_texture(g_banner_texture, 0);
+    set_texture(g_logo_texture_1, 0);
+    set_texture(g_logo_texture_2, 0);
+    set_texture(g_logo_texture_3, 0);
+    set_mesh(g_noise_mesh, 0);
+    set_mesh(g_scream_mesh, 0);
+    set_mesh(g_disabled_mesh, 0);
+    set_mesh(g_disabled_building_mesh, 0);
+    set_mesh(g_no_power_mesh, 0);
+    set_texture(g_first_side_texture, 0);
+    set_texture(g_second_side_texture, 0);
+    set_texture(g_mark_texture, 0);
+    g_film_player.close();
 }
 
 template <class T>
@@ -276,7 +276,7 @@ __forceinline void release(T *&slot)
     slot = 0;
 }
 
-void Type_006790b0::FUN_006790b0()
+void ShownFilm::close()
 {
     release(field_10);
     release(field_c);
@@ -290,20 +290,20 @@ void Type_006790b0::FUN_006790b0()
 // The cursors' file; 0 if there's none
 extern "C" int __stdcall load_cursors(const char *file)
 {
-    Texture *texture = FUN_005ece90(file);
-    set_texture(DAT_009db860, texture);
+    Texture *texture = find_texture(file);
+    set_texture(g_cursors_texture, texture);
     return texture != 0;
 }
 
 // The name of a movie to show, set, and given
 extern "C" void __stdcall set_movie(const char *name)
 {
-    DAT_009db7e4.assign(name);
+    g_film_to_show.assign(name);
 }
 
 extern "C" ByteText *next_movie()
 {
-    return &DAT_009db7e4;
+    return &g_film_to_show;
 }
 
 // --- the players' banners ----------------------------------------------------------------
@@ -312,8 +312,8 @@ extern "C" ByteText *next_movie()
 extern "C" void __stdcall clear_banner(Player *player)
 {
     int colour = player->colour;
-    if (DAT_009db848) {
-        HeldImage banner(DAT_009db848, BANNER_NUMBER(colour));
+    if (g_banner_texture) {
+        HeldImage banner(g_banner_texture, BANNER_NUMBER(colour));
         memset(banner.pixels, 0, BANNER * BANNER * sizeof(DWORD));
     }
 }
@@ -321,10 +321,10 @@ extern "C" void __stdcall clear_banner(Player *player)
 // A colour's banner from a texture's file
 extern "C" void __stdcall load_banner(ByteText *name, int colour)
 {
-    Texture *texture = FUN_005ece90(name->chars());
+    Texture *texture = find_texture(name->chars());
     if (texture) {
         {
-            HeldImage banner(DAT_009db848, BANNER_NUMBER(colour));
+            HeldImage banner(g_banner_texture, BANNER_NUMBER(colour));
             HeldImage from(texture, 0);
             for (int i = 0; i < BANNER * BANNER; i++)
                 banner.pixels[i] = from.pixels[i];
@@ -348,7 +348,7 @@ static __forceinline void banner_file(ByteText &file, unsigned id)
     ByteText directory, name, path;
     load_text(directory, TEXT_BANNERS);
     load_text(name, id);
-    FUN_0051b160(&path, directory.chars(), name.chars());
+    join_path_called(&path, directory.chars(), name.chars());
     name.destroy();
     directory.destroy();
     file.ref(&path);
@@ -387,27 +387,27 @@ extern "C" void __stdcall set_race_banner(Player *player)
 // pixels, from the mouse; at: where. Its texture is the caller's to let go of
 static __forceinline Texture *draw_zoomed(int below, int lines, float at)
 {
-    int x = (int)DAT_009dc7f8;
-    int y = (int)DAT_009dc7f4 + below;
-    int last_x = DAT_009dcf40 - (ZOOMED - 1);
-    int last_y = DAT_009dcf3c - lines;
+    int x = (int)g_mouse_screen_x;
+    int y = (int)g_mouse_screen_y + below;
+    int last_x = g_device_width - (ZOOMED - 1);
+    int last_y = g_device_height - lines;
     x = x < 0 ? 0 : x > last_x ? last_x : x;
     y = y < 0 ? 0 : y > last_y ? last_y : y;
-    Texture *texture = FUN_005ecb00(ZOOMED, ZOOMED, 1, 0, 0);
+    Texture *texture = make_texture(ZOOMED, ZOOMED, 1, 0, 0);
     {
         HeldImage image(texture, 0);
-        DAT_009dd084(x, y, x + ZOOMED - 1, y + ZOOMED - 1, image.pixels);
+        g_read_screen(x, y, x + ZOOMED - 1, y + ZOOMED - 1, image.pixels);
     }
     texture->use(0, 0x1000);
-    DAT_009dd150(0, 0);
-    int size = DAT_009db8d8 * ZOOMED;
-    double part = 1.0f / DAT_009db8d8;
-    float to = part * DAT_009dd0f4[0] + 1.0f;
-    float from = (double)rounded(part) * DAT_009dd0ec[0];
-    DAT_009dd064(DAT_009dd0dc[0] + at, (float)(size + (int)at) + DAT_009dd0e4[0],
-                 DAT_009dd0dc[0] + 100.0f, (float)(size + 100) + DAT_009dd0dc[0],
-                 from, to, from, to, WHITE, NEAREST);
-    DAT_009dd150(1, 0);
+    g_set_texture_filter(0, 0);
+    int size = g_zoom_in * ZOOMED;
+    double part = 1.0f / g_zoom_in;
+    float to = part * g_texture_far_edge_offset[0] + 1.0f;
+    float from = (double)rounded(part) * g_texture_edge_offset[0];
+    g_draw_rectangle(g_picture_edge_offset[0] + at, (float)(size + (int)at) + g_picture_far_edge_offset[0],
+                     g_picture_edge_offset[0] + 100.0f, (float)(size + 100) + g_picture_edge_offset[0],
+                     from, to, from, to, WHITE, NEAREST);
+    g_set_texture_filter(1, 0);
     return texture;
 }
 
@@ -416,15 +416,15 @@ static __forceinline Texture *draw_zoomed(int below, int lines, float at)
 // and whether they go back and forth. once: only once, by the game's own count
 extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float height, int cursor, int once)
 {
-    DAT_009db860->use(cursor, 0x1000);
-    const TextureImage *image = &DAT_009db860->texture_images.elements[cursor];
-    int ticks = image->field_18[3];
-    int back = image->field_18[2];
+    g_cursors_texture->use(cursor, 0x1000);
+    const TextureImage *image = &g_cursors_texture->texture_images.elements[cursor];
+    int ticks = image->extra_numbers[3];
+    int back = image->extra_numbers[2];
     if (!ticks)
         ticks = 1;
-    double left = (double)image->field_18[0] * width * (1 / 32.0f);
+    double left = (double)image->extra_numbers[0] * width * (1 / 32.0f);
     float right = rounded(width - left);
-    float below = rounded((double)(32 - image->field_18[1]) * height * (1 / 32.0f));
+    float below = rounded((double)(32 - image->extra_numbers[1]) * height * (1 / 32.0f));
     float above = rounded((double)height - below);
 
     ScreenPoint a, b, c, d;
@@ -455,15 +455,15 @@ extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float
     float half = g_texture_scale * 0.5f;
     double u = (step & 1) * half;
     float v = rounded((step >> 1 & 1) * half);
-    double far_side = (double)DAT_009dd0f4[1] - 1 / 64.0f;
-    float u_left = DAT_009dd0ec[1] + u + 1 / 64.0f;
+    double far_side = (double)g_texture_far_edge_offset[1] - 1 / 64.0f;
+    float u_left = g_texture_edge_offset[1] + u + 1 / 64.0f;
     float u_right = ((step & 1) + 1.0f) * half + far_side;
-    float v_top = DAT_009dd0ec[1] + v + 1 / 64.0f;
+    float v_top = g_texture_edge_offset[1] + v + 1 / 64.0f;
     float v_bottom = ((step >> 1 & 1) + 1.0f) * half + far_side;
-    DAT_009dd160(&a, &white, u_left, v_bottom, 255.0f, &b, &white, u_right, v_bottom, 255.0f,
-                 &c, &white, u_left, v_top, 255.0f);
-    DAT_009dd160(&b, &white, u_right, v_bottom, 255.0f, &d, &white, u_right, v_top, 255.0f,
-                 &c, &white, u_left, v_top, 255.0f);
+    g_draw_fogged_triangle(&a, &white, u_left, v_bottom, 255.0f, &b, &white, u_right, v_bottom, 255.0f,
+                           &c, &white, u_left, v_top, 255.0f);
+    g_draw_fogged_triangle(&b, &white, u_right, v_bottom, 255.0f, &d, &white, u_right, v_top, 255.0f,
+                           &c, &white, u_left, v_top, 255.0f);
 }
 
 #define VIEW_CURSORS 0x24               // the numbers from here on: the view's to choose
@@ -471,43 +471,43 @@ extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float
 // The cursor drawn: up to four images over each other, a byte each
 extern "C" void __stdcall draw_cursor(MapObject *object)
 {
-    int x = DAT_009dcd8c;
-    int y = DAT_009dcd90;
+    int x = g_tile_under_mouse_x;
+    int y = g_tile_under_mouse_y;
     unsigned cursor = mouse_over_map();
     if ((int)cursor >= VIEW_CURSORS)
         cursor = FUN_00658780(object, x, y);
     else if (g_game_state < GAME_NONE && g_interface)
-        g_interface->FUN_00483400();
-    float width = DAT_009dd038 * 0.1f;
-    float height = DAT_009dd034 * -0.1f;
+        g_interface->close_building_tip();
+    float width = g_half_screen_width * 0.1f;
+    float height = g_projection_scale_y * -0.1f;
 #ifdef PORT
     // A tenth of half the screen's width: on a wide one as on 4:3 of its height
-    float most = interface_width((float)DAT_009dcfc8, (float)DAT_009dcfc4) * 0.05f;
+    float most = interface_width((float)g_screen_width_float, (float)g_screen_height_float) * 0.05f;
     width = most;
     height = height < 0 ? -most : most;
 #endif
-    if (DAT_009db8b8)
-        width = height = (float)DAT_009db8b8;
-    DAT_009dc7f8 = (float)(g_mouse_position / 8);
-    double down = DAT_00a3d534 / 8;
-    if (DAT_009dd034 > 0)
-        down = DAT_009dcfc4 - down;
-    DAT_009dc7f4 = (float)down;
-    if (DAT_009db8d8 > 0 && DAT_009db8d8 < 5) {
+    if (g_cursor_size)
+        width = height = (float)g_cursor_size;
+    g_mouse_screen_x = (float)(g_mouse_position / 8);
+    double down = g_mouse_position_y / 8;
+    if (g_projection_scale_y > 0)
+        down = g_screen_height_float - down;
+    g_mouse_screen_y = (float)down;
+    if (g_zoom_in > 0 && g_zoom_in < 5) {
         Texture *first = draw_zoomed(0, 0, 200.0f);
         Texture *second = draw_zoomed(1, ZOOMED - 1, 400.0f);
         second->release_reference();
         first->release_reference();
     }
-    if (DAT_007501cc >= 0)
-        cursor = DAT_007501cc;
-    draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor & 0xff, 0);
+    if (g_forced_cursor >= 0)
+        cursor = g_forced_cursor;
+    draw_cursor_image(g_mouse_screen_x, g_mouse_screen_y, width, height, cursor & 0xff, 0);
     if (cursor >> 8 & 0xff)
-        draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 8 & 0xff, 0);
+        draw_cursor_image(g_mouse_screen_x, g_mouse_screen_y, width, height, cursor >> 8 & 0xff, 0);
     if (cursor >> 16 & 0xff)
-        draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 16 & 0xff, 0);
+        draw_cursor_image(g_mouse_screen_x, g_mouse_screen_y, width, height, cursor >> 16 & 0xff, 0);
     if (cursor >> 24)
-        draw_cursor_image(DAT_009dc7f8, DAT_009dc7f4, width, height, cursor >> 24, 1);
+        draw_cursor_image(g_mouse_screen_x, g_mouse_screen_y, width, height, cursor >> 24, 1);
 }
 
 // --- a frame -----------------------------------------------------------------------------
@@ -517,40 +517,41 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
 __forceinline void load_texture(Texture *&slot, const char *file)
 {
     if (!slot)
-        set_texture(slot, FUN_005ece90(file));
+        set_texture(slot, find_texture(file));
 }
 
 // The logo over a black screen that goes away
 extern "C" void draw_logo()
 {
-    if (DAT_009db904 <= 0) {
-        DAT_009db904 = 0;
+    if (g_logo_ticks_left <= 0) {
+        g_logo_ticks_left = 0;
         return;
     }
-    load_texture(DAT_009db85c, DAT_00750c58);
-    load_texture(DAT_009db858, DAT_00750c44);
-    load_texture(DAT_009db854, DAT_00750c30);
-    float x = (float)((DAT_009dcf40 - 3 * LOGO_PART) >> 1);
-    float y = (float)((DAT_009dcf3c - LOGO_PART) >> 1);
-    int gone = abs((DAT_009db904 & 0xff) - 0x80);
+    load_texture(g_logo_texture_1, DAT_00750c58);
+    load_texture(g_logo_texture_2, DAT_00750c44);
+    load_texture(g_logo_texture_3, DAT_00750c30);
+    float x = (float)((g_device_width - 3 * LOGO_PART) >> 1);
+    float y = (float)((g_device_height - LOGO_PART) >> 1);
+    int gone = abs((g_logo_ticks_left & 0xff) - 0x80);
     if (gone < 0x40)
         gone = 0x40;
     int alpha = (int)((1.0f - (gone - 0x40) * (1 / 64.0f)) * 255.0f);
     DWORD colour = alpha << 24 | 0xffffff;
-    DAT_009db85c->use(0, 0x1000);
+    g_logo_texture_1->use(0, 0x1000);
     g_blend_alpha();
-    DAT_009dd064(0, x, 0, (float)DAT_009dcf3c, 0, 0, 0, 0, colour, CLOSE);
-    DAT_009dd064(x + 3 * LOGO_PART, (float)DAT_009dcf40, 0, (float)DAT_009dcf3c, 0, 0, 0, 0, colour, CLOSE);
-    DAT_009dd064(x, x + 3 * LOGO_PART, 0, y, 0, 0, 0, 0, colour, CLOSE);
-    DAT_009dd064(x, x + 3 * LOGO_PART, y + LOGO_PART, (float)DAT_009dcf3c, 0, 0, 0, 0, colour, CLOSE);
-    Texture *parts[3] = { DAT_009db85c, DAT_009db858, DAT_009db854 };
+    g_draw_rectangle(0, x, 0, (float)g_device_height, 0, 0, 0, 0, colour, CLOSE);
+    g_draw_rectangle(x + 3 * LOGO_PART, (float)g_device_width, 0, (float)g_device_height, 0, 0, 0, 0, colour,
+                     CLOSE);
+    g_draw_rectangle(x, x + 3 * LOGO_PART, 0, y, 0, 0, 0, 0, colour, CLOSE);
+    g_draw_rectangle(x, x + 3 * LOGO_PART, y + LOGO_PART, (float)g_device_height, 0, 0, 0, 0, colour, CLOSE);
+    Texture *parts[3] = { g_logo_texture_1, g_logo_texture_2, g_logo_texture_3 };
     for (int i = 0; i < 3; i++) {
         parts[i]->use(0, 0x1000);
         g_blend_alpha();
-        DAT_009dd064(x, x + LOGO_PART, y, y + LOGO_PART, 0, 1.0f, 0, 1.0f, colour, CLOSE);
+        g_draw_rectangle(x, x + LOGO_PART, y, y + LOGO_PART, 0, 1.0f, 0, 1.0f, colour, CLOSE);
         x += LOGO_PART;
     }
-    DAT_009db904 -= 4;
+    g_logo_ticks_left -= 4;
 }
 
 // A colour the fog has now, or black, as the backend takes it
@@ -558,13 +559,13 @@ static __forceinline void fog_colour(Colour &colour, int fog)
 {
     colour.set(0, 0, 0);
     if (fog)
-        colour.set(DAT_009db7f0[0], DAT_009db7f0[1], DAT_009db7f0[2]);
+        colour.set(g_fog_colour[0], g_fog_colour[1], g_fog_colour[2]);
 }
 
 static __forceinline void fill(const RECT &place, DWORD colour, float z)
 {
-    DAT_009dd064((float)(unsigned)place.left, (float)(unsigned)place.right,
-                 (float)(unsigned)place.top, (float)(unsigned)place.bottom, 0, 0, 0, 0, colour, z);
+    g_draw_rectangle((float)(unsigned)place.left, (float)(unsigned)place.right,
+                     (float)(unsigned)place.top, (float)(unsigned)place.bottom, 0, 0, 0, 0, colour, z);
 }
 
 static __forceinline float shaken(float place, float by)
@@ -575,56 +576,56 @@ static __forceinline float shaken(float place, float by)
 // A view of the game drawn; object: what's under the mouse
 static __forceinline void draw_view(int view, int first, int current, MapObject **object)
 {
-    DAT_009dcdb8 = 0;
+    g_kept_face_count = 0;
     g_frame_number++;
     set_day_light();
     FUN_00546c50();
-    RECT place = DAT_009dcd18.field_c;
+    RECT place = g_current_view.screen_place;
     POINT mouse;
-    mouse.y = (int)(DAT_009dd034 > 0 ? DAT_009dcfc4 - DAT_009dc7f4 : DAT_009dc7f4);
-    mouse.x = (int)DAT_009dc7f8;
+    mouse.y = (int)(g_projection_scale_y > 0 ? g_screen_height_float - g_mouse_screen_y : g_mouse_screen_y);
+    mouse.x = (int)g_mouse_screen_x;
     if (PtInRect(&place, mouse)) {
         FUN_0060a5f0();
-        DAT_009db8d0 = 1;
+        g_mouse_in_drawn_view = 1;
     } else {
-        DAT_009db8d0 = 0;
+        g_mouse_in_drawn_view = 0;
         FUN_0060a620();
     }
-    FUN_006187d0();
+    shown_fog_mode();
     Colour fog;
-    fog.parts[0] = DAT_009db7f0[0] * g_colour_scale;
-    fog.parts[1] = DAT_009db7f0[1] * g_colour_scale;
-    fog.parts[2] = DAT_009db7f0[2] * g_colour_scale;
+    fog.parts[0] = g_fog_colour[0] * g_colour_scale;
+    fog.parts[1] = g_fog_colour[1] * g_colour_scale;
+    fog.parts[2] = g_fog_colour[2] * g_colour_scale;
     fog.parts[3] = 1.0f;
     g_set_fog_colour(&fog);
     g_drawn_right = -2;
     g_drawn_bottom = -2;
     g_drawn_left = -1;
     g_drawn_top = -1;
-    if (view_camera().field_bc > 0 && !is_paused() && !view_camera().field_b4) {
-        FUN_005fca20(g_view_index);
-        float by = view_camera().field_bc;
+    if (view_camera().shaking > 0 && !is_paused() && !view_camera().is_on_way) {
+        take_ground_height_at_once(g_view_index);
+        float by = view_camera().shaking;
         float y = shaken(g_camera_record.look_at[1], by);
         float x = shaken(g_camera_record.look_at[0], by);
-        FUN_005fc1e0(x, y, -1.0f, -1.0f, -1.0f, -1);
+        put_camera(x, y, -1.0f, -1.0f, -1.0f, -1);
     }
-    FUN_005fa4d0();
+    make_camera_matrix();
     if (!first) {
         // The first is cleared with the screen
         Colour clear;
-        fog_colour(clear, FUN_006187d0() == 2);
-        DAT_009dd130(0);
+        fog_colour(clear, shown_fog_mode() == 2);
+        g_set_textured(0);
         g_test_depth(0);
         DWORD colour = ((int)(clear.blue() * g_colour_scale) * 0x100
                         + (int)(clear.green() * g_colour_scale)) * 0x100
                        + (int)(clear.red() * g_colour_scale);
-        fill(DAT_009dcd18.field_c, colour | 0xff000000, DAT_009dcfbc - 0.001f);
+        fill(g_current_view.screen_place, colour | 0xff000000, g_depth_far - 0.001f);
         g_test_depth(1);
     }
     FUN_00546c50();
-    if (FUN_0060a630()) {
+    if (prepare_seen_cells()) {
         FUN_00617cc0();
-        if (view_camera().field_84) {
+        if (view_camera().layer) {
             gather_objects(g_game_state == GAME_EDITOR, 1);
             FUN_0060d7a0();
         } else {
@@ -632,26 +633,26 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
             FUN_00612c80();
         }
         FUN_00615a90();
-        if (DAT_007501b0)
+        if (g_objects_drawn)
             draw_objects(object);
-        if (!view_camera().field_84)
+        if (!view_camera().layer)
             FUN_00612f30();
         draw_shadows();
         g_set_fog(0);
         draw_lamp_beams();
         g_set_fog(1);
         g_write_depth(0);
-        DAT_009dd070(0);
+        g_draw_kept_faces(0);
         g_write_depth(1);
-        DAT_009dcdb8 = 0;
-        if (DAT_007501b0)
+        g_kept_face_count = 0;
+        if (g_objects_drawn)
             draw_effects();
         g_write_depth(0);
-        DAT_009dd070(0);
+        g_draw_kept_faces(0);
         g_write_depth(1);
-        DAT_009dcdb8 = 0;
+        g_kept_face_count = 0;
         FUN_00615020();
-        if (view_camera().field_84)
+        if (view_camera().layer)
             FUN_006111e0();
         else {
             FUN_0060c280();
@@ -659,18 +660,18 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
         }
         draw_bars(*object);
     }
-    if (view != DAT_009dcd70) {
+    if (view != g_view_count) {
         // The place's depth cleared for the one in it
-        DAT_009dd130(0);
+        g_set_textured(0);
         g_blend_alpha();
         g_test_depth(0);
         g_write_depth(1);
-        fill(DAT_009dcd18.field_c, 0, CLOSE);
+        fill(g_current_view.screen_place, 0, CLOSE);
         g_test_depth(1);
         g_blend_off();
     }
-    if (DAT_009db8b0) {
-        DAT_009dd130(0);
+    if (g_views_are_tinted) {
+        g_set_textured(0);
         g_blend_alpha();
         switch (view) {
         case 0:
@@ -693,25 +694,25 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
 // the last three
 static __forceinline void keep_time(__int64 time)
 {
-    if (!DAT_00a66d74)
-        FUN_006f3070();
-    int now = DAT_009db3f4;
-    DAT_009db3f4 = (now + 1) % 4;
-    DAT_009db3e0[now] = (KeptFloat)time / ((KeptFloat)(DWORD)DAT_00a66d74 * 1000.0f);
-    if ((DAT_009db3f4 - DAT_009db3f0 + 4) % 4 == 3) {
+    if (!g_clock_rate)
+        measure_clock_rate();
+    int now = g_next_frame_index;
+    g_next_frame_index = (now + 1) % 4;
+    g_last_frame_times[now] = (KeptFloat)time / ((KeptFloat)(DWORD)g_clock_rate * 1000.0f);
+    if ((g_next_frame_index - g_first_frame_index + 4) % 4 == 3) {
         float longest = 0;
         for (int i = 0; i < 3; i++)
-            if (DAT_009db3e0[(DAT_009db3f0 + i) % 4] >= longest)
-                longest = DAT_009db3e0[(DAT_009db3f0 + i) % 4];
-        DAT_009db3f0 = (DAT_009db3f0 + 1) % 4;
+            if (g_last_frame_times[(g_first_frame_index + i) % 4] >= longest)
+                longest = g_last_frame_times[(g_first_frame_index + i) % 4];
+        g_first_frame_index = (g_first_frame_index + 1) % 4;
         if (longest > 1 / 12.0f) {
-            DAT_007518bc -= 0.25f;
+            g_draw_distance -= 0.25f;
             return;
         }
         if (longest >= 1 / 18.0f)
             return;
     }
-    DAT_007518bc += 0.25f;
+    g_draw_distance += 0.25f;
 }
 
 // The screen drawn. still: the time doesn't go on in it
@@ -723,39 +724,39 @@ bool moon_draws_here();
 
 extern "C" void __stdcall draw_screen(int still)
 {
-    HWND window = DAT_00759f34;
-    if (!DAT_009dd09c || GetForegroundWindow() != window)
+    HWND window = g_game_window;
+    if (!g_renderer_running || GetForegroundWindow() != window)
         return;
 #ifdef PORT
     if (!moon_draws_here())
         return;
 #endif
     __int64 time = game_clock();
-    if (DAT_009db8f0) {
+    if (g_only_interface_drawn) {
         g_frame_number++;
         Colour none = { { 0, 0, 0, 0 } };
-        if (DAT_009dd120(&none, 0)) {
-            FUN_00658430();
+        if (g_begin_frame(&none, 0)) {
+            draw_interface();
             time = game_clock() - time;
-            DAT_009dd124(1);
-            FUN_005ff700();
+            g_end_frame(1);
+            save_film_picture();
         }
         keep_time(time);
         return;
     }
     if (!still)
-        DAT_007518f0 = !is_paused();
+        g_weather_moves = !is_paused();
 
     int current = g_view_index;
     Colour clear;
     fog_colour(clear, 0);
     if (current >= 0) {
-        for (int i = 0; i <= DAT_009dcd70; i++) {
-            if (i != current && FUN_005fba90(i == DAT_009dcd70 ? current : i)) {
+        for (int i = 0; i <= g_view_count; i++) {
+            if (i != current && use_view(i == g_view_count ? current : i)) {
                 set_day_light();
                 fog_colour(clear, g_game_state < GAME_NONE && g_view_index >= 0
-                    && FUN_006187d0() == 2);
-                FUN_005fba90(current);
+                    && shown_fog_mode() == 2);
+                use_view(current);
                 break;
             }
         }
@@ -766,82 +767,84 @@ extern "C" void __stdcall draw_screen(int still)
     clear.parts[1] *= g_colour_scale;
     clear.parts[2] *= g_colour_scale;
     clear.parts[3] = 1.0f;
-    if (DAT_009dd120(&clear, 1)) {
-        FUN_005fee20(0);
+    if (g_begin_frame(&clear, 1)) {
+        choose_vertex_lighting(0);
         if (g_game_state == GAME_NOT_YET)
-            FUN_00469a40(4);
-        FUN_005ed700();
+            set_game_state(4);
+        drop_unused_textures();
         FUN_005feb80();
-        DAT_009dcfc0 = 0;
+        g_drawn_image_pixels = 0;
         DAT_009dd0a0++;
         MapObject *object = 0;
-        DAT_009dc7f8 = (float)(g_mouse_position / 8);
-        DAT_009dc7f4 = (float)(DAT_00a3d534 / 8);
-        if (DAT_009dd034 > 0)
-            DAT_009dc7f4 = DAT_009dcfc4 - DAT_009dc7f4;
+        g_mouse_screen_x = (float)(g_mouse_position / 8);
+        g_mouse_screen_y = (float)(g_mouse_position_y / 8);
+        if (g_projection_scale_y > 0)
+            g_mouse_screen_y = g_screen_height_float - g_mouse_screen_y;
         if (g_game_state < GAME_NONE && g_view_index >= 0) {
             DAT_009db7fc = g_interface->get_part()->player->colour;
             int first = 1;
             current = g_view_index;
-            for (int i = 0; i <= DAT_009dcd70; i++) {
-                if (i != current && FUN_005fba90(i == DAT_009dcd70 ? current : i)) {
+            for (int i = 0; i <= g_view_count; i++) {
+                if (i != current && use_view(i == g_view_count ? current : i)) {
                     draw_view(i, first, current, &object);
                     first = 0;
                 }
             }
             g_test_depth(1);
             g_blend_off();
-            FUN_005fba90(current);
+            use_view(current);
         }
-        for (int i = 0; i < DAT_009db8e4; i++) {
-            Texture *texture = FUN_005ecb00(64, 64, 1, 0, 0);
+        for (int i = 0; i < g_textures_a_frame; i++) {
+            Texture *texture = make_texture(64, 64, 1, 0, 0);
             texture->use(0, 0x1000);
             if (texture)
                 texture->release_reference();
         }
-        DAT_009dcdb8 = 0;
-        FUN_00658430();
-        if (DAT_009db808.FUN_00678880())
-            DAT_009db808.show_frame();
+        g_kept_face_count = 0;
+        draw_interface();
+        if (g_film_player.is_shown())
+            g_film_player.show_frame();
         char text[256];
-        sprintf(text, DAT_00750c24, DAT_009dcd8c, DAT_009dcd90);
+        sprintf(text, DAT_00750c24, g_tile_under_mouse_x, g_tile_under_mouse_y);
         print_console_at(3, 8, text);
         FUN_006193f0();
-        if (DAT_007501b4)
+        if (g_cursor_drawn)
             draw_cursor(object);
-        MapObject *old = DAT_009dcd10;
-        DAT_009dcd10 = object;
+        MapObject *old = g_object_under_mouse;
+        g_object_under_mouse = object;
         if (object)
             object->references++;
         if (old)
             old->give_up();
         draw_logo();
-        if (DAT_009db874.buffer && DAT_009db874.buffer->length) {
-            Texture *texture = FUN_005ece90(DAT_009db874.chars());
+        if (g_shown_texture_name.buffer && g_shown_texture_name.buffer->length) {
+            Texture *texture = find_texture(g_shown_texture_name.chars());
             texture->use(0, 0x1000);
-            DAT_009dd150(0, 0);
-            DAT_009dd064(0, 256.0f, 0, 256.0f, 0, 1.0f, 0, 1.0f, WHITE, CLOSE);
-            DAT_009dd150(1, 0);
+            g_set_texture_filter(0, 0);
+            g_draw_rectangle(0, 256.0f, 0, 256.0f, 0, 1.0f, 0, 1.0f, WHITE, CLOSE);
+            g_set_texture_filter(1, 0);
             if (texture)
                 texture->release_reference();
         }
-        if (DAT_009db8d4)
+        if (g_placement_test)
             draw_test_pictures();
-        if (DAT_009db8cc) {
+        if (g_banners_shown) {
             for (int i = 0; i < BANNERS; i++) {
-                DAT_009db848->use(BANNER_NUMBER(i), 0x1000);
+                g_banner_texture->use(BANNER_NUMBER(i), 0x1000);
                 int x = i % 4 * 64 + 100;
                 int y = i / 4 * 64 + 100;
-                DAT_009dd064((float)x + DAT_009dd0dc[1], (float)(x + BANNER) + DAT_009dd0e4[1],
-                             (float)y + DAT_009dd0dc[1], (float)(y + BANNER) + DAT_009dd0e4[1],
-                             DAT_009dd0ec[1], DAT_009dd0f4[1] + 1.0f,
-                             DAT_009dd0ec[1], DAT_009dd0f4[1] + 1.0f,
-                             WHITE, DAT_00751230 ? CLOSE : 0.5f);
+                g_draw_rectangle((float)x + g_picture_edge_offset[1], (float)(x + BANNER)
+                                 + g_picture_far_edge_offset[1],
+                                 (float)y + g_picture_edge_offset[1], (float)(y + BANNER)
+                                 + g_picture_far_edge_offset[1],
+                                 g_texture_edge_offset[1], g_texture_far_edge_offset[1] + 1.0f,
+                                 g_texture_edge_offset[1], g_texture_far_edge_offset[1] + 1.0f,
+                                 WHITE, g_nearer_is_smaller ? CLOSE : 0.5f);
             }
         }
         time = game_clock() - time;
-        DAT_009dd124(1);
-        FUN_005ff700();
+        g_end_frame(1);
+        save_film_picture();
         if (object)
             object->give_up();
     }
@@ -853,24 +856,24 @@ extern "C" void __stdcall draw_screen(int still)
 extern "C" void __stdcall show_only_interface(int shown, Dialog *progress)
 {
     if (!shown) {
-        DAT_007501b4 = 1;
-        DAT_009db8f0 = 0;
+        g_cursor_drawn = 1;
+        g_only_interface_drawn = 0;
         return;
     }
-    DAT_007501b4 = 0;
-    if (!DAT_009db8f0) {
-        DAT_007518f0 = 0;
+    g_cursor_drawn = 0;
+    if (!g_only_interface_drawn) {
+        g_weather_moves = 0;
         draw_screen(1);
         draw_screen(1);
         draw_screen(1);
     }
-    DAT_009db8f0 = 1;
+    g_only_interface_drawn = 1;
     if (progress)
         progress->set_procedure(0, 0, 1, 0);
     draw_screen(0);
 }
 
-void Type_005d6b60::FUN_005d6b60()
+void ClearedRect::clear()
 {
     left = 0;
     top = 0;

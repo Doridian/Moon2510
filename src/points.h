@@ -12,19 +12,19 @@ static inline int absolute(int x)
 }
 
 // The points from one to another, added to a list
-extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int width,
+extern "C" void __stdcall line_tiles(PositionArgument from, PositionArgument to, int width,
                                      PositionArray *list);
 
 // The ways between two places in a tunnel, for the works 7 and 8
-extern "C" int __stdcall FUN_00443d40(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list);
-extern "C" int __stdcall FUN_00444080(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list);
+extern "C" int __stdcall plan_tunnel(PositionArgument from, PositionArgument to, PositionArray *list);
+extern "C" int __stdcall plan_narrow_tunnel(PositionArgument from, PositionArgument to, PositionArray *list);
 
 // A bridge's ways: two tiles wide (the work 5) and one (6). Each point's
 // third word is 0 for none, 1 for a part of it and 2 for an end; the height it
 // has is given
-extern "C" int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list,
-                                      int *height);
-extern "C" int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, PositionArray *list,
+extern "C" int __stdcall plan_bridge(PositionArgument from, PositionArgument to, PositionArray *list,
+                                     int *height);
+extern "C" int __stdcall FUN_00441370(PositionArgument from, PositionArgument to, PositionArray *list,
                                       int *height);
 
 // And one put on the map at once, two tiles wide and one, of parts of an entry's kind
@@ -32,18 +32,18 @@ extern "C" int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int 
 extern "C" int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
 
 // Whether a bridge can begin at a tile: two wide, one, and one to a side
-extern "C" int __stdcall FUN_004402b0(int x, int y, int layer);
-extern "C" int __stdcall FUN_004403e0(int x, int y, int layer);
+extern "C" int __stdcall can_begin_wide_bridge(int x, int y, int layer);
+extern "C" int __stdcall can_begin_narrow_bridge(int x, int y, int layer);
 extern "C" int __stdcall can_begin_bridge(int x, int y, int side);
 // Whether a tunnel can
-extern "C" int __stdcall FUN_00443ce0(int x, int y, int layer);
+extern "C" int __stdcall can_be_tunnel(int x, int y, int layer);
 // The ground's height behind a bridge's end and ahead of it, two wide and one
 extern "C" void __stdcall FUN_004417b0(int x, int y, int beside_x, int beside_y, int dx, int dy,
                                        int *behind, int *ahead);
 extern "C" void __stdcall FUN_00441b50(int x, int y, int dx, int dy, int *behind, int *ahead);
 // Whether one can end at a tile (and the one beside it), and the height it has then
-extern "C" int __stdcall FUN_00441cc0(int x, int y, int beside_x, int beside_y, int dx, int dy,
-                                      int on_bridge, int height, int other, int *out);
+extern "C" int __stdcall can_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy,
+                                             int on_bridge, int height, int other, int *out);
 extern "C" int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int height,
                                       int other, int *out);
 
@@ -53,7 +53,7 @@ extern "C" int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridg
     extern "C" PositionArray points;                                                              \
     extern "C" void destroyed()                                                                   \
     {                                                                                             \
-        set_vftable(&points, &Class_0072cd20::vftable);                                           \
+        set_vftable(&points, &PositionArrayBase::vftable);                                        \
         if (points.elements) {                                                                    \
             deallocate(points.elements);                                                          \
             points.elements = 0;                                                                  \

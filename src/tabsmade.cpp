@@ -3,8 +3,8 @@
 #include "widgets.h"
 #include "controls.h"
 
-int TabControl::FUN_00639560(unsigned flags, const RECT *rect, Window *window, int id,
-                             Look *look)
+int TabControl::make_tabs(unsigned flags, const RECT *rect, Window *window, int id,
+                          Look *look)
 {
     RECT place = *rect;
     if (!look)
@@ -20,9 +20,9 @@ int TabControl::FUN_00639560(unsigned flags, const RECT *rect, Window *window, i
     HeldReference found;
     found.held = 0;
     look->states.find(0, found);
-    Class_0073c894 *state = found.held;
+    LookState *state = found.held;
     found.let_go();
-    place.top += state->field_10[1].top - state->field_10[1].bottom + high;
+    place.top += state->pieces[1].top - state->pieces[1].bottom + high;
     unsigned bits = 0;
     if (!(flags & 0x10000000))
         bits = 0x4000;
@@ -30,12 +30,12 @@ int TabControl::FUN_00639560(unsigned flags, const RECT *rect, Window *window, i
         bits |= 1;
     if (flags & 0x20000)
         bits |= 0x80000000;
-    return FUN_0062b080(bits, &place, look, window, id, 0x10);
+    return make(bits, &place, look, window, id, 0x10);
 }
 
 // Its label as wide as its text, or as the look has it, after those before it;
 // the page moved to where the pages are, and shown
-int TabControl::insert_page(int index, Class_0073c5d0 *page, const WCHAR *name,
+int TabControl::insert_page(int index, InnerDialog *page, const WCHAR *name,
                             Look *look)
 {
     RECT place = inner_place();
@@ -58,24 +58,24 @@ int TabControl::insert_page(int index, Class_0073c5d0 *page, const WCHAR *name,
     else if (index)
         place.left = labels.elements[labels.count - 1]->screen_place.right;
     place.right = place.left + across;
-    Class_0073c548 *label = (Class_0073c548 *)allocate_cleared(sizeof *label);
+    TabLabel *label = (TabLabel *)allocate_cleared(sizeof *label);
     if (label) {
         label->construct();
-        label->field_58 = 0;
-        label->field_5c.buffer = 0;
-        label->field_5c.init();
-        set_vftable(label, &Class_0073c548::vftable);
+        label->tabs = 0;
+        label->label.buffer = 0;
+        label->label.init();
+        set_vftable(label, &TabLabel::vftable);
     }
     if (!name)
-        name = page->field_58.chars();
-    label->field_58 = this;
-    label->field_5c.assign(name);
-    label->field_60 = FUN_0062b2c0(name);
-    if (!label->FUN_0065f100(&place, look))
+        name = page->title.chars();
+    label->tabs = this;
+    label->label.assign(name);
+    label->id = key_of_text(name);
+    if (!label->open_window(&place, look))
         return 0;
     labels.insert_at(index, label, 1);
     pages.insert_at(index, page, 1);
-    page->field_90 = this;
+    page->outer_window = this;
     RECT client = inner_place();
     page->move_by(client.left - page->screen_place.left, client.top - page->screen_place.top);
     label->give_up();

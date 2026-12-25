@@ -11,11 +11,11 @@
 extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param);
 extern "C" void __stdcall pause_game(int pause);
 extern "C" int is_paused();             // whether the game stands still
-extern "C" HINSTANCE DAT_00759ee0;      // where the resources are
+extern "C" HINSTANCE g_program_instance;  // where the resources are
 
 // Button's parts, each made by a function
 extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
-                                       void (Type_00537590::*constructor)());
+                                       void (HeldCounted::*constructor)());
 
 // A string the function's end lets go of
 struct LocalText : public WideText {
@@ -42,38 +42,38 @@ static __forceinline T *made(T * = 0)
     return 0;
 }
 
-__forceinline void construct(Class_0073ba34 *text)
+__forceinline void construct(LabelledControl *text)
 {
     text->Control::construct();
-    text->field_68.buffer = 0;
-    text->field_68.init();
+    text->label.buffer = 0;
+    text->label.init();
 }
 
 // The same with the parts cleared inline
 __forceinline void construct_inline(Button *button)
 {
-    construct((Class_0073ba34 *)button);
-    button->field_6c = 0;
-    button->field_70[0] = 0;
-    button->field_70[1] = 0;
-    button->field_70[2] = 0;
-    button->field_70[3] = 0;
+    construct((LabelledControl *)button);
+    button->inner_button = 0;
+    button->button_parts[0] = 0;
+    button->button_parts[1] = 0;
+    button->button_parts[2] = 0;
+    button->button_parts[3] = 0;
     set_vftable(button, &Button::vftable);
 }
 
 __forceinline void construct(TextControl *text)
 {
-    construct((Class_0073ba34 *)text);
+    construct((LabelledControl *)text);
     set_vftable(text, &TextControl::vftable);
 }
 
 __forceinline void construct(Button *button)
 {
-    construct((Class_0073ba34 *)button);
-    set_vftable(button, &Class_0073ba34::vftable);
-    button->field_6c = 0;
-    FUN_00401000(button->field_70, sizeof *button->field_70, 4,
-                 &Type_00537590::construct);
+    construct((LabelledControl *)button);
+    set_vftable(button, &LabelledControl::vftable);
+    button->inner_button = 0;
+    FUN_00401000(button->button_parts, sizeof *button->button_parts, 4,
+                 &HeldCounted::construct);
     set_vftable(button, &Button::vftable);
 }
 
@@ -89,8 +89,8 @@ __forceinline void construct(ListControl *list)
 {
     list->ScrollControl::construct();
     construct_window_array(&list->texts);
-    construct_window_array(&list->field_8c);
-    construct_window_array(&list->field_a0);
+    construct_window_array(&list->text_sizes);
+    construct_window_array(&list->selected_marks);
     construct_window_array(&list->field_b4);
     list->selected_line = -1;
     construct_window_array(&list->shown_lines);
@@ -103,38 +103,38 @@ __forceinline void construct(ScrollBar *bar)
     bar->Control::construct();
     bar->thumb = 0;
     set_vftable(bar, &ScrollBar::vftable);
-    bar->field_7c = 0;
-    bar->field_80 = 0;
-    bar->field_84 = 100;
+    bar->value = 0;
+    bar->lowest = 0;
+    bar->highest = 100;
 }
 
 __forceinline void construct(ComboBox *box)
 {
     box->Control::construct();
-    box->field_68 = 0;
+    box->edit = 0;
     box->list = 0;
-    box->field_70 = 0;
-    box->field_74 = 0;
+    box->open_button = 0;
+    box->focus_part = 0;
     set_vftable(box, &ComboBox::vftable);
 }
 
-__forceinline void construct(Class_0073b690 *slider)
+__forceinline void construct(Slider *slider)
 {
     slider->ScrollBar::construct();
-    set_vftable(slider, &Class_0073b690::vftable);
-    slider->field_98 = 0;
-    slider->field_90 = 0;
-    slider->field_94 = 100;
+    set_vftable(slider, &Slider::vftable);
+    slider->slider_value = 0;
+    slider->slider_lowest = 0;
+    slider->slider_highest = 100;
 }
 
 __forceinline void construct(ProgressBar *bar)
 {
     bar->Control::construct();
-    bar->field_68 = 0;
+    bar->full_part = 0;
     set_vftable(bar, &ProgressBar::vftable);
-    bar->field_74 = 0;
-    bar->field_6c = 0;
-    bar->field_70 = 100;
+    bar->value = 0;
+    bar->lowest = 0;
+    bar->highest = 100;
     bar->field_78 = 1;
 }
 
@@ -151,32 +151,32 @@ __forceinline void construct(TabControl *tabs)
 __forceinline void construct(ImageControl *image)
 {
     image->Control::construct();
-    image->field_84 = 0;
+    image->texture = 0;
     set_vftable(image, &ImageControl::vftable);
 }
 
-__forceinline void construct(Class_0073b3c8 *movie)
+__forceinline void construct(MovieControl *movie)
 {
     movie->ImageControl::construct();
-    movie->field_88.construct();
-    set_vftable(movie, &Class_0073b3c8::vftable);
+    movie->movie_player.construct();
+    set_vftable(movie, &MovieControl::vftable);
 }
 
 __forceinline void construct(Dialog *window)
 {
-    window->construct();
-    window->field_58.buffer = 0;
-    window->field_58.init();
+    window->Window::construct();
+    window->title.buffer = 0;
+    window->title.init();
     window->style = 0;
-    window->field_60 = 0;
+    window->procedure = 0;
     window->dialog_flags = 0;
     window->focus = 0;
     construct_window_array(&window->children);
-    window->field_8c = 0;
+    window->input_method_text = 0;
     set_vftable(window, &Dialog::vftable);
 }
 
-// A text made in a place, as 0x62baf0 does it for the styles it knows
+// A text made in a place, as make_text does it for the styles it knows
 __forceinline int TextControl::make(const WCHAR *text, unsigned style, const RECT *rect,
                                     Window *window, int id, Look *look)
 {
@@ -188,7 +188,7 @@ __forceinline int TextControl::make(const WCHAR *text, unsigned style, const REC
         own |= 0x1000000;
     if (!look)
         look = g_looks[2];
-    return FUN_0062b940(text, FUN_0062bc60(style) | own, rect, look, window, id, in_pixels(style));
+    return make_labelled(text, text_bits_of_style(style) | own, rect, look, window, id, in_pixels(style));
 }
 
 // --- from a resource ---------------------------------------------------------------------
@@ -272,7 +272,7 @@ __forceinline void to_text(const WCHAR *from, char *to)
 struct CopiedText {
     __forceinline CopiedText(const char *text)
     {
-        field_0 = LS_006711e0(strlen(text) + 1);
+        field_0 = character_buffer(strlen(text) + 1);
         MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, strlen(text) + 1);
     }
 
@@ -281,22 +281,22 @@ struct CopiedText {
 
 // A control of an extended template, before it's made: they're made once all
 // are read
-struct LSType_00632a80 {
-    __forceinline LSType_00632a80()
+struct TemplateControl {
+    __forceinline TemplateControl()
     {
-        field_4.left = field_4.top = field_4.right = field_4.bottom = 0;
-        field_24.buffer = 0;
-        field_24.init();
+        place.left = place.top = place.right = place.bottom = 0;
+        text.buffer = 0;
+        text.init();
     }
-    __forceinline ~LSType_00632a80() { field_24.release(); }
+    __forceinline ~TemplateControl() { text.release(); }
 
     int field_0;                        // its class, as make_control takes them all
-    RECT field_4;
+    RECT place;
     DWORD field_14;                     // the style
     DWORD field_18;                     // the extended one
     int field_1c;                       // its id
     int field_20;                       // its image
-    WideText field_24;
+    WideText text;
 };
 
 // Those read so far. Its functions are those of the class of words
@@ -309,65 +309,65 @@ struct LSClass_00a5db34 {
         room = 0;
         count = 0;
     }
-    __forceinline void add(LSType_00632a80 *control)
+    __forceinline void add(TemplateControl *control)
     {
         int index = count;
         SET_SIZE_BY(WordArray, this, index + 1, -1, 1);
         elements[index] = control;
     }
 
-    typedef LSType_00632a80 *Element;
+    typedef TemplateControl *Element;
 
     Vftable *field_0;                   // the vtable
-    LSType_00632a80 **elements;
+    TemplateControl **elements;
     int count;
     int room;
     int grow_by;
 };
-extern "C" LSClass_00a5db34 LSDAT_00a5db34;
+extern "C" LSClass_00a5db34 g_template_controls;
 extern "C" BYTE LSDAT_00a5db48;
 
 extern "C" void LS_00633400()
 {
-    set_vftable(&LSDAT_00a5db34, &WordArray::vftable);
-    if (LSDAT_00a5db34.elements) {
-        deallocate(LSDAT_00a5db34.elements);
-        LSDAT_00a5db34.elements = 0;
+    set_vftable(&g_template_controls, &WordArray::vftable);
+    if (g_template_controls.elements) {
+        deallocate(g_template_controls.elements);
+        g_template_controls.elements = 0;
     }
-    set_vftable(&LSDAT_00a5db34, &ArrayRoot::vftable);
+    set_vftable(&g_template_controls, &ArrayRoot::vftable);
 }
 
-static __forceinline LSType_00632a80 *new_control()
+static __forceinline TemplateControl *new_control()
 {
-    void *memory = allocate_cleared(sizeof(LSType_00632a80));
-    return memory ? new (memory) LSType_00632a80 : 0;
+    void *memory = allocate_cleared(sizeof(TemplateControl));
+    return memory ? new (memory) TemplateControl : 0;
 }
 
 // A control kept, to be made once all of them are read
 static __forceinline void keep_control(const RECT &place, DWORD style, DWORD shown, WORD id,
                                        int kind, int image, const CopiedText &wide)
 {
-    LSType_00632a80 *control = new_control();
+    TemplateControl *control = new_control();
     control->field_0 = kind;
-    control->field_4 = place;
+    control->place = place;
     control->field_14 = style;
     control->field_18 = shown;
     control->field_1c = id;
     control->field_20 = image;
-    control->field_24.assign(wide.field_0);
-    LSDAT_00a5db34.add(control);
+    control->text.assign(wide.field_0);
+    g_template_controls.add(control);
 }
 
 // The controls kept made
 static __forceinline void make_kept_controls(Dialog *dialog)
 {
-    for (int n = 0; n < LSDAT_00a5db34.count; n++) {
-        LSType_00632a80 *control = LSDAT_00a5db34.elements[n];
-        dialog->make_control(control->field_0, &control->field_4, control->field_14,
-            control->field_18, control->field_1c, control->field_20, control->field_24.chars());
-        control = LSDAT_00a5db34.elements[n];
+    for (int n = 0; n < g_template_controls.count; n++) {
+        TemplateControl *control = g_template_controls.elements[n];
+        dialog->make_control(control->field_0, &control->place, control->field_14,
+            control->field_18, control->field_1c, control->field_20, control->text.chars());
+        control = g_template_controls.elements[n];
         if (control) {
-            control->~LSType_00632a80();
+            control->~TemplateControl();
             deallocate(control);
         }
     }
@@ -385,7 +385,7 @@ static __forceinline void slide_in(Dialog *dialog, DWORD extended)
             from |= 2;
     } else
         from = -1;
-    dialog->FUN_00629d30(dialog->screen_place.left, dialog->screen_place.top, from);
+    dialog->move_to(dialog->screen_place.left, dialog->screen_place.top, from);
 }
 
 // A control's kind: a number, or the class of its name, -1 if it's none of ours
@@ -434,19 +434,19 @@ int Dialog::make_from_resource(const char *resource, Look *look)
     char text[MAX_PATH];
     if (!(LSDAT_00a5db48 & 1)) {
         LSDAT_00a5db48 |= 1;
-        LSDAT_00a5db34.make_empty();
+        g_template_controls.make_empty();
         atexit(LS_00633400);
     }
-    if (LSDAT_00a5db34.count > 0)
-        LSDAT_00a5db34.count = 0;
+    if (g_template_controls.count > 0)
+        g_template_controls.count = 0;
     if (style || children.count)
         return 0;
     if (!look)
         look = g_looks[0];
-    HRSRC found = FindResourceA(DAT_00759ee0, resource, RT_DIALOG);
+    HRSRC found = FindResourceA(g_program_instance, resource, RT_DIALOG);
     if (!found)
         return 0;
-    HGLOBAL loaded = LoadResource(DAT_00759ee0, found);
+    HGLOBAL loaded = LoadResource(g_program_instance, found);
     if (!loaded)
         return 0;
     const WCHAR *at = (const WCHAR *)LockResource(loaded);
@@ -469,15 +469,15 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         }
         at += 2;
         if (*at) {
-            field_58.assign(at);
+            title.assign(at);
             at += wcslen(at) + 1;
         }
         if (style & DS_SETFONT) {
             to_text(at + 3, text);
             at += wcslen(at + 3) + 4;
         }
-        place = FUN_00628840(&place, look, style);
-        if (!Window::FUN_0065f100(&place, look)) {
+        place = screen_rect(&place, look, style);
+        if (!Window::open_window(&place, look)) {
             style = 0;
             return 0;
         }
@@ -519,7 +519,7 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         }
         at += 2;
         if (*at) {
-            field_58.assign(at);
+            title.assign(at);
             at += wcslen(at) + 1;
         }
         if (style & DS_SETFONT) {
@@ -528,8 +528,8 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             to_text(at, text);
             at += wcslen(at + 1) + 2;
         }
-        place = FUN_00628840(&place, look, style);
-        if (!Window::FUN_0065f100(&place, look)) {
+        place = screen_rect(&place, look, style);
+        if (!Window::open_window(&place, look)) {
             style = 0;
             return 0;
         }
@@ -562,9 +562,9 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         }
         set_shown(5);
     }
-    take(field_8c, LS_0066c0f0(this));
-    if (LSDAT_00a5db34.count > 0)
-        LSDAT_00a5db34.count = 0;
+    take(input_method_text, make_input_method_text(this));
+    if (g_template_controls.count > 0)
+        g_template_controls.count = 0;
     return dialog_flags & 0x8000;
 }
 
@@ -591,11 +591,11 @@ int Dialog::make_control(int kind, const RECT *rect, DWORD style, DWORD extended
     case 0x80: {
         Button *button = made<Button>();
         look_up_wide(words, text);
-        button->LS_00639840(words.chars(), style, extended, rect, this, id, 0);
+        button->make_extended(words.chars(), style, extended, rect, this, id, 0);
         break;
     }
     case 0x81:
-        made<EditControl>()->FUN_006357c0(style, rect, this, id, 0);
+        made<EditControl>()->make_edit(style, rect, this, id, 0);
         break;
     case 0x82: {
         TextControl *label = made<TextControl>();
@@ -604,35 +604,35 @@ int Dialog::make_control(int kind, const RECT *rect, DWORD style, DWORD extended
         break;
     }
     case 0x83:
-        made<ListControl>()->FUN_006323a0(style, rect, this, id, 0);
+        made<ListControl>()->make_list(style, rect, this, id, 0);
         break;
     case 0x84:
-        made<ScrollBar>()->FUN_006301f0(style, rect, this, id, 0);
+        made<ScrollBar>()->make_scroll_bar(style, rect, this, id, 0);
         break;
     case 0x85:
-        made<ComboBox>()->FUN_00638060(style, rect, this, id, 0);
+        made<ComboBox>()->make_combo_box(style, rect, this, id, 0);
         break;
     case 0: {
-        Class_0073b690 *slider = made<Class_0073b690>();
+        Slider *slider = made<Slider>();
         Look *look = g_looks[15];
-        int parts = *look->FUN_00629170(0, 2);
+        int parts = *look->state_values(0, 2);
         Look *thumb = g_looks[parts];
         unsigned where = in_pixels(style);
-        slider->FUN_0062f720(bits(style), rect, this, id, look, thumb, where);
+        slider->make_range_control(bits(style), rect, this, id, look, thumb, where);
         break;
     }
     case 1:
-        made<ProgressBar>()->FUN_00630a10(style, rect, this, id, 0);
+        made<ProgressBar>()->make_progress_bar(style, rect, this, id, 0);
         break;
     case 2:
-        made<TabControl>()->FUN_00639560(style, rect, this, id, 0);
+        made<TabControl>()->make_tabs(style, rect, this, id, 0);
         break;
     case 3:
-        made<ImageControl>()->FUN_0062bec0(text, style, extended, rect, this, id);
+        made<ImageControl>()->make_image_by_name(text, style, extended, rect, this, id);
         break;
     case 4:
     {
-        Class_0073b3c8 *movie = made<Class_0073b3c8>();
+        MovieControl *movie = made<MovieControl>();
         if (text) {
             WideText file;
             ByteText bytes;
@@ -640,18 +640,18 @@ int Dialog::make_control(int kind, const RECT *rect, DWORD style, DWORD extended
             file.to_bytes(&bytes);
             ByteText passed;
             passed.copy(&bytes);
-            movie->FUN_0062c320(passed.chars(), style, extended, rect, this, id);
+            movie->make_movie(passed.chars(), style, extended, rect, this, id);
             passed.release();
             bytes.release();
             file.release();
         } else
-            movie->FUN_0062c320(0, style, extended, rect, this, id);
+            movie->make_movie(0, style, extended, rect, this, id);
     }
         break;
     case 5: {
         MeshButton *button = (MeshButton *)allocate_cleared(sizeof(MeshButton));
         button = button ? button->construct() : 0;
-        button->FUN_0062e490(style, rect, this, id, 0);
+        button->make_mesh_button(style, rect, this, id, 0);
         break;
     }
     default:
@@ -663,22 +663,22 @@ int Dialog::make_control(int kind, const RECT *rect, DWORD style, DWORD extended
 // --- a question --------------------------------------------------------------------------
 
 // The buttons' ids: an array of numbers (0x14 bytes)
-class Class_0073b3b8 {
+class ButtonIdArray {
 public:
     static const Vftable vftable;
 
-    __forceinline Class_0073b3b8()
+    __forceinline ButtonIdArray()
     {
         set_vftable(this, &vftable);
-        field_4 = 0;
-        field_8 = field_c = field_10 = 0;
+        elements = 0;
+        count = field_c = field_10 = 0;
     }
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
-        if (field_4) {
-            deallocate(field_4);
-            field_4 = 0;
+        if (elements) {
+            deallocate(elements);
+            elements = 0;
         }
         set_vftable(this, &ArrayRoot::vftable);
     }
@@ -686,34 +686,34 @@ public:
     // MFC's Add and InsertAt
     __forceinline void add(int number)
     {
-        int index = field_8;
-        FUN_006c5cd0(index + 1, -1, 1);
-        field_4[index] = number;
+        int index = count;
+        set_size(index + 1, -1, 1);
+        elements[index] = number;
     }
     __forceinline void insert_at(int index, int number, int count = 1)
     {
-        if (index >= field_8) {
-            FUN_006c5cd0(index + count, -1, 1);
+        if (index >= this->count) {
+            set_size(index + count, -1, 1);
         } else {
-            int size = field_8;
-            FUN_006c5cd0(field_8 + count, -1, 1);
-            FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
-            memset(&field_4[index], 0, count * sizeof *field_4);
+            int size = this->count;
+            set_size(this->count + count, -1, 1);
+            move_bytes(&elements[index + count], &elements[index], (size - index) * sizeof *elements);
+            memset(&elements[index], 0, count * sizeof *elements);
         }
         for (; count; count--)
-            field_4[index++] = number;
+            elements[index++] = number;
     }
-    void FUN_006c5cd0(int size, int grow, int release);     // SetSize
-    Class_0073b3b8 *FUN_0063b2c0(unsigned flags);   // slot 3: the deleting destructor
+    void set_size(int size, int grow, int release);         // SetSize
+    ButtonIdArray *FUN_0063b2c0(unsigned flags);    // slot 3: the deleting destructor
 
     Vftable *field_0;                   // the vtable
-    int *field_4;                       // the elements
-    int field_8;                        // how many
+    int *elements;                      // the elements
+    int count;                          // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
 
-Class_0073b3b8 *Class_0073b3b8::FUN_0063b2c0(unsigned flags)
+ButtonIdArray *ButtonIdArray::FUN_0063b2c0(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -723,7 +723,7 @@ Class_0073b3b8 *Class_0073b3b8::FUN_0063b2c0(unsigned flags)
 
 __forceinline void destruct(WideTextArray &strings)
 {
-    set_vftable(&strings, &LSClass_0074fc38::vftable);
+    set_vftable(&strings, &WideTextArrayBase::vftable);
     if (strings.elements) {
         destruct_strings(strings.elements, strings.count);
         deallocate(strings.elements);
@@ -741,10 +741,10 @@ extern "C" Dialog *__stdcall show_message_box(
     int *out, Look *look, Look *text_look, int slides)
 {
     WideTextArray names;
-    names.LS_00718670();
+    names.construct_empty();
     WideTextArray labels;
-    labels.LS_00718670();
-    Class_0073b3b8 ids;
+    labels.construct_empty();
+    ButtonIdArray ids;
     RECT place = { 0, 0, 0, 0 };
     if (!look)
         look = g_looks[0];
@@ -816,7 +816,7 @@ extern "C" Dialog *__stdcall show_message_box(
     size.cy += button_look->height * 5 / 2 - look->height;
     Dialog *window = made<Dialog>();
     RECT whole = { 0, 0, size.cx, size.cy };
-    if (!window->FUN_00626f20(0x10400801, &whole, look)) {
+    if (!window->make_dialog(0x10400801, &whole, look)) {
         ids.destruct();
         labels.destruct();
         names.destruct();
@@ -842,13 +842,13 @@ extern "C" Dialog *__stdcall show_message_box(
             construct_inline(button);
         else
             button = 0;
-        button->LS_00639840(labels.elements[n].chars(),
+        button->make_extended(labels.elements[n].chars(),
                              (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, 0,
-                             &place, window, ids.field_4[n], 0);
+                             &place, window, ids.elements[n], 0);
         place.left = button_look->height + place.right;
     }
     if (slides)
-        window->FUN_00629d30(window->screen_place.left, window->screen_place.top * 2 - place.top, -1);
+        window->move_to(window->screen_place.left, window->screen_place.top * 2 - place.top, -1);
     if (kind & 0x1000 && !is_paused()) {
         window->dialog_flags |= 0x20000;
         pause_game(!is_paused());
@@ -858,7 +858,7 @@ extern "C" Dialog *__stdcall show_message_box(
     window->set_procedure(procedure, ~kind >> 13 & 1, 1, 0);
     if (out)
         *out = -1;
-    window->field_4c = out;
+    window->result_place = out;
     window->give_up();
     ids.destruct();
     destruct(labels);

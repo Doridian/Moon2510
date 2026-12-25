@@ -27,9 +27,9 @@ WideText *WideText::construct()
     return this;
 }
 
-void ScriptedUnit::FUN_005356e0()
+void ScriptedUnit::own_release_held()
 {
-    CActive::FUN_0040c300();
+    CActive::own_release_held();
 }
 
 PlayerResearch *PlayerPart::FUN_005356d0()
@@ -37,50 +37,50 @@ PlayerResearch *PlayerPart::FUN_005356d0()
     return player->research;
 }
 
-const WCHAR *ScriptedUnit::LS_00538140()
+const WCHAR *ScriptedUnit::own_get_script_name()
 {
-    return field_118.FUN_005354d0();
+    return unit_name.characters_called();
 }
 
-void ScriptedUnit::LS_005380e0(const char *key)
+void ScriptedUnit::own_set_script_name(const char *key)
 {
     if (key)
-        field_118.LS_00538100(key);
+        unit_name.look_up_key(key);
 }
 
-int WideText::LS_00538100(const char *key)
+int WideText::look_up_key(const char *key)
 {
     return look_up_text(this, key);
 }
 
-// Held objects written (0x6ef0b0)
-extern "C" void __stdcall FUN_006ce790(Stream *stream, Type_00537590 *object)
+// Held objects written (Stream::write_object)
+extern "C" void __stdcall FUN_006ce790(Stream *stream, HeldCounted *object)
 {
     stream->write_object(object->get());
 }
 
 // A design's name: the record's own, or one made of its parts
-void ScriptedUnit::FUN_00535630()
+void ScriptedUnit::own_put_from_save()
 {
-    FUN_0040cf00();
-    if (field_118.get_length())
+    CActive::own_put_from_save();
+    if (unit_name.get_length())
         return;
     int id = field_90;
     if (id != -1) {
-        ProductionRecord *record = player_part()->FUN_005356d0()->FUN_0052d3a0(id);
+        ProductionRecord *record = player_part()->FUN_005356d0()->record_by_id(id);
         if (record)
-            field_118.FUN_00535370(&record->record_name);
+            unit_name.share_called(&record->record_name);
     } else {
         char room[sizeof(ProductionRecord)];
         ProductionRecord *record = (ProductionRecord *)room;
         WideText name;
-        field_118.FUN_00535370(FUN_0052b650(&name, record->FUN_004b92c0(this)));
-        name.FUN_0051a310();
-        record->FUN_004b9460();
+        unit_name.share_called(name_of_record(&name, record->construct_from_unit(this)));
+        name.release_called();
+        record->destruct_called();
     }
 }
 
-int ScriptedUnit::LS_00537010(int command)
+int ScriptedUnit::own_has_command(int command)
 {
     if (command >= 5 && command <= 0x8a) {
         const WCHAR *name = script->FUN_00536230(command);
@@ -90,15 +90,15 @@ int ScriptedUnit::LS_00537010(int command)
     return 0;
 }
 
-int ScriptedUnit::LS_00537160()
+int ScriptedUnit::own_recycle_percent()
 {
-    int own = ScriptedUnit::LS_00415d20();
+    int own = ScriptedUnit::get_recycle_percent();
     if (own != 0xff)
         return own;
     return player_part()->LS_004d1080();
 }
 
-void ScriptedUnit::FUN_00536180(SelectionCommandArray *commands)
+void ScriptedUnit::own_add_script_commands(SelectionCommandArray *commands)
 {
     for (int i = 5; i <= 0x8a; i++) {
         const WCHAR *name = script->FUN_00536230(i);
@@ -122,36 +122,36 @@ MenuCommand *MenuCommand::FUN_005363b0(int command, int parameter, int key,
 {
     command_name.buffer = 0;
     command_name.init();
-    field_1c.buffer = 0;
-    field_1c.init();
-    field_24.buffer = 0;
-    field_24.init();
+    second_name.buffer = 0;
+    second_name.init();
+    this->description.buffer = 0;
+    this->description.init();
     return set(command, parameter, key, name, second, description, c, d);
 }
 
 // --- the vehicles that repair --------------------------------------------------
 
-int RepairVehicle::LS_00531d20()
+int RepairVehicle::own_can_capture_vehicles()
 {
-    return repair_part->LS_00557310_s244();
+    return repair_part->can_capture_vehicles();
 }
 
-int RepairVehicle::LS_00531d50()
+int RepairVehicle::own_can_capture_buildings()
 {
-    return repair_part->LS_00557310_s245();
+    return repair_part->can_capture_buildings();
 }
 
 extern "C" int __stdcall LS_00531d00(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s244();
+        return unit->can_capture_vehicles();
     return 0;
 }
 
 extern "C" int __stdcall LS_00531d30(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s245();
+        return unit->can_capture_buildings();
     return 0;
 }
 
@@ -159,13 +159,13 @@ extern "C" int __stdcall LS_00531d30(MapObject *unit)
 // The script's handler slot's texts, key and flags, inline
 static __forceinline int has(RunningScript *script, int slot)
 {
-    return script->script.loaded->handlers.elements[slot].field_0 != 0;
+    return script->script.loaded->handlers.elements[slot].function != 0;
 }
 
 static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
 {
     if (has(script, slot))
-        return script->script.loaded->FUN_006cfa00(slot, script->variables());
+        return script->script.loaded->present_state_text(slot, script->variables());
     return L"";
 }
 
@@ -174,43 +174,45 @@ static __forceinline int in(int command, int a, int b)
     return command == a || command == b;
 }
 
-int RepairVehicle::LS_005317d0(int command)
+int RepairVehicle::own_has_command(int command)
 {
     const WCHAR *name;
     if (command == 14 || command == 21) {
         name = name_of(script, command);
         return name && *name
-               && (repair_part->FUN_0049bd90_s228() || repair_part->FUN_0049bd90_s229());
+               && (repair_part->can_repair_units() || repair_part->can_repair_buildings());
     }
     if (command == 15 || command == 22) {
         name = name_of(script, command);
         return name && *name
-               && (repair_part->FUN_0049bd90_s230() || repair_part->FUN_0049bd90_s231()
-                   || repair_part->LS_00557310_s244() || repair_part->LS_00557310_s245());
+               && (repair_part->can_capture_disabled_vehicles()
+                   || repair_part->can_capture_disabled_buildings()
+                   || repair_part->can_capture_vehicles() || repair_part->can_capture_buildings());
     }
     if (command == 16 || command == 23 || command == 0x87) {
         name = name_of(script, command);
-        return name && *name && repair_part->FUN_0049bd90_s232();
+        return name && *name && repair_part->can_paint();
     }
     if (command == 17 || command == 24 || (command >= 18 && command <= 20)) {
         name = name_of(script, command);
         return name && *name && repair_part->entry_values[0x4c / 4] & 0x20;
     }
-    return LS_00537010(command);
+    return ScriptedUnit::own_has_command(command);
 }
 
-void RepairVehicle::FUN_00530950(SelectionCommandArray *commands)
+void RepairVehicle::own_add_script_commands(SelectionCommandArray *commands)
 {
     for (int i = 5; i <= 0x8a; i++) {
         const WCHAR *name = name_of(script, i);
         if (!name || !*name)
             continue;
-        if (in(i, 14, 21) && !repair_part->FUN_0049bd90_s228() && !repair_part->FUN_0049bd90_s229())
+        if (in(i, 14, 21) && !repair_part->can_repair_units() && !repair_part->can_repair_buildings())
             continue;
-        if (in(i, 15, 22) && !repair_part->FUN_0049bd90_s230() && !repair_part->FUN_0049bd90_s231()
-            && !repair_part->LS_00557310_s244() && !repair_part->LS_00557310_s245())
+        if (in(i, 15, 22) && !repair_part->can_capture_disabled_vehicles()
+            && !repair_part->can_capture_disabled_buildings()
+            && !repair_part->can_capture_vehicles() && !repair_part->can_capture_buildings())
             continue;
-        if ((in(i, 16, 23) || i == 0x87) && !repair_part->FUN_0049bd90_s232())
+        if ((in(i, 16, 23) || i == 0x87) && !repair_part->can_paint())
             continue;
         if ((in(i, 17, 24) || (i >= 18 && i <= 20)) && !(repair_part->entry_values[0x4c / 4] & 0x20))
             continue;
@@ -218,8 +220,8 @@ void RepairVehicle::FUN_00530950(SelectionCommandArray *commands)
                                                : L"";
         const WCHAR *description = has(script, i) ? script->script.loaded->FUN_006cfb60(i)
                                                     : L"";
-        int d = has(script, i) ? script->script.loaded->FUN_006cfbd0(i) & 1 : 0;
-        int c = has(script, i) ? script->script.loaded->FUN_006cfbd0(i) & 2 : 0;
+        int d = has(script, i) ? script->script.loaded->get_handler_flags(i) & 1 : 0;
+        int c = has(script, i) ? script->script.loaded->get_handler_flags(i) & 2 : 0;
         int key = has(script, i) ? script->script.loaded->FUN_006cfba0(i) : 0;
         MenuCommand made;
         commands->add(*made.set(i, 0, key, name, second, description, c, d));
@@ -229,7 +231,7 @@ void RepairVehicle::FUN_00530950(SelectionCommandArray *commands)
 // --- the vehicles that build ---------------------------------------------------
 
 // Whether a builder's parameters let it do what a command of its script asks
-static __forceinline int can_do(const Type_0043bf80 *values, int command)
+static __forceinline int can_do(const BuilderValues *values, int command)
 {
     if (command == 0x23)
         return values->field_c8 != -1;
@@ -246,7 +248,7 @@ static __forceinline int can_do(const Type_0043bf80 *values, int command)
     return 1;
 }
 
-void BuilderVehicle::LS_0044c040(SelectionCommandArray *commands)
+void BuilderVehicle::own_add_script_commands(SelectionCommandArray *commands)
 {
     for (int i = 5; i <= 0x8a; i++) {
         const WCHAR *name = name_of(script, i);
@@ -258,15 +260,15 @@ void BuilderVehicle::LS_0044c040(SelectionCommandArray *commands)
                                                : L"";
         const WCHAR *description = has(script, i) ? script->script.loaded->FUN_006cfb60(i)
                                                     : L"";
-        int d = has(script, i) ? script->script.loaded->FUN_006cfbd0(i) & 1 : 0;
-        int c = has(script, i) ? script->script.loaded->FUN_006cfbd0(i) & 2 : 0;
+        int d = has(script, i) ? script->script.loaded->get_handler_flags(i) & 1 : 0;
+        int c = has(script, i) ? script->script.loaded->get_handler_flags(i) & 2 : 0;
         int key = has(script, i) ? script->script.loaded->FUN_006cfba0(i) : 0;
         MenuCommand made;
         commands->add(*made.set(i, 0, key, name, second, description, c, d));
     }
 }
 
-int BuilderVehicle::LS_0044c3d0(int command)
+int BuilderVehicle::own_has_command(int command)
 {
     if (command >= 5 && command <= 0x8a) {
         const WCHAR *name = name_of(script, command);

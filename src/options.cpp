@@ -1,6 +1,6 @@
-// The options: what the game is set to taken into a block (0x404960), put
-// into force (0x404db0), written with a player and read again, and the
-// window that shows them, a page for each kind (0x405520). The page of keys
+// The options: what the game is set to taken into a block (take_options), put
+// into force (apply_options), written with a player and read again, and the
+// window that shows them, a page for each kind (options_message). The page of keys
 // is src/optionkeys.cpp's.
 #include <windows.h>
 #include "widgets.h"
@@ -29,7 +29,7 @@
 #include "gamestate.h"
 
 // An array of strings again, with a vtable of its own
-class Class_0072b680 : public Class_0072b690 {
+class SchemeNameList : public ByteTextList {
 public:
     static const Vftable vftable;
 
@@ -51,20 +51,20 @@ public:
         }
         set_vftable(this, &ArrayRoot::vftable);
     }
-    Class_0072b680 *FUN_006fd800(unsigned flags);   // slot 3: the deleting destructor
+    SchemeNameList *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     __forceinline void add(const ByteText &text)        // MFC's Add, of one given by value
     {
         ByteText given;
         given.copy(&text);
         int index = count;
         if (index >= count)
-            FUN_004095a0(index + 1, -1, 1);
+            set_size(index + 1, -1, 1);
         elements[index].ref(&given);
         given.release();
     }
 };
 
-Class_0072b680 *Class_0072b680::FUN_006fd800(unsigned flags)
+SchemeNameList *SchemeNameList::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -74,86 +74,86 @@ Class_0072b680 *Class_0072b680::FUN_006fd800(unsigned flags)
 
 // The slider between the saves of its own: a press on it tells the options'
 // window where
-class Class_0072b5c4 : public ScrollBar {
+class SaveIntervalSlider : public ScrollBar {
 public:
-    __forceinline Class_0072b5c4() { construct(); }
+    __forceinline SaveIntervalSlider() { construct(); }
     __forceinline void construct();
-    Class_0072b5c4 *FUN_00408080(unsigned flags);   // slot 0: the deleting destructor
-    int FUN_00404920(int x, int y, int keys);       // slot 21: a press
+    SaveIntervalSlider *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
+    int own_left_released(int x, int y, int keys);  // slot 21: a press
 
     static const Vftable vftable;
 };
 
-extern "C" void __stdcall FUN_00404960(Options *options);
-extern "C" void __stdcall FUN_00404db0(Options *options);
-extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, int param);
-extern "C" void __cdecl FUN_00407fa0(WideText *out, const char *key, ...);
-extern "C" void __stdcall FUN_00408150(Dialog *page, Class_0072b680 *schemes);
-extern "C" void __stdcall FUN_00408730(Dialog *window, Options *options);
+extern "C" void __stdcall take_options(Options *options);
+extern "C" void __stdcall apply_options(Options *options);
+extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param);
+extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
+extern "C" void __stdcall FUN_00408150(Dialog *page, SchemeNameList *schemes);
+extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options);
 extern "C" void __stdcall FUN_004088b0(Dialog *window, Options *options);
 extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, int key);
-extern "C" void __stdcall FUN_004090d0(ListControl *names, ListControl *keys, int line);
-extern "C" void __stdcall FUN_00409190(ListControl *names, ListControl *keys,
-                                       Options *options, int place, int line);
+extern "C" void __stdcall wait_for_key_of_line(ListControl *names, ListControl *keys, int line);
+extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
+                                          Options *options, int place, int line);
 
 // --- the settings -----------------------------------------------------------
 
-extern "C" int DAT_007501c0;            // the lamps' spots are drawn (Graph.Mesh.Spots)
+extern "C" int g_draws_lamp_spots;      // the lamps' spots are drawn (Graph.Mesh.Spots)
 extern "C" int g_shadows_on;
 extern "C" int DAT_007501c8;
-extern "C" int DAT_009db87c;            // which bars a unit has when it's selected: this, armour,
-extern "C" int DAT_009db880;
-extern "C" int DAT_009db884;            // ammunition,
-extern "C" int DAT_009db888;
-extern "C" int DAT_009db88c;
-extern "C" int DAT_009db890;            // hit points
-extern "C" int LSDAT_009fca4c;          // and one of Lost Souls' own
-extern "C" int DAT_009db8dc;            // the sides' colours aren't lit:
-extern "C" Texture *DAT_009db898;           // the second texture of them,
-extern "C" Texture *DAT_009db89c;           // and the first
-extern "C" float DAT_009dd078;          // the gamma: blue,
-extern "C" float DAT_009dd07c;          // green,
-extern "C" float DAT_009dd080;          // red
-extern "C" float DAT_007518c4;          // the least distance drawn
-extern "C" float DAT_007510ac;          // the camera's greatest distance
-extern "C" float DAT_007510b4;          // and how it follows the slope
-extern "C" float DAT_007510b8;
-extern "C" float DAT_007510bc;
-extern "C" int DAT_009dcd84;
-extern "C" Type_00752078 g_panels_shown;
-extern "C" int DAT_00752080;            // the ticks a message stays
-extern "C" float DAT_00752088;          // how fast the mouse at an edge moves a view
-extern "C" float LSDAT_00771060;        // how fast the commands' keys do
-extern "C" float LSDAT_00771764;        // how fast the wheel zooms
-extern "C" int LSDAT_00a6038c;          // the mouse is turned round (interface.ReverseMouse)
-extern "C" int DAT_00746578;            // the commands' tips are shown
-extern "C" int DAT_00745424;            // whether the game saves itself, and
-extern "C" int DAT_00745428;            // after how many minutes
-extern "C" int DAT_00752678;            // the volumes: the music's
-extern "C" int DAT_0075267c;            // (and a quarter of it),
-extern "C" int DAT_00752680;
-extern "C" int DAT_00752684;
-extern "C" int DAT_00752688;
-extern "C" int DAT_0075268c;
-extern "C" int DAT_00752690;
-extern "C" int DAT_00746398;            // whether there's music
-extern "C" int LSDAT_00a60fb0;          // while set, the messages 9 to 11 aren't spoken
+extern "C" int g_shows_temperature_bar;  // which bars a unit has when it's selected: this, armour,
+extern "C" int g_shows_experience_bar;
+extern "C" int g_shows_ammunition_bar;  // ammunition,
+extern "C" int g_shows_electronics_bar;
+extern "C" int g_shows_shield_bar;
+extern "C" int g_shows_hit_points_bar;  // hit points
+extern "C" int g_shows_damaged_selection;  // and one of Lost Souls' own
+extern "C" int g_side_colours_unlit;    // the sides' colours aren't lit:
+extern "C" Texture *g_second_side_texture;  // the second texture of them,
+extern "C" Texture *g_first_side_texture;   // and the first
+extern "C" float g_gamma_blue;          // the gamma: blue,
+extern "C" float g_gamma_green;         // green,
+extern "C" float g_gamma_red;           // red
+extern "C" float g_least_view_distance;  // the least distance drawn
+extern "C" float g_greatest_camera_distance;  // the camera's greatest distance
+extern "C" float g_distance_share;      // and how it follows the slope
+extern "C" float g_slope_share;
+extern "C" float g_distance_slope_limit;
+extern "C" int g_distance_follows_slope;
+extern "C" ScreenState g_panels_shown;
+extern "C" int g_message_ticks;         // the ticks a message stays
+extern "C" float g_edge_scroll_speed;   // how fast the mouse at an edge moves a view
+extern "C" float g_key_scroll_speed;    // how fast the commands' keys do
+extern "C" float g_wheel_zoom_speed;    // how fast the wheel zooms
+extern "C" int g_mouse_reversed;        // the mouse is turned round (interface.ReverseMouse)
+extern "C" int g_command_tips_shown;    // the commands' tips are shown
+extern "C" int g_saves_itself;          // whether the game saves itself, and
+extern "C" int g_minutes_between_saves;  // after how many minutes
+extern "C" int g_track_volume;          // the volumes: the music's
+extern "C" int g_playing_track_volume;  // (and a quarter of it),
+extern "C" int g_unit_volume;
+extern "C" int g_speech_volume;
+extern "C" int g_effects_volume;
+extern "C" int g_interface_volume;
+extern "C" int g_weather_volume;
+extern "C" int g_has_music;             // whether there's music
+extern "C" int g_speaks_fewer_messages;  // while set, the messages 9 to 11 aren't spoken
 extern "C" int LSDAT_00a60fb4;
-extern "C" int DAT_00a3e9d4;            // what the command 0xac sets,
-extern "C" int DAT_00a3e9d0;            // and 0xad
-extern "C" DWORD DAT_00a3e46c;          // the talks' bits
+extern "C" int g_ticks_a_turn;          // what the command 0xac sets,
+extern "C" int g_ticks_between_messages;  // and 0xad
+extern "C" DWORD g_talk_options;        // the talks' bits
 extern "C" int g_screen_width;          // the screen's width
 extern "C" int g_screen_height;         // and height
-extern "C" ByteText DAT_00789db0;       // the name of the player's race's scheme
-extern "C" const char DAT_00740cdc[];   // the schemes' names: the old one,
-extern "C" const char DAT_00740ccc[];   // and what takes its place
+extern "C" ByteText g_look_scheme;      // the name of the player's race's scheme
+extern "C" const char g_interface_name[];  // the schemes' names: the old one,
+extern "C" const char g_interface_ucs_name[];  // and what takes its place
 extern "C" HINSTANCE g_instance;        // the texts' module
 
 extern "C" void __stdcall FUN_004911d0(int value);
-extern "C" int FUN_004911e0();
-extern "C" void __stdcall FUN_004911f0(int value);
+extern "C" int drag_follows_camera();
+extern "C" void __stdcall show_temperature(int value);
 extern "C" int FUN_004912b0();
-extern "C" void __stdcall FUN_004912c0(int value);
+extern "C" void __stdcall show_time(int value);
 extern "C" int FUN_00491380();
 extern "C" void __stdcall FUN_00491390(int value);
 extern "C" int FUN_004913a0();
@@ -163,95 +163,95 @@ extern "C" void __stdcall FUN_004913d0(int value);
 extern "C" int FUN_004913e0();
 extern "C" void __stdcall FUN_004913f0(int value);
 extern "C" int FUN_00491400();
-extern "C" void __stdcall FUN_004b8930(int value);      // the music's
+extern "C" void __stdcall play_music_command(int value);  // the music's
 extern "C" int __stdcall FUN_005fb620(int setting);     // a renderer's setting: whether it's on,
 extern "C" void __stdcall FUN_005fb650(int setting);    // on
 extern "C" void __stdcall FUN_005fb680(int setting);    // and off
 extern "C" void __stdcall FUN_0064f0f0(int a, DWORD bits, int b);
-extern "C" int __stdcall FUN_0064edb0(int width, int height, const char *scheme, int keep);
+extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int __stdcall FUN_0065a8e0(int rate);
-extern "C" void __stdcall FUN_0069ed10(int a);          // the command 0xac's
+extern "C" void __stdcall set_ticks_a_turn(int a);      // the command 0xac's
 extern "C" int FUN_006501e0();
-extern "C" void __stdcall FUN_0066c290(int first, int level);
+extern "C" void __stdcall move_mission_button(int first, int level);
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
 
 // What the settings are, taken
-extern "C" void __stdcall FUN_00404960(Options *options)
+extern "C" void __stdcall take_options(Options *options)
 {
     memset(options, 0, sizeof *options);
     options->graphics_bits = 0;
-    if (FUN_006189a0(7))
+    if (graph_setting(7))
         options->graphics_bits |= 8;
-    if (FUN_006189a0(8))
+    if (graph_setting(8))
         options->graphics_bits |= 0x10;
-    if (FUN_006189a0(0))
+    if (graph_setting(0))
         options->graphics_bits |= 0x80;
-    if (FUN_006189a0(1))
+    if (graph_setting(1))
         options->graphics_bits |= 0x100;
-    if (FUN_006189a0(9))
+    if (graph_setting(9))
         options->graphics_bits |= 4;
-    if (FUN_006189a0(10))
+    if (graph_setting(10))
         options->graphics_bits |= 0x40;
-    if (FUN_006189a0(13))
+    if (graph_setting(13))
         options->graphics_bits |= 0x1000;
-    if (DAT_009db8dc)
+    if (g_side_colours_unlit)
         options->graphics_bits |= 0x2000;
     if (g_shadows_on)
         options->graphics_bits |= 0x20;
-    if (DAT_007501c0)
+    if (g_draws_lamp_spots)
         options->graphics_bits |= 0x400;
-    if (DAT_007518cc == 1)
+    if (g_fog_mode == 1)
         options->graphics_bits |= 1;
-    else if (DAT_007518cc == 2)
+    else if (g_fog_mode == 2)
         options->graphics_bits |= 2;
-    options->field_4 = DAT_009dd080;
-    options->field_8 = DAT_009dd07c;
-    options->field_c = DAT_009dd078;
-    options->field_10 = DAT_00a30868.parts[0];
-    options->field_14 = (int)DAT_007518c4;
-    options->field_18 = DAT_007510ac;
+    options->gamma_red = g_gamma_red;
+    options->gamma_green = g_gamma_green;
+    options->gamma_blue = g_gamma_blue;
+    options->tunnel_light = g_tunnel_ambient.parts[0];
+    options->least_view_distance = (int)g_least_view_distance;
+    options->greatest_camera_distance = g_greatest_camera_distance;
     options->interface_bits = 0;
-    strcpy(options->field_6c, DAT_00789db0.chars());
+    strcpy(options->scheme_name, g_look_scheme.chars());
     if (!(g_panels_shown.bits & 8))
         options->interface_bits |= 0x10;
     if (g_panels_shown.bits & 4)
         options->interface_bits |= 0x20;
-    options->field_24 = g_panels_shown.bits & 3;
+    options->panel_place = g_panels_shown.bits & 3;
     if (g_panels_shown.bits & 0x40000)
         options->interface_bits |= 4;
     if (g_panels_shown.bits & 0x80000)
         options->interface_bits |= 1;
-    if (DAT_00746574)
+    if (g_orders_shown)
         options->interface_bits |= 0x80;
-    if (DAT_009dcd84)
+    if (g_distance_follows_slope)
         options->interface_bits |= 2;
-    options->field_28 = DAT_0075207c;
-    options->field_2c = DAT_00752080;
+    options->most_messages = g_most_messages;
+    options->message_ticks = g_message_ticks;
     options->shown_in_game = 0;
-    if (DAT_009db890)
+    if (g_shows_hit_points_bar)
         options->shown_in_game |= 1;
-    if (DAT_009db88c)
+    if (g_shows_shield_bar)
         options->shown_in_game |= 2;
-    if (DAT_009db888)
+    if (g_shows_electronics_bar)
         options->shown_in_game |= 4;
-    if (DAT_009db884)
+    if (g_shows_ammunition_bar)
         options->shown_in_game |= 8;
-    if (DAT_009db880)
+    if (g_shows_experience_bar)
         options->shown_in_game |= 0x10;
-    if (DAT_009db87c)
+    if (g_shows_temperature_bar)
         options->shown_in_game |= 0x20;
-    if (LSDAT_009fca4c)
+    if (g_shows_damaged_selection)
         options->shown_in_game |= 0x800000;
-    if (FUN_004911e0() == 1)
+    if (drag_follows_camera() == 1)
         options->shown_in_game |= 0x100;
     if (DAT_007501c8)
         options->shown_in_game |= 0x40;
-    if (DAT_00746578)
+    if (g_command_tips_shown)
         options->shown_in_game |= 0x200;
-    if (DAT_007466b4)
+    if (g_research_tips_shown)
         options->shown_in_game |= 0x400;
-    if (DAT_0078144c)
+    if (g_hide_unusable_arrows)
         options->shown_in_game |= 0x800;
     if (g_items_have_tips)
         options->shown_in_game |= 0x1000;
@@ -267,45 +267,45 @@ extern "C" void __stdcall FUN_00404960(Options *options)
         options->shown_in_game |= 0x8000;
     if (FUN_004913e0())
         options->shown_in_game |= 0x10000;
-    if (DAT_00745424)
+    if (g_saves_itself)
         options->shown_in_game |= 0x80000;
-    options->field_a8 = DAT_00745428;
-    if (DAT_00746588)
+    options->minutes_between_saves = g_minutes_between_saves;
+    if (g_hit_point_bars_shown)
         options->shown_in_game |= 0x100000;
-    if (DAT_0074658c)
+    if (g_shield_bars_shown)
         options->shown_in_game |= 0x200000;
     if (FUN_00491400())
         options->shown_in_game |= 0x400000;
-    options->field_34 = DAT_00752088;
-    options->field_38 = LSDAT_00771060;
-    options->field_3c = g_ticks_a_second;
-    options->field_64 = LSDAT_00771764;
-    if (LSDAT_00a6038c)
+    options->edge_scroll_speed = g_edge_scroll_speed;
+    options->key_scroll_speed = g_key_scroll_speed;
+    options->game_rate = g_ticks_a_second;
+    options->wheel_zoom_speed = g_wheel_zoom_speed;
+    if (g_mouse_reversed)
         options->interface_bits |= 0x100;
-    options->field_40 = 0;
-    options->field_44 = DAT_00752678;
-    options->field_48 = DAT_00752680;
-    options->field_4c = DAT_00752684;
-    options->field_50 = DAT_00752688;
-    options->field_54 = DAT_0075268c;
-    options->field_58 = DAT_00752690;
-    if (DAT_00746398)
-        options->field_40 |= 2;
+    options->sound_bits = 0;
+    options->music_volume = g_track_volume;
+    options->unit_volume = g_unit_volume;
+    options->speech_volume = g_speech_volume;
+    options->effects_volume = g_effects_volume;
+    options->interface_volume = g_interface_volume;
+    options->weather_volume = g_weather_volume;
+    if (g_has_music)
+        options->sound_bits |= 2;
     if (FUN_005fb620(0))
-        options->field_40 |= 4;
-    if (LSDAT_00a60fb0)
-        options->field_40 |= 8;
-    options->field_5c = DAT_00a3e9d4;
-    options->field_60 = DAT_00a3e9d0;
-    options->field_68 = DAT_00a3e46c & 3;
+        options->sound_bits |= 4;
+    if (g_speaks_fewer_messages)
+        options->sound_bits |= 8;
+    options->ticks_a_turn = g_ticks_a_turn;
+    options->field_60 = g_ticks_between_messages;
+    options->talk_bits = g_talk_options & 3;
     for (int i = 0; i < 210; i++) {
-        options->keys[i].field_0 = 1;
-        if (!DAT_0075eb70[i].field_0) {
-            options->keys[i].field_4 = DAT_007422a8[i].field_c;
-            options->keys[i].field_8 = DAT_007422a8[i].field_10;
+        options->keys[i].command_number = 1;
+        if (!g_command_keys[i].command_number) {
+            options->keys[i].key = g_command_table[i].field_c;
+            options->keys[i].held_key = g_command_table[i].field_10;
         } else {
-            options->keys[i].field_4 = DAT_0075eb70[i].field_4;
-            options->keys[i].field_8 = DAT_0075eb70[i].field_8;
+            options->keys[i].key = g_command_keys[i].key;
+            options->keys[i].held_key = g_command_keys[i].held_key;
         }
     }
 }
@@ -314,75 +314,75 @@ extern "C" void __stdcall FUN_00404960(Options *options)
 static __forceinline void set_terrain(int setting, unsigned on)
 {
     if (on)
-        FUN_00618870(setting);
+        switch_graph_on(setting);
     else
-        FUN_00618a60(setting);
+        switch_graph_off(setting);
 }
 
 // The gamma set, and given to the renderer if it takes one
 static __forceinline void set_gamma(float red, float green, float blue)
 {
-    DAT_009dd078 = blue;
-    DAT_009dd07c = green;
-    DAT_009dd080 = red;
-    if (DAT_009dd0d8)
-        DAT_009dd074(DAT_009dd080, DAT_009dd07c, DAT_009dd078);
+    g_gamma_blue = blue;
+    g_gamma_green = green;
+    g_gamma_red = red;
+    if (g_can_set_gamma)
+        g_set_gamma(g_gamma_red, g_gamma_green, g_gamma_blue);
 }
 
 static __forceinline void set_options_gamma(Options *options)
 {
-    if (options->field_4 >= 0.1f && options->field_8 >= 0.1f && options->field_c >= 0.1f)
-        set_gamma(options->field_4, options->field_8, options->field_c);
+    if (options->gamma_red >= 0.1f && options->gamma_green >= 0.1f && options->gamma_blue >= 0.1f)
+        set_gamma(options->gamma_red, options->gamma_green, options->gamma_blue);
 }
 
 static __forceinline void set_tunnels(float light)
 {
-    DAT_00a30868.parts[0] = light;
-    DAT_00a30868.parts[1] = light;
-    DAT_00a30868.parts[2] = light;
+    g_tunnel_ambient.parts[0] = light;
+    g_tunnel_ambient.parts[1] = light;
+    g_tunnel_ambient.parts[2] = light;
 }
 
 static __forceinline void set_music(int volume)
 {
-    DAT_00752678 = volume;
-    DAT_0075267c = DAT_00752678 / 4;
+    g_track_volume = volume;
+    g_playing_track_volume = g_track_volume / 4;
 }
 
 // Options put into force
-extern "C" void __stdcall FUN_00404db0(Options *options)
+extern "C" void __stdcall apply_options(Options *options)
 {
     if (options->graphics_bits & 1)
-        FUN_00618840(1);
+        set_fog_mode(1);
     else if (options->graphics_bits & 2)
-        FUN_00618840(2);
+        set_fog_mode(2);
     set_terrain(7, options->graphics_bits & 8);
     set_terrain(8, options->graphics_bits & 0x10);
     set_terrain(0, options->graphics_bits & 0x80);
     set_terrain(1, options->graphics_bits & 0x100);
     set_terrain(9, options->graphics_bits & 4);
     set_terrain(13, options->graphics_bits & 0x1000);
-    DAT_009db8dc = options->graphics_bits & 0x2000;
-    if (DAT_009db8dc) {
-        DAT_009db89c->texture_flags |= 0x40;
-        DAT_009db898->texture_flags |= 0x40;
+    g_side_colours_unlit = options->graphics_bits & 0x2000;
+    if (g_side_colours_unlit) {
+        g_first_side_texture->texture_flags |= 0x40;
+        g_second_side_texture->texture_flags |= 0x40;
     } else {
-        DAT_009db89c->texture_flags &= ~0x40;
-        DAT_009db898->texture_flags &= ~0x40;
+        g_first_side_texture->texture_flags &= ~0x40;
+        g_second_side_texture->texture_flags &= ~0x40;
     }
     set_terrain(10, options->graphics_bits & 0x40);
     g_shadows_on = (options->graphics_bits & 0x20) != 0;
-    DAT_007501c0 = (options->graphics_bits & 0x400) != 0;
+    g_draws_lamp_spots = (options->graphics_bits & 0x400) != 0;
     set_options_gamma(options);
-    set_tunnels(options->field_10);
-    DAT_007518bc = 0.5f;
-    DAT_007518c4 = (float)options->field_14;
-    DAT_007510ac = options->field_18;
+    set_tunnels(options->tunnel_light);
+    g_draw_distance = 0.5f;
+    g_least_view_distance = (float)options->least_view_distance;
+    g_greatest_camera_distance = options->greatest_camera_distance;
     if (g_game_state != GAME_EDITOR && options->interface_bits & 0x40) {
-        FUN_0064f0f0(!(options->interface_bits & 0x10), options->field_24, options->interface_bits & 0x20);
+        FUN_0064f0f0(!(options->interface_bits & 0x10), options->panel_place, options->interface_bits & 0x20);
         options->interface_bits &= ~0x40;
     }
-    DAT_0075207c = options->field_28;
-    DAT_00752080 = options->field_2c;
+    g_most_messages = options->most_messages;
+    g_message_ticks = options->message_ticks;
     if (options->interface_bits & 4)
         g_panels_shown.bits |= 0x40000;
     else
@@ -391,92 +391,92 @@ extern "C" void __stdcall FUN_00404db0(Options *options)
         g_panels_shown.bits |= 0x80000;
     else
         g_panels_shown.bits &= ~0x80000;
-    DAT_00746574 = options->interface_bits & 0x80;
+    g_orders_shown = options->interface_bits & 0x80;
     if (options->interface_bits & 2) {
-        DAT_009dcd84 = 1;
-        DAT_007510b4 = 1.0f;
-        DAT_007510b8 = 20.0f;
-        DAT_007510bc = 25.0f;
+        g_distance_follows_slope = 1;
+        g_distance_share = 1.0f;
+        g_slope_share = 20.0f;
+        g_distance_slope_limit = 25.0f;
     } else {
-        DAT_009dcd84 = 0;
-        DAT_007510b4 = 0.0001f;
-        DAT_007510b8 = 0.0001f;
-        DAT_007510bc = 10.0f;
+        g_distance_follows_slope = 0;
+        g_distance_share = 0.0001f;
+        g_slope_share = 0.0001f;
+        g_distance_slope_limit = 10.0f;
     }
     if (options->interface_bits & 0x10000) {
-        DAT_00789db0.assign(options->field_6c);
-        if (DAT_00789db0.is(DAT_00740cdc) || DAT_00789db0.is(g_empty_text))
-            DAT_00789db0.assign(DAT_00740ccc);
+        g_look_scheme.assign(options->scheme_name);
+        if (g_look_scheme.is(g_interface_name) || g_look_scheme.is(g_empty_text))
+            g_look_scheme.assign(g_interface_ucs_name);
         if (g_game_state < GAME_NONE)
-            FUN_0064edb0(g_screen_width, g_screen_height, DAT_00789db0.chars(), 0);
+            make_game_screen(g_screen_width, g_screen_height, g_look_scheme.chars(), 0);
         options->interface_bits &= ~0x10000;
     }
-    DAT_009db890 = options->shown_in_game & 1;
-    DAT_009db88c = options->shown_in_game & 2;
-    DAT_009db888 = options->shown_in_game & 4;
-    DAT_009db884 = options->shown_in_game & 8;
-    DAT_009db880 = options->shown_in_game & 0x10;
-    DAT_009db87c = options->shown_in_game & 0x20;
-    LSDAT_009fca4c = options->shown_in_game & 0x800000;
+    g_shows_hit_points_bar = options->shown_in_game & 1;
+    g_shows_shield_bar = options->shown_in_game & 2;
+    g_shows_electronics_bar = options->shown_in_game & 4;
+    g_shows_ammunition_bar = options->shown_in_game & 8;
+    g_shows_experience_bar = options->shown_in_game & 0x10;
+    g_shows_temperature_bar = options->shown_in_game & 0x20;
+    g_shows_damaged_selection = options->shown_in_game & 0x800000;
     FUN_004911d0((options->shown_in_game & 0x100) != 0);
     DAT_007501c8 = (options->shown_in_game & 0x40) != 0;
-    DAT_00746578 = options->shown_in_game & 0x200;
-    DAT_007466b4 = options->shown_in_game & 0x400;
-    DAT_0078144c = options->shown_in_game & 0x800;
+    g_command_tips_shown = options->shown_in_game & 0x200;
+    g_research_tips_shown = options->shown_in_game & 0x400;
+    g_hide_unusable_arrows = options->shown_in_game & 0x800;
     g_items_have_tips = options->shown_in_game & 0x1000;
     FUN_00491390(options->shown_in_game & 0x4000);
     FUN_004913b0(options->shown_in_game & 0x8000);
     FUN_004913d0(options->shown_in_game & 0x10000);
     if (options->shown_in_game & 0x40000) {
-        FUN_004911f0(1);
-        FUN_004912c0(0);
+        show_temperature(1);
+        show_time(0);
     } else if (options->shown_in_game & 0x20000) {
-        FUN_004911f0(0);
-        FUN_004912c0(1);
+        show_temperature(0);
+        show_time(1);
     } else {
-        FUN_004911f0(0);
-        FUN_004912c0(0);
+        show_temperature(0);
+        show_time(0);
     }
-    DAT_00745424 = options->shown_in_game & 0x80000;
-    DAT_00745428 = options->field_a8;
-    if (DAT_00745428 <= 0)
-        DAT_00745428 = 5;
-    DAT_00746588 = options->shown_in_game & 0x100000;
-    DAT_0074658c = options->shown_in_game & 0x200000;
+    g_saves_itself = options->shown_in_game & 0x80000;
+    g_minutes_between_saves = options->minutes_between_saves;
+    if (g_minutes_between_saves <= 0)
+        g_minutes_between_saves = 5;
+    g_hit_point_bars_shown = options->shown_in_game & 0x100000;
+    g_shield_bars_shown = options->shown_in_game & 0x200000;
     FUN_004913f0(options->shown_in_game & 0x400000);
-    FUN_0065a8e0(options->field_3c);
-    DAT_00752088 = options->field_34;
-    LSDAT_00771060 = options->field_38;
-    LSDAT_00771764 = options->field_64;
-    LSDAT_00a6038c = options->interface_bits & 0x100;
-    set_music(options->field_44);
-    DAT_00752680 = options->field_48;
-    DAT_00752684 = options->field_4c;
-    DAT_00752688 = options->field_50;
-    DAT_0075268c = options->field_54;
-    DAT_00752690 = options->field_58;
-    LSDAT_00a60fb4 = (options->field_40 & 0x40) != 0;
-    FUN_004b8930(options->field_40 & 2);
-    if (options->field_40 & 4)
+    FUN_0065a8e0(options->game_rate);
+    g_edge_scroll_speed = options->edge_scroll_speed;
+    g_key_scroll_speed = options->key_scroll_speed;
+    g_wheel_zoom_speed = options->wheel_zoom_speed;
+    g_mouse_reversed = options->interface_bits & 0x100;
+    set_music(options->music_volume);
+    g_unit_volume = options->unit_volume;
+    g_speech_volume = options->speech_volume;
+    g_effects_volume = options->effects_volume;
+    g_interface_volume = options->interface_volume;
+    g_weather_volume = options->weather_volume;
+    LSDAT_00a60fb4 = (options->sound_bits & 0x40) != 0;
+    play_music_command(options->sound_bits & 2);
+    if (options->sound_bits & 4)
         FUN_005fb650(0);
     else
         FUN_005fb680(0);
-    LSDAT_00a60fb0 = options->field_40 & 8;
-    if (DAT_00a3e9d4 != options->field_5c) {
+    g_speaks_fewer_messages = options->sound_bits & 8;
+    if (g_ticks_a_turn != options->ticks_a_turn) {
         if (g_game_state < GAME_NONE && g_interface)
-            g_interface->FUN_004865d0(options->field_5c);
+            g_interface->FUN_004865d0(options->ticks_a_turn);
         else
-            FUN_0069ed10(options->field_5c);
+            set_ticks_a_turn(options->ticks_a_turn);
     }
-    if (DAT_00a3e9d0 != options->field_60) {
+    if (g_ticks_between_messages != options->field_60) {
         if (g_game_state < GAME_NONE && g_interface)
             g_interface->FUN_00486640(options->field_60);
         else
-            DAT_00a3e9d0 = options->field_60;
+            g_ticks_between_messages = options->field_60;
     }
-    DAT_00a3e46c = options->field_68;
+    g_talk_options = options->talk_bits;
     for (int i = 0; i < 210; i++)
-        DAT_0075eb70[i] = options->keys[i];
+        g_command_keys[i] = options->keys[i];
 }
 
 // Read with a player, and put into force: the panels are placed anew and the
@@ -487,50 +487,50 @@ extern "C" void __stdcall FUN_004080b0(Stream *stream)
     stream->read(&options, sizeof options);
     if (stream->good()) {
         options.interface_bits |= 0x10040;
-        if (options.field_5c > 50)
-            options.field_5c = 50;
-        FUN_00404db0(&options);
+        if (options.ticks_a_turn > 50)
+            options.ticks_a_turn = 50;
+        apply_options(&options);
     }
 }
 
 // Written with one
-extern "C" void __stdcall FUN_00408120(Stream *stream)
+extern "C" void __stdcall write_options(Stream *stream)
 {
     Options options;
-    FUN_00404960(&options);
+    take_options(&options);
     stream->write(&options, sizeof options);
 }
 
 // --- the window -------------------------------------------------------------
 
-extern "C" const char DAT_00740ce8[];   // the pages' names: network,
-extern "C" const char DAT_00740d04[];   // sound,
-extern "C" const char DAT_00740d20[];   // speed,
-extern "C" const char DAT_00740d3c[];   // keys,
-extern "C" const char DAT_00740dbc[];   // selection,
-extern "C" const char DAT_00740ddc[];   // interface,
-extern "C" const char DAT_00740dfc[];   // graphics
-extern "C" const char DAT_00740d9c[];   // the minutes between the saves
-extern "C" const char LSDAT_0075eb08[]; // the warning about the camera's distance
+extern "C" const char g_settings_tab_network_key[];  // the pages' names: network,
+extern "C" const char g_settings_tab_sound_key[];  // sound,
+extern "C" const char g_settings_tab_speed_key[];  // speed,
+extern "C" const char g_settings_tab_keyboard_key[];  // keys,
+extern "C" const char g_settings_tab_selection_key[];  // selection,
+extern "C" const char g_settings_tab_interface_key[];  // interface,
+extern "C" const char g_settings_tab_graphics_key[];  // graphics
+extern "C" const char g_options_autosave_format_key[];  // the minutes between the saves
+extern "C" const char g_max_zoom_out_warning_key[]; // the warning about the camera's distance
 
-extern "C" int DAT_00759e9c;            // the gamma's sliders: blue,
-extern "C" int DAT_00759ea0;            // green,
-extern "C" int DAT_00759ea4;            // red
+extern "C" int g_blue_slider;           // the gamma's sliders: blue,
+extern "C" int g_green_slider;          // green,
+extern "C" int g_red_slider;            // red
 extern "C" Options *g_options; // the options the window has
-extern "C" Class_0072b680 DAT_00759eb0; // the interface's schemes, by the box's lines
+extern "C" SchemeNameList g_scheme_names; // the interface's schemes, by the box's lines
 extern "C" BYTE DAT_00759ec4;           // whether it has been made
-extern "C" int DAT_00759ec8;            // the window has paused the game
-extern "C" int DAT_00759ecc;            // it was closed by its button to accept
-extern "C" int DAT_00759ed0;            // the gamma has been moved
-extern "C" int DAT_00759ed4;            // a line's key is waited for
-extern "C" int DAT_00759ed8;            // the keys have been changed
-extern "C" NumberArray DAT_00759e88; // the keys' page's commands
-extern "C" int DAT_00740cc4;            // the place of the command it's for, or -1
-extern "C" int DAT_00740cc8;            // and its line
+extern "C" int g_options_paused_game;   // the window has paused the game
+extern "C" int g_options_accepted;      // it was closed by its button to accept
+extern "C" int g_gamma_moved;           // the gamma has been moved
+extern "C" int g_waiting_for_key;       // a line's key is waited for
+extern "C" int g_keys_changed;          // the keys have been changed
+extern "C" NumberArray g_shown_commands; // the keys' page's commands
+extern "C" int g_key_command_place;     // the place of the command it's for, or -1
+extern "C" int g_key_command_line;      // and its line
 extern "C" int LSDAT_0075eae0;          // 0: the warning is to be given
 
 // The outermost window of one, by its parents
-Window *Window::FUN_00408000()
+Window *Window::outermost_called()
 {
     Window *window = this;
     while (window->parent())
@@ -539,7 +539,7 @@ Window *Window::FUN_00408000()
 }
 
 // A text of the language table formatted (printf's)
-extern "C" void __cdecl FUN_00407fa0(WideText *out, const char *key, ...)
+extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...)
 {
     TAKE_ARGUMENTS(key)
     WideText format;
@@ -551,16 +551,16 @@ extern "C" void __cdecl FUN_00407fa0(WideText *out, const char *key, ...)
 
 extern "C" void __cdecl FUN_00408030()
 {
-    DAT_00759eb0.destruct();
+    g_scheme_names.destruct();
 }
 
-__forceinline void Class_0072b5c4::construct()
+__forceinline void SaveIntervalSlider::construct()
 {
     ScrollBar::construct();
     set_vftable(this, &vftable);
 }
 
-Class_0072b5c4 *Class_0072b5c4::FUN_00408080(unsigned flags)
+SaveIntervalSlider *SaveIntervalSlider::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -568,10 +568,10 @@ Class_0072b5c4 *Class_0072b5c4::FUN_00408080(unsigned flags)
     return this;
 }
 
-int Class_0072b5c4::FUN_00404920(int x, int y, int)
+int SaveIntervalSlider::own_left_released(int x, int y, int)
 {
-    return FUN_00405520((Dialog *)parent(), WM_LBUTTONUP, FUN_0062b320(),
-                        MAKELONG(x, y));
+    return options_message((Dialog *)parent(), WM_LBUTTONUP, get_id(),
+                           MAKELONG(x, y));
 }
 
 // The window opened
@@ -579,17 +579,17 @@ extern "C" void FUN_004054b0()
 {
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     if (window)
-        window = window->FUN_00626db0(MAKEINTRESOURCE(0x3ca0), 0);
+        window = window->construct_from_resource(MAKEINTRESOURCE(0x3ca0), 0);
     Options *options = (Options *)allocate_cleared(sizeof(Options));
-    FUN_00404960(options);
-    window->set_procedure(FUN_00405520, ADDRESS_WORD(options), 1, 0);
+    take_options(options);
+    window->set_procedure(options_message, ADDRESS_WORD(options), 1, 0);
     window->give_up();
 }
 
 // The controls of a page by their ids. Macros: what a control's given is
 // worked out before the page is asked for it, as the original has it
 #define button(page, id) ((Button *)(page)->control(id))
-#define slider(page, id) ((Class_0073b690 *)(page)->control(id))
+#define slider(page, id) ((Slider *)(page)->control(id))
 
 static __forceinline ListControl *list(Dialog *page, int id)
 {
@@ -601,11 +601,11 @@ static __forceinline void hide(Dialog *page, int id)
     ((Control *)page->control(id))->set_shown(0);
 }
 
-static __forceinline Class_0073c5d0 *new_page(int resource)
+static __forceinline InnerDialog *new_page(int resource)
 {
-    Class_0073c5d0 *page = (Class_0073c5d0 *)allocate_cleared(sizeof(Class_0073c5d0));
+    InnerDialog *page = (InnerDialog *)allocate_cleared(sizeof(InnerDialog));
     if (page)
-        page = page->FUN_0063a4a0(resource, 0);
+        page = page->construct_made(resource, 0);
     return page;
 }
 
@@ -629,21 +629,21 @@ static __forceinline void limit(int &value)
         slider(window, third_id)->set_value(third);                             \
     }                                                                           \
     moved = param;                                                              \
-    DAT_00759ed0 = 1;
+    g_gamma_moved = 1;
 
 static __forceinline void stop_waiting()
 {
-    DAT_00759ed4 = 0;
-    DAT_00740cc4 = -1;
-    DAT_00740cc8 = -1;
+    g_waiting_for_key = 0;
+    g_key_command_place = -1;
+    g_key_command_line = -1;
 }
 
 // A key that's waited for given up: its line as it was
 static __forceinline void give_up_key(ListControl *names, ListControl *keys,
                                       Options *options)
 {
-    if (DAT_00759ed4) {
-        FUN_00409190(names, keys, options, DAT_00740cc4, DAT_00740cc8);
+    if (g_waiting_for_key) {
+        write_keys_line(names, keys, options, g_key_command_place, g_key_command_line);
         stop_waiting();
     }
 }
@@ -667,28 +667,28 @@ static __forceinline void fill_graphics_page(Dialog *page)
     button(page, 0x241b)->set_checked(g_options->graphics_bits & 0x1000);
     button(page, 0x241a)->set_checked(g_options->graphics_bits & 0x2000);
     slider(page, 0x4fa)->set_range(0, 255, 0);
-    slider(page, 0x4fa)->set_value(g_options->field_14 > 255 ? 255
-                                                                   : g_options->field_14);
+    slider(page, 0x4fa)->set_value(g_options->least_view_distance > 255 ? 255
+                                                                   : g_options->least_view_distance);
     slider(page, 0x4fe)->set_range(10, 30, 0);
-    slider(page, 0x4fe)->set_value((int)g_options->field_18);
+    slider(page, 0x4fe)->set_value((int)g_options->greatest_camera_distance);
     slider(page, 0x4fb)->set_range(0, 100, 0);
-    slider(page, 0x4fb)->set_value((int)(g_options->field_10 * 100.0f));
+    slider(page, 0x4fb)->set_value((int)(g_options->tunnel_light * 100.0f));
 }
 
 // The gamma's three sliders, tied to begin with; hidden if the renderer has none
 static __forceinline void fill_gamma(Dialog *window, Dialog *page)
 {
-    if (DAT_009dd0d8) {
+    if (g_can_set_gamma) {
         button(window, 0x4fd)->set_checked(1);
         slider(page, 0x4fc)->set_range(5, 100, 0);
-        slider(page, 0x4fc)->set_value((int)(g_options->field_4 * 25.0f));
+        slider(page, 0x4fc)->set_value((int)(g_options->gamma_red * 25.0f));
         slider(page, 0x495)->set_range(5, 100, 0);
-        slider(page, 0x495)->set_value((int)(g_options->field_8 * 25.0f));
+        slider(page, 0x495)->set_value((int)(g_options->gamma_green * 25.0f));
         slider(page, 0x496)->set_range(5, 100, 0);
-        slider(page, 0x496)->set_value((int)(g_options->field_c * 25.0f));
-        DAT_00759ea4 = (int)(g_options->field_4 * 25.0f);
-        DAT_00759ea0 = (int)(g_options->field_8 * 25.0f);
-        DAT_00759e9c = (int)(g_options->field_c * 25.0f);
+        slider(page, 0x496)->set_value((int)(g_options->gamma_blue * 25.0f));
+        g_red_slider = (int)(g_options->gamma_red * 25.0f);
+        g_green_slider = (int)(g_options->gamma_green * 25.0f);
+        g_blue_slider = (int)(g_options->gamma_blue * 25.0f);
     } else {
         hide(window, 0x598);
         hide(window, 0x4fc);
@@ -709,7 +709,7 @@ static __forceinline void fill_interface_page(Dialog *page)
         button(page, 0x2405)->set_checked(1);
     else
         button(page, 0x2406)->set_checked(1);
-    switch (g_options->field_24) {
+    switch (g_options->panel_place) {
     case 0:
         button(page, 0x2401)->set_checked(1);
         break;
@@ -730,9 +730,9 @@ static __forceinline void fill_interface_page(Dialog *page)
     if (g_options->interface_bits & 2)
         button(page, 0x241d)->set_checked(1);
     slider(page, 0x4ec)->set_range(1, 16, 0);
-    slider(page, 0x4ec)->set_value(g_options->field_28);
+    slider(page, 0x4ec)->set_value(g_options->most_messages);
     slider(page, 0x4ea)->set_range(1, 600, 0);
-    slider(page, 0x4ea)->set_value(g_options->field_2c);
+    slider(page, 0x4ea)->set_value(g_options->message_ticks);
 }
 
 static __forceinline void fill_game_page(Dialog *page)
@@ -775,37 +775,37 @@ static __forceinline void fill_game_page(Dialog *page)
 static __forceinline void fill_controls_page(Dialog *page)
 {
     slider(page, 0x2409)->set_range(5, 50, 0);
-    slider(page, 0x2409)->set_value(g_options->field_3c);
+    slider(page, 0x2409)->set_value(g_options->game_rate);
     slider(page, 0x2409)->field_8c = 5;
     slider(page, 0x2409)->field_88 = 5;
     slider(page, 0x240a)->set_range(58, 240, 0);
-    slider(page, 0x240a)->set_value((int)(g_options->field_34 * 100.0f + 0.5f));
+    slider(page, 0x240a)->set_value((int)(g_options->edge_scroll_speed * 100.0f + 0.5f));
     slider(page, 0x240b)->set_range(1, 16, 0);
-    slider(page, 0x240b)->set_value((int)(g_options->field_38 * 4.0f + 0.5f));
+    slider(page, 0x240b)->set_value((int)(g_options->key_scroll_speed * 4.0f + 0.5f));
     slider(page, 0x240c)->set_range(1, 100, 0);
-    slider(page, 0x240c)->set_value((int)(g_options->field_64 * 26.6f - 5.6f));
+    slider(page, 0x240c)->set_value((int)(g_options->wheel_zoom_speed * 26.6f - 5.6f));
     button(page, 0x240d)->set_checked(g_options->interface_bits & 0x100);
 }
 
 static __forceinline void fill_sound_page(Dialog *page)
 {
     slider(page, 0x4f4)->set_range(0, 255, 0);
-    slider(page, 0x4f4)->set_value(g_options->field_44);
+    slider(page, 0x4f4)->set_value(g_options->music_volume);
     slider(page, 0x4f5)->set_range(0, 255, 0);
-    slider(page, 0x4f5)->set_value(g_options->field_48);
+    slider(page, 0x4f5)->set_value(g_options->unit_volume);
     slider(page, 0x4f6)->set_range(0, 255, 0);
-    slider(page, 0x4f6)->set_value(g_options->field_4c);
+    slider(page, 0x4f6)->set_value(g_options->speech_volume);
     slider(page, 0x4f7)->set_range(0, 255, 0);
-    slider(page, 0x4f7)->set_value(g_options->field_50);
+    slider(page, 0x4f7)->set_value(g_options->effects_volume);
     slider(page, 0x4fa)->set_range(0, 255, 0);
-    slider(page, 0x4fa)->set_value(g_options->field_54);
+    slider(page, 0x4fa)->set_value(g_options->interface_volume);
     slider(page, 0x4fd)->set_range(0, 255, 0);
-    slider(page, 0x4fd)->set_value(g_options->field_58);
-    button(page, 0x4f9)->set_checked(g_options->field_40 & 2);
-    button(page, 0x4fc)->set_checked(g_options->field_40 & 4);
-    button(page, 0x4fe)->set_checked(g_options->field_40 & 8);
-    button(page, 0x555)->set_checked(g_options->field_68 & 1);
-    button(page, 0x4fb)->set_checked(g_options->field_68 & 2);
+    slider(page, 0x4fd)->set_value(g_options->weather_volume);
+    button(page, 0x4f9)->set_checked(g_options->sound_bits & 2);
+    button(page, 0x4fc)->set_checked(g_options->sound_bits & 4);
+    button(page, 0x4fe)->set_checked(g_options->sound_bits & 8);
+    button(page, 0x555)->set_checked(g_options->talk_bits & 1);
+    button(page, 0x4fb)->set_checked(g_options->talk_bits & 2);
 }
 
 static __forceinline void take_graphics_page(Dialog *window, Dialog *page)
@@ -835,17 +835,17 @@ static __forceinline void take_graphics_page(Dialog *window, Dialog *page)
         g_options->graphics_bits |= 0x1000;
     if (button(page, 0x241a)->is_checked())
         g_options->graphics_bits |= 0x2000;
-    g_options->field_14 = slider(window, 0x4fa)->field_98;
-    g_options->field_18 = (float)slider(window, 0x4fe)->field_98;
-    g_options->field_10 = slider(window, 0x4fb)->field_98 * 0.01f;
+    g_options->least_view_distance = slider(window, 0x4fa)->slider_value;
+    g_options->greatest_camera_distance = (float)slider(window, 0x4fe)->slider_value;
+    g_options->tunnel_light = slider(window, 0x4fb)->slider_value * 0.01f;
 }
 
 static __forceinline void take_controls_page(Dialog *page)
 {
-    g_options->field_3c = slider(page, 0x2409)->field_98;
-    g_options->field_34 = slider(page, 0x240a)->field_98 * 0.01f;
-    g_options->field_38 = slider(page, 0x240b)->field_98 * 0.25f;
-    g_options->field_64 = slider(page, 0x240c)->field_98 * 0.0375f + 0.2125f;
+    g_options->game_rate = slider(page, 0x2409)->slider_value;
+    g_options->edge_scroll_speed = slider(page, 0x240a)->slider_value * 0.01f;
+    g_options->key_scroll_speed = slider(page, 0x240b)->slider_value * 0.25f;
+    g_options->wheel_zoom_speed = slider(page, 0x240c)->slider_value * 0.0375f + 0.2125f;
     if (button(page, 0x240d)->is_checked())
         g_options->interface_bits |= 0x100;
 }
@@ -853,23 +853,23 @@ static __forceinline void take_controls_page(Dialog *page)
 // The options in force; what was shown with the old ones made anew
 static __forceinline void put_into_force()
 {
-    FUN_00404db0(g_options);
-    if (DAT_00759ed8 && !(g_options->interface_bits & 0x40)
+    apply_options(g_options);
+    if (g_keys_changed && !(g_options->interface_bits & 0x40)
         && !(g_options->interface_bits & 0x10000) && g_game_state < GAME_NONE)
         FUN_006501e0();
     View *view = view_by_index(-1);
     int level = view && view->cameras[view->camera_index]
-        ? g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_88
+        ? g_camera_records.elements[view->cameras[view->camera_index]->record_index].level_index
         : 0;
-    FUN_0066c290(view_by_index(-1) == g_views[0], level);
+    move_mission_button(view_by_index(-1) == g_views[0], level);
 }
 
 static __forceinline void set_first_gamma(Dialog *window)
 {
-    DAT_00759ea4 = DAT_00759ea0 = DAT_00759e9c = 25;
-    slider(window, 0x4fc)->set_value(DAT_00759ea4);
-    slider(window, 0x495)->set_value(DAT_00759ea0);
-    slider(window, 0x496)->set_value(DAT_00759e9c);
+    g_red_slider = g_green_slider = g_blue_slider = 25;
+    slider(window, 0x4fc)->set_value(g_red_slider);
+    slider(window, 0x495)->set_value(g_green_slider);
+    slider(window, 0x496)->set_value(g_blue_slider);
     set_gamma(1.0f, 1.0f, 1.0f);
 }
 
@@ -877,9 +877,9 @@ static __forceinline void set_first_gamma(Dialog *window)
 static __forceinline void take_scheme(Dialog *page)
 {
     int line = ((ComboBox *)page->control(0x4eb))->list->selection();
-    if (line != -1 && line < DAT_00759eb0.count) {
-        strcpy(g_options->field_6c, DAT_00759eb0.elements[line].chars());
-        if (strcmp(g_options->field_6c, DAT_00789db0.chars()))
+    if (line != -1 && line < g_scheme_names.count) {
+        strcpy(g_options->scheme_name, g_scheme_names.elements[line].chars());
+        if (strcmp(g_options->scheme_name, g_look_scheme.chars()))
             g_options->interface_bits |= 0x10000;
     }
 }
@@ -888,9 +888,9 @@ static __forceinline void take_scheme(Dialog *page)
 static __forceinline void put_back()
 {
     set_options_gamma(g_options);
-    LSDAT_00771764 = g_options->field_64;
-    set_tunnels(g_options->field_10);
-    set_music(g_options->field_44);
+    g_wheel_zoom_speed = g_options->wheel_zoom_speed;
+    set_tunnels(g_options->tunnel_light);
+    set_music(g_options->music_volume);
 }
 
 // A line selected in one of the keys' lists: the same in the other
@@ -914,9 +914,9 @@ static __forceinline void select_same_line(Dialog *window, int id)
 // The sliders' gamma, once in a while
 static __forceinline void apply_moved_gamma()
 {
-    if (DAT_00759ed0) {
-        set_gamma(DAT_00759ea4 * 0.04f, DAT_00759ea0 * 0.04f, DAT_00759e9c * 0.04f);
-        DAT_00759ed0 = 0;
+    if (g_gamma_moved) {
+        set_gamma(g_red_slider * 0.04f, g_green_slider * 0.04f, g_blue_slider * 0.04f);
+        g_gamma_moved = 0;
     }
 }
 
@@ -926,7 +926,7 @@ static __forceinline void warn_of_camera()
     if (!LSDAT_0075eae0) {
         LSDAT_0075eae0 = -1;
         Text text;
-        look_up_text(&text, LSDAT_0075eb08);
+        look_up_text(&text, g_max_zoom_out_warning_key);
         show_message_box(text.chars(), 0, 0, 0, 0, 0, 0);
     }
 }
@@ -938,22 +938,22 @@ static __forceinline void wait_for_key(Dialog *window, int id)
         ListControl *names = list(window, 0x537);
         ListControl *keys = list(window, 0x51b);
         int line = names->selection();
-        if (line != -1 && !DAT_00759ed4)
-            FUN_004090d0(names, keys, line);
+        if (line != -1 && !g_waiting_for_key)
+            wait_for_key_of_line(names, keys, line);
     }
 }
 
 // What was set kept and made to count: the options of each page read
 static __forceinline void take_over_options(Dialog *window)
 {
-    DAT_00759ecc = 1;
+    g_options_accepted = 1;
     TabControl *tabs = (TabControl *)window->control(0x4ee);
     Dialog *page = tabs->page(0);
     take_graphics_page(window, page);
-    if (DAT_009dd0d8) {
-        g_options->field_4 = slider(window, 0x4fc)->field_98 * 0.04f;
-        g_options->field_8 = slider(window, 0x495)->field_98 * 0.04f;
-        g_options->field_c = slider(window, 0x496)->field_98 * 0.04f;
+    if (g_can_set_gamma) {
+        g_options->gamma_red = slider(window, 0x4fc)->slider_value * 0.04f;
+        g_options->gamma_green = slider(window, 0x495)->slider_value * 0.04f;
+        g_options->gamma_blue = slider(window, 0x496)->slider_value * 0.04f;
     }
 
     int index = 2;
@@ -966,16 +966,16 @@ static __forceinline void take_over_options(Dialog *window)
         g_options->interface_bits |= 0x20;
     if ((before ^ g_options->interface_bits) & 0x30)
         g_options->interface_bits |= 0x40;
-    int place = g_options->field_24;
+    int place = g_options->panel_place;
     if (button(page, 0x2401)->is_checked())
-        g_options->field_24 = 0;
+        g_options->panel_place = 0;
     else if (button(page, 0x2402)->is_checked())
-        g_options->field_24 = 1;
+        g_options->panel_place = 1;
     else if (button(page, 0x2403)->is_checked())
-        g_options->field_24 = 2;
+        g_options->panel_place = 2;
     else
-        g_options->field_24 = 3;
-    if (place != g_options->field_24)
+        g_options->panel_place = 3;
+    if (place != g_options->panel_place)
         g_options->interface_bits |= 0x40;
     if (button(page, 0x241e)->is_checked())
         g_options->interface_bits |= 4;
@@ -983,8 +983,8 @@ static __forceinline void take_over_options(Dialog *window)
         g_options->interface_bits |= 1;
     if (button(page, 0x241d)->is_checked())
         g_options->interface_bits |= 2;
-    g_options->field_28 = slider(page, 0x4ec)->field_98;
-    g_options->field_2c = slider(page, 0x4ea)->field_98;
+    g_options->most_messages = slider(page, 0x4ec)->slider_value;
+    g_options->message_ticks = slider(page, 0x4ea)->slider_value;
     take_scheme(page);
 
     if (g_game_state != GAME_EDITOR) {
@@ -1046,28 +1046,28 @@ static __forceinline void take_over_options(Dialog *window)
 
     if (g_game_state != GAME_EDITOR) {
         page = tabs->page(index++);
-        g_options->field_40 = 0;
-        g_options->field_44 = slider(page, 0x4f4)->field_98;
-        g_options->field_48 = slider(page, 0x4f5)->field_98;
-        g_options->field_4c = slider(page, 0x4f6)->field_98;
-        g_options->field_50 = slider(page, 0x4f7)->field_98;
-        g_options->field_54 = slider(page, 0x4fa)->field_98;
-        g_options->field_58 = slider(page, 0x4fd)->field_98;
+        g_options->sound_bits = 0;
+        g_options->music_volume = slider(page, 0x4f4)->slider_value;
+        g_options->unit_volume = slider(page, 0x4f5)->slider_value;
+        g_options->speech_volume = slider(page, 0x4f6)->slider_value;
+        g_options->effects_volume = slider(page, 0x4f7)->slider_value;
+        g_options->interface_volume = slider(page, 0x4fa)->slider_value;
+        g_options->weather_volume = slider(page, 0x4fd)->slider_value;
         if (button(page, 0x4f9)->is_checked())
-            g_options->field_40 |= 2;
+            g_options->sound_bits |= 2;
         if (button(page, 0x4fc)->is_checked())
-            g_options->field_40 |= 4;
+            g_options->sound_bits |= 4;
         if (button(page, 0x4fe)->is_checked())
-            g_options->field_40 |= 8;
-        g_options->field_68 = 0;
+            g_options->sound_bits |= 8;
+        g_options->talk_bits = 0;
         if (button(page, 0x555)->is_checked())
-            g_options->field_68 |= 1;
+            g_options->talk_bits |= 1;
         if (button(page, 0x4fb)->is_checked())
-            g_options->field_68 |= 2;
+            g_options->talk_bits |= 2;
     }
     if (g_game_state == 2) {
         page = tabs->page(index);
-        g_options->field_5c = slider(page, 0x4f9)->field_98;
+        g_options->ticks_a_turn = slider(page, 0x4f9)->slider_value;
     }
     window->close(-1);
 }
@@ -1090,16 +1090,16 @@ static __forceinline void press_minutes(Dialog *window, int param)
     less.top = more.top + (more.bottom - more.top) / 2;
     more.bottom = less.top;
     if (PtInRect(&less, point)) {
-        if (g_options->field_a8 > 1)
-            g_options->field_a8--;
+        if (g_options->minutes_between_saves > 1)
+            g_options->minutes_between_saves--;
     } else if (PtInRect(&more, point)) {
-        if (g_options->field_a8 < 20)
-            g_options->field_a8++;
+        if (g_options->minutes_between_saves < 20)
+            g_options->minutes_between_saves++;
     }
     Button *saves = button(page, 0x574);
     if (saves) {
         Text text;
-        FUN_00407fa0(&text, DAT_00740d9c, g_options->field_a8);
+        format_language_text(&text, g_options_autosave_format_key, g_options->minutes_between_saves);
         saves->set_text(&text);
     }
 }
@@ -1112,19 +1112,19 @@ static __forceinline void move_slider(Dialog *window, int id, int param)
         set_tunnels((unsigned)param * 0.01f);
         break;
     case 0x495:
-        MOVED(window, DAT_00759ea0, DAT_00759ea4, 0x4fc, DAT_00759e9c, 0x496)
+        MOVED(window, g_green_slider, g_red_slider, 0x4fc, g_blue_slider, 0x496)
         break;
     case 0x496:
-        MOVED(window, DAT_00759e9c, DAT_00759ea4, 0x4fc, DAT_00759ea0, 0x495)
+        MOVED(window, g_blue_slider, g_red_slider, 0x4fc, g_green_slider, 0x495)
         break;
     case 0x4f4:
         set_music(param);
         break;
     case 0x4fc:
-        MOVED(window, DAT_00759ea4, DAT_00759ea0, 0x495, DAT_00759e9c, 0x496)
+        MOVED(window, g_red_slider, g_green_slider, 0x495, g_blue_slider, 0x496)
         break;
     case 0x240c:
-        LSDAT_00771764 = (unsigned)param * 0.0375f + 0.2125f;
+        g_wheel_zoom_speed = (unsigned)param * 0.0375f + 0.2125f;
         break;
     }
 }
@@ -1132,17 +1132,17 @@ static __forceinline void move_slider(Dialog *window, int id, int param)
 // Closed: the options let go of
 static __forceinline void close_options()
 {
-    if (DAT_00759ecc) {
+    if (g_options_accepted) {
         put_into_force();
     }
     deallocate(g_options);
-    FUN_00553750();
+    write_player_file();
     stop_waiting();
-    DAT_00759ed8 = 0;
-    if (DAT_00759e88.count > 0)
-        DAT_00759e88.count = 0;
-    if (DAT_00759ec8) {
-        DAT_00759ec8 = 0;
+    g_keys_changed = 0;
+    if (g_shown_commands.count > 0)
+        g_shown_commands.count = 0;
+    if (g_options_paused_game) {
+        g_options_paused_game = 0;
         pause_game(0);
     }
 }
@@ -1152,29 +1152,29 @@ static __forceinline void close_options()
 static __forceinline int open_options(Dialog *window, int param)
 {
     LSDAT_0075eae0 = -1;
-    DAT_00759ecc = 0;
+    g_options_accepted = 0;
     g_options = WORD_ADDRESS(Options *, param);
     TabControl *tabs = (TabControl *)window->control(0x4ee);
     Text name;
-    look_up_text(&name, DAT_00740dfc);
-    Class_0073c5d0 *page = new_page(0x454);
+    look_up_text(&name, g_settings_tab_graphics_key);
+    InnerDialog *page = new_page(0x454);
     if (!tabs->insert_page(0, page, name.chars(), 0))
         return 0;
     page->give_up();
     fill_graphics_page(page);
     fill_gamma(window, page);
 
-    look_up_text(&name, DAT_00740ddc);
+    look_up_text(&name, g_settings_tab_interface_key);
     page = new_page(0x3ca1);
     if (!tabs->insert_page(1, page, name.chars(), 0))
         return 0;
     page->give_up();
     fill_interface_page(page);
-    FUN_00408150(page, &DAT_00759eb0);
+    FUN_00408150(page, &g_scheme_names);
 
     int index = 2;
     if (g_game_state != GAME_EDITOR) {
-        look_up_text(&name, DAT_00740dbc);
+        look_up_text(&name, g_settings_tab_selection_key);
         page = new_page(0x3c9f);
         index = 3;
         if (!tabs->insert_page(2, page, name.chars(), 0))
@@ -1186,10 +1186,10 @@ static __forceinline int open_options(Dialog *window, int param)
             if (g_options->shown_in_game & 0x80000)
                 saves->set_checked(1);
             Text text;
-            FUN_00407fa0(&text, DAT_00740d9c, g_options->field_a8);
+            format_language_text(&text, g_options_autosave_format_key, g_options->minutes_between_saves);
             saves->set_text(&text);
             // The minutes' slider after the longest text
-            FUN_00407fa0(&text, DAT_00740d9c, 88);
+            format_language_text(&text, g_options_autosave_format_key, 88);
             RECT rect = saves->screen_place;
             SIZE size = measure_text(text.chars(), 0, g_looks[2]->found_font_let_go(0),
                                      -1, 0);
@@ -1199,10 +1199,10 @@ static __forceinline int open_options(Dialog *window, int param)
             rect.right = rect.left + wide;
             rect.top += (rect.bottom - rect.top - high) / 2;
             rect.bottom = rect.top + high;
-            Class_0072b5c4 *minutes = (Class_0072b5c4 *)allocate_cleared(sizeof(Class_0072b5c4));
+            SaveIntervalSlider *minutes = (SaveIntervalSlider *)allocate_cleared(sizeof(SaveIntervalSlider));
             if (minutes)
                 minutes->construct();
-            minutes->FUN_006301f0(0x90000001, &rect, page, 0x95c, 0);
+            minutes->make_scroll_bar(0x90000001, &rect, page, 0x95c, 0);
             minutes->enable(0);
         }
         button(page, 0x575)->set_checked(g_options->shown_in_game & 0x100000);
@@ -1210,20 +1210,20 @@ static __forceinline int open_options(Dialog *window, int param)
         button(page, 0x2419)->set_checked(g_options->shown_in_game & 0x400000);
     }
 
-    DAT_00740cc4 = -1;
-    DAT_00740cc8 = -1;
-    DAT_00759ed4 = 0;
-    DAT_00759ed8 = 0;
-    if (DAT_00759e88.count > 0)
-        DAT_00759e88.count = 0;
-    look_up_text(&name, DAT_00740d3c);
+    g_key_command_place = -1;
+    g_key_command_line = -1;
+    g_waiting_for_key = 0;
+    g_keys_changed = 0;
+    if (g_shown_commands.count > 0)
+        g_shown_commands.count = 0;
+    look_up_text(&name, g_settings_tab_keyboard_key);
     page = new_page(0x3ca9);
     if (!tabs->insert_page(index++, page, name.chars(), 0))
         return 0;
     page->give_up();
-    FUN_00408730(page, g_options);
+    fill_key_lists(page, g_options);
 
-    look_up_text(&name, DAT_00740d20);
+    look_up_text(&name, g_settings_tab_speed_key);
     page = new_page(0x3ca2);
     if (!tabs->insert_page(index++, page, name.chars(), 0))
         return 0;
@@ -1231,7 +1231,7 @@ static __forceinline int open_options(Dialog *window, int param)
     fill_controls_page(page);
 
     if (g_game_state != GAME_EDITOR) {
-        look_up_text(&name, DAT_00740d04);
+        look_up_text(&name, g_settings_tab_sound_key);
         page = new_page(0x3ca4);
         if (!tabs->insert_page(index++, page, name.chars(), 0))
             return 0;
@@ -1239,30 +1239,30 @@ static __forceinline int open_options(Dialog *window, int param)
         fill_sound_page(page);
     }
     if (g_game_state == 2) {
-        look_up_text(&name, DAT_00740ce8);
+        look_up_text(&name, g_settings_tab_network_key);
         page = new_page(0x3ca3);
         if (!tabs->insert_page(index++, page, name.chars(), 0))
             return 0;
         page->give_up();
         slider(page, 0x4f9)->set_range(2, 50, 0);
-        slider(page, 0x4f9)->set_value(g_options->field_5c);
+        slider(page, 0x4f9)->set_value(g_options->ticks_a_turn);
         hide(page, 0x414);
     }
-    tabs->FUN_00639e80(0);
+    tabs->show_page(0);
     if (!is_paused()) {
-        DAT_00759ec8 = 1;
+        g_options_paused_game = 1;
         pause_game(1);
     } else {
-        DAT_00759ec8 = 0;
+        g_options_paused_game = 0;
     }
     return 1;
 }
 
-extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param)
 {
     if (!(DAT_00759ec4 & 1)) {
         DAT_00759ec4 |= 1;
-        DAT_00759eb0.construct();
+        g_scheme_names.construct();
         atexit(FUN_00408030);
     }
     switch (message) {
@@ -1285,7 +1285,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
             take_over_options(window);
             break;
         case IDCANCEL:                  // what was set while it was open as it was
-            DAT_00759ecc = 0;
+            g_options_accepted = 0;
             put_back();
             window->close(-1);
             break;
@@ -1326,7 +1326,7 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
             break;
         }
         if (id == 0x4fe) {
-            if (slider(window, 0x4fe)->field_98 > 16 && !(g_options->interface_bits & 0x20000)) {
+            if (slider(window, 0x4fe)->slider_value > 16 && !(g_options->interface_bits & 0x20000)) {
                 g_options->interface_bits |= 0x20000;
                 LSDAT_0075eae0 = 0;
             }
@@ -1352,7 +1352,7 @@ static __forceinline const char *title_of(const char *name)
     IndexRecord entry;
     entry.construct();
     if (!g_index.find_file(name, &entry)) {
-        ((HeldReference &)entry.archive_id).FUN_006cde90();
+        ((HeldReference &)entry.archive_id).let_go_called();
         entry.entry_name.destroy();
         return 0;
     }
@@ -1363,7 +1363,7 @@ static __forceinline const char *title_of(const char *name)
 
 // The box of the interface's schemes filled, by the files there are; the one
 // in use selected
-extern "C" void __stdcall FUN_00408150(Dialog *page, Class_0072b680 *schemes)
+extern "C" void __stdcall FUN_00408150(Dialog *page, SchemeNameList *schemes)
 {
     char text[256];
     ByteText file;
@@ -1377,7 +1377,7 @@ extern "C" void __stdcall FUN_00408150(Dialog *page, Class_0072b680 *schemes)
     title.init();
     int current = 0;
     ByteTextArray files;
-    files.FUN_006fff60();
+    files.construct_called();
     unsigned length = LoadStringA(g_instance, 0x160d, text, 255);
     assign_text(pattern, text, length);
     int start = pattern.find('\\', -1) + 1;
@@ -1387,14 +1387,14 @@ extern "C" void __stdcall FUN_00408150(Dialog *page, Class_0072b680 *schemes)
     }
     int search = g_index.find_first(pattern.chars(), &file);
     if (search < 0) {
-        files.FUN_00409700();
+        files.destruct_called();
     } else {
         do {
             if (!value_of(file.chars()))
                 files.add(file.chars());
         } while (!g_index.find_next(search, &file));
         g_index.find_close(search);
-        files.FUN_007003d0(1);
+        files.sort(1);
         for (int i = 0; i < files.count; i++) {
             const char *its_title = title_of(files.elements[i].chars());
             key.assign(its_title);
@@ -1408,7 +1408,7 @@ extern "C" void __stdcall FUN_00408150(Dialog *page, Class_0072b680 *schemes)
             scheme.copy(&file);
             schemes->add(scheme);
             scheme.release();
-            if (!strcmp(file.chars(), DAT_00789db0.chars()))
+            if (!strcmp(file.chars(), g_look_scheme.chars()))
                 current = i;
         }
         box->select_line(current);

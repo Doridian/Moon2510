@@ -6,24 +6,25 @@
 #include "dialog.h"
 #include "dialogtext.h"
 
-extern "C" WideText DAT_00780d28;
-extern "C" void FUN_00503fe0();
+extern "C" WideText g_constructor_radio_chassis_in_designstart_text;
+extern "C" void destruct_constructor_radio_chassis_in_designstart_text();
 extern "C" BYTE DAT_00780d2c;
 
 // A design from nothing
 __forceinline void ConstructionDialog::start_design()
 {
-    FUN_005066c0();
-    field_9c = 0;
-    field_a0 = -1;
+    clear_design_shown();
+    changes_record = 0;
+    changed_record_id = -1;
     VehicleDesign empty;
-    field_a4 = *empty.construct();
+    original_design = *empty.construct();
     empty.design_name.release();
-    START_STATIC(DAT_00780d28, DAT_00780d2c, 1, FUN_00503fe0)
-    look_up(DAT_00780d28, "translateConstructorRadioChassis");
-    FUN_00501470(0, &DAT_00780d28, -2);
+    START_STATIC(g_constructor_radio_chassis_in_designstart_text, DAT_00780d2c, 1,
+                 destruct_constructor_radio_chassis_in_designstart_text)
+    look_up(g_constructor_radio_chassis_in_designstart_text, "translateConstructorRadioChassis");
+    make_kind_button(0, &g_constructor_radio_chassis_in_designstart_text, -2);
     choose_kind(-2);
-    field_94 = 2;
+    shown_source = 2;
 }
 
 #endif

@@ -15,7 +15,7 @@ extern "C" DWORD g_world_tick;          // the time of day
 // The ticks what it's drawn for has, and has left
 static __forceinline int ticks(const Puff *puff) { return puff->ticks; }
 static __forceinline int ticks_left(const Puff *puff) { return puff->ticks_left; }
-static __forceinline int ticks(const TimedEffect *effect) { return effect->field_6c; }
+static __forceinline int ticks(const TimedEffect *effect) { return effect->all_ticks; }
 static __forceinline int ticks_left(const TimedEffect *effect) { return effect->ticks_left; }
 
 // Which picture it shows, and how far through them it is: by those ticks, or
@@ -50,7 +50,7 @@ static __forceinline float node_fog()
         x = g_drawn_left;
     if (y < g_drawn_top)
         y = g_drawn_top;
-    return g_cell_looks.elements[(y - g_drawn_top) * g_corner_row - g_drawn_left + x].fog;
+    return g_cell_looks.elements[(y - g_drawn_top) * g_drawn_row_length - g_drawn_left + x].fog;
 }
 
 // How big it is, by its size at the start and at the end

@@ -5,13 +5,13 @@
 #include "../game_input.cpp"
 
 BYTE g_keyboard[256];
-Type_00a3d530 DAT_00a3d3c0[3], DAT_00a3d3f0[3], g_mouse_position;
-DWORD DAT_00a3d3e4[3], DAT_00a3d414[3];
+MousePosition g_clicked_positions[3], g_pressed_positions[3], g_mouse_position;
+DWORD g_clicked_times[3], g_pressed_times[3];
 BYTE g_mouse_buttons;
-int LSDAT_00a6038c, LSDAT_00771768 = 1;
-extern "C" const float LSDAT_00771760 = 8, LSDAT_00771764 = 1;
-extern "C" const Type_007717d0 LSDAT_00771770[] = {{0x47, 0x67}, {0, 0}};
-extern "C" const Type_007717d0 LSDAT_007717d0[] = {{0xc8, 0x26}, {0, 0}};
+int g_mouse_reversed, g_wheel_counts = 1;
+extern "C" const float g_mouse_scale = 8, g_wheel_zoom_speed = 1;
+extern "C" const KeyNumber g_number_pad_keys[] = {{0x47, 0x67}, {0, 0}};
+extern "C" const KeyNumber g_arrow_keys[] = {{0xc8, 0x26}, {0, 0}};
 
 void moon_tell_pace(int, int) {}             // port/runtime/pace.cpp's
 
@@ -19,7 +19,7 @@ namespace {
 
 struct Told {
     unsigned message;
-    LSType_00667b70 event;
+    InputMessage event;
     BYTE keys;
 };
 std::vector<Told> all_told;
@@ -42,7 +42,7 @@ void send(Event::Kind kind, bool down, int key, int x = 0, int y = 0, char16_t t
 std::vector<unsigned> messages()
 {
     all_told.clear();
-    FUN_0066ec40(0);
+    tick_input(0);
     std::vector<unsigned> found;
     for (const Told &told : all_told)
         found.push_back(told.message);
@@ -55,7 +55,7 @@ typedef std::vector<unsigned> List;
 
 }
 
-extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, BYTE keys)
+extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *event, BYTE keys)
 {
     all_told.push_back({message, *event, keys});
     return 1;
@@ -68,7 +68,7 @@ void test_game_input()
     made = true;
     pad_numbers = true;
     send(Event::Button, true, 1);       // from before: it's down, not told
-    FUN_0066ea40(1);
+    take_input(1);
     CHECK(g_mouse_buttons == MK_RBUTTON && g_keyboard[DIK_NUMLOCK] == 1);
     send(Event::Button, false, 1);
     CHECK(messages() == List{0x205} && !g_mouse_buttons);
@@ -77,8 +77,8 @@ void test_game_input()
     send(Event::Motion, false, 0, 10, -3);
     send(Event::Button, true, 0);
     CHECK(messages() == List{0x201});
-    CHECK(g_mouse_position.field_0 == 80 && g_mouse_position.field_4 == -24 && g_mouse_buttons == MK_LBUTTON);
-    CHECK(all_told[0].event.field_0 == 10 && all_told[0].event.field_4 == -3);
+    CHECK(g_mouse_position.x == 80 && g_mouse_position.y == -24 && g_mouse_buttons == MK_LBUTTON);
+    CHECK(all_told[0].event.key_or_x == 10 && all_told[0].event.characters_or_y == -3);
     later(100);
     send(Event::Button, false, 0);
     CHECK((messages() == List{0x202, 0x210}));
@@ -90,26 +90,26 @@ void test_game_input()
     send(Event::Button, true, 0);
     messages();
     int x = -1, y = -1;
-    CHECK(!FUN_0066f670(MK_LBUTTON, &x, &y));
+    CHECK(!mouse_dragged(MK_LBUTTON, &x, &y));
     send(Event::Motion, false, 0, 5, 0);
     messages();
-    CHECK(FUN_0066f670(MK_LBUTTON, &x, &y) && x == 10 && y == -3);
+    CHECK(mouse_dragged(MK_LBUTTON, &x, &y) && x == 10 && y == -3);
     send(Event::Button, false, 0);
     CHECK(messages() == List{0x202});
-    LSDAT_00a6038c = 1;
+    g_mouse_reversed = 1;
     send(Event::Button, true, 0);
     CHECK(messages() == List{0x204} && g_mouse_buttons == MK_RBUTTON);
     send(Event::Button, false, 0);
     messages();
-    LSDAT_00a6038c = 0;
+    g_mouse_reversed = 0;
     send(Event::Wheel, false, 0, -120);
-    CHECK(messages() == List{0x20a} && all_told[0].event.field_8 == -120);
+    CHECK(messages() == List{0x20a} && all_told[0].event.repeat_time_or_wheel == -120);
 
     // A key: its character, and told again after 250 ms, each 150
     send(Event::Key, true, 0x2a);
     send(Event::Key, true, 0x1e, 0, 0, 'A');
     CHECK((messages() == List{0x100, 0x100}));
-    CHECK(all_told[1].event.field_0 == 0x1e && all_told[1].event.field_4 == ('A' << 8 | 'A'));
+    CHECK(all_told[1].event.key_or_x == 0x1e && all_told[1].event.characters_or_y == ('A' << 8 | 'A'));
     CHECK(g_mouse_buttons == (MK_SHIFT | 0x40) && g_keyboard[0x1e] == 0x80);
     send(Event::Key, false, 0x2a);
     later(399);
@@ -130,7 +130,7 @@ void test_game_input()
             send(Event::Key, true, one.first);
         send(Event::Key, true, one.key);
         messages();
-        CHECK(!all_told.empty() && all_told.back().event.field_4 == one.number);
+        CHECK(!all_told.empty() && all_told.back().event.characters_or_y == one.number);
         send(Event::Key, false, one.key);
         send(Event::Key, false, one.first ? one.first : one.key);
         messages();
@@ -138,12 +138,12 @@ void test_game_input()
     CHECK(g_keyboard[DIK_NUMLOCK] == 0);
 
     send(Event::Text, false, 0, 0, 0, 0xe9);
-    CHECK(messages() == List{0x100} && all_told[0].event.field_4 == 0xe900);
+    CHECK(messages() == List{0x100} && all_told[0].event.characters_or_y == 0xe900);
     // Not ours: nothing is told
-    FUN_0066ea40(0);
+    take_input(0);
     send(Event::Key, true, 0x1e);
     CHECK(messages().empty());
-    FUN_0066ea40(1);
+    take_input(1);
     CHECK(messages().empty() && g_keyboard[0x1e] == 0x80);
     send(Event::Key, false, 0x1e);
     messages();

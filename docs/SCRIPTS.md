@@ -154,7 +154,7 @@ the state goes back to 0 (0x535bb0). Slot 364 is the action's tick.
   address names.
 - The vehicles' classes add actions of their own, 13 and up, asked for
   by their own slots (0x19 and 0x1a by `BuilderVehicle`'s 270 and 271,
-  0xe and 0xf by `Class_00731b44`'s 178 and 179, ...).
+  0xe and 0xf by `HarvesterVehicle`'s 178 and 179, ...).
 
 The unit scripts are what tie these to the commands: a command of type t
 goes to the script's slot t ("By kind", below), and the script's slot

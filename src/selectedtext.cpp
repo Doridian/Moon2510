@@ -16,14 +16,14 @@
 #include "objectkind.h"
 
 extern "C" CountedObject *g_selected_object;  // the one shown, counted
-extern "C" int DAT_00781454;            // 1 while the statistics are open
+extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
-extern "C" int DAT_00746578;            // interface.: the commands' tips,
-extern "C" int DAT_00746580;            // the keys in them,
+extern "C" int g_command_tips_shown;    // interface.: the commands' tips,
+extern "C" int g_shortcuts_in_tips;     // the keys in them,
 extern "C" int DAT_00746590;            // the buildings' numbers
-extern "C" CommandType *__stdcall FUN_00458a60(int type);       // a command's type, or 0
-extern "C" const WCHAR DAT_00745ccc[];  // the end of a line
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
+extern "C" const WCHAR g_line_end[];    // the end of a line
+extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
 // --- what an object is called -----------------------------------------------
 
@@ -42,16 +42,16 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
     int id;
     if (IS_A(object, OBJECT_BUILDING)) {
         Building *building = (Building *)object;
-        if (building->building_kind == BUILDING_COPULA && building->field_238
-            && building->field_238->entry_id != -1) {
-            name_of(building->field_238->entry_id, *name);
+        if (building->building_kind == BUILDING_COPULA && building->raised_building
+            && building->raised_building->entry_id != -1) {
+            name_of(building->raised_building->entry_id, *name);
             return;
         }
         name_of(((MapObject *)object)->entry_id, *name);
         return;
     }
     if ((object->class_bits() & 0x400101) == 0x400101) {
-        name->ref(&((ScriptedUnit *)object)->field_118);
+        name->ref(&((ScriptedUnit *)object)->unit_name);
         return;
     }
     id = ((MapObject *)object)->entry_id;
@@ -61,27 +61,27 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
 // --- a text broken into lines -----------------------------------------------
 
 // The words of the text broken now
-extern "C" LSClass_0074facc DAT_00781180;
+extern "C" WideTextArrayInUse g_broken_words;
 extern "C" BYTE DAT_00781194;
 
 void __cdecl FUN_004e1f80()
 {
-    DAT_00781180.destruct();
+    g_broken_words.destruct();
 }
 
 static __forceinline void forget_words()
 {
-    if (DAT_00781180.count > 0) {
-        destruct_strings((ByteText *)DAT_00781180.elements, DAT_00781180.count);
-        DAT_00781180.count = 0;
+    if (g_broken_words.count > 0) {
+        destruct_strings((ByteText *)g_broken_words.elements, g_broken_words.count);
+        g_broken_words.count = 0;
     }
 }
 
 static __forceinline void add_word(const WideText *word)
 {
-    int index = DAT_00781180.count;
-    DAT_00781180.FUN_004095a0(index + 1, -1, 1);
-    DAT_00781180.elements[index].ref(word);
+    int index = g_broken_words.count;
+    g_broken_words.set_size(index + 1, -1, 1);
+    g_broken_words.elements[index].ref(word);
 }
 
 // A text broken with line feeds, between its words, so that no line is wider
@@ -93,9 +93,9 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
 {
     if (!(DAT_00781194 & 1)) {
         DAT_00781194 |= 1;
-        DAT_00781180.construct();
-        set_vftable(&DAT_00781180, &LSClass_0074facc::vftable);
-        FUN_0071e4c5(FUN_004e1f80);
+        g_broken_words.construct();
+        set_vftable(&g_broken_words, &WideTextArrayInUse::vftable);
+        register_exit(FUN_004e1f80);
     }
     GameFont *font = look->called_font_first(0);
     forget_words();
@@ -104,8 +104,8 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
         forget_words();
         return 1;
     }
-    text->LS_00716b70();
-    text->LS_00716b00();
+    text->trim_left();
+    text->trim_right();
     while (text->buffer->length > 0) {
         int at = text->find(' ', -1);
         if (at == -1) {
@@ -120,34 +120,34 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
         WideText rest;
         text->ref(text->from(&rest, at + 1));
         rest.release();
-        text->LS_00716b70();
+        text->trim_left();
     }
     empty_text(*text);
     int space = font->glyphs[' '].glyph_width;
     int x = 0;
     int lines = 1;
-    for (int i = 0; i < DAT_00781180.count; i++) {
-        int at = DAT_00781180.elements[i].find('\n', -1);
+    for (int i = 0; i < g_broken_words.count; i++) {
+        int at = g_broken_words.elements[i].find('\n', -1);
         if (at == -1) {
-            int wide = measure_text(DAT_00781180.elements[i].buffer->text, flags, font, -1, 0).cx;
+            int wide = measure_text(g_broken_words.elements[i].buffer->text, flags, font, -1, 0).cx;
             if ((x > 0 ? space : 0) + wide + x > width && (most == -1 || lines < most)) {
                 if (text->buffer->length > 0) {
                     lines++;
                     text->append(L"\n");
                 }
-                text->append(DAT_00781180.elements[i].buffer->text);
+                text->append(g_broken_words.elements[i].buffer->text);
                 x = wide;
             } else {
                 if (x > 0) {
                     text->append(L" ");
                     x += space;
                 }
-                text->append(DAT_00781180.elements[i].buffer->text);
+                text->append(g_broken_words.elements[i].buffer->text);
                 x += wide;
             }
         } else {
             WideText part;
-            DAT_00781180.elements[i].left(&part, at);
+            g_broken_words.elements[i].left(&part, at);
             int wide = measure_text(part.buffer->text, flags, font, -1, 0).cx;
             if ((x > 0 ? space : 0) + wide + x > width && (most == -1 || lines < most)) {
                 if (text->buffer->length > 0) {
@@ -159,7 +159,7 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
             text->append(part.buffer->text);
             {
                 WideText rest;
-                part.ref(DAT_00781180.elements[i].from(&rest, at + 1));
+                part.ref(g_broken_words.elements[i].from(&rest, at + 1));
                 rest.release();
             }
             lines++;
@@ -177,191 +177,199 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
 
 // A command's name with its keys, broken into lines
 #define NAME_WITH_KEYS(command, name, bit, destroyed, keys, bit_2, destroyed_2)                \
-    START_STATIC(name, DAT_007813f4, bit, destroyed)                           \
-    name.ref(&command->field_24);                                              \
-    wrap_text(&name, field_108 * 2, g_looks[19], -1, 0);                       \
-    if (command->field_10 && DAT_00746580) {                                   \
-        int place = DAT_0075e3c8[command->command_type];                       \
-        if (place != -1 && DAT_0075eb70[place].field_0 && DAT_0075eb70[place].field_4) {       \
-            START_STATIC(keys, DAT_007813f4, bit_2, destroyed_2)               \
-            FUN_00408990(place, DAT_0075eb70[place].field_4, DAT_0075eb70[place].field_8,      \
-                         &keys, 1);                                            \
-            name.append(DAT_00745ccc);                                         \
+    START_STATIC(name, g_refresh_command_texts_statics, bit, destroyed)        \
+    name.ref(&command->description);                                           \
+    wrap_text(&name, half_tip_width * 2, g_looks[19], -1, 0);                  \
+    if (command->field_10 && g_shortcuts_in_tips) {                            \
+        int place = g_command_places[command->command_type];                   \
+        if (place != -1 && g_command_keys[place].command_number && g_command_keys[place].key) { \
+            START_STATIC(keys, g_refresh_command_texts_statics, bit_2, destroyed_2) \
+            format_command_keys(place, g_command_keys[place].key, g_command_keys[place].held_key, \
+                                &keys, 1);                                     \
+            name.append(g_line_end);                                           \
             name.append(keys.buffer->text);                                    \
         }                                                                      \
     }                                                                          \
-    field_174.elements[i].ref(&name);                                          \
+    command_tip_texts.elements[i].ref(&name);                                  \
     changed = 1;
 
-STATIC_TEXT(DAT_007813f0, FUN_004d5ed0)
-STATIC_TEXT(DAT_007813ec, FUN_004d5ea0)
-STATIC_TEXT(DAT_007813e8, FUN_004d5e70)
-STATIC_TEXT(DAT_007813e4, FUN_004d5e40)
-STATIC_TEXT(DAT_007813e0, FUN_004d5e10)
-extern "C" BYTE DAT_007813f4;
+STATIC_TEXT(g_former_command_text, destruct_former_command_text)
+STATIC_TEXT(g_command_name_text, destruct_command_name_text)
+STATIC_TEXT(g_command_keys_text, destruct_command_keys_text)
+STATIC_TEXT(g_other_command_name_text, destruct_other_command_name_text)
+STATIC_TEXT(g_other_command_keys_text, destruct_other_command_keys_text)
+extern "C" BYTE g_refresh_command_texts_statics;
 
 // The commands' buttons' texts, as the commands have them now: short, or
 // pressed; and with a, their tips
-void SelectionPage::FUN_004d5780(int a)
+void SelectionPage::refresh_command_texts(int a)
 {
-    START_STATIC(DAT_007813f0, DAT_007813f4, 1, FUN_004d5ed0)
+    START_STATIC(g_former_command_text, g_refresh_command_texts_statics, 1, destruct_former_command_text)
     int changed = 0;
     int count = 0;
-    if (field_1f0) {
-        count = field_1f0->count;
-        if (field_134.count < count)
-            count = field_134.count;
+    if (commands) {
+        count = commands->count;
+        if (command_buttons.count < count)
+            count = command_buttons.count;
     }
     for (int i = 0; i < count; i++) {
-        Button *button = field_134.elements[i];
-        button->get_text(&DAT_007813f0);
-        WORD index = ((WORD *)field_188.elements)[i];
-        if (index >= field_1f0->count)
+        Button *button = command_buttons.elements[i];
+        button->get_text(&g_former_command_text);
+        WORD index = ((WORD *)command_indices.elements)[i];
+        if (index >= commands->count)
             continue;
-        MenuCommand *command = &field_1f0->elements[index];
+        MenuCommand *command = &commands->elements[index];
         if (!command->field_8) {
-            if (same(command->command_name, DAT_007813f0.buffer->text))
+            if (same(command->command_name, g_former_command_text.buffer->text))
                 continue;
             button->set_text(&command->command_name);
-            if (!a || !DAT_00746578)
+            if (!a || !g_command_tips_shown)
                 continue;
-            NAME_WITH_KEYS(command, DAT_007813ec, 2, FUN_004d5ea0, DAT_007813e8, 4, FUN_004d5e70)
+            NAME_WITH_KEYS(command, g_command_name_text, 2, destruct_command_name_text, g_command_keys_text,
+                           4, destruct_command_keys_text)
         } else {
-            if (same(command->field_1c, DAT_007813f0.buffer->text))
+            if (same(command->second_name, g_former_command_text.buffer->text))
                 continue;
-            button->set_text(&command->field_1c);
-            if (!a || !DAT_00746578)
+            button->set_text(&command->second_name);
+            if (!a || !g_command_tips_shown)
                 continue;
-            NAME_WITH_KEYS(command, DAT_007813e4, 8, FUN_004d5e40, DAT_007813e0, 0x10, FUN_004d5e10)
+            NAME_WITH_KEYS(command, g_other_command_name_text, 8, destruct_other_command_name_text,
+                           g_other_command_keys_text, 0x10, destruct_other_command_keys_text)
         }
     }
     if (changed)
-        FUN_004e3940();
+        make_tips();
 }
 
-STATIC_TEXT(DAT_007813d0, FUN_004d7ec0)
-STATIC_TEXT(DAT_007813cc, FUN_004d7e90)
-extern "C" BYTE DAT_007813d4;
+STATIC_TEXT(g_object_description_text, destruct_object_description_text)
+STATIC_TEXT(g_interface_our_base_prefix_in_selectedtext_text,
+            destruct_interface_our_base_prefix_in_selectedtext_text)
+extern "C" BYTE g_show_object_texts_statics;
 
 // The texts and bars of an object
-void SelectionPage::FUN_004d7990(CountedObject *object)
+void SelectionPage::show_object_texts(CountedObject *object)
 {
-    if (DAT_00746570) {
-        START_STATIC(DAT_007813d0, DAT_007813d4, 1, FUN_004d7ec0)
-        name_of_object(object, &DAT_007813d0);
-        if (g_items_have_tips && field_94) {
+    if (g_picture_replaces_texts) {
+        START_STATIC(g_object_description_text, g_show_object_texts_statics, 1,
+                     destruct_object_description_text)
+        name_of_object(object, &g_object_description_text);
+        if (g_items_have_tips && picture) {
             int shown = ((TabControl *)parent())->current()
-                && ((TabControl *)parent())->current() == this && !DAT_00781454;
+                && ((TabControl *)parent())->current() == this && !g_statistics_open;
             {
                 WideText empty;
                 empty.init();
-                field_98->set_text(&empty);
+                picture_text->set_text(&empty);
                 empty.release();
             }
             RECT rect = { 0, 0, 0, 0 };
-            field_94->place_inside_frame(&rect);
-            wrap_text(&DAT_007813d0, field_c0 * 2, g_looks[19], -1, 0);
-            close_tip_called(field_dc);
-            empty_text(field_a0);
+            picture->place_inside_frame(&rect);
+            wrap_text(&g_object_description_text, picture_text_width * 2, g_looks[19], -1, 0);
+            close_tip_called(picture_tip);
+            empty_text(picture_tip_text);
             ControlTip *tip = new_tip();
-            tip->FUN_0063a7c0(DAT_007813d0.buffer->text, field_94, 1, 0, 0);
+            tip->make_for_control(g_object_description_text.buffer->text, picture, 1, 0, 0);
             if (!shown)
-                tip->FUN_0063ac10(0);
-            assign_window(field_dc, tip);
-            field_a0.ref(&DAT_007813d0);
+                tip->set_on(0);
+            assign_window(picture_tip, tip);
+            picture_tip_text.ref(&g_object_description_text);
         } else {
-            wrap_text(&DAT_007813d0, field_c0, g_looks[52], -1, 0);
-            field_98->set_text(&DAT_007813d0);
+            wrap_text(&g_object_description_text, picture_text_width, g_looks[52], -1, 0);
+            picture_text->set_text(&g_object_description_text);
         }
         if (IS_A(object, OBJECT_BUILDING)
-            && ((Building *)object)->number != -1 && field_1dc && DAT_00746590) {
+            && ((Building *)object)->number != -1 && is_own && DAT_00746590) {
             if (g_interface->get_part()->is_base == 1) {
-                FORMAT(DAT_007813cc, DAT_007813d4, 2, FUN_004d7e90, "translateInterfaceOurBasePrefix")
-                format_wide(&DAT_007813d0, L"%s%d", DAT_007813cc.buffer->text,
+                FORMAT(g_interface_our_base_prefix_in_selectedtext_text, g_show_object_texts_statics, 2,
+                       destruct_interface_our_base_prefix_in_selectedtext_text,
+                       "translateInterfaceOurBasePrefix")
+                format_wide(&g_object_description_text, L"%s%d",
+                            g_interface_our_base_prefix_in_selectedtext_text.buffer->text,
                              ((Building *)object)->number);
             } else
-                format_wide(&DAT_007813d0, L"%d", ((Building *)object)->number);
-            field_a4->set_text(&DAT_007813d0);
+                format_wide(&g_object_description_text, L"%d", ((Building *)object)->number);
+            name_text->set_text(&g_object_description_text);
         } else {
             WideText empty;
             empty.init();
-            field_a4->set_text(&empty);
+            name_text->set_text(&empty);
             empty.release();
         }
         if (!field_1d9) {
             MapObject *hit = (MapObject *)object;
-            field_228 = 0xdefabcde;
-            field_22c = 0xefabcdef;
+            shown_hit_points = 0xdefabcde;
+            shown_shield = 0xefabcdef;
             field_230 = 0xfabcdefa;
-            field_234 = 0xabcdefab;
-            field_228 = hit->GetHP();
-            field_22c = hit->max_hp();
+            shown_armour = 0xabcdefab;
+            shown_hit_points = hit->GetHP();
+            shown_shield = hit->max_hp();
             field_230 = hit->GetShield();
-            field_234 = hit->FUN_005463b0_s51();
-            FUN_004d95a0(field_228, field_22c, field_230, field_234);
+            shown_armour = hit->get_max_shield();
+            set_bars(shown_hit_points, shown_shield, field_230, shown_armour);
         }
     } else if (!field_1d9) {
-        FUN_004d8c50((MapObject *)object);
+        show_object_values((MapObject *)object);
     } else {
-        field_21c = 0xabcdefab;
+        shown_state = 0xabcdefab;
         field_220 = 0xbcdefabc;
         field_224 = 0xcdefabcd;
-        field_228 = 0xdefabcde;
-        field_22c = 0xefabcdef;
+        shown_hit_points = 0xdefabcde;
+        shown_shield = 0xefabcdef;
         field_230 = 0xfabcdefa;
-        field_234 = 0xabcdefab;
+        shown_armour = 0xabcdefab;
         field_238 = 0xbcdefabc;
         field_23c = 0xcdefabcd;
         field_240 = 0xdefabcde;
         field_244 = 0xefabcdef;
         field_248 = 0xfabcdefa;
-        ((UnitList *)object)->FUN_004c2eb0(&field_22c, &field_230, &field_228, &field_234);
-        FUN_004d9630(field_228, field_22c, field_230, field_234);
+        ((UnitList *)object)->FUN_004c2eb0(&shown_shield, &field_230, &shown_hit_points, &shown_armour);
+        show_group_texts(shown_hit_points, shown_shield, field_230, shown_armour);
     }
 }
 
 // Brought up to date: made again if the options have changed, else what's
 // shown of the selection where it has
-void SelectionPage::FUN_004e25c0()
+void SelectionPage::refresh()
 {
-    if (field_1ec != DAT_00746574 || field_148 != DAT_00746578 || field_9c != g_items_have_tips
-        || field_d0 != DAT_00746588 || field_d4 != DAT_0074658c) {
-        FUN_00627990();
-        field_1ec = DAT_00746574;
-        field_148 = DAT_00746578;
-        field_9c = g_items_have_tips;
-        field_d0 = DAT_00746588;
-        field_d4 = DAT_0074658c;
-        FUN_004d3b80();
+    if (had_orders_shown != g_orders_shown || had_command_tips != g_command_tips_shown || had_tips
+        != g_items_have_tips
+        || had_hit_point_bars != g_hit_point_bars_shown || had_shield_bars != g_shield_bars_shown) {
+        close_children();
+        had_orders_shown = g_orders_shown;
+        had_command_tips = g_command_tips_shown;
+        had_tips = g_items_have_tips;
+        had_hit_point_bars = g_hit_point_bars_shown;
+        had_shield_bars = g_shield_bars_shown;
+        make_controls();
         return;
     }
-    if (field_1d4 != DAT_0078144c) {
-        field_1d4 = DAT_0078144c;
-        if (shown_kind && field_1dc) {
-            field_124->enable(1);
-            field_128->enable(1);
-            if (!DAT_0078144c && shown_kind && field_1dc) {
-                field_124->set_shown(5);
-                field_128->set_shown(5);
+    if (had_hidden_arrows != g_hide_unusable_arrows) {
+        had_hidden_arrows = g_hide_unusable_arrows;
+        if (shown_kind && is_own) {
+            back_button->enable(1);
+            forward_button->enable(1);
+            if (!g_hide_unusable_arrows && shown_kind && is_own) {
+                back_button->set_shown(5);
+                forward_button->set_shown(5);
             }
-            if (field_1f8 == 0)
-                FUN_004e3e70(0);
+            if (first_command == 0)
+                enable_back_called(0);
             else
-                FUN_004e3e70(1);
-            if (field_1fc >= field_1f4 - 1)
-                FUN_004e3eb0(0);
+                enable_back_called(1);
+            if (last_command >= command_count - 1)
+                enable_forward_called(0);
             else
-                FUN_004e3eb0(1);
+                enable_forward_called(1);
         }
     }
-    if (field_104 != DAT_0074657c) {
-        field_104 = DAT_0074657c;
-        FUN_004e3fa0();
+    if (had_tab_tips != g_tab_tips_shown) {
+        had_tab_tips = g_tab_tips_shown;
+        make_tab_tips();
     }
     if (!shown_kind)
         return;
     if (shown_kind != 2) {
-        if (DAT_00746570) {
+        if (g_picture_replaces_texts) {
             if (!field_1d9) {
                 int hp, most, shield, most_shield;
                 if (g_selected_object) {
@@ -369,71 +377,72 @@ void SelectionPage::FUN_004e25c0()
                     hp = object->GetHP();
                     most = object->max_hp();
                     shield = object->GetShield();
-                    most_shield = object->FUN_005463b0_s51();
+                    most_shield = object->get_max_shield();
                 }
-                if (field_228 != hp || field_22c != most || field_230 != shield
-                    || field_234 != most_shield) {
-                    field_228 = hp;
-                    field_22c = most;
+                if (shown_hit_points != hp || shown_shield != most || field_230 != shield
+                    || shown_armour != most_shield) {
+                    shown_hit_points = hp;
+                    shown_shield = most;
                     field_230 = shield;
-                    field_234 = most_shield;
-                    FUN_004d95a0(hp, most, shield, most_shield);
+                    shown_armour = most_shield;
+                    set_bars(hp, most, shield, most_shield);
                 }
             }
         } else if (!field_1d9) {
             int state, hp, shield, b, armour, c, d, e, f, g;
-            FUN_004d8d50((MapObject *)g_selected_object, &state, &hp, &shield, &b, &armour, &c, &d, &e,
-                         &f, &g);
-            if (field_21c != state || field_228 != hp || field_22c != shield || field_230 != b
-                || field_234 != armour || field_238 != c || field_23c != d || field_240 != e
+            get_object_values((MapObject *)g_selected_object, &state, &hp, &shield, &b, &armour, &c, &d, &e,
+                              &f, &g);
+            if (shown_state != state || shown_hit_points != hp || shown_shield != shield || field_230 != b
+                || shown_armour != armour || field_238 != c || field_23c != d || field_240 != e
                 || field_244 != f || field_248 != g) {
-                field_21c = state;
-                field_228 = hp;
-                field_22c = shield;
+                shown_state = state;
+                shown_hit_points = hp;
+                shown_shield = shield;
                 field_230 = b;
-                field_234 = armour;
+                shown_armour = armour;
                 field_238 = c;
                 field_23c = d;
                 field_240 = e;
                 field_244 = f;
                 field_248 = g;
-                FUN_004d8ea0(state, hp, shield, b, armour, c, d, e, f, g);
+                show_values(state, hp, shield, b, armour, c, d, e, f, g);
             }
         } else {
             int hp, most, count, ammo;
             ((UnitList *)g_selected_object)->FUN_004c2eb0(&hp, &most, &count, &ammo);
-            if (field_228 != count || field_22c != hp || field_230 != most || field_234 != ammo) {
-                field_228 = count;
-                field_22c = hp;
+            if (shown_hit_points != count || shown_shield != hp || field_230 != most || shown_armour
+                != ammo) {
+                shown_hit_points = count;
+                shown_shield = hp;
                 field_230 = most;
-                field_234 = ammo;
-                FUN_004d9630(count, hp, most, ammo);
+                shown_armour = ammo;
+                show_group_texts(count, hp, most, ammo);
             }
         }
     }
-    if ((shown_kind == 1 && field_1dc) || shown_kind == 2) {
-        if (DAT_00746574 && g_selected_object) {
+    if ((shown_kind == 1 && is_own) || shown_kind == 2) {
+        if (g_orders_shown && g_selected_object) {
             CActive *object = (CActive *)g_selected_object;
             int order = object->command_index;
-            if (object->commands.count != field_1e0 || (object->command_flags & 8) != field_1e8)
-                FUN_004d7ef0();
-            else if (order != field_1e4) {
-                field_1e4 = order;
+            if (object->commands.count != order_count || (object->command_flags & 8) != orders_repeat)
+                fill_order_list();
+            else if (order != current_order) {
+                current_order = order;
                 if (order >= 0)
-                    field_110->select_line(order);
+                    order_list->select_line(order);
                 else
-                    field_110->select_line(-1);
+                    order_list->select_line(-1);
             }
         }
-    } else if (shown_kind == 3 && field_1dc)
-        FUN_004da780();
-    else if (shown_kind == 4 && field_1dc)
-        FUN_004e09a0();
+    } else if (shown_kind == 3 && is_own)
+        refresh_building_text();
+    else if (shown_kind == 4 && is_own)
+        refresh_transporter_text();
 }
 
 // Its messages (Windows' numbers): its buttons (0), a line chosen in its two
 // lists (0x11), and the right button let go (0x205)
-int SelectionPage::FUN_004e2b60(unsigned message, unsigned id, unsigned position)
+int SelectionPage::page_told(unsigned message, unsigned id, unsigned position)
 {
     int pressed;
     switch (message) {
@@ -443,83 +452,83 @@ int SelectionPage::FUN_004e2b60(unsigned message, unsigned id, unsigned position
     case 0:
         switch (id) {
         case 0x6000:
-            FUN_004d9880();
+            switch_picture_and_texts();
             return 1;
         case 0x6008:
-            if (!DAT_00746574)
+            if (!g_orders_shown)
                 return 1;
-            pressed = field_114->is_checked();
-            g_interface->FUN_0048af30(pressed);
+            pressed = record_button->is_checked();
+            g_interface->record_orders(pressed);
             if (pressed)
-                field_118->set_checked(0);
+                quick_record_button->set_checked(0);
             return 1;
         case 0x6009:
-            if (!DAT_00746574)
+            if (!g_orders_shown)
                 return 1;
-            pressed = field_118->is_checked();
-            g_interface->FUN_0048b010(pressed);
+            pressed = quick_record_button->is_checked();
+            g_interface->record_orders_quickly(pressed);
             if (pressed)
-                field_114->set_checked(0);
+                record_button->set_checked(0);
             return 1;
         case 0x600a:
-            if (!DAT_00746574)
+            if (!g_orders_shown)
                 return 1;
-            g_interface->FUN_0048b0f0();
-            field_114->set_checked(0);
-            field_118->set_checked(0);
+            g_interface->repeat_recorded_orders();
+            record_button->set_checked(0);
+            quick_record_button->set_checked(0);
             return 1;
         case 0x600b:
-            if (!DAT_00746574)
+            if (!g_orders_shown)
                 return 1;
-            g_interface->FUN_0048b160();
-            field_114->set_checked(0);
-            field_118->set_checked(0);
+            g_interface->carry_out_recorded_orders();
+            record_button->set_checked(0);
+            quick_record_button->set_checked(0);
             return 1;
         case 0x600c:
-            if (field_1f8) {
-                if (field_19c) {
-                    field_1f8 -= field_200;
-                    if (field_1f8 < 0)
-                        field_1f8 = 0;
+            if (first_command) {
+                if (is_wide) {
+                    first_command -= commands_at_once;
+                    if (first_command < 0)
+                        first_command = 0;
                 } else
-                    field_1f8--;
-                FUN_004d9e10(field_1f8);
+                    first_command--;
+                show_commands_from(first_command);
             }
-            FUN_004e3ef0();
+            refresh_arrows();
             return 1;
         case 0x600d:
-            if (field_1fc < field_1f4 - 1) {
-                if (field_19c)
-                    field_1f8 += field_200;
+            if (last_command < command_count - 1) {
+                if (is_wide)
+                    first_command += commands_at_once;
                 else
-                    field_1f8++;
-                FUN_004d9e10(field_1f8);
+                    first_command++;
+                show_commands_from(first_command);
             }
-            FUN_004e3ef0();
+            refresh_arrows();
             return 1;
         }
-        if (field_1f0 && id >= (unsigned)(field_1f8 + 0x6180)
-            && id < (unsigned)(field_134.count + field_1f8 + 0x6180)) {
-            WORD index = ((WORD *)field_188.elements)[id - field_1f8 - 0x6180];
-            MenuCommand *command = &field_1f0->elements[index];
-            if (FUN_00458a60(command->command_type))
-                g_interface->FUN_0048c900(command, index);
+        if (commands && id >= (unsigned)(first_command + 0x6180)
+            && id < (unsigned)(command_buttons.count + first_command + 0x6180)) {
+            WORD index = ((WORD *)command_indices.elements)[id - first_command - 0x6180];
+            MenuCommand *command = &commands->elements[index];
+            if (command_type_of(command->command_type))
+                g_interface->press_menu_command(command, index);
             return 1;
         }
         break;
     case 0x11:
         switch (id) {
         case 0x6006:
-            if (!(field_10c->control_flags & 0x300000) && field_10c->selected_line >= 0
-                && field_10c->selected_line != -1)
-                g_interface->FUN_0048b1c0(field_10c->selected_line);
+            if (!(selected_list->control_flags & 0x300000) && selected_list->selected_line >= 0
+                && selected_list->selected_line != -1)
+                g_interface->select_one_of_selected(selected_list->selected_line);
             return 1;
         case 0x6007:
-            if (DAT_00746574) {
-                if (field_1e4 >= 0)
-                    field_110->select_line(field_1e4);
+            if (g_orders_shown) {
+                if (current_order >= 0)
+                    order_list->select_line(current_order);
                 else
-                    field_110->select_line(-1);
+                    order_list->select_line(-1);
             }
             return 1;
         }
@@ -527,38 +536,38 @@ int SelectionPage::FUN_004e2b60(unsigned message, unsigned id, unsigned position
     case 0x205:
         if (shown_kind == 1 || shown_kind == 3 || shown_kind == 4) {
             POINT point = { LOWORD(position), HIWORD(position) };
-            if (PtInRect(&field_94->screen_place, point)) {
-                g_interface->FUN_0048b820();
+            if (PtInRect(&picture->screen_place, point)) {
+                g_interface->look_at_first_selected();
                 return 1;
             }
         }
         if (shown_kind == 2) {
             POINT point = { LOWORD(position), HIWORD(position) };
-            if (PtInRect(&field_10c->screen_place, point)) {
-                int line = field_10c->FUN_006354a0(&point);
+            if (PtInRect(&selected_list->screen_place, point)) {
+                int line = selected_list->line_at(&point);
                 if (line == -1) {
-                    if (field_10c->texts.count <= 0)
+                    if (selected_list->texts.count <= 0)
                         return 1;
-                    line = field_10c->texts.count - 1;
+                    line = selected_list->texts.count - 1;
                 }
-                g_interface->FUN_0048b5c0(line);
+                g_interface->look_at_selected(line);
                 return 1;
             }
         }
-        if ((shown_kind == 1 || shown_kind == 2) && DAT_00746574 && field_110) {
+        if ((shown_kind == 1 || shown_kind == 2) && g_orders_shown && order_list) {
             POINT point = { LOWORD(position), HIWORD(position) };
-            if (PtInRect(&field_110->screen_place, point)) {
-                int line = field_110->FUN_006354a0(&point);
+            if (PtInRect(&order_list->screen_place, point)) {
+                int line = order_list->line_at(&point);
                 if (line != -1) {
-                    g_interface->FUN_0048c620(line);
+                    g_interface->look_at_order(line);
                     return 1;
                 }
             }
         }
-        if (DAT_007465b4 && outermost()) {
+        if (g_right_button_switches_tab && outermost()) {
             POINT point = { LOWORD(position), HIWORD(position) };
             if (PtInRect(TEMPORARY(outermost()->inner_place()), point)) {
-                FUN_004e64d0();
+                show_next_tab();
                 return 1;
             }
         }
@@ -567,72 +576,75 @@ int SelectionPage::FUN_004e2b60(unsigned message, unsigned id, unsigned position
     return 0;
 }
 
-STATIC_TEXT(DAT_00781158, FUN_004e4790)
-STATIC_TEXT(DAT_00781154, FUN_004e4760)
-STATIC_TEXT(DAT_00781150, FUN_004e4730)
-STATIC_TEXT(DAT_0078114c, FUN_004e4700)
-STATIC_TEXT(DAT_00781148, FUN_004e46d0)
-STATIC_TEXT(DAT_00781144, FUN_004e46a0)
-STATIC_TEXT(DAT_00781140, FUN_004e4670)
+STATIC_TEXT(g_tab_tip_text, destruct_tab_tip_text)
+STATIC_TEXT(g_tab_units_tip_text, destruct_tab_units_tip_text)
+STATIC_TEXT(g_tab_build_tip_text, destruct_tab_build_tip_text)
+STATIC_TEXT(g_tab_buildings_tip_text, destruct_tab_buildings_tip_text)
+STATIC_TEXT(g_tab_platoons_tip_in_selectedtext_1_text, destruct_tab_platoons_tip_in_selectedtext_1_text)
+STATIC_TEXT(g_tab_selection_tip_text, destruct_tab_selection_tip_text)
+STATIC_TEXT(g_tab_platoons_tip_in_selectedtext_2_text, destruct_tab_platoons_tip_in_selectedtext_2_text)
 extern "C" BYTE DAT_0078115c;
 
 #define TAB_TIP(text, bit, destroyed, key)                                     \
     FORMAT(text, DAT_0078115c, bit, destroyed, key)                            \
-    DAT_00781158.ref(&text);
+    g_tab_tip_text.ref(&text);
 
 // The tips of the panel's tabs made again, if the options have them and the
 // panel is across the screen
-void SelectionPage::FUN_004e3fa0()
+void SelectionPage::make_tab_tips()
 {
-    CLOSE_TIPS_CALLED(field_f0)
-    if (!(g_panels_shown & 0x10) || !DAT_0074657c
+    CLOSE_TIPS_CALLED(tab_tips)
+    if (!(g_panels_shown & 0x10) || !g_tab_tips_shown
         || ((g_panels_shown & 3) != 2 && (g_panels_shown & 3) != 3))
         return;
     RECT rect = { 0, 0, 0, 0 };
-    START_STATIC(DAT_00781158, DAT_0078115c, 1, FUN_004e4790)
+    START_STATIC(g_tab_tip_text, DAT_0078115c, 1, destruct_tab_tip_text)
     TabControl *tabs = (TabControl *)parent();
     Dialog *page;
     for (int i = 0; (page = tabs->page(i)) != 0; i++) {
         switch (page->class_bits()) {
         case 1:
-            TAB_TIP(DAT_00781154, 2, FUN_004e4760, "translateTabUnitsTip")
+            TAB_TIP(g_tab_units_tip_text, 2, destruct_tab_units_tip_text, "translateTabUnitsTip")
             break;
         case 2:
-            TAB_TIP(DAT_00781150, 4, FUN_004e4730, "translateTabBuildTip")
+            TAB_TIP(g_tab_build_tip_text, 4, destruct_tab_build_tip_text, "translateTabBuildTip")
             break;
         case 3:
-            TAB_TIP(DAT_0078114c, 8, FUN_004e4700, "translateTabBuildingsTip")
+            TAB_TIP(g_tab_buildings_tip_text, 8, destruct_tab_buildings_tip_text, "translateTabBuildingsTip")
             break;
         case 4:
-            TAB_TIP(DAT_00781148, 0x10, FUN_004e46d0, "translateTabPlatoonsTip")
+            TAB_TIP(g_tab_platoons_tip_in_selectedtext_1_text, 0x10,
+                    destruct_tab_platoons_tip_in_selectedtext_1_text, "translateTabPlatoonsTip")
             break;
         case 5:
-            TAB_TIP(DAT_00781144, 0x20, FUN_004e46a0, "translateTabSelectionTip")
+            TAB_TIP(g_tab_selection_tip_text, 0x20, destruct_tab_selection_tip_text,
+                    "translateTabSelectionTip")
             break;
         default:
-            TAB_TIP(DAT_00781140, 0x40, FUN_004e4670, "translateTabPlatoonsTip")
+            TAB_TIP(g_tab_platoons_tip_in_selectedtext_2_text, 0x40,
+                    destruct_tab_platoons_tip_in_selectedtext_2_text, "translateTabPlatoonsTip")
             break;
         }
         {
-            HeldWindow label((Window *)((TabControl *)field_90)->labels.elements[i]);
-            rect = label.field_0->screen_place;
+            HeldWindow label((Window *)((TabControl *)outer_window)->labels.elements[i]);
+            rect = label.window->screen_place;
         }
         ControlTip *tip = new_tip();
-        tip->FUN_0063a850(DAT_00781158.buffer->text, &rect, 1, 0, 0, 0);
-        if (DAT_00781454)
-            tip->FUN_0063ac10(0);
-        ADD_TIP(field_f0, tip)
+        tip->make_tip(g_tab_tip_text.buffer->text, &rect, 1, 0, 0, 0);
+        if (g_statistics_open)
+            tip->set_on(0);
+        ADD_TIP(tab_tips, tip)
     }
 }
 
 // --- the commands' buttons --------------------------------------------------
 
-STATIC_TEXT(DAT_00781354, FUN_004da700)
-STATIC_TEXT(DAT_00781350, FUN_004da6d0)
-STATIC_TEXT(DAT_0078134c, FUN_004da6a0)
-extern "C" BYTE DAT_00781358;
+STATIC_TEXT(g_command_group_default_text, destruct_command_group_default_text)
+STATIC_TEXT(g_command_tip_text, destruct_command_tip_text)
+STATIC_TEXT(g_command_tip_keys_text, destruct_command_tip_keys_text)
+extern "C" BYTE g_show_commands_from_statics;
 extern "C" float g_screen_scale;        // the interface's scale
-extern "C" WORD DAT_00746684[8];        // the commands that have buttons elsewhere
+extern "C" WORD g_later_commands[8];    // the commands that have buttons elsewhere
 
 static __forceinline Button *new_button()
 {
@@ -642,50 +654,50 @@ static __forceinline Button *new_button()
 
 static __forceinline int elsewhere(WORD command)
 {
-    for (const WORD *other = DAT_00746684; other < DAT_00746684 + 8; other++)
+    for (const WORD *other = g_later_commands; other < g_later_commands + 8; other++)
         if (*other == command)
             return 1;
     return 0;
 }
 
-static __forceinline void add_text(LSClass_0074facc *texts, const WideText *text)
+static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *text)
 {
     int index = texts->count;
-    texts->FUN_004095a0(index + 1, -1, 1);
+    texts->set_size(index + 1, -1, 1);
     texts->elements[index].ref(text);
 }
 
 // The commands' buttons made again, from one on, as many as there's room
 // for: one under another, and when it's across, in columns
-void SelectionPage::FUN_004d9e10(int first)
+void SelectionPage::show_commands_from(int first)
 {
     RECT all = { 0, 0, 0, 0 };
-    int on = tabs()->current() && tabs()->current() == this && !DAT_00781454;
+    int on = tabs()->current() && tabs()->current() == this && !g_statistics_open;
     tabs()->place_inside_frame(&all);
     RECT room;
-    room.left = field_1c0 + all.left;
-    room.top = field_1c4 + all.top;
+    room.left = commands_left + all.left;
+    room.top = commands_top + all.top;
     if (shown_kind == 3 || shown_kind == 4) {
-        room.right = field_1b0.right - field_1b0.left + room.left;
-        room.bottom = field_1b0.bottom - field_1b0.top + room.top;
+        room.right = building_commands_room.right - building_commands_room.left + room.left;
+        room.bottom = building_commands_room.bottom - building_commands_room.top + room.top;
     } else {
-        room.right = field_1a0.right - field_1a0.left + room.left;
-        room.bottom = field_1a0.bottom - field_1a0.top + room.top;
+        room.right = commands_room.right - commands_room.left + room.left;
+        room.bottom = commands_room.bottom - commands_room.top + room.top;
     }
-    FUN_004e33b0();
+    close_command_buttons();
     RECT place = { 0, 0, 0, 0 };
     int height = g_looks[3]->height;
     int x, y;
-    if (field_19c) {
+    if (is_wide) {
         int margin = (int)(g_screen_scale * 4.0f) / 2;
         x = room.left + margin;
         y = room.top + margin;
     } else {
-        x = (room.right - field_108 - room.left) / 2 + room.left;
+        x = (room.right - half_tip_width - room.left) / 2 + room.left;
         y = room.top - (int)(g_screen_scale * -4.0f) / 2;
     }
-    SelectionCommandArray *commands = field_1f0;
-    field_1f8 = first;
+    SelectionCommandArray *commands = this->commands;
+    first_command = first;
     int shown = 0;
     int before = 0;
     int i;
@@ -702,90 +714,92 @@ void SelectionPage::FUN_004d9e10(int first)
         if (elsewhere(command->command_type) || command->field_c)
             continue;
         place.left = x;
-        place.right = field_108 + x;
+        place.right = half_tip_width + x;
         place.top = y;
         place.bottom = y + height;
-        START_STATIC(DAT_00781354, DAT_00781358, 1, FUN_004da700)
+        START_STATIC(g_command_group_default_text, g_show_commands_from_statics, 1,
+                     destruct_command_group_default_text)
         if (!command->field_8)
-            DAT_00781354.ref(&command->command_name);
-        else if (command->field_1c.buffer->length)
-            DAT_00781354.ref(&command->field_1c);
+            g_command_group_default_text.ref(&command->command_name);
+        else if (command->second_name.buffer->length)
+            g_command_group_default_text.ref(&command->second_name);
         else
-            look_up_text(&DAT_00781354, "translateCommandGroupDefault");
+            look_up_text(&g_command_group_default_text, "translateCommandGroupDefault");
         Button *button = new_button();
-        button->LS_00639810(DAT_00781354.buffer->text, 0x90000000, &place, this, id,
-                            g_looks[3]);
-        field_134.add(button);
-        if (DAT_00746578) {
-            if (!command->field_24.buffer->length) {
-                field_14c.add_window(0);
+        button->make_by_text(g_command_group_default_text.buffer->text, 0x90000000, &place, this, id,
+                             g_looks[3]);
+        command_buttons.add(button);
+        if (g_command_tips_shown) {
+            if (!command->description.buffer->length) {
+                command_tips.add_window(0);
                 field_160.add(0);
                 WideText empty;
                 empty.init();
-                add_text((LSClass_0074facc *)&field_174, &empty);
+                add_text((WideTextArrayInUse *)&command_tip_texts, &empty);
                 empty.release();
             } else {
-                START_STATIC(DAT_00781350, DAT_00781358, 2, FUN_004da6d0)
-                DAT_00781350.ref(&command->field_24);
+                START_STATIC(g_command_tip_text, g_show_commands_from_statics, 2, destruct_command_tip_text)
+                g_command_tip_text.ref(&command->description);
                 ControlTip *tip = new_tip();
-                wrap_text(&DAT_00781350, field_108 * 2, g_looks[19], -1, 0);
-                if (command->field_10 && DAT_00746580) {
-                    int key = DAT_0075e3c8[command->command_type];
-                    if (key != -1 && DAT_0075eb70[key].field_0 && DAT_0075eb70[key].field_4) {
-                        START_STATIC(DAT_0078134c, DAT_00781358, 4, FUN_004da6a0)
-                        FUN_00408990(key, DAT_0075eb70[key].field_4, DAT_0075eb70[key].field_8,
-                                     &DAT_0078134c, 1);
-                        DAT_00781350.append(DAT_00745ccc);
-                        DAT_00781350.append(DAT_0078134c.buffer->text);
+                wrap_text(&g_command_tip_text, half_tip_width * 2, g_looks[19], -1, 0);
+                if (command->field_10 && g_shortcuts_in_tips) {
+                    int key = g_command_places[command->command_type];
+                    if (key != -1 && g_command_keys[key].command_number && g_command_keys[key].key) {
+                        START_STATIC(g_command_tip_keys_text, g_show_commands_from_statics, 4,
+                                     destruct_command_tip_keys_text)
+                        format_command_keys(key, g_command_keys[key].key, g_command_keys[key].held_key,
+                                            &g_command_tip_keys_text, 1);
+                        g_command_tip_text.append(g_line_end);
+                        g_command_tip_text.append(g_command_tip_keys_text.buffer->text);
                     }
                 }
-                tip->FUN_0063a7c0(DAT_00781350.buffer->text, button, 0, 0, 0);
+                tip->make_for_control(g_command_tip_text.buffer->text, button, 0, 0, 0);
                 if (!on)
-                    tip->FUN_0063ac10(0);
-                field_14c.add_window(tip);
+                    tip->set_on(0);
+                command_tips.add_window(tip);
                 field_160.add(1);
-                add_text((LSClass_0074facc *)&field_174, &DAT_00781350);
+                add_text((WideTextArrayInUse *)&command_tip_texts, &g_command_tip_text);
             }
         }
-        Class_0073a9b8 *indices = (Class_0073a9b8 *)&field_188;
+        ShortArray *indices = (ShortArray *)&command_indices;
         int last = indices->count;
-        indices->FUN_00525b90(last + 1, -1, 1);
+        indices->set_size(last + 1, -1, 1);
         indices->elements[last] = (WORD)i;
         shown++;
         id++;
         int gap;
-        if (field_19c) {
+        if (is_wide) {
             gap = -((int)(g_screen_scale * 4.0f) / 2);
             y += height - gap;
             if (y - gap + height > room.bottom) {
-                x += field_108 - gap;
+                x += half_tip_width - gap;
                 y = room.top - gap;
             }
         } else {
-            x = (room.right - field_108 - room.left) / 2 + room.left;
+            x = (room.right - half_tip_width - room.left) / 2 + room.left;
             gap = -((int)(g_screen_scale * 4.0f) / 2);
             y += height - gap;
         }
-        if (field_19c ? field_108 - gap + x > room.right : y - gap + height > room.bottom)
+        if (is_wide ? half_tip_width - gap + x > room.right : y - gap + height > room.bottom)
             break;
     }
-    field_1fc = shown - 1 + field_1f8;
+    last_command = shown - 1 + first_command;
 }
 
 // --- a transporter's texts --------------------------------------------------
 
-STATIC_TEXT(DAT_007811c0, FUN_004e1670)
-STATIC_TEXT(LSDAT_007a239c, FUN_004e1640)
-STATIC_TEXT(LSDAT_007a2398, FUN_004e1610)
-STATIC_TEXT(DAT_007811b4, FUN_004e15e0)
-STATIC_TEXT(DAT_007811b0, FUN_004e15b0)
-STATIC_TEXT(DAT_007811ac, FUN_004e1580)
-STATIC_TEXT(LSDAT_007a2388, FUN_004e1550)
-STATIC_TEXT(LSDAT_007a2384, FUN_004e1520)
-STATIC_TEXT(LSDAT_007a237c, LS_004e0e40)
-STATIC_TEXT(DAT_0078119c, FUN_004e14f0)
-STATIC_TEXT(DAT_00781198, FUN_004e14c0)
-extern "C" BYTE DAT_007811c4;
+STATIC_TEXT(g_transporter_format_text, destruct_transporter_format_text)
+STATIC_TEXT(g_transporter_line_text, destruct_transporter_line_text)
+STATIC_TEXT(g_transporter_text, destruct_transporter_text)
+STATIC_TEXT(g_transporter_unloading_long_text, destruct_transporter_unloading_long_text)
+STATIC_TEXT(g_transporter_unloading_short_text, destruct_transporter_unloading_short_text)
+STATIC_TEXT(g_transporter_waiting_long_text, destruct_transporter_waiting_long_text)
+STATIC_TEXT(g_transporter_waiting_short_text, destruct_transporter_waiting_short_text)
+STATIC_TEXT(g_transporter_count_units_long_text, destruct_transporter_count_units_long_text)
+STATIC_TEXT(g_transporter_count_units_short_text, destruct_transporter_count_units_short_text)
+STATIC_TEXT(g_transporter_money_inside_long_text, destruct_transporter_money_inside_long_text)
+STATIC_TEXT(g_transporter_money_inside_short_text, destruct_transporter_money_inside_short_text)
+extern "C" BYTE g_refresh_transporter_text_statics;
 extern "C" BYTE DAT_007811a0;
 
 // The text shown at the end of its page, in place of the one there was
@@ -795,10 +809,10 @@ extern "C" BYTE DAT_007811a0;
         RECT place = { 0, 0, 0, 0 };                                           \
         tabs()->place_inside_frame(&all);                                      \
         int margin = (int)(g_screen_scale * -2.0f);                            \
-        int left = field_214 - margin + all.left;                              \
-        int right = field_204.right - (int)(g_screen_scale * 2.0f) - field_204.left + left;     \
-        int top = field_218 - margin + all.top;                                \
-        int bottom = field_204.bottom - field_204.top + margin + top;          \
+        int left = texts_left - margin + all.left;                             \
+        int right = texts_room.right - (int)(g_screen_scale * 2.0f) - texts_room.left + left;   \
+        int top = texts_top - margin + all.top;                                \
+        int bottom = texts_room.bottom - texts_room.top + margin + top;        \
         int length = text_.buffer->length;                                     \
         if (text_.own_char(length - 1) == '\n')                               \
             text_.own_char(text_.buffer->length - 1) = 0;                      \
@@ -822,13 +836,15 @@ extern "C" BYTE DAT_007811a0;
     }
 
 // What it's doing, its units and its money, shown again if any has changed
-void SelectionPage::FUN_004e09a0()
+void SelectionPage::refresh_transporter_text()
 {
-    START_STATIC(DAT_007811c0, DAT_007811c4, 1, FUN_004e1670)
-    START_STATIC(LSDAT_007a239c, DAT_007811c4, 2, FUN_004e1640)
-    START_STATIC(LSDAT_007a2398, DAT_007811c4, 4, FUN_004e1610)
+    START_STATIC(g_transporter_format_text, g_refresh_transporter_text_statics, 1,
+                 destruct_transporter_format_text)
+    START_STATIC(g_transporter_line_text, g_refresh_transporter_text_statics, 2,
+                 destruct_transporter_line_text)
+    START_STATIC(g_transporter_text, g_refresh_transporter_text_statics, 4, destruct_transporter_text)
     int changed = 0;
-    LSDAT_007a2398.assign(g_empty_wide_text);
+    g_transporter_text.assign(g_empty_wide_text);
     Transport *transporter = (Transport *)g_selected_object;
     if (!transporter)
         return;
@@ -844,17 +860,23 @@ void SelectionPage::FUN_004e09a0()
         changed = 1;
     }
     if (shown_values[0] == 0) {
-        LONG_OR_SHORT(DAT_007811c0, DAT_007811b4, 8, FUN_004e15e0,
-                      "translateTransporterUnloadingLong", DAT_007811b0, DAT_007811c4, 0x10,
-                      FUN_004e15b0, "translateTransporterUnloadingShort", DAT_007811c4)
-        LSDAT_007a2398.append(DAT_007811c0.buffer->text);
-        LSDAT_007a2398.append(L"\n");
+        LONG_OR_SHORT(g_transporter_format_text, g_transporter_unloading_long_text, 8,
+                      destruct_transporter_unloading_long_text,
+                      "translateTransporterUnloadingLong", g_transporter_unloading_short_text,
+                      g_refresh_transporter_text_statics, 0x10,
+                      destruct_transporter_unloading_short_text, "translateTransporterUnloadingShort",
+                      g_refresh_transporter_text_statics)
+        g_transporter_text.append(g_transporter_format_text.buffer->text);
+        g_transporter_text.append(L"\n");
     } else if (shown_values[0] == 1) {
-        LONG_OR_SHORT(DAT_007811c0, DAT_007811ac, 0x20, FUN_004e1580,
-                      "translateTransporterWaitingLong", LSDAT_007a2388, DAT_007811c4, 0x40,
-                      FUN_004e1550, "translateTransporterWaitingShort", DAT_007811c4)
-        LSDAT_007a2398.append(DAT_007811c0.buffer->text);
-        LSDAT_007a2398.append(L"\n");
+        LONG_OR_SHORT(g_transporter_format_text, g_transporter_waiting_long_text, 0x20,
+                      destruct_transporter_waiting_long_text,
+                      "translateTransporterWaitingLong", g_transporter_waiting_short_text,
+                      g_refresh_transporter_text_statics, 0x40,
+                      destruct_transporter_waiting_short_text, "translateTransporterWaitingShort",
+                      g_refresh_transporter_text_statics)
+        g_transporter_text.append(g_transporter_format_text.buffer->text);
+        g_transporter_text.append(L"\n");
     }
     if (transporter->carried_vehicles.count != shown_values[3]) {
         changed = 1;
@@ -865,22 +887,28 @@ void SelectionPage::FUN_004e09a0()
         changed = 1;
         shown_values[4] = most;
     }
-    LONG_OR_SHORT(DAT_007811c0, LSDAT_007a2384, 0x80, FUN_004e1520,
-                  "translateTransporterCountUnitsLong", LSDAT_007a237c, DAT_007811a0, 1,
-                  LS_004e0e40, "translateTransporterCountUnitsShort", DAT_007811c4)
-    format_wide(&LSDAT_007a239c, DAT_007811c0.buffer->text, shown_values[3], shown_values[4]);
-    LSDAT_007a2398.append(LSDAT_007a239c.buffer->text);
-    LSDAT_007a2398.append(L"\n");
-    if (transporter->field_150 != shown_values[5]) {
+    LONG_OR_SHORT(g_transporter_format_text, g_transporter_count_units_long_text, 0x80,
+                  destruct_transporter_count_units_long_text,
+                  "translateTransporterCountUnitsLong", g_transporter_count_units_short_text, DAT_007811a0, 1,
+                  destruct_transporter_count_units_short_text, "translateTransporterCountUnitsShort",
+                  g_refresh_transporter_text_statics)
+    format_wide(&g_transporter_line_text, g_transporter_format_text.buffer->text, shown_values[3],
+                shown_values[4]);
+    g_transporter_text.append(g_transporter_line_text.buffer->text);
+    g_transporter_text.append(L"\n");
+    if (transporter->money != shown_values[5]) {
         changed = 1;
-        shown_values[5] = transporter->field_150;
+        shown_values[5] = transporter->money;
     }
-    LONG_OR_SHORT(DAT_007811c0, DAT_0078119c, 2, FUN_004e14f0,
-                  "translateTransporterMoneyInsideLong", DAT_00781198, DAT_007811a0, 4,
-                  FUN_004e14c0, "translateTransporterMoneyInsideShort", DAT_007811a0)
-    format_wide(&LSDAT_007a239c, DAT_007811c0.buffer->text, shown_values[5]);
-    LSDAT_007a2398.append(LSDAT_007a239c.buffer->text);
-    LSDAT_007a2398.append(L"\n");
+    LONG_OR_SHORT(g_transporter_format_text, g_transporter_money_inside_long_text, 2,
+                  destruct_transporter_money_inside_long_text,
+                  "translateTransporterMoneyInsideLong", g_transporter_money_inside_short_text, DAT_007811a0,
+                  4,
+                  destruct_transporter_money_inside_short_text, "translateTransporterMoneyInsideShort",
+                  DAT_007811a0)
+    format_wide(&g_transporter_line_text, g_transporter_format_text.buffer->text, shown_values[5]);
+    g_transporter_text.append(g_transporter_line_text.buffer->text);
+    g_transporter_text.append(L"\n");
     if (changed)
-        SHOW_TEXT(LSDAT_007a2398)
+        SHOW_TEXT(g_transporter_text)
 }

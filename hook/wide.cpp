@@ -4,8 +4,8 @@
 #include "wide.h"
 #include "../src/wide.h"
 
-extern "C" float DAT_009dcfc8;          // the screen's width and height
-extern "C" float DAT_009dcfc4;
+extern "C" float g_screen_width_float;  // the screen's width and height
+extern "C" float g_screen_height_float;
 extern "C" int __stdcall FUN_0065c660(const char *file);
 
 static bool g_wide;
@@ -27,9 +27,9 @@ extern "C" int __stdcall probe_looks(const char *file)
 {
     if (!g_wide)
         return FUN_0065c660(file);
-    float width = DAT_009dcfc8;
-    DAT_009dcfc8 = interface_width(width, DAT_009dcfc4);
+    float width = g_screen_width_float;
+    g_screen_width_float = interface_width(width, g_screen_height_float);
     int good = FUN_0065c660(file);
-    DAT_009dcfc8 = width;
+    g_screen_width_float = width;
     return good;
 }

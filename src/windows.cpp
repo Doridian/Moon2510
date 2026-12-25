@@ -9,17 +9,17 @@
 #include "gamestate.h"
 
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_00668980(Window *window);              // taken off the screen
-extern "C" void __stdcall FUN_006681b0(Dialog *window, int a);          // the window with the keys
+extern "C" int __stdcall remove_shown_window(Window *window);       // taken off the screen
+extern "C" void __stdcall give_keys_to(Dialog *window, int a);          // the window with the keys
 extern "C" void FUN_00651fe0();
-extern "C" void __stdcall FUN_00652cd0(int hide);
+extern "C" void __stdcall hide_views(int hide);
 extern "C" void __stdcall pause_game(int pause);
 extern "C" int is_paused();             // whether the game stands still
 extern "C" int g_game_state;            // the game's kind: 4 and more in the main menu
 
 // The windows shown, the last the topmost
-extern "C" Class_0073b254 DAT_00a3d2b0;
-extern "C" Type_00752078 g_panels_shown;
+extern "C" WindowArrayInUse g_shown_windows;
+extern "C" ScreenState g_panels_shown;
 
 // Where it stands, in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
@@ -28,25 +28,25 @@ const DWORD SLIDING = 0xff000000;
 
 __forceinline void Dialog::construct_window()
 {
-    construct();
-    field_58.buffer = 0;
-    field_58.init();
+    Window::construct();
+    title.buffer = 0;
+    title.init();
     style = 0;
-    field_60 = 0;
+    procedure = 0;
     dialog_flags = 0;
     focus = 0;
     construct_window_array(&children);
-    field_8c = 0;
+    input_method_text = 0;
 }
 
-Dialog *Dialog::FUN_00626d60()
+Dialog *Dialog::construct()
 {
     construct_window();
     keep_vftable(this, &vftable);
     return this;
 }
 
-Dialog *Dialog::FUN_00626db0(const char *name, Look *look)
+Dialog *Dialog::construct_from_resource(const char *name, Look *look)
 {
     construct_window();
     set_vftable(this, &vftable);
@@ -54,67 +54,67 @@ Dialog *Dialog::FUN_00626db0(const char *name, Look *look)
     return this;
 }
 
-Dialog *Dialog::FUN_00626e10(unsigned style, const RECT *rect,
-                             Look *look)
+Dialog *Dialog::construct_made(unsigned style, const RECT *rect,
+                               Look *look)
 {
     construct_window();
     set_vftable(this, &vftable);
-    FUN_00626f20(style, rect, look);
+    make_dialog(style, rect, look);
     return this;
 }
 
 void Dialog::destruct()
 {
     set_vftable(this, &vftable);
-    if (field_8c)
-        field_8c->LS_0066c210();
-    let_go_window(field_8c);
+    if (input_method_text)
+        input_method_text->give_up_control();
+    let_go_window(input_method_text);
     destroy_windows(&children);
     let_go_window(focus);
-    field_58.release();
-    field_58.buffer = 0;
+    title.release();
+    title.buffer = 0;
     Window::destruct();
 }
 
-int Dialog::FUN_00626f10()
+int Dialog::own_close_window()
 {
     dialog_flags &= ~0x8000;
     return 1;
 }
 
-int Dialog::FUN_00626f20(unsigned style, const RECT *rect, Look *look)
+int Dialog::make_dialog(unsigned style, const RECT *rect, Look *look)
 {
     RECT place = { 0, 0, 0, 0 };
     if (this->style || children.count)
         return 0;
     if (!look)
         look = g_looks[0];
-    place = FUN_00628840(rect, look, style);
-    if (!Window::FUN_0065f100(&place, look))
+    place = screen_rect(rect, look, style);
+    if (!Window::open_window(&place, look))
         return 0;
     this->style = style;
     dialog_flags |= (style & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
     if (this->style & 0x10000000) {
         this->style &= ~0x10000000;
         if (dialog_flags & 0x40000)
-            FUN_00629d30(screen_place.left, screen_place.top, -1);
+            move_to(screen_place.left, screen_place.top, -1);
         set_shown(5);
     }
-    take(field_8c, LS_0066c0f0(this));
+    take(input_method_text, make_input_method_text(this));
     return 1;
 }
 
 // A size placed on the screen (src/windowbase.cpp)
 extern "C" RECT *__stdcall LS_0067c6a0(RECT *out, const SIZE *size, int);
 
-RECT Dialog::FUN_00628840(const RECT *rect, Look *look, unsigned style)
+RECT Dialog::screen_rect(const RECT *rect, Look *look, unsigned style)
 {
     RECT place = *rect;
     if (style & 0x10000) {
         place.left = 0;
         place.top = 0;
-        place.right = (int)DAT_009dcfc8;
-        place.bottom = (int)DAT_009dcfc4;
+        place.right = (int)g_screen_width_float;
+        place.bottom = (int)g_screen_height_float;
     } else if (style & WS_THICKFRAME) {
         place.left += GetSystemMetrics(SM_CXFRAME);
         place.right -= GetSystemMetrics(SM_CXFRAME);
@@ -150,22 +150,22 @@ RECT Dialog::FUN_00628840(const RECT *rect, Look *look, unsigned style)
 
 int Dialog::close(int a)
 {
-    if (field_8c)
-        field_8c->LS_0066c210();
+    if (input_method_text)
+        input_method_text->give_up_control();
     if (dialog_flags & 0x8000) {
         if (dialog_flags & 0x40000 && !(dialog_flags & 0x4000)) {
             set_shown(0);
-            field_4c_result = a;
+            result = a;
             dialog_flags &= ~0x40000;
         } else {
             dialog_flags &= ~0x8000;
-            FUN_005e4480(0, 0);
+            set_focus_child(0, 0);
             ++references;
-            FUN_00668980(this);
-            if (field_60)
+            remove_shown_window(this);
+            if (procedure)
                 message(WM_DESTROY, 0, a);
             if (dialog_flags & 0x200000)
-                FUN_00652cd0(0);
+                hide_views(0);
             give_up();
             return 1;
         }
@@ -173,41 +173,41 @@ int Dialog::close(int a)
     return 0;
 }
 
-int Dialog::FUN_00627990()
+int Dialog::close_children()
 {
     for (int i = children.count - 1; i >= 0; i--)
         ((Control *)children.elements[i])->close();
     return 1;
 }
 
-int Dialog::FUN_006279c0()
+int Dialog::own_is_window_open()
 {
     return dialog_flags & 0x8000;
 }
 
-const int *Look::FUN_00629170(WORD state, int kind)
+const int *Look::state_values(WORD state, int kind)
 {
     return values(state, kind);
 }
 
 // --- its children ------------------------------------------------------------------------
 
-Window *Dialog::FUN_006291e0(int index)
+Window *Dialog::own_child_window(int index)
 {
     if (index >= children.count)
         return 0;
     HeldWindow held(children.elements[index]);
-    return held.field_0;
+    return held.window;
 }
 
-int Dialog::FUN_00629220(Window *child)
+int Dialog::add_child(Window *child)
 {
     if (style & 0x100 && dialog_flags & 0x40000) {
         // A child is placed for the window slid in
-        if (dialog_flags & 0x80000 && field_64 != screen_place.top)
-            child->move_by(0, screen_place.top - field_64);
-        if (!(dialog_flags & 0x80000) && field_64 != screen_place.left)
-            child->move_by(screen_place.left - field_64, 0);
+        if (dialog_flags & 0x80000 && slide_end != screen_place.top)
+            child->move_by(0, screen_place.top - slide_end);
+        if (!(dialog_flags & 0x80000) && slide_end != screen_place.left)
+            child->move_by(screen_place.left - slide_end, 0);
     }
     for (int i = 0; i < children.count; i++)
         if (children.elements[i] == child)
@@ -217,13 +217,13 @@ int Dialog::FUN_00629220(Window *child)
     return 1;
 }
 
-int Dialog::FUN_00629300(Window *child)
+int Dialog::remove_child(Window *child)
 {
     if (style & 0x100 && dialog_flags & 0x40000) {
-        if (dialog_flags & 0x80000 && field_64 != screen_place.top)
-            child->move_by(0, field_64 - screen_place.top);
-        if (!(dialog_flags & 0x80000) && field_64 != screen_place.left)
-            child->move_by(field_64 - screen_place.left, 0);
+        if (dialog_flags & 0x80000 && slide_end != screen_place.top)
+            child->move_by(0, slide_end - screen_place.top);
+        if (!(dialog_flags & 0x80000) && slide_end != screen_place.left)
+            child->move_by(slide_end - screen_place.left, 0);
     }
     int i;
     for (i = children.count - 1; i >= 0; i--)
@@ -235,11 +235,11 @@ int Dialog::FUN_00629300(Window *child)
     return 1;
 }
 
-int Dialog::FUN_0062a030(Dialog *other)
+int Dialog::take_children(Dialog *other)
 {
     for (int i = 0; i < other->children.count; i++) {
         children.add(other->children.elements[i]);
-        ((Control *)other->children.elements[i])->field_58 = this;
+        ((Control *)other->children.elements[i])->window = this;
         clear_slot(other->children.elements[i]);
     }
     return 1;
@@ -250,57 +250,57 @@ Window *Dialog::control(int id)
     for (int i = 0; i < children.count; i++) {
         Window *found;
         HeldWindow held(children.elements[i]);
-        if (held.field_0
-            && (found = ((Control *)HeldWindow(children.elements[i]).field_0)->FUN_0062b810(id)) != 0)
+        if (held.window
+            && (found = ((Control *)HeldWindow(children.elements[i]).window)->with_id(id)) != 0)
             return found;
     }
     return 0;
 }
 
-Control *Dialog::FUN_0062adb0(Control *control, int *index)
+Control *Dialog::first_of_group(Control *control, int *index)
 {
     for (*index = children.count - 1; *index >= 0; --*index)
         if (HeldWindow(children.elements[*index]).is(control))
             break;
     while (*index >= 0
-           && (((Control *)HeldWindow(children.elements[*index]).field_0)->control_flags
+           && (((Control *)HeldWindow(children.elements[*index]).window)->control_flags
                & 0x80000000) == 0)
         --*index;
     if (*index < 0)
         *index = 0;
     HeldWindow held(children.elements[*index]);
-    return (Control *)held.field_0;
+    return (Control *)held.window;
 }
 
 // --- its controls' texts -----------------------------------------------------------------
 
-int Dialog::LS_006374c0(int id, WideText *out)
+int Dialog::get_wide_text(int id, WideText *out)
 {
     Control *control = (Control *)this->control(id);
     if (control)
-        out->assign(control->FUN_0062b510());
+        out->assign(control->get_shown_text());
     else
         out->assign(g_empty_wide_text);
     return out->buffer->length;
 }
 
-void Dialog::FUN_0062af90(int id, const WCHAR *text)
+void Dialog::set_text(int id, const WCHAR *text)
 {
     Control *control = (Control *)this->control(id);
     if (control)
-        control->FUN_005463a0_s37(text);
+        control->set_shown_text(text);
 }
 
-void Dialog::FUN_0062afc0(int id, const WideText *text)
+void Dialog::set_wide_text(int id, const WideText *text)
 {
     Control *control = (Control *)this->control(id);
     if (control)
-        control->FUN_005463a0_s37(text->buffer->text);
+        control->set_shown_text(text->buffer->text);
 }
 
 int Dialog::message(int message, int id, int param)
 {
-    return field_60(this, message, id, param);
+    return procedure(this, message, id, param);
 }
 
 // --- its procedure -----------------------------------------------------------------------
@@ -311,28 +311,28 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
 {
     if (!style)
         return 2;
-    field_60 = procedure ? procedure : default_dialog_procedure;
+    this->procedure = procedure ? procedure : default_dialog_procedure;
     if (modal)
         FUN_00651fe0();
-    if (!field_60(this, WM_CREATE, 0, a))
+    if (!this->procedure(this, WM_CREATE, 0, a))
         return 2;
     if (modal) {
         dialog_flags |= 0x810000;
-        FUN_006681b0(this, 1);
+        give_keys_to(this, 1);
     }
     if (b)
         dialog_flags |= 0x200000;
-    int last = DAT_00a3d2b0.count;
-    if (last >= DAT_00a3d2b0.count)
-        DAT_00a3d2b0.FUN_0063b4f0(last + 1, -1, 1);
-    assign_window(DAT_00a3d2b0.elements[last], this);
+    int last = g_shown_windows.count;
+    if (last >= g_shown_windows.count)
+        g_shown_windows.set_size_called(last + 1, -1, 1);
+    assign_window(g_shown_windows.elements[last], this);
     update();
     if (dialog_flags & 0x200000 && g_game_state < GAME_NONE)
-        FUN_00652cd0(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
+        hide_views(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
     style |= 0x20;
     // One that doesn't slide in is there at once
     if (!(dialog_flags & 0x40000) && dialog_flags & 0x8000)
-        message(0x14, field_4c_result, 0);
+        message(0x14, result, 0);
     return 1;
 }
 
@@ -341,8 +341,8 @@ extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, 
     if (message == 0) {
         if (window->dialog_flags & 0x20000)
             pause_game(is_paused() == 0);
-        if (window->field_4c)
-            *window->field_4c = id;
+        if (window->result_place)
+            *window->result_place = id;
         return window->close(-1);
     }
     return default_dialog_procedure(window, message, id, param);
@@ -376,34 +376,34 @@ int Dialog::set_shown(int show)
     else if (!(dialog_flags & SLIDING))
         dialog_flags |= 0x4000;
     if (dialog_flags & 0x200000)
-        FUN_00652cd0(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
+        hide_views(!(dialog_flags & SLIDING) && !(dialog_flags & 0x4000));
     update();
     return ~this->style >> 28 & 1;
 }
 
-void Dialog::FUN_00629d30(int left, int top, int upright)
+void Dialog::move_to(int left, int top, int upright)
 {
     RECT place = { left, top, left + width(screen_place), top + height(screen_place) };
     if (!(dialog_flags & 0x40000)) {
         move_by(left - screen_place.left, top - screen_place.top);
         return;
     }
-    field_68 = FUN_00629e80(&place, &upright);
+    slide_start = nearest_edge(&place, &upright);
     if (upright)
-        field_64 = place.top;
+        slide_end = place.top;
     else
-        field_64 = place.left;
+        slide_end = place.left;
     dialog_flags = dialog_flags & ~0x80000 | (upright ? 0x80000 : 0);
     if (!(dialog_flags & 0x4000)) {
         move_by(left - screen_place.left, top - screen_place.top);
         return;
     }
     move_by(left - screen_place.left, top - screen_place.top);
-    FUN_00629a10(&left, &top, 0, 0, 0);
+    slide_step(&left, &top, 0, 0, 0);
     move_by(left, top);
 }
 
-void Dialog::FUN_00629e30(int upright, int to, int from)
+void Dialog::set_slide(int upright, int to, int from)
 {
     if (to != from) {
         if (upright)
@@ -411,8 +411,8 @@ void Dialog::FUN_00629e30(int upright, int to, int from)
         else
             dialog_flags &= ~0x80000;
         dialog_flags |= 0x40000;
-        field_64 = to;
-        field_68 = from;
+        slide_end = to;
+        slide_start = from;
     } else
         dialog_flags &= ~0x40000;
 }
@@ -423,7 +423,7 @@ __forceinline int is_free(int edge)
     return g_game_state >= GAME_NONE || (g_panels_shown.bits & 3) != (DWORD)edge;
 }
 
-int Dialog::FUN_00629e80(const RECT *place, int *upright)
+int Dialog::nearest_edge(const RECT *place, int *upright)
 {
     int least = 0x7fffffff;
     int edge = 0;
@@ -432,7 +432,7 @@ int Dialog::FUN_00629e80(const RECT *place, int *upright)
         edge = 0;
     }
     if (is_free(1)) {
-        int left = (int)DAT_009dcfc4 - place->top;
+        int left = (int)g_screen_height_float - place->top;
         if (left < least && (*upright == -1 || *upright == 1)) {
             least = left;
             edge = 1;
@@ -444,7 +444,7 @@ int Dialog::FUN_00629e80(const RECT *place, int *upright)
         edge = 2;
     }
     if (is_free(3)) {
-        int left = (int)DAT_009dcfc8 - place->left;
+        int left = (int)g_screen_width_float - place->left;
         if (left < least && (*upright == -1 || *upright == 3)) {
             least = left;
             edge = 3;
@@ -468,14 +468,14 @@ int Dialog::FUN_00629e80(const RECT *place, int *upright)
     }
 }
 
-RECT Dialog::FUN_00629fb0()
+RECT Dialog::shown_place_called()
 {
     return shown_place();
 }
 
 // --- its slots ---------------------------------------------------------------------------
 
-int Dialog::FUN_0062a110()
+int Dialog::own_state()
 {
     return dialog_flags & 0x4000 ? -1 : dialog_flags & 0x1fff;
 }
@@ -485,13 +485,13 @@ int Dialog::FUN_0062a130()
     return dialog_flags & 0x200000;
 }
 
-Window *Dialog::FUN_0062a1d0(int *captured)
+Window *Dialog::own_focus_child(int *captured)
 {
     *captured = dialog_flags & 0x400000;
     return focus;
 }
 
-void Dialog::FUN_0062a1f0(Window *child, int capture)
+void Dialog::own_set_focus_child(Window *child, int capture)
 {
     HeldWindow held(focus);
     if (child && child == focus) {
@@ -499,7 +499,7 @@ void Dialog::FUN_0062a1f0(Window *child, int capture)
             dialog_flags |= 0x400000;
         else
             dialog_flags &= ~0x400000;
-        FUN_006681b0(this, dialog_flags & 0x10000 ? 1 : capture);
+        give_keys_to(this, dialog_flags & 0x10000 ? 1 : capture);
     } else {
         if (focus)
             focus->set_focus(0);
@@ -510,18 +510,18 @@ void Dialog::FUN_0062a1f0(Window *child, int capture)
             else
                 dialog_flags &= ~0x400000;
             assign_window(focus, child);
-            FUN_006681b0(this, dialog_flags & 0x10000 ? 1 : capture);
+            give_keys_to(this, dialog_flags & 0x10000 ? 1 : capture);
             focus->set_focus(1);
-            LS_0066c120(focus);
+            tell_focus_control(focus);
         } else {
             if (!focus)
                 return;
             if (!(dialog_flags & 0x10000)) {
                 dialog_flags &= ~0x800000;
-                FUN_006681b0(0, 0);
+                give_keys_to(0, 0);
             } else {
                 dialog_flags |= 0x800000;
-                FUN_006681b0(this, 1);
+                give_keys_to(this, 1);
             }
             clear_slot(focus);
             return;
@@ -529,19 +529,19 @@ void Dialog::FUN_0062a1f0(Window *child, int capture)
     }
 }
 
-int Dialog::FUN_0062a350(int focus)
+int Dialog::own_set_focus(int focus)
 {
     HeldSlot held;
     if (!focus) {
         if (!this->focus)
             return 1;
         held.copy(this->focus);
-        held.field_0->set_focus(0);
+        held.window->set_focus(0);
     } else {
         if (!this->focus)
             return 1;
         held.copy(this->focus);
-        held.field_0->set_focus(1);
+        held.window->set_focus(1);
     }
     return 1;
 }
@@ -552,136 +552,136 @@ int Dialog::FUN_0062a350(int focus)
     HeldSlot held;                                                            \
     if (!(dialog_flags & SLIDING)) {                                            \
         held.copy(focus);                                                       \
-        if (held.field_0 && dialog_flags & 0x400000                             \
-            || (held.set(FUN_00667ca0(x, y)), held.field_0))                    \
-            return held.field_0->slot(x, y, keys);                              \
+        if (held.window && dialog_flags & 0x400000                              \
+            || (held.set(window_at(x, y)), held.window))                        \
+            return held.window->slot(x, y, keys);                               \
     }
 
-int Dialog::FUN_0062a3b0(int x, int y, int keys)
+int Dialog::own_left_pressed(int x, int y, int keys)
 {
-    HAND_ON(FUN_00667c90_s17)
+    HAND_ON(left_pressed)
     if (!message(WM_LBUTTONDOWN, 0, MAKELPARAM(x, y))) {
         dialog_flags |= 0x800000;
-        FUN_005e4480(0, 0);
+        set_focus_child(0, 0);
         return 0;
     }
     return 1;
 }
 
-int Dialog::FUN_0062a4c0(int x, int y, int keys)
+int Dialog::own_left_released(int x, int y, int keys)
 {
-    HAND_ON(FUN_00667c90_s18)
+    HAND_ON(left_released)
     if (!message(WM_LBUTTONUP, 0, MAKELPARAM(x, y))) {
         if (!(BYTE)keys)
-            FUN_005e4480(0, 0);
+            set_focus_child(0, 0);
         return 0;
     }
     return 1;
 }
 
-int Dialog::FUN_0062a5d0(int x, int y, int keys)
+int Dialog::own_right_pressed(int x, int y, int keys)
 {
-    HAND_ON(FUN_00667c90_s19)
+    HAND_ON(right_pressed)
     if (!message(WM_RBUTTONDOWN, 0, MAKELPARAM(x, y))) {
         dialog_flags |= 0x800000;
-        FUN_005e4480(0, 0);
+        set_focus_child(0, 0);
         return 0;
     }
     return 1;
 }
 
-int Dialog::FUN_0062a6e0(int x, int y, int keys)
+int Dialog::own_right_released(int x, int y, int keys)
 {
-    HAND_ON(FUN_00667c90_s20)
+    HAND_ON(right_released)
     if (!message(WM_RBUTTONUP, 0, MAKELPARAM(x, y))) {
         if (!(BYTE)keys)
-            FUN_005e4480(0, 0);
+            set_focus_child(0, 0);
         return 0;
     }
     return 1;
 }
 
-int Dialog::FUN_0062a7f0(int x, int y, int keys)
+int Dialog::own_pressed_anywhere(int x, int y, int keys)
 {
-    HAND_ON(FUN_00667c90_s21)
+    HAND_ON(pressed_anywhere)
     if (!message(0x210, 0, MAKELPARAM(x, y)))
         return 0;
     return 1;
 }
 
-int Dialog::FUN_0062a8f0(int x, int y, int keys)
+int Dialog::own_double_clicked(int x, int y, int keys)
 {
-    HAND_ON(FUN_00667c90_s22)
+    HAND_ON(double_clicked)
     if (!message(WM_LBUTTONDBLCLK, 0, MAKELPARAM(x, y)))
         return 0;
     return 1;
 }
 
-int Dialog::FUN_0062a9f0(int x, int y, unsigned keys)
+int Dialog::own_mouse_moved(int x, int y, unsigned keys)
 {
-    HAND_ON(FUN_00667c90)
+    HAND_ON(mouse_moved)
     message(WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
     return -1;
 }
 
-int Dialog::FUN_0062aad0(int key, int b)
+int Dialog::own_key_pressed(int key, int b)
 {
     HeldSlot held;
     if (!(dialog_flags & SLIDING) && !(key & 0x3000000)) {
         held.copy(focus);
-        if (held.field_0)
-            return held.field_0->FUN_00630160(key, b);
+        if (held.window)
+            return held.window->key_pressed(key, b);
     }
-    if (!(dialog_flags & SLIDING) && FUN_0062aca0(tolower(key >> 8 & 0xffff)))
+    if (!(dialog_flags & SLIDING) && press_key_control(tolower(key >> 8 & 0xffff)))
         return 1;
     if (!message(WM_KEYDOWN, 0, key)) {
         dialog_flags |= 0x800000;
-        FUN_006681b0(0, 0);
+        give_keys_to(0, 0);
         return 0;
     }
     return 1;
 }
 
-int Dialog::FUN_0062abe0(int key, int b)
+int Dialog::own_key_released(int key, int b)
 {
     HeldSlot held;
     if (!(dialog_flags & SLIDING)) {
         held.copy(focus);
-        if (held.field_0)
-            return held.field_0->FUN_00630160_s24(key, b);
+        if (held.window)
+            return held.window->key_released(key, b);
     }
     if (!message(WM_KEYUP, 0, key)) {
         if (!(BYTE)b)
-            FUN_005e4480(0, 0);
+            set_focus_child(0, 0);
         return 0;
     }
     return 1;
 }
 
-int Dialog::FUN_0062aca0(int id)
+int Dialog::press_key_control(int id)
 {
     HeldSlot child;
     if (id)
         for (int i = children.count - 1; i >= 0; i--) {
             child.copy(children.elements[i]);
-            if (((Control *)child.field_0)->FUN_005463a0_s35(id))
+            if (((Control *)child.window)->press_by_key(id))
                 return 1;
         }
     return 0;
 }
 
-int Dialog::FUN_0062ad30(DWORD ticks)
+int Dialog::own_frame_passed(DWORD ticks)
 {
     return message(WM_TIMER, 0, ticks);
 }
 
-Window *Dialog::FUN_0062ad50(int x, int y)
+Window *Dialog::own_window_at(int x, int y)
 {
     HeldSlot found;
     for (int i = children.count - 1; i >= 0; i--) {
-        found.set(children.elements[i]->FUN_00667ca0(x, y));
-        if (found.field_0)
-            return found.field_0;
+        found.set(children.elements[i]->window_at(x, y));
+        if (found.window)
+            return found.window;
     }
     return 0;
 }

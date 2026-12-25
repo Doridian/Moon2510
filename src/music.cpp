@@ -1,7 +1,7 @@
 // The music: which track is played, by the kinds of the race's in the
 // parameters' music entries (the schema's CMusicPackData). In a level the
-// game's Class_00732ca4 (src/game.h) goes from one to the next; around it
-// 0x4b8d40 and 0x4b8f50 play one track again and again.
+// game's LevelMusic (src/game.h) goes from one to the next; around it
+// play_race_music and 0x4b8f50 play one track again and again.
 #include <windows.h>
 #include "address.h"
 #include "game.h"
@@ -13,207 +13,207 @@
 
 // A music entry's values (0x4c bytes). The group's first is the menus', one
 // for each race follows. Tracks are named by their file.
-struct Type_004b8880 {
-    ADDRESS_FIELD(const char) field_0;  // the menus'; the rest is for a race:
-    ADDRESS_FIELD(const char) field_4;  // the one 0x4b8d40 plays
+struct MusicValues {
+    ADDRESS_FIELD(const char) menu_track;  // the menus'; the rest is for a race:
+    ADDRESS_FIELD(const char) field_4;  // the one play_race_music plays
     ADDRESS_FIELD(const char) field_8;  // the two 0x4b8f50 chooses from
     ADDRESS_FIELD(const char) field_c;
-    ADDRESS_FIELD(const char) field_10[5];  // kind 1: by day
-    ADDRESS_FIELD(const char) field_24[5];  // kind 2: by night
-    ADDRESS_FIELD(const char) field_38[5];  // kind 3: once asked for
+    ADDRESS_FIELD(const char) day_tracks[5];  // kind 1: by day
+    ADDRESS_FIELD(const char) night_tracks[5];  // kind 2: by night
+    ADDRESS_FIELD(const char) asked_tracks[5];  // kind 3: once asked for
 };
 
 extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
 extern "C" unsigned g_world_tick;       // the tick
 extern "C" int g_ticks_a_second;        // ticks a second
 
-extern "C" int DAT_00746398;            // whether there's music (the console's
+extern "C" int g_has_music;             // whether there's music (the console's
                                         // Sound.PlayMusic)
-extern "C" int DAT_0074639c;            // the race whose track 0x4b8d40 plays, 0 the menus'
-extern "C" volatile int DAT_00a3e160;   // the track is played again when it ends (volatile:
+extern "C" int g_playing_race;          // the race whose track play_race_music plays, 0 the menus'
+extern "C" volatile int g_track_repeats;  // the track is played again when it ends (volatile:
                                         // the original keeps each store where it is)
-extern "C" volatile int DAT_00a3e168;            // it's to stop
-extern "C" volatile int DAT_00a3e170;            // one plays
+extern "C" volatile int g_track_to_stop;         // it's to stop
+extern "C" volatile int g_track_plays;           // one plays
 
-extern "C" int __stdcall FUN_00674740(const char *file);    // a track played
-extern "C" void __stdcall FUN_00675680();   // and stopped
-extern "C" void __stdcall FUN_004b8d40(int race);
+extern "C" int __stdcall play_track_next(const char *file);  // a track played
+extern "C" void __stdcall stop_track_at_once();  // and stopped
+extern "C" void __stdcall play_race_music(int race);
 
 // The music group's entry of a race; of the menus
-static __forceinline const Type_004b8880 *tracks_of(const int &race)
+static __forceinline const MusicValues *tracks_of(const int &race)
 {
     int id = (g_parameters.FUN_004ba710(0xf) & 0xffff0000) + race - 1;
-    return (const Type_004b8880 *)g_parameters.values(id);
+    return (const MusicValues *)g_parameters.values(id);
 }
-static __forceinline const Type_004b8880 *menu_tracks()
+static __forceinline const MusicValues *menu_tracks()
 {
     int id = g_parameters.FUN_004ba710(0xf);
-    return (const Type_004b8880 *)g_parameters.values(id);
+    return (const MusicValues *)g_parameters.values(id);
 }
 
 // --- the console's variable -------------------------------------------------
 
-extern "C" void __stdcall FUN_004b8930(int on)
+extern "C" void __stdcall play_music_command(int on)
 {
-    DAT_00746398 = on;
+    g_has_music = on;
     if (g_game_state < GAME_EDITOR && g_interface) {
-        Class_00732ca4 *music = &g_interface->field_2dc;
+        LevelMusic *music = &g_interface->level_music;
         if (!on) {
-            FUN_00675680();
-            music->field_40 = 0;
+            stop_track_at_once();
+            music->playing_kind = 0;
         } else {
-            music->field_2c = 0;
-            music->field_40 = 0;
+            music->ticks_to_look = 0;
+            music->playing_kind = 0;
         }
         return;
     }
     if (g_game_state != GAME_EDITOR) {
         if (!on) {
-            DAT_00a3e160 = 0;
-            FUN_00675680();
+            g_track_repeats = 0;
+            stop_track_at_once();
         } else
-            FUN_004b8d40(DAT_0074639c);
+            play_race_music(g_playing_race);
     }
 }
 
 extern "C" int DAT_0076cce0;            // whether it was taken
 extern "C" void FUN_004b8560()
 {
-    DAT_0076cce0 = Command().FUN_006f07c0("Sound.PlayMusic", FUN_004b8930)->add();
+    DAT_0076cce0 = Command().set_int_function("Sound.PlayMusic", play_music_command)->add();
 }
 
 // --- a level's --------------------------------------------------------------
 
-Class_00732ca4 *Class_00732ca4::construct()
+LevelMusic *LevelMusic::construct()
 {
     SavedObject::construct();
     set_vftable(this, &vftable);
-    field_8 = 0;
-    field_30 = 0;
+    race = 0;
+    tracks = 0;
     return this;
 }
 
-Class_00732ca4 *Class_00732ca4::FUN_004b85f0(unsigned flags)
+LevelMusic *LevelMusic::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    FUN_00675680();
+    stop_track_at_once();
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-void Class_00732ca4::destruct()
+void LevelMusic::destruct()
 {
     set_vftable(this, &vftable);
-    FUN_00675680();
+    stop_track_at_once();
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-int Class_00732ca4::FUN_004b8640(Stream *stream)
+int LevelMusic::own_read(Stream *stream)
 {
-    int result = SavedObject::FUN_006ffb90(stream);
+    int result = SavedObject::read(stream);
     if (!result)
         return result;
-    read_value(stream, field_8);
-    read_value(stream, field_c);
-    read_value(stream, field_10);
-    read_value(stream, field_14);
-    read_value(stream, field_18);
-    read_value(stream, field_1c);
-    read_value(stream, field_20);
-    read_value(stream, field_24);
-    read_value(stream, field_28);
-    read_value(stream, field_2c);
-    FUN_004b8880();
-    DAT_00a3e160 = field_40 = 0;
+    read_value(stream, race);
+    read_value(stream, track);
+    read_value(stream, last_kind);
+    read_value(stream, last_of_first_kind);
+    read_value(stream, last_of_second_kind);
+    read_value(stream, last_of_third_kind);
+    read_value(stream, times_in_row);
+    read_value(stream, third_kind_asked);
+    read_value(stream, asked_tick);
+    read_value(stream, ticks_to_look);
+    count_tracks();
+    g_track_repeats = playing_kind = 0;
     return 1;
 }
 
-int Class_00732ca4::FUN_004b8720(Stream *stream)
+int LevelMusic::own_write(Stream *stream)
 {
-    int result = SavedObject::FUN_006ffbb0(stream);
+    int result = SavedObject::write(stream);
     if (!result)
         return result;
-    write_value(stream, field_8);
-    write_value(stream, field_c);
-    write_value(stream, field_10);
-    write_value(stream, field_14);
-    write_value(stream, field_18);
-    write_value(stream, field_1c);
-    write_value(stream, field_20);
-    write_value(stream, field_24);
-    write_value(stream, field_28);
-    write_value(stream, field_2c);
+    write_value(stream, race);
+    write_value(stream, track);
+    write_value(stream, last_kind);
+    write_value(stream, last_of_first_kind);
+    write_value(stream, last_of_second_kind);
+    write_value(stream, last_of_third_kind);
+    write_value(stream, times_in_row);
+    write_value(stream, third_kind_asked);
+    write_value(stream, asked_tick);
+    write_value(stream, ticks_to_look);
     return 1;
 }
 
-void Class_00732ca4::FUN_004b8830(int race)
+void LevelMusic::set_race(int race)
 {
-    DAT_00a3e160 = 0;
-    if (race == field_8)
+    g_track_repeats = 0;
+    if (race == this->race)
         return;
-    field_8 = race;
-    FUN_004b8880();
-    field_40 = 0;
-    field_24 = 0;
-    field_28 = -1;
-    field_10 = 0;
-    field_c = -1;
-    field_2c = -1;
-    field_14 = -1;
-    field_18 = -1;
-    field_1c = -1;
-    field_20 = 0;
+    this->race = race;
+    count_tracks();
+    playing_kind = 0;
+    third_kind_asked = 0;
+    asked_tick = -1;
+    last_kind = 0;
+    track = -1;
+    ticks_to_look = -1;
+    last_of_first_kind = -1;
+    last_of_second_kind = -1;
+    last_of_third_kind = -1;
+    times_in_row = 0;
 }
 
-void Class_00732ca4::FUN_004b8880()
+void LevelMusic::count_tracks()
 {
-    field_30 = tracks_of(field_8);
+    tracks = tracks_of(race);
     int i;
-    field_34 = 0;
-    for (i = 0; i < 5 && field_30->field_10[i]; i++)
-        field_34++;
-    field_38 = 0;
-    for (i = 0; i < 5 && field_30->field_24[i]; i++)
-        field_38++;
-    field_3c = 0;
-    for (i = 0; i < 5 && field_30->field_38[i]; i++)
-        field_3c++;
+    first_kind_count = 0;
+    for (i = 0; i < 5 && tracks->day_tracks[i]; i++)
+        first_kind_count++;
+    second_kind_count = 0;
+    for (i = 0; i < 5 && tracks->night_tracks[i]; i++)
+        second_kind_count++;
+    third_kind_count = 0;
+    for (i = 0; i < 5 && tracks->asked_tracks[i]; i++)
+        third_kind_count++;
 }
 
-void Class_00732ca4::FUN_004b89b0()
+void LevelMusic::ask_for_third_kind()
 {
-    field_24 = 1;
-    field_28 = g_world_tick;
+    third_kind_asked = 1;
+    asked_tick = g_world_tick;
 }
 
 // Kind 3 as it's asked for, and again within 19 seconds of it; else by the
 // time of the day, which is 0x4000 ticks
-void Class_00732ca4::FUN_004b89c0()
+void LevelMusic::tick_music()
 {
-    if (DAT_00746398) {
-        if (field_2c <= 0) {
-            field_2c = 60;
-            if (!DAT_00a3e170)
-                field_40 = 0;
-            if (field_24 && field_40 != 3)
-                FUN_004b8a80(3);
-            field_24 = 0;
-            if (field_40 == 0) {
-                int seconds = (g_world_tick - field_28) / g_ticks_a_second;
-                if (field_28 != -1 && seconds > 0 && seconds < 20) {
-                    FUN_004b8a80(3);
+    if (g_has_music) {
+        if (ticks_to_look <= 0) {
+            ticks_to_look = 60;
+            if (!g_track_plays)
+                playing_kind = 0;
+            if (third_kind_asked && playing_kind != 3)
+                play_next_of_kind(3);
+            third_kind_asked = 0;
+            if (playing_kind == 0) {
+                int seconds = (g_world_tick - asked_tick) / g_ticks_a_second;
+                if (asked_tick != -1 && seconds > 0 && seconds < 20) {
+                    play_next_of_kind(3);
                     return;
                 }
                 int time = g_world_tick >> 6 & 0xff;
                 if (time >= 0x40 && time <= 0xca)
-                    FUN_004b8a80(1);
+                    play_next_of_kind(1);
                 else
-                    FUN_004b8a80(2);
+                    play_next_of_kind(2);
             }
         } else
-            field_2c--;
+            ticks_to_look--;
     }
 }
 
@@ -230,56 +230,56 @@ void Class_00732ca4::FUN_004b89c0()
         file.copy(named);                                                       \
         made.release();                                                         \
         made.buffer = 0;                                                        \
-        FUN_00674740(file.buffer->text);                                        \
+        play_track_next(file.buffer->text);                                     \
         then;                                                                   \
         file.release();                                                         \
     }
 
 // The next of the kind; the last of kind 3 once more first
-void Class_00732ca4::FUN_004b8a80(int kind)
+void LevelMusic::play_next_of_kind(int kind)
 {
     ByteText name;
     name.init();
     int next;
     switch (kind) {
     case 1:
-        field_10 = 1;
-        field_20 = 0;
-        next = (field_14 + 1) % field_34;
-        field_c = next;
-        field_14 = next;
-        if (field_30->field_10[field_c])
-            name.assign(field_30->field_10[field_c]);
+        last_kind = 1;
+        times_in_row = 0;
+        next = (last_of_first_kind + 1) % first_kind_count;
+        track = next;
+        last_of_first_kind = next;
+        if (tracks->day_tracks[track])
+            name.assign(tracks->day_tracks[track]);
         break;
     case 2:
-        field_10 = 2;
-        field_20 = 0;
-        next = (field_18 + 1) % field_38;
-        field_c = next;
-        field_18 = next;
-        if (field_30->field_24[field_c])
-            name.assign(field_30->field_24[field_c]);
+        last_kind = 2;
+        times_in_row = 0;
+        next = (last_of_second_kind + 1) % second_kind_count;
+        track = next;
+        last_of_second_kind = next;
+        if (tracks->night_tracks[track])
+            name.assign(tracks->night_tracks[track]);
         break;
     case 3:
-        if (field_10 == 3 && field_20 < 1 && field_c != -1 && field_c < field_3c) {
-            field_20++;
-            next = field_c;
+        if (last_kind == 3 && times_in_row < 1 && track != -1 && track < third_kind_count) {
+            times_in_row++;
+            next = track;
         } else {
-            field_20 = 1;
-            next = (field_1c + 1) % field_3c;
+            times_in_row = 1;
+            next = (last_of_third_kind + 1) % third_kind_count;
         }
-        field_c = next;
-        field_1c = next;
-        field_10 = 3;
-        if (field_30->field_38[field_c])
-            name.assign(field_30->field_38[field_c]);
+        track = next;
+        last_of_third_kind = next;
+        last_kind = 3;
+        if (tracks->asked_tracks[track])
+            name.assign(tracks->asked_tracks[track]);
         break;
     default:
         name.release();
         return;
     }
     if (name.buffer->length > 0) {
-        PLAY(name.buffer->text, field_40 = kind)
+        PLAY(name.buffer->text, playing_kind = kind)
     }
     name.release();
 }
@@ -287,42 +287,42 @@ void Class_00732ca4::FUN_004b8a80(int kind)
 // --- outside one ------------------------------------------------------------
 
 // A race's track, or the menus', again and again; not once more if it plays
-extern "C" void __stdcall FUN_004b8d40(int race)
+extern "C" void __stdcall play_race_music(int race)
 {
-    if (!DAT_00746398)
+    if (!g_has_music)
         return;
-    if (DAT_00a3e170 && !DAT_00a3e168 && DAT_00a3e160 && race == DAT_0074639c)
+    if (g_track_plays && !g_track_to_stop && g_track_repeats && race == g_playing_race)
         return;
     if (race >= 1 && race <= 3) {
-        DAT_0074639c = race;
-        const Type_004b8880 *tracks = tracks_of(DAT_0074639c);
-        DAT_00a3e160 = 1;
+        g_playing_race = race;
+        const MusicValues *tracks = tracks_of(g_playing_race);
+        g_track_repeats = 1;
         if (tracks->field_4)
             PLAY(tracks->field_4, (void)0)
     } else {
-        DAT_0074639c = 0;
-        const Type_004b8880 *tracks = menu_tracks();
-        DAT_00a3e160 = 1;
-        if (tracks->field_0)
-            PLAY(tracks->field_0, (void)0)
+        g_playing_race = 0;
+        const MusicValues *tracks = menu_tracks();
+        g_track_repeats = 1;
+        if (tracks->menu_track)
+            PLAY(tracks->menu_track, (void)0)
     }
 }
 
 // The same with one of a race's two others
 extern "C" void __stdcall FUN_004b8f50(int race, int first)
 {
-    if (!DAT_00746398)
+    if (!g_has_music)
         return;
     if (race >= 1 && race <= 3) {
-        DAT_0074639c = -1;
-        const Type_004b8880 *tracks = tracks_of(race);
-        DAT_00a3e160 = 1;
+        g_playing_race = -1;
+        const MusicValues *tracks = tracks_of(race);
+        g_track_repeats = 1;
         if (first ? tracks->field_8 : tracks->field_c)
             PLAY(first ? tracks->field_8 : tracks->field_c, (void)0)
     } else {
-        const Type_004b8880 *tracks = menu_tracks();
-        DAT_00a3e160 = 1;
-        if (tracks->field_0)
-            PLAY(tracks->field_0, (void)0)
+        const MusicValues *tracks = menu_tracks();
+        g_track_repeats = 1;
+        if (tracks->menu_track)
+            PLAY(tracks->menu_track, (void)0)
     }
 }

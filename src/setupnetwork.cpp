@@ -17,53 +17,53 @@
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" int DAT_00a3d158;            // how often the host told the others of the state
-extern "C" ByteText DAT_0075a028;       // the empty one
+extern "C" ByteText g_shared_empty_text;  // the empty one
 extern "C" Look **g_looks;                  // the looks
-extern "C" ByteText DAT_00789da8;       // the player's name, of bytes
-extern "C" WideText DAT_00789db4;           // and of UTF-16
-extern "C" int DAT_00a3d170;            // on and off each half second, for names that blink,
+extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
+extern "C" WideText g_default_computer_name;  // and of UTF-16
+extern "C" int g_names_blink;           // on and off each half second, for names that blink,
 extern "C" DWORD DAT_00a3d174;          // and when it last changed
-extern "C" int DAT_00a3d178;            // counts to 5 for the line that blinks
-extern "C" GUID DAT_00a3d160;           // the host's program's id
+extern "C" int g_blink_count;           // counts to 5 for the line that blinks
+extern "C" GUID g_program_id;           // the host's program's id
 extern "C" int g_ticks_a_second;        // the ticks a second,
-extern "C" int DAT_00a3e9d0;            // and what the commands 0xad
-extern "C" int DAT_00a3e9d4;            // and 0xac set
-extern "C" void __stdcall FUN_0069ed10(int a);      // the latter's
+extern "C" int g_ticks_between_messages;  // and what the commands 0xad
+extern "C" int g_ticks_a_turn;          // and 0xac set
+extern "C" void __stdcall set_ticks_a_turn(int a);  // the latter's
 extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" int __stdcall FUN_0063cc90(Type_0046a2b0 *start, int host);     // the game started
-extern "C" int __stdcall FUN_00698450(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" int __stdcall FUN_0063cc90(GameStart *start, int host);         // the game started
+extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" int __cdecl _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
 extern "C" const WCHAR g_empty_wide_text[];  // empty
-extern "C" const WCHAR LSDAT_00764114[];    // a number as it's written
+extern "C" const WCHAR g_wide_integer_format[];  // a number as it's written
 extern "C" const WCHAR LSDAT_00770ee4[];    // how a line of another colour begins,
 extern "C" const WCHAR DAT_00751f04[];  // and one of that
 extern "C" const WCHAR DAT_00751fb4[];  // a place's name when its script has none
-extern "C" const char DAT_00751f90[];   // the texts' keys: a guest lacks nothing,
-extern "C" const char DAT_00751fb8[];   // a file comes,
-extern "C" const char DAT_00751fd8[];   // there aren't players enough,
-extern "C" const char DAT_00751ff8[];   // the game starts
-extern "C" const char DAT_00751e50[];   // a place that's free,
-extern "C" const char DAT_00751e30[];   // one that's closed,
-extern "C" const char DAT_00751e04[];   // the races,
-extern "C" const char DAT_00751f24[];   // and whether to leave
+extern "C" const char g_multiplayer_missing_files_key[];  // the texts' keys: a guest lacks nothing,
+extern "C" const char g_multiplayer_recv_status_key[];  // a file comes,
+extern "C" const char g_multiplayer_no_players_key[];  // there aren't players enough,
+extern "C" const char g_multiplayer_start_session_key[];  // the game starts
+extern "C" const char g_interface_player_none_key[];  // a place that's free,
+extern "C" const char g_multiplayer_slot_closed_key[];  // one that's closed,
+extern "C" const char g_interface_races_key[];  // the races,
+extern "C" const char g_exit_question_key[];  // and whether to leave
 extern "C" const char DAT_00751f54[];   // what the matchmaker is told: a session open,
 extern "C" const char DAT_00751f3c[];   // one joined,
 extern "C" const char DAT_00751f84[];   // and left
 extern "C" const char DAT_0075201c[];   // what a file's name gets if there's one already
 extern "C" GUID DAT_00a3e938;           // the session's id,
-extern "C" ByteText DAT_00a3e690;       // its name
-extern "C" ByteText DAT_00a3e694;       // and the room's
+extern "C" ByteText g_session_player_name;  // its name
+extern "C" ByteText g_session_room_name;  // and the room's
 extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int a);
                                         // a text as the matchmaker's lines have it
 extern "C" int g_frame_count;           // the time
-extern "C" SessionsArray DAT_00a3e988;  // the sessions found
+extern "C" SessionsArray g_sessions;    // the sessions found
 
 class Class_0073ccc0 { public: static const Vftable vftable; };
 SessionsArray *SessionsArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_0073ccc0::vftable);
     if (elements) {
-        Type_0064cee0 *session = elements;
+        SessionEntry *session = elements;
         for (int count = this->count; count; count--, session++) {
             session->field_50.release();
             session->field_50.buffer = 0;
@@ -78,11 +78,11 @@ SessionsArray *SessionsArray::deleting_destructor(unsigned flags)
 }
 
 extern "C" const char DAT_00751f6c[];   // the sound of a line come
-extern "C" void __stdcall FUN_00494620(IdArray *ids);           // the ids of the game's files
-extern "C" void __stdcall FUN_0069ec00(WideTextArray *out);     // the lines come from others
+extern "C" void __stdcall find_sent_file_ids(IdArray *ids);     // the ids of the game's files
+extern "C" void __stdcall take_other_lines(WideTextArray *out);  // the lines come from others
 extern "C" int __stdcall FUN_0068e270(ListControl *list, const WCHAR *text, int colour);
 
-extern "C" Sound *__stdcall FUN_006762a0(const char *name);     // a reference held
+extern "C" Sound *__stdcall load_sound(const char *name);       // a reference held
 
 enum {
     MAPS_ID = 0x511,                    // the page's: the maps' list,
@@ -149,52 +149,52 @@ static __forceinline void construct_ids(IdArray *ids)
 // Whose the transfers' number is: the machine it comes to
 static __forceinline int taker(const FileTransfer *transfer)
 {
-    return transfer->transfer_flags & 0x100 ? g_own_player : transfer->field_10;
+    return transfer->transfer_flags & 0x100 ? g_own_player : transfer->other_player;
 }
 
-BYTE GameSetup::FUN_006456c0(Dialog *page)
+BYTE GameSetup::make_session_page(Dialog *page)
 {
-    if (!FUN_0063d070(page, 1)) {
+    if (!fill_setup_page(page, 1)) {
         flags = 0x200;
         return 0;
     }
     ((ListControl *)page->control(MAPS_ID))->select_line(0);
-    if (!FUN_00646570(page, 0))
+    if (!host_map_changed(page, 0))
         return 0;
     // The host's own files, those with a name, are the first player's
     IdArray ids;
     construct_ids(&ids);
-    FUN_00494620(&ids);
+    find_sent_file_ids(&ids);
     {
         PlayerFiles own;
-        own.field_0 = g_own_player;
+        own.player = g_own_player;
         own.field_4 = 1;
         ByteText name;
-        name.copy(&DAT_0075a028);
+        name.copy(&g_shared_empty_text);
         for (int i = ids.count - 1; i >= 0; i--) {
             ByteText its;
             g_index.name_of_id(&its, &ids.elements[i]);
             name.ref(&its);
             its.release();
             if (name.buffer->length) {
-                int index = own.field_8.count;
-                own.field_8.FUN_004741c0(index + 1, -1, 1);
-                own.field_8.elements[index] = ids.elements[i];
+                int index = own.file_ids.count;
+                own.file_ids.set_size(index + 1, -1, 1);
+                own.file_ids.elements[index] = ids.elements[i];
             }
         }
-        if (own.field_8.count) {
+        if (own.file_ids.count) {
             int index = player_files.count;
-            player_files.FUN_0064d630(index + 1, -1, 1);
+            player_files.set_size(index + 1, -1, 1);
             PlayerFiles *its = &player_files.elements[index];
-            its->field_0 = own.field_0;
-            its->field_8.FUN_004741c0(own.field_8.count, -1, 1);
-            GUID *to = its->field_8.elements;
-            const GUID *from = own.field_8.elements;
-            for (int count = own.field_8.count; count; count--)
+            its->player = own.player;
+            its->file_ids.set_size(own.file_ids.count, -1, 1);
+            GUID *to = its->file_ids.elements;
+            const GUID *from = own.file_ids.elements;
+            for (int count = own.file_ids.count; count; count--)
                 *to++ = *from++;
         }
         flags = 0;
-        field_320 = now();
+        last_sent = now();
         DAT_00a3d158 = 0;
         name.release();
     }
@@ -202,24 +202,24 @@ BYTE GameSetup::FUN_006456c0(Dialog *page)
     return 1;
 }
 
-BYTE GameSetup::FUN_006461c0(Dialog *page)
+BYTE GameSetup::show_received_lines(Dialog *page)
 {
-    if ((g_turn_flags & 0x400000) && field_330 == 6) {
-        field_330 = -1;
-    } else if ((flags & 0x200) || ((flags & 0x400) && field_318 != -1)) {
-        field_330 = 6;
+    if ((g_turn_flags & 0x400000) && end_reason == 6) {
+        end_reason = -1;
+    } else if ((flags & 0x200) || ((flags & 0x400) && answer != -1)) {
+        end_reason = 6;
     } else {
         if (flags & 0x40)
             return 0;
         if (flags & 0x400)
             return 0;
         WideTextArray lines;
-        set_vftable(&lines, &LSClass_0074fc38::vftable);
+        set_vftable(&lines, &WideTextArrayBase::vftable);
         lines.elements = 0;
         lines.grow_by = 0;
         lines.room = 0;
         lines.count = 0;
-        FUN_0069ec00(&lines);
+        take_other_lines(&lines);
         if (lines.count) {
             ListControl *list = (ListControl *)page->control(LINES_ID);
             for (int i = 0; i < lines.count; i++)
@@ -227,9 +227,9 @@ BYTE GameSetup::FUN_006461c0(Dialog *page)
             if (list->texts.count)
                 list->scroll_to_line(list->texts.count - 1);
             if (flags & 0x100) {
-                Sound *sound = FUN_006762a0(DAT_00751f6c);
+                Sound *sound = load_sound(DAT_00751f6c);
                 if (sound) {
-                    FUN_006756a0(sound);
+                    play_sound(sound);
                     sound->release_reference();
                 }
             }
@@ -241,7 +241,7 @@ BYTE GameSetup::FUN_006461c0(Dialog *page)
     return 0;
 }
 
-BYTE GameSetup::FUN_00646310(Dialog *page)
+BYTE GameSetup::guest_tick(Dialog *page)
 {
     if (now() - DAT_00a3e9e0 > 450000000) {         // 45 seconds
         now();
@@ -252,44 +252,44 @@ BYTE GameSetup::FUN_00646310(Dialog *page)
         page->message(0, 0x85, 0);
         return 0;
     }
-    if (now() - field_320 >= 30000000) {            // 3 seconds
-        if (!send_to_others(SETUP_ALIVE, page, &field_340))
+    if (now() - last_sent >= 30000000) {            // 3 seconds
+        if (!send_to_others(SETUP_ALIVE, page, &missing_kind))
             return 0;
-        field_320 = now();
+        last_sent = now();
     }
-    return FUN_006431d0(page) != 0;
+    return read_guest_messages(page) != 0;
 }
 
-BYTE GameSetup::FUN_00646460(Dialog *page)
+BYTE GameSetup::host_tick(Dialog *page)
 {
-    WaitForSingleObject(DAT_00a3e9b4, INFINITE);
-    int changed = FUN_00643920(page);
+    WaitForSingleObject(g_turns_mutex, INFINITE);
+    int changed = read_host_messages(page);
     if (flags & 0x40) {
         page->close(-1);
         return 1;
     }
     int told = 0;
-    if (now() - field_320 >= 50000000 || changed || DAT_00a3e9dc) {     // 5 seconds
-        field_320 = now();
+    if (now() - last_sent >= 50000000 || changed || g_players_changed) {  // 5 seconds
+        last_sent = now();
         send_state(page, (flags & 0x100 | 0xc0) >> 6, 0);
         DAT_00a3d158++;
         told = 1;
     }
-    FUN_00641d90(page, told);
-    DAT_00a3e9dc = 0;
+    show_host_places(page, told);
+    g_players_changed = 0;
     if (!(flags & 0x40))
-        ReleaseSemaphore(DAT_00a3e9b4, 1, 0);
+        ReleaseSemaphore(g_turns_mutex, 1, 0);
     return 1;
 }
 
 // The transfers of a kind given up, and the bits that say one is sent
 static __forceinline void give_up(GameSetup *setup, DWORD kinds)
 {
-    Class_0073c714 &transfers = setup->transfers;
+    FileTransferArray &transfers = setup->transfers;
     for (int i = transfers.count - 1; i >= 0; i--) {
         FileTransfer *transfer = &transfers.elements[i];
         if (transfer->transfer_flags & kinds) {
-            FUN_00697ce0(transfer->transfer_number, taker(transfer));
+            give_up_transfer(transfer->transfer_number, taker(transfer));
             transfers.remove_at(i);
         }
     }
@@ -300,44 +300,44 @@ static __forceinline void give_up(GameSetup *setup, DWORD kinds)
         setup->flags = setup->flags & ~8 | 0x10;
 }
 
-BYTE GameSetup::FUN_00646570(Dialog *page, int a)
+BYTE GameSetup::host_map_changed(Dialog *page, int a)
 {
     int races[PLACES + 1];
     int i;
     for (i = 0; i < g_session_players.count; i++) {
         int place = 0;
-        while (place < PLACES && place_numbers[place] != g_session_players.elements[i].field_0)
+        while (place < PLACES && place_numbers[place] != g_session_players.elements[i].number)
             place++;
         races[i] = place < PLACES && place_owners[place] == 0x100
                        ? box(page, RACES_ID + place)->list->selection() : 0;
     }
-    FUN_0063f480(page, a);
+    choose_map(page, a);
     give_up(this, 6);
     memset(place_numbers, 0, sizeof place_numbers);
     for (i = 0; i < g_session_players.count && place_owners[i] != -1; i++) {
         place_owners[i] = 0x100;
-        place_numbers[i] = g_session_players.elements[i].field_0;
+        place_numbers[i] = g_session_players.elements[i].number;
         box(page, RACES_ID + i)->select_line(races[i]);
     }
-    field_320 = 0;
+    last_sent = 0;
     return 1;
 }
 
-BYTE GameSetup::FUN_00646770(Dialog *page, int a)
+BYTE GameSetup::host_script_changed(Dialog *page, int a)
 {
-    FUN_0063f8d0(page, a);
+    choose_kind(page, a);
     give_up(this, 1);
     return 1;
 }
 
-BYTE GameSetup::FUN_00646850(Dialog *page, int a, int b)
+BYTE GameSetup::change_races(Dialog *page, int a, int b)
 {
     int i;
-    FUN_0063fd60(page, a, b);
+    choose_option(page, a, b);
     if (call_script_event(game_script, 9)) {
         for (i = 0; i < PLACES; i++)
             if (place_owners[i] >= 0x100
-                && g_session_players.elements[place_owners[i] - 0x100].field_0 != g_own_player)
+                && g_session_players.elements[place_owners[i] - 0x100].number != g_own_player)
                 box(page, RACES_ID + i)->enable(0);
     }
     int by_map = game_script && !call_script_event(game_script, 9);
@@ -345,10 +345,10 @@ BYTE GameSetup::FUN_00646850(Dialog *page, int a, int b)
     int start = 0;
     for (i = 0; i < PLACES && place_owners[i] >= 0; i++, start++) {
         if (by_map) {
-            while (!(chosen_map.header.starting_points[start].field_4 & 1))
+            while (!(chosen_map.header.starting_points[start].start_flags & 1))
                 start++;
             box(page, PLAYERS_ID + i)
-                ->select_line(chosen_map.header.starting_points[start].field_4 >> 2 & 3);
+                ->select_line(chosen_map.header.starting_points[start].start_flags >> 2 & 3);
         }
         if (show == 0 || place_owners[i] > 1 && place_owners[i] <= 0x100)
             box(page, RACES_ID + i)->set_shown(show);
@@ -356,11 +356,11 @@ BYTE GameSetup::FUN_00646850(Dialog *page, int a, int b)
     return 1;
 }
 
-BYTE GameSetup::FUN_00646eb0(Dialog *page, int place)
+BYTE GameSetup::ask_for_place(Dialog *page, int place)
 {
     if (place_owners[place] == 0) {
         int own = 0;
-        while (own < g_session_players.count && g_session_players.elements[own].field_0 != g_own_player)
+        while (own < g_session_players.count && g_session_players.elements[own].number != g_own_player)
             own++;
         int was = 0;
         while (was < PLACES && place_owners[was] != -1 && place_owners[was] != own + 0x100)
@@ -373,19 +373,19 @@ BYTE GameSetup::FUN_00646eb0(Dialog *page, int place)
         choice[1] = race;
         if (!send_to_others(SETUP_CHOICE, page, choice))
             return 0;
-        field_320 = now();
+        last_sent = now();
     }
     return 1;
 }
 
-BYTE GameSetup::FUN_00647800(Dialog *page)
+BYTE GameSetup::switch_races_box(Dialog *page)
 {
     if ((g_turn_flags & 0xf) == 4) {
         int show = ready(page) ? 0 : 5;
         for (int i = 0; i < PLACES && place_owners[i] != -1; i++)
             if (place_owners[i] > 1)
                 box(page, RACES_ID + i)->set_shown(show);
-        field_320 = 0;
+        last_sent = 0;
     } else if ((g_turn_flags & 0xf) == 5) {
         // A guest can't: it's as it was
         int on = ((Button *)page->control(BY_MAP_ID))->is_checked();
@@ -394,13 +394,13 @@ BYTE GameSetup::FUN_00647800(Dialog *page)
     return 1;
 }
 
-BYTE GameSetup::FUN_00647900(Dialog *page, int tell)
+BYTE GameSetup::stop_receiving_files(Dialog *page, int tell)
 {
     for (int i = 0; i < transfers.count; i++) {
         if (transfers.elements[i].transfer_flags & 0x200) {
-            FUN_00697ce0(transfers.elements[i].transfer_number, g_session_players.elements[0].field_0);
+            give_up_transfer(transfers.elements[i].transfer_number, g_session_players.elements[0].number);
             ByteText name;
-            FUN_006f6150(g_index.name_of_id(&name, &transfers.elements[i].field_0)
+            delete_file_called(g_index.name_of_id(&name, &transfers.elements[i].file_id)
                              ->buffer->text);
             name.release();
             transfers.remove_at(i);
@@ -413,12 +413,12 @@ BYTE GameSetup::FUN_00647900(Dialog *page, int tell)
     return 1;
 }
 
-void GameSetup::FUN_00649c70(int player)
+void GameSetup::stop_sending_to(int player)
 {
     for (int i = transfers.count - 1; i >= 0; i--) {
         FileTransfer *transfer = &transfers.elements[i];
-        if ((transfer->transfer_flags & 0x100) && transfer->field_10 == player) {
-            FUN_00697ce0(transfer->transfer_number, g_own_player);
+        if ((transfer->transfer_flags & 0x100) && transfer->other_player == player) {
+            give_up_transfer(transfer->transfer_number, g_own_player);
             transfers.remove_at(i);
         }
     }
@@ -427,19 +427,19 @@ void GameSetup::FUN_00649c70(int player)
     flags = 0x10;
 }
 
-void GameSetup::FUN_0064a1c0(int player, int transfer)
+void GameSetup::file_coming(int player, int transfer)
 {
     for (int i = 0; i < transfers.count; i++) {
         FileTransfer *its = &transfers.elements[i];
-        if (its->field_10 != player || !(its->transfer_flags & 0x200))
+        if (its->other_player != player || !(its->transfer_flags & 0x200))
             continue;
-        if (its->field_1c == 0) {
-            FUN_006974e0(transfer, player, 0);
+        if (its->transfer_state == 0) {
+            await_file(transfer, player, 0);
             transfers.elements[i].transfer_number = transfer;
-            transfers.elements[i].field_1c = 1;
-        } else if (its->field_1c == 1 || its->field_1c == 2) {
-            FUN_00697ce0(its->transfer_number, its->field_10);
-            FUN_006974e0(transfer, player, 0);
+            transfers.elements[i].transfer_state = 1;
+        } else if (its->transfer_state == 1 || its->transfer_state == 2) {
+            give_up_transfer(its->transfer_number, its->other_player);
+            await_file(transfer, player, 0);
             transfers.elements[i].transfer_number = transfer;
             transfers.remove_at(i);
         }
@@ -447,14 +447,14 @@ void GameSetup::FUN_0064a1c0(int player, int transfer)
     }
 }
 
-void GameSetup::FUN_0064a2b0(int player)
+void GameSetup::stop_sending_file(int player)
 {
     for (int i = 0; i < transfers.count; i++) {
         FileTransfer *transfer = &transfers.elements[i];
-        if (transfer->field_10 == player && (transfer->transfer_flags & 0x100)
-            && (transfer->field_1c == 1 || transfer->field_1c == 3)) {
-            transfer->field_1c = 2;
-            FUN_006972a0(transfers.elements[i].transfer_number);
+        if (transfer->other_player == player && (transfer->transfer_flags & 0x100)
+            && (transfer->transfer_state == 1 || transfer->transfer_state == 3)) {
+            transfer->transfer_state = 2;
+            stop_transfer(transfers.elements[i].transfer_number);
             return;
         }
     }
@@ -464,14 +464,14 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
 {
     unsigned char *bytes = 0;
     int size = 0;
-    Class_0073d0a0 *memory = (Class_0073d0a0 *)allocate_cleared(sizeof(Class_0073d0a0));
+    BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
     if (memory) {
         size = 0;
         bytes = 0;
-        memory = memory->FUN_006f5250(&bytes, &size, 0x6002, -1, 0);
+        memory = memory->construct_opened(&bytes, &size, 0x6002, -1, 0);
     }
     ObjectStream stream;
-    stream.FUN_006eee00(memory);
+    stream.construct_on(memory);
     int sender = g_own_player;
     stream.write(&sender, 4);
     int kind = message;
@@ -498,10 +498,10 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
         break;
     case SETUP_FILES: {
         ByteText name;
-        name.copy(&DAT_0075a028);
+        name.copy(&g_shared_empty_text);
         IdArray ids;
         construct_ids(&ids);
-        FUN_00494620(&ids);
+        find_sent_file_ids(&ids);
         for (int i = ids.count - 1; i >= 0; i--) {
             ByteText its;
             g_index.name_of_id(&its, &ids.elements[i]);
@@ -523,35 +523,35 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
         break;
     }
     }
-    stream.FUN_006eef90();
+    stream.own_finish();
     if (bytes) {
-        if (!FUN_00696a20(bytes, size)) {
+        if (!::send_to_others(bytes, size)) {
             deallocate(bytes);
             lose(6);
             page->message(0, 0x85, 0);
-            if (field_334) {
-                field_334->close(-1);
-                field_334 = 0;
+            if (transfer_window) {
+                transfer_window->close(-1);
+                transfer_window = 0;
             }
-            stream.FUN_006eeed0();
+            stream.destruct_called();
             return 0;
         }
         deallocate(bytes);
     }
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return 1;
 }
 
 // What the connection says of a transfer (called back by it): the host's
 // page or a guest's is told
-extern "C" int __stdcall FUN_00640f10(int transfer, int player, int over)
+extern "C" int __stdcall tell_transfer_progress(int transfer, int player, int over)
 {
     switch (g_turn_flags & 0xf) {
     case 4:
-        DAT_00a3ce10.FUN_006486f0(transfer, player, over);
+        g_game_setup.host_transfer_told(transfer, player, over);
         break;
     case 5:
-        DAT_00a3ce10.FUN_00648950(transfer, player, over);
+        g_game_setup.guest_transfer_told(transfer, player, over);
         break;
     }
     return 0;
@@ -570,7 +570,7 @@ enum {
 static __forceinline void remove_file(const GUID *id)
 {
     ByteText path;
-    FUN_006f6150(g_index.name_of_id(&path, id)->buffer->text);
+    delete_file_called(g_index.name_of_id(&path, id)->buffer->text);
     path.release();
 }
 
@@ -608,7 +608,7 @@ static __forceinline void show_name(WideText *out, ByteText *key, const GUID *id
     }
 }
 
-int GameSetup::FUN_006486f0(int number, int player, int over)
+int GameSetup::host_transfer_told(int number, int player, int over)
 {
     int i = 0;
     if (player == g_own_player) {
@@ -621,11 +621,11 @@ int GameSetup::FUN_006486f0(int number, int player, int over)
                 FileTransfer *transfer = &transfers.elements[i];
                 int index = 0;
                 while (index < g_session_players.count
-                       && g_session_players.elements[index].field_0 != transfer->field_10)
+                       && g_session_players.elements[index].number != transfer->other_player)
                     index++;
                 if (index < g_session_players.count) {
-                    transfer->transfer_number = FUN_00697020(&transfer->field_0, index);
-                    transfers.elements[i].field_1c = 3;
+                    transfer->transfer_number = send_file_to_player(&transfer->file_id, index);
+                    transfers.elements[i].transfer_state = 3;
                 }
             } else {
                 transfers.remove_at(i);
@@ -635,11 +635,11 @@ int GameSetup::FUN_006486f0(int number, int player, int over)
         }
     } else {
         while (i < transfers.count && (transfers.elements[i].transfer_number != number
-                                       || transfers.elements[i].field_10 != player))
+                                       || transfers.elements[i].other_player != player))
             i++;
         if (i < transfers.count) {
             if ((transfers.elements[i].transfer_flags & TRANSFER_COMES) && !over)
-                remove_file(&transfers.elements[i].field_0);
+                remove_file(&transfers.elements[i].file_id);
             transfers.remove_at(i);
             if (!transfers.any(TRANSFER_COMES))
                 flags &= ~4;
@@ -649,7 +649,7 @@ int GameSetup::FUN_006486f0(int number, int player, int over)
     return 1;
 }
 
-int GameSetup::FUN_00648950(int number, int player, int over)
+int GameSetup::guest_transfer_told(int number, int player, int over)
 {
     int i = 0;
     while (i < transfers.count && transfers.elements[i].transfer_number != number)
@@ -665,26 +665,26 @@ int GameSetup::FUN_00648950(int number, int player, int over)
     }
     FileTransfer *transfer = &transfers.elements[i];
     if (!over) {
-        remove_file(&transfer->field_0);
+        remove_file(&transfer->file_id);
     } else if ((transfer->transfer_flags & TRANSFER_KIND) == 8) {
         // A computer player's script: it has a title now
-        for (int j = 0; j < field_138.count; j++) {
-            if (memcmp(&field_138.elements[j], &transfer->field_0, sizeof(GUID)))
+        for (int j = 0; j < computer_scripts.count; j++) {
+            if (memcmp(&computer_scripts.elements[j], &transfer->file_id, sizeof(GUID)))
                 continue;
             ByteText path;
-            path.copy(&DAT_0075a028);
+            path.copy(&g_shared_empty_text);
             ByteText key;
-            key.copy(&DAT_0075a028);
+            key.copy(&g_shared_empty_text);
             WideText name;
             name.buffer = 0;
             name.init();
             ByteText its;
-            g_index.name_of_id(&its, &field_138.elements[j]);
+            g_index.name_of_id(&its, &computer_scripts.elements[j]);
             path.ref(&its);
             its.release();
             if (path.buffer->length) {
-                show_name(&name, &key, &field_138.elements[j], &path);
-                field_224.elements[j + 3].ref(&name);
+                show_name(&name, &key, &computer_scripts.elements[j], &path);
+                player_box_lines.elements[j + 3].ref(&name);
             }
             name.release();
             key.release();
@@ -697,26 +697,26 @@ int GameSetup::FUN_00648950(int number, int player, int over)
     return 1;
 }
 
-void GameSetup::FUN_00649e60(Dialog *page, int player, int index, GUID *id, DWORD bits)
+void GameSetup::send_file(Dialog *page, int player, int index, GUID *id, DWORD bits)
 {
     int i = 0;
-    while (i < transfers.count && (transfers.elements[i].field_10 != player
+    while (i < transfers.count && (transfers.elements[i].other_player != player
                                    || !(transfers.elements[i].transfer_flags & TRANSFER_SENT)))
         i++;
     if (i < transfers.count)
         return;
     FileTransfer transfer;
-    transfer.field_10 = player;
-    transfer.field_1c = 1;
-    transfer.field_0 = *id;
-    transfer.field_20 = 0;
-    transfer.field_24 = 0;
+    transfer.other_player = player;
+    transfer.transfer_state = 1;
+    transfer.file_id = *id;
+    transfer.times_stopped = 0;
+    transfer.times_asked = 0;
     transfer.transfer_flags = bits | TRANSFER_SENT;
     ByteText path;
     g_index.name_of_id(&path, id);
     // One held in an archive: the archive goes
     ByteText other;
-    g_index.FUN_006f7ba0(&other, path.buffer->text);
+    g_index.name_of_file(&other, path.buffer->text);
     const GUID *its = &file_id(other.buffer->text, false);
     other.release();
     path.release();
@@ -725,78 +725,78 @@ void GameSetup::FUN_00649e60(Dialog *page, int player, int index, GUID *id, DWOR
         *id = found;
         transfer.transfer_flags |= 0x80;
     }
-    transfer.transfer_number = FUN_00697020(id, index);
+    transfer.transfer_number = send_file_to_player(id, index);
     transfers.add(transfer);
     flags |= 8;
 }
 
-void GameSetup::FUN_0064ae60()
+void GameSetup::ask_for_host_missing_files()
 {
     if (flags & 4)
         return;
     ByteText name;
-    name.copy(&DAT_0075a028);
+    name.copy(&g_shared_empty_text);
     for (int i = 0; i < player_files.count; i++) {
         PlayerFiles *its = &player_files.elements[i];
         if (its->field_4)
             continue;
         int j = 0;
-        while (j < transfers.count && transfers.elements[j].field_10 != its->field_0)
+        while (j < transfers.count && transfers.elements[j].other_player != its->player)
             j++;
         if (j < transfers.count)
             break;
         j = 0;
-        while (j < g_session_players.count && g_session_players.elements[j].field_0 != its->field_0)
+        while (j < g_session_players.count && g_session_players.elements[j].number != its->player)
             j++;
         if (j >= g_session_players.count)
             break;
-        for (j = 0; j < player_files.elements[i].field_8.count; j++) {
+        for (j = 0; j < player_files.elements[i].file_ids.count; j++) {
             ByteText path;
-            g_index.name_of_id(&path, &player_files.elements[i].field_8.elements[j]);
+            g_index.name_of_id(&path, &player_files.elements[i].file_ids.elements[j]);
             name.ref(&path);
             path.release();
             if (name.buffer->length == 0) {
                 FileTransfer transfer;
-                transfer.field_10 = player_files.elements[i].field_0;
-                transfer.field_0 = player_files.elements[i].field_8.elements[j];
+                transfer.other_player = player_files.elements[i].player;
+                transfer.file_id = player_files.elements[i].file_ids.elements[j];
                 transfer.transfer_number = 0;
-                transfer.field_20 = 0;
-                transfer.field_24 = 0;
-                transfer.field_1c = 0;
+                transfer.times_stopped = 0;
+                transfer.times_asked = 0;
+                transfer.transfer_state = 0;
                 transfer.transfer_flags = TRANSFER_COMES | 0x10;
                 transfers.add(transfer);
                 flags |= 4;
                 break;
             }
         }
-        if (j >= player_files.elements[i].field_8.count)
+        if (j >= player_files.elements[i].file_ids.count)
             player_files.elements[i].field_4 = 1;
     }
     name.release();
 }
 
-void GameSetup::FUN_00649b40(Dialog *page)
+void GameSetup::show_file_coming(Dialog *page)
 {
     WideText text;
     text.buffer = 0;
     text.init();
-    look_up_text(&text, DAT_00751fb8);
+    look_up_text(&text, g_multiplayer_recv_status_key);
     for (int i = 0; i < transfers.count; i++) {
         DWORD bits = transfers.elements[i].transfer_flags;
         if (!(bits & TRANSFER_COMES))
             continue;
         switch (bits & TRANSFER_KIND) {
         case 1:
-            page->FUN_0062afc0(KINDS_ID, &text);
+            page->set_wide_text(KINDS_ID, &text);
             break;
         case 2:
         case 4:
-            page->FUN_0062afc0(MAPS_ID, &text);
+            page->set_wide_text(MAPS_ID, &text);
             break;
         }
-        DAT_00a3d178++;
-        if (DAT_00a3d178 % 5 == 0) {
-            DAT_00a3d178 = 0;
+        g_blink_count++;
+        if (g_blink_count % 5 == 0) {
+            g_blink_count = 0;
             Control *line = (Control *)page->control(MISSING_ID);
             box(page, MISSING_ID)->set_shown(~line->control_flags & 0x4000 ? 0 : 5);
         }
@@ -808,8 +808,8 @@ void GameSetup::FUN_00649b40(Dialog *page)
 extern "C" void __stdcall FUN_00643fb0(TextControl *control, const WideText *text)
 {
     RECT rect = { 0, 0, 0, 0 };
-    if (control->field_5c)
-        control->field_5c->FUN_0063aa60();
+    if (control->tip)
+        control->tip->close_tip();
     if (text->buffer->length == 0)
         return;
     rect = control->screen_place;
@@ -819,14 +819,14 @@ extern "C" void __stdcall FUN_00643fb0(TextControl *control, const WideText *tex
         ControlTip *tip = (ControlTip *)allocate_cleared(sizeof *tip);
         if (tip)
             tip = tip->construct();
-        tip->FUN_0063a850(text->buffer->text, &rect, 1, 0, 0, 0);
-        control->FUN_0062b4b0(tip);
+        tip->make_tip(text->buffer->text, &rect, 1, 0, 0, 0);
+        control->set_tip(tip);
     }
 }
 
 // --- the players' places --------------------------------------------------------
 
-void GameSetup::FUN_00649d30(Dialog *page, int player, int place, int race)
+void GameSetup::choice_received(Dialog *page, int player, int place, int race)
 {
     int i;
     for (i = 0; i < PLACES; i++) {
@@ -846,7 +846,7 @@ void GameSetup::FUN_00649d30(Dialog *page, int player, int place, int race)
     if (place >= PLACES)
         return;
     i = 0;
-    while (i < g_session_players.count && g_session_players.elements[i].field_0 != player)
+    while (i < g_session_players.count && g_session_players.elements[i].number != player)
         i++;
     if (i >= g_session_players.count || place_numbers[place])
         return;
@@ -860,7 +860,7 @@ void GameSetup::FUN_00649d30(Dialog *page, int player, int place, int race)
     box(page, RACES_ID + place)->set_shown(show);
 }
 
-void GameSetup::FUN_00648d80(Dialog *page, int missing)
+void GameSetup::show_places(Dialog *page, int missing)
 {
     int i;
     int show = ready(page) ? 0 : 5;
@@ -877,36 +877,36 @@ void GameSetup::FUN_00648d80(Dialog *page, int missing)
         ComboBox *race = box(page, RACES_ID + i);
         int who = place_owners[i];
         if (who == 0) {
-            page->FUN_0062afc0(PLAYERS_ID + i, &field_224.elements[0]);
+            page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[0]);
             race->set_shown(0);
         } else if (who == 1) {
-            page->FUN_0062afc0(PLAYERS_ID + i, &field_224.elements[1]);
+            page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[1]);
             race->set_shown(0);
         } else if (who == -1) {
             box(page, PLAYERS_ID + i)->set_shown(0);
             race->set_shown(0);
         } else if (who < 0x100) {
-            if (field_224.elements[who + 1].buffer->length) {
-                page->FUN_0062afc0(PLAYERS_ID + i, &field_224.elements[who + 1]);
+            if (player_box_lines.elements[who + 1].buffer->length) {
+                page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[who + 1]);
             } else {
                 WideText name;
                 name.buffer = 0;
                 name.make(DAT_00751fb4);
-                page->FUN_0062afc0(PLAYERS_ID + i, &name);
+                page->set_wide_text(PLAYERS_ID + i, &name);
                 name.release();
             }
             race->set_shown(show);
             race->enable(0);
         } else if (who - 0x100 >= g_session_players.count) {
             place_owners[i] = 0;
-            page->FUN_0062afc0(PLAYERS_ID + i, &field_224.elements[0]);
+            page->set_wide_text(PLAYERS_ID + i, &player_box_lines.elements[0]);
             race->set_shown(0);
         } else {
-            page->LS_00637670(PLAYERS_ID + i, &g_session_players.elements[who - 0x100].field_4);
+            page->set_byte_text(PLAYERS_ID + i, &g_session_players.elements[who - 0x100].name);
             race->set_shown(show);
-            if (g_session_players.elements[place_owners[i] - 0x100].field_0 == g_own_player) {
+            if (g_session_players.elements[place_owners[i] - 0x100].number == g_own_player) {
                 race->enable(open);
-                field_30c = race->list->selection();
+                guest_race = race->list->selection();
             } else {
                 race->enable(0);
             }
@@ -926,10 +926,10 @@ static __forceinline void show_own(ComboBox *who, int called)
     made.buffer = 0;
     text.buffer = 0;
     if (g_turn_flags & TURNS_LOBBY) {
-        bytes.copy(&DAT_00789da8);
+        bytes.copy(&g_player_name_bytes);
         its = &bytes;
     } else {
-        text.copy(&DAT_00789db4);
+        text.copy(&g_default_computer_name);
         its = text.to_bytes(&made);
     }
     ByteText name;
@@ -940,9 +940,9 @@ static __forceinline void show_own(ComboBox *who, int called)
     WideText held;
     held.copy(&wide);
     if (called)
-        who->list->FUN_004090b0(2, held.buffer->text, 0);
+        who->list->insert_called(2, held.buffer->text, 0);
     else
-        who->list->FUN_006326d0(2, held.buffer->text, 0);
+        who->list->add_line(2, held.buffer->text, 0);
     held.release();
     wide.release();
     name.release();
@@ -951,13 +951,13 @@ static __forceinline void show_own(ComboBox *who, int called)
     bytes.release();
 }
 
-int GameSetup::FUN_00641d90(Dialog *page, int now)
+int GameSetup::show_host_places(Dialog *page, int now)
 {
     if (GetTickCount() - DAT_00a3d174 <= 500) {
         if (!now)
             return 1;
     } else {
-        DAT_00a3d170 = DAT_00a3d170 == 0;
+        g_names_blink = g_names_blink == 0;
         DAT_00a3d174 = GetTickCount();
     }
     int show = ready(page) ? 0 : 5;
@@ -973,21 +973,21 @@ int GameSetup::FUN_00641d90(Dialog *page, int now)
             who->set_shown(0);
             race->set_shown(0);
         } else if (place_owners[i] == 0 || place_owners[i] == 1) {
-            who->list->FUN_006331e0(2);
+            who->list->remove_line(2);
             show_own(who, 1);
             who->select_line(place_owners[i]);
             race->set_shown(0);
         } else if (place_owners[i] == 0x100) {
             int player = 0;
             while (player < g_session_players.count
-                   && g_session_players.elements[player].field_0 != place_numbers[i])
+                   && g_session_players.elements[player].number != place_numbers[i])
                 player++;
             // Its name blinks until it's ready, or as a file goes to it
-            int waits = g_session_players.elements[player].field_18 != 7;
+            int waits = g_session_players.elements[player].player_flags != 7;
             if (flags & 0xc) {
                 for (int j = 0; j < transfers.count; j++) {
-                    if (transfers.elements[j].field_10 == place_numbers[i]) {
-                        waits = DAT_00a3d170;
+                    if (transfers.elements[j].other_player == place_numbers[i]) {
+                        waits = g_names_blink;
                         break;
                     }
                 }
@@ -997,22 +997,22 @@ int GameSetup::FUN_00641d90(Dialog *page, int now)
             const WCHAR *said = shown.buffer->text;         // the window has it still
             shown.release();
             int plain = _wcsnicmp(said, LSDAT_00770ee4, 3) == 0;
-            who->list->FUN_006331e0(2);
+            who->list->remove_line(2);
             WideText its;
-            g_session_players.elements[player].field_4.to_wide(&its);
+            g_session_players.elements[player].name.to_wide(&its);
             WideText name;
             name.copy(&its);
-            if (plain ? waits || DAT_00a3d170 : waits && DAT_00a3d170) {
+            if (plain ? waits || g_names_blink : waits && g_names_blink) {
                 WideText colour;
                 colour.buffer = 0;
                 colour.make(DAT_00751f04);
                 WideText both;
-                who->list->FUN_006326d0(
-                    2, LS_00716de0(&both, &colour, &name)->buffer->text, 0);
+                who->list->add_line(
+                    2, join_wide_texts(&both, &colour, &name)->buffer->text, 0);
                 both.release();
                 colour.release();
             } else {
-                who->list->FUN_006326d0(2, name.buffer->text, 0);
+                who->list->add_line(2, name.buffer->text, 0);
             }
             name.release();
             its.release();
@@ -1020,7 +1020,7 @@ int GameSetup::FUN_00641d90(Dialog *page, int now)
             race->set_shown(show);
             race->enable(place_numbers[i] == g_own_player ? open : 0);
         } else {
-            who->list->FUN_006331e0(2);
+            who->list->remove_line(2);
             show_own(who, 0);
             who->select_line(place_owners[i] + 1);
             race->set_shown(show);
@@ -1030,7 +1030,7 @@ int GameSetup::FUN_00641d90(Dialog *page, int now)
     return 1;
 }
 
-void ListControl::FUN_004090b0(int index, const WCHAR *text, int colour)
+void ListControl::insert_called(int index, const WCHAR *text, int colour)
 {
     insert(index, text, colour);
 }
@@ -1038,24 +1038,24 @@ void ListControl::FUN_004090b0(int index, const WCHAR *text, int colour)
 // --- the state the host sends -----------------------------------------------------
 
 // What's sent, as a record on the stack
-struct SessionGame : public Type_0063b7f0 {
+struct SessionGame : public SessionSettings {
     __forceinline SessionGame()
     {
         construct_ids(&file_ids);
-        field_c = 0;
-        field_8 = 0;
-        field_0 = 0;
-        memset(field_24, 0, sizeof field_24);
-        memset(field_60, 0, sizeof field_60);
-        file_ids.FUN_004741c0(0, -1, 1);
+        choices = 0;
+        choices_size = 0;
+        session_state = 0;
+        memset(players_values, 0, sizeof players_values);
+        memset(chosen_races, 0, sizeof chosen_races);
+        file_ids.set_size(0, -1, 1);
     }
     __forceinline ~SessionGame()
     {
-        if (field_c) {
-            deallocate(field_c);
-            field_c = 0;
+        if (choices) {
+            deallocate(choices);
+            choices = 0;
         }
-        file_ids.FUN_004741c0(0, -1, 1);
+        file_ids.set_size(0, -1, 1);
         destruct_ids(&file_ids);
     }
 };
@@ -1064,28 +1064,28 @@ struct SessionGame : public Type_0063b7f0 {
 struct __declspec(novtable) MemoryStream : public ObjectStream {
     __forceinline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
     {
-        Class_0073d0a0 *memory = (Class_0073d0a0 *)allocate_cleared(sizeof(Class_0073d0a0));
+        BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
         if (memory)
-            memory = memory->FUN_006f5250(bytes, size, mode, -1, 0);
-        FUN_006eee00(memory);
+            memory = memory->construct_opened(bytes, size, mode, -1, 0);
+        construct_on(memory);
     }
-    __forceinline ~MemoryStream() { FUN_006eeed0(); }
+    __forceinline ~MemoryStream() { destruct_called(); }
 };
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };
 
 // A name, empty at first and let go of at the end
 struct EmptyName : public ByteText {
-    __forceinline EmptyName() { copy(&DAT_0075a028); }
+    __forceinline EmptyName() { copy(&g_shared_empty_text); }
     __forceinline ~EmptyName() { release(); }
 };
 
-static __forceinline void add_text(LSClass_0074facc *texts, const WideText *text)
+static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *text)
 {
     WideText held;
     held.copy(text);
     int index = texts->count;
-    texts->FUN_004095a0(index + 1, -1, 1);
+    texts->set_size(index + 1, -1, 1);
     texts->elements[index].ref(&held);
     held.release();
 }
@@ -1093,7 +1093,7 @@ static __forceinline void add_text(LSClass_0074facc *texts, const WideText *text
 static __forceinline void add_id(IdArray *ids, const GUID &id)
 {
     int index = ids->count;
-    ids->FUN_004741c0(index + 1, -1, 1);
+    ids->set_size(index + 1, -1, 1);
     ids->elements[index] = id;
 }
 
@@ -1129,14 +1129,14 @@ static __forceinline void write_name(ObjectStream *stream, ByteText *name, const
 __forceinline int GameSetup::receive()
 {
     int size;
-    while ((size = FUN_00696a70(field_310, field_314)) != 0) {
-        if (size <= field_314)
+    while ((size = FUN_00696a70(message_buffer, message_size)) != 0) {
+        if (size <= message_size)
             break;
-        deallocate(field_310);
-        if (size < field_314 + 0x104)
-            size = field_314 + 0x104;
-        field_314 = size;
-        field_310 = (BYTE *)allocate_cleared(size);
+        deallocate(message_buffer);
+        if (size < message_size + 0x104)
+            size = message_size + 0x104;
+        message_size = size;
+        message_buffer = (BYTE *)allocate_cleared(size);
     }
     return size;
 }
@@ -1145,47 +1145,47 @@ __forceinline int GameSetup::receive()
 static __forceinline int player_index(int player)
 {
     int i = 0;
-    while (i < g_session_players.count && g_session_players.elements[i].field_0 != player)
+    while (i < g_session_players.count && g_session_players.elements[i].number != player)
         i++;
     return i;
 }
 
-void GameSetup::fill_session_game(Type_0063b7f0 *game, Dialog *page)
+void GameSetup::fill_session_game(SessionSettings *game, Dialog *page)
 {
     int i;
-    if (game_script && (int)game_script->script.loaded->field_c0 > 0) {
-        int size = game_script->script.loaded->field_c0;
-        game->field_8 = size;
-        game->field_c = (BYTE *)allocate_cleared(size);
-        memcpy(game->field_c, game_script->variables(), game_script->script.loaded->field_c0);
+    if (game_script && (int)game_script->script.loaded->variables_size > 0) {
+        int size = game_script->script.loaded->variables_size;
+        game->choices_size = size;
+        game->choices = (BYTE *)allocate_cleared(size);
+        memcpy(game->choices, game_script->variables(), game_script->script.loaded->variables_size);
     } else {
-        game->field_c = 0;
-        game->field_8 = 0;
+        game->choices = 0;
+        game->choices_size = 0;
     }
-    game->field_0 = 0;
+    game->session_state = 0;
     if (((Button *)page->control(BY_MAP_ID))->is_checked())
-        game->field_0 |= 1;
+        game->session_state |= 1;
     for (i = 0; i < PLACES; i++)
-        game->field_60[i] = box(page, RACES_ID + i)->list->FUN_00409090();
+        game->chosen_races[i] = box(page, RACES_ID + i)->list->chosen_line();
     GUID kind = g_no_guid;
     GUID map = g_no_guid;
     GUID land = g_no_guid;
-    game->file_ids.FUN_004741c0(0, -1, 1);
+    game->file_ids.set_size(0, -1, 1);
     int line = box(page, KINDS_ID)->list->selection();
     if (line >= 0) {
-        kind = field_fc.elements[line];
+        kind = kind_ids.elements[line];
         ListControl *maps = (ListControl *)page->control(MAPS_ID);
         if (maps->selection() >= 0) {
-            map = field_e8.elements[maps->selected_line];
-            land = chosen_map.header.field_4;
+            map = map_ids.elements[maps->selected_line];
+            land = chosen_map.header.land_id;
         }
     }
     add_id(&game->file_ids, kind);
     add_id(&game->file_ids, map);
     add_id(&game->file_ids, land);
-    game->field_4 = field_138.count;
-    for (i = 0; i < field_138.count; i++)
-        add_id(&game->file_ids, field_138.elements[i]);
+    game->field_4 = computer_scripts.count;
+    for (i = 0; i < computer_scripts.count; i++)
+        add_id(&game->file_ids, computer_scripts.elements[i]);
     // And the files the players have that the host has now too
     for (i = 0; i < player_files.count; i++) {
         if (!player_files.elements[i].field_4)
@@ -1193,8 +1193,8 @@ void GameSetup::fill_session_game(Type_0063b7f0 *game, Dialog *page)
         // looked for among those there were before this player's: two of its
         // own that are the same are both added
         int before = game->file_ids.count;
-        for (int j = 0; j < player_files.elements[i].field_8.count; j++) {
-            const GUID *id = &player_files.elements[i].field_8.elements[j];
+        for (int j = 0; j < player_files.elements[i].file_ids.count; j++) {
+            const GUID *id = &player_files.elements[i].file_ids.elements[j];
             int k = 0;
             while (k < before && memcmp(&game->file_ids.elements[k], id, sizeof *id))
                 k++;
@@ -1216,34 +1216,34 @@ static __forceinline void say_transfers(GameSetup *setup, MemoryStream &stream, 
     int i;
     for (i = 0; i < setup->transfers.count; i++) {
         FileTransfer *transfer = &setup->transfers.elements[i];
-        if (transfer->field_1c == 2)
+        if (transfer->transfer_state == 2)
             continue;
         if (transfer->transfer_flags & TRANSFER_SENT) {
-            if (transfer->field_1c == 1) {
-                write_number(&stream, transfer->field_10);
+            if (transfer->transfer_state == 1) {
+                write_number(&stream, transfer->other_player);
                 write_number(&stream, SAY_COMES);
                 write_number(&stream, setup->transfers.elements[i].transfer_number);
                 write_number(&stream,
                     (int)(setup->transfers.elements[i].transfer_flags & TRANSFER_KIND));
-                write_name(&stream, &name, &setup->transfers.elements[i].field_0);
-            } else if (transfer->field_1c == 3) {
-                write_number(&stream, transfer->field_10);
+                write_name(&stream, &name, &setup->transfers.elements[i].file_id);
+            } else if (transfer->transfer_state == 3) {
+                write_number(&stream, transfer->other_player);
                 write_number(&stream, SAY_COMES_AGAIN);
                 write_number(&stream, setup->transfers.elements[i].transfer_number);
                 write_number(&stream,
                     (int)(setup->transfers.elements[i].transfer_flags & TRANSFER_KIND));
-                stream.write(&setup->transfers.elements[i].field_0, sizeof(GUID));
-                write_name(&stream, &name, &setup->transfers.elements[i].field_0);
+                stream.write(&setup->transfers.elements[i].file_id, sizeof(GUID));
+                write_name(&stream, &name, &setup->transfers.elements[i].file_id);
             }
         } else if (transfer->transfer_flags & TRANSFER_COMES) {
-            write_number(&stream, transfer->field_10);
-            if (setup->transfers.elements[i].field_1c == 0) {
+            write_number(&stream, transfer->other_player);
+            if (setup->transfers.elements[i].transfer_state == 0) {
                 write_number(&stream, SAY_SEND);
-                stream.write(&setup->transfers.elements[i].field_0, sizeof(GUID));
-            } else if (setup->transfers.elements[i].field_1c == 1) {
+                stream.write(&setup->transfers.elements[i].file_id, sizeof(GUID));
+            } else if (setup->transfers.elements[i].transfer_state == 1) {
                 write_number(&stream, SAY_STOP);
                 write_number(&stream, setup->transfers.elements[i].transfer_number);
-                setup->transfers.elements[i].field_1c = 2;
+                setup->transfers.elements[i].transfer_state = 2;
             }
         }
     }
@@ -1254,8 +1254,8 @@ static __forceinline void give_up_transfers(GameSetup *setup)
 {
     int i;
     for (i = setup->transfers.count - 1; i >= 0; i--) {
-        if (player_index(setup->transfers.elements[i].field_10) >= g_session_players.count) {
-            FUN_00697ce0(setup->transfers.elements[i].transfer_number,
+        if (player_index(setup->transfers.elements[i].other_player) >= g_session_players.count) {
+            give_up_transfer(setup->transfers.elements[i].transfer_number,
                 taker(&setup->transfers.elements[i]));
             setup->transfers.remove_at(i);
         }
@@ -1267,9 +1267,9 @@ static __forceinline void drop_files_of_gone(GameSetup *setup)
 {
     int i;
     for (i = setup->player_files.count - 1; i >= 0; i--) {
-        if (player_index(setup->player_files.elements[i].field_0) >= g_session_players.count) {
+        if (player_index(setup->player_files.elements[i].player) >= g_session_players.count) {
             int move = setup->player_files.count - i - 1;
-            setup->player_files.elements[i].field_8.destruct();
+            setup->player_files.elements[i].file_ids.destruct();
             if (move)
                 memcpy(&setup->player_files.elements[i], &setup->player_files.elements[i + 1],
                        move * sizeof *setup->player_files.elements);
@@ -1283,14 +1283,14 @@ static __forceinline void drop_silent(GameSetup *setup)
 {
     int i, j;
     for (i = 1; i < g_session_players.count; i++) {
-        if (now() - g_session_players.elements[i].field_10 > 450000000) {
+        if (now() - g_session_players.elements[i].last_heard > 450000000) {
             for (j = 0; j < GameSetup::PLACES; j++) {
-                if (setup->place_numbers[j] == g_session_players.elements[i].field_0) {
+                if (setup->place_numbers[j] == g_session_players.elements[i].number) {
                     setup->place_numbers[j] = 0;
                     setup->place_owners[j] = 0;
                 }
             }
-            FUN_00696f40(i);
+            put_player_out(i);
             i--;
         }
     }
@@ -1303,7 +1303,7 @@ static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD wha
     for (i = 0; i < g_session_players.count; i++) {
         int found = 0;
         for (j = 0; j < GameSetup::PLACES; j++) {
-            if (setup->place_numbers[j] == g_session_players.elements[i].field_0) {
+            if (setup->place_numbers[j] == g_session_players.elements[i].number) {
                 if (found) {
                     setup->place_owners[j] = 0;
                     setup->place_numbers[j] = 0;
@@ -1315,14 +1315,14 @@ static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD wha
         if (found)
             continue;
         if (what & SEND_NO_NEW) {
-            FUN_00696f40(i);
+            put_player_out(i);
             i--;
             continue;
         }
         for (j = 0; j < GameSetup::PLACES; j++) {
             if (setup->place_owners[j] == 0) {
                 setup->place_owners[j] = 0x100;
-                setup->place_numbers[j] = g_session_players.elements[i].field_0;
+                setup->place_numbers[j] = g_session_players.elements[i].number;
                 if (!setup->game_script || call_script_event(setup->game_script, 9))
                     box(page, setup->RACES_ID + j)->select_line(0);
                 break;
@@ -1352,7 +1352,7 @@ static __forceinline void number_places(GameSetup *setup, SessionGame &game)
     for (i = 0; i < g_session_players.count; i++) {
         for (j = 0; j < GameSetup::PLACES; j++) {
             if (setup->place_owners[j] == 0x100
-                && setup->place_numbers[j] == g_session_players.elements[i].field_0) {
+                && setup->place_numbers[j] == g_session_players.elements[i].number) {
                 order[count++] = setup->place_numbers[j];
                 break;
             }
@@ -1366,16 +1366,16 @@ static __forceinline void number_places(GameSetup *setup, SessionGame &game)
             while (i < count && order[i] != setup->place_numbers[j])
                 i++;
             if (i < count) {
-                game.field_24[j] = i + 0x100;
+                game.players_values[j] = i + 0x100;
             } else {
                 setup->place_owners[j] = 0;
                 setup->place_numbers[j] = 0;
-                game.field_24[j] = 0;
+                game.players_values[j] = 0;
             }
         } else if (who > 0xff) {
-            game.field_24[j] = 0;
+            game.players_values[j] = 0;
         } else {
-            game.field_24[j] = who;
+            game.players_values[j] = who;
         }
     }
 }
@@ -1387,9 +1387,9 @@ static __forceinline void write_names(GameSetup *setup, MemoryStream &stream)
     for (i = 0; i < g_session_players.count; i++) {
         for (j = 0; j < GameSetup::PLACES; j++) {
             if (setup->place_owners[j] == 0x100
-                && g_session_players.elements[i].field_0 == setup->place_numbers[j]) {
-                write_number(&stream, g_session_players.elements[i].field_0);
-                write_text(&stream, g_session_players.elements[i].field_4.buffer->text);
+                && g_session_players.elements[i].number == setup->place_numbers[j]) {
+                write_number(&stream, g_session_players.elements[i].number);
+                write_text(&stream, g_session_players.elements[i].name.buffer->text);
                 break;
             }
         }
@@ -1411,7 +1411,7 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
 
     // The state, its places by the order the players' names follow in
     fill_session_game(&game, page);
-    game.field_0 |= more;
+    game.session_state |= more;
     number_places(this, game);
     game.FUN_0063b7f0(&stream);
     write_names(this, stream);
@@ -1426,21 +1426,21 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
     if ((flags & 6) && !any)
         flags = flags & ~4 | 0x10;
     if (!(flags & 0x100))
-        FUN_0064ae60();
+        ask_for_host_missing_files();
     ByteText name;
-    name.copy(&DAT_0075a028);
+    name.copy(&g_shared_empty_text);
     say_transfers(this, stream, name);
     for (i = 0; i < g_session_players.count; i++) {
-        if (!(g_session_players.elements[i].field_18 & 1)) {
-            write_number(&stream, g_session_players.elements[i].field_0);
+        if (!(g_session_players.elements[i].player_flags & 1)) {
+            write_number(&stream, g_session_players.elements[i].number);
             write_number(&stream, SAY_FILES);
         }
     }
     write_number(&stream, 0);
-    stream.FUN_006eef90();
+    stream.own_finish();
     if (bytes) {
         if (what & SEND_NOW) {
-            result = FUN_00696a20(bytes, size);
+            result = ::send_to_others(bytes, size);
             deallocate(bytes);
         } else {
             deallocate(bytes);
@@ -1453,14 +1453,14 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
 
 // --- what the host reads --------------------------------------------------------
 
-int GameSetup::FUN_00643920(Dialog *page)
+int GameSetup::read_host_messages(Dialog *page)
 {
     BYTE message[260];
     unsigned char *bytes = 0;
     int size = 0;
     int changed = 0;
     ByteText unused;
-    unused.copy(&DAT_0075a028);
+    unused.copy(&g_shared_empty_text);
     if (flags & 0x40) {
         unused.release();
         return 0;
@@ -1484,7 +1484,7 @@ int GameSetup::FUN_00643920(Dialog *page)
             char place, race;
             stream.read(&place, 1);
             stream.read(&race, 1);
-            FUN_00649d30(page, sender, place, race);
+            choice_received(page, sender, place, race);
             changed = 1;
             break;
         }
@@ -1494,77 +1494,77 @@ int GameSetup::FUN_00643920(Dialog *page)
             stream.read(&id, sizeof id);
             stream.read(&bits, 4);
             if (!(flags & 0x100) && memcmp(&id, &g_no_guid, sizeof id)) {
-                FUN_00649e60(page, sender, i, &id, bits);
+                send_file(page, sender, i, &id, bits);
                 changed = 1;
             }
             break;
         }
         case SETUP_NUMBER:
             if (flags != 0x100) {
-                FUN_0064a2b0(sender);
+                stop_sending_file(sender);
                 changed = 1;
             }
             break;
         case SETUP_STOP:
-            FUN_00649c70(sender);
+            stop_sending_to(sender);
             break;
         case SETUP_NUMBER_10: {
             int transfer;
             stream.read(&transfer, 4);
-            FUN_0064a1c0(sender, transfer);
+            file_coming(sender, transfer);
             changed = 1;
             break;
         }
         case SETUP_ALIVE: {
             int missing;
             stream.read(&missing, 4);
-            g_session_players.elements[i].field_18 |= 4;
+            g_session_players.elements[i].player_flags |= 4;
             if (!missing)
                 for (int j = 0; j < transfers.count; j++)
-                    if (transfers.elements[j].field_10 == sender
+                    if (transfers.elements[j].other_player == sender
                         && (transfers.elements[j].transfer_flags & TRANSFER_SENT))
-                        FUN_00649c70(sender);
+                        stop_sending_to(sender);
             // Ready: it lacks nothing, nor does the host of what it has
-            int player = g_session_players.elements[i].field_0;
+            int player = g_session_players.elements[i].number;
             int ready = missing == 0;
             if (ready) {
                 for (int j = 0; j < player_files.count; j++) {
-                    if (player_files.elements[j].field_0 == player) {
+                    if (player_files.elements[j].player == player) {
                         ready = player_files.elements[j].field_4;
                         break;
                     }
                 }
             }
-            g_session_players.elements[i].field_18 &= ~2;
+            g_session_players.elements[i].player_flags &= ~2;
             if (ready)
-                g_session_players.elements[i].field_18 |= 2;
+                g_session_players.elements[i].player_flags |= 2;
             break;
         }
         case SETUP_FILES: {
-            g_session_players.elements[i].field_18 |= 1;
+            g_session_players.elements[i].player_flags |= 1;
             int count;
             stream.read(&count, 4);
             if (count) {
                 int j = 0;
-                while (j < player_files.count && player_files.elements[j].field_0 != sender)
+                while (j < player_files.count && player_files.elements[j].player != sender)
                     j++;
                 if (j >= player_files.count) {
                     PlayerFiles its;
                     its.field_4 = 0;
-                    its.field_0 = sender;
-                    its.field_8.elements = (GUID *)allocate_cleared(count * sizeof(GUID));
-                    memset(its.field_8.elements, 0, count * sizeof(GUID));
-                    its.field_8.room = count;
-                    its.field_8.count = count;
+                    its.player = sender;
+                    its.file_ids.elements = (GUID *)allocate_cleared(count * sizeof(GUID));
+                    memset(its.file_ids.elements, 0, count * sizeof(GUID));
+                    its.file_ids.room = count;
+                    its.file_ids.count = count;
                     for (j = 0; j < count; j++)
-                        stream.read(&its.field_8.elements[j], sizeof(GUID));
+                        stream.read(&its.file_ids.elements[j], sizeof(GUID));
                     int index = player_files.count;
-                    player_files.FUN_0064d630(index + 1, -1, 1);
+                    player_files.set_size(index + 1, -1, 1);
                     PlayerFiles *to = &player_files.elements[index];
-                    to->field_0 = its.field_0;
-                    to->field_8.FUN_004741c0(its.field_8.count, -1, 1);
-                    for (j = 0; j < its.field_8.count; j++)
-                        to->field_8.elements[j] = its.field_8.elements[j];
+                    to->player = its.player;
+                    to->file_ids.set_size(its.file_ids.count, -1, 1);
+                    for (j = 0; j < its.file_ids.count; j++)
+                        to->file_ids.elements[j] = its.file_ids.elements[j];
                 }
             }
             changed = 1;
@@ -1581,13 +1581,13 @@ int GameSetup::FUN_00643920(Dialog *page)
         text.buffer = 0;
         text.init();
         if (seconds == 0) {
-            int started = FUN_0064a320(page);
+            int started = start_hosted_game(page);
             text.release();
             unused.release();
             return started;
         }
-        format_wide(&text, LSDAT_00764114, seconds);
-        FUN_00698450(text.buffer->text, 0, 0xffff);
+        format_wide(&text, g_wide_integer_format, seconds);
+        send_line_to_players(text.buffer->text, 0, 0xffff);
         while (GetTickCount() - start < 1500)
             ;
         GetTickCount();
@@ -1600,13 +1600,13 @@ int GameSetup::FUN_00643920(Dialog *page)
     return changed;
 }
 
-int GameSetup::FUN_0064a320(Dialog *page)
+int GameSetup::start_hosted_game(Dialog *page)
 {
     int i, j;
-    unsigned __int64 since = now() - field_328;
+    unsigned __int64 since = now() - start_asked;
     for (i = 1; i < g_session_players.count; i++)
-        if (since < (unsigned __int64)(g_session_players.elements[i].field_10 - field_328))
-            g_session_players.elements[i].field_10 = 0;
+        if (since < (unsigned __int64)(g_session_players.elements[i].last_heard - start_asked))
+            g_session_players.elements[i].last_heard = 0;
     send_state(page, SEND_NO_NEW | 1, 0);
     int players = 0;
     for (i = 0; i < PLACES; i++)
@@ -1614,18 +1614,18 @@ int GameSetup::FUN_0064a320(Dialog *page)
             players++;
     WideText text;
     if (g_session_players.count < 2 || players < 2) {
-        field_318 = -1;
+        answer = -1;
         Look *look = g_looks[72];
         text.buffer = 0;
-        look_up_text(&text, DAT_00751fd8);
-        show_message_box(text.buffer->text, 0, 0, &field_318, look, 0, 0);
+        look_up_text(&text, g_multiplayer_no_players_key);
+        show_message_box(text.buffer->text, 0, 0, &answer, look, 0, 0);
         text.release();
         flags = 0x400;
         return 0;
     }
     text.buffer = 0;
-    look_up_text(&text, DAT_00751ff8);
-    FUN_00698450(text.buffer->text, 0, 0xffff);
+    look_up_text(&text, g_multiplayer_start_session_key);
+    send_line_to_players(text.buffer->text, 0, 0xffff);
     text.release();
     int state = STATE_CANCELLED;
     flags = 0;
@@ -1642,16 +1642,16 @@ int GameSetup::FUN_0064a320(Dialog *page)
             place_numbers[i] = 0;
         }
     }
-    LSClass_0074facc names;
+    WideTextArrayInUse names;
     names.construct();
     for (i = 0; i < g_session_players.count; i++) {
         WideText name;
-        g_session_players.elements[i].field_4.to_wide(&name);
+        g_session_players.elements[i].name.to_wide(&name);
         add_text(&names, &name);
         name.release();
     }
     GUID map;
-    if (FUN_006405d0(page, 0x100, 1, 1, &map, &names)) {
+    if (start_game(page, 0x100, 1, 1, &map, &names)) {
         state = STATE_STARTS;
         flags = 0x40;
     }
@@ -1661,25 +1661,25 @@ int GameSetup::FUN_0064a320(Dialog *page)
         MemoryStream stream(&bytes, &size, WRITE_BYTES);
         SessionGame game;
         fill_session_game(&game, page);
-        game.field_0 |= state;
-        memcpy(game.field_24, place_owners, sizeof place_owners);
+        game.session_state |= state;
+        memcpy(game.players_values, place_owners, sizeof place_owners);
         game.FUN_0063b7f0(&stream);
         for (i = 0; i < g_session_players.count; i++) {
             for (j = 0; j < PLACES; j++) {
-                if (place_numbers[j] == g_session_players.elements[i].field_0) {
-                    write_number(&stream, g_session_players.elements[i].field_0);
-                    write_text(&stream, g_session_players.elements[i].field_4.buffer->text);
+                if (place_numbers[j] == g_session_players.elements[i].number) {
+                    write_number(&stream, g_session_players.elements[i].number);
+                    write_text(&stream, g_session_players.elements[i].name.buffer->text);
                     break;
                 }
             }
         }
         write_number(&stream, 0);
-        write_number(&stream, DAT_00a3e9d0);
-        write_number(&stream, DAT_00a3e9d4);
+        write_number(&stream, g_ticks_between_messages);
+        write_number(&stream, g_ticks_a_turn);
         write_number(&stream, g_ticks_a_second);
-        stream.FUN_006eef90();
+        stream.own_finish();
         if (bytes) {
-            FUN_00696a20(bytes, size);
+            ::send_to_others(bytes, size);
             deallocate(bytes);
         }
         game_script = 0;
@@ -1690,104 +1690,104 @@ int GameSetup::FUN_0064a320(Dialog *page)
 
 // --- what a guest reads -----------------------------------------------------------
 
-int GameSetup::FUN_006431d0(Dialog *page)
+int GameSetup::read_guest_messages(Dialog *page)
 {
     unsigned char *bytes = 0;
     int size = 0;
     SessionGame game;
     EmptyName name;
-    if (DAT_00a3e9dc || (flags & 0x10)) {
+    if (g_players_changed || (flags & 0x10)) {
         size = receive();
         if (!size) {
             lose(6);
             page->message(0, 0x85, 0);
             return 0;
         }
-        bytes = field_310;
+        bytes = message_buffer;
         MemoryStream stream(&bytes, &size, READ_BYTES);
         game.FUN_0063b960(&stream);
         if (flags & 1) {
-            int same = FUN_00649080(&game);
+            int same = begin_as_guest(&game);
             return same;
         }
-        g_session_players.FUN_0064c990(0, -1, 1);
+        g_session_players.set_size(0, -1, 1);
         int player;
         stream.read(&player, 4);
         while (player) {
             read_string(&stream, &name);
             {
-                Type_0064c990 none;
+                SessionPlayer none;
                 int index = g_session_players.count;
-                Type_0064c990 copy(none);
+                SessionPlayer copy(none);
                 if (index >= g_session_players.count)
-                    g_session_players.FUN_0064c990(index + 1, -1, 1);
-                g_session_players.elements[index].LS_0065d8c0(copy);
+                    g_session_players.set_size(index + 1, -1, 1);
+                g_session_players.elements[index].assign(copy);
             }
             g_session_players.elements[g_session_players.count - 1].field_8 = 0;
-            g_session_players.elements[g_session_players.count - 1].field_0 = player;
-            g_session_players.elements[g_session_players.count - 1].field_4.ref(&name);
+            g_session_players.elements[g_session_players.count - 1].number = player;
+            g_session_players.elements[g_session_players.count - 1].name.ref(&name);
             stream.read(&player, 4);
         }
-        switch (game.field_0 & ~1) {
+        switch (game.session_state & ~1) {
         case STATE_STARTS: {
             int a, b, rate;
             stream.read(&a, 4);
             stream.read(&b, 4);
             stream.read(&rate, 4);
-            return FUN_00647d70(page, &game, a, b, rate);
+            return begin_session_game(page, &game, a, b, rate);
         }
         case STATE_CANCELLED:
             flags = 0;
-            DAT_00a3e9dc = 0;
-            field_330 = 6;
+            g_players_changed = 0;
+            end_reason = 6;
             page->message(0, 0x85, 0);
             close_transfer();
             return 0;
         case STATE_WAITS:
-            FUN_00647c00(page, &game);
+            prepare_session_game(page, &game);
             break;
         }
-        DAT_00a3e9dc = 0;
+        g_players_changed = 0;
         int missing;
         unsigned changed;
-        if (!FUN_00648050(page, &stream) || !FUN_00649500(page, &game, &missing, &changed))
+        if (!read_transfer_messages(page, &stream) || !FUN_00649500(page, &game, &missing, &changed))
             return 0;
         if (flags & 0x2000) {
             flags &= ~0x2000;
         } else {
             FUN_0063e7f0(page, &game, changed);
             if ((changed & 0x20) && (changed & 0x40) && game_script)
-                FUN_00648d80(page, missing);
+                show_places(page, missing);
         }
     }
     if (flags & 6) {
-        FUN_00649b40(page);
+        show_file_coming(page);
     } else if ((flags & 0x1000)
                && ((Button *)page->control(DOWNLOAD_ID))->is_checked()) {
-        return FUN_00649800(page);
+        return ask_for_missing_file(page);
     }
     return 1;
 }
 
-int GameSetup::FUN_00649080(const Type_0063b7f0 *game)
+int GameSetup::begin_as_guest(const SessionSettings *game)
 {
-    field_238 = g_no_guid;
-    field_248 = g_no_guid;
-    field_258 = g_no_guid;
-    field_318 = -1;
-    field_334 = 0;
+    host_kind_id = g_no_guid;
+    host_map_id = g_no_guid;
+    host_land_id = g_no_guid;
+    answer = -1;
+    transfer_window = 0;
     field_338 = 1;
     field_33c = 1;
     flags &= ~1;
-    transfers.FUN_0064d4c0(0, -1, 1);
-    field_340 = 0;
+    transfers.set_size(0, -1, 1);
+    missing_kind = 0;
     GUID own = file_id("LostSouls.exe", false);
-    if (memcmp(&DAT_00a3d160, &own, sizeof own))
+    if (memcmp(&g_program_id, &own, sizeof own))
         return 0;
     ByteText path;
-    path.copy(&DAT_0075a028);
+    path.copy(&g_shared_empty_text);
     ByteText key;
-    key.copy(&DAT_0075a028);
+    key.copy(&g_shared_empty_text);
     WideText name;
     name.buffer = 0;
     name.init();
@@ -1801,11 +1801,11 @@ int GameSetup::FUN_00649080(const Type_0063b7f0 *game)
             name.assign(g_empty_wide_text);
         else
             show_name(&name, &key, &id, &path);
-        add_id(&field_138, id);
-        int index = field_224.count;
+        add_id(&computer_scripts, id);
+        int index = player_box_lines.count;
         const WCHAR *text = name.buffer->text;
-        field_224.set_size(index + 1, -1, 1);
-        field_224.elements[index].assign(text);
+        player_box_lines.set_size(index + 1, -1, 1);
+        player_box_lines.elements[index].assign(text);
     }
     name.release();
     key.release();
@@ -1813,29 +1813,29 @@ int GameSetup::FUN_00649080(const Type_0063b7f0 *game)
     return 1;
 }
 
-int GameSetup::FUN_00649500(Dialog *page, const Type_0063b7f0 *game, int *missing,
+int GameSetup::FUN_00649500(Dialog *page, const SessionSettings *game, int *missing,
                                  unsigned *changed)
 {
     int i;
     *changed = 0;
     for (i = 0; i < PLACES; i++)
-        place_owners[i] = game->field_24[i];
+        place_owners[i] = game->players_values[i];
     GUID id;
-    *missing = field_340 = FUN_0063ff70(game, changed, &id);
+    *missing = missing_kind = find_missing_file(game, changed, &id);
     id = game->file_ids.elements[0];
-    if (memcmp(&field_238, &id, sizeof id)) {
+    if (memcmp(&host_kind_id, &id, sizeof id)) {
         *changed |= 1;
-        field_238 = game->file_ids.elements[0];
+        host_kind_id = game->file_ids.elements[0];
     }
     id = game->file_ids.elements[1];
-    if (memcmp(&field_248, &id, sizeof id)) {
+    if (memcmp(&host_map_id, &id, sizeof id)) {
         *changed |= 2;
-        field_248 = game->file_ids.elements[1];
+        host_map_id = game->file_ids.elements[1];
     }
     id = game->file_ids.elements[2];
-    if (memcmp(&field_258, &id, sizeof id)) {
+    if (memcmp(&host_land_id, &id, sizeof id)) {
         *changed |= 2;
-        field_258 = game->file_ids.elements[2];
+        host_land_id = game->file_ids.elements[2];
     }
     if (*changed & 3) {
         // A file that comes isn't of the game any more
@@ -1845,12 +1845,12 @@ int GameSetup::FUN_00649500(Dialog *page, const Type_0063b7f0 *game, int *missin
                 && ((bits & 2) && (*changed & 2) || (bits & 1) && (*changed & 1)
                     || (bits & 4) && (*changed & 2))) {
                 if (bits & 1) {
-                    field_238 = g_no_guid;
+                    host_kind_id = g_no_guid;
                 } else {
-                    field_258 = g_no_guid;
-                    field_248 = field_258;
+                    host_land_id = g_no_guid;
+                    host_map_id = host_land_id;
                 }
-                FUN_00647900(page, 0);
+                stop_receiving_files(page, 0);
                 flags |= 0x2000;
                 break;
             }
@@ -1861,11 +1861,11 @@ int GameSetup::FUN_00649500(Dialog *page, const Type_0063b7f0 *game, int *missin
     if (*missing == 0)
         box(page, MISSING_ID)->set_shown(0);
     else if (((Button *)page->control(DOWNLOAD_ID))->is_checked())
-        return FUN_00649800(page);
+        return ask_for_missing_file(page);
     return 1;
 }
 
-int GameSetup::FUN_00649800(Dialog *page)
+int GameSetup::ask_for_missing_file(Dialog *page)
 {
     SessionGame game;
     unsigned found = 0;
@@ -1876,15 +1876,15 @@ int GameSetup::FUN_00649800(Dialog *page)
         if (!size) {
             flags = 0x200;
             close_transfer();
-            field_330 = 6;
+            end_reason = 6;
             page->message(0, 0x85, 0);
             return 0;
         }
-        bytes = field_310;
+        bytes = message_buffer;
         MemoryStream stream(&bytes, &size, READ_BYTES);
         game.FUN_0063b960(&stream);
         GUID id;
-        int kind = FUN_0063ff70(&game, &found, &id);
+        int kind = find_missing_file(&game, &found, &id);
         if (!kind) {
             if (flags & 0x1000)
                 flags &= ~0x1000;
@@ -1892,12 +1892,12 @@ int GameSetup::FUN_00649800(Dialog *page)
         } else {
             FileTransfer transfer;
             transfer.transfer_flags = kind | TRANSFER_COMES;
-            transfer.field_10 = g_session_players.elements[0].field_0;
-            transfer.field_0 = id;
-            transfer.field_1c = 0;
+            transfer.other_player = g_session_players.elements[0].number;
+            transfer.file_id = id;
+            transfer.transfer_state = 0;
             transfer.transfer_number = 0;
-            transfer.field_20 = 0;
-            transfer.field_24 = 0;
+            transfer.times_stopped = 0;
+            transfer.times_asked = 0;
             if (!send_to_others(SETUP_TRANSFER, page, &transfer))
                 return 0;
             transfers.add(transfer);
@@ -1907,94 +1907,94 @@ int GameSetup::FUN_00649800(Dialog *page)
     return 1;
 }
 
-void GameSetup::FUN_00647c00(Dialog *page, const Type_0063b7f0 *game)
+void GameSetup::prepare_session_game(Dialog *page, const SessionSettings *game)
 {
     for (int i = transfers.count - 1; i >= 0; i--) {
         if (transfers.elements[i].transfer_flags & TRANSFER_SENT)
-            FUN_00697ce0(transfers.elements[i].transfer_number, g_own_player);
+            give_up_transfer(transfers.elements[i].transfer_number, g_own_player);
         transfers.remove_at(i);
     }
     flags &= ~0xc;
     unsigned found;                     // (not cleared: only its bits set are looked at)
     GUID id;
-    if (!FUN_0063ff70(game, &found, &id)) {
+    if (!find_missing_file(game, &found, &id)) {
         flags = 0x100;
-        send_to_others(SETUP_ALIVE, page, &field_340);
+        send_to_others(SETUP_ALIVE, page, &missing_kind);
         return;
     }
-    field_318 = -1;
+    answer = -1;
     Look *look = g_looks[72];
     WideText text;
     text.buffer = 0;
-    look_up_text(&text, DAT_00751f90);
-    show_message_box(text.buffer->text, 0, 0, &field_318, look, 0, 0);
+    look_up_text(&text, g_multiplayer_missing_files_key);
+    show_message_box(text.buffer->text, 0, 0, &answer, look, 0, 0);
     text.release();
     close_transfer();
     flags = 0x400;
     ((ListControl *)page->control(LINES_ID))->clear();
 }
 
-int GameSetup::FUN_00647d70(Dialog *page, const Type_0063b7f0 *game, int a, int b,
+int GameSetup::begin_session_game(Dialog *page, const SessionSettings *game, int a, int b,
                                  int rate)
 {
     int i;
     for (i = 0; i < PLACES; i++) {
-        place_owners[i] = game->field_24[i];
-        if ((char)game->field_60[i] >= 0)
-            box(page, RACES_ID + i)->select_line((char)game->field_60[i]);
+        place_owners[i] = game->players_values[i];
+        if ((char)game->chosen_races[i] >= 0)
+            box(page, RACES_ID + i)->select_line((char)game->chosen_races[i]);
     }
     int own = player_index(g_own_player) + 0x100;
     i = 0;
     while (i < PLACES && place_owners[i] >= 0 && place_owners[i] != own)
         i++;
     if (i < PLACES && place_owners[i] > 1) {
-        WaitForSingleObject(DAT_00a3e9b4, INFINITE);
-        ((Button *)page->control(BY_MAP_ID))->set_checked(game->field_0 & 1);
+        WaitForSingleObject(g_turns_mutex, INFINITE);
+        ((Button *)page->control(BY_MAP_ID))->set_checked(game->session_state & 1);
         for (i = 0; i < PLACES && place_owners[i] != -1; i++)
             if (place_owners[i] > 0xff)
-                page->LS_00637670(PLAYERS_ID + i,
-                                  &g_session_players.elements[place_owners[i] - 0x100].field_4);
-        LSClass_0074facc names;
+                page->set_byte_text(PLAYERS_ID + i,
+                                    &g_session_players.elements[place_owners[i] - 0x100].name);
+        WideTextArrayInUse names;
         names.construct();
         for (i = 0; i < g_session_players.count; i++) {
             WideText name;
-            g_session_players.elements[i].field_4.to_wide(&name);
+            g_session_players.elements[i].name.to_wide(&name);
             add_text(&names, &name);
             name.release();
         }
         GUID map = game->file_ids.elements[1];
-        if (!FUN_006405d0(page, own, 1, 0, &map, &names)) {
-            ReleaseSemaphore(DAT_00a3e9b4, 1, 0);
+        if (!start_game(page, own, 1, 0, &map, &names)) {
+            ReleaseSemaphore(g_turns_mutex, 1, 0);
             flags = 0x200;
         } else {
             flags = 0x40;
-            DAT_00a3e9d0 = a;
-            FUN_0069ed10(b);
+            g_ticks_between_messages = a;
+            set_ticks_a_turn(b);
             set_tick_rate(rate);
         }
         names.destruct();
         if (flags == 0x40) {
             page->close(-1);
             game_script = 0;
-            DAT_00a3e9dc = 0;
+            g_players_changed = 0;
             flags = 0x40;
             return 1;
         }
     } else {
         flags = 0x200;
     }
-    field_330 = 6;
+    end_reason = 6;
     page->message(0, 0x85, 0);
     close_transfer();
     return 0;
 }
 
-int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
+int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
 {
     int i, number;
     DWORD bits;
     ByteText name;
-    name.copy(&DAT_0075a028);
+    name.copy(&g_shared_empty_text);
     field_33c = 1;
     int player;
     stream->read(&player, 4);
@@ -2012,19 +2012,19 @@ int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
             stream->read(&bits, 4);
             read_string(stream, &name);
             if (player == g_own_player)
-                good = FUN_0064b780(page, number, bits, &name);
+                good = receive_file(page, number, bits, &name);
             break;
         case SAY_SEND: {
             FileTransfer asked;
-            stream->read(&asked.field_0, sizeof(GUID));
+            stream->read(&asked.file_id, sizeof(GUID));
             if (player != g_own_player)
                 break;
             if (transfers.count == 0) {
                 asked.transfer_flags = TRANSFER_SENT | 0x10;
-                asked.transfer_number = FUN_00697020(&asked.field_0, 0);
-                asked.field_1c = 1;
-                asked.field_20 = 0;
-                asked.field_24 = 0;
+                asked.transfer_number = send_file_to_player(&asked.file_id, 0);
+                asked.transfer_state = 1;
+                asked.times_stopped = 0;
+                asked.times_asked = 0;
                 good = send_to_others(SETUP_NUMBER_10, page, &asked.transfer_number);
                 if (!good)
                     break;
@@ -2033,13 +2033,13 @@ int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
             } else {
                 for (i = 0; i < transfers.count && good; i++) {
                     FileTransfer *transfer = &transfers.elements[i];
-                    if ((transfer->transfer_flags & TRANSFER_SENT) && transfer->field_1c == 1
-                        && !memcmp(&transfer->field_0, &asked.field_0, sizeof(GUID))
-                        && ++transfer->field_24 > 3) {
+                    if ((transfer->transfer_flags & TRANSFER_SENT) && transfer->transfer_state == 1
+                        && !memcmp(&transfer->file_id, &asked.file_id, sizeof(GUID))
+                        && ++transfer->times_asked > 3) {
                         good = send_to_others(SETUP_NUMBER_10, page,
                                               &transfers.elements[i].transfer_number);
                         if (good)
-                            transfers.elements[i].field_24 = 0;
+                            transfers.elements[i].times_asked = 0;
                     }
                 }
             }
@@ -2052,11 +2052,11 @@ int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
             for (i = 0; i < transfers.count; i++) {
                 FileTransfer *transfer = &transfers.elements[i];
                 if ((transfer->transfer_flags & TRANSFER_SENT) && transfer->transfer_number == number) {
-                    if (transfer->field_1c == 1) {
-                        transfer->field_1c = 2;
-                        FUN_006972a0(number);
-                    } else if (transfer->field_1c == 2) {
-                        transfer->field_20++;
+                    if (transfer->transfer_state == 1) {
+                        transfer->transfer_state = 2;
+                        stop_transfer(number);
+                    } else if (transfer->transfer_state == 2) {
+                        transfer->times_stopped++;
                     }
                 }
             }
@@ -2065,31 +2065,31 @@ int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
             FileTransfer again;
             stream->read(&number, 4);
             stream->read(&bits, 4);
-            stream->read(&again.field_0, sizeof(GUID));
+            stream->read(&again.file_id, sizeof(GUID));
             read_string(stream, &name);
             if (player != g_own_player)
                 break;
             if (transfers.count == 0) {
                 again.transfer_number = 0;
-                again.field_20 = 0;
-                again.field_24 = 0;
-                again.field_1c = 0;
+                again.times_stopped = 0;
+                again.times_asked = 0;
+                again.transfer_state = 0;
                 again.transfer_flags = bits | TRANSFER_COMES;
                 transfers.add(again);
-                good = FUN_0064b780(page, number, bits, &name);
+                good = receive_file(page, number, bits, &name);
                 break;
             }
             for (i = 0; i < transfers.count; i++) {
                 FileTransfer *transfer = &transfers.elements[i];
-                if (!memcmp(&transfer->field_0, &again.field_0, sizeof(GUID))
+                if (!memcmp(&transfer->file_id, &again.file_id, sizeof(GUID))
                     && (transfer->transfer_flags & TRANSFER_COMES)
-                    && (transfer->field_1c == 1 || transfer->field_1c == 2)) {
-                    FUN_00697ce0(transfer->transfer_number, transfer->field_10);
-                    transfers.elements[i].field_1c = 0;
+                    && (transfer->transfer_state == 1 || transfer->transfer_state == 2)) {
+                    give_up_transfer(transfer->transfer_number, transfer->other_player);
+                    transfers.elements[i].transfer_state = 0;
                     transfers.elements[i].transfer_number = 0;
-                    transfers.elements[i].field_20 = 0;
-                    transfers.elements[i].field_24 = 0;
-                    good = FUN_0064b780(page, number, bits, &name);
+                    transfers.elements[i].times_stopped = 0;
+                    transfers.elements[i].times_asked = 0;
+                    good = receive_file(page, number, bits, &name);
                     break;
                 }
             }
@@ -2110,17 +2110,17 @@ int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
     for (i = 0; i < transfers.count; i++) {
         FileTransfer *transfer = &transfers.elements[i];
         int good = 1;
-        if ((transfer->transfer_flags & TRANSFER_COMES) && transfer->field_1c == 0) {
-            if (++transfer->field_24 > 3) {
+        if ((transfer->transfer_flags & TRANSFER_COMES) && transfer->transfer_state == 0) {
+            if (++transfer->times_asked > 3) {
                 good = send_to_others(SETUP_TRANSFER, page, transfer);
                 if (good)
-                    transfers.elements[i].field_24 = 0;
+                    transfers.elements[i].times_asked = 0;
             }
-        } else if ((transfer->transfer_flags & TRANSFER_SENT) && transfer->field_1c == 1
-                   && ++transfer->field_24 > 3) {
+        } else if ((transfer->transfer_flags & TRANSFER_SENT) && transfer->transfer_state == 1
+                   && ++transfer->times_asked > 3) {
             good = send_to_others(SETUP_NUMBER_10, page, &transfers.elements[i].transfer_number);
             if (good)
-                transfers.elements[i].field_24 = 0;
+                transfers.elements[i].times_asked = 0;
         }
         if (!good) {
             name.release();
@@ -2131,38 +2131,38 @@ int GameSetup::FUN_00648050(Dialog *page, Stream *stream)
     return 1;
 }
 
-BYTE GameSetup::FUN_00647a20(Dialog *page)
+BYTE GameSetup::leave_page(Dialog *page)
 {
     unsigned i;
-    if (field_31c && field_31c->FUN_00546c50_s3())
-        field_31c->close(-1);
-    if (field_31c && --field_31c->references == 0)
-        field_31c->deleting_destructor(1);
-    field_31c = 0;
+    if (message_window && message_window->is_window_open())
+        message_window->close(-1);
+    if (message_window && --message_window->references == 0)
+        message_window->deleting_destructor(1);
+    message_window = 0;
     if (flags & 0x40) {
         flags = 0;
-        FUN_0063cc90(&field_14c, (g_turn_flags & 0xf) == 4);
-        ReleaseSemaphore(DAT_00a3e9b4, 1, 0);
+        FUN_0063cc90(&game_start, (g_turn_flags & 0xf) == 4);
+        ReleaseSemaphore(g_turns_mutex, 1, 0);
     }
-    if (field_310) {
-        deallocate(field_310);
-        field_310 = 0;
-        field_314 = 0;
+    if (message_buffer) {
+        deallocate(message_buffer);
+        message_buffer = 0;
+        message_size = 0;
     }
-    if (field_4.buckets)
-        for (i = 0; i < field_4.field_8; i++)
-            for (Class_0073c724::Entry *entry = field_4.buckets[i]; entry; entry = entry->field_0)
-                entry->field_18.destruct();
-    field_4.remove_all();
-    field_fc.FUN_004741c0(0, -1, 1);
-    field_110.FUN_004741c0(0, -1, 1);
-    field_e8.FUN_004741c0(0, -1, 1);
-    field_224.set_size(0, -1, 1);
-    field_138.FUN_004741c0(0, -1, 1);
-    transfers.FUN_0064d4c0(0, -1, 1);
+    if (map_headers.buckets)
+        for (i = 0; i < map_headers.bucket_count; i++)
+            for (MapHeaderTable::Entry *entry = map_headers.buckets[i]; entry; entry = entry->next)
+                entry->header.destruct();
+    map_headers.remove_all();
+    kind_ids.set_size(0, -1, 1);
+    listed_ids.set_size(0, -1, 1);
+    map_ids.set_size(0, -1, 1);
+    player_box_lines.set_size(0, -1, 1);
+    computer_scripts.set_size(0, -1, 1);
+    transfers.set_size(0, -1, 1);
     if (player_files.elements) {
         for (int count = player_files.count, j = 0; count; count--, j++)
-            player_files.elements[j].field_8.destruct();
+            player_files.elements[j].file_ids.destruct();
         deallocate(player_files.elements);
         player_files.elements = 0;
     }
@@ -2173,65 +2173,65 @@ BYTE GameSetup::FUN_00647a20(Dialog *page)
 
 // --- the session -----------------------------------------------------------------
 
-BYTE GameSetup::FUN_00645940(Dialog *page)
+BYTE GameSetup::show_joined_session(Dialog *page)
 {
     WideTextArray lines;
-    lines.LS_00718670();
+    lines.construct_empty();
     WideText text;
     text.buffer = 0;
     text.init();
     WideText unused;
     unused.buffer = 0;
     unused.init();
-    FUN_00696c90(field_310, field_314);
-    if (field_310[0] != '1' && field_310[0] != 'B' && field_310[0] != 'b') {
+    FUN_00696c90(message_buffer, message_size);
+    if (message_buffer[0] != '1' && message_buffer[0] != 'B' && message_buffer[0] != 'b') {
         flags = 0x200;
         unused.release();
         text.release();
-        ((LSClass_0074fc38 *)&lines)->destruct();
+        ((WideTextArrayBase *)&lines)->destruct();
         return 0;
     }
-    field_308 = 0;
-    field_30c = 0;
+    script_count = 0;
+    guest_race = 0;
     // The first lines of the places' names: free, closed and one's own
-    look_up_text(&text, DAT_00751e50);
-    int index = field_224.count;
+    look_up_text(&text, g_interface_player_none_key);
+    int index = player_box_lines.count;
     const WCHAR *line = text.buffer->text;
-    field_224.set_size(index + 1, -1, 1);
-    field_224.elements[index].assign(line);
-    look_up_text(&text, DAT_00751e30);
-    index = field_224.count;
+    player_box_lines.set_size(index + 1, -1, 1);
+    player_box_lines.elements[index].assign(line);
+    look_up_text(&text, g_multiplayer_slot_closed_key);
+    index = player_box_lines.count;
     line = text.buffer->text;
-    field_224.set_size(index + 1, -1, 1);
-    field_224.elements[index].assign(line);
+    player_box_lines.set_size(index + 1, -1, 1);
+    player_box_lines.elements[index].assign(line);
     ByteText name;
     name.buffer = 0;
     WideText wide, own;
     wide.buffer = 0;
     if (g_turn_flags & TURNS_LOBBY) {
-        name.copy(&DAT_00789da8);
+        name.copy(&g_player_name_bytes);
         own.copy(name.to_wide(&wide));
     } else {
-        own.copy(&DAT_00789db4);
+        own.copy(&g_default_computer_name);
     }
-    index = field_224.count;
+    index = player_box_lines.count;
     line = own.buffer->text;
-    field_224.set_size(index + 1, -1, 1);
-    field_224.elements[index].assign(line);
+    player_box_lines.set_size(index + 1, -1, 1);
+    player_box_lines.elements[index].assign(line);
     own.release();
     wide.destroy();
     name.destroy();
     {
         WideText races;
         races.buffer = 0;
-        look_up_text(&races, DAT_00751e04);
+        look_up_text(&races, g_interface_races_key);
         line = races.buffer->text;
         lines.set_size(0, -1, 1);
         lines.LS_00718370(0, line, ';');
         races.release();
     }
     for (int i = 0; i < PLACES; i++) {
-        box(page, RACES_ID + i)->list->FUN_00635070((LSClass_00759cf0 *)&lines);
+        box(page, RACES_ID + i)->list->add_lines((ListTextArray *)&lines);
         box(page, PLAYERS_ID + i)->set_shown(0);
         box(page, RACES_ID + i)->set_shown(0);
     }
@@ -2250,15 +2250,15 @@ BYTE GameSetup::FUN_00645940(Dialog *page)
 static __forceinline void tell_session(const char *format)
 {
     ByteText line;
-    line.copy(&DAT_0075a028);
+    line.copy(&g_shared_empty_text);
     ByteText session;
-    session.copy(&DAT_0075a028);
+    session.copy(&g_shared_empty_text);
     ByteText id;
-    session.ref(FUN_006fcb80(&id, &DAT_00a3e938));
+    session.ref(guid_to_text(&id, &DAT_00a3e938));
     ByteText name;
-    ByteText *its = coded_text(&name, DAT_00a3e690.buffer->text, 4);
+    ByteText *its = coded_text(&name, g_session_player_name.buffer->text, 4);
     ByteText program;
-    ByteText *own = FUN_006fcb80(&program, &file_id("LostSouls.exe", false));
+    ByteText *own = guid_to_text(&program, &file_id("LostSouls.exe", false));
     format_bytes(&line, format, own->buffer->text, its->buffer->text, session.buffer->text);
     program.release();
     name.release();
@@ -2268,20 +2268,20 @@ static __forceinline void tell_session(const char *format)
     line.release();
 }
 
-BYTE GameSetup::FUN_00645dc0(Dialog *page)
+BYTE GameSetup::tell_session_opened(Dialog *page)
 {
     if ((g_turn_flags & 0xf) == 4) {
-        int size = FUN_00696c90(field_310, field_314);
+        int size = FUN_00696c90(message_buffer, message_size);
         if (g_turn_flags & TURNS_LOBBY) {
-            field_310[0] = 'B';
+            message_buffer[0] = 'B';
             tell_session(DAT_00751f54);
         } else if (g_turn_flags & 0x400000) {
-            field_310[0] = 'b';
+            message_buffer[0] = 'b';
         } else {
-            field_310[0] = '1';
+            message_buffer[0] = '1';
         }
-        FUN_00696ad0(field_310, size);
-        field_320 = 0;
+        FUN_00696ad0(message_buffer, size);
+        last_sent = 0;
     } else if ((g_turn_flags & 0xf) == 5) {
         flags |= 0x10;
         if (g_turn_flags & TURNS_LOBBY)
@@ -2291,7 +2291,7 @@ BYTE GameSetup::FUN_00645dc0(Dialog *page)
     return 1;
 }
 
-BYTE GameSetup::FUN_006469f0(Dialog *page, int place, int choice)
+BYTE GameSetup::choose_place_box(Dialog *page, int place, int choice)
 {
     int i;
     ComboBox *who = box(page, PLAYERS_ID + place);
@@ -2330,7 +2330,7 @@ BYTE GameSetup::FUN_006469f0(Dialog *page, int place, int choice)
             return 1;
         }
         // The player that has it goes to the first that's free
-        who->list->FUN_006331e0(2);
+        who->list->remove_line(2);
         show_own(who, 0);
         who->select_line(choice);
         for (i = 0; i < PLACES; i++) {
@@ -2376,7 +2376,7 @@ BYTE GameSetup::FUN_006469f0(Dialog *page, int place, int choice)
     return 1;
 }
 
-BYTE GameSetup::FUN_00646fb0(Dialog *page)
+BYTE GameSetup::begin_countdown(Dialog *page)
 {
     int i;
     int size = 0;
@@ -2388,57 +2388,57 @@ BYTE GameSetup::FUN_00646fb0(Dialog *page)
             players++;
     if (players < 2)
         return 0;
-    WaitForSingleObject(DAT_00a3e9b4, INFINITE);
+    WaitForSingleObject(g_turns_mutex, INFINITE);
     for (i = 0; i < g_session_players.count; i++)
-        if (g_session_players.elements[i].field_18 != 7)
+        if (g_session_players.elements[i].player_flags != 7)
             players--;
     if (players < 2) {
-        ReleaseSemaphore(DAT_00a3e9b4, 1, 0);
+        ReleaseSemaphore(g_turns_mutex, 1, 0);
         return 0;
     }
     for (i = 0; i < g_session_players.count; i++) {
-        if (g_session_players.elements[i].field_18 != 7) {
-            FUN_00696f40(i);
+        if (g_session_players.elements[i].player_flags != 7) {
+            put_player_out(i);
             i--;
         }
     }
-    ReleaseSemaphore(DAT_00a3e9b4, 1, 0);
+    ReleaseSemaphore(g_turns_mutex, 1, 0);
     for (i = transfers.count - 1; i >= 0; i--) {
-        FUN_00697ce0(transfers.elements[i].transfer_number, taker(&transfers.elements[i]));
+        give_up_transfer(transfers.elements[i].transfer_number, taker(&transfers.elements[i]));
         transfers.remove_at(i);
     }
     send_state(page, SEND_NO_NEW | SEND_NOW | 1, STATE_WAITS);
     ((ListControl *)page->control(LINES_ID))->clear();
     flags = 5 << 24 | 0x100;
     MemoryStream stream(&bytes, &size, WRITE_BYTES);
-    int length = FUN_00696c90(field_310, field_314);
+    int length = FUN_00696c90(message_buffer, message_size);
     if (g_turn_flags & TURNS_LOBBY)
-        field_310[0] = 'C';
+        message_buffer[0] = 'C';
     else if (g_turn_flags & 0x400000)
-        field_310[0] = 'c';
+        message_buffer[0] = 'c';
     else
-        field_310[0] = '2';
+        message_buffer[0] = '2';
     FUN_006954b0(0);
-    FUN_00696ad0(field_310, length);
-    field_328 = now();
-    field_320 = field_328;
+    FUN_00696ad0(message_buffer, length);
+    start_asked = now();
+    last_sent = start_asked;
     return 1;
 }
 
-BYTE GameSetup::FUN_006473b0(Dialog *page)
+BYTE GameSetup::leave_session(Dialog *page)
 {
     int i;
     int size = 0;
     unsigned char *bytes = 0;
     SessionGame game;
-    if ((g_turn_flags & 0x400000) && field_330 == 7) {
+    if ((g_turn_flags & 0x400000) && end_reason == 7) {
         Look *look = g_looks[58];
         WideText text;
         text.buffer = 0;
-        look_up_text(&text, DAT_00751f24);
-        Dialog *window = show_message_box(text.buffer->text, 4, 0, &field_330, look, 0, 0);
-        Dialog *old = field_31c;
-        field_31c = window;
+        look_up_text(&text, g_exit_question_key);
+        Dialog *window = show_message_box(text.buffer->text, 4, 0, &end_reason, look, 0, 0);
+        Dialog *old = message_window;
+        message_window = window;
         if (window)
             window->references++;
         if (old)
@@ -2448,40 +2448,40 @@ BYTE GameSetup::FUN_006473b0(Dialog *page)
     }
     if ((g_turn_flags & 0xf) == 4) {
         for (i = transfers.count - 1; i >= 0; i--) {
-            FUN_00697ce0(transfers.elements[i].transfer_number, taker(&transfers.elements[i]));
+            give_up_transfer(transfers.elements[i].transfer_number, taker(&transfers.elements[i]));
             transfers.remove_at(i);
         }
         MemoryStream stream(&bytes, &size, WRITE_BYTES);
-        game.field_0 = STATE_CANCELLED;
+        game.session_state = STATE_CANCELLED;
         game.FUN_0063b7f0(&stream);
         write_number(&stream, 0);
         write_number(&stream, 0);
-        stream.FUN_006eef90();
+        stream.own_finish();
         if (bytes) {
-            FUN_00696a20(bytes, size);
+            ::send_to_others(bytes, size);
             deallocate(bytes);
         }
-        int length = FUN_00696c90(field_310, field_314);
-        field_310[0] = '3';
-        FUN_00696ad0(field_310, length);
+        int length = FUN_00696c90(message_buffer, message_size);
+        message_buffer[0] = '3';
+        FUN_00696ad0(message_buffer, length);
         while (g_session_players.count > 1)
-            FUN_00696f40(g_session_players.count - 1);
+            put_player_out(g_session_players.count - 1);
     } else if ((g_turn_flags & 0xf) == 5) {
         if ((flags & 0x100) || flags == 0x40)
             return 0;
         for (i = 0; i < g_session_players.count; i++) {
-            if (g_session_players.elements[i].field_0 == g_own_player) {
-                FUN_00696f40(i);
+            if (g_session_players.elements[i].number == g_own_player) {
+                put_player_out(i);
                 break;
             }
         }
     }
     if (g_turn_flags & TURNS_LOBBY) {
         ByteText line;
-        line.copy(&DAT_0075a028);
+        line.copy(&g_shared_empty_text);
         ByteText room;
         format_bytes(&line, DAT_00751f84,
-                     coded_text(&room, DAT_00a3e694.buffer->text, 4)->buffer->text);
+                     coded_text(&room, g_session_room_name.buffer->text, 4)->buffer->text);
         room.release();
         FUN_00685330(line.buffer->text);
         page->message(0, 0xc, 0);
@@ -2491,20 +2491,20 @@ BYTE GameSetup::FUN_006473b0(Dialog *page)
         FUN_00695d60();
     RunningScript *copy = game_script;
     if (copy) {
-        copy->FUN_006ce200();
+        copy->end();
         deallocate(copy);
         game_script = 0;
     }
-    if (field_e0.field_0)
-        field_e0.field_0->release_reference();
-    field_e0.field_0 = 0;
+    if (kind_script.script)
+        kind_script.script->release_reference();
+    kind_script.script = 0;
     flags = 0;
     return 1;
 }
 
 // What a session says of itself, in bytes
 struct SessionText {
-    __forceinline SessionText(const Type_0064cee0::Session *its)
+    __forceinline SessionText(const SessionEntry::Session *its)
     {
         wide.buffer = 0;
         wide.make(its->name);
@@ -2532,37 +2532,37 @@ static __forceinline void add_session(ListControl *list, const char *text)
     name.to_wide(&wide);
     WideText held;
     held.copy(&wide);
-    list->FUN_006326d0(list->texts.count, held.buffer->text, 0);
+    list->add_line(list->texts.count, held.buffer->text, 0);
     held.release();
     wide.release();
     name.release();
 }
 
 // Whether that's what the one in the list says
-static __forceinline int renamed(int i, const Type_0064cee0::Session *its)
+static __forceinline int renamed(int i, const SessionEntry::Session *its)
 {
     SessionText said(its);
-    return !same(DAT_00a3e988.elements[i].field_50, said.text.buffer->text);
+    return !same(g_sessions.elements[i].field_50, said.text.buffer->text);
 }
 
 // A session the connection found, put in the list, or what it says of itself
 // now. Its description's first character: '1' it's open, '3' or 8 it's over
-extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *timeout,
+extern "C" int __stdcall FUN_00641970(const SessionEntry::Session *its, DWORD *timeout,
                                       DWORD flags, ListControl *list)
 {
     BYTE shown[0x104];
     ByteText text;
-    text.copy(&DAT_0075a028);
+    text.copy(&g_shared_empty_text);
     if (!its) {
         text.release();
         return 0;
     }
-    int i = DAT_00a3e988.count - 1;
-    while (i >= 0 && memcmp(&DAT_00a3e988.elements[i].field_0.instance, &its->instance, sizeof(GUID)))
+    int i = g_sessions.count - 1;
+    while (i >= 0 && memcmp(&g_sessions.elements[i].session.instance, &its->instance, sizeof(GUID)))
         i--;
     if (i >= 0) {
-        if (renamed(i, its) || DAT_00a3e988.elements[i].field_0.players != its->players
-            || DAT_00a3e988.elements[i].field_0.most_players != its->most_players) {
+        if (renamed(i, its) || g_sessions.elements[i].session.players != its->players
+            || g_sessions.elements[i].session.most_players != its->most_players) {
             if (renamed(i, its)) {
                 {
                     SessionText said(its);
@@ -2572,22 +2572,22 @@ extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *
                     add_session(list, (const char *)shown + 1);
                 } else if (shown[0] == '3' || shown[0] == 8) {
                     int line = list->texts.count - 1;
-                    for (int j = DAT_00a3e988.count - 1; j > i; j--) {
-                        shown[FUN_00696ea0(DAT_00a3e988.elements[j].field_50.buffer->text,
+                    for (int j = g_sessions.count - 1; j > i; j--) {
+                        shown[FUN_00696ea0(g_sessions.elements[j].field_50.buffer->text,
                                            shown, 0x104)] = 0;
                         if (shown[0] == '1')
                             line--;
                     }
                     if (line >= 0)
-                        list->FUN_006331e0(line);
+                        list->remove_line(line);
                 }
             }
-            DAT_00a3e988.elements[i].field_0 = *its;
+            g_sessions.elements[i].session = *its;
             SessionText said(its);
-            DAT_00a3e988.elements[i].field_50.ref(&said.text);
+            g_sessions.elements[i].field_50.ref(&said.text);
         }
     } else {
-        Type_0064cee0::Session session = *its;
+        SessionEntry::Session session = *its;
         {
             SessionText said(its);
             text.ref(&said.text);
@@ -2597,17 +2597,17 @@ extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *
             shown[FUN_00696ea0(said.text.buffer->text, shown, 0x104)] = 0;
         }
         {
-            Type_0064cee0 found(session, &text);
-            i = DAT_00a3e988.count;
-            Type_0064cee0 copy(found);
-            if (i >= DAT_00a3e988.count)
-                DAT_00a3e988.FUN_0064cee0(i + 1, -1, 1);
-            DAT_00a3e988.elements[i].LS_0065d920(copy);
+            SessionEntry found(session, &text);
+            i = g_sessions.count;
+            SessionEntry copy(found);
+            if (i >= g_sessions.count)
+                g_sessions.set_size(i + 1, -1, 1);
+            g_sessions.elements[i].assign(copy);
         }
         if (shown[0] == '1')
             add_session(list, (const char *)shown + 1);
     }
-    DAT_00a3e988.elements[i].field_0.reserved[0] = g_frame_count;
+    g_sessions.elements[i].session.reserved[0] = g_frame_count;
     text.release();
     return 1;
 }
@@ -2668,16 +2668,16 @@ extern "C" ByteText *__stdcall unused_map_path(ByteText *out, const ByteText *na
     return out;
 }
 
-int GameSetup::FUN_0064b780(Dialog *page, int number, DWORD bits,
+int GameSetup::receive_file(Dialog *page, int number, DWORD bits,
                             const ByteText *name)
 {
     ByteText path;
-    path.copy(&DAT_0075a028);
+    path.copy(&g_shared_empty_text);
     for (int i = 0; i < transfers.count; i++) {
         FileTransfer *transfer = &transfers.elements[i];
         if (!(transfer->transfer_flags & TRANSFER_COMES))
             continue;
-        if (transfer->field_1c == 0 && transfer->transfer_number == 0) {
+        if (transfer->transfer_state == 0 && transfer->transfer_number == 0) {
             transfer->transfer_number = number;
             ByteText made;
             if ((char)bits < 0) {
@@ -2705,21 +2705,21 @@ int GameSetup::FUN_0064b780(Dialog *page, int number, DWORD bits,
                     break;
                 }
             }
-            FUN_006974e0(number, g_session_players.elements[0].field_0, path.buffer->text);
+            await_file(number, g_session_players.elements[0].number, path.buffer->text);
             if (!send_to_others(SETUP_NUMBER, page, &number)) {
                 path.release();
                 return 0;
             }
-            transfers.elements[i].field_1c = 1;
-            transfers.elements[i].field_20 = 0;
+            transfers.elements[i].transfer_state = 1;
+            transfers.elements[i].times_stopped = 0;
             flags = flags & ~2 | 4;
-        } else if (transfer->field_1c == 1 && transfer->transfer_number == number
-                   && ++transfer->field_20 > 3) {
+        } else if (transfer->transfer_state == 1 && transfer->transfer_number == number
+                   && ++transfer->times_stopped > 3) {
             if (!send_to_others(SETUP_NUMBER, page, &transfers.elements[i].transfer_number)) {
                 path.release();
                 return 0;
             }
-            transfers.elements[i].field_20 = 0;
+            transfers.elements[i].times_stopped = 0;
         }
     }
     path.release();

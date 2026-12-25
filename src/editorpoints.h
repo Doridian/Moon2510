@@ -7,29 +7,29 @@
 #include "editor.h"
 
 // Every point given back (MFC's RemoveAll, inline)
-static __forceinline void empty_points(Class_0073a978 &points)
+static __forceinline void empty_points(PointTable &points)
 {
-    if (points.field_4)
-        deallocate(points.field_4);
-    points.field_4 = 0;
-    points.field_c = 0;
-    points.field_10 = 0;
-    points.field_14->free_chain();
-    points.field_14 = 0;
+    if (points.buckets)
+        deallocate(points.buckets);
+    points.buckets = 0;
+    points.count = 0;
+    points.free_entries = 0;
+    points.blocks->free_chain();
+    points.blocks = 0;
 }
 
 // A point of the level taken out of its numbers (MFC's RemoveKey, inline)
-static __forceinline void remove_point(Class_0073a978 &points, unsigned number)
+static __forceinline void remove_point(PointTable &points, unsigned number)
 {
-    if (!points.field_4)
+    if (!points.buckets)
         return;
-    Class_0073a978::Entry **previous = &points.field_4[(number >> 4) % points.field_8];
-    for (Class_0073a978::Entry *entry = *previous; entry; entry = entry->next) {
-        if (entry->field_8 == number) {
+    PointTable::Entry **previous = &points.buckets[(number >> 4) % points.bucket_count];
+    for (PointTable::Entry *entry = *previous; entry; entry = entry->next) {
+        if (entry->key == number) {
             *previous = entry->next;
-            entry->next = points.field_10;
-            points.field_10 = entry;
-            if (--points.field_c == 0)
+            entry->next = points.free_entries;
+            points.free_entries = entry;
+            if (--points.count == 0)
                 empty_points(points);
             return;
         }
@@ -45,7 +45,7 @@ static __forceinline int markers_up_to(Level *level, int number)
     WORD w;
     int line = -1;
     for (int i = 0; i <= number; i++)
-        if (level->FUN_00562890(i, &x, &y, &z, &w))
+        if (level->numbered_point(i, &x, &y, &z, &w))
             line++;
     return line;
 }
@@ -56,7 +56,7 @@ static __forceinline int marker_line(int number)
     int x, y;
     unsigned z;
     WORD w;
-    if (g_current_level->FUN_00562890(number, &x, &y, &z, &w))
+    if (g_current_level->numbered_point(number, &x, &y, &z, &w))
         return markers_up_to(g_current_level, number);
     return -1;
 }
@@ -81,14 +81,14 @@ static __forceinline int point_line(int player)
 __forceinline void MapEditor::put_start_of_player(Level *level, int x, int y)
 {
     if (point_objects[player]) {
-        ((MapObject *)point_objects[player])->FUN_00476a20(0);
-        level->header.FUN_00568b00(player, -1, -1);
+        ((MapObject *)point_objects[player])->leave_map(0);
+        level->header.set_start(player, -1, -1);
     } else {
         MapObject *made = make_map_object(field_1100, g_players[player]->part_in(0), 1);
         let_go(point_objects[player]);
         point_objects[player] = made;
     }
-    ((MapObject *)point_objects[player])->FUN_0049bd80(x, y, 0, 0, 1);
+    ((MapObject *)point_objects[player])->put_at_tile(x, y, 0, 0, 1);
 }
 
 #endif

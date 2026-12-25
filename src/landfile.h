@@ -35,7 +35,7 @@ static __forceinline unsigned value_of(const char *name)
         entry.destruct();
         return 0;
     }
-    unsigned value = entry.field_10;
+    unsigned value = entry.value;
     entry.destruct();
     return value;
 }

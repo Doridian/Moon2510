@@ -99,8 +99,8 @@ extern "C" int __stdcall FUN_005cdd10(IndexedFile *file, char *line, const char 
 
 // The original reads three numbers and asks for four, so that these tables
 // always stay as they are
-extern "C" int __stdcall FUN_005cdfc0(IndexedFile *file, char *line, const char *all,
-                                      const char *one, float table[PARTS][4])
+extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const char *all,
+                                          const char *one, float table[PARTS][4])
 {
     int part = 0;
     if (atoi(line + strlen(all) + 1) == PARTS) {
@@ -147,9 +147,9 @@ static __forceinline void set4(float table[PARTS][4], int part, float grey, floa
 
 static __forceinline void set_fog(int part, float first, float second, float third)
 {
-    DAT_009db7c0[part] = first;
-    DAT_009db7a8[part] = second;
-    DAT_009db790[part] = third;
+    g_fog_a[part] = first;
+    g_fog_b[part] = second;
+    g_fog_c[part] = third;
 }
 
 #define IS(line, name) (_strnicmp(line, name, sizeof(name) - 1) == 0)
@@ -175,59 +175,59 @@ extern "C" int __stdcall FUN_005ce270(const char *tiles)
 {
     if (!FUN_00609c10(tiles))
         return 0;
-    DAT_00a308a0 = 0;
-    set3(DAT_009db740, 0, 0.05f, 0.05f, 0.05f);
-    set3(DAT_009db740, 1, 0.05f, 0.05f, 0.05f);
-    set3(DAT_009db740, 2, 0.25f, 0.25f, 0.25f);
-    set3(DAT_009db740, 3, 0.35f, 0.35f, 0.35f);
-    set3(DAT_009db740, 4, 0.35f, 0.35f, 0.35f);
-    set3(DAT_009db740, 5, 0.3f, 0.2f, 0.15f);
-    set3(DAT_009db6f8, 0, 0.25f, 0.25f, 0.25f);
-    set3(DAT_009db6f8, 1, 0.25f, 0.25f, 0.25f);
-    set3(DAT_009db6f8, 2, 0.4f, 0.4f, 0.4f);
-    set3(DAT_009db6f8, 3, 0.75f, 0.75f, 0.6f);
-    set3(DAT_009db6f8, 4, 0.75f, 0.75f, 0.6f);
-    set3(DAT_009db6f8, 5, 0.65f, 0.4f, 0.35f);
-    DAT_007501a8 = 35;
-    set4(DAT_009db698, 0, 0.5f, 48.0f);
-    set4(DAT_009db698, 1, 0.5f, 48.0f);
-    set4(DAT_009db698, 2, 0.8f, 48.0f);
-    set4(DAT_009db698, 3, 1.0f, 56.0f);
-    set4(DAT_009db698, 4, 1.0f, 56.0f);
-    set4(DAT_009db698, 5, 0.8f, 48.0f);
-    set4(DAT_009db638, 0, 0.5f, 0.0f);
-    set4(DAT_009db638, 1, 0.5f, 0.0f);
-    set4(DAT_009db638, 2, 0.8f, 0.0f);
-    set4(DAT_009db638, 3, 1.0f, 0.0f);
-    set4(DAT_009db638, 4, 1.0f, 0.0f);
-    set4(DAT_009db638, 5, 0.8f, 0.0f);
-    set4(DAT_009db5d8, 0, 0.5f, 255.0f);
-    set4(DAT_009db5d8, 1, 0.5f, 255.0f);
-    set4(DAT_009db5d8, 2, 0.8f, 255.0f);
-    set4(DAT_009db5d8, 3, 1.0f, 255.0f);
-    set4(DAT_009db5d8, 4, 1.0f, 255.0f);
-    set4(DAT_009db5d8, 5, 0.8f, 255.0f);
-    set4(DAT_009db578, 0, 0.5f, 0.0f);
-    set4(DAT_009db578, 1, 0.5f, 0.0f);
-    set4(DAT_009db578, 2, 0.8f, 0.0f);
-    set4(DAT_009db578, 3, 1.0f, 0.0f);
-    set4(DAT_009db578, 4, 1.0f, 0.0f);
-    set4(DAT_009db578, 5, 0.8f, 0.0f);
-    set3(DAT_009db528, 0, 0.0f, 0.0f, 0.0f);
-    set3(DAT_009db528, 1, 0.0f, 0.0f, 0.0f);
-    set3(DAT_009db528, 2, 0.5f, 0.5f, 0.5f);
-    set3(DAT_009db528, 3, 0.7f, 0.7f, 0.7f);
-    set3(DAT_009db528, 4, 0.7f, 0.7f, 0.7f);
-    set3(DAT_009db528, 5, 0.6f, 0.4f, 0.3f);
+    g_fog_mode_2_as_1 = 0;
+    set3(g_ambient_light_colours, 0, 0.05f, 0.05f, 0.05f);
+    set3(g_ambient_light_colours, 1, 0.05f, 0.05f, 0.05f);
+    set3(g_ambient_light_colours, 2, 0.25f, 0.25f, 0.25f);
+    set3(g_ambient_light_colours, 3, 0.35f, 0.35f, 0.35f);
+    set3(g_ambient_light_colours, 4, 0.35f, 0.35f, 0.35f);
+    set3(g_ambient_light_colours, 5, 0.3f, 0.2f, 0.15f);
+    set3(g_sun_light_colours, 0, 0.25f, 0.25f, 0.25f);
+    set3(g_sun_light_colours, 1, 0.25f, 0.25f, 0.25f);
+    set3(g_sun_light_colours, 2, 0.4f, 0.4f, 0.4f);
+    set3(g_sun_light_colours, 3, 0.75f, 0.75f, 0.6f);
+    set3(g_sun_light_colours, 4, 0.75f, 0.75f, 0.6f);
+    set3(g_sun_light_colours, 5, 0.65f, 0.4f, 0.35f);
+    g_sun_light_angle = 35;
+    set4(g_rain_colours, 0, 0.5f, 48.0f);
+    set4(g_rain_colours, 1, 0.5f, 48.0f);
+    set4(g_rain_colours, 2, 0.8f, 48.0f);
+    set4(g_rain_colours, 3, 1.0f, 56.0f);
+    set4(g_rain_colours, 4, 1.0f, 56.0f);
+    set4(g_rain_colours, 5, 0.8f, 48.0f);
+    set4(g_rain_end_colours, 0, 0.5f, 0.0f);
+    set4(g_rain_end_colours, 1, 0.5f, 0.0f);
+    set4(g_rain_end_colours, 2, 0.8f, 0.0f);
+    set4(g_rain_end_colours, 3, 1.0f, 0.0f);
+    set4(g_rain_end_colours, 4, 1.0f, 0.0f);
+    set4(g_rain_end_colours, 5, 0.8f, 0.0f);
+    set4(g_snow_colours, 0, 0.5f, 255.0f);
+    set4(g_snow_colours, 1, 0.5f, 255.0f);
+    set4(g_snow_colours, 2, 0.8f, 255.0f);
+    set4(g_snow_colours, 3, 1.0f, 255.0f);
+    set4(g_snow_colours, 4, 1.0f, 255.0f);
+    set4(g_snow_colours, 5, 0.8f, 255.0f);
+    set4(g_snow_end_colours, 0, 0.5f, 0.0f);
+    set4(g_snow_end_colours, 1, 0.5f, 0.0f);
+    set4(g_snow_end_colours, 2, 0.8f, 0.0f);
+    set4(g_snow_end_colours, 3, 1.0f, 0.0f);
+    set4(g_snow_end_colours, 4, 1.0f, 0.0f);
+    set4(g_snow_end_colours, 5, 0.8f, 0.0f);
+    set3(g_fog_colours, 0, 0.0f, 0.0f, 0.0f);
+    set3(g_fog_colours, 1, 0.0f, 0.0f, 0.0f);
+    set3(g_fog_colours, 2, 0.5f, 0.5f, 0.5f);
+    set3(g_fog_colours, 3, 0.7f, 0.7f, 0.7f);
+    set3(g_fog_colours, 4, 0.7f, 0.7f, 0.7f);
+    set3(g_fog_colours, 5, 0.6f, 0.4f, 0.3f);
     set_fog(0, 2.0f, 1.0f, 0.0f);
     set_fog(1, 2.0f, 1.0f, 0.0f);
     set_fog(2, 4.0f, 1.3f, 0.0f);
     set_fog(3, 4.0f, 1.0f, -100.0f);
     set_fog(4, 4.0f, 1.0f, -100.0f);
     set_fog(5, 2.0f, 1.0f, 0.0f);
-    DAT_009db7f0[0] = 0.0f;
-    DAT_009db7f0[1] = 0.0f;
-    DAT_009db7f0[2] = 0.0f;
+    g_fog_colour[0] = 0.0f;
+    g_fog_colour[1] = 0.0f;
+    g_fog_colour[2] = 0.0f;
 
     ByteText name;
     name.make(tiles);
@@ -238,7 +238,7 @@ extern "C" int __stdcall FUN_005ce270(const char *tiles)
     }
     name.append("lgh");
     IndexedFile file;
-    file.FUN_006f54f0();
+    file.construct_called();
     if (file.open(name.buffer->text, MODE_READ)) {
         char line[LINE_SIZE];
         read_line(&file, line);
@@ -250,36 +250,36 @@ extern "C" int __stdcall FUN_005ce270(const char *tiles)
                     if (IS(line, "FogType") && strlen(line) > sizeof("FogType")) {
                         take_name(line, sizeof("FogType"));
                         if (_stricmp(line, "black") == 0 || _stricmp(line, "any") == 0)
-                            DAT_00a308a0 = _stricmp(line, "black") == 0;
+                            g_fog_mode_2_as_1 = _stricmp(line, "black") == 0;
                     } else if (IS(line, "SunLightAngle") && strlen(line) > sizeof("SunLightAngle")) {
                         take_name(line, sizeof("SunLightAngle") - 1);
-                        DAT_007501a8 = atoi(line);
+                        g_sun_light_angle = atoi(line);
                     } else if (IS(line, "ambients")) {
-                        FUN_005cda70(&file, line, "ambients", "ambient", DAT_009db6f8);
+                        FUN_005cda70(&file, line, "ambients", "ambient", g_sun_light_colours);
                     } else if (IS(line, "diffuses")) {
-                        FUN_005cda70(&file, line, "diffuses", "diffuse", DAT_009db740);
+                        FUN_005cda70(&file, line, "diffuses", "diffuse", g_ambient_light_colours);
                     } else if (IS(line, "FogColors")) {
-                        FUN_005cda70(&file, line, "FogColors", "FogColor", DAT_009db528);
+                        FUN_005cda70(&file, line, "FogColors", "FogColor", g_fog_colours);
                     } else if (IS(line, "RainDropColors")) {
-                        FUN_005cdfc0(&file, line, "RainDropColors", "RainDropColor", DAT_009db698);
+                        read_light_table(&file, line, "RainDropColors", "RainDropColor", g_rain_colours);
                     } else if (IS(line, "RainDropEndColors")) {
-                        FUN_005cdfc0(&file, line, "RainDropEndColors", "RainDropEndColor",
-                                     DAT_009db638);
+                        read_light_table(&file, line, "RainDropEndColors", "RainDropEndColor",
+                                         g_rain_end_colours);
                     } else if (IS(line, "SnowflakeColors")) {
-                        FUN_005cdfc0(&file, line, "SnowflakeColors", "SnowflakeColor", DAT_009db5d8);
+                        read_light_table(&file, line, "SnowflakeColors", "SnowflakeColor", g_snow_colours);
                     } else if (IS(line, "SnowflakeEndColors")) {
-                        FUN_005cdfc0(&file, line, "SnowflakeEndColors", "SnowflakeEndColor",
-                                     DAT_009db578);
+                        read_light_table(&file, line, "SnowflakeEndColors", "SnowflakeEndColor",
+                                         g_snow_end_colours);
                     } else if (IS(line, "FogParameters")) {
-                        FUN_005cdd10(&file, line, "FogParameters", "FogParameter", DAT_009db7c0,
-                                     DAT_009db7a8, DAT_009db790);
+                        FUN_005cdd10(&file, line, "FogParameters", "FogParameter", g_fog_a,
+                                     g_fog_b, g_fog_c);
                     } else if (strcmp(line, "}") == 0)
                         break;
                 } while (1);
             }
         }
     }
-    file.FUN_006f5910();
+    file.destruct_called();
     name.release();
     return 1;
 }

@@ -1,12 +1,12 @@
 // The RegisterGoal overloads that format their text (docs/HOOK.md, "The
 // goals"): the format and up to six more arguments, UTF-16 strings as they are and
-// integers in decimal (0x736e3c), to 0x6fead0; then the goal's text, or the
+// integers in decimal (int_to_text), to 0x6fead0; then the goal's text, or the
 // report. Written by a script from the natives' bindings.
 #include <windows.h>
 #include "mission.h"
 #include "scripterror.h"
 
-extern "C" const char DAT_0074a580[];   // RegisterGoal
+extern "C" const char g_register_goal_name[];  // RegisterGoal
 
 // UTF-16 text in a report: as bytes, a string of them handed over
 static __forceinline void report_text(Mission *mission, int goal, const WCHAR *chars)
@@ -17,7 +17,7 @@ static __forceinline void report_text(Mission *mission, int goal, const WCHAR *c
     wide.to_bytes(&bytes);
     ByteText shown;
     shown.copy(&bytes);
-    ReportScriptError_IS(DAT_0074a580, mission, goal, shown.chars());
+    ReportScriptError_IS(g_register_goal_name, mission, goal, shown.chars());
     shown.buffer->less();
     if (shown.buffer->unused())
         deallocate(shown.buffer);
@@ -31,7 +31,7 @@ static inline void register_goal(Mission *mission, int goal, WideText &text)
     const WCHAR *chars = text.buffer->text;
     if (mission && goal >= 0) {
         grow_goals(mission, goal);
-        mission->field_50.elements[goal].field_0.assign(chars);
+        mission->goals.elements[goal].goal_text.assign(chars);
     } else {
         report_text(mission, goal, chars);
     }

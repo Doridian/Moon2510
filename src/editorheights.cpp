@@ -1,11 +1,11 @@
-// The map editor's brush on the ground's heights (0x6a8820).
+// The map editor's brush on the ground's heights (MapEditor::change_heights).
 #include <windows.h>
 #include <stdlib.h>
 #include "editor.h"
 
-extern "C" int DAT_00753d88;                // the height that was picked, or -1
-extern "C" int DAT_00753d90;                // where the ground was sunk last
-extern "C" int DAT_00753d94;
+extern "C" int g_picked_height;             // the height that was picked, or -1
+extern "C" int g_last_sunk_x;               // where the ground was sunk last
+extern "C" int g_last_sunk_y;
 
 extern "C" void __stdcall mark_steep_cells(RECT tiles);
 extern "C" int __stdcall FUN_006b0630(int left, int top, int right, int bottom);
@@ -231,20 +231,20 @@ static __forceinline void roughen_slopes(Brush &brush, RECT &tiles)
 
 static __forceinline void pick_height(const Brush &brush)
 {
-    DAT_00753d88 = -1;
+    g_picked_height = -1;
     int count;
     int sum = sum_of_points(brush, count);
     if (count)
-        DAT_00753d88 = sum / count;
+        g_picked_height = sum / count;
 }
 
 static __forceinline void put_picked(const Brush &brush)
 {
-    if (DAT_00753d88 <= 0)
+    if (g_picked_height <= 0)
         return;
-    brush.bounded(DAT_00753d88);
+    brush.bounded(g_picked_height);
     EACH_POINT_UNDER(brush, x, y)
-        set_ground(x, y, DAT_00753d88);
+        set_ground(x, y, g_picked_height);
 }
 
 // Whether at most one of the nine points round one is far below their mean
@@ -284,24 +284,24 @@ static __forceinline void sink(int x, int y, int keys)
         if (!is_even(x, y))
             return;
         int from_x = x, from_y = y;
-        int right = x - DAT_00753d90, down = y - DAT_00753d94;
+        int right = x - g_last_sunk_x, down = y - g_last_sunk_y;
         if (abs(right) > 2 || abs(down) > 2)
             right = down = 0;
         if (abs(right) > 1 || abs(down) > 1) {
-            from_x += (DAT_00753d90 - from_x) / 2;
-            from_y += (DAT_00753d94 - from_y) / 2;
+            from_x += (g_last_sunk_x - from_x) / 2;
+            from_y += (g_last_sunk_y - from_y) / 2;
             set_ground(from_x, from_y, sunk(from_x, from_y));
             clear_kinds_round(from_x, from_y);
         }
         clear_kinds_round(x, y);
         set_ground(x, y, sunk(from_x, from_y));
-        DAT_00753d90 = from_x;
-        DAT_00753d94 = from_y;
+        g_last_sunk_x = from_x;
+        g_last_sunk_y = from_y;
     } else if (keys & RIGHT_BUTTON) {
         clear_kinds_round(x, y);
         set_ground(x, y, sunk(x, y));
-        DAT_00753d90 = x;
-        DAT_00753d94 = y;
+        g_last_sunk_x = x;
+        g_last_sunk_y = y;
     }
 }
 
@@ -369,7 +369,7 @@ void MapEditor::change_heights(RECT tiles, int keys)
     }
     case SHAPE_LIMITED:
         clip(tiles);
-        FUN_006c3d80(tiles, 0, 0x200);
+        limit_slopes(tiles, 0, 0x200);
         break;
     }
     if (!keys)

@@ -34,7 +34,7 @@ __forceinline void destroy_elements(GameFont **elements, int count)
     for (int i = count - 1; i >= 0; i--)
         if (elements[i]) {
             GameFont *font = elements[i];
-            font->field_52074.LS_0067dcf0();
+            font->textures.destruct_textures();
             deallocate(font);
         }
 }

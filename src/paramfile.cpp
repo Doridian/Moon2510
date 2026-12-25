@@ -24,7 +24,7 @@ public:
 };
 
 // What an item's cost and time are divided by
-extern "C" int DAT_00748e98;
+extern "C" int g_research_divisor;
 extern "C" int DAT_00748e9c;
 
 const int PAR_MAGIC = 0x524150;         // "PAR"
@@ -73,27 +73,27 @@ static __forceinline void copy_text(char *&to, const char *const &from)
 ParameterEntry *ParameterEntry::construct()
 {
     set_vftable(this, &vftable);
-    field_10 = 0;
-    field_14 = 0;
+    value_count = 0;
+    value_kinds = 0;
     values = 0;
-    field_4 = 0;
-    field_8 = 0;
-    field_c = 0;
+    name = 0;
+    needed_item_count = 0;
+    needed_items = 0;
     return this;
 }
 
 void ParameterEntry::destruct()
 {
     set_vftable(this, &vftable);
-    if (field_4)
-        deallocate(field_4);
-    if (field_c)
-        deallocate(field_c);
-    for (int i = 0; i < field_10; i++)
-        if (field_14[i] != 0xff && field_14[i] && values[i].text)
+    if (name)
+        deallocate(name);
+    if (needed_items)
+        deallocate(needed_items);
+    for (int i = 0; i < value_count; i++)
+        if (value_kinds[i] != 0xff && value_kinds[i] && values[i].text)
             deallocate((char *)values[i].text);
-    if (field_14)
-        deallocate(field_14);
+    if (value_kinds)
+        deallocate(value_kinds);
     if (values)
         deallocate(values);
     set_vftable(this, &ArrayRoot::vftable);
@@ -102,20 +102,20 @@ void ParameterEntry::destruct()
 int ParameterEntry::FUN_00550230(Stream *stream)
 {
     int i;
-    read_text(stream, field_4);
-    read(stream, field_8);
-    if (field_8 > 0) {
-        field_c = (unsigned *)allocate_cleared(field_8 * sizeof *field_c);
-        for (i = 0; i < field_8; i++)
-            read(stream, field_c[i]);
+    read_text(stream, name);
+    read(stream, needed_item_count);
+    if (needed_item_count > 0) {
+        needed_items = (unsigned *)allocate_cleared(needed_item_count * sizeof *needed_items);
+        for (i = 0; i < needed_item_count; i++)
+            read(stream, needed_items[i]);
     }
-    read(stream, field_10);
-    field_14 = (BYTE *)allocate_cleared(field_10);
-    for (i = 0; i < field_10; i++)
-        read(stream, field_14[i]);
-    values = (ParameterValue *)allocate_cleared(field_10 * sizeof *values);
-    for (i = 0; i < field_10; i++) {
-        if (field_14[i]) {
+    read(stream, value_count);
+    value_kinds = (BYTE *)allocate_cleared(value_count);
+    for (i = 0; i < value_count; i++)
+        read(stream, value_kinds[i]);
+    values = (ParameterValue *)allocate_cleared(value_count * sizeof *values);
+    for (i = 0; i < value_count; i++) {
+        if (value_kinds[i]) {
             values[i].word = 0;
             read_value_text(stream, values[i]);
         } else
@@ -127,18 +127,18 @@ int ParameterEntry::FUN_00550230(Stream *stream)
 int ParameterEntry::FUN_00550400(Stream *stream)
 {
     int i;
-    write_text(stream, field_4);
-    write(stream, field_8);
-    if (field_8 > 0)
-        for (i = 0; i < field_8; i++)
-            write(stream, field_c[i]);
-    write(stream, field_10);
-    for (i = 0; i < field_10; i++) {
-        BYTE kind = field_14[i];
+    write_text(stream, name);
+    write(stream, needed_item_count);
+    if (needed_item_count > 0)
+        for (i = 0; i < needed_item_count; i++)
+            write(stream, needed_items[i]);
+    write(stream, value_count);
+    for (i = 0; i < value_count; i++) {
+        BYTE kind = value_kinds[i];
         stream->write(&kind, sizeof kind);
     }
-    for (i = 0; i < field_10; i++) {
-        if (field_14[i])
+    for (i = 0; i < value_count; i++) {
+        if (value_kinds[i])
             write_text(stream, values[i].text);
         else
             write(stream, values[i].word);
@@ -149,36 +149,36 @@ int ParameterEntry::FUN_00550400(Stream *stream)
 ParameterEntry *ParameterEntry::FUN_00550590(const ParameterEntry *other)
 {
     int i;
-    copy_text(field_4, other->field_4);
-    field_8 = other->field_8;
-    if (field_c)
-        deallocate(field_c);
-    field_c = 0;
-    if (field_8 > 0) {
-        field_c = (unsigned *)allocate_cleared(field_8 * sizeof *field_c);
-        for (i = 0; i < field_8; i++)
-            field_c[i] = other->field_c[i];
+    copy_text(name, other->name);
+    needed_item_count = other->needed_item_count;
+    if (needed_items)
+        deallocate(needed_items);
+    needed_items = 0;
+    if (needed_item_count > 0) {
+        needed_items = (unsigned *)allocate_cleared(needed_item_count * sizeof *needed_items);
+        for (i = 0; i < needed_item_count; i++)
+            needed_items[i] = other->needed_items[i];
     }
-    if (values && field_14)
-        for (i = 0; i < field_10; i++)
-            if (field_14[i] && values[i].text)
+    if (values && value_kinds)
+        for (i = 0; i < value_count; i++)
+            if (value_kinds[i] && values[i].text)
                 deallocate((char *)values[i].text);
-    field_10 = other->field_10;
-    if (field_14)
-        deallocate(field_14);
-    field_14 = 0;
-    if (field_10 > 0) {
-        field_14 = (BYTE *)allocate_cleared(field_10);
-        for (i = 0; i < field_10; i++)
-            field_14[i] = other->field_14[i];
+    value_count = other->value_count;
+    if (value_kinds)
+        deallocate(value_kinds);
+    value_kinds = 0;
+    if (value_count > 0) {
+        value_kinds = (BYTE *)allocate_cleared(value_count);
+        for (i = 0; i < value_count; i++)
+            value_kinds[i] = other->value_kinds[i];
     }
     if (values)
         deallocate(values);
     values = 0;
-    if (field_10 > 0) {
-        values = (ParameterValue *)allocate_cleared(field_10 * sizeof *values);
-        for (i = 0; i < field_10; i++) {
-            if (field_14[i] && other->values[i].text) {
+    if (value_count > 0) {
+        values = (ParameterValue *)allocate_cleared(value_count * sizeof *values);
+        for (i = 0; i < value_count; i++) {
+            if (value_kinds[i] && other->values[i].text) {
                 values[i].text = (char *)allocate_cleared(strlen(other->values[i].text) + 1);
                 strcpy((char *)values[i].text, other->values[i].text);
             } else
@@ -223,8 +223,8 @@ void ParameterGroup::destruct()
 
 int ParameterGroup::FUN_0047af00(Stream *stream)
 {
-    read(stream, field_4);
-    read(stream, field_8);
+    read(stream, side);
+    read(stream, entry_type);
     read(stream, entry_count);
     entries = new_entries(entry_count);
     for (int i = 0; i < entry_count; i++)
@@ -235,8 +235,8 @@ int ParameterGroup::FUN_0047af00(Stream *stream)
 
 int ParameterGroup::FUN_0047b050(Stream *stream)
 {
-    write(stream, field_4);
-    write(stream, field_8);
+    write(stream, side);
+    write(stream, entry_type);
     write(stream, entry_count);
     for (int i = 0; i < entry_count; i++) {
         ParameterEntry *entry = &entries[i];
@@ -248,8 +248,8 @@ int ParameterGroup::FUN_0047b050(Stream *stream)
 
 ParameterGroup *ParameterGroup::FUN_0047b0f0(const ParameterGroup *other)
 {
-    field_4 = other->field_4;
-    field_8 = other->field_8;
+    side = other->side;
+    entry_type = other->entry_type;
     entry_count = other->entry_count;
     if (entries)
         entries->deleting_destructor(3);
@@ -262,7 +262,7 @@ ParameterGroup *ParameterGroup::FUN_0047b0f0(const ParameterGroup *other)
     return this;
 }
 
-int ParameterGroup::FUN_0047b1b0(int id)
+int ParameterGroup::record_kind(int id)
 {
     const ParameterValue *values = entries[id & 0xffff].values;
     if ((values[0].word & OBJECT_VEHICLE) == OBJECT_VEHICLE) {
@@ -286,39 +286,39 @@ int ParameterGroup::FUN_0047b1b0(int id)
 ResearchItem *ResearchItem::construct()
 {
     set_vftable(this, &vftable);
-    field_1c = 0;
+    name = 0;
     field_20 = 0;
-    field_28 = 0;
-    field_30 = 0;
-    field_34 = 0;
+    mesh_name = 0;
+    needed_item_count = 0;
+    needed_items = 0;
     return this;
 }
 
 void ResearchItem::destruct()
 {
     set_vftable(this, &vftable);
-    if (field_1c)
-        deallocate(field_1c);
+    if (name)
+        deallocate(name);
     if (field_20)
         deallocate(field_20);
-    if (field_28)
-        deallocate(field_28);
-    if (field_34)
-        deallocate(field_34);
+    if (mesh_name)
+        deallocate(mesh_name);
+    if (needed_items)
+        deallocate(needed_items);
     set_vftable(this, &ArrayRoot::vftable);
 }
 
 ResearchItem *ResearchItem::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    if (field_1c)
-        deallocate(field_1c);
+    if (name)
+        deallocate(name);
     if (field_20)
         deallocate(field_20);
-    if (field_28)
-        deallocate(field_28);
-    if (field_34)
-        deallocate(field_34);
+    if (mesh_name)
+        deallocate(mesh_name);
+    if (needed_items)
+        deallocate(needed_items);
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
         deallocate(this);
@@ -327,43 +327,43 @@ ResearchItem *ResearchItem::deleting_destructor(unsigned flags)
 
 int ResearchItem::FUN_00531910(Stream *stream)
 {
-    read(stream, field_4);
-    read(stream, field_8);
-    read(stream, field_c);
-    read(stream, field_10);
-    read(stream, field_14);
-    read(stream, field_18);
-    read_text(stream, field_1c);
+    read(stream, item_index);
+    read(stream, race);
+    read(stream, campaign_cost);
+    read(stream, skirmish_cost);
+    read(stream, campaign_time);
+    read(stream, skirmish_time);
+    read_text(stream, name);
     read_text(stream, field_20);
-    read(stream, field_24);
-    read_text(stream, field_28);
+    read(stream, research_kind);
+    read_text(stream, mesh_name);
     read(stream, field_2c);
-    read(stream, field_30);
-    if (field_30 > 0) {
-        field_34 = (int *)allocate_cleared(field_30 * sizeof *field_34);
-        for (int i = 0; i < field_30; i++)
-            read(stream, field_34[i]);
+    read(stream, needed_item_count);
+    if (needed_item_count > 0) {
+        needed_items = (int *)allocate_cleared(needed_item_count * sizeof *needed_items);
+        for (int i = 0; i < needed_item_count; i++)
+            read(stream, needed_items[i]);
     }
     return 1;
 }
 
 int ResearchItem::FUN_00531b00(Stream *stream)
 {
-    write(stream, field_4);
-    write(stream, field_8);
-    write(stream, field_c);
-    write(stream, field_10);
-    write(stream, field_14);
-    write(stream, field_18);
-    write_text(stream, field_1c);
+    write(stream, item_index);
+    write(stream, race);
+    write(stream, campaign_cost);
+    write(stream, skirmish_cost);
+    write(stream, campaign_time);
+    write(stream, skirmish_time);
+    write_text(stream, name);
     write_text(stream, field_20);
-    write(stream, field_24);
-    write_text(stream, field_28);
+    write(stream, research_kind);
+    write_text(stream, mesh_name);
     write(stream, field_2c);
-    write(stream, field_30);
-    if (field_30 > 0)
-        for (int i = 0; i < field_30; i++)
-            write(stream, field_34[i]);
+    write(stream, needed_item_count);
+    if (needed_item_count > 0)
+        for (int i = 0; i < needed_item_count; i++)
+            write(stream, needed_items[i]);
     return 1;
 }
 
@@ -379,25 +379,25 @@ int ResearchItem::FUN_00531b00(Stream *stream)
 
 ResearchItem *ResearchItem::FUN_00531d10(const ResearchItem *other)
 {
-    field_4 = other->field_4;
-    field_8 = other->field_8;
-    field_c = other->field_c;
-    field_10 = other->field_10;
-    field_14 = other->field_14;
-    field_18 = other->field_18;
-    COPY_TEXT(field_1c);
+    item_index = other->item_index;
+    race = other->race;
+    campaign_cost = other->campaign_cost;
+    skirmish_cost = other->skirmish_cost;
+    campaign_time = other->campaign_time;
+    skirmish_time = other->skirmish_time;
+    COPY_TEXT(name);
     COPY_TEXT(field_20);
-    field_24 = other->field_24;
-    COPY_TEXT(field_28);
+    research_kind = other->research_kind;
+    COPY_TEXT(mesh_name);
     field_2c = other->field_2c;
-    field_30 = other->field_30;
-    if (field_34)
-        deallocate(field_34);
-    field_34 = 0;
-    if (field_30 > 0) {
-        field_34 = (int *)allocate_cleared(field_30 * sizeof *field_34);
-        for (int i = 0; i < field_30; i++)
-            field_34[i] = other->field_34[i];
+    needed_item_count = other->needed_item_count;
+    if (needed_items)
+        deallocate(needed_items);
+    needed_items = 0;
+    if (needed_item_count > 0) {
+        needed_items = (int *)allocate_cleared(needed_item_count * sizeof *needed_items);
+        for (int i = 0; i < needed_item_count; i++)
+            needed_items[i] = other->needed_items[i];
     }
     return this;
 }
@@ -412,25 +412,25 @@ static __forceinline int levels()
     return count;
 }
 
-int ResearchItem::FUN_00531eb0()
+int ResearchItem::get_cost()
 {
     if (levels() > 1)
-        return field_c / DAT_00748e9c;
-    return field_10 / DAT_00748e9c;
+        return campaign_cost / DAT_00748e9c;
+    return skirmish_cost / DAT_00748e9c;
 }
 
 int ResearchItem::FUN_00531ef0()
 {
     if (levels() > 1)
-        return field_14;
-    return field_18;
+        return campaign_time;
+    return skirmish_time;
 }
 
-int ResearchItem::FUN_00531f20()
+int ResearchItem::get_time()
 {
     if (levels() > 1)
-        return field_14 * 1200 / DAT_00748e98;
-    return field_18 * 1200 / DAT_00748e98;
+        return campaign_time * 1200 / g_research_divisor;
+    return skirmish_time * 1200 / g_research_divisor;
 }
 
 // --- the arrays -------------------------------------------------------------
@@ -469,18 +469,18 @@ static __forceinline void construct_words(T *elements, int count)
     for (; count--; elements++)
         ;
 }
-static __forceinline void construct_elements(Type_004bcda0 *elements, int count)
+static __forceinline void construct_elements(SizeRule *elements, int count)
 {
     construct_words(elements, count);
 }
-static __forceinline void destruct_elements(Type_004bcda0 *, int)
+static __forceinline void destruct_elements(SizeRule *, int)
 {
 }
-static __forceinline void construct_elements(Type_004bd150 *elements, int count)
+static __forceinline void construct_elements(NameRule *elements, int count)
 {
     construct_words(elements, count);
 }
-static __forceinline void destruct_elements(Type_004bd150 *, int)
+static __forceinline void destruct_elements(NameRule *, int)
 {
 }
 
@@ -495,21 +495,21 @@ static __forceinline void remove_all(A *array)
     }
 }
 
-__forceinline void Class_00732d04::destruct()
+__forceinline void ParameterGroupArray::destruct()
 {
     set_vftable(this, &Class_00732d14::vftable);
     remove_all(this);
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-__forceinline void Class_00732cf4::destruct()
+__forceinline void ResearchItemArray::destruct()
 {
     set_vftable(this, &Class_00732d24::vftable);
     remove_all(this);
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-int Class_00732d04::FUN_004ba7d0(Stream *stream)
+int ParameterGroupArray::FUN_004ba7d0(Stream *stream)
 {
     int count = 0, grow = 0;
     read(stream, count);
@@ -525,14 +525,14 @@ int Class_00732d04::FUN_004ba7d0(Stream *stream)
         if (!it->FUN_0047af00(stream))
             stream->status = STATUS_MISUSE;
         int n = this->count;
-        FUN_004baab0(n + 1, -1, 1);
+        set_size(n + 1, -1, 1);
         elements[n].FUN_0047b0f0(&group);
         group.destruct();
     }
     return 1;
 }
 
-int Class_00732d04::FUN_004ba8c0(Stream *stream)
+int ParameterGroupArray::FUN_004ba8c0(Stream *stream)
 {
     write(stream, count);
     write(stream, grow_by);
@@ -542,17 +542,17 @@ int Class_00732d04::FUN_004ba8c0(Stream *stream)
     return 1;
 }
 
-void Class_00732d04::FUN_004baab0(int size, int grow, int release)
+void ParameterGroupArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-void Class_00732d04::FUN_004bacf0()
+void ParameterGroupArray::destruct_called()
 {
     destruct();
 }
 
-Class_00732d04 *Class_00732d04::deleting_destructor(unsigned flags)
+ParameterGroupArray *ParameterGroupArray::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -560,7 +560,7 @@ Class_00732d04 *Class_00732d04::deleting_destructor(unsigned flags)
     return this;
 }
 
-int Class_00732cf4::FUN_004ba940(Stream *stream)
+int ResearchItemArray::FUN_004ba940(Stream *stream)
 {
     int count = 0, grow = 0;
     read(stream, count);
@@ -576,14 +576,14 @@ int Class_00732cf4::FUN_004ba940(Stream *stream)
         if (!it->FUN_00531910(stream))
             stream->status = STATUS_MISUSE;
         int n = this->count;
-        FUN_004bad40(n + 1, -1, 1);
+        set_size(n + 1, -1, 1);
         elements[n].FUN_00531d10(&item);
         item.destruct();
     }
     return 1;
 }
 
-int Class_00732cf4::FUN_004baa30(Stream *stream)
+int ResearchItemArray::FUN_004baa30(Stream *stream)
 {
     write(stream, count);
     write(stream, grow_by);
@@ -593,17 +593,17 @@ int Class_00732cf4::FUN_004baa30(Stream *stream)
     return 1;
 }
 
-void Class_00732cf4::FUN_004bad40(int size, int grow, int release)
+void ResearchItemArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
 
-void Class_00732cf4::FUN_004bafb0()
+void ResearchItemArray::destruct_called()
 {
     destruct();
 }
 
-Class_00732cf4 *Class_00732cf4::deleting_destructor(unsigned flags)
+ResearchItemArray *ResearchItemArray::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -611,9 +611,9 @@ Class_00732cf4 *Class_00732cf4::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_00732d38 *Class_00732d38::deleting_destructor(unsigned flags)
+SizeRuleArray *SizeRuleArray::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00732d38::vftable);
+    set_vftable(this, &SizeRuleArray::vftable);
     remove_all(this);
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
@@ -621,9 +621,9 @@ Class_00732d38 *Class_00732d38::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_00732d48 *Class_00732d48::deleting_destructor(unsigned flags)
+NameRuleArray *NameRuleArray::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00732d48::vftable);
+    set_vftable(this, &NameRuleArray::vftable);
     remove_all(this);
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)
@@ -631,7 +631,7 @@ Class_00732d48 *Class_00732d48::deleting_destructor(unsigned flags)
     return this;
 }
 
-void Class_00732d38::FUN_004bd970(int size, int grow, int release)
+void SizeRuleArray::FUN_004bd970(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
@@ -652,18 +652,18 @@ static __forceinline void empty_array(A *array)
 __forceinline void Class_00732ce4::destruct()
 {
     set_vftable(this, &vftable);
-    if (field_4) {
-        for (unsigned bucket = 0; bucket < field_8; bucket++)
-            for (Type_004ba660 *entry = field_4[bucket]; entry; entry = entry->field_0)
+    if (buckets) {
+        for (unsigned bucket = 0; bucket < bucket_count; bucket++)
+            for (ParameterName *entry = buckets[bucket]; entry; entry = entry->next)
                 destruct_strings(&entry->field_8, 1);
     }
-    if (field_4)
-        deallocate(field_4);
-    field_4 = 0;
+    if (buckets)
+        deallocate(buckets);
+    buckets = 0;
     field_c = 0;
-    field_10 = 0;
-    field_14->free_chain();
-    field_14 = 0;
+    free_entries = 0;
+    blocks->free_chain();
+    blocks = 0;
     set_vftable(this, &ArrayRoot::vftable);
 }
 
@@ -675,45 +675,45 @@ Class_00732ce4 *Class_00732ce4::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_00732cd4 *Class_00732cd4::construct()
+ParameterDatabase *ParameterDatabase::construct()
 {
     empty_array(&groups);
     empty_array(&items);
-    field_2c.construct();
-    set_vftable(&field_40, &Class_00732ce4::vftable);
-    field_40.field_4 = 0;
-    field_40.field_8 = 17;
-    field_40.field_c = 0;
-    field_40.field_10 = 0;
-    field_40.field_14 = 0;
-    field_40.field_18 = 10;
+    loaded_files.construct();
+    set_vftable(&ids_by_name, &Class_00732ce4::vftable);
+    ids_by_name.buckets = 0;
+    ids_by_name.bucket_count = 17;
+    ids_by_name.field_c = 0;
+    ids_by_name.free_entries = 0;
+    ids_by_name.blocks = 0;
+    ids_by_name.field_18 = 10;
     set_vftable(this, &vftable);
-    field_40.init_buckets(199);
+    ids_by_name.init_buckets(199);
     return this;
 }
 
-__forceinline void Class_00732cd4::destruct()
+__forceinline void ParameterDatabase::destruct()
 {
     set_vftable(this, &vftable);
-    field_40.destruct();
-    set_vftable(&field_2c, &Class_0072b690::vftable);
-    if (field_2c.elements) {
-        destruct_strings(field_2c.elements, field_2c.count);
-        deallocate(field_2c.elements);
-        field_2c.elements = 0;
+    ids_by_name.destruct();
+    set_vftable(&loaded_files, &ByteTextList::vftable);
+    if (loaded_files.elements) {
+        destruct_strings(loaded_files.elements, loaded_files.count);
+        deallocate(loaded_files.elements);
+        loaded_files.elements = 0;
     }
-    set_vftable(&field_2c, &ArrayRoot::vftable);
+    set_vftable(&loaded_files, &ArrayRoot::vftable);
     items.destruct();
     groups.destruct();
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-void Class_00732cd4::FUN_004b9c00()
+void ParameterDatabase::destruct_called()
 {
     destruct();
 }
 
-Class_00732cd4 *Class_00732cd4::deleting_destructor(unsigned flags)
+ParameterDatabase *ParameterDatabase::deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -723,40 +723,40 @@ Class_00732cd4 *Class_00732cd4::deleting_destructor(unsigned flags)
 
 extern "C" HINSTANCE g_instance;        // the program's module, for its resources
 
-extern "C" BOOL __stdcall FUN_004bd4e0(Class_00732cd4 *database);  // checked (src/params.cpp)
+extern "C" BOOL __stdcall FUN_004bd4e0(ParameterDatabase *database);  // checked (src/params.cpp)
 
 // The .par file, whose name is a resource string, read in the place of what's
 // here and checked. Then where the special updates' group is, and the two
 // groups its next two entries name.
-int Class_00732cd4::FUN_004b9d40()
+int ParameterDatabase::FUN_004b9d40()
 {
     ObjectStream stream;
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof *file);
-    stream.FUN_006eee00(file ? file->FUN_006f55b0(0x1403) : 0);
+    stream.construct_on(file ? file->construct_by_resource(0x1403) : 0);
     if (!stream.good()) {
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         return 0;
     }
-    field_2c.FUN_004095a0(0, -1, 1);
-    items.FUN_004bad40(0, -1, 1);
-    groups.FUN_004baab0(0, -1, 1);
+    loaded_files.set_size(0, -1, 1);
+    items.set_size(0, -1, 1);
+    groups.set_size(0, -1, 1);
     if (!this->FUN_004ba160(&stream)) {
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         return 0;
     }
     char text[256];
     unsigned length = LoadStringA(g_instance, 0x1403, text, 255);
     ByteText name;
     name.make(text, length);
-    field_2c.add(name.buffer->text);
+    loaded_files.add(name.buffer->text);
     name.release();
     FUN_004ba3d0();
     FUN_004bd4e0(this);
-    Type_004ba660 *entry = field_40.find("__SPECIAL_UPDATES_FIRST__");
+    ParameterName *entry = ids_by_name.find("__SPECIAL_UPDATES_FIRST__");
     field_5c = entry ? entry->field_c : -1;
     field_60 = values((field_5c & 0xffff0000) + 1)[1].word;
     field_64 = values((field_5c & 0xffff0000) + 2)[1].word;
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return 1;
 }
 
@@ -772,8 +772,8 @@ static __forceinline int value_of(const char *name)
         entry.entry_name.release();
         return 0;
     }
-    int value = entry.field_10;
-    ((HeldReference &)entry.archive_id).FUN_006cde90();
+    int value = entry.value;
+    ((HeldReference &)entry.archive_id).let_go_called();
     entry.entry_name.release();
     return value;
 }
@@ -787,9 +787,9 @@ static __forceinline const GUID &id_of(const char *name)
             entry.archive_id->release_reference();
         entry.entry_name.release();
         entry.entry_name.buffer = 0;
-        return DAT_00730960;
+        return g_null_id;
     }
-    const GUID &id = entry.archive_id ? entry.archive_id->field_8 : DAT_00730960;
+    const GUID &id = entry.archive_id ? entry.archive_id->id : g_null_id;
     if (entry.archive_id)
         entry.archive_id->less();
     entry.entry_name.release();
@@ -813,46 +813,46 @@ extern "C" int __stdcall FUN_004b9f90(const ByteText *file, GUID *id, int *value
 
 // A file after the first is read into arrays of its own, whose elements
 // are added
-int Class_00732cd4::FUN_004ba160(Stream *stream)
+int ParameterDatabase::FUN_004ba160(Stream *stream)
 {
     int magic, version;
-    Class_00732d04 groups;
-    Class_00732cf4 items;
-    Class_00732d04 *new_groups = &groups;
-    Class_00732cf4 *new_items = &items;
+    ParameterGroupArray groups;
+    ResearchItemArray items;
+    ParameterGroupArray *new_groups = &groups;
+    ResearchItemArray *new_items = &items;
     int i;
     empty_array(&groups);
     empty_array(&items);
     read(stream, magic);
     if (magic != PAR_MAGIC) {
-        items.FUN_004bafb0();
-        groups.FUN_004bacf0();
+        items.destruct_called();
+        groups.destruct_called();
         return 0;
     }
     read(stream, version);
     if (this->groups.count == 0) {
-        Class_00732d04 *own = &this->groups;
+        ParameterGroupArray *own = &this->groups;
         if (!own->FUN_004ba7d0(stream))
             stream->status = STATUS_MISUSE;
     } else {
         if (!new_groups->FUN_004ba7d0(stream))
             stream->status = STATUS_MISUSE;
         int old = this->groups.count;
-        this->groups.FUN_004baab0(old + groups.count, -1, 1);
+        this->groups.set_size(old + groups.count, -1, 1);
         ParameterGroup *to = &this->groups.elements[old];
         const ParameterGroup *from = groups.elements;
         for (i = groups.count; i; i--)
             (to++)->FUN_0047b0f0(from++);
     }
     if (this->items.count == 0) {
-        Class_00732cf4 *own = &this->items;
+        ResearchItemArray *own = &this->items;
         if (!own->FUN_004ba940(stream))
             stream->status = STATUS_MISUSE;
     } else {
         if (!new_items->FUN_004ba940(stream))
             stream->status = STATUS_MISUSE;
         int old = this->items.count;
-        this->items.FUN_004bad40(old + items.count, -1, 1);
+        this->items.set_size(old + items.count, -1, 1);
         ResearchItem *to = &this->items.elements[old];
         const ResearchItem *from = items.elements;
         for (i = items.count; i; i--)
@@ -863,21 +863,21 @@ int Class_00732cd4::FUN_004ba160(Stream *stream)
     return 1;
 }
 
-int Class_00732cd4::FUN_004ba360(Stream *stream)
+int ParameterDatabase::FUN_004ba360(Stream *stream)
 {
     write(stream, PAR_MAGIC);
     write(stream, PAR_VERSION);
-    Class_00732d04 *groups = &this->groups;
+    ParameterGroupArray *groups = &this->groups;
     if (!groups->FUN_004ba8c0(stream))
         stream->status = STATUS_MISUSE;
-    Class_00732cf4 *items = &this->items;
+    ResearchItemArray *items = &this->items;
     if (!items->FUN_004baa30(stream))
         stream->status = STATUS_MISUSE;
     return 1;
 }
 
 // Every entry's name, with its id
-int Class_00732cd4::FUN_004ba3d0()
+int ParameterDatabase::FUN_004ba3d0()
 {
     ByteText name;
     name.init();
@@ -887,29 +887,29 @@ int Class_00732cd4::FUN_004ba3d0()
         int entries = group->entry_count;
         for (int j = 0; j < entries; j++) {
             ParameterEntry *entry = group->entry((WORD)j);
-            if (field_40.find(entry->field_4)) {
+            if (ids_by_name.find(entry->name)) {
                 name.release();
                 return 0;
             }
             int id = (i << 16) + j;
-            field_40.at(entry->field_4) = id;
+            ids_by_name.at(entry->name) = id;
         }
     }
     name.release();
     return 1;
 }
 
-int Class_00732cd4::FUN_004ba710(int index)
+int ParameterDatabase::FUN_004ba710(int index)
 {
     return values((field_5c & 0xffff0000) + index)[1].word;
 }
 
-ParameterValue *Class_00732cd4::FUN_004ba750(int index)
+ParameterValue *ParameterDatabase::FUN_004ba750(int index)
 {
     return values((field_60 & 0xffff0000) + index);
 }
 
-unsigned Class_00732cd4::FUN_004ba790(int index)
+unsigned ParameterDatabase::FUN_004ba790(int index)
 {
     return values((field_64 & 0xffff0000) + index)->word;
 }
@@ -925,58 +925,58 @@ static __forceinline void set_at_grow(A *array, int index, const T &element)
     array->elements[index] = element;
 }
 
-Class_00732d58 *Class_00732d58::FUN_004bcda0(unsigned kind, unsigned size)
+ParameterRule *ParameterRule::FUN_004bcda0(unsigned kind, unsigned size)
 {
-    Type_004bcda0 element;
+    SizeRule element;
     set_vftable(this, &vftable);
-    element.field_0 = 0;
-    element.field_4 = kind;
-    element.field_8 = size;
-    set_at_grow(&DAT_0076cec8, DAT_0076cec8.count, element);
+    element.is_for_type = 0;
+    element.kind_or_type = kind;
+    element.struct_size = size;
+    set_at_grow(&g_size_rules, g_size_rules.count, element);
     return this;
 }
 
-Class_00732d58 *Class_00732d58::FUN_004bcf90(const char *name, unsigned type, unsigned size)
+ParameterRule *ParameterRule::FUN_004bcf90(const char *name, unsigned type, unsigned size)
 {
-    Type_004bcda0 element;
+    SizeRule element;
     set_vftable(this, &vftable);
-    element.field_0 = 1;
-    element.field_4 = type;
-    element.field_8 = size;
-    set_at_grow(&DAT_0076cec8, DAT_0076cec8.count, element);
+    element.is_for_type = 1;
+    element.kind_or_type = type;
+    element.struct_size = size;
+    set_at_grow(&g_size_rules, g_size_rules.count, element);
     return this;
 }
 
-Class_00732d58 *Class_00732d58::FUN_004bd150(unsigned kind, unsigned name, unsigned id)
+ParameterRule *ParameterRule::FUN_004bd150(unsigned kind, unsigned name, unsigned id)
 {
-    Type_004bd150 element;
+    NameRule element;
     set_vftable(this, &vftable);
     element.field_0 = 0;
     element.field_4 = kind;
     element.field_8 = name;
     element.field_c = id;
-    set_at_grow(&DAT_0076ceb0, DAT_0076ceb0.count, element);
+    set_at_grow(&g_name_rules, g_name_rules.count, element);
     return this;
 }
 
-Class_00732d58 *Class_00732d58::FUN_004bd310(const char *of, unsigned type, unsigned name, unsigned id)
+ParameterRule *ParameterRule::FUN_004bd310(const char *of, unsigned type, unsigned name, unsigned id)
 {
-    Type_004bd150 element;
+    NameRule element;
     set_vftable(this, &vftable);
     element.field_0 = 1;
     element.field_4 = type;
     element.field_8 = name;
     element.field_c = id;
-    set_at_grow(&DAT_0076ceb0, DAT_0076ceb0.count, element);
+    set_at_grow(&g_name_rules, g_name_rules.count, element);
     return this;
 }
 
-void Class_00732d58::destruct()
+void ParameterRule::destruct()
 {
     set_vftable(this, &vftable);
 }
 
-Class_00732d58 *Class_00732d58::deleting_destructor(unsigned flags)
+ParameterRule *ParameterRule::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (flags & 1)

@@ -23,17 +23,17 @@ public:
     static const Vftable vftable;
 
     ScreenPicture *construct(const RECT *place);        // the constructor, with nothing in it,
-    ScreenPicture *LS_0066ec20(const ScreenPicture *other);     // of another's place and texture,
-    ScreenPicture *LS_0066ece0(const ScreenPicture *other, DWORD color);    // and in this colour
+    ScreenPicture *construct_like(const ScreenPicture *other);  // of another's place and texture,
+    ScreenPicture *construct_coloured(const ScreenPicture *other, DWORD color);  // and in this colour
     // Its texture's part, the texture and which of its images; blinks: how
     // many moments it's shown, and as many not, from shown to hidden; from:
     // the moment it's first drawn
-    int LS_0066eda0(const float *part, Texture *texture, WORD image, DWORD color,
-                    WORD blinks, int filtered, int by_alpha, WORD shown, WORD hidden, DWORD from);
+    int make_picture(const float *part, Texture *texture, WORD image, DWORD color,
+                     WORD blinks, int filtered, int by_alpha, WORD shown, WORD hidden, DWORD from);
 
-    void LS_0066ee90(int how);          // drawn; bits 1 and 2: 0x9dd114's test and the depth
+    void draw(int how);                 // drawn; bits 1 and 2: g_test_depth's test and the depth
     // Drawn in a window that scrolls, this much further down: 0 before its moment
-    int LS_0066f130(int down, int how);
+    int draw_scrolled(int down, int how);
 
     __forceinline void init();
     __forceinline void let_go();
@@ -42,29 +42,29 @@ public:
     __forceinline void blink(DWORD now);
     __forceinline void step(DWORD now, int always_back);
 
-    Texture *field_4;                   // the texture, or 0
+    Texture *texture;                   // the texture, or 0
     RECT screen_rect;                   // where it is on the screen
     float texture_part[4];              // the texture's part: left, right, top, bottom
-    float field_28;                     // what's cut off that at the top
-    float field_2c;                     // and at the bottom
-    DWORD field_30;                     // its colour
+    float cut_top;                      // what's cut off that at the top
+    float cut_bottom;                   // and at the bottom
+    DWORD colour;                       // its colour
     BYTE unknown_34[0x38 - 0x34];
-    WORD field_38;                      // bits; 0 to 12: which of the texture's images, 13: blended
+    WORD picture_flags;                 // bits; 0 to 12: which of the texture's images, 13: blended
                                         // by its alpha, 14: not drawn, 15: the nearest filter, not
                                         // the linear one
-    WORD field_3a;                      // blinking: every how many moments it starts again; or 0
-    WORD field_3c;                      // the moment of those it's shown from
-    WORD field_3e;                      // and the one it's hidden from
-    DWORD field_40;                     // the moment it's first drawn
-    DWORD field_44;                     // its texture's images one after the other; bits 0 to 15:
+    WORD blink_period;                  // blinking: every how many moments it starts again; or 0
+    WORD shown_from;                    // the moment of those it's shown from
+    WORD hidden_from;                   // and the one it's hidden from
+    DWORD first_moment;                 // the moment it's first drawn
+    DWORD animation;                    // its texture's images one after the other; bits 0 to 15:
                                         // how many moments each, 16 to 27: which, 28: at all,
                                         // 29 and 30: which way after the last
-    DWORD field_48;                     // the moment they began
-    BYTE field_4c;                      // the step to the next
+    DWORD animation_start;              // the moment they began
+    BYTE animation_step;                // the step to the next
     BYTE unknown_4d[0x50 - 0x4d];
-    Sound *field_50;                    // played once it's drawn, or 0
-    int field_54;                       // its top and its bottom, as they're drawn in a window
-    int field_58;                       // that scrolls
+    Sound *sound;                       // played once it's drawn, or 0
+    int drawn_top;                      // its top and its bottom, as they're drawn in a window
+    int drawn_bottom;                   // that scrolls
 };
 
 __forceinline ScreenPicture *new_rectangle(const RECT *place)
@@ -74,57 +74,57 @@ __forceinline ScreenPicture *new_rectangle(const RECT *place)
 }
 
 // A window's image's rectangles
-class Class_0073c8c0 : public OwnedArray<ScreenPicture> {
+class ScreenPictureArray : public OwnedArray<ScreenPicture> {
 public:
-    virtual Class_0073c8c0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ScreenPictureArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    void FUN_00668e80(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     static const Vftable vftable;
 };
 
 // The looks: their array (g_looks its elements)
-class Class_0073c830 : public OwnedArray<Look> {
+class LookArray : public OwnedArray<Look> {
 public:
-    virtual Class_0073c830 *FUN_006692c0(unsigned flags);  // the deleting destructor
+    virtual LookArray *FUN_006692c0(unsigned flags);       // the deleting destructor
 
-    void FUN_00668e80(int size, int grow, int release);     // MFC's SetSize, Class_0073c8c0's too
+    void set_size(int size, int grow, int release);         // MFC's SetSize, ScreenPictureArray's too
 
     static const Vftable vftable;
 };
 
 // The fonts'
-class Class_0073c840 : public OwnedArray<GameFont> {
+class GameFontArray : public OwnedArray<GameFont> {
 public:
-    virtual Class_0073c840 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual GameFontArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
-    void FUN_006696f0(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     static const Vftable vftable;
 };
 
 // The sounds'
-class Class_0073c850 : public OwnedArray<Sound> {
+class SoundArray : public OwnedArray<Sound> {
 public:
-    virtual Class_0073c850 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual SoundArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
-    void FUN_00669010(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     static const Vftable vftable;
 };
 
 // The lines of a text, as they're laid out (src/text.cpp)
-class Class_0073c974 {
+class TextLineArray {
 public:
     struct Line {
-        int field_0;                    // its width
-        int field_4;                    // its first character's place in the text
-        int field_8;                    // how many, with the one it's broken at
-        int field_c;                    // its height
+        int width;                      // its width
+        int first_character;            // its first character's place in the text
+        int character_count;            // how many, with the one it's broken at
+        int height;                     // its height
     };
 
-    Class_0073c974 *FUN_006696b0(unsigned flags);
-    void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
+    TextLineArray *FUN_006696b0(unsigned flags);
+    void set_size(int size, int grow, int release);         // MFC's SetSize, MoneyTransferArray's
 
     static const Vftable vftable;
 
@@ -143,24 +143,24 @@ class NameMap {
 public:
     typedef V Value;
     struct Entry {
-        Entry *field_0;                 // the next in its bucket, or free
-        unsigned field_4;               // the bucket's number
-        ByteText field_8;               // the name
-        V *field_c;
+        Entry *next;                    // the next in its bucket, or free
+        unsigned bucket;                // the bucket's number
+        ByteText name;                  // the name
+        V *value;
     };
 
     // MFC's GetStartPosition and GetNextAssoc: -1 stands for the first entry
-    __forceinline Entry *first() const { return field_c == 0 ? 0 : (Entry *)-1; }
+    __forceinline Entry *first() const { return count == 0 ? 0 : (Entry *)-1; }
     __forceinline void next(Entry *&position, ByteText &name, V *&value) const
     {
         Entry *entry = position;
         if (entry == (Entry *)-1)
-            for (unsigned i = 0; i < field_8; i++)
+            for (unsigned i = 0; i < bucket_count; i++)
                 if ((entry = buckets[i]) != 0)
                     break;
         Entry *after;
         if ((after = entry->field_0) == 0)
-            for (unsigned i = entry->field_4 + 1; i < field_8; i++)
+            for (unsigned i = entry->field_4 + 1; i < bucket_count; i++)
                 if ((after = buckets[i]) != 0)
                     break;
         position = after;
@@ -171,7 +171,7 @@ public:
     // MFC's Lookup: what's under a name, or 0
     __forceinline V *lookup(const char *name) const
     {
-        Entry *found = entry(name, hash_ignoring_case(name) % field_8);
+        Entry *found = entry(name, hash_ignoring_case(name) % bucket_count);
         return found ? found->field_c : 0;
     }
     // MFC's GetAssocAt, the bucket known
@@ -179,82 +179,82 @@ public:
     {
         if (!buckets)
             return 0;
-        for (Entry *entry = buckets[bucket]; entry; entry = entry->field_0)
-            if (FUN_006ffdb0(&entry->field_8, &name))
+        for (Entry *entry = buckets[bucket]; entry; entry = entry->next)
+            if (is_same_text(&entry->name, &name))
                 return entry;
         return 0;
     }
     // MFC's NewAssoc
     __forceinline Entry *make_entry()
     {
-        if (!field_10) {
+        if (!free_entries) {
             // the entries start 8 bytes into a block
-            Entry *entry = (Entry *)(add_pool_block(&field_14, field_18, sizeof(Entry)) + 1);
-            entry += field_18 - 1;
-            for (int i = field_18 - 1; i >= 0; i--, entry--) {
-                entry->field_0 = field_10;
-                field_10 = entry;
+            Entry *entry = (Entry *)(add_pool_block(&blocks, block_size, sizeof(Entry)) + 1);
+            entry += block_size - 1;
+            for (int i = block_size - 1; i >= 0; i--, entry--) {
+                entry->next = free_entries;
+                free_entries = entry;
             }
         }
-        Entry *entry = field_10;
-        field_10 = entry->field_0;
-        field_c++;
-        construct_strings(&entry->field_8, 1);
-        entry->field_c = 0;
+        Entry *entry = free_entries;
+        free_entries = entry->next;
+        count++;
+        construct_strings(&entry->name, 1);
+        entry->value = 0;
         return entry;
     }
     // MFC's operator []: what's under a name, made with nothing if it isn't
     // there
     __forceinline V *&at(const char *name)
     {
-        unsigned bucket = hash_ignoring_case(name) % field_8;
+        unsigned bucket = hash_ignoring_case(name) % bucket_count;
         Entry *found = entry(name, bucket);
         if (!found) {
             if (!buckets) {
-                unsigned count = field_8;
+                unsigned count = bucket_count;
                 buckets = (Entry **)allocate_cleared(count * sizeof(Entry *));
                 memset(buckets, 0, count * sizeof(Entry *));
-                field_8 = count;
+                bucket_count = count;
             }
             found = ((T *)this)->new_entry();
-            found->field_4 = bucket;
-            found->field_8.assign(name);
-            found->field_0 = buckets[bucket];
+            found->bucket = bucket;
+            found->name.assign(name);
+            found->next = buckets[bucket];
             buckets[bucket] = found;
         }
-        return found->field_c;
+        return found->value;
     }
 
     // MFC's RemoveAll
     __forceinline void remove_all()
     {
         if (buckets) {
-            for (unsigned i = 0; i < field_8; i++)
-                for (Entry *entry = buckets[i]; entry; entry = entry->field_0)
-                    destruct_strings(&entry->field_8, 1);
+            for (unsigned i = 0; i < bucket_count; i++)
+                for (Entry *entry = buckets[i]; entry; entry = entry->next)
+                    destruct_strings(&entry->name, 1);
         }
         if (buckets)
             deallocate(buckets);
         buckets = 0;
-        field_c = 0;
-        field_10 = 0;
-        field_14->free_chain();
-        field_14 = 0;
+        count = 0;
+        free_entries = 0;
+        blocks->free_chain();
+        blocks = 0;
     }
 
     BYTE unknown_0[4];                  // its vtable
     Entry **buckets;                    // the buckets, or 0
-    unsigned field_8;                   // how many: 17
-    int field_c;                        // how many entries
-    Entry *field_10;                    // the free ones
-    BlockLink *field_14;                // the blocks they come from
-    int field_18;                       // how many a block has: 10
+    unsigned bucket_count;              // how many: 17
+    int count;                          // how many entries
+    Entry *free_entries;                // the free ones
+    BlockLink *blocks;                  // the blocks they come from
+    int block_size;                     // how many a block has: 10
 };
 
-class Class_0073c860 : public NameMap<Class_0073c860, Class_0073c840> {
+class GameFontMap : public NameMap<GameFontMap, GameFontArray> {
 public:
-    Entry *FUN_00669920();              // a new entry, of no bucket yet (MFC's NewAssoc)
-    __forceinline Entry *new_entry() { return FUN_00669920(); }
+    Entry *new_entry_called();          // a new entry, of no bucket yet (MFC's NewAssoc)
+    __forceinline Entry *new_entry() { return new_entry_called(); }
 
     static const Vftable vftable;
 };
@@ -264,7 +264,7 @@ class __declspec(novtable) LineCharacters {
 public:
     __forceinline LineCharacters()
     {
-        set_vftable(this, &Class_0072b6b0::vftable);
+        set_vftable(this, &NumberArrayBase::vftable);
         elements = 0;
         grow_by = 0;
         room = 0;
@@ -272,8 +272,8 @@ public:
     }
 
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int read(int a);
+    virtual int write(int a);
     virtual LineCharacters *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void FUN_00496090(int size, int grow, int release);     // WordArray's
@@ -285,9 +285,9 @@ public:
 };
 
 // Those of each line, for a text that scrolls
-class __declspec(novtable) LSClass_0075a2d4 {
+class __declspec(novtable) LineCharactersArray {
 public:
-    __forceinline LSClass_0075a2d4()
+    __forceinline LineCharactersArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -297,15 +297,15 @@ public:
     }
 
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual LSClass_0075a2d4 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual LineCharactersArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     typedef LineCharacters Element;
 
-    void LS_0067df40(int size, int grow, int release);      // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     LineCharacters *elements;           // the elements
     int count;                          // how many
@@ -318,7 +318,7 @@ public:
 class WindowLook : public Counted {
 public:
     WindowLook *construct();            // the constructor
-    WindowLook *FUN_0065ee70(unsigned flags);       // slot 0: the deleting destructor
+    WindowLook *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     void destruct();                    // the destructor
 
     __forceinline void give_up()
@@ -329,20 +329,20 @@ public:
 
     static const Vftable vftable;
 
-    DWORD field_8;                      // the state, in its low half
-    Class_0073c8c0 field_c;             // the look's pieces
-    DWORD field_20;                     // the text's flags, as src/text.cpp takes them
-    WideText field_24;                  // the text
-    int field_28;                       // its top
-    WordArray field_2c;                 // its lines: for each how many characters are drawn before
+    DWORD state;                        // the state, in its low half
+    ScreenPictureArray pieces;          // the look's pieces
+    DWORD text_flags;                   // the text's flags, as src/text.cpp takes them
+    WideText text;                      // the text
+    int text_top;                       // its top
+    WordArray line_lengths;             // its lines: for each how many characters are drawn before
                                         // its end and how many there are, 10 bits each, and bit 31
                                         // for none
-    int field_40;                       // what the window's slot 13 gave
-    Class_0073c8c0 field_44;            // what's selected of it
-    ScreenPicture *field_58;            // the caret, or 0
-    LSClass_0075a2d4 glyphs;            // its lines' characters
-    Class_0073c8c0 characters;          // its characters
-    Class_0073ae40 field_84;            // the textures its marks name
+    int caret_and_selection;            // what the window's slot 13 gave
+    ScreenPictureArray selection_pictures;  // what's selected of it
+    ScreenPicture *caret;               // the caret, or 0
+    LineCharactersArray glyphs;         // its lines' characters
+    ScreenPictureArray characters;      // its characters
+    TextureArray mark_textures;         // the textures its marks name
 };
 
 // An image put in a window's array, the one there let go of
@@ -358,23 +358,23 @@ static __forceinline void assign_window(WindowLook *&slot, WindowLook *image)
 
 // The windows shown, the last the topmost, and the one with the keys: held,
 // or 0
-class Class_0073c880 : public WindowArray<Window> {
+class ShownWindowArray : public WindowArray<Window> {
 public:
-    virtual Class_0073c880 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ShownWindowArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 };
 
-extern "C" Class_0073c880 DAT_00a3d2b0;
-extern "C" Window *DAT_00a3d2c4;
-extern "C" int DAT_00a3d2a8;            // whether that one has the mouse too
-extern "C" void __stdcall FUN_00668980(Window *window);             // one taken from them
+extern "C" ShownWindowArray g_shown_windows;
+extern "C" Window *g_focus_window;
+extern "C" int g_focus_has_mouse;       // whether that one has the mouse too
+extern "C" void __stdcall remove_shown_window(Window *window);      // one taken from them
 
 // All of these at once, by the names of their elements in src/window.h
-extern "C" Class_0073c830 DAT_00a3d2e8;     // the looks
-extern "C" Class_0073c840 DAT_00a3d300;     // the fonts
-extern "C" Class_0073c850 DAT_00a3d318;     // the sounds
-extern "C" Class_0073ae40 DAT_00a3d330;     // the looks' textures
+extern "C" LookArray g_look_array;          // the looks
+extern "C" GameFontArray g_fonts;           // the fonts
+extern "C" SoundArray g_look_sounds;        // the sounds
+extern "C" TextureArray g_look_textures;    // the looks' textures
 
 // An array's destructor, inline
 template <class A>
@@ -395,7 +395,7 @@ __forceinline const RECT *state_piece(Look *look, WORD state, int index)
     HeldReference found;
     found.held = 0;
     look->states.find(state, found);
-    const RECT *piece = &found.held->field_10[index];
+    const RECT *piece = &found.held->pieces[index];
     found.let_go();
     return piece;
 }
@@ -405,12 +405,12 @@ __forceinline Texture *state_texture(Look *look, WORD state, int index)
     HeldReference found;
     found.held = 0;
     look->states.find(state, found);
-    int image = found.held->field_a0[index];
+    int image = found.held->piece_images[index];
     if (image < 0) {
         found.let_go();
         return 0;
     }
-    Texture *texture = DAT_00a3d330.elements[image & 0xff];
+    Texture *texture = g_look_textures.elements[image & 0xff];
     found.let_go();
     return texture;
 }
@@ -420,7 +420,7 @@ __forceinline int state_image(Look *look, WORD state, int index)
     HeldReference found;
     found.held = 0;
     look->states.find(state, found);
-    int image = found.held->field_a0[index];
+    int image = found.held->piece_images[index];
     if (image < 0) {
         found.let_go();
         return -1;

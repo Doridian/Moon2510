@@ -9,26 +9,26 @@
 #include "names.h"
 #include "console.h"
 
-extern "C" int DAT_007497ec;            // the mission chosen; -1 for none
+extern "C" int g_ai_start_mission;      // the mission chosen; -1 for none
 extern "C" int DAT_009d08d0;            // EndMission's value, kept
 extern "C" int DAT_009d08d4;
 extern "C" int DAT_009d08d8;            // with DAT_009d08dc, the mission ended
 extern "C" int DAT_009d08dc;
-extern "C" int DAT_009d0908;            // the levels that take part, a bit each
+extern "C" int g_levels_taking_part;    // the levels that take part, a bit each
 extern "C" int g_computer_level;        // the level of difficulty
-extern "C" int DAT_009d0914;            // whether a mission can be chosen
-extern "C" int DAT_009d092c;            // the meshes the campaign shows, by number
-extern "C" int DAT_009d0940;
+extern "C" int g_can_choose_mission;    // whether a mission can be chosen
+extern "C" int g_campaign_mesh_index;   // the meshes the campaign shows, by number
+extern "C" int g_ai_all_missions;
 extern "C" int DAT_009d090c;            // whether the variables below were added
 // Only in Lost Souls
-extern "C" int LSDAT_009f1b1c;
+extern "C" int g_forbidden_commands;
 
 extern "C" const char DAT_007454a0[];   // the campaigns' directory
-extern "C" const char LSDAT_00763d7c[]; // the scripts' ending
-extern "C" const char DAT_00749820[];   // the variables' names
-extern "C" const char DAT_0074980c[];
-extern "C" const char DAT_00749800[];
-extern "C" const char DAT_007497f0[];
+extern "C" const char g_script_file_ending[]; // the scripts' ending
+extern "C" const char g_ai_start_mission_name[];  // the variables' names
+extern "C" const char g_ai_available_worlds_name[];
+extern "C" const char g_ai_level_name[];
+extern "C" const char g_ai_all_missions_name[];
 
 extern "C" void FUN_00624350();
 extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version,
@@ -38,14 +38,14 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, un
 
 static __forceinline int add_others()
 {
-    int added = Command().FUN_006f0260(DAT_0074980c, (unsigned &)DAT_009d0908)
+    int added = Command().set_variable(g_ai_available_worlds_name, (unsigned &)g_levels_taking_part)
                     ->limits(0, 15)->add();
     if (!added)
         return 0;
-    added = Command().add_int(DAT_00749800, g_computer_level)->limits(0, 2)->add();
+    added = Command().add_int(g_ai_level_name, g_computer_level)->limits(0, 2)->add();
     if (!added)
         return 0;
-    added = Command().add_int(DAT_007497f0, DAT_009d0940)->limits(0, 1)->add();
+    added = Command().add_int(g_ai_all_missions_name, g_ai_all_missions)->limits(0, 1)->add();
     if (!added)
         return 0;
     return 1;
@@ -54,7 +54,7 @@ static __forceinline int add_others()
 extern "C" void FUN_00570820()
 {
     Command mission;
-    if (mission.add_int(DAT_00749820, DAT_007497ec)->add() && add_others())
+    if (mission.add_int(g_ai_start_mission_name, g_ai_start_mission)->add() && add_others())
         DAT_009d090c = 1;
     else
         DAT_009d090c = 0;
@@ -78,30 +78,30 @@ static __forceinline void start_path(ByteText &path)
 // The campaign's script started: 1
 extern "C" int __stdcall FUN_00570c60(const char *name)
 {
-    DAT_009d0914 = 0;
-    DAT_009d0908 = 0;
+    g_can_choose_mission = 0;
+    g_levels_taking_part = 0;
     DAT_009d08dc = 0;
     DAT_009d08d8 = 0;
     DAT_009d08d4 = 0;
-    LSDAT_009f1b1c = 0;
+    g_forbidden_commands = 0;
     int i;
     for (i = 0; i < 4; i++)
-        DAT_009d0930[i] = -1;
+        g_mission_of_level[i] = -1;
     DAT_009d0900 = -1;
     for (i = 0; i < 8; i++)
-        DAT_009d08e0[i] = 0x7fffffff;
-    DAT_007497ec = -1;
+        g_campaign_timers[i] = 0x7fffffff;
+    g_ai_start_mission = -1;
     g_computer_level = 1;
     ByteText path;
     start_path(path);
     path.append(name);
-    path.append(LSDAT_00763d7c);
+    path.append(g_script_file_ending);
     LoadedScript *script = load_script_by_path(path.buffer->text);
-    Type_006ce670_0 owner;
+    ScriptOwner owner;
     owner.mission = 0;
-    DAT_009d0944 = start_script_copy(script, owner);
-    DAT_009d0944->FUN_006ce660(0x10000);
-    FUN_006ce4f0(DAT_009d0944);
+    g_campaign_script = start_script_copy(script, owner);
+    g_campaign_script->FUN_006ce660(0x10000);
+    tick_script(g_campaign_script);
     if (script)
         script->release_reference();
     path.release();
@@ -130,8 +130,8 @@ const char *MissionTableEntry::FUN_00570e80()
 {
     ByteText path;
     start_path(path);
-    path.append(field_0.buffer->text);
-    path.append(LSDAT_00763d7c);
+    path.append(file_name.buffer->text);
+    path.append(g_script_file_ending);
     const char *title = title_of(path.buffer->text);
     path.release();
     return title;
@@ -140,18 +140,18 @@ const char *MissionTableEntry::FUN_00570e80()
 // The table emptied: MFC's RemoveAll
 static __forceinline void forget_script()
 {
-    DAT_009d0918.FUN_00573000(0, -1, 1);
-    RunningScript *script = DAT_009d0944;
+    g_mission_table.set_size(0, -1, 1);
+    RunningScript *script = g_campaign_script;
     if (script) {
-        script->FUN_006ce200();
+        script->end();
         deallocate(script);
-        DAT_009d0944 = 0;
+        g_campaign_script = 0;
     }
 }
 
-static __forceinline Class_0073aa4c *missions()
+static __forceinline MissionTableBase *missions()
 {
-    return &DAT_009d0918;
+    return &g_mission_table;
 }
 
 static __forceinline void read_values(Stream *stream, int *values, int count)
@@ -164,32 +164,32 @@ static __forceinline void read_values(Stream *stream, int *values, int count)
 extern "C" int __stdcall FUN_00571140(Stream *stream)
 {
     forget_script();
-    DAT_009d0908 = 0xf;
+    g_levels_taking_part = 0xf;
     DAT_009d08dc = 0;
     DAT_009d08d8 = 0;
-    DAT_009d0918.FUN_00573000(0, -1, 1);
-    DAT_009d0914 = 0;
-    DAT_009d092c = 0;
-    LSDAT_009f1b1c = 0;
+    g_mission_table.set_size(0, -1, 1);
+    g_can_choose_mission = 0;
+    g_campaign_mesh_index = 0;
+    g_forbidden_commands = 0;
     FUN_00624350();
     read_value(stream, DAT_009d0900);
-    read_value(stream, DAT_009d0914);
-    if (!missions()->FUN_00404120(stream))
+    read_value(stream, g_can_choose_mission);
+    if (!missions()->read(stream))
         stream->status = STATUS_MISUSE;
-    read_values(stream, DAT_009d08e0, 8);
-    read_value(stream, DAT_007497ec);
-    Type_006ce670_0 owner;
+    read_values(stream, g_campaign_timers, 8);
+    read_value(stream, g_ai_start_mission);
+    ScriptOwner owner;
     owner.mission = 0;
-    if (!FUN_006ce550(stream, &DAT_009d0944, owner))
+    if (!read_running_script(stream, &g_campaign_script, owner))
         return 0;
-    read_value(stream, DAT_009d0908);
+    read_value(stream, g_levels_taking_part);
     read_value(stream, DAT_009d08dc);
     read_value(stream, DAT_009d08d8);
     read_value(stream, g_computer_level);
-    read_values(stream, DAT_009d0930, 4);
-    read_value(stream, DAT_009d092c);
+    read_values(stream, g_mission_of_level, 4);
+    read_value(stream, g_campaign_mesh_index);
     read_value(stream, DAT_009d08d0);
-    read_value(stream, LSDAT_009f1b1c);
+    read_value(stream, g_forbidden_commands);
     return 1;
 }
 
@@ -197,32 +197,32 @@ extern "C" int __stdcall FUN_00571140(Stream *stream)
 extern "C" int __stdcall FUN_005712c0(Stream *stream)
 {
     write_value(stream, DAT_009d0900);
-    write_value(stream, DAT_009d0914);
-    if (!missions()->FUN_00404120_s2(stream))
+    write_value(stream, g_can_choose_mission);
+    if (!missions()->write(stream))
         stream->status = STATUS_MISUSE;
     unsigned i;
     for (i = 0; i < 8; i++)
-        write_value(stream, DAT_009d08e0[i]);
-    write_value(stream, DAT_007497ec);
-    if (!FUN_006ce5e0(stream, DAT_009d0944))
+        write_value(stream, g_campaign_timers[i]);
+    write_value(stream, g_ai_start_mission);
+    if (!write_running_script(stream, g_campaign_script))
         return 0;
-    write_value(stream, DAT_009d0908);
+    write_value(stream, g_levels_taking_part);
     write_value(stream, DAT_009d08dc);
     write_value(stream, DAT_009d08d8);
     write_value(stream, g_computer_level);
     for (i = 0; i < 4; i++)
-        write_value(stream, DAT_009d0930[i]);
-    write_value(stream, DAT_009d092c);
+        write_value(stream, g_mission_of_level[i]);
+    write_value(stream, g_campaign_mesh_index);
     write_value(stream, DAT_009d08d0);
-    write_value(stream, LSDAT_009f1b1c);
+    write_value(stream, g_forbidden_commands);
     return 1;
 }
 
 // --- the table --------------------------------------------------------------------
 
-Class_0073aa3c *Class_0073aa3c::FUN_00570b10(unsigned flags)
+Class_0073aa3c *Class_0073aa3c::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0073aa4c::vftable);
+    set_vftable(this, &MissionTableBase::vftable);
     if (elements) {
         destruct_elements(elements, count);
         deallocate(elements);
@@ -252,7 +252,7 @@ static __forceinline void destroy_entries(TableEntry *entries, int count)
 // MFC's SetSize, inline (src/setsize.h)
 static __forceinline void set_table_size(int size)
 {
-    Class_0073aa4c &table = DAT_009d0918;
+    MissionTableBase &table = g_mission_table;
     if (size == 0) {
         if (table.elements) {
             destroy_entries(table.elements, table.count);
@@ -290,16 +290,16 @@ static __forceinline void set_table_size(int size)
 // Grown to have the index: the last one cleared, once for each that's new
 extern "C" void __stdcall FUN_005715d0(int index)
 {
-    int before = DAT_009d0918.count;
+    int before = g_mission_table.count;
     set_table_size(index + 1 >= before ? index + 1 : before);
     for (; before < index; before++) {
         g_mission_entries[index].field_1c = 0;
         g_mission_entries[index].field_10 = 0;
         int i;
         for (i = 0; i < 4; i++)
-            g_mission_entries[index].field_20[i] = 0;
+            g_mission_entries[index].travel_times[i] = 0;
         for (i = 0; i < 4; i++)
-            g_mission_entries[index].field_20[3 + i] = -1;
+            g_mission_entries[index].travel_times[3 + i] = -1;
     }
 }
 
@@ -319,21 +319,21 @@ int Class_0073aa3c::FUN_00572b90(Stream *stream)
     this->count = room = 0;
     for (int i = 0; i < count; i++) {
         TableEntry entry;
-        read_string(stream, &entry.field_0);
+        read_string(stream, &entry.file_name);
         read_string(stream, &entry.field_4);
-        read_wide_string(stream, &entry.field_8);
-        read_value(stream, entry.field_c);
+        read_wide_string(stream, &entry.text);
+        read_value(stream, entry.state_bits);
         read_value(stream, entry.field_10);
         read_value(stream, entry.field_14);
         read_value(stream, entry.field_18);
         read_value(stream, entry.field_1c);
         int j;
         for (j = 0; j < 3; j++)
-            read_value(stream, entry.field_20[j]);
+            read_value(stream, entry.travel_times[j]);
         for (j = 0; j < 4; j++)
-            read_value(stream, entry.field_20[3 + j]);
+            read_value(stream, entry.travel_times[3 + j]);
         int at = this->count;
-        FUN_00573000(at + 1, -1, 1);
+        set_size(at + 1, -1, 1);
         elements[at].FUN_00573530(&entry);
     }
     return 1;
@@ -357,19 +357,19 @@ int Class_0073aa3c::FUN_00572da0(Stream *stream)
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
         TableEntry &entry = elements[i];
-        write_length_text(stream, entry.field_0.buffer->text);
+        write_length_text(stream, entry.file_name.buffer->text);
         write_length_text(stream, entry.field_4.buffer->text);
-        write_length_text(stream, entry.field_8.buffer->text);
-        write_value(stream, entry.field_c);
+        write_length_text(stream, entry.text.buffer->text);
+        write_value(stream, entry.state_bits);
         write_value(stream, entry.field_10);
         write_value(stream, entry.field_14);
         write_value(stream, entry.field_18);
         write_value(stream, entry.field_1c);
         int j;
         for (j = 0; j < 3; j++)
-            write_value(stream, entry.field_20[j]);
+            write_value(stream, entry.travel_times[j]);
         for (j = 0; j < 4; j++)
-            write_value(stream, entry.field_20[3 + j]);
+            write_value(stream, entry.travel_times[3 + j]);
     }
     return 1;
 }
@@ -380,20 +380,20 @@ int Class_0073aa3c::FUN_00572da0(Stream *stream)
 // names, for the player number, or -1
 extern "C" void __stdcall FUN_00571f70(int level, int index, int number)
 {
-    if (g_mission_entries[index].field_0.is_empty())
+    if (g_mission_entries[index].file_name.is_empty())
         return;
     ByteText path;
     start_path(path);
-    path.append(g_mission_entries[index].field_0.buffer->text);
-    path.append(LSDAT_00763d7c);
+    path.append(g_mission_entries[index].file_name.buffer->text);
+    path.append(g_script_file_ending);
     LoadedScript *script = load_script_by_path(path.buffer->text);
     RunningScript *copy = 0;
     if (script) {
-        Type_006ce670_0 owner;
+        ScriptOwner owner;
         owner.mission = 0;
         copy = start_script_copy(script, owner);
     }
-    DAT_009d0930[level] = index;
+    g_mission_of_level[level] = index;
     ByteText file;
     LoadMisAndLnd(&file_id(resource_name(&file, 0x1302, g_empty_text,
                                          g_mission_entries[index].field_4.buffer->text)
@@ -413,18 +413,18 @@ extern "C" void __cdecl FUN_00570a50()
 {
     if (!(DAT_009d0904 & 1)) {
         DAT_009d0904 |= 1;
-        set_vftable(&DAT_009d0918, &Class_0073aa4c::vftable);
-        if (DAT_009d0918.elements) {
-            destruct_elements(DAT_009d0918.elements, DAT_009d0918.count);
-            deallocate(DAT_009d0918.elements);
-            DAT_009d0918.elements = 0;
+        set_vftable(&g_mission_table, &MissionTableBase::vftable);
+        if (g_mission_table.elements) {
+            destruct_elements(g_mission_table.elements, g_mission_table.count);
+            deallocate(g_mission_table.elements);
+            g_mission_table.elements = 0;
         }
-        set_vftable(&DAT_009d0918, &ArrayRoot::vftable);
+        set_vftable(&g_mission_table, &ArrayRoot::vftable);
     }
 }
 
 extern "C" void __cdecl FUN_00570a20()
 {
-    construct_array((Class_0073aa3c *)&DAT_009d0918);
+    construct_array((Class_0073aa3c *)&g_mission_table);
     atexit(FUN_00570a50);
 }
