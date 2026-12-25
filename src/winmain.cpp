@@ -21,7 +21,7 @@
 #include "turns.h"
 #include "playing.h"
 
-LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b);
+LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM, LPARAM);
 
 extern "C" HINSTANCE g_program_instance;
 extern "C" const char *g_window_class_name;  // the window's class
@@ -146,7 +146,7 @@ extern "C" void __stdcall FUN_0040a950(int show)
 // What a frame does
 extern "C" void __stdcall FUN_00657ec0(int ticks);      // the mouse and the keys move the views,
 extern "C" void FUN_005f9de0();                         // pushed cameras move on,
-extern "C" void __stdcall draw_screen(int a);           // and the screen is drawn;
+extern "C" void __stdcall draw_screen(int still);       // and the screen is drawn;
                                                         // play_frame_sounds while no ticks run
 // What a tick does, after the network's turns (FUN_00699a20) and the sounds
 extern "C" void LS_00604e50();                          // cameras on their way,
@@ -451,7 +451,7 @@ extern "C" int FUN_00600560();                              // the one that's se
 extern "C" int FUN_005fff70();                              // the index of the device that's set
 extern "C" void FUN_005ffd60();                             // the monitors found
 extern "C" int __stdcall start_renderer(int device, HWND window);
-extern "C" void __stdcall stop_renderer(int a);
+extern "C" void __stdcall stop_renderer(int window);
 
 // What's loaded once, and let go of
 extern "C" int FUN_005eea20();                              // the meshes' textures,
