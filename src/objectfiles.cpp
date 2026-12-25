@@ -29,7 +29,7 @@
 #include "effects.h"
 #include "script.h"
 #include "buildingkind.h"
-#include "objectkind.h"
+#include "objectkindmore.h"
 
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
 extern "C" const GUID g_null_id;                    // the null one
@@ -218,7 +218,7 @@ void MapObject::leave_track()
         position.x += point.x;
         position.y += point.y;
     }
-    if ((g_parameters.values_by_id(entry_values[0x2c / 4])->word & 0x20401) == 0x20401) {
+    if (MAKES_A(g_parameters.values_by_id(entry_values[0x2c / 4]), OBJECT_GROUND_MARK)) {
         GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry_values[0x2c / 4]);
@@ -310,7 +310,7 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
     *weapon = 0;
     *flies = 0;
     unsigned kind = values->word;
-    if (kind != 0xc00101)
+    if (kind != OBJECT_VEHICLE)
         return kind;
     *flies = g_parameters.groups.elements[record->product >> 16].record_kind(record->product) == 3;
     for (int i = 0; i < 4; i++) {
@@ -320,11 +320,11 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
         const ParameterValue *item = g_parameters.values_by_id(id);
         if (item->word == OBJECT_WEAPON && item[0x1a].word != 2 && item[0x1a].word != 9)
             *weapon = 1;
-        else if (item->word == 0x402)
+        else if (item->word == OBJECT_WORKING_MOUNT)
             return OBJECT_CARRIER;
-        else if (item->word == 0x202)
+        else if (item->word == OBJECT_REPAIR_PART)
             return OBJECT_REPAIR_VEHICLE;
-        else if (item->word == 0x2002)
+        else if (item->word == OBJECT_TRANSPORTER_MOUNT)
             return OBJECT_TRANSPORTER;
         id = record->places[i].entry_in_equipment;
         if (id == -1)
@@ -332,11 +332,11 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
         item = g_parameters.values_by_id(id);
         if (item->word == OBJECT_WEAPON)
             *weapon = 1;
-        else if (item->word == 0x402)
+        else if (item->word == OBJECT_WORKING_MOUNT)
             return OBJECT_CARRIER;
-        else if (item->word == 0x202)
+        else if (item->word == OBJECT_REPAIR_PART)
             return OBJECT_REPAIR_VEHICLE;
-        else if (item->word == 0x2002)
+        else if (item->word == OBJECT_TRANSPORTER_MOUNT)
             return OBJECT_TRANSPORTER;
     }
     return OBJECT_VEHICLE;
@@ -961,7 +961,7 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
 // The same from what FUN_00479d50 writes: tiles counted from the level's corner,
 // the layer with them, and the tiles of what it's linked to. The link of one
 // that can't be made yet is given back, linked 0 then; without units and
-// what's of kind 0x801 if that's asked.
+// mines if that's asked.
 extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, int *link_x,
                                                  int *link_y, int *linked)
 {
@@ -1092,7 +1092,7 @@ static __forceinline int is_there(const MapObject *object)
 // have none, and aren't.
 extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *out)
 {
-    if ((object->class_bits() & 0x401) == 0x401
+    if (IS_A(object, OBJECT_TIMED_EFFECT)
         || IS_A(object, OBJECT_STARTING_POINT)) {
         ByteText empty;
         empty.init();

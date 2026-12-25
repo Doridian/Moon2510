@@ -360,7 +360,7 @@ static __forceinline Level *level_of(Building *building)
     return building->player_part()->get_level();
 }
 
-// What it can make once it is ready (state 0x26), or has waited long enough
+// What it can make once it is ready (STATE_WEATHER_READY), or has waited long enough
 static __forceinline void list_weather(Building *building, SelectionCommandArray *commands)
 {
     if (building->state == STATE_WEATHER_READY) {

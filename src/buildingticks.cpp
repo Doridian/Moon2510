@@ -1,7 +1,7 @@
 // What the buildings (Building, src/building.h) do in a tick, by their
 // kind: mines, those that make units, those that let vehicles through under
-// ground, those that shoot rockets, and one being put up. The functions are
-// in the building's +0xf4, which choose_tick_function sets.
+// ground, those that shoot rockets, and one being put up. Its kind's function is
+// in Building::tick_function, which choose_tick_function sets.
 #include <windows.h>
 #include "building.h"
 #include "buildingstate.h"
@@ -18,6 +18,7 @@
 #include "state.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "buildingpoints.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
@@ -753,7 +754,7 @@ int Building::FUN_00426ac0()
             aim(shot());
             Position position(0, 0, 0);
             BYTE directions[3] = { 0, 0x40, 0 };
-            point_at(4, &position);
+            point_at(POINT_MOUNTS, &position);
             shot()->place_at(&position, directions, 1);
             shot()->aim_at_position(&shot_target);
             shot()->FUN_0049cfc0();
@@ -772,7 +773,7 @@ int Building::FUN_00426ac0()
                 effect->set_seen_by(players_seeing());
                 Position position(0, 0, 0);
                 BYTE directions[3] = { 0, 0x40, 0 };
-                point_at(4, &position);
+                point_at(POINT_MOUNTS, &position);
                 effect->place_at(&position, directions, 1);
                 effect->mark_cell();
                 effect->give_up();
@@ -825,7 +826,7 @@ int Building::FUN_00426f50()
         aim(made);
         Position position(0, 0, 0);
         BYTE directions[3] = { 0, 0x40, 0 };
-        point_at(4, &position);
+        point_at(POINT_MOUNTS, &position);
         made->place_at(&position, directions, 1);
         made->aim_at_position(&shot_target);
         set_timed_flags(1);
@@ -1362,7 +1363,7 @@ int Building::FUN_00428190()
                 Position point(0, 0, 0);
                 Position position(0, 0, 0);
                 BYTE directions[3] = { 0, 0x40, 0 };
-                mesh->point_of_slot(0x14, heading, &point);
+                mesh->point_of_slot(POINT_LOADING, heading, &point);
                 point.z = 0;
                 position.x = this->position.x + point.x;
                 position.y = this->position.y + point.y;

@@ -10,6 +10,7 @@
 #include "command.h"
 #include "lists.h"
 #include "mission.h"
+#include "commandnumbers.h"
 #include "race.h"
 #include "aifeatures.h"
 #include "buildingkind.h"
@@ -26,7 +27,7 @@ static __forceinline Building *building_at(ObjectArray *list, int index)
     return static_cast<Building *>(list->elements[index]);
 }
 
-// The part's building of a number (Building's field_2ec), or 0
+// The part's building of a number (Building::ai_number), or 0
 static __forceinline Building *numbered(PlayerPart *part, int number)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
@@ -225,10 +226,10 @@ void PartAi::FUN_00580b30()
             continue;
         if (part->player->race == RACE_LC) {
             if (launcher->FUN_00434a10() && part->get_level()->FUN_00568160())
-                fire(launcher, 0x131, target);
+                fire(launcher, COMMAND_CREATE_RAIN_STORM, target);
             else if (launcher->FUN_00434a10() && part->get_level()->FUN_00568180())
-                fire(launcher, 0x132, target);
+                fire(launcher, COMMAND_CREATE_METEOR_RAIN, target);
         } else
-            fire(launcher, 0x120, target);
+            fire(launcher, COMMAND_BUILDING_SUPER_ATTACK, target);
     }
 }

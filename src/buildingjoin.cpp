@@ -13,7 +13,9 @@
 #include "player.h"
 #include "points.h"
 #include "buildingkind.h"
-#include "objectkind.h"
+#include "objectkindmore.h"
+#include "buildingpoints.h"
+#include "footprint.h"
 
 extern "C" void *__stdcall FUN_00460d90(unsigned size);
 extern "C" int g_ticks_a_second;            // ticks a second (20)
@@ -148,9 +150,6 @@ int Building::FUN_0042d460(const Position *point, int x, int y)
     tiles.empty();
     return 1;
 }
-
-// Whether a building is near a tile between it and another
-extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
 
 int Building::FUN_0042dab0(Building *other)
 {
@@ -346,7 +345,7 @@ __forceinline int Building::keeps_apart(CActive *object)
     return IS_A(object, OBJECT_SCENERY)
         && ((object->entry_values[0x54 / 4] & 6)
             || ((object->entry_values[0x54 / 4] & 0x80)
-                && (object->class_bits() & 0x20201) != 0x20201));
+                && !IS_A(object, OBJECT_WATCHING_SCENERY)));
 }
 
 int Building::FUN_0042dcf0(Building *other)
@@ -597,18 +596,18 @@ int Building::FUN_0042a790(int x, int y, int layer, const Position *position,
     if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
         || kind == BUILDING_TELEPORT || kind == BUILDING_RECYCLE_CENTER
         || kind == BUILDING_TUNNEL_ENTRANCE)
-        slot = 0x2f;
+        slot = POINT_BEFORE_DOOR;
     else if (kind == BUILDING_TRANSPORT_CENTER)
-        slot = 0x30;
+        slot = POINT_LANDING;
     else {
-        mesh->point_of_slot(0x14, direction, &offset);
+        mesh->point_of_slot(POINT_LOADING, direction, &offset);
         if (offset.x != 0x8000) {
             Position point(position);
             point.add(offset);
             if (x == point.x >> 8 && y == point.y >> 8)
                 return 1;
         }
-        slot = 0x15;
+        slot = POINT_LOADING_2;
     }
     mesh->point_of_slot(slot, direction, &offset);
     if (offset.x == 0x8000)
@@ -627,16 +626,17 @@ void Building::next_exit_point(Position *point, int *direction, int slot)
         slot = next_exit_slot;
         next_exit_slot = next_exit_slot == 0;
     }
-    mesh->point_of_slot(slot + 0x14, heading, &offset);
+    mesh->point_of_slot(slot + POINT_LOADING, heading, &offset);
     point->copy(position);
     point->add(offset);
-    *direction = mesh->mesh_slots[slot + 0x14].direction;
+    *direction = mesh->mesh_slots[slot + POINT_LOADING].direction;
     *direction += heading;
     if (slot != 2) {
         DWORD tile = g_tiles[point->tile_y()][point->tile_x()];
         int layer = point->layer();
         if ((tile >> (layer * 3 + 12) & 7) == 4
             || !(1 << ground(tile, layer) & (WORD)g_ground_kinds_to_stand)) {
+            // The other one (POINT_LOADING; named, VC6 compiles it otherwise)
             mesh->point_of_slot((slot == 0) + 0x14, heading, &offset);
             if (offset.x != 0x8000) {
                 point->copy(position);
@@ -704,7 +704,7 @@ void Building::FUN_0042ea30(int id, int on)
     production_queue.remove_at(i);
 }
 
-// An object it's to work on (0x434e80's), held
+// An object it's to work on, held
 void Building::LS_0042b930(MapObject *object)
 {
     hold(raised_building, object);
@@ -741,10 +741,10 @@ int Building::FUN_00422db0()
     return need;
 }
 
-// --- where it's shot at, kind 0x11 ------------------------------------------
+// --- whether it can shoot: an SDI defence, a silo, a plasma cannon -----------
 
-// Whether its weapon has nothing left; for the rest, whether it's repairing
-// or being sold
+// An SDI defence's weapon is loaded; the others are ready, or a silo has its next
+// shot put in
 int Building::FUN_0042eed0()
 {
     if (building_kind == BUILDING_SDI_DEFENCE) {
@@ -783,8 +783,8 @@ void Building::FUN_004285a0(Shot *shot)
     }
 }
 
-// Its armour against each of the kinds, as 0x72e9e0 has them; other numbers
-// for those with a weapon taken down, and the kinds 0x10 and 0x1b
+// Its armour against each of the kinds, as DAT_0072e9e0 has them; other numbers
+// for those with a weapon taken down, teleports and laser walls
 void Building::own_set_cursors(CursorTable *values)
 {
     values->cursors = DAT_0072e9e0;

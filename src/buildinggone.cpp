@@ -12,7 +12,7 @@
 #include "command.h"
 #include "weapon.h"
 #include "buildingkind.h"
-#include "objectkind.h"
+#include "objectkindmore.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
@@ -281,7 +281,7 @@ static __forceinline void centre(Position &position)
 // Slot 40: its tick. While it's falling, that; else what its kind does
 int Building::own_tick(int bits)
 {
-    if (!building_flags || !(building_flags & 0xef)) {
+    if (!building_flags || !(building_flags & (0xff & ~BUILDING_IS_TAKEN_DOWN))) {
         if (is_to_be_on && is_on) {
             if (!CActive::own_tick(bits))
                 return 0;
@@ -356,7 +356,7 @@ int Building::own_tick(int bits)
             if (x != place.tile_x() || y != place.tile_y() || layer != place.layer()
                 || found.object->entry_id != entry_values[0x34 / 4])
                 continue;
-            if ((found.object->class_bits() & 0x20201) != 0x20201)
+            if (!IS_A(found.object, OBJECT_WATCHING_SCENERY))
                 found.object->set_footprint_tiles(4, -1, -1, -1, -1);
             break;
         }

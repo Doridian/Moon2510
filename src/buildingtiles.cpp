@@ -15,9 +15,8 @@
 #include "effects.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "footprint.h"
 
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 // What stands or flies on a tile at a height in tiles, into a slot
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 

@@ -37,7 +37,7 @@ static __forceinline void clear(Position &position)
     position.z = 0;
 }
 
-// --- 0x72f50c: on another object --------------------------------------------
+// --- Mount: on another object ------------------------------------------------
 
 Mount *Mount::construct()
 {
@@ -151,7 +151,7 @@ found:
 }
 
 // With -1 it looks for the object's place, but doesn't use what it finds:
-// the place stays -1, field_44's
+// the place stays -1, which is object_on_it's
 int Mount::FUN_0045e320(MapObject *object, int place)
 {
     if (place == -1) {
@@ -348,7 +348,7 @@ WORD Mount::own_players_seeing()
     return mounted_on->players_seeing();
 }
 
-// --- 0x72e3d8 ---------------------------------------------------------------
+// --- WorkingMount: with an animation -----------------------------------------
 
 WorkingMount *WorkingMount::construct()
 {
@@ -444,7 +444,7 @@ int WorkingMount::own_carries_load()
     return mounted_object(0) != 0;
 }
 
-// --- 0x72eaac: 63 numbers ---------------------------------------------------
+// --- CursorTable: the cursors over each kind of target ------------------------
 
 extern "C" const CursorTable::Values DAT_0072e9e0;
 extern "C" const int g_cursor_ranks[48];
@@ -484,7 +484,7 @@ void CursorTable::set_all(int value)
         cursors.cursor_by_target[i] = value;
 }
 
-// --- 0x72eabc: for a number of ticks ----------------------------------------
+// --- TimedEffect: for a number of ticks ---------------------------------------
 
 TimedEffect *TimedEffect::construct()
 {
@@ -549,7 +549,7 @@ int TimedEffect::set_ticks(int ticks)
     return 1;
 }
 
-// --- 0x72efe0 ---------------------------------------------------------------
+// --- PlacedEffect: with a position more ---------------------------------------
 
 PlacedEffect *PlacedEffect::construct()
 {
@@ -602,7 +602,7 @@ void PlacedEffect::FUN_0045c540(Position *position)
     position->z = field_70.z;
 }
 
-// --- 0x72c21c: the light between two objects --------------------------------
+// --- BuildingBeam: from what builds to what's built ---------------------------
 
 static CountedObject *const g_null_object_beam = 0;
 
@@ -754,7 +754,7 @@ void BuildingBeam::FUN_00417250()
     leave_map(0);
 }
 
-// --- 0x72f9b0: a mark on the ground -----------------------------------------
+// --- GroundMark --------------------------------------------------------------
 
 // The marks, by cell: a bit for each layer (0 to 1), and bit 2
 extern "C" BYTE g_tiles_with_mines[256][256];
@@ -867,7 +867,7 @@ extern "C" int __stdcall FUN_0045f550(const Position *position)
            & (1 << (position->z >> 13));
 }
 
-// --- 0x72fed8 ---------------------------------------------------------------
+// --- HeldGroundMark: on another object ----------------------------------------
 
 HeldGroundMark *HeldGroundMark::construct()
 {
@@ -894,7 +894,7 @@ void HeldGroundMark::own_release_all()
     MapObject::FUN_004a7da0();
 }
 
-// --- 0x730438 ---------------------------------------------------------------
+// --- Debris -------------------------------------------------------------------
 
 __forceinline Debris *Debris::construct()
 {
@@ -985,7 +985,7 @@ extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on i
 extern "C" void *__stdcall FUN_00460410(unsigned size);
 
 // Moved by a tick: down in a curve, until it's over, out of its level or in
-// the ground. For its first ticks (field_8c) what's on the ground doesn't
+// the ground. For its first ticks (ticks_to_ground) what's on the ground doesn't
 // stop it.
 int Debris::own_tick(int bits)
 {
@@ -1146,7 +1146,7 @@ void Debris::break_up()
 #undef PIECE
 }
 
-// --- 0x73a350: between two others ------------------------------------------
+// --- LinkBeam: between two joined buildings -----------------------------------
 
 LinkBeam *LinkBeam::construct()
 {

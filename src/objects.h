@@ -1,6 +1,8 @@
-// The small map objects (src/kinds.cpp has their kinds): two families on
-// the map object. Mount (kind 2) is on another object, and carries
-// up to five itself; TimedEffect (kind 0x401) lasts a number of ticks.
+// The small objects on the map, in two families. Mounts are on another object, a
+// unit or a building, turn, and carry up to five themselves: weapons and equipment
+// (src/weapon.h, WorkingMount). TimedEffects last a number of ticks: the beams of a laser
+// wall and of what builds, marks on the ground, debris. A mine is one of its own.
+// (src/kinds.cpp makes one by its kind; the kinds in brackets are the numbers there.)
 #ifndef E2150_OBJECTS_H
 #define E2150_OBJECTS_H
 
@@ -16,17 +18,17 @@ public:
 
     static const Vftable vftable;
 
-    Mount *construct();                 // the constructor
-    void destruct();                    // the destructor
-    Mount *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    Mount *construct();
+    void destruct();
+    Mount *own_deleting_destructor(unsigned flags);
     int own_make_from_entry(int entry);  // slot 6: made of an entry
     void own_set_up(int unused);        // slot 7
     void update_place();                // its place and angles on what it's on
     void own_release_held();            // slot 5: what's on it off it, and let go of
     void own_release_all();             // slots 14 and 15
     void own_leave_level(Level *level);
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     MapObject *own_child(int unused);       // slot 27: the first object on it
     int own_put_child(MapObject *object, int unused, int unused_2); // slot 28: put on it
     int own_remove_ammunition_object(int unused);  // slot 29: taken off it
@@ -58,7 +60,7 @@ public:
     MapObject *mounts[4];
     MapObject *mounted_on;              // the unit or building it's on, through what's
                                         // between (own_set_up)
-    BYTE turn_speed;                    // how far it turns in a tick (is_at_rest)
+    BYTE turn_speed;                    // how far it turns in a tick
     BYTE barrel_speed;
     BYTE middle_heading;                // the middle of its turn
     BYTE wanted_heading;                // the heading it turns to
@@ -79,10 +81,10 @@ class WorkingMount : public Mount {
 public:
     static const Vftable vftable;
 
-    WorkingMount *construct();          // the constructor
-    WorkingMount *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    WorkingMount *construct();
+    WorkingMount *own_deleting_destructor(unsigned flags);
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     // An animation begun, by the frames its entry gives, and a tick of one:
     // 0 once it's over
     void FUN_0045bfc0();
@@ -106,12 +108,12 @@ public:
 
     static const Vftable vftable;
 
-    TimedEffect *construct();           // the constructor
-    void destruct();                    // the destructor
-    TimedEffect *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    TimedEffect *construct();
+    void destruct();
+    TimedEffect *own_deleting_destructor(unsigned flags);
     int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     int own_tick(int bits);             // slot 40, a tick: 0 once its time is up
 
     int ticks_left;                     // the ticks left
@@ -123,26 +125,26 @@ class PlacedEffect : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    PlacedEffect *construct();          // the constructor
-    void destruct();                    // the destructor
-    PlacedEffect *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    PlacedEffect *construct();
+    void destruct();
+    PlacedEffect *own_deleting_destructor(unsigned flags);
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     void FUN_0045c540(Position *position); // slot 321: its position more
 
     Position field_70;
 };
 
-// Between two others, held: seen while both are (vtable 0x73a350; a
-// building's +0x26c, Building::switch_join)
+// The beam between two buildings that are joined, a laser wall's: seen while both are
+// (Building::joined_objects)
 class LinkBeam : public PlacedEffect {
 public:
     static const Vftable vftable;
 
-    LinkBeam *construct();              // the constructor
-    LinkBeam *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    LinkBeam *construct();
+    LinkBeam *own_deleting_destructor(unsigned flags);
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     int own_tick(int a);                // slot 40, a tick: 1, its ticks over and over
     void FUN_0055b3f0();
     int own_is_seen_by(WORD bits);      // slot 304: whether players see both
@@ -153,18 +155,17 @@ public:
     PlacedObject *second_object;
 };
 
-// The light between two objects (0x98 bytes, kind 0x2100401, from the pool
-// FUN_00460b30): what BuildingTransport builds with. Its position is one end, the
-// position more the other.
+// The beam a BuildingTransport builds with, between it and what it builds (kind
+// 0x2100401). Its position is one end, the one that PlacedEffect adds the other
 class BuildingBeam : public PlacedEffect {
 public:
     static const Vftable vftable;
 
-    BuildingBeam *construct();          // the constructor
-    BuildingBeam *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    BuildingBeam *construct();
+    BuildingBeam *own_deleting_destructor(unsigned flags);
     void own_release_all();             // slot 14
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     int own_is_seen_by(WORD players);   // slot 304: whether both are seen
     void FUN_00416e90(MapObject *from, MapObject *to);
     void FUN_004171a0();                // moved with them
@@ -180,21 +181,21 @@ public:
 
 class PuffSource;
 
-// Those from a pool (src/pool.cpp), kind 0x20401: a mark left on the ground
-// (the bits of g_tiles_with_mines)
+// A mark left on the ground (kind 0x20401); its tile has a bit for it in
+// g_tiles_with_mines
 class GroundMark : public TimedEffect {
 public:
     virtual unsigned FUN_0045f590();    // the low four bits of its entry's flags
 
     static const Vftable vftable;
 
-    GroundMark *construct();            // the constructor
-    void destruct();                    // the destructor
-    GroundMark *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    GroundMark *construct();
+    void destruct();
+    GroundMark *own_deleting_destructor(unsigned flags);
     int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
     void mark_cell();                   // its cell marked
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     void own_put_from_save();           // slot 291
     int own_tick(int a);                // slot 40: a tick
     __forceinline int end();
@@ -207,8 +208,8 @@ class HeldGroundMark : public GroundMark {
 public:
     static const Vftable vftable;
 
-    HeldGroundMark *construct();        // the constructor
-    HeldGroundMark *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    HeldGroundMark *construct();
+    HeldGroundMark *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);               // slots 1 and 2: read, written
     int own_write(Stream *stream);
     void own_release_all();             // slot 14
@@ -230,11 +231,11 @@ class Debris : public TimedEffect {
 public:
     static const Vftable vftable;
 
-    Debris *construct_called();         // the constructor
-    Debris *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    Debris *construct_called();
+    Debris *own_deleting_destructor(unsigned flags);
     int own_make_from_entry(unsigned entry);  // slot 6: made of an entry
-    int own_read(Stream *stream);               // slot 1: read
-    int own_write(Stream *stream);              // slot 2: written
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     void own_release_all();             // slot 14
     void own_leave_map(int keeps_number);  // slot 16: taken away
     int own_tick(int bits);             // slot 40: a tick
@@ -242,7 +243,7 @@ public:
                                         // put on the map and sent off, somewhat at random
     void leave_mark();                  // the mark it leaves where it comes down, and
     void break_up();                    // the pieces it breaks into
-    Debris *construct();                // 0x4620e0, inline
+    Debris *construct();                // the same inline
 
     int speed_x;                        // how far it goes in a tick, along
     int speed_y;                        // and down the map,
@@ -253,8 +254,8 @@ public:
     PuffSource *puffs;                  // the puffs it leaves behind it, held
 };
 
-// 63 numbers (vtable 0x72eaac, 0x100 bytes; two of the game's own, FUN_0047b4b0):
-// each an index of g_cursor_ranks
+// Which cursor is shown over each of 63 kinds of target, by what the selected units
+// can do: each an index of g_cursor_ranks
 class CursorTable {
 public:
     static const Vftable vftable;
@@ -265,7 +266,7 @@ public:
     void FUN_0045c270(const CursorTable *other); // another's where they're higher by
                                                     // the table
     void set_all(int value);            // all set
-    void destruct();                    // the destructor
+    void destruct();
 
     struct Values {
         int cursor_by_target[63];
@@ -275,19 +276,18 @@ public:
     Values cursors;
 };
 
-// An object of the kind 0x801 (0x7c bytes), which a vehicle lays on the
-// ground (src/minelayer.cpp)
+// What a mine layer lays on the ground (0x7c bytes; src/minelayer.cpp)
 class Mine : public PlacedObject {
 public:
     static const Vftable vftable;
 
-    Mine *construct();                  // the constructor
+    Mine *construct();
     int FUN_00498110(PlayerPart *part);         // whose it is, set; 1
     PlayerPart *FUN_00498130();         // and returned
     // Its own functions in the base's slots
-    Mine *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
-    int own_read(Stream *stream);               // 1: read
-    int own_write(Stream *stream);              // 2: written
+    Mine *own_deleting_destructor(unsigned flags);
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     int own_put_at_tile(int x, int y, int z, BYTE facing, int a);  // 13: at a tile
     void own_leave_map(int a);          // 16: taken away
     int FUN_00498140(const Position *from, Position *out);              // 24: its place

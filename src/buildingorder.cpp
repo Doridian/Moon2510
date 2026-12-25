@@ -11,6 +11,7 @@
 #include "mesh.h"
 #include "buildingkind.h"
 #include "commandnumbers.h"
+#include "objectkind.h"
 
 // The slot's own, for what no class of units knows: 0
 extern "C" int __stdcall FUN_005463a0(UnitCommand *command);
@@ -186,10 +187,10 @@ static __forceinline void attack(Building *building, UnitCommand *command)
         MapObject *part = building->child(i);
         if (!part)
             continue;
-        if (has_kind(part, 0x102))
+        if (has_kind(part, OBJECT_WEAPON))
             ((Weapon *)part)->fire_at_object(command->target_object, -1, -1);
         MapObject *upper = part->child(0);
-        if (upper && has_kind(upper, 0x102))
+        if (upper && has_kind(upper, OBJECT_WEAPON))
             ((Weapon *)upper)->fire_at_object(command->target_object, -1, -1);
     }
 }
@@ -201,11 +202,11 @@ static __forceinline void attack_point(Building *building, UnitCommand *command)
         MapObject *part = building->child(i);
         if (!part)
             continue;
-        if (has_kind(part, 0x102))
+        if (has_kind(part, OBJECT_WEAPON))
             ((Weapon *)part)->fire_at_tile(command->parameters[0], command->parameters[1],
                                            command->parameters[2], 1, -1);
         MapObject *upper = part->child(0);
-        if (upper && has_kind(upper, 0x102))
+        if (upper && has_kind(upper, OBJECT_WEAPON))
             ((Weapon *)upper)->fire_at_tile(command->parameters[0], command->parameters[1],
                                             command->parameters[2], 1, -1);
     }
@@ -319,8 +320,8 @@ static __forceinline void sell_or_stop(Building *building)
     building->set_changed();
 }
 
-// What a weather control can do, each once it has waited long enough (state 0x25)
-// or is ready (0x26)
+// What a weather control can do, each once it has waited long enough
+// (STATE_WEATHER_CHARGES) or is ready (STATE_WEATHER_READY)
 static __forceinline void make_rain(Building *building, UnitCommand *command)
 {
     if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568160())
@@ -519,7 +520,7 @@ int Building::own_give_command(UnitCommand *command)
     case 0x149:
         if (building_kind != BUILDING_HEADQUARTERS)
             return 1;
-        player_part()->LS_004cff70(command->type - 0x13a);
+        player_part()->LS_004cff70(command->type - COMMAND_SPY_PLAYER_0);
         set_changed();
         return 1;
     default:

@@ -27,7 +27,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "race.h"
-#include "objectkind.h"
+#include "objectkindmore.h"
 #include "aifeatures.h"
 
 // --- the console's commands -----------------------------------------------------
@@ -36,7 +36,7 @@ extern "C" const char g_ai_load_script_name[];  // the three commands' names
 extern "C" const char g_ai_features_name[];
 extern "C" const char g_ai_dump_flags_name[];
 extern "C" const char g_two_numbers_format[];  // two numbers
-extern "C" const char DAT_0074a530[];   // the AI's +0x1c4 and +0x1c8, shown
+extern "C" const char DAT_0074a530[];   // PartAi::features and features_2, shown
 extern "C" const char DAT_007498bc[];   // three numbers
 extern "C" const char g_script_file_ending[]; // the scripts' ending
 extern "C" int g_ai_commands_added;     // whether the three commands were added
@@ -262,7 +262,7 @@ void PartAi::FUN_005881b0()
 
 // --- its builders and mounts --------------------------------------------------------
 
-// The entry's +0x98: a unit's kind of movement is its bits 3 to 5
+// What the unit's entry stands on: its kind of movement is bits 3 to 5
 struct Movement {
     unsigned field_0 : 3;
     unsigned kind : 3;
@@ -307,7 +307,7 @@ CountedObject *PartAi::find_free_builder(const PlacedObject *building)
 
 static __forceinline int is_mount_802(MapObject *object)
 {
-    return (object->class_bits() & 0x802) == 0x802;
+    return IS_A(object, OBJECT_EQUIPMENT);
 }
 
 void PartAi::improve_mounts(Building *unit)
@@ -1316,7 +1316,7 @@ void PartAi::plan_defences()
     }
 }
 
-// What a building of its or a unit aims at, kept in its field_ac
+// Who shot last at a unit of its
 static __forceinline CountedObject *aim_of(CountedObject *unit)
 {
     return ((CActive *)unit)->own_get_last_shooter();
@@ -1895,7 +1895,7 @@ int PartAi::carry_out_plans()
             if (plan->near_x != -1 && plan->near_y != -1) {
                 point.x = plan->near_x;
                 point.y = plan->near_y;
-                // The second race's kind 1 stands on its tile either way
+                // The ED's power plant stands on its tile either way
                 if (plan->building_kind == AI_POWER_PLANT && part->player->race == RACE_ED) {
                     point.x--;
                     point.z = 0;
@@ -1916,7 +1916,7 @@ int PartAi::carry_out_plans()
                 }
             } else if (plan->building_number >> 16 == AI_REFINERY
                 && plan->building_number - (AI_REFINERY << 16) > 0) {
-                // The kind 7 by the kind 6 of its number
+                // A refinery by the mine of its number
                 Building *building = numbered_by_call(part, plan->building_number - 0x10000);
                 if (building) {
                     point.x = high_byte(building->position.x);
@@ -1991,7 +1991,7 @@ static __forceinline int working_of_kind(PlayerPart *part, int kind)
     return count;
 }
 
-// As many as its enemy has of the kinds 8 and 7, two at least and three for
+// As many as its enemy has mines (the LC) or refineries, two at least and three for
 // the third race; one without a unit for the others
 static __forceinline int wanted_mines(PartAi *ai)
 {
@@ -2589,7 +2589,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
             add_held(&repair_vehicles, vehicle);
     } else if (IS_A(vehicle, OBJECT_MINELAYER))
         add_held(&mine_layers, vehicle);
-    else if ((vehicle->class_bits() & 0x4c00101) == 0x4c00101) {
+    else if (IS_A(vehicle, OBJECT_HARVESTER)) {
         add_held(&resource_vehicles, vehicle);
         int x, y;
         if (find_place(0, high_byte(vehicle->position.x),
@@ -2645,7 +2645,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         add_held(&transporters, vehicle);
     else {
         MapObject *mount = vehicle->child(0);
-        if (mount && (mount->class_bits() & 0x802) == 0x802) {
+        if (mount && IS_A(mount, OBJECT_EQUIPMENT)) {
             switch (vehicle->entry_values[0x98 / 4] >> 3 & 7) {
             case 0:
             case 1:

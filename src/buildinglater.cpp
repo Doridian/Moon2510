@@ -13,11 +13,9 @@
 #include "commandnumbers.h"
 #include "race.h"
 #include "objectkind.h"
+#include "footprint.h"
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
-
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 class Class_00731158 { public: static const Vftable vftable; };
 
@@ -60,7 +58,7 @@ static __forceinline int distance(int x, int y)
 // --- a vehicle let in, or a tick of it ----------------------------------------
 
 // A vehicle that asks to come in: 1 it can, 0 it can't, -1 not yet (the door
-// opens). One without the building it goes with (+0x294) forgets that one.
+// opens). One without the building it goes with (linked_building) forgets that one.
 int Building::LS_00430bf0(ScriptedUnit *vehicle)
 {
     if (building_kind != BUILDING_RECYCLE_CENTER && (!linked_building || !(linked_building->flags & 2))) {
@@ -157,7 +155,8 @@ int Building::FUN_00437920(CActive *vehicle, int from_x, int from_y)
 
 // --- destroyed ----------------------------------------------------------------
 
-// Its recycle percent: its own (+0xc8), or the one its player has for its type
+// Its recycle percent: its own, if a script has given it one, or else the one its
+// player has for its kind
 int Building::own_recycle_percent()
 {
     int own = CActive::get_recycle_percent();
@@ -171,7 +170,7 @@ void Building::LS_00434e80()
 {
     if ((building_flags & BUILDING_IS_TAKEN_DOWN) && values()->kind == BUILDING_TUNNEL_ENTRANCE)
         return;
-    building_flags = building_flags & ~8 | 0x10;
+    building_flags = building_flags & ~BUILDING_IS_SOLD | BUILDING_IS_TAKEN_DOWN;
     {
         Room<ObjectArray> carried;
         carried->elements = 0;
@@ -225,7 +224,7 @@ void Building::LS_00434e80()
 // --- hung from a transport ----------------------------------------------------
 
 // Left on the ground as a wall is, at half of 100 hit points, by a transport
-// that takes it (0x558320)
+// that takes it
 void Building::LS_00435120()
 {
     Edges edges(0, 0, 0, 0);
@@ -275,7 +274,7 @@ void Building::LS_00435120()
     player_part()->get_level()->ground_changed(&edges, 0);
 }
 
-// Let go to fall to the ground under it (its state 0x23)
+// Let go to fall to the ground under it (STATE_FALLS)
 void Building::let_fall()
 {
     int height = g_ground_height[position.tile_y()][position.tile_x()];
@@ -291,7 +290,7 @@ void Building::LS_004353b0()
     leave_map(0);
 }
 
-// --- its weapons of the kind 10 -----------------------------------------------
+// --- its weapons that can look for targets themselves --------------------------
 
 static __forceinline int looks_itself(MapObject *object)
 {

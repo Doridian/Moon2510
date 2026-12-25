@@ -9,16 +9,13 @@
 #include "mesh.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "buildingpoints.h"
+#include "footprint.h"
 
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A' where none
 
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall FUN_0054a280(unsigned bits, unsigned __int64 *joined);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
-extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
 extern "C" int __stdcall is_flat_enough(const int *corners);
-// Whether a building is near a tile, in a rectangle
-extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
 
 // A cell of a footprint with a cell more on each side, by its bit
 static __forceinline int has_cell(unsigned __int64 rows, int down, int along)
@@ -156,9 +153,9 @@ static __forceinline int find_doors(Building *building, int kind, const Position
     WORD y = position->y * 256 + 128;
     if (kind == BUILDING_FACTORY || kind == BUILDING_FACTORY_LC || kind == BUILDING_BASE
         || kind == BUILDING_TELEPORT || kind == BUILDING_RECYCLE_CENTER) {
-        has_first = door_at(building, 0x2f, direction, x, y, 0, first);
+        has_first = door_at(building, POINT_BEFORE_DOOR, direction, x, y, 0, first);
     } else if (kind == BUILDING_TUNNEL_ENTRANCE) {
-        has_first = door_at(building, 0x2f, direction, x, y, position->z, first);
+        has_first = door_at(building, POINT_BEFORE_DOOR, direction, x, y, position->z, first);
         if (has_first) {
             if (first.z == 0) {
                 if (g_tiles[first.y >> 8][first.x >> 8] & 0x80000) {
@@ -176,10 +173,10 @@ static __forceinline int find_doors(Building *building, int kind, const Position
             }
         }
     } else if (kind == BUILDING_TRANSPORT_CENTER) {
-        has_first = door_at(building, 0x30, direction, x, y, 0, first);
+        has_first = door_at(building, POINT_LANDING, direction, x, y, 0, first);
     } else {
-        has_first = door_at(building, 0x14, direction, x, y, 0, first);
-        has_second = door_at(building, 0x15, direction, x, y, 0, second);
+        has_first = door_at(building, POINT_LOADING, direction, x, y, 0, first);
+        has_second = door_at(building, POINT_LOADING_2, direction, x, y, 0, second);
     }
     return 1;
 }
@@ -379,7 +376,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int any, in
     Position point((WORD)(position->x * 256 + 128),
                    (WORD)(position->y * 256 + 128), 0);
     Position offset(0, 0, 0);
-    mesh->point_of_slot(0x2f, direction << 6, &offset);
+    mesh->point_of_slot(POINT_BEFORE_DOOR, direction << 6, &offset);
     if ((short)offset.x != -0x8000) {
         point.x += offset.x;
         point.y += offset.y;

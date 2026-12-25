@@ -13,6 +13,7 @@
 #include "commandnumbers.h"
 #include "gamestate.h"
 #include "objectkind.h"
+#include "buildingpoints.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
@@ -52,7 +53,7 @@ void Building::own_get_position(int number, Position *point)
         return;
     }
     Position offset(0, 0, 0);
-    mesh->point_of_slot(number + 0x18, heading, &offset);
+    mesh->point_of_slot(number + POINT_TARGETS, heading, &offset);
     point->copy(position);
     point->add(offset);
 }
@@ -78,7 +79,7 @@ int Building::FUN_0041d1b0()
 void Building::FUN_0041d2f0(int number, Position *point)
 {
     Position offset(0, 0, 0);
-    mesh->point_of_slot(number + 0x1c, heading, &offset);
+    mesh->point_of_slot(number + POINT_EXITS, heading, &offset);
     point->copy(position);
     point->add(offset);
 }
@@ -86,7 +87,7 @@ void Building::FUN_0041d2f0(int number, Position *point)
 void Building::FUN_0042d630(Position *point, int slot)
 {
     Position offset(0, 0, 0);
-    mesh->point_of_slot(slot + 4, heading, &offset);
+    mesh->point_of_slot(slot + POINT_MOUNTS, heading, &offset);
     point->copy(position);
     point->add(offset);
 }
@@ -94,30 +95,30 @@ void Building::FUN_0042d630(Position *point, int slot)
 void Building::FUN_00423b40(Position *point, int *direction)
 {
     Position offset(0, 0, 0);
-    mesh->point_of_slot(0x30, heading, &offset);
+    mesh->point_of_slot(POINT_LANDING, heading, &offset);
     point->copy(position);
     point->add(offset);
-    *direction = mesh->mesh_slots[0x30].direction;
+    *direction = mesh->mesh_slots[POINT_LANDING].direction;
     *direction += heading;
 }
 
 void Building::FUN_00423d90(Position *point, int *direction)
 {
     Position offset(0, 0, 0);
-    mesh->point_of_slot(0x14, heading, &offset);
+    mesh->point_of_slot(POINT_LOADING, heading, &offset);
     point->copy(position);
     point->add(offset);
-    *direction = mesh->mesh_slots[0x14].direction;
+    *direction = mesh->mesh_slots[POINT_LOADING].direction;
     *direction += heading;
 }
 
 void Building::FUN_0042e7a0(Position *point, int *direction, int slot)
 {
     Position offset(0, 0, 0);
-    mesh->point_of_slot(slot + 0x14, heading, &offset);
+    mesh->point_of_slot(slot + POINT_LOADING, heading, &offset);
     point->copy(position);
     point->add(offset);
-    *direction = mesh->mesh_slots[slot + 0x14].direction;
+    *direction = mesh->mesh_slots[slot + POINT_LOADING].direction;
     *direction += heading;
     round_direction(direction);
 }
@@ -126,10 +127,10 @@ __forceinline void Building::exit_at(const Position *position, int direction,
                                      Position *point, int *out)
 {
     Position offset(0, 0, 0);
-    mesh->point_of_slot(0x30, direction, &offset);
+    mesh->point_of_slot(POINT_LANDING, direction, &offset);
     point->copy(*position);
     point->add(offset);
-    *out = (BYTE)(mesh->mesh_slots[0x30].direction + direction);
+    *out = (BYTE)(mesh->mesh_slots[POINT_LANDING].direction + direction);
 }
 
 void Building::FUN_00434580(const Position *position, int direction,
@@ -916,17 +917,17 @@ __forceinline void Building::tile_at(int slot, Position *point, int *direction)
 
 void Building::FUN_0042ffd0(Position *point, int *direction)
 {
-    tile_at(0x2e, point, direction);
+    tile_at(POINT_INSIDE_DOOR, point, direction);
 }
 
 void Building::own_best_weapon_range(Position *point, int *direction)
 {
-    tile_at(0x2f, point, direction);
+    tile_at(POINT_BEFORE_DOOR, point, direction);
 }
 
 void Building::FUN_004310b0(Position *point, int *direction)
 {
-    tile_at(0x30, point, direction);
+    tile_at(POINT_LANDING, point, direction);
 }
 
 __forceinline int Building::nearest(int first, const Position *from,
@@ -952,12 +953,12 @@ __forceinline int Building::nearest(int first, const Position *from,
 
 int Building::own_nearest_target_point(const Position *from, Position *point)
 {
-    return nearest(0x18, from, point);
+    return nearest(POINT_TARGETS, from, point);
 }
 
 int Building::own_nearest_exit_point(const Position *from, Position *point)
 {
-    return nearest(0x1c, from, point);
+    return nearest(POINT_EXITS, from, point);
 }
 
 // --- the entries of others --------------------------------------------------
@@ -1266,7 +1267,7 @@ int Building::FUN_00420680(const Position *position)
     return 0;
 }
 
-// --- a direction for those of kind 0x17 -------------------------------------
+// --- the solar batteries turned to the sun -----------------------------------
 
 void Building::FUN_00423250(int angle, int from_source)
 {
@@ -2341,7 +2342,7 @@ int Building::FUN_004280d0()
     return 0;
 }
 
-// --- the two of its kind (0x1b) it's joined to ------------------------------
+// --- the two laser walls it's joined to --------------------------------------
 
 // Another no longer joined to it, or with none given both of them
 __forceinline void Building::unjoin(Building *other)
@@ -2568,7 +2569,7 @@ void Building::FUN_00433ad0(const Position *position)
     int direction;
     if (building_kind == BUILDING_SUPPLY_CENTER) {
         Position offset(0, 0, 0);
-        mesh->point_of_slot(0x30, heading, &offset);
+        mesh->point_of_slot(POINT_LANDING, heading, &offset);
         point.copy(this->position);
         if (offset.x != 0x8000)
             point.add(offset);
@@ -2582,7 +2583,7 @@ void Building::FUN_00433ad0(const Position *position)
         if (building_kind == BUILDING_TRANSPORT_CENTER) {
             int turned = heading;
             Position offset;
-            mesh->point_of_slot(0x30, turned, &offset);
+            mesh->point_of_slot(POINT_LANDING, turned, &offset);
             point.assign(&this->position);
             point.FUN_00418d30(&offset);
             direction = heading;
@@ -2605,7 +2606,7 @@ void Building::FUN_00433ad0(const Position *position)
 
 // --- the vehicle it lets out ------------------------------------------------
 
-// A command to move to the position its +0x1d4 holds, for the vehicle
+// A command to move to its exit_target, for the vehicle
 __forceinline UnitCommand *Building::send_away(CActive *vehicle)
 {
     UnitCommand *command = make_command(COMMAND_MOVE);
@@ -2720,7 +2721,7 @@ void Building::FUN_00432ea0()
 
 // --- switched on and off ----------------------------------------------------
 
-// Bit 18 of the tile at its door (slot 330) set or cleared, and the tile shown
+// Bit 18 of the tile at its door set or cleared, and the tile shown
 __forceinline void Building::mark_door(int on)
 {
     Position point(0, 0, 0);
@@ -2973,7 +2974,7 @@ void Building::own_put_from_save()
 
 // --- removed, and given to another player -----------------------------------
 
-// A wall (kind 0x24) destroyed as slot 300 does, counted for a part that did
+// A wall destroyed as any building is, counted for a part that did
 // it, and gone
 __forceinline void Building::destroy_wall(PlayerPart *part)
 {
@@ -3082,7 +3083,7 @@ void Building::FUN_00422170()
     }
 }
 
-// --- the ammunition's units ordered (kind 8) ---------------------------------
+// --- a supply centre: the units that wait for ammunition ----------------------
 
 int Building::FUN_00425db0()
 {
@@ -3153,7 +3154,7 @@ void Building::FUN_0041b520()
     if (values()->field_d0 != -1) {
         Position offset(0, 0, 0);
         for (int i = 0; i < 2; i++) {
-            mesh->point_of_slot(i + 0x24, heading, &offset);
+            mesh->point_of_slot(i + POINT_PUFFS, heading, &offset);
             if ((short)offset.x != -0x8000 && !puff_sources[i] && g_game_state != GAME_EDITOR) {
                 has_puff_sources = 1;
                 Position point(position.x + offset.x,

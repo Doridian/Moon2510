@@ -151,15 +151,15 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_00438510(Stream *stream);           // read
     virtual int FUN_00438710(Stream *stream);           // written
-    virtual HeldPairArray *deleting_destructor(unsigned flags);   // the deleting destructor
+    virtual HeldPairArray *deleting_destructor(unsigned flags);
 
     // The index of the pair with the unit, and with the supply vehicle if it isn't
     // 0, or -1
     int FUN_00438150(CountedObject *object, CountedObject *other);
     static const Vftable vftable;
 
-    void destruct();                    // the destructor
-    void set_size(int size, int grow, int release);         // MFC's SetSize
+    void destruct();
+    void set_size(int size, int grow, int release);
 
     // MFC's RemoveAt with a count of one
     __forceinline void remove_at(int index)
@@ -184,8 +184,8 @@ public:
         count--;
     }
 
-    HeldPair *elements;                 // the elements
-    int count;                          // how many
+    HeldPair *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -225,15 +225,15 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_004159c0(Stream *stream);           // read
     virtual int FUN_00474150(Stream *stream);           // written
-    virtual BuildingArray *deleting_destructor(unsigned flags);   // the deleting destructor
+    virtual BuildingArray *deleting_destructor(unsigned flags);
 
     BuildingArray *construct();         // the constructor: empty
     void set_size(int size, int grow, int release);         // ObjectArray's
 
     static const Vftable vftable;
 
-    Building **elements;                // the elements, held
-    int count;                          // how many
+    Building **elements;    // held
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -244,7 +244,7 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_004159c0(Stream *stream);           // read
     virtual int FUN_00474150(Stream *stream);           // written
-    virtual UnitArray *deleting_destructor(unsigned flags);       // the deleting destructor
+    virtual UnitArray *deleting_destructor(unsigned flags);
 
     UnitArray *construct();             // the constructor: empty
     __forceinline UnitArray *empty()        // the same inline
@@ -260,8 +260,8 @@ public:
 
     static const Vftable vftable;
 
-    CActive **elements;                  // the elements, held
-    int count;                          // how many
+    CActive **elements;    // held
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -294,11 +294,11 @@ public:
 // An array of words whose destructor leaves AmmunitionLoadArray's base's vtable
 // (locals of Building::FUN_00431d10 and SupplyVehicle::own_deleting_destructor)
 struct Type_00438a80 {
-    void destruct();                    // the destructor
+    void destruct();
 
     const Vftable *vftable;
-    int *elements;                      // the elements
-    int count;                          // how many
+    int *elements;
+    int count;
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
@@ -307,15 +307,15 @@ struct Type_00438a80 {
 // for it (0x28 bytes): Building::waiting_orders and field_2c0 list them
 class ObjectWithOrders {
 public:
-    ObjectWithOrders *construct_called();  // the constructor
+    ObjectWithOrders *construct_called();
     ObjectWithOrders *FUN_00437b60(const ObjectWithOrders *from);  // the copy constructor
 
     __forceinline void construct();     // the same inline (src/building.cpp)
     __forceinline void construct(CountedObject *object);    // with an object, held
     __forceinline void destroy();
     __forceinline void let_go();        // an element's, by its words' array's functions
-    void destruct();                    // the destructor
-    ObjectWithOrders *deleting_destructor(unsigned flags);  // the deleting destructor
+    void destruct();
+    ObjectWithOrders *deleting_destructor(unsigned flags);
 
     CountedObject *object;              // held
     int field_4;                        // it goes before all those without
@@ -330,7 +330,7 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_004381d0(Stream *stream);           // read
     virtual int FUN_00438420(Stream *stream);           // written
-    virtual ObjectWithOrdersArray *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ObjectWithOrdersArray *deleting_destructor(unsigned flags);
 
     // The index of the object's, or -1
     __forceinline int find(CountedObject *object)
@@ -342,10 +342,10 @@ public:
     }
     void FUN_00437d20(const ObjectWithOrders *element);  // one added, in its place
     typedef ObjectWithOrders Element;
-    void set_size(int size, int grow, int release);         // MFC's SetSize
+    void set_size(int size, int grow, int release);
     static const Vftable vftable;
 
-    void destruct();                    // the destructor
+    void destruct();
     ObjectWithOrdersArray *FUN_00439010(unsigned flags);  // its base's deleting destructor
 
     // SetSize to none
@@ -374,8 +374,8 @@ public:
         count--;
     }
 
-    ObjectWithOrders *elements;         // the elements
-    int count;                          // how many
+    ObjectWithOrders *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -410,16 +410,16 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_0054f070(Stream *stream);           // read from a stream
     virtual int FUN_0054f160(Stream *stream);           // written to one
-    virtual AmmunitionLoadArray *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual AmmunitionLoadArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
     typedef AmmunitionLoad Element;
 
-    void destruct();                    // the destructor, out of line
-    void set_size(int size, int grow, int release);         // MFC's SetSize
+    void destruct();
+    void set_size(int size, int grow, int release);
 
-    AmmunitionLoad *elements;           // the elements
-    int count;                          // how many
+    AmmunitionLoad *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -429,9 +429,9 @@ class Class_0072cd80 { public: static const Vftable vftable; };
 
 // A unit to bring ammunition to (0x20 bytes)
 struct SupplyRequest {
-    SupplyRequest *construct();         // the constructor
-    void destruct();                    // the destructor
-    SupplyRequest *deleting_destructor(unsigned flags);  // the deleting destructor
+    SupplyRequest *construct();
+    void destruct();
+    SupplyRequest *deleting_destructor(unsigned flags);
 
     CActive *supplied_unit;             // the unit, held
     int urgency;                        // each is worth three tiles of distance
@@ -444,15 +444,15 @@ public:
     virtual unsigned class_bits();
     virtual int FUN_0054f220(Stream *stream);           // read from a stream
     virtual int FUN_0054f430(Stream *stream);           // written to one
-    virtual SupplyRequestArray *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual SupplyRequestArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
     typedef SupplyRequest Element;
 
-    void set_size(int size, int grow, int release);         // MFC's SetSize
+    void set_size(int size, int grow, int release);
 
-    SupplyRequest *elements;            // the elements
-    int count;                          // how many
+    SupplyRequest *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -466,11 +466,11 @@ class SupplyVehicle : public Vehicle {
 public:
     static const Vftable vftable;
 
-    SupplyVehicle *construct();         // the constructor
+    SupplyVehicle *construct();
     // Its own functions in the bases' slots
-    SupplyVehicle *own_deleting_destructor(unsigned flags);  // 3: the deleting destructor
-    int own_read(Stream *stream);               // 1: read
-    int own_write(Stream *stream);              // 2: written
+    SupplyVehicle *own_deleting_destructor(unsigned flags);
+    int own_read(Stream *stream);
+    int own_write(Stream *stream);
     void own_put_from_save();           // 322
     void own_release_all();             // 14 and 15: let go of by a level
     void own_leave_level(Level *level);
@@ -606,8 +606,8 @@ public:
     void switch_off();
     void FUN_0041d550();                // switched on if it can be
     void switch_power(int on);
-    Building *construct();              // the constructor
-    void destruct();                    // the destructor
+    Building *construct();
+    void destruct();
     Building *own_deleting_destructor(unsigned flags);  // 3
     void own_set_up(int number);        // 7: with the weapons its entry names
     void own_leave_ways();              // 350: gone from where it stood

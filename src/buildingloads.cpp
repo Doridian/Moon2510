@@ -1,4 +1,4 @@
-// The building that has units brought ammunition (kind 8, src/building.h):
+// The supply centre, which has units brought ammunition (src/building.h):
 // what those that wait lack, whether a vehicle's load is enough for them,
 // and a vehicle loaded with it (src/supply.cpp has the vehicles).
 #include <windows.h>
@@ -219,7 +219,7 @@ int Building::FUN_00432bd0(CActive *vehicle)
 }
 
 // Whether those that wait on the surface lack as much together as it takes to
-// send a vehicle (its +0x2a8), or it's told not to ask (-1: no)
+// send a vehicle (its field_2a8), or it's told not to ask (-1: no)
 int Building::FUN_00433270()
 {
     if (field_2a8 == -1)

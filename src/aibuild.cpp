@@ -19,6 +19,7 @@
 #include "race.h"
 #include "aifeatures.h"
 #include "buildingkind.h"
+#include "objectkind.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -31,7 +32,7 @@ static __forceinline int next_random()
 
 static UnitList *const g_null_unit_list = 0;          // 0: what a slot let go of is set to
 
-// A slot let go of by its deleting destructor (0x404820)
+// A slot let go of by its deleting destructor
 struct DeletingSlot {
     __forceinline DeletingSlot() : field_0(0) {}
 
@@ -153,7 +154,7 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
     }
     record.product = id;
     DWORD *values = values_of(id);
-    if ((values[0] & 0xc00101) != 0xc00101)
+    if ((values[0] & OBJECT_VEHICLE) != OBJECT_VEHICLE)
         return 0;
     record.shield = values[0x64 / 4] == -1 || shield < 0 ? -1
         : (int)values[0x68 / 4] < shield ? values[0x68 / 4]

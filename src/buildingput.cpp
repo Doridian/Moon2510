@@ -11,13 +11,11 @@
 #include "mesh.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "buildingpoints.h"
+#include "footprint.h"
 
 extern "C" WORD g_tunnel_heights[256][256];  // the tunnels' ground, 0x200 more where there's none
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A' where none
-
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
-extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
 
 // The ground's height, and the tunnels' floor
 static __forceinline int height_at(int x, int y, int layer)
@@ -133,7 +131,7 @@ int Building::own_put_at_tile(int x, int y, int layer, int direction, int flags)
             // The tile its transport comes down on with it
             Position point(0, 0, 0);
             Position offset(0, 0, 0);
-            ((Building *)raised_building)->mesh->point_of_slot(0x30, direction, &offset);
+            ((Building *)raised_building)->mesh->point_of_slot(POINT_LANDING, direction, &offset);
             point.assign(&position);
             point.FUN_00418d30(&offset);
             if (point.y >> 8 < y)

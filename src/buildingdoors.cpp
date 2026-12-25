@@ -10,6 +10,7 @@
 #include "terrain.h"
 #include "vehicle.h"
 #include "buildingkind.h"
+#include "buildingpoints.h"
 
 static __forceinline void put(Position *point, int x, int y, int layer)
 {
@@ -174,7 +175,7 @@ static __forceinline int quarter(int x, int y)
     return 3;
 }
 
-// The tiles of its footprint from its mesh's slot 0x2e on, the way slot 0x2f
+// The tiles of its footprint from inside its door on, the way the point before it
 // is from it, marked as what comes out of it goes over them
 void Building::mark_exit_tiles()
 {
@@ -186,8 +187,8 @@ void Building::mark_exit_tiles()
     unsigned cells = mesh->turned_footprints[heading >> 6];
     int up = cells >> 28 & 3;
     int left = cells >> 30;
-    mesh->point_of_slot(0x2e, heading, &from);
-    mesh->point_of_slot(0x2f, heading, &to);
+    mesh->point_of_slot(POINT_INSIDE_DOOR, heading, &from);
+    mesh->point_of_slot(POINT_BEFORE_DOOR, heading, &to);
     if (from.x == 0x8000 || to.x == 0x8000)
         return;
     from.x += 0x80;
@@ -230,8 +231,8 @@ void Building::mark_exit_tiles()
     }
 }
 
-// The other end's buildings: of the kind 0x10, those switched on that go with
-// it; of the kind 0x19, the one it goes with
+// The other ends: a teleport's, those switched on that go with it; a tunnel's, the
+// one it goes with
 void Building::FUN_00430d10(ObjectArray *out)
 {
     out->set_size(0, -1, 1);

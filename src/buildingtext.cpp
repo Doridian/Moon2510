@@ -1,6 +1,6 @@
 // What the selection's panel says of a building (src/pages.h, SelectionPage;
-// SelectionPage::refresh_building_text, Lost Souls' 0x4db5d0): what it has of its own by its kind, looked
-// at each time and shown again once any of it has changed.
+// SelectionPage::refresh_building_text): what it has of its own by its kind,
+// looked at each time and shown again once any of it has changed.
 #include <windows.h>
 #include <string.h>
 #include "pagetools.h"

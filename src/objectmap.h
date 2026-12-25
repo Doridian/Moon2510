@@ -1,5 +1,5 @@
-// The live objects by their number (+0x6c, src/unit.h): what the
-// multiplayer game's messages call them by (FUN_0054c2a0 finds one).
+// The live objects by their number (PlacedObject::object_number, src/unit.h): what the
+// multiplayer game's messages call them by.
 #ifndef E2150_OBJECTMAP_H
 #define E2150_OBJECTMAP_H
 
@@ -14,18 +14,17 @@ class PlacedObject;
 // out of line (src/lists.h)
 struct ObjectNumberEntry {
     ObjectNumberEntry *next;            // the next in its bucket, or in the free list
-    unsigned field_4;                   // its hash: a sixteenth of the number
+    unsigned field_4;                   // the number of its bucket
     unsigned field_8;                   // the number
     CountedObject *field_c;             // the object, held
 };
 
-// The map (the shape of MFC's CMap; the static at g_objects_by_number, made by
-// FUN_005463c0 with 17 buckets and blocks of 10)
+// The map, in the shape of MFC's CMap; the only one is g_objects_by_number
 class ObjectNumberTable {
 public:
     static const Vftable vftable;
 
-    ObjectNumberTable *FUN_0054c310(unsigned flags);  // slot 3, the deleting destructor
+    ObjectNumberTable *FUN_0054c310(unsigned flags);  // the deleting destructor
     ObjectNumberEntry *FUN_0054c3f0();  // an entry, empty (MFC's NewAssoc)
 
     // MFC's Lookup

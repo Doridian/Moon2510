@@ -9,18 +9,15 @@
 #include "effects.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "race.h"
+#include "buildingpoints.h"
+#include "footprint.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_building = 0;
 
 extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
 extern "C" WORD g_heights_taken[256][256];  // by tile, bit 15 where a wall stands
-
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
-extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
-// Whether a building is near a tile, in a rectangle
-extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
 
 // Whether two tiles are beside each other, on one of the four sides
 static __forceinline int beside(int x, int y, int other_x, int other_y)
@@ -265,7 +262,7 @@ void Building::make_side_panel(int x, int y, int layer, int side, int entry)
     mark->give_up();
 }
 
-// The door's tile, from the points of its mesh's slots 0x2e and 0x2f: the last
+// The door's tile, from the points inside and before it: the last
 // of its own, that way, in its four by four
 void Building::door_tile(int facing, int *x, int *y, unsigned *side)
 {
@@ -274,8 +271,8 @@ void Building::door_tile(int facing, int *x, int *y, unsigned *side)
     unsigned cells = mesh->turned_footprints[facing];
     int left = cells >> 30;
     int up = cells >> 28 & 3;
-    mesh->point_of_slot(0x2e, facing << 6, &from);
-    mesh->point_of_slot(0x2f, facing << 6, &to);
+    mesh->point_of_slot(POINT_INSIDE_DOOR, facing << 6, &from);
+    mesh->point_of_slot(POINT_BEFORE_DOOR, facing << 6, &to);
     from.x += 128;
     from.y += 128;
     to.x += 128;
@@ -383,11 +380,11 @@ void Building::FUN_0042b0e0(int later, int side)
 
 // --- the buildings it carries: where they can be ----------------------------
 
-// The next of those it's to carry put on a tile, or for a builder's
-// (ParameterEntry's group kind 3) told to be made there
+// The next of those it's to carry put on a tile, or for the LC, ordered from orbit for
+// it
 void Building::FUN_0041df00(int x, int y, int direction)
 {
-    if (g_parameters.groups.elements[(int)entry_id >> 16].side == 3) {
+    if (g_parameters.groups.elements[(int)entry_id >> 16].side == RACE_LC) {
         if (has_room_to_carry()) {
             left_to_carry++;
             int index = places_to_carry.count;
@@ -659,13 +656,13 @@ void Building::door_points(int x, int y, int facing, int *inside_x, int *inside_
         || building_kind == BUILDING_BASE || building_kind == BUILDING_WATER_BASE
         || building_kind == BUILDING_TELEPORT || building_kind == BUILDING_TUNNEL_ENTRANCE
         || building_kind == BUILDING_RECYCLE_CENTER) {
-        mesh->point_of_slot(0x2f, facing, &offset);
+        mesh->point_of_slot(POINT_BEFORE_DOOR, facing, &offset);
         if (offset.x != 0x8000) {
             *inside_x = (WORD)(offset.x + middle.x) >> 8;
             *inside_y = (WORD)(offset.y + middle.y) >> 8;
         }
     } else if (building_kind == BUILDING_TRANSPORT_CENTER) {
-        mesh->point_of_slot(0x30, facing, &offset);
+        mesh->point_of_slot(POINT_LANDING, facing, &offset);
         if (offset.x != 0x8000) {
             *inside_x = (WORD)(offset.x + middle.x) >> 8;
             *inside_y = (WORD)(offset.y + middle.y) >> 8;
@@ -674,12 +671,12 @@ void Building::door_points(int x, int y, int facing, int *inside_x, int *inside_
         || building_kind == BUILDING_MINE_TRANSPORT_LC || building_kind == BUILDING_REFINERY
         || building_kind == BUILDING_RESOURCE_TRANSPORT_BASE) {
         if (values()->field_f4 & 0x31) {
-            mesh->point_of_slot(0x14, facing, &offset);
+            mesh->point_of_slot(POINT_LOADING, facing, &offset);
             if (offset.x != 0x8000) {
                 *inside_x = (WORD)(offset.x + middle.x) >> 8;
                 *inside_y = (WORD)(offset.y + middle.y) >> 8;
             }
-            mesh->point_of_slot(0x15, facing, &offset);
+            mesh->point_of_slot(POINT_LOADING_2, facing, &offset);
             if (offset.x != 0x8000) {
                 *outside_x = (WORD)(offset.x + middle.x) >> 8;
                 *outside_y = (WORD)(offset.y + middle.y) >> 8;
