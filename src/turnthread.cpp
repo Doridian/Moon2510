@@ -9,6 +9,7 @@
 #include "turnlink.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
+#include "../port/runtime/worldsum.h"
 #endif
 
 extern "C" int g_turn_flags;            // the game running (TURNS_*)
@@ -85,7 +86,7 @@ extern "C" DWORD __stdcall FUN_00697fd0(LPVOID)
                     DAT_00a3e924(message, size);
 #ifdef PORT                                 // mend: checked
                 // The original believes what's in a message, whoever sent it
-                else if (!moon_turn_message_is_good(message, size, from))
+                else if (moon_take_world_sums(message, size, from) || !moon_turn_message_is_good(message, size, from))
                     ;
 #endif
                 else

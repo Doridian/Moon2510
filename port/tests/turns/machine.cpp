@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../platform/error.h"
+#include "../../runtime/worldsum.h"
 #include "../../../src/turns.h"
 #include "../../../src/array.h"
 #include "../../../src/building.h"
@@ -342,6 +343,25 @@ void note(const char *format, ...)
         va_end(arguments);
     }
 }
+}
+
+// The world, as far as there's one: the orders carried out, and what's put wrong by the test
+void moon_sum_world(WorldSums *sums)
+{
+    memset(sums, 0, sizeof *sums);
+    DWORD sum = 2166136261u;
+    for (const CarriedOut &order : g_machine->carried_out)
+        for (unsigned char c : order.bytes)
+            sum = (sum ^ c ^ order.player << 8) * 16777619u;
+    sums->shared = sum;
+    sums->levels[2] = g_machine->drift;
+}
+void moon_tell_worlds_differ(int index, int turn, unsigned levels)
+{
+    g_machine->told |= 1 << g_session_players.elements[index].machine_number;
+    if (g_machine->network->tells())
+        fprintf(stderr, "%8.1f   machine %d: %d's world is another from turn %d on, levels %x\n", g_machine->network->now,
+                g_machine->number, g_session_players.elements[index].machine_number, turn, levels);
 }
 
 // --- the rest of the game --------------------------------------------------------------

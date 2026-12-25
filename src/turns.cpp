@@ -7,6 +7,11 @@
 #include "names.h"
 #include "state.h"
 #include "game.h"
+#ifdef PORT
+#include "../port/runtime/worldsum.h"
+extern "C" int g_turn_number;           // the next to carry out, of one that follows
+extern "C" int g_next_turn;             // and of the one that decides
+#endif
 
 extern "C" int g_turn_flags;            // the game running (src/turns.h)
 
@@ -241,6 +246,9 @@ extern "C" int __stdcall FUN_00699a20(int a)
     if (--g_ticks_left_in_turn <= 0) {
         DAT_00a3e918();
         DAT_00a3e914();
+#ifdef PORT
+        moon_turn_carried_out(g_turn_flags & TURNS_FOLLOWS ? g_turn_number : g_next_turn);
+#endif
         g_ticks_left_in_turn = g_ticks_a_turn;
         if (!(g_turn_flags & TURNS_FOLLOWS))
             g_ticks_to_next_message = 0;

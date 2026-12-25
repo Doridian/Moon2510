@@ -26,7 +26,9 @@ public:
     // Hostile ones: rough, and one of the machines sends messages that make no
     // sense, or a wrong one. The others mustn't break, and as long as the
     // same honest one decides they stay in step
-    enum Kind { AS_ORIGINAL, ROUGH, HOSTILE };
+    // Drifting ones: rough, and one machine's world is another from some time
+    // on, which the one that decides has to find
+    enum Kind { AS_ORIGINAL, ROUGH, HOSTILE, DRIFTING };
     Game(unsigned seed, Kind kind, bool story);     // story: what happens told on stderr
 
     void play();
@@ -47,12 +49,14 @@ private:
     void deliver(Machine *to, unsigned from, const Bytes &bytes, bool sure);
     void deliver_own(Machine *to, const void *message, size_t size);
     std::string twice_or_missing();
+    std::string wrong_worlds();
     void tell(Machine *from, unsigned to, const Bytes &bytes, bool sure);
 
     Random random;
     bool rough;
     bool story;
     int hostile = -1;                       // which machine is
+    int drifting = -1;                      // which one's world is another
     std::vector<Bytes> last_sent;           // for it to change
     bool host_changed = false;
     double loss;

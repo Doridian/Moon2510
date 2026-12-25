@@ -1,7 +1,7 @@
 // A network game's turns played by several machines over a made-up network
 // (docs/NETPLAY.md): `tools/turns_check.py` builds this and runs it.
 //
-//   turns [--rough | --hostile] [--lines | --story] FIRST COUNT
+//   turns [--rough | --hostile | --drifting] [--lines | --story] FIRST COUNT
 //
 // Each game is a process of its own, so that one that crashes or never ends
 // is told of as well.
@@ -71,6 +71,8 @@ int main(int count, char **arguments)
             kind = Game::ROUGH;
         else if (!strcmp(arguments[i], "--hostile"))
             kind = Game::HOSTILE;
+        else if (!strcmp(arguments[i], "--drifting"))
+            kind = Game::DRIFTING;
         else if (!strcmp(arguments[i], "--lines"))
             lines = true;
         else if (!strcmp(arguments[i], "--story"))

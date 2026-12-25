@@ -75,6 +75,8 @@ public:
     std::vector<Bytes> given;               // its own orders, as it gave them
     std::vector<Bytes> sent;                // everything it sent
     int refused = 0;                        // how many messages it found to make no sense
+    unsigned drift = 0;                     // what its world has that the others' haven't
+    unsigned told = 0;                      // a bit for each machine that it found to have another world
     int pauses = 0;                         // how often the game told it that it's paused, or not
 
 private:

@@ -5,6 +5,7 @@
 #include <tuple>
 #include "../../../src/turnflags.h"
 #include "../../../src/turnmessages.h"
+#include "../../../src/turnparts.h"
 
 bool Planned::operator<(const Planned &other) const
 {
@@ -38,6 +39,10 @@ Game::Game(unsigned seed, Kind kind, bool story)
             double when = now + random.fraction() * 20000;
             planned.push_back({when, "made up", hostile, (int)random.below(1 << 30)});
         }
+    }
+    if (kind == DRIFTING) {
+        drifting = random.below(count);
+        planned.push_back({now + random.fraction() * 20000, "drift", drifting, 0});
     }
     std::sort(planned.begin(), planned.end());
 }
@@ -146,6 +151,12 @@ void Game::deliver_own(Machine *to, const void *message, size_t size)
 
 void Game::send(Machine *from, unsigned to, const Bytes &bytes, bool sure)
 {
+    // (the original sends no sums, and its games are to be the same)
+    int code = 0;
+    if (bytes.size() >= 8)
+        memcpy(&code, &bytes[4], 4);
+    if (!rough && code == PART_SUMS)
+        return;
     if (story)
         tell(from, to, bytes, sure);
     if (hostile >= 0) {
@@ -216,7 +227,7 @@ void Game::tell(Machine *from, unsigned to, const Bytes &bytes, bool sure)
 // sent changed here and there, or parts of silly numbers
 Bytes Game::made_up(Random &random)
 {
-    static const int silly[] = {-1, -2, -3, -4, -5, 0, 1, 2, 3, 4, 5, 6, 8, 9, 12, 13, 16, 0x7fffffff, (int)0x80000000,
+    static const int silly[] = {-1, -2, -3, -4, -5, -6, 0, 1, 2, 3, 4, 5, 6, 8, 9, 12, 13, 16, 0x7fffffff, (int)0x80000000,
                                 0x10000, 0x7ffffff0, -0x7ffffff0, 255};
     auto number = [&] { return random.fraction() < .7 ? silly[random.below(sizeof silly / sizeof *silly)]
                                                        : (int)random.word(); };
@@ -325,6 +336,8 @@ void Game::happens(const Planned &planned)
         message.id = planned.value;
         message.name = name;
         deliver_own(who, &message, sizeof message);
+    } else if (what == "drift") {
+        who->drift = 1;
     } else if (what == "silent") {
         who->gone = true;                   // and nobody is told
     }
@@ -419,6 +432,26 @@ std::string Game::twice_or_missing()
     return "";
 }
 
+// The one that decides at the end, and has for a minute, knows whose world isn't its own, and says it of no other
+std::string Game::wrong_worlds()
+{
+    unsigned right = 0;
+    for (auto &machine : machines)
+        if (!machine->gone && machine->drift != host->drift)
+            right |= 1 << machine->number;
+    for (auto &machine : machines) {
+        unsigned allowed = drifting == machine->number ? ~0u : drifting >= 0 ? 1u << drifting : 0;
+        if (hostile >= 0)
+            allowed |= 1 << hostile;
+        if (machine->number != hostile && machine->told & ~allowed)
+            return text("machine %d finds the worlds of %#x to be others", machine->number, machine->told);
+    }
+    if (!host->gone && (host->told & right) != right)
+        return text("machine %d doesn't find that the worlds of %#x are others, but %#x", host->number, right,
+                    host->told);
+    return "";
+}
+
 std::string Game::wrong()
 {
     if (story)
@@ -449,7 +482,8 @@ std::string Game::wrong()
         }
         before = machine.get();
     }
-    return twice_or_missing();
+    std::string worlds = rough ? wrong_worlds() : "";
+    return worlds.empty() ? twice_or_missing() : worlds;
 }
 
 static unsigned sum(unsigned so_far, const Bytes &bytes)

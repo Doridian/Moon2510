@@ -8,11 +8,12 @@ several machines over a made-up network, natively (port/tests/turns/).
         carry out the same orders in the same turns, each order once, in the
         order it was given, and in the rough games all of them. And N in which
         one machine sends what makes no sense: the others mustn't break, and
-        stay in step while an honest one decides
+        stay in step while an honest one decides. And N in which one's world is
+        another from some time on, which has to be found, and never otherwise
   turns_check.py --mends [NAME...]
         takes each mend of the original's faults out again (the code after
-        `#ifdef PORT  // mend: NAME`), or all but the named: some game has to
-        go wrong without it
+        `#ifdef PORT  // mend: NAME`), or the named: some game has to go wrong
+        without it. 100 games of each kind, and if that shows nothing up to N
   turns_check.py --original N
         plays N games without any mend beside the original in the emulator:
         the same orders and the same messages (needs the game, see
@@ -35,7 +36,7 @@ import port  # noqa: E402
 TEST = port.PORT / "tests" / "turns"
 QUEUE = ["turnqueue", "turns", "turnthread"]
 UNDER = ["gamesetup", "strings", "widestrings", "collection", "arrays", "window"]
-KINDS = ("", "rough", "hostile")
+KINDS = ("", "rough", "hostile", "drifting")
 MEND = re.compile(r"#(ifdef|ifndef) PORT\s+// mend: (\w+)")
 # The queue reads numbers wherever they are in a message, as the original
 # does, and copies nothing from nowhere
@@ -84,16 +85,18 @@ def build(names: set[str], label: str, cxx: str, bits: int, sanitize: bool, pool
     flags = [*port.flags(cxx, bits), "-O1", "-g", "-w", *(SANITIZE if sanitize else [])]
     if bits == 32:                      # the test's own times as at 64 bits
         flags += ["-msse2", "-mfpmath=sse"]
-    headers = max(h.stat().st_mtime for d in (port.ROOT / "src", port.PORT / "include", TEST) for h in d.glob("*.h"))
+    headers = max(h.stat().st_mtime for d in (port.ROOT / "src", port.PORT / "include", port.PORT / "runtime", TEST) for h in d.glob("*.h"))
     shared = [*(port.ROOT / "src" / f"{n}.cpp" for n in UNDER), port.PORT / "runtime" / "arrays.cpp",
-              port.PORT / "runtime" / "turncheck.cpp",
+              port.PORT / "runtime" / "turncheck.cpp", port.PORT / "runtime" / "worldcheck.cpp",
               *sorted(TEST.glob("*.cpp"))]
 
     def one(job: tuple[Path, Path]) -> Path:
         source, where = job
         obj = where / f"{source.parent.name}.{source.stem}.o"
         if not obj.exists() or obj.stat().st_mtime < max(headers, source.stat().st_mtime):
-            subprocess.run(["nice", "-n", "10", cxx, *flags, "-c", str(source), "-o", str(obj)], check=True)
+            # (its state with the queue's, one for each machine: port/tests/turns/machine.cpp)
+            more = ['-DKEPT=__attribute__((section("machine")))'] if source.stem == "worldcheck" else []
+            subprocess.run(["nice", "-n", "10", cxx, *flags, *more, "-c", str(source), "-o", str(obj)], check=True)
         return obj
 
     jobs = [(s, common) for s in shared] + [(s, own) for s in without(names, own / "src")]
@@ -179,7 +182,7 @@ def main() -> int:
     ap.add_argument("--mends", nargs="*", metavar="NAME")
     ap.add_argument("--original", type=int, metavar="N")
     ap.add_argument("--story", type=int, metavar="N")
-    ap.add_argument("--kind", choices=KINDS, default="", help="with --story: rough or hostile")
+    ap.add_argument("--kind", choices=KINDS, default="", help="with --story")
     args = ap.parse_args()
     with ThreadPoolExecutor(args.jobs) as pool:
         if args.original:
@@ -189,8 +192,14 @@ def main() -> int:
             unshown = []
             for name in args.mends or mends():
                 program = build({name}, f"without-{name}", args.cxx, args.bits, True, pool)
-                wrong = [play(program, args.first, args.runs, kind, pool) for kind in KINDS]
-                print(f"without {name}: {len(wrong[0])}, {len(wrong[1])} rough and {len(wrong[2])} hostile games go wrong"
+                played, count = 0, min(100, args.runs)
+                wrong: list[list[str]] = []
+                while played < args.runs and not any(wrong):
+                    wrong = [play(program, args.first + played, count, kind, pool) for kind in KINDS[:3]]
+                    played += count
+                    count = min(2 * count, args.runs - played)
+                print(f"without {name}: of {played} games each {len(wrong[0])}, {len(wrong[1])} rough and"
+                      f" {len(wrong[2])} hostile ones go wrong"
                       + "".join(f"\n    {w[0][:150]}" for w in wrong if w), flush=True)
                 if not any(wrong):
                     unshown.append(name)
