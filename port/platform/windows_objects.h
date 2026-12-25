@@ -33,6 +33,8 @@ void set_code_page(int page);
 int byte_of(char16_t c);                // -1: the page hasn't got it
 char16_t wide_of(unsigned char c, int page = 0);      // 0: the one set
 std::string utf8_of(const WCHAR *text);
+// Asked when the player closes the window, if it's set: 1, and it stays open for now
+extern int (*ask_before_closing)();
 std::string utf8_of_bytes(const char *text);
 
 }

@@ -67,21 +67,6 @@ int ShownFilm::set_running(int) { return 0; }               // going on, or held
 
 extern "C" {
 
-// The main menu's choices without anything behind them yet (src/panels.cpp).
-// With MOON_ORIGINAL_MENUS they open as the original's do: a game recorded
-// there goes through the network's players and back
-const WCHAR *moon_not_there(int choice)
-{
-    if (getenv("MOON_ORIGINAL_MENUS"))
-        return 0;
-    platform::note("the menu's %#x", choice);
-    switch (choice) {
-    case 0x81:
-        return L"Playing over a network isn't in Moon2510 yet.";
-    }
-    return 0;
-}
-
 // Windows is told not to put the machine to sleep, or that it may again:
 // the platform's window sees to that
 void FUN_00700ef0(unsigned) {}
@@ -118,8 +103,9 @@ void release_direct3d() {}                      // its objects let go of
 
 // --- the network -----------------------------------------------------------------------
 // DirectPlay's side isn't ported (docs/ROADMAP.md, "Multiplayer"): the object
-// WinMain keeps for it has no DirectPlay, and there's no session to end. It
-// does set what the turns go by, which a game of one has too
+// WinMain keeps for it has no DirectPlay, and leaves what session there is
+// (port/net/session.cpp) as it's let go of. It sets what the turns go by, which a
+// game of one has too
 
 extern "C" {
 extern __int64 DAT_00a3e770;            // these are src/turns.h's and src/turns.cpp's
@@ -143,6 +129,12 @@ extern DWORD g_turn_flags;
 extern DWORD g_own_player;
 extern WORD g_places_without_machine;
 extern int g_ticks_to_next_message;
+extern int DAT_00a3e780;                // these are src/transfers.cpp's
+extern DWORD DAT_00a3e7a8;
+extern unsigned __int64 DAT_00a3e7a0;
+extern int DAT_00a3e79c;                // and src/turnthread.cpp's
+extern DWORD DAT_00a3e7ac;
+int FUN_0067d650(int);                  // the session left
 }
 
 struct Type_0067d410 {
@@ -168,11 +160,16 @@ Type_0067d410 *Type_0067d410::construct()
     DAT_00a3e818 = 450000000;
     DAT_00a3e810 = 1800000000;
     DAT_00a3e808 = 900000000;
+    DAT_00a3e780 = 0x2000;              // (the original's is what DirectPlay says a message has room for)
+    DAT_00a3e7a8 = 45000;
+    DAT_00a3e7ac = 45000;
+    DAT_00a3e7a0 = 600000000;
+    DAT_00a3e79c = 5;
     g_turn_flags = 0;
     g_own_player = 0;
     g_places_without_machine = 0;
     g_ticks_to_next_message = 0x7fffffff;
     return this;
 }
-void Type_0067d410::destruct() {}
+void Type_0067d410::destruct() { FUN_0067d650(1); }
 extern "C" int FUN_00695d70() { return 0; }
