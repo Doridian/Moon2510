@@ -1,5 +1,5 @@
 // The selection's panel (src/pages.h, SelectionPage) laid out: its controls
-// made (0x4d3b80; Lost Souls' 0x4d46b0)
+// made (SelectionPage::make_controls; Lost Souls' 0x4d46b0)
 #include <windows.h>
 #include <string.h>
 #include "pagetools.h"
@@ -9,15 +9,15 @@
 extern "C" CountedObject *g_selected_object;  // the object it shows, held
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit; bit 16:
                                         // the narrow ones
-extern "C" int DAT_00746578;            // the commands' tips are shown
+extern "C" int g_command_tips_shown;    // the commands' tips are shown
 extern "C" float g_screen_scale;        // the interface's scale
 extern "C" const char g_empty_text[];   // an empty text
 extern "C" const WCHAR g_empty_wide_text[];  // and one of UTF-16
 extern "C" void __stdcall FUN_004d53e0(const RECT *all, int width, int height, int index,
                                        int upright, RECT *place);
 
-STATIC_TEXT(DAT_007813f8, FUN_004d53b0)
-extern "C" BYTE DAT_007813fc;
+STATIC_TEXT(g_interface_button_width_text, destruct_interface_button_width_text)
+extern "C" BYTE g_make_controls_statics_4;
 
 static __forceinline Button *new_button()
 {
@@ -61,7 +61,7 @@ static __forceinline int magnitude(int a)
 static __forceinline void measure_arrows(SelectionPage *page, const RECT &all, int frame_x,
                                          int frame_y, int &arrow_x, int &arrow_y)
 {
-    if (page->field_19c) {
+    if (page->is_wide) {
         Look *look = g_looks[42];
         arrow_x = look->width;
         int edges = magnitude(look->height);
@@ -78,8 +78,10 @@ static __forceinline void measure_arrows(SelectionPage *page, const RECT &all, i
     }
 
     // A command's button's
-    FORMAT(DAT_007813f8, DAT_007813fc, 1, FUN_004d53b0, "translateInterfaceButtonWidth")
-    page->field_108 = measure_text(DAT_007813f8.buffer->text, 0, g_looks[3]->found_font_called(0),
+    FORMAT(g_interface_button_width_text, g_make_controls_statics_4, 1, destruct_interface_button_width_text,
+           "translateInterfaceButtonWidth")
+    page->half_tip_width = measure_text(g_interface_button_width_text.buffer->text, 0,
+                                        g_looks[3]->found_font_called(0),
         -1, 0).cx;
 }
 
@@ -90,7 +92,7 @@ static __forceinline void measure_orders(SelectionPage *page, const RECT &all, i
 {
     order_x = g_looks[37]->width;
     order_y = g_looks[37]->height;
-    if (page->field_19c) {
+    if (page->is_wide) {
         list_y = all.bottom - all.top;
         if (g_panels_shown & 0x10000) {
             list_x = list_y * 4 / 3;
@@ -131,9 +133,9 @@ static __forceinline void measure_rooms_across(SelectionPage *page, const RECT &
     some.bottom = all.bottom;
     some.right = all.right - list_x;
     some.top = all.top;
-    if (DAT_00746574) {
-        int each = page->field_108 - gap / 2;
-        FIT(count, each, some.left, some.right, arrow_x, frame_x, page->field_108)
+    if (g_orders_shown) {
+        int each = page->half_tip_width - gap / 2;
+        FIT(count, each, some.left, some.right, arrow_x, frame_x, page->half_tip_width)
         if (more && -(scaled(4.0f) / 2) - (count + 1) * each - frame_x * 2 - arrow_x - some.left
                 + all.right >= least_x)
             count++;
@@ -150,8 +152,8 @@ static __forceinline void measure_rooms_across(SelectionPage *page, const RECT &
         room = (all.right - all.bottom - all.left + all.top) / 2;
     room += whole.left;
     whole.top = all.top;
-    int each = page->field_108 - gap / 2;
-    FIT(count, each, whole.left, room, arrow_x, frame_x, page->field_108)
+    int each = page->half_tip_width - gap / 2;
+    FIT(count, each, whole.left, room, arrow_x, frame_x, page->half_tip_width)
     if (more)
         count++;
     if (count <= 0)
@@ -170,7 +172,7 @@ static __forceinline void measure_rooms_down(const RECT &all,
     some.left = all.left;
     some.top = picture.bottom - gap;
     some.bottom = all.bottom - list_y;
-    if (DAT_00746574) {
+    if (g_orders_shown) {
         int each = button_y - gap / 2;
         FIT(count, each, some.top, some.bottom, arrow_y, frame_y, button_y)
         if (more && -(scaled(4.0f) / 2) - (count + 1) * each - frame_y * 2 - some.top - arrow_y
@@ -202,7 +204,7 @@ static __forceinline void measure_rooms_down(const RECT &all,
 static __forceinline void make_hit_point_bars(SelectionPage *page, RECT &r, const RECT &inside)
 {
     int margin;
-    page->field_c4 = new_bar();
+    page->hit_point_bar = new_bar();
     margin = scaled(-2.0f);
     r.left = inside.left - margin;
     if (!g_items_have_tips)
@@ -211,39 +213,40 @@ static __forceinline void make_hit_point_bars(SelectionPage *page, RECT &r, cons
         r.top = inside.top - margin;
     r.right = (margin * 2 - inside.left + inside.right) * 2 / 3 + r.left;
     r.bottom = g_looks[69]->height + r.top;
-    page->field_c4->FUN_00630a10(0x80800000, &r, page->field_94->field_84, 0x6003, g_looks[69]);
-    page->field_c4->set_range(0, 100);
-    page->field_c8 = new_bar();
+    page->hit_point_bar->make_progress_bar(0x80800000, &r, page->picture->mesh_window, 0x6003, g_looks[69]);
+    page->hit_point_bar->set_range(0, 100);
+    page->short_hit_point_bar = new_bar();
     margin = scaled(-2.0f);
     r.left = inside.left - margin;
     if (!g_items_have_tips)
         r.top = inside.bottom - g_looks[69]->height + margin;
-    else if (!DAT_0074658c)
+    else if (!g_shield_bars_shown)
         r.top = inside.top - margin;
     else
         r.top = g_looks[68]->height + margin * -2 + inside.top;
     r.right = (margin * 2 - inside.left + inside.right) * 2 / 3 + r.left;
     r.bottom = g_looks[69]->height + r.top;
-    page->field_c8->FUN_00630a10(0x80800000, &r, page->field_94->field_84, 0x6003, g_looks[69]);
-    page->field_c8->set_range(0, 100);
+    page->short_hit_point_bar->make_progress_bar(0x80800000, &r, page->picture->mesh_window, 0x6003,
+                                                 g_looks[69]);
+    page->short_hit_point_bar->set_range(0, 100);
 }
 
 // One for the shield, beside those
 static __forceinline void make_shield_bar(SelectionPage *page, RECT &r, const RECT &inside)
 {
     int margin;
-    page->field_cc = new_bar();
+    page->shield_bar = new_bar();
     margin = scaled(-2.0f);
     r.left = inside.left - margin;
     if (!g_items_have_tips) {
-        int below = DAT_00746588 ? g_looks[69]->height - margin : 0;
+        int below = g_hit_point_bars_shown ? g_looks[69]->height - margin : 0;
         r.top = inside.bottom - g_looks[68]->height - below + margin;
     } else
         r.top = inside.top - margin;
     r.right = (margin * 2 - inside.left + inside.right) * 2 / 3 + r.left;
     r.bottom = g_looks[68]->height + r.top;
-    page->field_cc->FUN_00630a10(0x80800000, &r, page->field_94->field_84, 0x6005, g_looks[68]);
-    page->field_cc->set_range(0, 100);
+    page->shield_bar->make_progress_bar(0x80800000, &r, page->picture->mesh_window, 0x6005, g_looks[68]);
+    page->shield_bar->set_range(0, 100);
 }
 
 // The six texts in the picture's place, a line each
@@ -257,13 +260,13 @@ static __forceinline void make_texts(SelectionPage *page, RECT &r, const RECT &i
         step = -1;
     step += size.cy;
     for (i = 0; i < 6; i++) {
-        page->field_a8[i] = new_label();
+        page->value_texts[i] = new_label();
         r.left = inside.left - scaled(-2.0f);
         r.right = inside.right - scaled(2.0f);
         r.top = inside.top + step * i;
         r.bottom = r.top + size.cy;
-        ((TextControl *)page->field_a8[i])->LS_00638770(g_empty_text, 0x8000000c, &r,
-            page->field_94->field_84, i + 0x6100, g_looks[52]);
+        ((TextControl *)page->value_texts[i])->make_byte_text(g_empty_text, 0x8000000c, &r,
+            page->picture->mesh_window, i + 0x6100, g_looks[52]);
     }
 }
 
@@ -274,7 +277,7 @@ static __forceinline void make_orders(SelectionPage *page, const RECT &all, RECT
     int gap;
     RECT list;
     int width, height;
-    if (!page->field_19c) {
+    if (!page->is_wide) {
         list.left = all.left;
         list.right = all.right;
         gap = scaled(-4.0f);
@@ -290,8 +293,8 @@ static __forceinline void make_orders(SelectionPage *page, const RECT &all, RECT
         width = gap / 2 - order_x - list.left + all.right;
     }
     list.bottom = all.bottom;
-    page->field_110 = new_list();
-    if (!page->field_19c) {
+    page->order_list = new_list();
+    if (!page->is_wide) {
         r.left = list.left;
         r.top = list.bottom - height;
     } else {
@@ -300,181 +303,182 @@ static __forceinline void make_orders(SelectionPage *page, const RECT &all, RECT
     }
     r.bottom = list.bottom;
     r.right = list.right;
-    page->field_110->FUN_006323a0(0x80000400, &r, page, 0x6007, 0);
+    page->order_list->make_list(0x80000400, &r, page, 0x6007, 0);
     RECT buttons = { 0, 0, 0, 0 };
-    page->field_110->place_inside_frame(&buttons);
-    if (!page->field_19c) {
+    page->order_list->place_inside_frame(&buttons);
+    if (!page->is_wide) {
         buttons.bottom = scaled(-4.0f) / 2 - height + list.bottom;
         buttons.top = buttons.bottom - order_y;
     } else {
         buttons.right = scaled(-4.0f) / 2 + list.right - width;
         buttons.left = buttons.right - order_x;
     }
-    page->field_114 = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 0, page->field_19c, &r);
-    page->field_114->make_button(g_empty_text, 0x80001003, &r, page, 0x6008, g_looks[37]);
-    if (g_interface->field_28c == 1)
-        page->field_114->set_checked(1);
-    page->field_118 = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 1, page->field_19c, &r);
-    page->field_118->make_button(g_empty_text, 0x80001003, &r, page, 0x6009, g_looks[39]);
-    if (g_interface->field_28c == 2)
-        page->field_118->set_checked(1);
-    page->field_11c = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 2, page->field_19c, &r);
-    page->field_11c->make_button(g_empty_text, 0x80000000, &r, page, 0x600a, g_looks[40]);
-    page->field_120 = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 3, page->field_19c, &r);
-    page->field_120->make_button(g_empty_text, 0x80000000, &r, page, 0x600b, g_looks[53]);
+    page->record_button = new_button();
+    FUN_004d53e0(&buttons, order_x, order_y, 0, page->is_wide, &r);
+    page->record_button->make_button(g_empty_text, 0x80001003, &r, page, 0x6008, g_looks[37]);
+    if (g_interface->recording_state == 1)
+        page->record_button->set_checked(1);
+    page->quick_record_button = new_button();
+    FUN_004d53e0(&buttons, order_x, order_y, 1, page->is_wide, &r);
+    page->quick_record_button->make_button(g_empty_text, 0x80001003, &r, page, 0x6009, g_looks[39]);
+    if (g_interface->recording_state == 2)
+        page->quick_record_button->set_checked(1);
+    page->repeat_button = new_button();
+    FUN_004d53e0(&buttons, order_x, order_y, 2, page->is_wide, &r);
+    page->repeat_button->make_button(g_empty_text, 0x80000000, &r, page, 0x600a, g_looks[40]);
+    page->carry_out_button = new_button();
+    FUN_004d53e0(&buttons, order_x, order_y, 3, page->is_wide, &r);
+    page->carry_out_button->make_button(g_empty_text, 0x80000000, &r, page, 0x600b, g_looks[53]);
 }
 
 // The two rooms' frames, and the rooms within them
 static __forceinline void make_frames(SelectionPage *page, const RECT &all)
 {
     Button *button = new_button();
-    page->field_12c = button;
-    button->LS_00639810(g_empty_wide_text, 0x80000007, &page->field_1a0, page, 0x600e, g_looks[7]);
-    page->field_12c->place_inside_frame(&page->field_1a0);
-    page->field_1c0 = page->field_1a0.left - all.left;
-    page->field_1c4 = page->field_1a0.top - all.top;
+    page->commands_frame = button;
+    button->make_by_text(g_empty_wide_text, 0x80000007, &page->commands_room, page, 0x600e, g_looks[7]);
+    page->commands_frame->place_inside_frame(&page->commands_room);
+    page->commands_left = page->commands_room.left - all.left;
+    page->commands_top = page->commands_room.top - all.top;
     button = new_button();
-    page->field_130 = button;
-    button->LS_00639810(g_empty_wide_text, 0x80000007, &page->field_1b0, page, 0x600e, g_looks[7]);
-    page->field_130->place_inside_frame(&page->field_1b0);
+    page->building_commands_frame = button;
+    button->make_by_text(g_empty_wide_text, 0x80000007, &page->building_commands_room, page, 0x600e,
+                         g_looks[7]);
+    page->building_commands_frame->place_inside_frame(&page->building_commands_room);
 }
 
 // The two arrows, one half of the side each
 static __forceinline void make_arrows(SelectionPage *page, RECT &r, int arrow_x, int arrow_y)
 {
     Look *look;
-    if (!page->field_19c) {
+    if (!page->is_wide) {
         look = g_looks[44];
-        r.left = (page->field_1a0.right - page->field_1a0.left) / 2 + page->field_1a0.left;
+        r.left = (page->commands_room.right - page->commands_room.left) / 2 + page->commands_room.left;
         r.right = arrow_x + r.left;
-        r.bottom = page->field_1a0.bottom;
+        r.bottom = page->commands_room.bottom;
         r.top = r.bottom - arrow_y;
     } else {
         look = g_looks[42];
-        r.right = page->field_1a0.right;
+        r.right = page->commands_room.right;
         r.left = r.right - arrow_x;
-        r.top = (page->field_1a0.bottom - page->field_1a0.top) / 2 + page->field_1a0.top;
+        r.top = (page->commands_room.bottom - page->commands_room.top) / 2 + page->commands_room.top;
         r.bottom = r.top + arrow_y;
     }
-    page->field_124 = new_button();
-    page->field_124->make_button(g_empty_text, 0x80000000, &r, page, 0x600c, look);
-    if (!page->field_19c) {
+    page->back_button = new_button();
+    page->back_button->make_button(g_empty_text, 0x80000000, &r, page, 0x600c, look);
+    if (!page->is_wide) {
         look = g_looks[43];
-        r.right = (page->field_1a0.right - page->field_1a0.left) / 2 + page->field_1a0.left;
+        r.right = (page->commands_room.right - page->commands_room.left) / 2 + page->commands_room.left;
         r.left = r.right - arrow_x;
-        r.bottom = page->field_1a0.bottom;
+        r.bottom = page->commands_room.bottom;
         r.top = r.bottom - arrow_y;
     } else {
         look = g_looks[41];
-        r.right = page->field_1a0.right;
+        r.right = page->commands_room.right;
         r.left = r.right - arrow_x;
-        r.bottom = (page->field_1a0.bottom - page->field_1a0.top) / 2 + page->field_1a0.top;
+        r.bottom = (page->commands_room.bottom - page->commands_room.top) / 2 + page->commands_room.top;
         r.top = r.bottom - arrow_y;
     }
-    page->field_128 = new_button();
-    page->field_128->make_button(g_empty_text, 0x80000000, &r, page, 0x600d, look);
+    page->forward_button = new_button();
+    page->forward_button->make_button(g_empty_text, 0x80000000, &r, page, 0x600d, look);
 }
 
 // Its text, and a number at the lower right
 static __forceinline void make_name_and_number(SelectionPage *page, RECT &r, const RECT &inside,
                                                const SIZE &size)
 {
-    page->field_98 = new_label();
+    page->picture_text = new_label();
     int margin = scaled(-2.0f);
     r.left = inside.left - margin;
     r.right = inside.right - scaled(2.0f);
     r.top = inside.top - margin;
     r.bottom = r.top + size.cy * 3;
-    page->field_98->LS_00638770(g_empty_text, 0x8000000c, &r, page->field_94->field_84, 0x6001,
+    page->picture_text->make_byte_text(g_empty_text, 0x8000000c, &r, page->picture->mesh_window, 0x6001,
         g_looks[52]);
-    page->field_c0 = r.right - r.left;
-    page->field_a4 = new_label();
+    page->picture_text_width = r.right - r.left;
+    page->name_text = new_label();
     int edge = scaled(2.0f);
     r.right = inside.right - edge;
     margin = -scaled(-2.0f);
     r.bottom = inside.bottom - edge;
     r.left = r.right - (inside.right - margin * 2 - inside.left) / 3;
     r.top = r.bottom - size.cy;
-    ((TextControl *)page->field_a4)->LS_00638770(g_empty_text, 0x80000002, &r,
-        page->field_94->field_84, 0x6002, g_looks[52]);
+    ((TextControl *)page->name_text)->make_byte_text(g_empty_text, 0x80000002, &r,
+        page->picture->mesh_window, 0x6002, g_looks[52]);
 }
 
 // What is left beside the commands
 static __forceinline void keep_rest(SelectionPage *page, const RECT &all, const RECT &whole)
 {
-    if (!page->field_19c) {
-        page->field_204.left = all.left;
-        page->field_204.right = all.right;
-        page->field_204.top = whole.bottom - scaled(-4.0f);
-        page->field_204.bottom = all.bottom;
+    if (!page->is_wide) {
+        page->texts_room.left = all.left;
+        page->texts_room.right = all.right;
+        page->texts_room.top = whole.bottom - scaled(-4.0f);
+        page->texts_room.bottom = all.bottom;
     } else {
-        page->field_204.left = whole.right - scaled(-4.0f);
-        page->field_204.right = all.right;
-        page->field_204.top = all.top;
-        page->field_204.bottom = all.bottom;
+        page->texts_room.left = whole.right - scaled(-4.0f);
+        page->texts_room.right = all.right;
+        page->texts_room.top = all.top;
+        page->texts_room.bottom = all.bottom;
     }
-    page->field_214 = page->field_204.left - all.left;
-    page->field_218 = page->field_204.top - all.top;
+    page->texts_left = page->texts_room.left - all.left;
+    page->texts_top = page->texts_room.top - all.top;
 }
 
-void SelectionPage::FUN_004d3b80()
+void SelectionPage::make_controls()
 {
     RECT all = { 0, 0, 0, 0 };
     RECT r = { 0, 0, 0, 0 };
     RECT picture = { 0, 0, 0, 0 };
     RECT inside = { 0, 0, 0, 0 };
     int i;
-    field_10c = 0;
-    field_110 = 0;
-    field_114 = 0;
-    field_118 = 0;
-    field_11c = 0;
-    field_120 = 0;
-    field_124 = 0;
-    field_128 = 0;
-    field_12c = 0;
-    field_130 = 0;
-    if (field_134.count > 0)
-        field_134.count = 0;
-    field_188.clear();
-    CLOSE_TIPS_CALLED(field_14c)
-    close_tip_called(field_dc);
-    empty_text(field_a0);
+    selected_list = 0;
+    order_list = 0;
+    record_button = 0;
+    quick_record_button = 0;
+    repeat_button = 0;
+    carry_out_button = 0;
+    back_button = 0;
+    forward_button = 0;
+    commands_frame = 0;
+    building_commands_frame = 0;
+    if (command_buttons.count > 0)
+        command_buttons.count = 0;
+    command_indices.clear();
+    CLOSE_TIPS_CALLED(command_tips)
+    close_tip_called(picture_tip);
+    empty_text(picture_tip_text);
     for (i = 0; i < 4; i++)
-        close_tip_called(field_e0[i]);
+        close_tip_called(other_tips[i]);
     field_160.clear();
-    field_174.empty();
+    command_tip_texts.empty();
     clear(g_selected_object, 0);
-    field_1f0 = 0;
-    field_cc = 0;
-    field_c4 = 0;
-    field_c8 = 0;
+    commands = 0;
+    shield_bar = 0;
+    hit_point_bar = 0;
+    short_hit_point_bar = 0;
     tabs()->place_inside_frame(&all);
     if (all.right - all.left > all.bottom - all.top)
-        field_19c = 1;
+        is_wide = 1;
     else
-        field_19c = 0;
+        is_wide = 0;
 
     // The arrows' size, in whole pieces of their looks
     int frame_x = magnitude(g_looks[7]->width) / 2;
     int frame_y = magnitude(g_looks[7]->height) / 2;
     int arrow_x, arrow_y;
     measure_arrows(this, all, frame_x, frame_y, arrow_x, arrow_y);
-    if (!field_19c) {
+    if (!is_wide) {
         int most = -frame_x * 2 - -scaled(-4.0f) * 2 / 2 - all.left + all.right;
-        if (field_108 > most)
-            field_108 = most;
+        if (half_tip_width > most)
+            half_tip_width = most;
     }
     int button_y = g_looks[3]->height;
 
     // The picture: a square
     picture.left = all.left;
     picture.top = all.top;
-    if (field_19c) {
+    if (is_wide) {
         picture.bottom = all.bottom;
         picture.right = all.bottom - all.top + all.left;
     } else {
@@ -484,7 +488,7 @@ void SelectionPage::FUN_004d3b80()
 
     // The orders' list and its four buttons
     int order_x, order_y, list_x, list_y, least_x, least_y;
-    if (DAT_00746574) {
+    if (g_orders_shown) {
         measure_orders(this, all, order_x, order_y, list_x, list_y, least_x, least_y);
     } else {
         order_x = 0;
@@ -499,7 +503,7 @@ void SelectionPage::FUN_004d3b80()
     RECT some, whole;
     int gap = scaled(-4.0f);
     int count;
-    if (field_19c) {
+    if (is_wide) {
         measure_rooms_across(this, all, picture, frame_x, arrow_x, list_x, least_x, some, whole,
                              gap);
     } else {
@@ -508,62 +512,62 @@ void SelectionPage::FUN_004d3b80()
     }
 
     // The picture, its text and its number
-    field_94 = new_picture();
-    field_94->FUN_0062e490(0x80000000, &picture, this, 0x6000, 0);
-    field_94->FUN_0062ed00(DAT_00733cb4, 0.0f, 0.0f);
-    field_94->place_inside_frame(&inside);
-    SIZE size = LS_00678500(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
+    this->picture = new_picture();
+    this->picture->make_mesh_button(0x80000000, &picture, this, 0x6000, 0);
+    this->picture->set_turning(g_vehicle_turning_speed, 0.0f, 0.0f);
+    this->picture->place_inside_frame(&inside);
+    SIZE size = measure_byte_text(" ", 0, g_looks[52]->found_font_first(0), -1, 0);
     make_name_and_number(this, r, inside, size);
 
     // Its bars: two for the hit points, one for the shield
-    if (DAT_00746588 && g_looks[69])
+    if (g_hit_point_bars_shown && g_looks[69])
         make_hit_point_bars(this, r, inside);
-    if (DAT_0074658c && g_looks[68] && (!DAT_00746588 || g_looks[69]))
+    if (g_shield_bars_shown && g_looks[68] && (!g_hit_point_bars_shown || g_looks[69]))
         make_shield_bar(this, r, inside);
 
     // The six texts in its place, a line each
     make_texts(this, r, inside, size);
 
     // The lists of what's selected and of the orders
-    field_10c = new_list();
-    field_10c->FUN_006323a0(0x80000400, &picture, this, 0x6006, 0);
-    if (DAT_00746574) {
+    selected_list = new_list();
+    selected_list->make_list(0x80000400, &picture, this, 0x6006, 0);
+    if (g_orders_shown) {
         make_orders(this, all, r, order_x, order_y, some);
     } else {
-        field_110 = 0;
-        field_114 = 0;
-        field_118 = 0;
-        field_11c = 0;
-        field_120 = 0;
+        order_list = 0;
+        record_button = 0;
+        quick_record_button = 0;
+        repeat_button = 0;
+        carry_out_button = 0;
     }
 
     // The rooms kept, with their frames and the arrows
     keep_rest(this, all, whole);
-    field_1a0 = some;
-    field_1b0 = whole;
+    commands_room = some;
+    building_commands_room = whole;
     make_frames(this, all);
     make_arrows(this, r, arrow_x, arrow_y);
-    if (!field_19c) {
-        field_1a0.bottom -= arrow_y;
-        field_1b0.bottom -= arrow_y;
-        field_1cc = whole.left - some.left;
-        field_1d0 = whole.bottom - some.bottom;
+    if (!is_wide) {
+        commands_room.bottom -= arrow_y;
+        building_commands_room.bottom -= arrow_y;
+        arrows_move_x = whole.left - some.left;
+        arrows_move_y = whole.bottom - some.bottom;
     } else {
-        field_1a0.right -= arrow_x;
-        field_1b0.right -= arrow_x;
-        field_1cc = whole.right - some.right;
-        field_1d0 = whole.top - some.top;
+        commands_room.right -= arrow_x;
+        building_commands_room.right -= arrow_x;
+        arrows_move_x = whole.right - some.right;
+        arrows_move_y = whole.top - some.top;
     }
-    field_1c8 = 0;
-    field_1ec = DAT_00746574;
-    field_148 = DAT_00746578;
-    field_9c = g_items_have_tips;
-    field_1d4 = DAT_0078144c;
-    field_104 = DAT_0074657c;
-    field_d0 = DAT_00746588;
-    field_d4 = DAT_0074658c;
+    arrows_moved = 0;
+    had_orders_shown = g_orders_shown;
+    had_command_tips = g_command_tips_shown;
+    had_tips = g_items_have_tips;
+    had_hidden_arrows = g_hide_unusable_arrows;
+    had_tab_tips = g_tab_tips_shown;
+    had_hit_point_bars = g_hit_point_bars_shown;
+    had_shield_bars = g_shield_bars_shown;
     shown_kind = 0;
-    field_1f0 = g_interface->FUN_0048de70();
-    FUN_004e3fa0();
-    FUN_004d5490(0);
+    commands = g_interface->get_commands();
+    make_tab_tips();
+    refresh_selection(0);
 }

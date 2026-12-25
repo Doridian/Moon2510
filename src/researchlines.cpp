@@ -1,4 +1,4 @@
-// A line of a lab's page (src/dialog.h's Class_00734964): its button with the
+// A line of a lab's page (src/dialog.h's LabLine): its button with the
 // item's picture, its texts, the bar and the tip, made and brought up to date.
 #include "dialog.h"
 #include "dialogtext.h"
@@ -11,39 +11,47 @@
 
 #pragma inline_depth(255)
 
-extern "C" int DAT_00780bd0;            // the space around a line's controls
+extern "C" int g_line_margin;           // the space around a line's controls
 extern "C" const WCHAR g_empty_wide_text[];  // an empty text
-extern "C" float DAT_00746564;          // how a mesh turns while DAT_0078143c is set
-extern "C" float DAT_00781444;
-extern "C" float DAT_00781448;
-extern "C" BYTE DAT_00780b9c, DAT_00780b80, DAT_00780b5c;
+extern "C" float g_animbutton_speed_alpha;  // how a mesh turns while g_animbutton_useconsole is set
+extern "C" float g_animbutton_speed_beta;
+extern "C" float g_animbutton_speed_phi;
+extern "C" BYTE g_make_line_statics, g_refresh_line_statics, g_refresh_line_statics_2;
 
 // The texts of a time and of what an entry of the queue is doing
 // (src/researchpages.cpp)
 extern "C" int __stdcall research_time_text(int time, int seconds, WideText *out);
-extern "C" void __stdcall FUN_00510e00(int state, WideText *out);
+extern "C" void __stdcall queue_state_text(int state, WideText *out);
 
-STATIC_TEXT(DAT_00780b98, FUN_0050f840)
-STATIC_TEXT(DAT_00780b94, FUN_0050f810)
-STATIC_TEXT(DAT_00780b90, FUN_0050f7e0)
-STATIC_TEXT(DAT_00780b8c, FUN_0050f7b0)
-STATIC_TEXT(DAT_00780b88, FUN_0050f780)
-STATIC_TEXT(DAT_00780b84, FUN_0050f750)
+STATIC_TEXT(g_research_cost_text, FUN_0050f840)
+STATIC_TEXT(g_researches_cost_in_researchlines_2_text, destruct_researches_cost_in_researchlines_2_text)
+STATIC_TEXT(g_researches_cost_in_researchlines_1_text, destruct_researches_cost_in_researchlines_1_text)
+STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_1_text,
+            destruct_research_tip_resume_cancel_in_researchlines_1_text)
+STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_1_text,
+            destruct_research_tip_pause_cancel_in_researchlines_1_text)
+STATIC_TEXT(g_research_tip_research_in_researchlines_1_text,
+            destruct_research_tip_research_in_researchlines_1_text)
 
 STATIC_TEXT(DAT_00780b7c, FUN_00510a20)
-STATIC_TEXT(DAT_00780b78, FUN_005109f0)
-STATIC_TEXT(DAT_00780b74, FUN_005109c0)
-STATIC_TEXT(DAT_00780b70, FUN_00510990)
-STATIC_TEXT(DAT_00780b6c, FUN_00510960)
-STATIC_TEXT(DAT_00780b68, FUN_00510930)
-STATIC_TEXT(DAT_00780b64, FUN_00510900)
+STATIC_TEXT(g_researches_cost_in_researchlines_3_text, destruct_researches_cost_in_researchlines_3_text)
+STATIC_TEXT(g_research_tip_research_in_researchlines_2_text,
+            destruct_research_tip_research_in_researchlines_2_text)
+STATIC_TEXT(g_research_time_left_text, FUN_00510990)
+STATIC_TEXT(g_researches_cost_in_researchlines_4_text, destruct_researches_cost_in_researchlines_4_text)
+STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_2_text,
+            destruct_research_tip_resume_cancel_in_researchlines_2_text)
+STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_2_text,
+            destruct_research_tip_pause_cancel_in_researchlines_2_text)
 STATIC_TEXT(DAT_00780b60, FUN_005108d0)
-STATIC_TEXT(DAT_00780b58, FUN_005108a0)
+STATIC_TEXT(g_researches_cost_in_researchlines_5_text, destruct_researches_cost_in_researchlines_5_text)
 STATIC_TEXT(DAT_00780b54, FUN_00510870)
 STATIC_TEXT(DAT_00780b50, FUN_00510840)
 STATIC_TEXT(DAT_00780b4c, FUN_00510810)
-STATIC_TEXT(DAT_00780b48, FUN_005107e0)
-STATIC_TEXT(DAT_00780b44, FUN_005107b0)
+STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_3_text,
+            destruct_research_tip_resume_cancel_in_researchlines_3_text)
+STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_3_text,
+            destruct_research_tip_pause_cancel_in_researchlines_3_text)
 
 static __forceinline Button *new_button()
 {
@@ -58,25 +66,25 @@ static __forceinline ProgressBar *new_bar()
 }
 
 // A text of the line's: so many lines and spaces down, beside the picture
-#define TEXT_AT(place, number, high)                                                      \
-    place.left = picture.right + DAT_00780bd0;                                            \
-    place.right = field_4.right - DAT_00780bd0;                                           \
-    place.top = DAT_00780bd0 * (number + 1) + line * number + field_4.top;                \
-    place.bottom = place.top + high;
+#define TEXT_AT(place_, number, high)                                                     \
+    place_.left = picture.right + g_line_margin;                                          \
+    place_.right = place.right - g_line_margin;                                           \
+    place_.top = g_line_margin * (number + 1) + line * number + place.top;                \
+    place_.bottom = place_.top + high;
 
 // The picture's square at the line's left
 #define PICTURE                                                                           \
-    picture.bottom = field_4.bottom - DAT_00780bd0;                                       \
-    picture.top = field_4.top + DAT_00780bd0;                                             \
-    picture.left = field_4.left + DAT_00780bd0;                                           \
+    picture.bottom = place.bottom - g_line_margin;                                        \
+    picture.top = place.top + g_line_margin;                                              \
+    picture.left = place.left + g_line_margin;                                            \
     picture.right = picture.bottom - picture.top + picture.left;
 
 // Its number in the queue, at the picture's corner
 #define NUMBER(text)                                                                      \
-    if (field_34 == -1)                                                                   \
+    if (queue_place == -1)                                                                \
         empty_text(text);                                                                 \
     else                                                                                  \
-        format_wide(&text, L"%d", field_34);
+        format_wide(&text, L"%d", queue_place);
 
 #define TIP_TEXT(text, own, guard, bit, destroyed, key)                                   \
     {                                                                                     \
@@ -85,45 +93,45 @@ static __forceinline ProgressBar *new_bar()
         share_text(text, own);                                                            \
     }
 
-ControlTip *Class_00734964::FUN_0050ec70(Dialog *window, const RECT *where, int tips,
-                                         int numbers, int number, int item,
-                                         const ResearchQueueEntry *entry)
+ControlTip *LabLine::make_line(Dialog *window, const RECT *where, int tips,
+                               int numbers, int number, int item,
+                               const ResearchQueueEntry *entry)
 {
     RECT picture = {0, 0, 0, 0};
     RECT at = {0, 0, 0, 0};
-    START_STATIC(DAT_00780b98, DAT_00780b9c, 1, FUN_0050f840)
+    START_STATIC(g_research_cost_text, g_make_line_statics, 1, FUN_0050f840)
     ResearchItem *research = &g_parameters.items.elements[item];
     PlayerPart *part = g_interface->get_part();
-    field_14 = item;
-    field_18 = number;
+    this->item = item;
+    line_number = number;
     Button *frame = new_button();
-    frame->LS_00639810(g_empty_wide_text, 0x90000007, where, window, field_18 + 0x6500,
-                       g_looks[7]);
-    frame->place_inside_frame(&field_4);
+    frame->make_by_text(g_empty_wide_text, 0x90000007, where, window, line_number + 0x6500,
+                        g_looks[7]);
+    frame->place_inside_frame(&place);
     PICTURE
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
     button = button ? button->construct() : 0;
-    button->FUN_0062e490(0x90000000, &picture, window, number + 0x6580, 0);
-    if (research->field_28) {
+    button->make_mesh_button(0x90000000, &picture, window, number + 0x6580, 0);
+    if (research->mesh_name) {
         Mesh *meshes[9];
         memset(meshes, 0, sizeof meshes);
-        const Type_004e4970 *look = (const Type_004e4970 *)values_of(
-            (DAT_00746568 & 0xffff0000) + research->field_2c);
-        Mesh *mesh = load_mesh(research->field_28);
+        const MeshPose *look = (const MeshPose *)values_of(
+            (g_page_poses & 0xffff0000) + research->field_2c);
+        Mesh *mesh = load_mesh(research->mesh_name);
         if (meshes[0])
             meshes[0]->release_reference();
         meshes[0] = mesh;
-        if (DAT_0078143c)
-            button->FUN_0062ec80(meshes, part->player->colour, DAT_0074655c, DAT_00746554,
-                                 DAT_00746558, DAT_00781440, DAT_00746560);
+        if (g_animbutton_useconsole)
+            button->set_meshes(meshes, part->player->colour, g_animbutton_z, g_animbutton_x,
+                               g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
         else
-            button->FUN_0062ec80(meshes, part->player->colour, look ? look->field_0[2] : 2.0f,
-                                 look ? look->field_0[0] : 0.0f, look ? look->field_0[1] : 0.0f,
-                                 look ? look->field_0[3] : 0.0f, look ? look->field_0[4] : 1.0f);
-        if (DAT_0078143c)
-            button->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+            button->set_meshes(meshes, part->player->colour, look ? look->numbers[2] : 2.0f,
+                               look ? look->numbers[0] : 0.0f, look ? look->numbers[1] : 0.0f,
+                               look ? look->numbers[3] : 0.0f, look ? look->numbers[4] : 1.0f);
+        if (g_animbutton_useconsole)
+            button->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
         else
-            button->FUN_0062ed00(0.125f, 0.0f, 0.0f);
+            button->set_turning(0.125f, 0.0f, 0.0f);
         Mesh **end = &meshes[9];
         for (int i = 9; i; i--)
             if (*--end)
@@ -135,92 +143,99 @@ ControlTip *Class_00734964::FUN_0050ec70(Dialog *window, const RECT *where, int 
     {
         ByteText key;
         key.make("translate");
-        key.append(research->field_1c);
-        look_up_text(&DAT_00780b98, key.buffer->text);
+        key.append(research->name);
+        look_up_text(&g_research_cost_text, key.buffer->text);
         key.release();
     }
-    label->make_text(DAT_00780b98.chars(), 0x9000000c, &at, window, number + 0x6600,
+    label->make_text(g_research_cost_text.chars(), 0x9000000c, &at, window, number + 0x6600,
                      g_looks[2]);
     TEXT_AT(at, 1, line)
     if (entry) {
-        START_STATIC(DAT_00780b90, DAT_00780b9c, 4, FUN_0050f7e0)
-        look_up_once(DAT_00780b90, "translateResearchesCost");
-        format_wide(&DAT_00780b98, DAT_00780b90.chars(), entry->field_1c - entry->field_8);
+        START_STATIC(g_researches_cost_in_researchlines_1_text, g_make_line_statics, 4,
+                     destruct_researches_cost_in_researchlines_1_text)
+        look_up_once(g_researches_cost_in_researchlines_1_text, "translateResearchesCost");
+        format_wide(&g_research_cost_text, g_researches_cost_in_researchlines_1_text.chars(), entry->cost
+                    - entry->paid);
     } else {
-        START_STATIC(DAT_00780b94, DAT_00780b9c, 2, FUN_0050f810)
-        look_up_once(DAT_00780b94, "translateResearchesCost");
-        format_wide(&DAT_00780b98, DAT_00780b94.chars(), research->FUN_00531eb0());
+        START_STATIC(g_researches_cost_in_researchlines_2_text, g_make_line_statics, 2,
+                     destruct_researches_cost_in_researchlines_2_text)
+        look_up_once(g_researches_cost_in_researchlines_2_text, "translateResearchesCost");
+        format_wide(&g_research_cost_text, g_researches_cost_in_researchlines_2_text.chars(),
+                    research->get_cost());
     }
-    new_label()->make_text(DAT_00780b98.chars(), 0x9000000c, &at, window, number + 0x6680,
+    new_label()->make_text(g_research_cost_text.chars(), 0x9000000c, &at, window, number + 0x6680,
                            g_looks[2]);
     TEXT_AT(at, 2, line)
     if (entry)
-        field_2c = research_time_text(entry->field_20, 1, &DAT_00780b98);
+        shown_time = research_time_text(entry->time_left, 1, &g_research_cost_text);
     else
-        research_time_text(part->FUN_004c96c0(research->FUN_00531f20()), 0, &DAT_00780b98);
-    new_label()->make_text(DAT_00780b98.chars(), 0x9000000c, &at, window, number + 0x6700,
+        research_time_text(part->time_at_research_rate(research->get_time()), 0, &g_research_cost_text);
+    new_label()->make_text(g_research_cost_text.chars(), 0x9000000c, &at, window, number + 0x6700,
                            g_looks[2]);
     if (entry) {
-        field_1c = 1;
-        field_30 = entry->field_4;
-        field_24 = entry->field_20;
-        field_28 = entry->field_24;
-        field_20 = entry->field_1c - entry->field_8;
-        field_34 = entry->field_28;
+        is_queued = 1;
+        queue_state = entry->queue_state;
+        ticks_left = entry->time_left;
+        ticks_whole = entry->whole_time;
+        money_left = entry->cost - entry->paid;
+        queue_place = entry->queue_number;
         TEXT_AT(at, 3, line)
-        FUN_00510e00(entry->field_4, &DAT_00780b98);
-        new_label()->make_text(DAT_00780b98.chars(), 0x9000000c, &at, window, number + 0x6780,
+        queue_state_text(entry->queue_state, &g_research_cost_text);
+        new_label()->make_text(g_research_cost_text.chars(), 0x9000000c, &at, window, number + 0x6780,
                                g_looks[2]);
         if (numbers) {
             int height = g_looks[52]->found_font_freed(0)->line();
             button->place_inside_frame(&at);
             at.top = at.bottom - height;
             at.left = at.right - (at.right - at.left) / 2;
-            NUMBER(DAT_00780b98)
-            new_label()->make_text(DAT_00780b98.chars(), 0x90000002, &at, button->field_84,
+            NUMBER(g_research_cost_text)
+            new_label()->make_text(g_research_cost_text.chars(), 0x90000002, &at, button->mesh_window,
                                    number + 0x6880, g_looks[52]);
         }
         TEXT_AT(at, 4, g_looks[17]->height)
         ProgressBar *bar = new_bar();
-        bar->FUN_00630a10(0x90800000, &at, window, number + 0x6800, 0);
-        bar->set_range(0, entry->field_24);
-        bar->set_value(entry->field_24 - entry->field_20);
+        bar->make_progress_bar(0x90800000, &at, window, number + 0x6800, 0);
+        bar->set_range(0, entry->whole_time);
+        bar->set_value(entry->whole_time - entry->time_left);
     } else {
-        field_1c = 0;
-        field_30 = -1;
-        field_24 = -1;
-        field_28 = -1;
-        field_2c = -1;
-        field_20 = -1;
-        field_34 = -1;
+        is_queued = 0;
+        queue_state = -1;
+        ticks_left = -1;
+        ticks_whole = -1;
+        shown_time = -1;
+        money_left = -1;
+        queue_place = -1;
     }
     if (!tips)
         return 0;
     ControlTip *tip = new_tip();
     if (entry) {
-        if (entry->field_4 == 1)
-            TIP_TEXT(DAT_00780b98, DAT_00780b8c, DAT_00780b9c, 8, FUN_0050f7b0,
+        if (entry->queue_state == 1)
+            TIP_TEXT(g_research_cost_text, g_research_tip_resume_cancel_in_researchlines_1_text,
+                     g_make_line_statics, 8, destruct_research_tip_resume_cancel_in_researchlines_1_text,
                      "translateResearchTipResumeCancel")
         else
-            TIP_TEXT(DAT_00780b98, DAT_00780b88, DAT_00780b9c, 0x10, FUN_0050f780,
+            TIP_TEXT(g_research_cost_text, g_research_tip_pause_cancel_in_researchlines_1_text,
+                     g_make_line_statics, 0x10, destruct_research_tip_pause_cancel_in_researchlines_1_text,
                      "translateResearchTipPauseCancel")
     } else
-        TIP_TEXT(DAT_00780b98, DAT_00780b84, DAT_00780b9c, 0x20, FUN_0050f750,
+        TIP_TEXT(g_research_cost_text, g_research_tip_research_in_researchlines_1_text, g_make_line_statics,
+                 0x20, destruct_research_tip_research_in_researchlines_1_text,
                  "translateResearchTipResearch")
-    tip->FUN_0063a7c0(DAT_00780b98.chars(), button, 1, 0, 0);
+    tip->make_for_control(g_research_cost_text.chars(), button, 1, 0, 0);
     return tip;
 }
 
 // A control of the line's by its number's place, and its text set
 #define SET_TEXT(id, text)                                                                \
     {                                                                                     \
-        Control *control = (Control *)window->control(field_18 + id);                     \
+        Control *control = (Control *)window->control(line_number + id);                  \
         if (control)                                                                      \
             control->set_text(&text);                                                     \
     }
 #define CLOSE(id)                                                                         \
     {                                                                                     \
-        Control *control = (Control *)window->control(field_18 + id);                     \
+        Control *control = (Control *)window->control(line_number + id);                  \
         if (control)                                                                      \
             control->close();                                                             \
     }
@@ -228,49 +243,50 @@ ControlTip *Class_00734964::FUN_0050ec70(Dialog *window, const RECT *where, int 
 // The tip made for the button, or for its place without one
 #define SHOW_TIP(tip, text)                                                               \
     {                                                                                     \
-        Control *over = (Control *)window->control(field_18 + 0x6580);                    \
+        Control *over = (Control *)window->control(line_number + 0x6580);                 \
         if (over)                                                                         \
-            tip->FUN_0063a7c0(text.chars(), over, 1, 0, 0);                               \
+            tip->make_for_control(text.chars(), over, 1, 0, 0);                           \
         else                                                                              \
-            tip->FUN_0063a850(text.chars(), &picture, 1, 0, 0, 0);                        \
+            tip->make_tip(text.chars(), &picture, 1, 0, 0, 0);                            \
     }
 
 // The place in the queue taken from the picture
-static __forceinline void remove_number(Class_00734964 *line, Dialog *window, int numbers)
+static __forceinline void remove_number(LabLine *line, Dialog *window, int numbers)
 {
     if (numbers) {
-        MeshButton *button = (MeshButton *)window->control(line->field_18 + 0x6580);
+        MeshButton *button = (MeshButton *)window->control(line->line_number + 0x6580);
         if (button) {
             Control *control =
-                (Control *)button->field_84->control(line->field_18 + 0x6880);
+                (Control *)button->mesh_window->control(line->line_number + 0x6880);
             if (control)
                 control->close();
         }
     }
 }
 
-ControlTip *Class_00734964::FUN_0050f9a0(Dialog *window, int tips, int numbers,
-                                         int item, const ResearchQueueEntry *entry)
+ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
+                                  int item, const ResearchQueueEntry *entry)
 {
     if (!entry) {
-        if (!field_1c)
+        if (!is_queued)
             return 0;
         RECT picture = {0, 0, 0, 0};
-        START_STATIC(DAT_00780b7c, DAT_00780b80, 1, FUN_00510a20)
-        field_1c = 0;
-        field_30 = -1;
-        field_24 = -1;
-        field_28 = -1;
-        field_2c = -1;
-        field_20 = -1;
-        field_34 = -1;
-        ResearchItem *research = &g_parameters.items.elements[field_14];
+        START_STATIC(DAT_00780b7c, g_refresh_line_statics, 1, FUN_00510a20)
+        is_queued = 0;
+        queue_state = -1;
+        ticks_left = -1;
+        ticks_whole = -1;
+        shown_time = -1;
+        money_left = -1;
+        queue_place = -1;
+        ResearchItem *research = &g_parameters.items.elements[this->item];
         PlayerPart *part = g_interface->get_part();
-        START_STATIC(DAT_00780b78, DAT_00780b80, 2, FUN_005109f0)
-        look_up_once(DAT_00780b78, "translateResearchesCost");
-        format_wide(&DAT_00780b7c, DAT_00780b78.chars(), research->FUN_00531eb0());
+        START_STATIC(g_researches_cost_in_researchlines_3_text, g_refresh_line_statics, 2,
+                     destruct_researches_cost_in_researchlines_3_text)
+        look_up_once(g_researches_cost_in_researchlines_3_text, "translateResearchesCost");
+        format_wide(&DAT_00780b7c, g_researches_cost_in_researchlines_3_text.chars(), research->get_cost());
         SET_TEXT(0x6680, DAT_00780b7c)
-        research_time_text(part->FUN_004c96c0(research->FUN_00531f20()), 0, &DAT_00780b7c);
+        research_time_text(part->time_at_research_rate(research->get_time()), 0, &DAT_00780b7c);
         SET_TEXT(0x6700, DAT_00780b7c)
         CLOSE(0x6780)
         remove_number(this, window, numbers);
@@ -279,120 +295,131 @@ ControlTip *Class_00734964::FUN_0050f9a0(Dialog *window, int tips, int numbers,
             return 0;
         PICTURE
         ControlTip *tip = new_tip();
-        TIP_TEXT(DAT_00780b7c, DAT_00780b74, DAT_00780b80, 4, FUN_005109c0,
+        TIP_TEXT(DAT_00780b7c, g_research_tip_research_in_researchlines_2_text, g_refresh_line_statics, 4,
+                 destruct_research_tip_research_in_researchlines_2_text,
                  "translateResearchTipResearch")
         SHOW_TIP(tip, DAT_00780b7c)
         return tip;
     }
-    if (!field_1c) {
+    if (!is_queued) {
         RECT picture = {0, 0, 0, 0};
         RECT at = {0, 0, 0, 0};
-        START_STATIC(DAT_00780b70, DAT_00780b80, 8, FUN_00510990)
-        field_1c = 1;
-        field_30 = entry->field_4;
-        field_24 = entry->field_20;
-        field_28 = entry->field_24;
-        field_20 = entry->field_1c - entry->field_8;
-        field_34 = entry->field_28;
-        START_STATIC(DAT_00780b6c, DAT_00780b80, 0x10, FUN_00510960)
-        look_up_once(DAT_00780b6c, "translateResearchesCost");
-        format_wide(&DAT_00780b70, DAT_00780b6c.chars(), field_20);
-        SET_TEXT(0x6680, DAT_00780b70)
-        field_2c = research_time_text(entry->field_20, 1, &DAT_00780b70);
-        SET_TEXT(0x6700, DAT_00780b70)
+        START_STATIC(g_research_time_left_text, g_refresh_line_statics, 8, FUN_00510990)
+        is_queued = 1;
+        queue_state = entry->queue_state;
+        ticks_left = entry->time_left;
+        ticks_whole = entry->whole_time;
+        money_left = entry->cost - entry->paid;
+        queue_place = entry->queue_number;
+        START_STATIC(g_researches_cost_in_researchlines_4_text, g_refresh_line_statics, 0x10,
+                     destruct_researches_cost_in_researchlines_4_text)
+        look_up_once(g_researches_cost_in_researchlines_4_text, "translateResearchesCost");
+        format_wide(&g_research_time_left_text, g_researches_cost_in_researchlines_4_text.chars(),
+                    money_left);
+        SET_TEXT(0x6680, g_research_time_left_text)
+        shown_time = research_time_text(entry->time_left, 1, &g_research_time_left_text);
+        SET_TEXT(0x6700, g_research_time_left_text)
         int line = g_looks[2]->found_font(0)->line();
         PICTURE
         if (numbers) {
-            MeshButton *button = (MeshButton *)window->control(field_18 + 0x6580);
+            MeshButton *button = (MeshButton *)window->control(line_number + 0x6580);
             if (button) {
                 int height = g_looks[52]->found_font(0)->line();
                 button->place_inside_frame(&at);
                 at.top = at.bottom - height;
                 at.left = at.right - (at.right - at.left) / 2;
-                NUMBER(DAT_00780b70)
-                new_label()->make_text(DAT_00780b70.chars(), 0x90000002, &at,
-                                       button->field_84, field_18 + 0x6880, g_looks[52]);
+                NUMBER(g_research_time_left_text)
+                new_label()->make_text(g_research_time_left_text.chars(), 0x90000002, &at,
+                                       button->mesh_window, line_number + 0x6880, g_looks[52]);
             }
         }
         TEXT_AT(at, 3, line)
-        FUN_00510e00(entry->field_4, &DAT_00780b70);
-        new_label()->make_text(DAT_00780b70.chars(), 0x9000000c, &at, window,
-                               field_18 + 0x6780, g_looks[2]);
+        queue_state_text(entry->queue_state, &g_research_time_left_text);
+        new_label()->make_text(g_research_time_left_text.chars(), 0x9000000c, &at, window,
+                               line_number + 0x6780, g_looks[2]);
         TEXT_AT(at, 4, g_looks[17]->height)
         ProgressBar *bar = new_bar();
-        bar->FUN_00630a10(0x90800000, &at, window, field_18 + 0x6800, 0);
-        bar->set_range(0, entry->field_24);
-        bar->set_value(entry->field_24 - entry->field_20);
+        bar->make_progress_bar(0x90800000, &at, window, line_number + 0x6800, 0);
+        bar->set_range(0, entry->whole_time);
+        bar->set_value(entry->whole_time - entry->time_left);
         if (!tips)
             return 0;
         ControlTip *tip = new_tip();
-        if (entry->field_4 == 1)
-            TIP_TEXT(DAT_00780b70, DAT_00780b68, DAT_00780b80, 0x20, FUN_00510930,
+        if (entry->queue_state == 1)
+            TIP_TEXT(g_research_time_left_text, g_research_tip_resume_cancel_in_researchlines_2_text,
+                     g_refresh_line_statics, 0x20,
+                     destruct_research_tip_resume_cancel_in_researchlines_2_text,
                      "translateResearchTipResumeCancel")
         else
-            TIP_TEXT(DAT_00780b70, DAT_00780b64, DAT_00780b80, 0x40, FUN_00510900,
+            TIP_TEXT(g_research_time_left_text, g_research_tip_pause_cancel_in_researchlines_2_text,
+                     g_refresh_line_statics, 0x40, destruct_research_tip_pause_cancel_in_researchlines_2_text,
                      "translateResearchTipPauseCancel")
-        SHOW_TIP(tip, DAT_00780b70)
+        SHOW_TIP(tip, g_research_time_left_text)
         return tip;
     }
-    int cost = entry->field_1c - entry->field_8;
-    if (cost != field_20) {
-        field_20 = cost;
-        START_STATIC(DAT_00780b60, DAT_00780b80, 0x80, FUN_005108d0)
-        START_STATIC(DAT_00780b58, DAT_00780b5c, 1, FUN_005108a0)
-        look_up_once(DAT_00780b58, "translateResearchesCost");
-        format_wide(&DAT_00780b60, DAT_00780b58.chars(), field_20);
+    int cost = entry->cost - entry->paid;
+    if (cost != money_left) {
+        money_left = cost;
+        START_STATIC(DAT_00780b60, g_refresh_line_statics, 0x80, FUN_005108d0)
+        START_STATIC(g_researches_cost_in_researchlines_5_text, g_refresh_line_statics_2, 1,
+                     destruct_researches_cost_in_researchlines_5_text)
+        look_up_once(g_researches_cost_in_researchlines_5_text, "translateResearchesCost");
+        format_wide(&DAT_00780b60, g_researches_cost_in_researchlines_5_text.chars(), money_left);
         SET_TEXT(0x6680, DAT_00780b60)
     }
-    if (entry->field_24 != field_28) {
-        field_28 = entry->field_24;
-        ProgressBar *bar = (ProgressBar *)window->control(field_18 + 0x6800);
+    if (entry->whole_time != ticks_whole) {
+        ticks_whole = entry->whole_time;
+        ProgressBar *bar = (ProgressBar *)window->control(line_number + 0x6800);
         if (bar)
-            bar->set_range(0, field_28);
+            bar->set_range(0, ticks_whole);
     }
-    if (entry->field_20 != field_24) {
-        field_24 = entry->field_20;
-        START_STATIC(DAT_00780b54, DAT_00780b5c, 2, FUN_00510870)
-        int time = research_time_text(entry->field_20, 1, &DAT_00780b54);
-        if (field_2c != time) {
-            field_2c = time;
+    if (entry->time_left != ticks_left) {
+        ticks_left = entry->time_left;
+        START_STATIC(DAT_00780b54, g_refresh_line_statics_2, 2, FUN_00510870)
+        int time = research_time_text(entry->time_left, 1, &DAT_00780b54);
+        if (shown_time != time) {
+            shown_time = time;
             SET_TEXT(0x6700, DAT_00780b54)
         }
-        ProgressBar *bar = (ProgressBar *)window->control(field_18 + 0x6800);
+        ProgressBar *bar = (ProgressBar *)window->control(line_number + 0x6800);
         if (bar)
-            bar->set_value(field_28 - field_24);
+            bar->set_value(ticks_whole - ticks_left);
     }
-    if (numbers && entry->field_28 != field_34) {
-        field_34 = entry->field_28;
-        START_STATIC(DAT_00780b50, DAT_00780b5c, 4, FUN_00510840)
-        MeshButton *button = (MeshButton *)window->control(field_18 + 0x6580);
+    if (numbers && entry->queue_number != queue_place) {
+        queue_place = entry->queue_number;
+        START_STATIC(DAT_00780b50, g_refresh_line_statics_2, 4, FUN_00510840)
+        MeshButton *button = (MeshButton *)window->control(line_number + 0x6580);
         if (button) {
             Control *control =
-                (Control *)button->field_84->control(field_18 + 0x6880);
+                (Control *)button->mesh_window->control(line_number + 0x6880);
             if (control) {
                 NUMBER(DAT_00780b50)
                 control->set_text(&DAT_00780b50);
             }
         }
     }
-    if (entry->field_4 == field_30)
+    if (entry->queue_state == queue_state)
         return 0;
-    START_STATIC(DAT_00780b4c, DAT_00780b5c, 8, FUN_00510810)
-    FUN_00510e00(entry->field_4, &DAT_00780b4c);
+    START_STATIC(DAT_00780b4c, g_refresh_line_statics_2, 8, FUN_00510810)
+    queue_state_text(entry->queue_state, &DAT_00780b4c);
     SET_TEXT(0x6780, DAT_00780b4c)
     ControlTip *tip = 0;
-    if ((field_30 == 1 || entry->field_4 == 1) && tips) {
+    if ((queue_state == 1 || entry->queue_state == 1) && tips) {
         RECT picture;
         PICTURE
         tip = new_tip();
-        if (entry->field_4 == 1)
-            TIP_TEXT(DAT_00780b4c, DAT_00780b48, DAT_00780b5c, 0x10, FUN_005107e0,
+        if (entry->queue_state == 1)
+            TIP_TEXT(DAT_00780b4c, g_research_tip_resume_cancel_in_researchlines_3_text,
+                     g_refresh_line_statics_2, 0x10,
+                     destruct_research_tip_resume_cancel_in_researchlines_3_text,
                      "translateResearchTipResumeCancel")
         else
-            TIP_TEXT(DAT_00780b4c, DAT_00780b44, DAT_00780b5c, 0x20, FUN_005107b0,
+            TIP_TEXT(DAT_00780b4c, g_research_tip_pause_cancel_in_researchlines_3_text,
+                     g_refresh_line_statics_2, 0x20,
+                     destruct_research_tip_pause_cancel_in_researchlines_3_text,
                      "translateResearchTipPauseCancel")
         SHOW_TIP(tip, DAT_00780b4c)
     }
-    field_30 = entry->field_4;
+    queue_state = entry->queue_state;
     return tip;
 }

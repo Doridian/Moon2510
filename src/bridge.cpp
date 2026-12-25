@@ -11,7 +11,7 @@
 #include "player.h"
 
 extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there
-extern "C" WORD DAT_0078b094;                   // the player whose sight is shown, by bit
+extern "C" WORD g_sight_shown_bit;              // the player whose sight is shown, by bit
 extern "C" const BYTE DAT_007464f4[4][7];       // a piece's sides, by its angle and number: bit 0
                                                 // up, 1 right, 2 down, 3 left
 extern "C" const int DAT_00732de4[16][5];       // the piece for sides, by the way it goes,
@@ -23,16 +23,16 @@ int Scenery::FUN_004c0040()
     return bits & 0xa6 || bits & 0xb00;
 }
 
-void Scenery::FUN_004c0080(WORD players)
+void Scenery::own_seen_by_more(WORD players)
 {
     seen_by |= players;
-    if (DAT_0078b094 & players)
-        FUN_00547ac0_s318(1);
+    if (g_sight_shown_bit & players)
+        show_on_tiles(1);
 }
 
-void Scenery::FUN_004c0f20(BYTE direction)
+void Scenery::set_way(BYTE direction)
 {
-    field_68 = direction;
+    way = direction;
 }
 
 // Whether there's a bridge at a tile at a height
@@ -53,8 +53,8 @@ static __forceinline int bridge_at(int x, int y, unsigned height)
 
 // The piece and the angle for one of the places a bridge is built through, by
 // the four places before and after it, the way it goes and the bridges beside it
-extern "C" void __stdcall FUN_004c00b0(PositionArray *places, int index, int way,
-                                       unsigned height, int *piece, int *facing)
+extern "C" void __stdcall bridge_piece_at(PositionArray *places, int index, int way,
+                                          unsigned height, int *piece, int *facing)
 {
     BYTE sides = 0;
     int first = index - 4;
@@ -117,12 +117,12 @@ static __forceinline void tell(Scenery *bridge, int x, int y, int side)
         Scenery *beside = 0;
         bridge_part_at(x, y, 0, (CountedObject **)&beside);
         if (beside && beside->position.z == bridge->position.z)
-            beside->FUN_004c0610(side);
+            beside->bridge_beside(side);
         release(beside);
     }
 }
 
-void Scenery::FUN_004c0400()
+void Scenery::tell_bridges_beside()
 {
     int y = high_byte(position.y);
     int x = high_byte(position.x);
@@ -132,7 +132,7 @@ void Scenery::FUN_004c0400()
     tell(this, x + 1, y, 2);
 }
 
-void Scenery::FUN_004c0610(int side)
+void Scenery::bridge_beside(int side)
 {
     int number = entry_id & 0xffff;
     BYTE sides = DAT_007464f4[heading >> 6][number];
@@ -155,8 +155,8 @@ void Scenery::FUN_004c0610(int side)
     }
     if (sides == now)
         return;
-    int piece = DAT_00732de4[sides][(signed char)field_68];
-    int facing = DAT_00732f24[sides][(signed char)field_68] << 6;
+    int piece = DAT_00732de4[sides][(signed char)way];
+    int facing = DAT_00732f24[sides][(signed char)way] << 6;
     if (facing != heading)
         heading = facing;
     if (piece != number) {

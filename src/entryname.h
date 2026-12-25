@@ -23,7 +23,7 @@ static __forceinline void entry_name(WideText &name, int id, const char *start, 
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
         key.make(start);
-        key.append(g_parameters.groups.elements[id >> 16].entries[first ? 0 : id & 0xffff].field_4);
+        key.append(g_parameters.groups.elements[id >> 16].entries[first ? 0 : id & 0xffff].name);
         if (!look_up_text(&name, key.buffer->text))
             empty_text(name);
         key.release();

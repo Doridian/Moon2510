@@ -24,19 +24,19 @@ enum {
 extern "C" Level *g_current_level;              // the current level
 extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there
 extern "C" WORD g_ground_height[256][256];      // the ground's height,
-extern "C" WORD DAT_0095c8b8[2][256][256];      // by layer that of what's on it,
+extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it,
 extern "C" WORD g_water_height[256][256];       // and the water's in the low 13 bits
-extern "C" BYTE DAT_00a672fc[256];              // random numbers
-extern "C" WORD DAT_0073a894;                   // the kinds of ground with water, by bit
+extern "C" BYTE g_random_bytes[256];            // random numbers
+extern "C" WORD g_water_kinds;                  // the kinds of ground with water, by bit
 
-extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
-extern "C" int __stdcall FUN_00561e90(Position *position);
-extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, CountedObject **out);
+extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" int __stdcall put_on_ground(Position *position);
+extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
 extern "C" void *__stdcall allocate_effect(unsigned size);
 
 // The cells of a footprint, turned, and the rectangle around them, of a
 // place (src/unitroot.cpp)
-extern "C" void __stdcall FUN_0054a2d0(unsigned bits, unsigned __int64 *rows);
+extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 // --- made, saved ------------------------------------------------------------
@@ -45,11 +45,11 @@ Scenery *Scenery::construct()
 {
     PlacedObject::construct();
     set_vftable(this, &vftable);
-    field_68 = 0xff;
+    way = 0xff;
     return this;
 }
 
-Scenery *Scenery::FUN_004bdb00(unsigned flags)
+Scenery *Scenery::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     PlacedObject::destruct();
@@ -64,36 +64,36 @@ void Scenery::destruct()
     PlacedObject::destruct();
 }
 
-int Scenery::FUN_004bdb40(Stream *stream)
+int Scenery::own_read(Stream *stream)
 {
-    if (!FUN_005469b0(stream))
+    if (!PlacedObject::own_read(stream))
         return 0;
-    read_value(stream, field_68);
+    read_value(stream, way);
     return 1;
 }
 
-int Scenery::FUN_004bdb80(Stream *stream)
+int Scenery::own_write(Stream *stream)
 {
-    if (!FUN_00546ac0(stream))
+    if (!PlacedObject::own_write(stream))
         return 0;
-    write_value(stream, field_68);
+    write_value(stream, way);
     return 1;
 }
 
-void Scenery::FUN_004bdbc0()
+void Scenery::own_put_from_save()
 {
-    PlacedObject::FUN_00546bc0();
+    PlacedObject::put_from_save();
     if (flags & 4) {
-        FUN_00547380(4, -1, -1, -1, -1);
+        set_footprint_tiles(4, -1, -1, -1, -1);
         FUN_005474c0();
     }
 }
 
 // Whether its footprint is one tile, by the bit it is; and who sees it: no
 // one yet of some kinds
-int Scenery::FUN_004bdbf0(unsigned entry)
+int Scenery::own_make_from_entry(unsigned entry)
 {
-    if (!PlacedObject::FUN_00546620(entry))
+    if (!PlacedObject::own_make_from_entry(entry))
         return 0;
     int one;
     switch (mesh->turned_footprints[0] & 0xffff) {
@@ -119,7 +119,7 @@ int Scenery::FUN_004bdbf0(unsigned entry)
         one = 0;
         break;
     }
-    field_54 = one;
+    is_one_tile = one;
     switch (entry_values[0x54 / 4] & ~NOT_THERE) {
     case 2:
     case 4:
@@ -145,9 +145,9 @@ int Scenery::FUN_004bdbf0(unsigned entry)
     return 1;
 }
 
-void Scenery::FUN_004bdd90()
+void Scenery::own_release_held()
 {
-    PlacedObject::FUN_00546730();
+    PlacedObject::own_release_held();
 }
 
 // --- small ones -------------------------------------------------------------
@@ -181,7 +181,7 @@ static __forceinline int shown_as(const DWORD *values)
     }
 }
 
-int Scenery::FUN_004be030()
+int Scenery::shown_kind()
 {
     return shown_as(entry_values);
 }
@@ -193,38 +193,38 @@ int PlacedObject::FUN_004be0c0(int a)
 
 int Scenery::FUN_004be4b0(int x, int y, int layer, int facing)
 {
-    FUN_00547380(0, -1, -1, -1, -1);
-    FUN_0049bd80(x, y, layer, facing, 3);
+    set_footprint_tiles(0, -1, -1, -1, -1);
+    put_at_tile(x, y, layer, facing, 3);
     return 1;
 }
 
-void Scenery::FUN_004be4f0()
+void Scenery::own_leave_ways()
 {
     if (!(entry_values[0x54 / 4] & BRIDGE)) {
         if (!(entry_values[0x54 / 4] & NOT_THERE))
-            PlacedObject::FUN_00547570();
+            PlacedObject::leave_ways();
     } else
         FUN_004c0710();
 }
 
 // A bridge's part put at a tile, so high
-int Scenery::FUN_004be510(int x, int y, int facing, WORD height, BYTE kind)
+int Scenery::put_bridge_part(int x, int y, int facing, WORD height, BYTE kind)
 {
-    field_68 = kind;
-    FUN_005466c0(x, y, 0, facing, 1);
+    way = kind;
+    own_put_at_tile(x, y, 0, facing, 1);
     position.z = height;
-    FUN_004be560(4, x, y, facing);
-    FUN_004c0400();
+    mark_bridge_tile(4, x, y, facing);
+    tell_bridges_beside();
     return 1;
 }
 
 // --- put on the map and taken off -------------------------------------------
 
 // A number from the table for a pair, and for a third
-static __forceinline BYTE RANDOM(int a, int b) { return DAT_00a672fc[(a * b + a + b) % 256]; }
+static __forceinline BYTE RANDOM(int a, int b) { return g_random_bytes[(a * b + a + b) % 256]; }
 static __forceinline BYTE RANDOM_3(int a, int b, int c)
 {
-    return DAT_00a672fc[(a * b * c + a * b + a * c + b * c + a + b + c) % 255];
+    return g_random_bytes[(a * b * c + a * b + a * c + b * c + a + b + c) % 255];
 }
 
 // At a tile. What differs from one to the next is chosen by the tile, the
@@ -233,12 +233,12 @@ static __forceinline BYTE RANDOM_3(int a, int b, int c)
 // tile's middle
 int Scenery::put_on_map(int x, int y, unsigned layer, int facing, int a)
 {
-    FUN_005466c0(x, y, layer, facing, a);
+    own_put_at_tile(x, y, layer, facing, a);
     position.z = (layer << 13) + (layer == 0 ? g_ground_height[y][x] : 0x800);
     if (a & 1)
-        FUN_00547380(4, -1, -1, -1, -1);
+        set_footprint_tiles(4, -1, -1, -1, -1);
     if (entry_values[0x54 / 4] & WALL)
-        FUN_004bf850();
+        choose_wall_pieces_beside();
     if (entry_values[0x50 / 4] & 4)
         heading = RANDOM(x, y);
     unsigned bits = entry_values[0x50 / 4] & 0x300;
@@ -258,7 +258,7 @@ int Scenery::put_on_map(int x, int y, unsigned layer, int facing, int a)
         position.x += RANDOM(x, y) * most * 2 / 255 - most;
         position.y += RANDOM_3(x, y, position.x & 0xff) * most * 2 / 255 - most;
     }
-    FUN_00561e90(&position);
+    put_on_ground(&position);
     bits = entry_values[0x50 / 4] & 0x30;
     if (bits) {
         int most = (WORD)mesh->footprint_heights[0];
@@ -282,12 +282,12 @@ int Scenery::put_on_map(int x, int y, unsigned layer, int facing, int a)
     if ((entry_values[0x54 / 4] & LEAVES_PUFFS) && entry_values[0x24 / 4] != -1) {
         Position position(this->position.x, this->position.y, this->position.z);
         Position slot(0, 0, 0);
-        mesh->FUN_005f0030(0x1c, heading, &slot);
+        mesh->position_of_slot(0x1c, heading, &slot);
         position.add(slot);
         PuffSource *puffs = (PuffSource *)allocate_effect(sizeof *puffs);
         puffs = puffs ? puffs->construct() : 0;
         puffs->make_from_entry(entry_values[0x24 / 4]);
-        puffs->set_seen_by(FUN_00477df0());
+        puffs->set_seen_by(players_seeing());
         puffs->place_at(&position, &heading, 1);
         let_go(puffs);
     }
@@ -305,28 +305,28 @@ static __forceinline int ground_at(int x, int y, unsigned layer)
 
 // Taken away: with a bridge goes the vehicle on it, or stepping to it, unless
 // it swims
-void Scenery::FUN_004bdda0(int a)
+void Scenery::own_leave_map(int a)
 {
     references++;
     int on = 0;
     if (flags & 4)
         on = 1;
-    PlacedObject::FUN_005467b0(a);
+    PlacedObject::own_leave_map(a);
     if (on)
-        FUN_00547380(0, -1, -1, -1, -1);
+        set_footprint_tiles(0, -1, -1, -1, -1);
     if (entry_values[0x54 / 4] & BRIDGE) {
         CActive *found = 0;
         unsigned layer = position.z >> 13;
         int y = high_byte(position.y);
         int x = high_byte(position.x);
-        FUN_005499b0(x, y, layer, (CountedObject **)&found);
+        standing_vehicle_on(x, y, layer, (CountedObject **)&found);
         if (!found) {
             CActive *other = found;
             for (int row = y - 1; row <= y + 1; row++) {
                 if (found)
                     break;
                 for (int column = x - 1; column <= x + 1; column++) {
-                    FUN_005499b0(column, row, layer, (CountedObject **)&other);
+                    standing_vehicle_on(column, row, layer, (CountedObject **)&other);
                     if (other && IS_A(other, OBJECT_VEHICLE)
                         && ((Vehicle *)other)->FUN_004b2c10(x, y, layer)) {
                         hold(found, other);
@@ -339,8 +339,8 @@ void Scenery::FUN_004bdda0(int a)
         if (found) {
             if (IS_A(found, OBJECT_VEHICLE)
                 && !((found->entry_values[0x98 / 4] >> 3 & 7) == 1
-                     && (DAT_0073a894 & 1 << ground_at(x, y, layer))))
-                found->FUN_0054a1c0(&position, 0, 0x7fff, 3);
+                     && (g_water_kinds & 1 << ground_at(x, y, layer))))
+                found->take_hit(&position, 0, 0x7fff, 3);
             let_go(found);
         }
     }
@@ -366,7 +366,7 @@ static __forceinline void show_around(int x, int y)
     g_current_level->ground_changed(&around, 0);
 }
 
-void Scenery::FUN_004be560(int what, int x, int y, int facing)
+void Scenery::mark_bridge_tile(int what, int x, int y, int facing)
 {
     if (what == 0) {
         WORD water = g_water_height[y][x] & 0x1fff;
@@ -374,35 +374,35 @@ void Scenery::FUN_004be560(int what, int x, int y, int facing)
         if (water > g_ground_height[y][x]) {
             g_tiles[y][x] = tile & ~7 | 8;
             if (g_map_level == g_current_level)
-                FUN_0056a730(1, x, y, 0);
+                redraw_map_tile(1, x, y, 0);
         } else {
             g_tiles[y][x] = tile & ~0xf;
             if (g_map_level == g_current_level)
-                FUN_0056a730(1, x, y, 0);
+                redraw_map_tile(1, x, y, 0);
         }
-        DAT_0095c8b8[0][y][x] = g_ground_height[y][x];
+        g_heights_reached[0][y][x] = g_ground_height[y][x];
         FUN_0054be60(0, x, y, position.z - surface(x, y));
-        FUN_00547ad0(shown_as(entry_values), x, y, 0, 0);
+        show_on_tile(shown_as(entry_values), x, y, 0, 0);
     } else {
         g_tiles[y][x] = g_tiles[y][x] & ~0xa | 5;
         if (g_map_level == g_current_level)
-            FUN_0056a730(1, x, y, 0);
-        DAT_0095c8b8[0][y][x] = position.z;
+            redraw_map_tile(1, x, y, 0);
+        g_heights_reached[0][y][x] = position.z;
         FUN_0054be60(1, x, y, position.z - surface(x, y));
-        FUN_00547ad0(shown_as(entry_values), x, y, 0, 1);
+        show_on_tile(shown_as(entry_values), x, y, 0, 1);
     }
     show_around(x, y);
 }
 
 void Scenery::FUN_004be810(int what, int x, int y, int facing)
 {
-    PlacedObject::FUN_00547380(what, x, y, 0, facing);
+    PlacedObject::set_footprint_tiles(what, x, y, 0, facing);
     if (what == 0) {
-        DAT_0095c8b8[0][y][x] = g_ground_height[y][x];
-        FUN_00547ad0(shown_as(entry_values), x, y, 0, 0);
+        g_heights_reached[0][y][x] = g_ground_height[y][x];
+        show_on_tile(shown_as(entry_values), x, y, 0, 0);
     } else {
-        DAT_0095c8b8[0][y][x] = position.z;
-        FUN_00547ad0(shown_as(entry_values), x, y, 0, 1);
+        g_heights_reached[0][y][x] = position.z;
+        show_on_tile(shown_as(entry_values), x, y, 0, 1);
     }
     show_around(x, y);
 }
@@ -431,7 +431,7 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
         }
         if (facing == -1)
             facing = heading;
-        FUN_004be560(what, x, y, facing);
+        mark_bridge_tile(what, x, y, facing);
         return;
     }
     if (entry_values[0x54 / 4] & BROKEN_BRIDGE) {
@@ -451,15 +451,15 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
     }
     if (facing == -1)
         facing = heading;
-    DWORD footprint = FUN_00546c20(facing);
+    DWORD footprint = footprint_at(facing);
     int left = footprint >> 30;
     int top = footprint >> 28 & 3;
     footprint &= 0xffff;
     int shown = shown_as(entry_values);
-    if (field_54) {
+    if (is_one_tile) {
         if (!(entry_values[0x54 / 4] & NOT_THERE))
-            FUN_0054bcf0(what, x, y, layer, (WORD)mesh->footprint_heights[0]);
-        FUN_00547ad0(shown, x, y, layer, what != 0);
+            set_tile_occupant(what, x, y, layer, (WORD)mesh->footprint_heights[0]);
+        show_on_tile(shown, x, y, layer, what != 0);
     } else {
         int cell = 0x8000;
         if (what == 0) {
@@ -467,9 +467,9 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
                 for (int column = 0; column < 4; column++) {
                     if (footprint & cell) {
                         if (!(entry_values[0x54 / 4] & NOT_THERE))
-                            FUN_0054bcf0(0, column - left + x, row - top + y, layer,
-                                         cell_height(mesh, facing >> 6, column, row));
-                        FUN_00547ad0(shown, column - left + x, row - top + y, layer, 0);
+                            set_tile_occupant(0, column - left + x, row - top + y, layer,
+                                              cell_height(mesh, facing >> 6, column, row));
+                        show_on_tile(shown, column - left + x, row - top + y, layer, 0);
                     }
                     cell >>= 1;
                 }
@@ -478,9 +478,9 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
                 for (int column = 0; column < 4; column++) {
                     if (footprint & cell) {
                         if (!(entry_values[0x54 / 4] & NOT_THERE))
-                            FUN_0054bcf0(what, column - left + x, row - top + y, layer,
-                                         cell_height(mesh, facing >> 6, column, row));
-                        FUN_00547ad0(shown, column - left + x, row - top + y, layer, 1);
+                            set_tile_occupant(what, column - left + x, row - top + y, layer,
+                                              cell_height(mesh, facing >> 6, column, row));
+                        show_on_tile(shown, column - left + x, row - top + y, layer, 1);
                     }
                     cell >>= 1;
                 }
@@ -493,7 +493,7 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
         edges.top = 0;
         edges.right = 0;
         edges.bottom = 0;
-        FUN_0054a2d0(footprint, &rows);
+        turned_footprint_rows(footprint, &rows);
         edges_of_bits(rows, x - left - 1, y - top - 1, &edges);
         edges.left--;
         edges.top--;
@@ -503,17 +503,17 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
     }
 }
 
-void Scenery::FUN_004bee90(int a)
+void Scenery::own_show_on_tiles(int a)
 {
     int x = high_byte(position.x);
     int y = high_byte(position.y);
     int layer = position.z >> 13;
     int shown = shown_as(entry_values);
-    if (field_54) {
-        FUN_00547ad0(shown, x, y, layer, a);
+    if (is_one_tile) {
+        show_on_tile(shown, x, y, layer, a);
         return;
     }
-    DWORD footprint = FUN_00546c20(heading);
+    DWORD footprint = footprint_at(heading);
     int left = footprint >> 30;
     int top = footprint >> 28 & 3;
     footprint &= 0xffff;
@@ -521,34 +521,34 @@ void Scenery::FUN_004bee90(int a)
     for (int row = 0; row < 4; row++)
         for (int column = 0; column < 4; column++) {
             if (cell & footprint)
-                FUN_00547ad0(shown, column - left + x, row - top + y, layer, a);
+                show_on_tile(shown, column - left + x, row - top + y, layer, a);
             cell >>= 1;
         }
 }
 
 // What its entry says it leaves where it was: a bridge leaves a broken one,
 // whatever stands under it is hit as well
-MapObject *Scenery::FUN_004bf000(int amount, int kinds)
+MapObject *Scenery::own_leave_remains(int amount, int kinds)
 {
     const DWORD *values = entry_values;
     if (!(values[0x54 / 4] & (BRIDGE | BROKEN_BRIDGE)))
-        return MapObject::FUN_00477b80(amount, kinds);
+        return MapObject::leave_remains(amount, kinds);
     if (values[0x34 / 4] != -1) {
         MapObject *left = make_map_object(values[0x34 / 4], player_part(), 1);
-        ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
+        ((PlacedObject *)left)->set_seen_by(players_seeing());
         if (IS_A(left, OBJECT_SCENERY)) {
             Scenery *broken = (Scenery *)left;
             int height = position.z;
             int facing = heading;
             int y = high_byte(position.y);
             int x = high_byte(position.x);
-            broken->PlacedObject::FUN_005466c0(x, y, 0, facing, 1);
+            broken->PlacedObject::own_put_at_tile(x, y, 0, facing, 1);
             broken->position.z = height;
             broken->FUN_004be810(4, x, y, facing);
             if (amount > 0)
-                broken->FUN_0054a1c0(&position, 0, amount, kinds);
+                broken->take_hit(&position, 0, amount, kinds);
         } else if ((left->class_bits() & 0x40401) == 0x40401)
-            ((Class_00730438 *)left)->FUN_00462650(&position, (const Angles *)&heading);
+            ((Debris *)left)->send_off(&position, (const Angles *)&heading);
         else
             left->place_at(&position, &heading, 1);
         let_go(left);
@@ -567,13 +567,13 @@ static __forceinline int distance(int across, int down)
     return across < down ? across / 2 + down : down / 2 + across;
 }
 
-int Scenery::FUN_004bf160(const Position *from, Position *out)
+int Scenery::own_nearest_target_point(const Position *from, Position *out)
 {
     Position slot(0, 0, 0);
     int found = 0;
     int nearest = 0x7fffffff;
     for (int i = 0; i < 4; i++) {
-        mesh->FUN_005f0030(i + 0x18, heading, &slot);
+        mesh->position_of_slot(i + 0x18, heading, &slot);
         if (slot.x == 0x8000)
             continue;
         Position position(this->position.x, this->position.y, this->position.z);
@@ -590,13 +590,13 @@ int Scenery::FUN_004bf160(const Position *from, Position *out)
     return found;
 }
 
-int Scenery::FUN_004bf260(const Position *from, Position *out)
+int Scenery::own_nearest_exit_point(const Position *from, Position *out)
 {
     Position slot(0, 0, 0);
     int found = 0;
     int nearest = 0x7fffffff;
     for (int i = 0; i < 4; i++) {
-        mesh->FUN_005f0030(i + 0x1c, heading, &slot);
+        mesh->position_of_slot(i + 0x1c, heading, &slot);
         Position position(this->position.x, this->position.y, this->position.z);
         position.add(slot);
         int down = size(from->y - position.y);
@@ -651,7 +651,7 @@ struct Tile {
 };
 
 // The sides there are walls at beside a tile
-extern "C" BYTE __stdcall FUN_004bf360(int x, int y)
+extern "C" BYTE __stdcall wall_sides_beside(int x, int y)
 {
     MapObject *object = 0;
     BYTE sides = 0;
@@ -703,7 +703,7 @@ extern "C" void __stdcall FUN_004bf670(int entry, int x, int y, int next_x, int 
         *facing = 0;
         return;
     }
-    BYTE sides = FUN_004bf360(x, y);
+    BYTE sides = wall_sides_beside(x, y);
     if (next_x != -1 && next_y != -1) {
         if (x - next_x == 0) {
             if (y - next_y == 1)
@@ -722,13 +722,13 @@ extern "C" void __stdcall FUN_004bf670(int entry, int x, int y, int next_x, int 
     *facing = DAT_00732da0[sides] << 6;
 }
 
-void Scenery::FUN_004bf750()
+void Scenery::choose_wall_piece()
 {
     int turned = 0;
     int x = high_byte(position.x);
     int y = high_byte(position.y);
     BYTE now = DAT_007464dc[heading >> 6][entry_id & 0xffff];
-    BYTE sides = FUN_004bf360(x, y) | now;
+    BYTE sides = wall_sides_beside(x, y) | now;
     if (sides == now)
         return;
     int piece = DAT_00732d60[sides];
@@ -750,12 +750,12 @@ void Scenery::FUN_004bf750()
         if (this->mesh)
             this->mesh->release_reference();
         this->mesh = mesh;
-        FUN_004bf850();
+        choose_wall_pieces_beside();
     } else if (turned)
-        FUN_004bf850();
+        choose_wall_pieces_beside();
 }
 
-void Scenery::FUN_004bf850()
+void Scenery::choose_wall_pieces_beside()
 {
     MapObject *object = 0;
     int x = high_byte(position.x);
@@ -781,7 +781,7 @@ void Scenery::FUN_004bf850()
                     int across = x - tile.x;
                     if ((across == 0 && (y - tile.y == 1 || y - tile.y == -1))
                         || (y - tile.y == 0 && (x - tile.x == 1 || x - tile.x == -1)))
-                        ((Scenery *)object)->FUN_004bf750();
+                        ((Scenery *)object)->choose_wall_piece();
                 }
             }
         }
@@ -792,14 +792,14 @@ void Scenery::FUN_004bf850()
 
 // Whether a place is where one docks: on it, and then how high it is there, or
 // beside it, at either end, and which way it's to turn
-int Scenery::FUN_004bfe60(const Position *place, int on, int *facing, int *height)
+int Scenery::is_docking_place(const Position *place, int on, int *facing, int *height)
 {
     if (on) {
         if (!((place->x ^ position.x) & ~0xff)
             && !((place->y ^ position.y) & ~0xff)
             && !((place->z ^ position.z) & 0xe000)) {
             *facing = heading;
-            *height = DAT_0095c8b8[position.z >> 13][high_byte(position.y)]
+            *height = g_heights_reached[position.z >> 13][high_byte(position.y)]
                                   [high_byte(position.x)] + 0x20;
             return 1;
         }
@@ -839,7 +839,7 @@ static __forceinline void place_at(Position *place, int x, int y, const WORD &he
 // Where a vehicle is to go to dock, and which way it's to turn there: on it,
 // or beside it, the end in front if it's free and can be stood on, or else the
 // one behind, or one there's only a vehicle on; 0 if neither will do
-int Scenery::FUN_004bfb40(Position *place, int on, int *facing)
+int Scenery::docking_way_out(Position *place, int on, int *facing)
 {
     if (on) {
         *facing = heading;
@@ -877,13 +877,13 @@ int Scenery::FUN_004bfb40(Position *place, int on, int *facing)
         break;
     }
     if (occupant(front_x, front_y, layer) == 0
-        && ((WORD)DAT_0073a890 & 1 << ground(g_tiles[front_y][front_x], layer))) {
+        && ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[front_y][front_x], layer))) {
         ::place_at(place, front_x, front_y, position.z);
         *facing = heading & ~0x1f;
         return 1;
     }
     if (occupant(back_x, back_y, layer) == 0
-        && ((WORD)DAT_0073a890 & 1 << ground(g_tiles[back_y][back_x], layer))) {
+        && ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[back_y][back_x], layer))) {
         ::place_at(place, back_x, back_y, position.z);
         {
         BYTE turned = heading + 0x80;
@@ -892,13 +892,13 @@ int Scenery::FUN_004bfb40(Position *place, int on, int *facing)
         return 1;
     }
     if (occupant(front_x, front_y, layer) != 4
-        && ((WORD)DAT_0073a890 & 1 << ground(g_tiles[front_y][front_x], layer))) {
+        && ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[front_y][front_x], layer))) {
         ::place_at(place, front_x, front_y, position.z);
         *facing = heading & ~0x1f;
         return 1;
     }
     if (occupant(back_x, back_y, layer) != 4
-        && ((WORD)DAT_0073a890 & 1 << ground(g_tiles[back_y][back_x], layer))) {
+        && ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[back_y][back_x], layer))) {
         ::place_at(place, back_x, back_y, position.z);
         {
         BYTE turned = heading + 0x80;

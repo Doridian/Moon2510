@@ -8,9 +8,9 @@
 #include "treepicture.h"
 
 extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
-extern "C" LightColour g_light_everywhere;  // the sun's light
+extern "C" LightColour g_sun_colour;        // the sun's light
 
-Colour *Colour::FUN_005b5c30(const float *from)
+Colour *Colour::set_opaque(const float *from)
 {
     parts[0] = from[0];
     parts[1] = from[1];
@@ -22,7 +22,7 @@ Colour *Colour::FUN_005b5c30(const float *from)
 // The tree's colour as the backend has them
 static __forceinline void tree_color(Colour &color, const TreeMesh *tree)
 {
-    color.FUN_005b5c30(tree->colour);
+    color.set_opaque(tree->colour);
     color.parts[0] *= g_colour_scale;
     color.parts[1] *= g_colour_scale;
     color.parts[2] *= g_colour_scale;
@@ -34,7 +34,7 @@ static __forceinline float tree_alpha(const TreeMesh *tree, const TimedEffect *e
 {
     double alpha = ((double)tree->alpha2 * part + (double)tree->alpha * rest) * g_colour_scale;
     if (tree->alpha_by_ticks) {
-        int whole = effect->field_6c;
+        int whole = effect->all_ticks;
         int done = whole - effect->ticks_left;
         if (done == 0)
             done = 1;
@@ -110,7 +110,7 @@ void TreeMesh::draw_smoke(const TimedEffect *effect)
     float rest = rounded(1.0 - part);
     PICTURE;
 
-    LightColour light = g_light_everywhere;
+    LightColour light = g_sun_colour;
     LightColour there;
     light_at((int)g_node_to_map.rows[3][0], (int)g_node_to_map.rows[3][1], &there);
     light.parts[0] = rounded((double)light.parts[0] * colour_scale);

@@ -40,7 +40,7 @@ ByteText *ByteText::deleting_destructor(unsigned flags)
     return this;
 }
 
-ByteText *ByteText::FUN_00633190(const char *text)
+ByteText *ByteText::construct_from_text(const char *text)
 {
     make(text);
     return this;
@@ -77,7 +77,7 @@ void ByteText::reserve(unsigned room)
     }
 }
 
-// 0x6fe660, inline in 0x6fe4d0, 0x6fe6e0 and 0x6ff0e0
+// 0x6fe660, inline in 0x6fe4d0, ByteText::format_list and read_string
 static __forceinline void new_room(ByteText *string, unsigned room)
 {
     if (string->buffer) {
@@ -117,9 +117,9 @@ void ByteText::release_buffer(int length)
 
 // --- the texts by key -------------------------------------------------------
 
-extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(ByteText *out, const char *key))
+extern "C" void __stdcall set_look_up_function(int (__stdcall *function)(ByteText *out, const char *key))
 {
-    DAT_00757544 = function;
+    g_look_up_function = function;
 }
 
 // The assignment (ByteText::assign) with the buffers' code inline too
@@ -350,12 +350,12 @@ void ByteText::trim_left()
     const char *c = buffer->text;
     while (isspace(*c))
         c++;
-    FUN_0071eb10(buffer->text, c,
-                 (buffer->length - (c - buffer->text) + 1) * sizeof(WCHAR));
+    move_bytes(buffer->text, c,
+               (buffer->length - (c - buffer->text) + 1) * sizeof(WCHAR));
     buffer->length -= c - buffer->text;
 }
 
-// 0x6ff440 inline: the first count characters
+// ByteText::left inline: the first count characters
 static __forceinline void left(ByteText *out, const ByteText *string, int count)
 {
     if (count < 0)
@@ -380,8 +380,8 @@ ByteText *ByteText::take_until(ByteText *out, const char *ends)
         first.release();
     }
     buffer->length -= length;
-    FUN_0071eb10(buffer->text, buffer->text + length,
-                 (buffer->length + 1) * sizeof(WCHAR));
+    move_bytes(buffer->text, buffer->text + length,
+               (buffer->length + 1) * sizeof(WCHAR));
     out->buffer = token.buffer;
     out->buffer->references++;
     if (token.buffer && --token.buffer->references == 0)
@@ -395,7 +395,7 @@ ByteText *ByteText::from(ByteText *out, int start)
     return out;
 }
 
-// A new string of length characters, 0x6fe590's code inline
+// A new string of length characters, make_buffer's code inline
 static __forceinline void make_inline(ByteText *string, const char *text, int length)
 {
     string->buffer = (ByteText::Buffer *)allocate_cleared(length * sizeof(WCHAR)
@@ -474,7 +474,7 @@ extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a, co
     return joined.give(out);
 }
 
-extern "C" ByteText *__stdcall FUN_006ff6a0(ByteText *out, const ByteText *a, const char *b)
+extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *a, const char *b)
 {
     ByteText joined;
     joined.init();
@@ -486,7 +486,7 @@ extern "C" ByteText *__stdcall FUN_006ff6a0(ByteText *out, const ByteText *a, co
 // --- the hash ---------------------------------------------------------------
 
 // A key's hash in the game's table of strings by key (DAT_00a66d2c: the
-// language table's texts, 0x6ee0e0, and the strings 0x6eda90 keeps), case
+// language table's texts, load_language_table, and the strings kept_text keeps), case
 // blind: each character, lowercased, added to 33 times the hash so far.
 // __stdcall: the original returns with ret 4.
 extern "C" unsigned int __stdcall hash_ignoring_case(const char *key)

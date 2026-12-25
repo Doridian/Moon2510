@@ -17,17 +17,17 @@
 #include "editorwater.h"
 
 extern "C" BYTE g_mouse_buttons;            // bits: the mouse's buttons down
-extern "C" BYTE DAT_00a3d44a;               // shift's state
-extern "C" float DAT_00a30570[3];           // a light's colour: red, green, blue
+extern "C" BYTE g_left_shift_key;           // shift's state
+extern "C" float g_basic_colours[3];        // a light's colour: red, green, blue
 extern "C" int DAT_00a308b4;                // the terrain's light is to be made again
 extern "C" const char DAT_00754418[];       // teren%d
 extern "C" const char g_empty_text[];
 
-extern "C" int __stdcall FUN_00404130(int view);    // whether a view shows the surface
-extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall FUN_00569bb0(Player *player);
-extern "C" void __stdcall FUN_00652810(int shown);
-extern "C" void __stdcall FUN_00652910(int shown);
+extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
+extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int __stdcall set_map_player(Player *player);
+extern "C" void __stdcall show_map(int shown);
+extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall show_tunnels(int on);
 extern "C" Level *__stdcall FUN_00469370(int width, int height);
 extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
@@ -44,7 +44,7 @@ const float DAY_RED = 0.0078431377f, DAY_GREEN = 0.8f, DAY_BLUE = 0.32156864f;
 static __forceinline void tell_whole_map(Level *level)
 {
     if (g_map_level == level)
-        FUN_0056b430(-1, -1, -1, -1, -1, 1);
+        redraw_map_area(-1, -1, -1, -1, -1, 1);
 }
 
 // Both layers of the level hidden no longer from the player it's edited as
@@ -69,14 +69,14 @@ static __forceinline void hold_object(CountedObject *&slot, MapObject *object)
 // has none
 __forceinline void MapEditor::begin_level()
 {
-    DAT_00a30570[0] = DAY_RED;
-    DAT_00a30570[1] = DAY_GREEN;
-    DAT_00a30570[2] = DAY_BLUE;
+    g_basic_colours[0] = DAY_RED;
+    g_basic_colours[1] = DAY_GREEN;
+    g_basic_colours[2] = DAY_BLUE;
     DAT_00a308b4 = 1;
-    FUN_00618870(12);
+    switch_graph_on(12);
     set_mode(MODE_KINDS);
     show_level();
-    FUN_00569bb0(get_part()->player);
+    set_map_player(get_part()->player);
     shows_tunnels = !shown_surface();
     resources = 0;
     field_8f8 = 0;
@@ -86,8 +86,8 @@ __forceinline void MapEditor::begin_level()
         hold_object(point_objects[number],
                     make_map_object(field_1100, g_players[number]->part_in(0), 1));
         int y = starting_y(g_current_level, number);
-        ((MapObject *)point_objects[number])->FUN_0049bd80(starting_x(g_current_level, number), y,
-                                                           0, 0, 1);
+        ((MapObject *)point_objects[number])->put_at_tile(starting_x(g_current_level, number), y,
+                                                          0, 0, 1);
     } else {
         hold_object(point_objects[number],
                     make_map_object(field_1100, g_players[number]->part_in(0), 1));
@@ -95,40 +95,40 @@ __forceinline void MapEditor::begin_level()
         int x = edges.left + (edges.right - edges.left) / 2;
         int y = edges.top + (edges.bottom - edges.top) / 2;
         // The original's mistake: the first player's, whichever was made
-        ((MapObject *)point_objects[0])->FUN_0049bd80(x, y, 0, 0, 1);
+        ((MapObject *)point_objects[0])->put_at_tile(x, y, 0, 0, 1);
         set_start(g_current_level, number, x, y);
-        DAT_00a469e8 = number;
+        g_edited_player = number;
     }
-    g_current_level->header.field_14 = 1;
+    g_current_level->header.liquid = 1;
     tell_whole_map(g_current_level);
-    FUN_00652810(1);
-    FUN_00652910(1);
+    show_map(1);
+    show_selection_panel(1);
 }
 
 __forceinline void MapEditor::make_map(New_map *map)
 {
     Level *level = FUN_00469370(map->width, map->height);
     LoadTerrainDat(FUN_00465e80(NAME_TILES, g_empty_text, map->tiles));
-    level->field_2c = map->base;
+    level->map_base_height = map->base;
     tell_whole_map(level);
     if (g_editor_level_name.buffer->length)
         name_level();
-    g_current_level->header.field_14 = (BYTE)map->kind;
+    g_current_level->header.liquid = (BYTE)map->kind;
     tell_whole_map(g_current_level);
-    order_marks.FUN_0053d720();
+    order_marks.set_mark_pictures();
     deallocate(map);
     show_level();
     resources = 0;
     field_8f8 = 0;
     if (starting_x(g_current_level, player) >= 0) {
         if (point_objects[player])
-            ((MapObject *)point_objects[player])->FUN_00476a20(0);
+            ((MapObject *)point_objects[player])->leave_map(0);
         else
             hold_object(point_objects[player],
                         make_map_object(field_1100, g_players[player]->part_in(0), 1));
         int y = starting_y(g_current_level, player);
-        ((MapObject *)point_objects[player])->FUN_0049bd80(starting_x(g_current_level, player), y,
-                                                           0, 0, 1);
+        ((MapObject *)point_objects[player])->put_at_tile(starting_x(g_current_level, player), y,
+                                                          0, 0, 1);
     }
     name_water_buttons(pages[3]);
 }
@@ -165,7 +165,7 @@ __forceinline void MapEditor::open_map(char *name)
     show_points();
     g_editor_file_name.assign(name);
     ByteText title;
-    title.make(g_current_level->field_18.buffer->text);
+    title.make(g_current_level->name_key.buffer->text);
     WideText wide;
     g_editor_level_name.ref(title.to_wide(&wide));
     wide.release();
@@ -188,8 +188,8 @@ __forceinline void MapEditor::change_kinds_set(int set)
         if (memcmp(&id, &g_no_guid, sizeof id)) {
             LoadTerrainDat(&id);
             unsigned mode = g_editor_bits & MODE_ALL;
-            g_editor_kinds_set = ((UnitCommand *)g_editor_commands[0])->field_18;
-            order_marks.FUN_0053d720();
+            g_editor_kinds_set = ((UnitCommand *)g_editor_commands[0])->parameter;
+            order_marks.set_mark_pictures();
             set_mode(0);
             set_mode(mode);
             show_chosen();
@@ -209,17 +209,17 @@ __forceinline void MapEditor::remove_players(int removed)
     for (int i = 0; i < 16; i++) {
         if (!(removed & 1 << i) || left <= 1)
             continue;
-        if (i == DAT_00a469e8) {
+        if (i == g_edited_player) {
             if (chosen) {
                 clear(chosen, 0);
                 make_chosen();
             }
             int other;
             for (other = 0; other < 16; other++)
-                if (g_players[other] && other != DAT_00a469e8 && !(removed & 1 << other)) {
-                    FUN_0047d650(g_players[other]->part_in(0));
-                    DAT_00a469e8 = other;
-                    FUN_00569bb0(get_part()->player);
+                if (g_players[other] && other != g_edited_player && !(removed & 1 << other)) {
+                    show_part(g_players[other]->part_in(0));
+                    g_edited_player = other;
+                    set_map_player(get_part()->player);
                     break;
                 }
             if (other == 16)
@@ -258,16 +258,16 @@ __forceinline void MapEditor::do_command(UnitCommand *command)
         DAT_00753b84 = !DAT_00753b84;
         break;
     case COMMAND_PAINT_OVER:
-        g_paint_over_kinds[command->field_18] = 1 - g_paint_over_kinds[command->field_18];
+        g_paint_over_kinds[command->parameter] = 1 - g_paint_over_kinds[command->parameter];
         break;
     case COMMAND_MODE:
-        set_mode(command->field_18);
+        set_mode(command->parameter);
         break;
     case COMMAND_TOOL:
-        choose_height_shape(command->field_18);
+        choose_height_shape(command->parameter);
         break;
     case COMMAND_KIND:
-        choose_ground_kind(command->field_18);
+        choose_ground_kind(command->parameter);
         break;
     case COMMAND_NEXT_KIND:
     case COMMAND_KIND_BEFORE:
@@ -291,16 +291,16 @@ __forceinline void MapEditor::do_command(UnitCommand *command)
         begin_level();
         break;
     case COMMAND_NEW_MAP:
-        make_map(WORD_ADDRESS(New_map *, command->field_18));
+        make_map(WORD_ADDRESS(New_map *, command->parameter));
         break;
     case COMMAND_OPEN_MAP:
-        open_map(WORD_ADDRESS(char *, command->field_18));
+        open_map(WORD_ADDRESS(char *, command->parameter));
         break;
     case COMMAND_KINDS:
-        change_kinds_set(command->field_18);
+        change_kinds_set(command->parameter);
         break;
     case COMMAND_PLAYERS:
-        remove_players(command->field_18);
+        remove_players(command->parameter);
         break;
     }
 }
@@ -323,29 +323,29 @@ static __forceinline void next_command()
     clear(g_editor_commands[i], 0);
 }
 
-int MapEditor::FUN_006a3c20(int a)
+int MapEditor::tick(int a)
 {
-    int x = DAT_009dcd8c, y = DAT_009dcd90;
+    int x = g_tile_under_mouse_x, y = g_tile_under_mouse_y;
     int pressed;                            // as in mouse_over_tile
     if (g_mouse_buttons & 2)
         pressed = 0;
     else
-        pressed = g_mouse_buttons & 1 ? (DAT_00a3d44a & 0x80 ? 1 : 0) + 1 : 0;
+        pressed = g_mouse_buttons & 1 ? (g_left_shift_key & 0x80 ? 1 : 0) + 1 : 0;
     RECT tiles = {x, y, x, y};
     if (x >= 0 && y >= 0)
-        DAT_00a66a24 = 0;
+        g_editor_mouse_is_off_map = 0;
     else {
-        DAT_00a66a24 = 1;
+        g_editor_mouse_is_off_map = 1;
         x = y = -10;
     }
     if (last_x != x || last_y != y) {
         if (is_marking
             || g_editor_bits & MODE_OBJECTS && race > 0 && object_line >= 0 && chosen
                && is_kind(chosen, 0x10101)) {
-            can_put = !DAT_00a66a24;
+            can_put = !g_editor_mouse_is_off_map;
             if (can_put) {
-                int layer = !FUN_00404130(-1);
-                can_put = order_marks.FUN_00539a20(x, y, layer, 0, 0, player);
+                int layer = !is_camera_on_surface(-1);
+                can_put = order_marks.place_over_tile(x, y, layer, 0, 0, player);
             }
         }
         field_870 = 1;
@@ -361,12 +361,12 @@ int MapEditor::FUN_006a3c20(int a)
         tiles.right = tiles.left + brush_tiles;
         tiles.bottom = tiles.top + brush_tiles;
     }
-    FUN_006aa750(tiles);
+    move_marks(tiles);
     if (g_editor_bits & MODE_RESOURCES)
         show_resources();
     if (shows_tunnels == shown_surface()) {
         shows_tunnels = !shown_surface();
-        if (g_editor_bits & MODE_TUNNELS && field_f8c)
+        if (g_editor_bits & MODE_TUNNELS && marks_tunnels)
             show_tunnels(shows_tunnels ? 0 : 1);
     }
     if (g_editor_bits & 0x400000 && field_1500 != -1) {     // the question answered

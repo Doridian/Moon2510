@@ -7,12 +7,12 @@
 void tell_event(const platform::Event &event);  // port/platform/game_input.cpp
 extern "C" int probe_input(int a);
 
-extern "C" int __real_FUN_0066ec40(int a);
-extern "C" int __wrap_FUN_0066ec40(int a)
+extern "C" int __real_tick_input(int a);
+extern "C" int __wrap_tick_input(int a)
 {
     static bool inside;                 // the probe calls it by the same name
     if (inside)
-        return __real_FUN_0066ec40(a);
+        return __real_tick_input(a);
     inside = true;
     int result = probe_input(a);
     inside = false;
@@ -22,7 +22,7 @@ extern "C" int __wrap_FUN_0066ec40(int a)
 // (what the thread's keys are is asked only to set them: windows_more.h)
 extern "C" BOOL GetKeyboardState(BYTE *) { return TRUE; }
 
-extern "C" void FUN_0066ef40(InputEvent *from)
+extern "C" void mouse_button_event(InputEvent *from)
 {
     platform::Event event = {};
     event.kind = platform::Event::Button;
@@ -47,7 +47,7 @@ static char character(unsigned key, bool shifted)
     return place < sizeof plain ? (shifted ? above : plain)[place] : 0;
 }
 
-extern "C" void FUN_0066f240(InputEvent *from)
+extern "C" void keyboard_event(InputEvent *from)
 {
     static bool held[256];
     unsigned key = from->what & 0xff;

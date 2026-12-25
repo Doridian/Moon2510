@@ -17,9 +17,9 @@
             deallocate(this);   \
     }
 
-ARRAY_DESTRUCTORS(Class_00751cc0, destruct, deleting_destructor)
+ARRAY_DESTRUCTORS(ScriptByteArray, destruct, deleting_destructor)
 ARRAY_DESTRUCTORS(Class_00751d00, destruct, deleting_destructor)
-ARRAY_DESTRUCTORS(Class_00751cf0, destruct, deleting_destructor)
+ARRAY_DESTRUCTORS(ScriptHandlerArray, destruct, deleting_destructor)
 ARRAY_DESTRUCTORS(Class_00751ce0, destruct, deleting_destructor)
 ARRAY_DESTRUCTORS(Class_00751cd0, destruct, deleting_destructor)
 

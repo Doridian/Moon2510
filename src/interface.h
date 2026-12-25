@@ -21,72 +21,72 @@ class PlayerPart;
 class MapObject;
 
 // A group (0x18 bytes): a level's objects
-struct Type_004957c0 {
-    __forceinline Type_004957c0()
+struct UnitGroup {
+    __forceinline UnitGroup()
     {
         objects.construct();
-        field_0 = -1;
+        level_index = -1;
     }
 
-    int field_0;                        // the level's index
+    int level_index;                    // the level's index
     OrderArray objects;                 // its objects
 
-    Type_004957c0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    UnitGroup *deleting_destructor(unsigned flags);      // the deleting destructor
 };
 
 // The groups, by number (vtable 0x731044; the game's +0x24)
-class Class_00731044 {
+class UnitGroupArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004957c0(Stream *stream);
-    virtual int FUN_004959b0(Stream *stream);
-    virtual Class_00731044 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
+    virtual UnitGroupArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    typedef Type_004957c0 Element;
-    void FUN_004964a0(int size, int grow, int release);     // MFC's SetSize
+    typedef UnitGroup Element;
+    void set_size(int size, int grow, int release);         // MFC's SetSize
     void destruct();                    // the destructor
 
-    Type_004957c0 *elements;            // the elements
+    UnitGroup *elements;                // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
 // Two words of a group's button (0x495a60 reads them from a saved game)
-struct Type_00490d20 {
-    __forceinline Type_00490d20() : field_0(-1), field_4(-1) {}
+struct GroupButton {
+    __forceinline GroupButton() : group(-1), field_4(-1) {}
 
-    int field_0;                        // a group's number
+    int group;                          // a group's number
     int field_4;
 };
 
 // The base of the array below, by its vtable, which its destructor stores
-class Class_00731064 {
+class GroupButtonArrayBase {
 public:
     static const Vftable vftable;
 };
 
 // The words (0x14 bytes; vtable 0x731138)
-class __declspec(novtable) Class_00731138 {
+class __declspec(novtable) GroupButtonArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004956d0(Stream *stream);
-    virtual int FUN_004d1c80(Stream *stream);
-    virtual Class_00731138 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
+    virtual GroupButtonArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    typedef Type_00490d20 Element;
+    typedef GroupButton Element;
 
-    Class_00731138 *construct();        // the constructor: empty
+    GroupButtonArray *construct();      // the constructor: empty
     void destruct();                    // the destructor
-    void FUN_00496290(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     __forceinline void destroy()        // its destructor, CArray's and then its base's
     {
-        set_vftable(this, &Class_00731064::vftable);
+        set_vftable(this, &GroupButtonArrayBase::vftable);
         if (elements) {
             for (int count = this->count; count--;)
                 ;                       // plain elements: nothing to let go of
@@ -96,45 +96,45 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
 
-    Type_00490d20 *elements;            // the elements
+    GroupButton *elements;              // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
 // A building and the groups its vehicles go to (0x18 bytes)
-struct Type_00490760 {
-    __forceinline Type_00490760()
+struct BuildingGroups {
+    __forceinline BuildingGroups()
     {
-        field_0 = 0;
-        construct_array(&field_4);
+        building = 0;
+        construct_array(&group_buttons);
     }
 
-    CountedObject *field_0;             // the building, held
-    Class_00731138 field_4;             // by group
+    CountedObject *building;            // the building, held
+    GroupButtonArray group_buttons;     // by group
 
     void destruct();                    // the destructor
-    Type_00490760 *deleting_destructor(unsigned flags);  // the deleting destructor
+    BuildingGroups *deleting_destructor(unsigned flags);  // the deleting destructor
 
     __forceinline void destroy()        // and inline
     {
-        field_4.destroy();
-        if (field_0)
-            field_0->give_up();
+        group_buttons.destroy();
+        if (building)
+            building->give_up();
     }
 };
 
 // Them all (vtable 0x731034; the game's +0xe8)
-class Class_00731034 {
+class BuildingGroupsArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00495a60(Stream *stream);
-    virtual int FUN_00495c30(Stream *stream);
-    virtual Class_00731034 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
+    virtual BuildingGroupsArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_00496850(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
     void destruct();                    // the destructor
 
     // MFC's RemoveAt with a count of one, inline
@@ -150,48 +150,48 @@ public:
     void remove_at_out(int index)
     {
         int move = count - (index + 1);
-        Type_00490760 *gone = &elements[index];
+        BuildingGroups *gone = &elements[index];
         for (int count = 1; count; count--, gone++)
             gone->destruct();
         if (move)
             memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
         this->count--;
     }
-    static void let_go(Type_00490760 *elements, int count)
+    static void let_go(BuildingGroups *elements, int count)
     {
         for (; count; count--, elements++)
             elements->destroy();
     }
 
-    Type_00490760 *elements;            // the elements
+    BuildingGroups *elements;           // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
 // What the game's +0x258 keeps by number (0x488a20 adds one)
-struct LSType_00488a20 {
-    int field_0;                        // whether it's kept
-    Position field_4;                   // the tile, and 1 for the tunnels
-    float field_c;                      // the camera's distance,
-    float field_10;                     // angle
-    float field_14;                     // and slope
+struct KeptView {
+    int is_kept;                        // whether it's kept
+    Position tile;                      // the tile, and 1 for the tunnels
+    float distance;                     // the camera's distance,
+    float angle;                        // angle
+    float slope;                        // and slope
 };
 
-class LSClass_0074c954 {
+class KeptViewArray {
 public:
     virtual unsigned class_bits();
-    virtual int LS_004973b0(Stream *stream);
-    virtual int LS_004974e0(Stream *stream);
-    virtual LSClass_0074c954 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
+    virtual KeptViewArray *deleting_destructor(unsigned flags);     // the deleting destructor
 
     static const Vftable vftable;
 
-    typedef LSType_00488a20 Element;
-    void LS_004981c0(int size, int grow, int release);      // MFC's SetSize
+    typedef KeptView Element;
+    void set_size(int size, int grow, int release);         // MFC's SetSize
     void destruct();                    // the destructor
 
-    LSType_00488a20 *elements;
+    KeptView *elements;
     int count;
     int room;
     int grow_by;
@@ -203,7 +203,7 @@ class SelectionCommandArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
-    virtual int FUN_004954a0(Stream *stream);
+    virtual int read_commands(Stream *stream);
     virtual SelectionCommandArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -213,80 +213,80 @@ public:
 
     SelectionCommandArray *construct(Order order);  // the constructor
     void destruct();                    // the destructor
-    void FUN_0047a580(int size, int grow, int release);     // MFC's SetSize
-    int FUN_00477e00(int command);      // a command's index, or -1
-    void FUN_00478340();                // none
+    void set_size(int size, int grow, int release);         // MFC's SetSize
+    int index_of(int command);          // a command's index, or -1
+    void remove_all();                  // none
     void add(const MenuCommand &command);               // one added; if it's there already, the two
                                         // made one
-    void FUN_004783d0();                // sorted
-    void FUN_0047a940(int first, int last);     // and a part of it; to the end if last is -1
+    void sort();                        // sorted
+    void sort_part(int first, int last);        // and a part of it; to the end if last is -1
 
     MenuCommand *elements;              // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    Order field_14;
+    Order order;
 };
 
 // The order the interface keeps them in: by key, then parameter
-extern "C" int __stdcall FUN_00495e00(const MenuCommand *a, const MenuCommand *b);
+extern "C" int __stdcall is_command_before(const MenuCommand *a, const MenuCommand *b);
 
 // A voice held
-struct Type_00497460 {
-    __forceinline Type_00497460() : field_0(0) {}
+struct WaitingVoice {
+    __forceinline WaitingVoice() : voice(0) {}
 
-    Type_00497460 *deleting_destructor(unsigned flags);  // the deleting destructor
+    WaitingVoice *deleting_destructor(unsigned flags);   // the deleting destructor
 
-    MessageSoundArray *field_0;
+    MessageSoundArray *voice;
 };
 
 // An array of them (vtable 0x731014; the game's +0x344)
-class Class_00731014 {
+class VoiceArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_00731014 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual VoiceArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_004970f0(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
-    Type_00497460 *elements;            // the elements
+    WaitingVoice *elements;             // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
 // A command and the objects it's for (0x18 bytes): commands that differ by
-// their targets alone are put together before they're sent (0x491810)
-struct Type_00497490 {
-    __forceinline Type_00497490()
+// their targets alone are put together before they're sent (GameInterface::give_commands)
+struct QueuedCommand {
+    __forceinline QueuedCommand()
     {
-        field_0 = 0;
-        field_4.construct();
+        command = 0;
+        objects.construct();
     }
 
-    Type_00497490 *deleting_destructor(unsigned flags);  // the deleting destructor
+    QueuedCommand *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    UnitCommand *field_0;               // held
-    ObjectArray field_4;
+    UnitCommand *command;               // held
+    ObjectArray objects;
 };
 
 // An array of them (vtable 0x731148)
-class Class_00731148 {
+class QueuedCommandArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_00731148 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual QueuedCommandArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    void FUN_00497550(int size, int grow, int release);     // MFC's SetSize
-    Type_00497490 *FUN_00496c40(int index);     // an element
+    void set_size(int size, int grow, int release);         // MFC's SetSize
+    QueuedCommand *at_called(int index);        // an element
 
-    Type_00497490 *elements;            // the elements
+    QueuedCommand *elements;            // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
@@ -294,35 +294,35 @@ public:
 
 // The orders kept for later (0x28 bytes; vtable 0x735100; constructor
 // 0x5269f0; the game's +0x250)
-class Class_00735100 {
+class LaterOrders {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00526b00(Stream *stream);           // read from a stream
-    virtual int FUN_00526e50(Stream *stream);           // written to one
-    virtual Class_00735100 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read_orders(Stream *stream);            // read from a stream
+    virtual int write_orders(Stream *stream);           // written to one
+    virtual LaterOrders *deleting_destructor(unsigned flags);     // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_00735100 *construct();        // the constructor
+    LaterOrders *construct();           // the constructor
     void destruct();                    // the destructor
-    Level *FUN_004c82b0();              // its +0xc
-    void FUN_00526ec0(int race, int a); // the race's records taken
-    void FUN_00527560();                // those the player can make by now ordered
+    Level *get_level();                 // its +0xc
+    void take_records(int race, int a); // the race's records taken
+    void order_possible();              // those the player can make by now ordered
     void start()                        // begun, once, inline
     {
         if (!field_8) {
             field_8 = 1;
             if (field_c)
-                FUN_00527560();
+                order_possible();
         }
     }
-    void FUN_00527a80(int item);        // a research item done
+    void research_done(int item);       // a research item done
 
     int field_4;
     int field_8;
     int field_c;
-    int field_10;                       // the race
-    ProductionRecordArray field_14;     // the records, as DAT_00789d54 has the race's
+    int race;                           // the race
+    ProductionRecordArray records;      // the records, as g_kept_records has the race's
 };
 
 // Objects by their numbers (a unit's +0x6c), as the commands sent name them:
@@ -330,100 +330,101 @@ public:
 class NumberBlock {
 public:
     void destruct();                    // the destructor
-    NumberBlock *FUN_00491420(const NumberBlock *from);         // an assignment
-    void FUN_004914b0(const int *from, int count);  // the numbers set
-    void FUN_00491530(const int *from, int count);  // more added
-    void FUN_004915c0(const int *gone, int count);  // some taken out
-    void FUN_004916e0(int number);      // one added (add(), out of line)
+    NumberBlock *assign(const NumberBlock *from);               // an assignment
+    void set_numbers(const int *from, int count);   // the numbers set
+    void add_numbers(const int *from, int count);   // more added
+    void remove_numbers(const int *gone, int count);  // some taken out
+    void add_called(int number);        // one added (add(), out of line)
 
-    int count() const { return field_4; }
+    int count() const { return number_count; }
     __forceinline void add(int number)
     {
-        if (field_4 < field_0) {
-            numbers[field_4] = number;
-            field_4++;
+        if (number_count < room) {
+            numbers[number_count] = number;
+            number_count++;
         } else {
             int *old = numbers;
-            field_0 += 10;
-            numbers = (int *)allocate_cleared(field_0 * sizeof(int));
+            room += 10;
+            numbers = (int *)allocate_cleared(room * sizeof(int));
             if (old) {
-                memcpy(numbers, old, field_4 * sizeof(int));
+                memcpy(numbers, old, number_count * sizeof(int));
                 deallocate(old);
             }
-            numbers[field_4] = number;
-            field_4++;
+            numbers[number_count] = number;
+            number_count++;
         }
     }
 
-    int field_0;                        // room for how many
-    int field_4;                        // how many
+    int room;                           // room for how many
+    int number_count;                   // how many
     int *numbers;                       // the numbers
 };
 
 // A command as it's sent (0x28 bytes and the numbers after them); all of it
 // is of a fixed width
 #pragma pack(push, 1)
-struct Type_00491f80 {
-    BYTE field_0;                       // 0: a command
+struct CommandMessage {
+    BYTE kind;                          // 0: a command
     BYTE unknown_01[3];
-    int field_4;                        // how many bytes in all
-    BYTE field_8;                       // the player's number
+    int size;                           // how many bytes in all
+    BYTE player;                        // the player's number
     BYTE unknown_09[3];
-    WORD field_c;                       // its type (src/command.h),
-    BYTE field_e[6];                    // its parameters,
+    WORD command_type;                  // its type (src/command.h),
+    BYTE parameters[6];                 // its parameters,
     int field_14;                       // its +0x18 to +0x20
     int field_18;
     int field_1c;
-    int field_20;                       // its target's number, or 0
-    BYTE field_24;                      // how its objects change the player's last ones: 0 set,
-                                        // 1 the same again, 2 added, 3 taken away (0x492340's
-                                        // for what's selected), 4 others, for this order only
+    int target_number;                  // its target's number, or 0
+    BYTE objects_change;                // how its objects change the player's last ones: 0 set,
+                                        // 1 the same again, 2 added, 3 taken away
+                                        // (GameInterface::compare_with_last_command's for what's selected), 4
+                                        // others, for this order only
     BYTE unknown_25;
-    WORD field_26;                      // how many numbers follow,
-    int field_28[1];                    // their low words before their high ones
+    WORD number_count;                  // how many numbers follow,
+    int numbers[1];                     // their low words before their high ones
 };
 #pragma pack(pop)
 
 // What the command 0x123 carries, over its parameters (16 bytes)
-struct Type_0048e120 {
+struct TransportOrder {
     int field_0[4];
 };
 
 class UnitCommand;
 
 // A command handed over by value, held while it lasts
-struct Type_00491cb0_a {
-    __forceinline Type_00491cb0_a(UnitCommand *command) : field_0(command)
+struct CommandArgument {
+    __forceinline CommandArgument(UnitCommand *command) : command(command)
     {
-        if (field_0)
-            ++field_0->references;
+        if (this->command)
+            ++this->command->references;
     }
-    __forceinline Type_00491cb0_a(const Type_00491cb0_a &other) : field_0(other.field_0)
+    __forceinline CommandArgument(const CommandArgument &other) : command(other.command)
     {
-        if (field_0)
-            ++field_0->references;
+        if (command)
+            ++command->references;
     }
-    __forceinline ~Type_00491cb0_a() { release(field_0); }
+    __forceinline ~CommandArgument() { release(command); }
 
-    UnitCommand *field_0;
+    UnitCommand *command;
 };
 
 // A slot that holds a command
-struct Type_00491cb0 {
-    UnitCommand *field_0;
+struct HeldCommand {
+    UnitCommand *command;
 
     // Whether the command is the same but for its type and target; it's let
     // go of. Inline (src/received.cpp)
-    int same_command(Type_00491cb0_a command);
+    int same_command(CommandArgument command);
 };
 
 // A production record added (1) or changed (2) as it's sent (0x58 bytes and
 // its name's characters after them)
-struct Type_00492230 {
-    BYTE field_0;
+struct RecordMessage {
+    BYTE kind;
     BYTE unknown_01[3];
-    int field_4;                        // how many bytes in all
-    BYTE field_8;                       // the player's number
+    int size;                           // how many bytes in all
+    BYTE player;                        // the player's number
     BYTE unknown_09[3];
     int field_c;                        // the record's +0x4 to +0x18
     int field_10;
@@ -433,34 +434,35 @@ struct Type_00492230 {
     int field_20;
     GUID field_24;
     struct Place {                      // the record's places:
-        int field_0;                    // the equipment,
-        int field_4;                    // and what's in its own place
-    } field_34[4];
-    int field_54;                       // how many characters its name has
-    WCHAR field_58[1];
+        int equipment;                  // the equipment,
+        int entry_in_equipment;         // and what's in its own place
+    } places[4];
+    int name_length;                    // how many characters its name has
+    WCHAR name[1];
 };
 
 // By player, at the game's +0x458 (0x3c bytes): its files' ids, as its
-// machine sends them (0x4939c0) and the others read them (0x493d70)
-struct Type_00493d70 {
-    int field_0;
-    int field_4;                        // whether they've come
-    IdArray field_8;                    // the files 0x475e30 finds,
-    GUID field_1c;                      // the first of the player's two (0x494040),
-    GUID field_2c;                      // and the second (0x494330)
+// machine sends them (GameInterface::send_player_files) and the others read them
+// (GameInterface::player_files_received)
+struct FilesOfPlayer {
+    int is_awaited;
+    int has_come;                       // whether they've come
+    IdArray file_ids;                   // the files list_object_ids finds,
+    GUID first_id;                      // the first of the player's two (read_player_file_names),
+    GUID second_id;                     // and the second (0x494330)
 };
 
 // The message with them: the same, all of it of a fixed width
-struct Type_004939c0 {
-    BYTE field_0;                       // 3: a player's files
+struct PlayerFilesMessage {
+    BYTE kind;                          // 3: a player's files
     BYTE unknown_01[3];
-    int field_4;                        // how many bytes in all
-    BYTE field_8;                       // the player's number
+    int size;                           // how many bytes in all
+    BYTE player;                        // the player's number
     BYTE unknown_09[3];
-    GUID field_c;
-    GUID field_1c;
-    int field_2c;                       // how many ids follow
-    GUID field_30[1];
+    GUID first_id;
+    GUID second_id;
+    int id_count;                       // how many ids follow
+    GUID ids[1];
 };
 
 // A function's own static string: made when it's first reached, its

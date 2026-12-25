@@ -24,28 +24,28 @@ __forceinline void ObjectWithOrders::construct()
     field_10.grow_by = 0;
     field_10.room = 0;
     field_10.count = 0;
-    field_10.field_14 = FUN_004389c0;
+    field_10.is_before = is_less;
     set_vftable(&field_10, &SortedNumberArray::vftable);
     field_4 = 0;
     field_8 = 0;
-    field_c = 0;
+    since_tick = 0;
 }
 
 __forceinline void ObjectWithOrders::destroy()
 {
-    destruct_array(&field_10, &Class_0072b6b0::vftable, field_10.elements);
+    destruct_array(&field_10, &NumberArrayBase::vftable, field_10.elements);
     ::let_go(object);
 }
 
 __forceinline void ObjectWithOrders::let_go()
 {
-    set_vftable(&field_10, &Class_0072b6b0::vftable);
+    set_vftable(&field_10, &NumberArrayBase::vftable);
     if (field_10.elements) {
         FUN_005f0340(field_10.elements, field_10.count);
         deallocate(field_10.elements);
         field_10.elements = 0;
     }
-    ((Class_0072b6b0 *)&field_10)->FUN_00431d00();
+    ((NumberArrayBase *)&field_10)->FUN_00431d00();
     ::let_go(object);
 }
 
@@ -74,7 +74,7 @@ static __forceinline void destruct_elements(ObjectWithOrders *elements, int coun
         elements->destroy();
 }
 
-static __forceinline void destruct_elements(Type_00438150 *elements, int count)
+static __forceinline void destruct_elements(HeldPair *elements, int count)
 {
     for (; count; count--, elements++) {
         ::let_go(elements->field_4);
@@ -95,7 +95,7 @@ void ObjectWithOrders::destruct()
     destroy();
 }
 
-void Class_0072b6b0::FUN_00431d00()
+void NumberArrayBase::FUN_00431d00()
 {
     set_vftable(this, &ArrayRoot::vftable);
 }
@@ -107,12 +107,12 @@ ObjectWithOrders *ObjectWithOrders::FUN_00437b60(const ObjectWithOrders *from)
     field_10.grow_by = 0;
     field_10.room = 0;
     field_10.count = 0;
-    field_10.field_14 = FUN_004389c0;
+    field_10.is_before = is_less;
     set_vftable(&field_10, &SortedNumberArray::vftable);
     hold(object, from->object);
     field_4 = from->field_4;
     field_8 = from->field_8;
-    field_c = from->field_c;
+    since_tick = from->since_tick;
     field_10.set_size(from->field_10.count);
     SortedNumberArray::copy_elements(field_10.elements, from->field_10.elements,
                                      from->field_10.count);
@@ -123,7 +123,7 @@ ObjectWithOrders *ObjectWithOrders::FUN_00437b60(const ObjectWithOrders *from)
 
 void SortedNumberArray::destruct()
 {
-    destruct_array(this, &Class_0072b6b0::vftable, elements);
+    destruct_array(this, &NumberArrayBase::vftable, elements);
 }
 
 // An array of points' (its last user the grid's: 0x54c590)
@@ -132,27 +132,27 @@ void Type_00438a80::destruct()
     destruct_array(this, &Class_0072cd80::vftable, elements);
 }
 
-void Class_0072cd00::destruct()
+void ObjectWithOrdersArray::destruct()
 {
     destruct_array(this, &Class_0072cd30::vftable, elements);
 }
 
-void Class_0072ccf0::destruct()
+void HeldPairArray::destruct()
 {
     destruct_array(this, &Class_0072cd40::vftable, elements);
 }
 
 void ObjectArray::destruct()
 {
-    destruct_array(this, &Class_0072bce4::vftable, (CountedObject **)0);
+    destruct_array(this, &HeldObjectArrayBase::vftable, (CountedObject **)0);
 }
 
-Class_0072cd00 *Class_0072cd00::FUN_00439010(unsigned flags)
+ObjectWithOrdersArray *ObjectWithOrdersArray::FUN_00439010(unsigned flags)
 {
     return delete_array(this, &Class_0072cd30::vftable, (LetGo_00437b30 *)0, flags);
 }
 
-Class_0072cd00 *Class_0072cd00::deleting_destructor(unsigned flags)
+ObjectWithOrdersArray *ObjectWithOrdersArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &Class_0072cd30::vftable);
     if (elements) {
@@ -170,22 +170,22 @@ Class_0072cd00 *Class_0072cd00::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0072ccf0 *Class_0072ccf0::deleting_destructor(unsigned flags)
+HeldPairArray *HeldPairArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_0072cd40::vftable, elements, flags);
 }
 
 PositionArray *PositionArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0072cd20::vftable, elements, flags);
+    return delete_array(this, &PositionArrayBase::vftable, elements, flags);
 }
 
-Class_0072cd50 *Class_0072cd50::deleting_destructor(unsigned flags)
+BuildingArray *BuildingArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_0072cd90::vftable, (CountedObject **)0, flags);
 }
 
-Class_0072cd60 *Class_0072cd60::deleting_destructor(unsigned flags)
+UnitArray *UnitArray::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &Class_0072cda0::vftable, (CountedObject **)0, flags);
 }
@@ -199,11 +199,11 @@ SortedNumberArray *SortedNumberArray::construct(int (__stdcall *order)(const int
     room = 0;
     count = 0;
     set_vftable(this, &Class_0072cdb0::vftable);
-    field_14 = order;
+    is_before = order;
     return this;
 }
 
-void Class_0072cd00::FUN_00438ab0(int size, int grow, int release)
+void ObjectWithOrdersArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }
@@ -211,7 +211,7 @@ void Class_0072cd00::FUN_00438ab0(int size, int grow, int release)
 // One added: after those that go first, being flagged (+4) while it isn't, or
 // asked for sooner (+0xc) with 300 ticks less for each step of urgency
 // (+8) that it has more. MFC's InsertAt.
-void Class_0072cd00::FUN_00437d20(const ObjectWithOrders *element)
+void ObjectWithOrdersArray::FUN_00437d20(const ObjectWithOrders *element)
 {
     int count = this->count;
     int index;
@@ -220,17 +220,17 @@ void Class_0072cd00::FUN_00437d20(const ObjectWithOrders *element)
             break;
         int more = element->field_8 - elements[index].field_8;
         if (more > 0
-            && (unsigned)element->field_c <= (unsigned)(elements[index].field_c + more * 300))
+            && (unsigned)element->since_tick <= (unsigned)(elements[index].since_tick + more * 300))
             break;
     }
     if (index < count) {
-        FUN_00438ab0(count + 1, -1, 1);
+        set_size(count + 1, -1, 1);
         ObjectWithOrders *gone = &elements[count];
         for (int n = 1; n; n--, gone++) {
             gone->field_10.destruct();
             ::let_go(gone->object);
         }
-        FUN_0071eb10(&elements[index + 1], &elements[index], (count - index) * sizeof *elements);
+        move_bytes(&elements[index + 1], &elements[index], (count - index) * sizeof *elements);
         construct_elements(&elements[index], 1);
     } else {
         array_set_size(this, index + 1, -1, 1);
@@ -239,13 +239,13 @@ void Class_0072cd00::FUN_00437d20(const ObjectWithOrders *element)
     hold(to->object, element->object);
     to->field_4 = element->field_4;
     to->field_8 = element->field_8;
-    to->field_c = element->field_c;
+    to->since_tick = element->since_tick;
     to->field_10.copy(element->field_10);
 }
 
 // --- saved games ------------------------------------------------------------------
 
-int Class_0072cd00::FUN_004381d0(Stream *stream)
+int ObjectWithOrdersArray::FUN_004381d0(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -264,32 +264,32 @@ int Class_0072cd00::FUN_004381d0(Stream *stream)
     for (int i = 0; i < size; i++) {
         Room<ObjectWithOrders> element;
         element->object = 0;
-        element->field_10.construct(FUN_004389c0);
+        element->field_10.construct(is_less);
         set_vftable(&element->field_10, &SortedNumberArray::vftable);
         element->field_4 = 0;
         element->field_8 = 0;
-        element->field_c = 0;
+        element->since_tick = 0;
         clear(element->object, 0);
         stream->read_object(&element->object);
         read_value(stream, element->field_4);
         read_value(stream, element->field_8);
-        read_value(stream, element->field_c);
-        if (!element->field_10.FUN_00409470(stream))
+        read_value(stream, element->since_tick);
+        if (!element->field_10.read(stream))
             stream->status = 2;
         int index = count;
-        FUN_00438ab0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         ObjectWithOrders *to = &elements[index];
         hold(to->object, element->object);
         to->field_4 = element->field_4;
         to->field_8 = element->field_8;
-        to->field_c = element->field_c;
+        to->since_tick = element->since_tick;
         to->field_10.copy(element->field_10);
         element->destroy();
     }
     return 1;
 }
 
-int Class_0072cd00::FUN_00438420(Stream *stream)
+int ObjectWithOrdersArray::FUN_00438420(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -298,14 +298,14 @@ int Class_0072cd00::FUN_00438420(Stream *stream)
         stream->write_object(element->object);
         write_value(stream, element->field_4);
         write_value(stream, element->field_8);
-        write_value(stream, element->field_c);
-        if (!element->field_10.FUN_00409530(stream))
+        write_value(stream, element->since_tick);
+        if (!element->field_10.write(stream))
             stream->status = 2;
     }
     return 1;
 }
 
-int PositionArray::FUN_00438790(Stream *stream)
+int PositionArray::read(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -323,13 +323,13 @@ int PositionArray::FUN_00438790(Stream *stream)
         if (!position.read(stream))
             stream->status = 2;
         int index = count;
-        FUN_00416040(index + 1, -1, 1);
+        set_size_called(index + 1, -1, 1);
         elements[index].copy(position);
     }
     return 1;
 }
 
-int PositionArray::FUN_00438870(Stream *stream)
+int PositionArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -339,7 +339,7 @@ int PositionArray::FUN_00438870(Stream *stream)
     return 1;
 }
 
-int ListSlot::FUN_00439310(Stream *stream)
+int ListSlot::read(Stream *stream)
 {
     BYTE there;
     read_value(stream, there);
@@ -355,7 +355,7 @@ int ListSlot::FUN_00439310(Stream *stream)
             array = 0;
         }
         this->array = array;
-        array->FUN_004159c0(stream);
+        array->read(stream);
     }
     return 1;
 }

@@ -1,5 +1,5 @@
 // The level's points put with the mouse in the map editor: a player's
-// starting point or a marker (0x6c33d0), and the panel's list of them.
+// starting point or a marker (MapEditor::put_point), and the panel's list of them.
 #include <windows.h>
 #include <string.h>
 #include "editor.h"
@@ -37,7 +37,7 @@ static __forceinline int remove_point_object(int x, int y)
         if (is_kind(object, 0x80101)) {
             Position at = object->position;
             if (at.tile_x() == x && at.tile_y() == y) {
-                object->FUN_00476a20(0);
+                object->leave_map(0);
                 return 1;
             }
         }
@@ -48,7 +48,7 @@ static __forceinline int remove_point_object(int x, int y)
 // By the mode the player's starting point put on a tile, if it can be there,
 // or the marker with the number chosen: the one there was goes, and the
 // panel's list is made again
-void MapEditor::FUN_006c33d0(Position tile)
+void MapEditor::put_point(Position tile)
 {
     Level *level = g_current_level;
     WideText line;
@@ -64,12 +64,12 @@ void MapEditor::FUN_006c33d0(Position tile)
         int x, y;
         unsigned z;
         WORD w;
-        if (level->FUN_00562890(marker, &x, &y, &z, &w) && remove_point_object(x, y)) {
-            entries(pages[2])->FUN_006331e0(markers_up_to(level, marker));
+        if (level->numbered_point(marker, &x, &y, &z, &w) && remove_point_object(x, y)) {
+            entries(pages[2])->remove_line(markers_up_to(level, marker));
             remove_point(level->points, marker);
         }
-        MapObject *made = make_map_object(field_1104, get_part(), 1);
-        made->FUN_0049bd80(tile.x, tile.y, tile.z, 0, 1);
+        MapObject *made = make_map_object(point_entry, get_part(), 1);
+        made->put_at_tile(tile.x, tile.y, tile.z, 0, 1);
         level->FUN_00562920(marker, tile.x, tile.y, tile.z, 0);
         list_markers(Page_entries(pages[2]), level, line, marker);
     }

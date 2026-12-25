@@ -24,13 +24,13 @@ extern "C" void __stdcall destruct_strings(ByteText *elements, int count)
     }
 }
 
-extern "C" void __stdcall FUN_006ffd50(ByteText *to, const ByteText *from, int count)
+extern "C" void __stdcall copy_strings_called(ByteText *to, const ByteText *from, int count)
 {
     for (; count; count--)
         (to++)->ref(from++);
 }
 
-extern "C" BOOL __stdcall FUN_006ffdb0(const ByteText *element, const char *const *key)
+extern "C" BOOL __stdcall is_same_text(const ByteText *element, const char *const *key)
 {
     return _stricmp(element->buffer->text, *key) == 0;
 }
@@ -43,7 +43,7 @@ extern "C" BlockLink *__stdcall add_pool_block(BlockLink **chain, unsigned count
     // The original's link takes eight bytes: a pointer and what aligns the
     // entries (MFC's CPlex has the same)
     BlockLink *block = (BlockLink *)allocate_cleared(count * size + sizeof(BlockLink));
-    block->field_0 = *chain;
+    block->next = *chain;
     *chain = block;
     return block;
 }
@@ -52,13 +52,13 @@ void BlockLink::free_chain()
 {
     BlockLink *block = this;
     while (block) {
-        BlockLink *next = block->field_0;
+        BlockLink *next = block->next;
         deallocate(block);
         block = next;
     }
 }
 
-extern "C" unsigned __stdcall FUN_00700500(GUID key)
+extern "C" unsigned __stdcall hash_guid(GUID key)
 {
     unsigned hash = 0;
     for (unsigned i = 0; i < sizeof key; i++)
@@ -68,7 +68,7 @@ extern "C" unsigned __stdcall FUN_00700500(GUID key)
 
 // --- the array of strings ---------------------------------------------------
 
-ByteTextArray *ByteTextArray::FUN_006fff60()
+ByteTextArray *ByteTextArray::construct_called()
 {
     construct();
     return this;
@@ -76,7 +76,7 @@ ByteTextArray *ByteTextArray::FUN_006fff60()
 
 ByteTextArray *ByteTextArray::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0072b690::vftable);
+    set_vftable(this, &ByteTextList::vftable);
     if (elements) {
         destruct_strings(elements, count);
         deallocate(elements);
@@ -89,7 +89,7 @@ ByteTextArray *ByteTextArray::deleting_destructor(unsigned flags)
 }
 
 // The array of UTF-16 strings: empty, and of a text's parts
-WideTextArray *WideTextArray::LS_00718670()
+WideTextArray *WideTextArray::construct_empty()
 {
     elements = 0;
     count = room = grow_by = 0;
@@ -135,7 +135,7 @@ int WideTextArray::LS_00718370(int index, const WCHAR *text, WCHAR separator)
     return count - size;
 }
 
-int ByteTextArray::FUN_00700030(int index, const char *text, char separator)
+int ByteTextArray::insert_parts(int index, const char *text, char separator)
 {
     int size = count;
     if (!text || !*text)
@@ -175,14 +175,14 @@ extern "C" int __cdecl FUN_00700590(const void *a, const void *b)
     return _stricmp(((const ByteText *)a)->buffer->text, right) > 0;
 }
 
-void ByteTextArray::FUN_007003d0(int exact)
+void ByteTextArray::sort(int exact)
 {
     qsort(elements, count, sizeof *elements, exact ? FUN_00700530 : FUN_00700590);
 }
 
-ByteTextArray *ByteTextArray::FUN_00700400(const ByteTextArray *other)
+ByteTextArray *ByteTextArray::assign(const ByteTextArray *other)
 {
-    FUN_004095a0(0, -1, 1);
+    set_size(0, -1, 1);
     for (int i = 0; i < other->count; i++) {
         ByteText text;
         text.copy(&other->elements[i]);

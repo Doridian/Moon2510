@@ -5,7 +5,7 @@
 #include "string.h"
 
 // A function of a library, and where it's kept; a list ends with no name
-struct Type_00752a00 {
+struct LibraryFunction {
     const char *field_0;
     FARPROC *field_4;
 };
@@ -13,9 +13,9 @@ struct Type_00752a00 {
 extern "C" HMODULE DAT_00a3e474;
 extern "C" HMODULE DAT_00a3e47c;
 extern "C" HMODULE DAT_00a3e484;
-extern "C" Type_00752a00 DAT_00752a00[2];
-extern "C" Type_00752a00 DAT_00752a28[2];
-extern "C" Type_00752a00 DAT_00752a48[47];
+extern "C" LibraryFunction DAT_00752a00[2];
+extern "C" LibraryFunction DAT_00752a28[2];
+extern "C" LibraryFunction DAT_00752a48[47];
 extern "C" int DAT_00a3e9b8;
 extern "C" int DAT_00a3e9bc;
 
@@ -26,7 +26,7 @@ extern "C" int DAT_00a3e9bc;
         library = LoadLibraryExA(file, 0, 0);                                   \
         if (!library)                                                           \
             return 0;                                                           \
-        for (Type_00752a00 *function = wanted; function->field_0; function++) { \
+        for (LibraryFunction *function = wanted; function->field_0; function++) { \
             *function->field_4 = GetProcAddress(library, function->field_0);    \
             if (!*function->field_4)                                            \
                 return 0;                                                       \
@@ -55,7 +55,7 @@ extern "C" void FUN_0067c030()
 }
 
 // The videos' files, each beside two words more
-struct Type_0067be20 {
+struct VideoFile {
     ByteText field_0;
     int field_4;
     int field_8;
@@ -68,13 +68,13 @@ public:
     static const Vftable vftable;
 
     const Vftable *field_0;
-    Type_0067be20 *elements;            // the elements
+    VideoFile *elements;                // the elements
     int count;                          // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
 
-static __forceinline void destruct_elements(Type_0067be20 *elements, int count)
+static __forceinline void destruct_elements(VideoFile *elements, int count)
 {
     while (count--)
         (elements++)->field_0.destroy();
@@ -82,5 +82,5 @@ static __forceinline void destruct_elements(Type_0067be20 *elements, int count)
 
 Class_0073cc94 *Class_0073cc94::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0073cc94::vftable, (Type_0067be20 *)0, flags);
+    return delete_array(this, &Class_0073cc94::vftable, (VideoFile *)0, flags);
 }

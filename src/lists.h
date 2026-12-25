@@ -32,7 +32,7 @@ struct ByDestructor {
 struct ByDeleting {
     static __forceinline void let_go(CountedObject **element)
     {
-        ((Type_00404820 *)element)->FUN_00404820(0);
+        ((ArrayElement *)element)->deleting_destructor(0);
     }
 };
 
@@ -52,7 +52,7 @@ static __forceinline void delete_array(UnitListArray *array)
     array->deleting_destructor(1);
 }
 
-static __forceinline void delete_array(Class_00730aa8 *array)
+static __forceinline void delete_array(TransportArray *array)
 {
     array->deleting_destructor(1);
 }
@@ -78,7 +78,7 @@ template <class A>
 static __forceinline void add(A *array, CountedObject *object)
 {
     int index = array->count;
-    array->FUN_0056cee0(index + 1, -1, 1);
+    array->set_size(index + 1, -1, 1);
     hold(((CountedObject **)array->elements)[index], object);
 }
 
@@ -96,15 +96,15 @@ static __forceinline void insert_at(A *array, int index, CountedObject *object)
 {
     int old_size = array->count;
     if (index >= old_size)
-        array->FUN_0056cee0(index + 1, -1, 1);
+        array->set_size(index + 1, -1, 1);
     else {
-        array->FUN_0056cee0(old_size + 1, -1, 1);
+        array->set_size(old_size + 1, -1, 1);
         CountedObject **gone = (CountedObject **)&array->elements[old_size];
         int count;
         for (count = 1; count; count--, gone++)
             FUN_00497010(gone);
-        FUN_0071eb10(&array->elements[index + 1], &array->elements[index],
-                     (old_size - index) * sizeof *array->elements);
+        move_bytes(&array->elements[index + 1], &array->elements[index],
+                   (old_size - index) * sizeof *array->elements);
         construct_elements((EmptySlot *)&array->elements[index], 1);
     }
     for (int n = 1; n; n--, index++)
@@ -116,7 +116,7 @@ template <class A>
 static __forceinline void empty(A *&list)
 {
     if (list) {
-        list->FUN_0056cee0(0, -1, 1);
+        list->set_size(0, -1, 1);
         if (list)
             delete_array(list);
         list = 0;
@@ -208,9 +208,9 @@ static __forceinline void set_size(A *array, int size, Release *form)
 {
     if (size == 0) {
         if (array->elements) {
-            Type_00404820 *gone = (Type_00404820 *)array->elements;
+            ArrayElement *gone = (ArrayElement *)array->elements;
             for (int count = array->count; count; count--, gone++)
-                gone->FUN_00404820(0);
+                gone->deleting_destructor(0);
             deallocate(array->elements);
             array->elements = 0;
         }

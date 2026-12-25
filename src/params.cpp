@@ -9,20 +9,20 @@ static __forceinline ParameterValue *at(ParameterValue *values, unsigned offset)
 }
 
 // An entry's id by its name, or -1 (the names' map, built by 0x4ba3d0)
-int Class_00732cd4::find_entry(const char *name)
+int ParameterDatabase::find_entry(const char *name)
 {
-    Type_004ba660 *entry = field_40.find(name);
+    ParameterName *entry = ids_by_name.find(name);
     if (entry)
         return entry->field_c;
     return -1;
 }
 
 // An item's index by its name, case blind, or -1
-int Class_00732cd4::FUN_004ba6b0(const char *name)
+int ParameterDatabase::FUN_004ba6b0(const char *name)
 {
     int count = items.count;
     for (int i = 0; i < count; i++) {
-        const char *item = items.elements[i].field_1c;
+        const char *item = items.elements[i].name;
         if (!_stricmp(item, name))
             return i;
     }
@@ -31,13 +31,13 @@ int Class_00732cd4::FUN_004ba6b0(const char *name)
 
 // Whether every object's entry of the kind has the struct's words: exactly
 // size / 4 for the kind itself, at least that for a kind built on it
-extern "C" int __stdcall FUN_004bd6b0(Class_00732cd4 *db, unsigned kind, unsigned size)
+extern "C" int __stdcall FUN_004bd6b0(ParameterDatabase *db, unsigned kind, unsigned size)
 {
     int ok = 1;
     int groups = db->groups.count;
     for (int i = 0; i < groups; i++) {
         ParameterGroup *group = db->groups.at(i);
-        int type = group->field_8;
+        int type = group->entry_type;
         if (type == 7 || type == 8 || type == 10 || type == 9)
             continue;
         int entries = group->entry_count;
@@ -46,9 +46,9 @@ extern "C" int __stdcall FUN_004bd6b0(Class_00732cd4 *db, unsigned kind, unsigne
             unsigned bits = entry->values->word;
             if ((bits & kind) == kind) {
                 if (bits == kind) {
-                    if ((unsigned)entry->field_10 != size >> 2)
+                    if ((unsigned)entry->value_count != size >> 2)
                         ok = 0;
-                } else if (entry->field_10 < (int)(size >> 2))
+                } else if (entry->value_count < (int)(size >> 2))
                     ok = 0;
             }
         }
@@ -59,14 +59,14 @@ extern "C" int __stdcall FUN_004bd6b0(Class_00732cd4 *db, unsigned kind, unsigne
 // Each object's entry of the kind: the name at one offset resolved to its
 // entry's id at the other (-1 for no name, or a name of no entry, which
 // fails)
-extern "C" int __stdcall FUN_004bd790(Class_00732cd4 *db, unsigned kind, unsigned name_at,
+extern "C" int __stdcall FUN_004bd790(ParameterDatabase *db, unsigned kind, unsigned name_at,
                                       unsigned id_at)
 {
     int ok = 1;
     int groups = db->groups.count;
     for (int i = 0; i < groups; i++) {
         ParameterGroup *group = db->groups.at(i);
-        int type = group->field_8;
+        int type = group->entry_type;
         if (type == 7 || type == 8 || type == 10 || type == 9)
             continue;
         int entries = group->entry_count;
@@ -90,14 +90,14 @@ extern "C" int __stdcall FUN_004bd790(Class_00732cd4 *db, unsigned kind, unsigne
 }
 
 // The same for every entry of the groups of a type
-extern "C" int __stdcall FUN_004bd890(Class_00732cd4 *db, int type, unsigned name_at,
+extern "C" int __stdcall FUN_004bd890(ParameterDatabase *db, int type, unsigned name_at,
                                       unsigned id_at)
 {
     int ok = 1;
     int groups = db->groups.count;
     for (int i = 0; i < groups; i++) {
         ParameterGroup *group = db->groups.at(i);
-        if (group->field_8 != type)
+        if (group->entry_type != type)
             continue;
         int entries = group->entry_count;
         for (int j = 0; j < entries; j++) {
@@ -121,48 +121,48 @@ extern "C" int __stdcall FUN_004bd890(Class_00732cd4 *db, int type, unsigned nam
 // The loaded entries checked against the schema, once (0x4b9d40's last
 // step): the sizes, then the names resolved to ids; the names to resolve
 // are given back after. True if all of it held.
-extern "C" BOOL __stdcall FUN_004bd4e0(Class_00732cd4 *db)
+extern "C" BOOL __stdcall FUN_004bd4e0(ParameterDatabase *db)
 {
     BOOL failed = 0;
     if (DAT_0076cedc)
         return 0;
     DAT_0076cedc = 1;
-    int sizes = DAT_0076cec8.count;
+    int sizes = g_size_rules.count;
     for (int i = 0; i < sizes; i++) {
-        if (!DAT_0076cec8.elements[i].field_0)
-            failed |= !FUN_004bd6b0(db, DAT_0076cec8.elements[i].field_4,
-                                    DAT_0076cec8.elements[i].field_8);
-        else if (DAT_0076cec8.elements[i].field_4 != 10 && DAT_0076cec8.elements[i].field_4 != 8) {
+        if (!g_size_rules.elements[i].is_for_type)
+            failed |= !FUN_004bd6b0(db, g_size_rules.elements[i].kind_or_type,
+                                    g_size_rules.elements[i].struct_size);
+        else if (g_size_rules.elements[i].kind_or_type != 10 && g_size_rules.elements[i].kind_or_type != 8) {
             int ok = 1;
             int groups = db->groups.count;
             for (int g = 0; g < groups; g++) {
                 ParameterGroup *group = db->groups.at(g);
-                if ((unsigned)group->field_8 != DAT_0076cec8.elements[i].field_4)
+                if ((unsigned)group->entry_type != g_size_rules.elements[i].kind_or_type)
                     continue;
                 int entries = group->entry_count;
                 for (int j = 0; j < entries; j++)
-                    if ((unsigned)group->entry((WORD)j)->field_10
-                        != DAT_0076cec8.elements[i].field_8 >> 2)
+                    if ((unsigned)group->entry((WORD)j)->value_count
+                        != g_size_rules.elements[i].struct_size >> 2)
                         ok = 0;
             }
             failed |= !ok;
         }
     }
-    int refs = DAT_0076ceb0.count;
+    int refs = g_name_rules.count;
     for (int k = 0; k < refs; k++) {
-        if (!DAT_0076ceb0.elements[k].field_0)
-            failed |= !FUN_004bd790(db, DAT_0076ceb0.elements[k].field_4,
-                                    DAT_0076ceb0.elements[k].field_8, DAT_0076ceb0.elements[k].field_c);
+        if (!g_name_rules.elements[k].field_0)
+            failed |= !FUN_004bd790(db, g_name_rules.elements[k].field_4,
+                                    g_name_rules.elements[k].field_8, g_name_rules.elements[k].field_c);
         else
-            failed |= !FUN_004bd890(db, DAT_0076ceb0.elements[k].field_4,
-                                    DAT_0076ceb0.elements[k].field_8, DAT_0076ceb0.elements[k].field_c);
+            failed |= !FUN_004bd890(db, g_name_rules.elements[k].field_4,
+                                    g_name_rules.elements[k].field_8, g_name_rules.elements[k].field_c);
     }
-    DAT_0076cec8.FUN_004bd970(0, -1, 1);
-    if (DAT_0076ceb0.elements) {
-        deallocate(DAT_0076ceb0.elements);
-        DAT_0076ceb0.elements = 0;
+    g_size_rules.FUN_004bd970(0, -1, 1);
+    if (g_name_rules.elements) {
+        deallocate(g_name_rules.elements);
+        g_name_rules.elements = 0;
     }
-    DAT_0076ceb0.room = 0;
-    DAT_0076ceb0.count = 0;
+    g_name_rules.room = 0;
+    g_name_rules.count = 0;
     return !failed;
 }

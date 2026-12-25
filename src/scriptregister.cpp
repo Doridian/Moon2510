@@ -2,7 +2,7 @@
 #include "scriptnatives.h"
 #include "scripttypes.h"
 
-void LSClass_00770c10::FUN_006d1b10(int size, int grow, int release)
+void LSClass_00770c10::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
@@ -44,17 +44,17 @@ static __forceinline T *allocate(T *)
 #ifdef PORT
 static void number_backwards(Type type)
 {
-    Class_0073cf64 *list = type->field_18;
-    int count = list ? list->field_8.count : 0;
+    FunctionList *list = type->natives;
+    int count = list ? list->functions.count : 0;
     for (int i = 0, j = count - 1; i < j; i++, j--) {
-        Class_0073cecc *first = list->field_8.elements[i], *last = list->field_8.elements[j];
-        int one = first->field_24, other = last->field_24;
-        const void *function = DAT_00a66ce0.elements[one];
-        DAT_00a66ce0.elements[one] = DAT_00a66ce0.elements[other];
-        DAT_00a66ce0.elements[other] = function;
+        ScriptFunctionType *first = list->functions.elements[i], *last = list->functions.elements[j];
+        int one = first->native_index, other = last->native_index;
+        const void *function = g_natives.elements[one];
+        g_natives.elements[one] = g_natives.elements[other];
+        g_natives.elements[other] = function;
         moon_natives_exchanged(one, other);
-        first->field_24 = other;
-        last->field_24 = one;
+        first->native_index = other;
+        last->native_index = one;
     }
 }
 #define NUMBERED(type) number_backwards(type)
@@ -84,10 +84,10 @@ static __forceinline void let_go(Type &type)
 // One more in the scripts' types
 static __forceinline void add(Type type)
 {
-    int index = DAT_00a66cf8.count;
-    if (index >= DAT_00a66cf8.count)
-        DAT_00a66cf8.FUN_0063b4f0(index + 1, -1, 1);
-    Type &slot = DAT_00a66cf8.elements[index].object;
+    int index = g_script_types.count;
+    if (index >= g_script_types.count)
+        g_script_types.set_size(index + 1, -1, 1);
+    Type &slot = g_script_types.elements[index].object;
     Type old = slot;
     slot = type;
     if (type)
@@ -104,8 +104,8 @@ static __forceinline void add(Type type)
 extern "C" void ScriptNatives_RegisterAll()
 {
     Type type;
-    Class_0073cf5c *native;
-    Class_0073cecc *function;
+    NativeFunction *native;
+    ScriptFunctionType *function;
 
     keep(DAT_00a66d18, NEW_TYPE(FUN_006d0250(1)));
     keep(DAT_00a66d0c, NEW_TYPE(FUN_006d0250(2)));
@@ -177,11 +177,11 @@ extern "C" void ScriptNatives_RegisterAll()
     NUMBERED(any);
 
     integers
-        ->LS_007050b0(any);
+        ->set_base(any);
 
     // object: natives 14 to 17
     object
-        ->LS_007050b0(any)
+        ->set_base(any)
         EVENT(("", integer, 0))
         EVENT(("", integer, 0))
         EVENT(("", integer, 0))
@@ -322,12 +322,12 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, object, 0))
-        NATIVE((FUN_00537500, WITH_OWNER, "", nothing, 0));
+        NATIVE((native_mark_changed, WITH_OWNER, "", nothing, 0));
     NUMBERED(object);
 
     // unit: natives 18 to 128
     unit
-        ->LS_007050b0(object)
+        ->set_base(object)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, unit, 0))
@@ -356,44 +356,44 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((FUN_00537450, WITH_OWNER, "", integer, 0))
         NATIVE((Wait, WITH_OWNER, "", nothing, integer, 0))
         MARKED((IsWaiting, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4950, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_00536720, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00536750, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00536770, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_005367b0, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_command_done, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_has_no_asked_action, WITH_OWNER, "", integer, 0))
+        MARKED((native_player_number, WITH_OWNER, "", integer, 0))
+        MARKED((native_player_colour, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_tile_unexplored, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((FUN_00536870, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((FUN_00536920, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((FUN_005369b0, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_004c49a0, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4a20, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4aa0, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4b20, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4b80, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4be0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4c40, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4ca0, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_object_enemy, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_is_object_neutral, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_is_object_friend, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_is_object_seen, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_level_left, WITH_OWNER, "", integer, 0))
+        NATIVE((native_level_top, WITH_OWNER, "", integer, 0))
+        NATIVE((native_level_right, WITH_OWNER, "", integer, 0))
+        NATIVE((native_level_bottom, WITH_OWNER, "", integer, 0))
         MARKED((DistanceTo, WITH_OWNER, "", integer, integer, integer, 0))
         MARKED((GetHeading, WITH_OWNER, "", integer, 0))
         MARKED((LS_00538090, WITH_OWNER, "", integer, 0))
         NATIVE((IsPlayer, ALONE, "", integer, integer, 0))
         MARKED((GetBuildingKind, WITH_OWNER, "", integer, 0))
-        MARKED((LS_005380c0, WITH_OWNER, "", nothing, string, 0))
-        MARKED((LS_00538120, WITH_OWNER, "", string, 0))
+        MARKED((native_set_script_name, WITH_OWNER, "", nothing, string, 0))
+        MARKED((native_script_name, WITH_OWNER, "", string, 0))
         NATIVE((MoveToPoint, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b5970, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b59e0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b5a50, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b5ac0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b5b30, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b5ba0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004b5c10, WITH_OWNER, "", nothing, integer, integer, integer, integer, 0))
+        NATIVE((native_move_to_exact_point, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_land_at_point, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_land_at_exact_point, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_fly_to_point, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_fly_to_exact_point, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_move_one_step_towards, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_move_steps_towards, WITH_OWNER, "", nothing, integer, integer, integer, integer, 0))
         NATIVE((MoveToObject, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((StopMoving_63, WITH_OWNER, "", nothing, 0))
         NATIVE((Land, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_004b5e50, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004b5e90, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_turn_to_angle, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_enter_supply_building, WITH_OWNER, "", nothing, 0))
         MARKED((IsMoving_59, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b5ef0, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_entering_building, WITH_OWNER, "", integer, 0))
         MARKED((FUN_004b5f30, WITH_OWNER, "", integer, 0))
         MARKED((FUN_004b5f50, WITH_OWNER, "", integer, 0))
         MARKED((GetHP_55, WITH_OWNER, "", integer, 0))
@@ -401,59 +401,60 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((GetPositionX_53, WITH_OWNER, "", integer, 0))
         MARKED((GetPositionY_52, WITH_OWNER, "", integer, 0))
         MARKED((GetPositionZ_51, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6040, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6080, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b60b0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b60e0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6110, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004b6150, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((LS_004b7080, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_tile_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_tile_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_tile_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_tile_angle, WITH_OWNER, "", integer, 0))
+        NATIVE((native_change_light_mode, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_can_stand_on_tile, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_is_on_ground, WITH_OWNER, "", integer, 0))
         MARKED((LS_004b7130, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b62c0, WITH_OWNER, "", nothing, 0))
-        MARKED((FUN_004b6cc0, WITH_OWNER, "", unit, 0))
-        MARKED((FUN_004b6cf0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_004b6d60, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_004b6e10, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004b6fd0, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_ask_for_supply, WITH_OWNER, "", nothing, 0))
+        MARKED((native_last_shooter, WITH_OWNER, "", unit, 0))
+        MARKED((native_forget_last_shooter, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_set_followed, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_direction_to_object, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_direction_to_tile, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((FUN_004b7330, WITH_OWNER, "", unit, integer, integer, integer, integer, 0))
         NATIVE((FUN_004b7370, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_004b8240, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_find_units_around, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             integer, integer, 0))
         NATIVE((FUN_004b73b0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_004b73d0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b73f0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7410, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_004b7430, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_found_unit_count, WITH_OWNER, "", integer, 0))
+        NATIVE((native_start_found_units, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_found_unit, WITH_OWNER, "", unit, 0))
+        NATIVE((native_clear_found_units, WITH_OWNER, "", nothing, 0))
         NATIVE((FUN_004b7450, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_004b7480, WITH_OWNER, "", unit, integer, 0))
         NATIVE((FUN_004b74b0, WITH_OWNER, "", unit, integer, 0))
-        NATIVE((LS_004b83e0, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((LS_004b8410, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((LS_004b8490, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_004b84c0, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_004b84f0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b74e0, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004b7660, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7690, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7760, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7790, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b77c0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b77f0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7920, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7950, WITH_OWNER, "", integer, 0))
+        NATIVE((native_sight_range, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_find_nearest_artefact, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((native_found_object_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_object_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_object_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_makes_room, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_makes_room, WITH_OWNER, "", integer, 0))
+        NATIVE((native_find_supply_place, WITH_OWNER, "", integer, 0))
+        NATIVE((native_supply_place_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_supply_place_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_supply_place_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_supply_exit_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_supply_exit_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_supply_exit_layer, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b6a80, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b6b10, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b6ba0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b6c30, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6dd0, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_say_by_number, WITH_OWNER, "", nothing, integer, 0))
         MARKED((FUN_00537480, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7980, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b7a80, WITH_OWNER, "", integer, integer, integer, integer, 0));
+        NATIVE((native_is_in_supply_building, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_supply_building_at, WITH_OWNER, "", integer, integer, integer, integer, 0));
     NUMBERED(unit);
 
     // kind_10: natives 129 to 131
     kind_10
-        ->LS_007050b0(unit)
+        ->set_base(unit)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_10, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_10, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_10, 0));
@@ -461,34 +462,36 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // scripted: natives 132 to 152
     scripted
-        ->LS_007050b0(unit)
+        ->set_base(unit)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, scripted, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, scripted, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, scripted, 0))
-        NATIVE((FUN_004b6320, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b63b0, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004b6400, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_weapon_count, WITH_OWNER, "", integer, 0))
+        NATIVE((native_firing_kind_of_weapon, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_range_of_weapon, WITH_OWNER, "", integer, integer, 0))
         NATIVE((FUN_004b6450, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004b64a0, WITH_OWNER, "", nothing, integer, unit, integer, 0))
-        NATIVE((FUN_004b6590, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_fire_weapon_at_object, WITH_OWNER, "", nothing, integer, unit, integer, 0))
+        NATIVE((native_fire_weapon_at_tile, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             0))
-        NATIVE((FUN_004b66b0, WITH_OWNER, "", integer, integer, unit, 0))
-        NATIVE((FUN_004b6710, WITH_OWNER, "", integer, integer, integer, integer, integer, 0))
-        NATIVE((FUN_004b6790, WITH_OWNER, "", nothing, integer, integer, 0))
-        NATIVE((FUN_004b6850, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_004b6900, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_check_shot_at_object, WITH_OWNER, "", integer, integer, unit, 0))
+        NATIVE((native_check_shot_at_tile, WITH_OWNER, "", integer, integer, integer, integer, integer, 0))
+        NATIVE((native_set_weapon_seeks_targets, WITH_OWNER, "", nothing, integer, integer, 0))
+        NATIVE((native_clear_weapon_target, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_weapon_waits_for_ammunition, WITH_OWNER, "", integer, integer, 0))
         MARKED((FUN_004b69c0, WITH_OWNER, "", integer, integer, 0))
         MARKED((LS_004b78c0, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004b7190, WITH_OWNER, "", integer, integer, unit, 0))
-        NATIVE((FUN_004b71f0, WITH_OWNER, "", integer, integer, integer, integer, integer, 0))
+        NATIVE((native_weapon_direction_to_object, WITH_OWNER, "", integer, integer, unit, 0))
+        NATIVE((native_weapon_direction_to_tile, WITH_OWNER, "", integer, integer, integer, integer, integer,
+                0))
         NATIVE((FUN_004b72a0, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004b72e0, WITH_OWNER, "", integer, 0))
+        NATIVE((native_lacks_ammunition, WITH_OWNER, "", integer, 0))
         NATIVE((GetAmmo_111, WITH_OWNER, "", integer, 0));
     NUMBERED(scripted);
 
     // kind_9: natives 153 to 155
     kind_9
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_9, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_9, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_9, 0));
@@ -496,15 +499,15 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // kind_3: natives 156 to 179
     kind_3
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_3, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_3, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_3, 0))
-        NATIVE((FUN_005342d0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_00534300, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00534350, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00534380, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_005343b0, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_start_laying, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_is_laying, WITH_OWNER, "", integer, 0))
+        NATIVE((native_has_mines, WITH_OWNER, "", integer, 0))
+        NATIVE((native_mines_left, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_lay_mine_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((FUN_00534420, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
         NATIVE((FUN_005344e0, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
@@ -513,23 +516,23 @@ extern "C" void ScriptNatives_RegisterAll()
             integer, 0))
         NATIVE((FUN_00534660, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
-        NATIVE((FUN_00534af0, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_00534e30, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_00534e90, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00534ec0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00534f20, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00534f90, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00535000, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00535090, WITH_OWNER, "", integer, 0))
+        NATIVE((native_add_tile_to_lay, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_clear_tiles_to_lay, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_has_tiles_to_lay, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_laying_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_laying_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_laying_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_find_next_laying_tile, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_laying_area, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_005350d0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00535100, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00535130, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00535160, WITH_OWNER, "", integer, 0));
+        NATIVE((native_is_laying_tiles, WITH_OWNER, "", integer, 0));
     NUMBERED(kind_3);
 
     // kind_4: natives 180 to 201
     kind_4
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_4, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_4, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_4, 0))
@@ -537,195 +540,196 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_0049b490, WITH_OWNER, "", nothing, 0))
         NATIVE((FUN_0049b4c0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_0049b510, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b570, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_0049b640, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0049b6c0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_0049b730, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0049b760, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b7a0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b7e0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b820, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b860, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b890, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b920, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b950, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b980, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_harvest_building, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_harvest_building, WITH_OWNER, "", unit, 0))
+        NATIVE((native_set_harvest_tile, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_clear_harvest_tile, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_harvest_place_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_harvest_place_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_harvest_place_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_harvester_full, WITH_OWNER, "", integer, 0))
+        NATIVE((native_has_harvest, WITH_OWNER, "", integer, 0))
+        NATIVE((native_find_harvest_tile, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_harvest_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_harvest_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_harvest_layer, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_0049b9b0, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_0049b9f0, WITH_OWNER, "", unit, 0));
     NUMBERED(kind_4);
 
     // kind_5: natives 202 to 227
     kind_5
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_5, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_5, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_5, 0))
-        NATIVE((FUN_0045b6a0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0045b6d0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0045b700, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_0045b770, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045b7d0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045b830, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045b860, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_0045b8e0, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0045b960, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045b9a0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045b9e0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045ba20, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_0045baa0, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0045bb20, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045bb60, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045bba0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0045bbe0, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_0045bd30, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_0045bd90, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_take_load, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_deliver_load, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_take_load_at_tile, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_is_taking_load, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_delivering_load, WITH_OWNER, "", integer, 0))
+        NATIVE((native_carries_load, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_source_building, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_source_building, WITH_OWNER, "", unit, 0))
+        NATIVE((native_source_place_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_source_place_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_source_place_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_receiving_building, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_receiving_building, WITH_OWNER, "", unit, 0))
+        NATIVE((native_receiving_place_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_receiving_place_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_receiving_place_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_load_place_x, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_load_place_y, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_load_place_layer, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((FUN_0045bdf0, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_0045be30, WITH_OWNER, "", unit, 0))
         NATIVE((FUN_0045be70, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0045beb0, WITH_OWNER, "", unit, 0));
+        NATIVE((native_find_nearest_load, WITH_OWNER, "", unit, 0));
     NUMBERED(kind_5);
 
     // kind_6: natives 228 to 259
     kind_6
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_6, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_6, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_6, 0))
-        NATIVE((FUN_00530ca0, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_00530ce0, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_00530d20, WITH_OWNER, "", nothing, unit, integer, 0))
-        NATIVE((FUN_00530d60, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_00530da0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530e00, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530e60, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530ec0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530f20, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530f50, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530f80, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00530fb0, WITH_OWNER, "", integer, 0))
+        NATIVE((native_repair_object, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_capture_object, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_paint_object, WITH_OWNER, "", nothing, unit, integer, 0))
+        NATIVE((native_improve_object, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_is_repairing, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_capturing, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_painting, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_improving, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_repair_units, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_repair_buildings, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_capture_disabled_vehicles, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_capture_disabled_buildings, WITH_OWNER, "", integer, 0))
         NATIVE((LS_00531d00, WITH_OWNER, "", integer, 0))
         NATIVE((LS_00531d30, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00530fe0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00531010, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00531040, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_00531140, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_00531260, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_00531310, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_005313f0, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_00531470, WITH_OWNER, "", integer, unit, integer, integer, integer, 0))
-        NATIVE((FUN_00531500, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_00531650, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_00531680, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_005316b0, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_00531730, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_00531780, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_005317d0, WITH_OWNER, "", nothing, integer, 0));
+        NATIVE((native_can_repair_object, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_can_capture_object, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_can_paint_object, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_can_improve_object, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_reaches_object, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_reaches_object_from, WITH_OWNER, "", integer, unit, integer, integer, integer, 0))
+        NATIVE((native_repair_place_x, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_repair_place_y, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_repair_place_layer, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_set_paint_number, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_set_improves_weapons, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_set_improves_chassis, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_set_improves_shield, WITH_OWNER, "", nothing, integer, 0));
     NUMBERED(kind_6);
 
     // kind_7: natives 260 to 285
     kind_7
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_7, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_7, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_7, 0))
-        NATIVE((FUN_0054e710, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0054e740, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0054e770, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054e7c0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054e820, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054e880, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_0054e8c0, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0054e8e0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054e940, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054e970, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054e9a0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ea10, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ea40, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ea70, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0054eac0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ebc0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ec20, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ed50, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054eeb0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054eee0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ef10, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0054ef50, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0054f040, WITH_OWNER, "", unit, 0));
+        NATIVE((native_load_supplies, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_bring_supplies, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_is_loading_supplies, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_bringing_supplies, WITH_OWNER, "", integer, 0))
+        NATIVE((native_has_units_to_supply, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_loading_building, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_loading_building, WITH_OWNER, "", unit, 0))
+        NATIVE((native_loading_place_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_loading_place_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_loading_place_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_waiting_place_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_waiting_place_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_waiting_place_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_unit_to_supply, WITH_OWNER, "", unit, 0))
+        NATIVE((native_can_reach_unit_to_supply, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_unit_to_supply_gone, WITH_OWNER, "", integer, 0))
+        NATIVE((native_end_unit_to_supply, WITH_OWNER, "", integer, 0))
+        NATIVE((native_unit_to_supply_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_unit_to_supply_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_unit_to_supply_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_at_unit_to_supply, WITH_OWNER, "", integer, 0))
+        NATIVE((native_hold_unit_to_supply, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_find_supply_building, WITH_OWNER, "", unit, 0));
     NUMBERED(kind_7);
 
     // kind_8: natives 286 to 308
     kind_8
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_8, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_8, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_8, 0))
-        NATIVE((FUN_0044a5c0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0044a5f0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0044a620, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044a680, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_put_building_down, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_start_ground_work, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_is_doing_work, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_building_to_put, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             0))
-        NATIVE((FUN_0044a860, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_0044a8b0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044a8e0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044a930, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_0044aa00, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044aec0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044aef0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044af20, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_set_ground_work, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_work, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_work_here, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_work_from, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_work_tile_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_work_tile_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_work_tile_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_add_work_line, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
-        NATIVE((FUN_0044b870, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_0044ba80, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_0044bbb0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0044bbf0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044bcf0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044bdf0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044bea0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0044bf40, WITH_OWNER, "", integer, 0));
+        NATIVE((native_add_work_point, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_can_work_at_point, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_clear_work_points, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_work_point_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_work_point_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_work_point_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_has_work_points, WITH_OWNER, "", integer, 0))
+        NATIVE((native_next_work_point, WITH_OWNER, "", integer, 0));
     NUMBERED(kind_8);
 
     // kind_16: natives 309 to 328
     kind_16
-        ->LS_007050b0(scripted)
+        ->set_base(scripted)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_16, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_16, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_16, 0))
-        NATIVE((LS_00552790, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_00552800, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_00552870, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_005528e0, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00552940, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_005529a0, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00552a00, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00552a40, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((LS_00552bd0, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((LS_00552cf0, WITH_OWNER, "", integer, integer, integer, integer, integer, 0))
-        NATIVE((LS_00553290, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_005532c0, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_005532f0, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00553320, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_00553390, WITH_OWNER, "", nothing, 0))
-        NATIVE((LS_005533d0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_00553440, WITH_OWNER, "", nothing, 0));
+        NATIVE((native_take_unit_at, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_put_unit_at, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_drop_unit_at, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_is_taking_unit, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_putting_unit, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_dropping_unit, WITH_OWNER, "", integer, 0))
+        NATIVE((native_carries_unit, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_put_unit_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_can_take_unit_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_find_tile_to_put, WITH_OWNER, "", integer, integer, integer, integer, integer, 0))
+        NATIVE((native_found_put_tile_x, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_put_tile_y, WITH_OWNER, "", integer, 0))
+        NATIVE((native_found_put_tile_layer, WITH_OWNER, "", integer, 0))
+        NATIVE((native_set_taking_tile, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_clear_taking_tile, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_set_putting_tile, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_clear_putting_tile, WITH_OWNER, "", nothing, 0));
     NUMBERED(kind_16);
 
     // units: natives 329 to 398
     units
-        ->LS_007050b0(object)
+        ->set_base(object)
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, units, 0))
         NATIVE((FUN_004c4100, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_004c6020, WITH_OWNER, "", nothing, integer, integer, unit, 0))
-        NATIVE((FUN_004c4950, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_004c4970, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00536770, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c49a0, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4a20, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4aa0, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4b20, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c4b80, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4be0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4c40, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4ca0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_004c4d00, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((native_list_set_weapon_seeks_targets, WITH_OWNER, "", nothing, integer, integer, unit, 0))
+        NATIVE((native_command_done, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_list_player_number, WITH_OWNER, "", integer, 0))
+        MARKED((native_player_colour, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_object_enemy, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_is_object_neutral, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_is_object_friend, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_is_object_seen, WITH_OWNER, "", integer, unit, 0))
+        NATIVE((native_level_left, WITH_OWNER, "", integer, 0))
+        NATIVE((native_level_top, WITH_OWNER, "", integer, 0))
+        NATIVE((native_level_right, WITH_OWNER, "", integer, 0))
+        NATIVE((native_level_bottom, WITH_OWNER, "", integer, 0))
+        MARKED((native_list_distance_to, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((FUN_004b6a80, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b6b10, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004b6ba0, WITH_OWNER, "", integer, 0))
@@ -733,29 +737,31 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_004c4ed0, WITH_OWNER, "", unit, integer, integer, integer, integer, integer, 0))
         NATIVE((FUN_004c4f30, WITH_OWNER, "", nothing, integer, integer, integer, integer, 0))
         NATIVE((FUN_004c4f80, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004c4fc0, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004c5000, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004c5040, WITH_OWNER, "", unit, integer, 0))
-        NATIVE((FUN_004c5080, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_list_found_unit_count, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_list_start_found_units, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_list_next_found_unit, WITH_OWNER, "", unit, integer, 0))
+        NATIVE((native_list_clear_found_units, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((FUN_004c50c0, WITH_OWNER, "", unit, integer, 0))
         NATIVE((FUN_004c5110, WITH_OWNER, "", unit, integer, integer, 0))
         NATIVE((FUN_004c5540, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004c5bc0, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_004c5d00, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_list_say_message, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_list_weapon_count, WITH_OWNER, "", integer, integer, 0))
         NATIVE((FUN_004c5d90, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((FUN_004c5dd0, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((FUN_004c5e10, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((FUN_004c5e50, WITH_OWNER, "", nothing, integer, integer, unit, integer, 0))
-        NATIVE((FUN_004c5ee0, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_list_fire_weapon_at_tile, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             integer, 0))
-        NATIVE((FUN_004c5f80, WITH_OWNER, "", integer, integer, integer, unit, 0))
-        NATIVE((FUN_004c5fd0, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_list_check_shot_at_object, WITH_OWNER, "", integer, integer, integer, unit, 0))
+        NATIVE((native_list_check_shot_at_tile, WITH_OWNER, "", integer, integer, integer, integer, integer,
+                integer,
             0))
-        NATIVE((FUN_004c6020, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004c60b0, WITH_OWNER, "", nothing, integer, integer, 0))
-        NATIVE((FUN_004c5c80, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_list_set_weapon_seeks_targets, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_list_clear_weapon_target, WITH_OWNER, "", nothing, integer, integer, 0))
+        NATIVE((native_list_ask_for_supply, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((FUN_004c5bf0, WITH_OWNER, "", nothing, integer, integer, 0))
-        NATIVE((LS_004c6980, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_list_weapon_waits_for_ammunition, WITH_OWNER, "", integer, integer, 0))
         NATIVE((LS_004c69c0, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((LS_004c6a00, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((FUN_004c6130, WITH_OWNER, "", nothing, unit, 0))
@@ -768,17 +774,18 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((GetPositionY_302, WITH_OWNER, "", integer, 0))
         NATIVE((GetPositionZ_301, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_004c6380, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c63f0, WITH_OWNER, "", unit, integer, 0))
-        NATIVE((FUN_004c6490, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004c6550, WITH_OWNER, "", integer, integer, integer, unit, 0))
-        NATIVE((FUN_004c6500, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_list_last_shooter, WITH_OWNER, "", unit, integer, 0))
+        NATIVE((native_list_forget_last_shooter, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_list_weapon_direction_to_object, WITH_OWNER, "", integer, integer, integer, unit, 0))
+        NATIVE((native_list_weapon_direction_to_tile, WITH_OWNER, "", integer, integer, integer, integer,
+                integer, integer,
             0))
         NATIVE((GetListSize, WITH_OWNER, "", integer, 0))
         NATIVE((GetListUnit, WITH_OWNER, "", building, integer, 0))
         NATIVE((FUN_004c67e0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         NATIVE((FUN_004c6830, WITH_OWNER, "", integer, integer, 0))
         NATIVE((FUN_004c6870, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004c68b0, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_list_make_first, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((IsInList, WITH_OWNER, "", integer, unit, 0))
         NATIVE((FUN_004c6920, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((FUN_004c40e0, WITH_OWNER, "", nothing, integer, 0))
@@ -788,7 +795,7 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // game: natives 399 to 420
     game
-        ->LS_007050b0(any)
+        ->set_base(any)
         NATIVE((FUN_00572560, ALONE, "", nothing, 0))
         NATIVE((FUN_00572570, ALONE, "", nothing, 0))
         NATIVE((FUN_00572580, ALONE, "", nothing, integer, 0))
@@ -806,7 +813,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_005723f0, ALONE, "", nothing, string, 0))
         NATIVE((FUN_00572470, ALONE, "", nothing, string, 0))
         NATIVE((FUN_00572550, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_005729d0, ALONE, "", integer, 0))
+        NATIVE((open_level_bits, ALONE, "", integer, 0))
         NATIVE((FUN_005724d0, ALONE, "", nothing, string, 0))
         NATIVE((FUN_00572a10, ALONE, "", nothing, integer, 0))
         NATIVE((FUN_00572a00, ALONE, "", integer, 0))
@@ -819,7 +826,7 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // campaign: natives 421 to 457
     campaign
-        ->LS_007050b0(game)
+        ->set_base(game)
         NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, campaign, 0))
         EVENT(("", integer, 0))
         STATE(("", nothing, integer, 0))
@@ -835,7 +842,7 @@ extern "C" void ScriptNatives_RegisterAll()
         STATE(("", nothing, 0))
         STATE(("", nothing, 0))
         NATIVE((FUN_005715c0, ALONE, "", integer, 0))
-        NATIVE((FUN_005718c0, ALONE, "", nothing, integer, string, string, string, integer, integer,
+        NATIVE((native_assign, ALONE, "", nothing, integer, string, string, string, integer, integer,
             integer, integer, integer, integer, integer, integer, integer, integer, 0))
         NATIVE((FUN_00571a50, ALONE, "", nothing, integer, string, string, string, integer, integer,
             integer, integer, integer, integer, integer, integer, integer, 0))
@@ -887,7 +894,7 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // player: natives 458 to 561
     player
-        ->LS_007050b0(any)
+        ->set_base(any)
         EVENT(("", integer, 0))
         NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, player, 0))
         NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, player, 0))
@@ -956,7 +963,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((SetDefaultUnitsRecyclePercent, WITH_OWNER, "", nothing, integer, 0))
         MARKED((GetDefaultUnitsRecyclePercent, WITH_OWNER, "", integer, 0))
         MARKED((AddUnitToSpecialTab, WITH_OWNER, "", nothing, commanded, integer, integer, 0))
-        MARKED((FUN_00588740, WITH_OWNER, "", commanded, integer, integer, integer, string, string,
+        MARKED((native_put_at_tile, WITH_OWNER, "", commanded, integer, integer, integer, string, string,
             string, string, string, string, 0))
         MARKED((GetRace, WITH_OWNER, "", integer, 0))
         MARKED((CreateDefaultUnit, WITH_OWNER, "", nothing, integer, integer, integer, 0))
@@ -1003,7 +1010,7 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // mission: natives 562 to 1116
     mission
-        ->LS_007050b0(game)
+        ->set_base(game)
         NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, mission, 0))
         EVENT(("", integer, 0))
         EVENT(("", integer, 0))
@@ -2069,7 +2076,7 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // commanded: natives 1117 to 1244
     commanded
-        ->LS_007050b0(unit)
+        ->set_base(unit)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, commanded, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, commanded, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, commanded, 0))
@@ -2236,7 +2243,7 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // building: natives 1245 to 1345
     building
-        ->LS_007050b0(unit)
+        ->set_base(unit)
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, building, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, building, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, building, 0))
@@ -2374,23 +2381,23 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((BuildingRemoveCloud, WITH_OWNER, "", nothing, integer, integer, integer, 0));
     NUMBERED(building);
 
-    commanded->LS_007051c0(0);
-    unit->LS_007051c0(1);
-    scripted->LS_007051c0(2);
-    kind_3->LS_007051c0(3);
-    kind_4->LS_007051c0(4);
-    kind_5->LS_007051c0(5);
-    kind_6->LS_007051c0(6);
-    kind_7->LS_007051c0(7);
-    kind_8->LS_007051c0(8);
-    kind_9->LS_007051c0(9);
-    kind_10->LS_007051c0(10);
-    units->LS_007051c0(11);
-    campaign->LS_007051c0(12);
-    player->LS_007051c0(13);
-    mission->LS_007051c0(14);
-    building->LS_007051c0(15);
-    kind_16->LS_007051c0(16);
+    commanded->set_type_index(0);
+    unit->set_type_index(1);
+    scripted->set_type_index(2);
+    kind_3->set_type_index(3);
+    kind_4->set_type_index(4);
+    kind_5->set_type_index(5);
+    kind_6->set_type_index(6);
+    kind_7->set_type_index(7);
+    kind_8->set_type_index(8);
+    kind_9->set_type_index(9);
+    kind_10->set_type_index(10);
+    units->set_type_index(11);
+    campaign->set_type_index(12);
+    player->set_type_index(13);
+    mission->set_type_index(14);
+    building->set_type_index(15);
+    kind_16->set_type_index(16);
 
     add(unit);
     add(commanded);

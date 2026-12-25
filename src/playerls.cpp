@@ -11,39 +11,39 @@
 
 void Player::LS_00475560(CountedObject *unit, int added, int place)
 {
-    int count = field_29c.count;
+    int count = special_tab_units.count;
     int i;
     for (i = 0; i < count; i++)
-        if (field_29c.elements[i] == unit)
+        if (special_tab_units.elements[i] == unit)
             break;
     if (added) {
         if (i == count) {
             if (place < 0 || place >= count)
-                add(&field_29c, unit);
+                add(&special_tab_units, unit);
             else
-                insert_at(&field_29c, place, unit);
+                insert_at(&special_tab_units, place, unit);
         }
     } else if (i < count) {
-        List<Inline>::remove_at(&field_29c, i);
+        List<Inline>::remove_at(&special_tab_units, i);
     }
 }
 
 void Player::LS_00475760(int number, PlayerPart *part)
 {
-    if (g_players[number] && !(player_bit & g_players[number]->field_3e)
+    if (g_players[number] && !(player_bit & g_players[number]->lent_views)
         && part->money >= 5000) {
         part->pay(5000, 0xd);
         Player *player = g_players[number];
-        WORD bits = field_42;
-        player->field_3e |= bits;
-        player->field_40 = ~player->field_3e;
+        WORD bits = friends;
+        player->lent_views |= bits;
+        player->views_not_lent = ~player->lent_views;
         int i;
         for (i = 0; i < 16; i++)
             if (bits & (1 << i))
-                player->field_2b0[i] = 1200;
+                player->lent_view_ticks[i] = 1200;
         for (i = 0; i < 4; i++)
             if (player->parts[i])
-                player->parts[i]->field_22 = player->field_3e;
+                player->parts[i]->lent_view = player->lent_views;
         FUN_00469920();
     }
 }
@@ -51,11 +51,11 @@ void Player::LS_00475760(int number, PlayerPart *part)
 void Player::LS_00475810()
 {
     for (int i = 0; i < 16; i++)
-        if (field_2b0[i] > 0 && --field_2b0[i] == 0) {
-            field_3e &= ~(1 << i);
-            field_40 = ~field_3e;
+        if (lent_view_ticks[i] > 0 && --lent_view_ticks[i] == 0) {
+            lent_views &= ~(1 << i);
+            views_not_lent = ~lent_views;
             for (int level = 0; level < 4; level++)
                 if (parts[level])
-                    parts[level]->field_22 = field_3e;
+                    parts[level]->lent_view = lent_views;
         }
 }

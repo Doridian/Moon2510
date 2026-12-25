@@ -37,33 +37,33 @@ static __forceinline int last_bottom(const WindowLook *image, int &bottom)
 }
 
 // Drawn from its image, unless it's hidden or has none, and its children
-void Window::FUN_00667640(int how)
+void Window::draw_window(int how)
 {
     if (window_flags >> 7 & 1 || !images.count)
         return;
-    LS_0063bc80(how);
+    draw_images(how);
     Window *child;
-    for (int i = 0; (child = FUN_005463a0(i)) != 0; i++)
-        child->FUN_00667640(how & ~2);
+    for (int i = 0; (child = child_window(i)) != 0; i++)
+        child->draw_window(how & ~2);
 }
 
-void Window::LS_0067a900()
+void Window::scroll_past_end()
 {
     int bottom = 0x80000000;
     if (last_bottom(images.elements[0], bottom))
         text_scroll = inner_place().top - bottom;
 }
 
-void Window::LS_0067a980()
+void Window::scroll_before_start()
 {
     int top = 0x7fffffff;
     if (first_top(images.elements[0], top))
         text_scroll = inner_place().bottom - top;
 }
 
-void Window::LS_0067db50(DWORD now, int from)
+void Window::advance_scrolling(DWORD now, int from)
 {
-    if (field_3c == 1) {
+    if (scrolling_state == 1) {
         switch (from) {
         case 0: {
             int top = 0x7fffffff;
@@ -72,7 +72,7 @@ void Window::LS_0067db50(DWORD now, int from)
             break;
         }
         case 1:
-            LS_0067a900();
+            scroll_past_end();
             break;
         case 2: {
             int bottom = 0x80000000;
@@ -81,13 +81,13 @@ void Window::LS_0067db50(DWORD now, int from)
             break;
         }
         case 3:
-            LS_0067a980();
+            scroll_before_start();
             break;
         }
-        field_3c = 2;
-        field_50 = now;
+        scrolling_state = 2;
+        scroll_start_moment = now;
     }
     int before = text_scroll;
-    field_54(now - field_50, &text_scroll);
-    field_38 = field_38 || before != text_scroll;
+    scroll_step(now - scroll_start_moment, &text_scroll);
+    lines_changed = lines_changed || before != text_scroll;
 }

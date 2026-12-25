@@ -10,7 +10,7 @@
 #include "port.h"
 
 extern "C" unsigned g_world_tick;       // the game's tick
-extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
+extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 
 // What a colour is as the backend has them, with an alpha of 1
 static __forceinline void take_color(Colour &color, const float *from)
@@ -25,7 +25,7 @@ static __forceinline void take_color(Colour &color, const float *from)
 static __forceinline int is_over(const MapObject *object)
 {
     return (((MapObject *)object)->class_bits() & 0x401) == 0x401
-        && ((const TimedEffect *)object)->ticks_left > ((const TimedEffect *)object)->field_6c;
+        && ((const TimedEffect *)object)->ticks_left > ((const TimedEffect *)object)->all_ticks;
 }
 
 unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
@@ -64,10 +64,10 @@ unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
                 mesh->release_reference();
             mesh = sphere;
         }
-        int image = (effect->field_6c - effect->ticks_left) * 16 / effect->field_6c;
+        int image = (effect->all_ticks - effect->ticks_left) * 16 / effect->all_ticks;
         if (image > 15)
             image = 15;
-        DAT_009dd094 = image;
+        g_texture_image_index = image;
         texture->use(image, 0x1000);
         Colour color;
         take_color(color, colour);
@@ -75,20 +75,20 @@ unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
         color.parts[1] *= g_colour_scale;
         color.parts[2] *= g_colour_scale;
         color.parts[3] = g_colour_scale;
-        DAT_009dd118(0);
+        g_set_texture_repeat(0);
         g_write_depth(0);
         if (additive) {
             g_blend_adding();
             alpha = 255.0f;
         }
-        DAT_009dc3d0 = 1;
-        DAT_009dd17c(&((GeometryMesh *)mesh)->field_5d8, &color, alpha);
-        DAT_009dd128(texture, &((GeometryMesh *)mesh)->field_5d8.field_30, 1);
+        g_takes_no_images = 1;
+        g_project_one_colour(&((GeometryMesh *)mesh)->first_node, &color, alpha);
+        g_draw_faces(texture, &((GeometryMesh *)mesh)->first_node.faces, 1);
         if (additive)
             g_blend_off();
         g_write_depth(1);
-        DAT_009dd118(1);
-        DAT_009dc3d0 = 0;
+        g_set_texture_repeat(1);
+        g_takes_no_images = 0;
         break;
     }
     case 11:
@@ -110,10 +110,10 @@ unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
     if (ticks_per_frame) {
         done = (float)(int)(g_world_tick / ticks_per_frame % (unsigned)frame_count) / frame_count;
     } else {
-        int ticks = effect->field_6c - effect->ticks_left;
+        int ticks = effect->all_ticks - effect->ticks_left;
         if (ticks == 0)
             ticks = 1;
-        done = (float)((double)ticks / effect->field_6c);
+        done = (float)((double)ticks / effect->all_ticks);
     }
     float rest = 1.0f - done;
     for (int i = 0; i < count; i++) {
@@ -139,7 +139,7 @@ unsigned __stdcall TreeMesh::draw_effect(MapObject *object)
 KeptFloat TreeMesh::light_now(const TimedEffect *effect)
 {
     if (light_type == 1) {
-        int whole = effect->field_6c;
+        int whole = effect->all_ticks;
         int least = whole - effect->ticks_left;
         if (effect->ticks_left < least)
             least = effect->ticks_left;
@@ -149,7 +149,7 @@ KeptFloat TreeMesh::light_now(const TimedEffect *effect)
         return (float)least / whole;
     }
     if (light_type == 2) {
-        int whole = effect->field_6c;
+        int whole = effect->all_ticks;
         int least = whole - effect->ticks_left;
         if (effect->ticks_left < least)
             least = effect->ticks_left;
@@ -182,14 +182,14 @@ void TreeMesh::add_light(const MapObject *object)
     case 12: {
         float bright = light_now((const TimedEffect *)object);
         Position end(0, 0, 0);
-        ((TimedEffect *)object)->FUN_00547ac0_s321(&end);
+        ((TimedEffect *)object)->get_far_end(&end);
         add_light_line(object->position.x, object->position.y, end.x, end.y,
                        light[0] * bright, light[1] * bright, light[2] * bright);
         break;
     }
     case 7: {
         Position end(0, 0, 0);
-        ((TimedEffect *)object)->FUN_00547ac0_s321(&end);
+        ((TimedEffect *)object)->get_far_end(&end);
         add_light_line(object->position.x, object->position.y, end.x, end.y,
                        light[0], light[1], light[2]);
         break;

@@ -24,7 +24,7 @@ static __forceinline void name_water_buttons(Dialog *const &page)
 {
     if (!page)
         return;
-    switch (g_current_level->header.field_14) {
+    switch (g_current_level->header.liquid) {
     case 0:
     case 1:
         name_button(page, BUTTON_WATER, "translateEditorWater");

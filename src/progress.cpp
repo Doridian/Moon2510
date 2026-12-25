@@ -21,10 +21,10 @@ extern "C" void __stdcall LS_0046b520()
 
 extern "C" void __stdcall LS_0046b530()
 {
-    LSDAT_00788cbc = 1;
+    g_keeps_briefing_picture = 1;
 }
 
-extern "C" int __stdcall LS_0046b540()
+extern "C" int __stdcall keeps_briefing_picture()
 {
-    return LSDAT_00788cbc;
+    return g_keeps_briefing_picture;
 }

@@ -12,298 +12,298 @@
 static __forceinline void read_array(Stream *stream, PositionArray &array)
 {
     PositionArray *saved = &array;
-    if (!saved->FUN_00438790(stream))
+    if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void write_array(Stream *stream, PositionArray &array)
 {
     PositionArray *saved = &array;
-    if (!saved->FUN_00438870(stream))
+    if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void read_array(Stream *stream, ObjectArray &array)
 {
     ObjectArray *saved = &array;
-    if (!saved->FUN_004159c0(stream))
+    if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void write_array(Stream *stream, ObjectArray &array)
 {
     ObjectArray *saved = &array;
-    if (!saved->FUN_00474150(stream))
+    if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void read_array(Stream *stream, NumberArray &array)
 {
     NumberArray *saved = &array;
-    if (!saved->FUN_00409470(stream))
+    if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void write_array(Stream *stream, NumberArray &array)
 {
     NumberArray *saved = &array;
-    if (!saved->FUN_00409530(stream))
+    if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void read_array(Stream *stream, Class_0072cd00 &array)
+static __forceinline void read_array(Stream *stream, ObjectWithOrdersArray &array)
 {
-    Class_0072cd00 *saved = &array;
+    ObjectWithOrdersArray *saved = &array;
     if (!saved->FUN_004381d0(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, Class_0072cd00 &array)
+static __forceinline void write_array(Stream *stream, ObjectWithOrdersArray &array)
 {
-    Class_0072cd00 *saved = &array;
+    ObjectWithOrdersArray *saved = &array;
     if (!saved->FUN_00438420(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void read_array(Stream *stream, Class_0072ccf0 &array)
+static __forceinline void read_array(Stream *stream, HeldPairArray &array)
 {
-    Class_0072ccf0 *saved = &array;
+    HeldPairArray *saved = &array;
     if (!saved->FUN_00438510(stream))
         stream->status = STATUS_MISUSE;
 }
-static __forceinline void write_array(Stream *stream, Class_0072ccf0 &array)
+static __forceinline void write_array(Stream *stream, HeldPairArray &array)
 {
-    Class_0072ccf0 *saved = &array;
+    HeldPairArray *saved = &array;
     if (!saved->FUN_00438710(stream))
         stream->status = STATUS_MISUSE;
 }
 
-int Building::FUN_0041bba0(Stream *stream)
+int Building::own_read(Stream *stream)
 {
-    if (!FUN_0040c7b0(stream))
+    if (!CActive::own_read(stream))
         return 0;
     read_value(stream, number);
     read_value(stream, building_kind);
-    read_value(stream, field_100);
-    read_position(stream, field_104);
-    FUN_004180b0();
+    read_value(stream, kind_before);
+    read_position(stream, target_point);
+    choose_tick_function();
     read_object(stream, supplier);
     read_value(stream, is_to_be_on);
     read_value(stream, is_on);
-    read_value(stream, field_118);
-    read_value(stream, field_11c);
+    read_value(stream, seeks_source);
+    read_value(stream, source_search_ticks);
     read_value(stream, building_flags);
-    read_value(stream, field_122);
+    read_value(stream, ticks_to_destruction);
     int i;
     for (i = 0; i < 2; i++)
-        read_object(stream, field_124[i]);
-    read_value(stream, field_12c);
-    read_value(stream, field_130);
-    read_value(stream, field_132);
+        read_object(stream, puff_sources[i]);
+    read_value(stream, has_puff_sources);
+    read_value(stream, puff_players);
+    read_value(stream, puff_look_ticks);
     read_object(stream, field_134);
-    read_value(stream, field_138);
-    read_array(stream, field_13c);
+    read_value(stream, left_to_carry);
+    read_array(stream, places_to_carry);
     read_value(stream, state);
     read_object(stream, carrier);
     read_array(stream, carried);
     read_value(stream, supply_given);
-    read_value(stream, field_170);
+    read_value(stream, supply_percent);
     read_value(stream, is_source);
-    if (!((ListSlot *)&supplied)->FUN_00439310(stream))
+    if (!((ListSlot *)&supplied)->read(stream))
         stream->status = STATUS_MISUSE;
-    if (!((ListSlot *)&field_17c)->FUN_00439310(stream))
+    if (!((ListSlot *)&other_supplied)->read(stream))
         stream->status = STATUS_MISUSE;
-    read_value(stream, field_180);
-    read_value(stream, field_184);
-    read_value(stream, field_188);
-    read_value(stream, field_18c);
-    read_value(stream, field_190);
+    read_value(stream, source_power);
+    read_value(stream, source_power_taken);
+    read_value(stream, source_stock);
+    read_value(stream, source_stock_taken);
+    read_value(stream, energy_room);
     read_value(stream, field_198);
-    read_value(stream, field_19c);
+    read_value(stream, energy);
     read_value(stream, state_ticks);
     read_array(stream, production_queue);
-    read_value(stream, field_1bc);
-    read_value(stream, field_1c0);
-    read_value(stream, field_1c4);
-    read_value(stream, field_1c8);
-    read_value(stream, field_1cc);
+    read_value(stream, record_being_made);
+    read_value(stream, needs_units_limit);
+    read_value(stream, production_money);
+    read_value(stream, production_index);
+    read_value(stream, production_mode);
     read_object(stream, leaving_vehicle);
-    read_position(stream, field_1d8);
-    read_value(stream, field_1e0);
-    read_value(stream, field_1e4);
-    read_value(stream, field_1e8);
-    read_value(stream, field_1ec);
-    read_value(stream, field_1f0);
-    read_value(stream, field_1f4);
-    read_value(stream, field_1f8);
-    read_value(stream, field_1fc);
+    read_position(stream, exit_target);
+    read_value(stream, ticks_to_payment);
+    read_value(stream, payment_failed);
+    read_value(stream, money_step);
+    read_value(stream, money_so_far);
+    read_value(stream, money_in_all);
+    read_value(stream, next_exit_slot);
+    read_value(stream, is_reserved);
+    read_value(stream, reserved_tick);
     read_position(stream, mined_tile);
     read_value(stream, field_208);
-    read_value(stream, field_20c);
+    read_value(stream, resources_brought);
     read_value(stream, field_210);
     read_value(stream, field_214);
     read_value(stream, money_to_go);
     read_value(stream, field_220);
-    read_entry_id(stream, &field_224);
-    read_object(stream, field_228);
-    read_value(stream, field_22c);
-    read_position(stream, field_230);
-    read_object(stream, field_238);
-    read_position(stream, field_23c);
-    read_value(stream, field_244);
+    read_entry_id(stream, &ammunition_entry);
+    read_object(stream, shot_in_silo);
+    read_value(stream, has_shot_target);
+    read_position(stream, shot_target);
+    read_object(stream, raised_building);
+    read_position(stream, raised_position);
+    read_value(stream, raised_direction);
     read_value(stream, field_248);
-    if (!((SavedRect *)&field_24c)->read(stream))
+    if (!((SavedRect *)&levelled_area)->read(stream))
         stream->status = STATUS_MISUSE;
-    read_value(stream, field_25c);
-    read_value(stream, field_260);
-    read_value(stream, field_264);
+    read_value(stream, raising_ticks);
+    read_value(stream, levelled_height);
+    read_value(stream, raising_step);
     for (i = 0; i < 2; i++) {
         BYTE there;
         read_value(stream, there);
         if (there) {
-            Class_0072cd50 *array = (Class_0072cd50 *)allocate_cleared(sizeof *array);
-            field_268[i] = array ? array->construct() : 0;
-            field_268[i]->FUN_004159c0(stream);
+            BuildingArray *array = (BuildingArray *)allocate_cleared(sizeof *array);
+            joined_objects[i] = array ? array->construct() : 0;
+            joined_objects[i]->FUN_004159c0(stream);
         }
-        stream->read_object((CountedObject **)&field_270[i]);
-        read_value(stream, field_278[i]);
+        stream->read_object((CountedObject **)&joined_buildings[i]);
+        read_value(stream, joins_on[i]);
     }
-    read_value(stream, field_280);
+    read_value(stream, held_up_joins);
     read_object(stream, money_transport);
     read_value(stream, field_28c);
     read_value(stream, field_290);
-    read_object(stream, field_294);
+    read_object(stream, linked_building);
     read_value(stream, field_298);
-    read_value(stream, field_29c);
-    read_value(stream, field_2a0);
+    read_value(stream, is_paired);
+    read_value(stream, suppliers_response);
     BYTE there;
     read_value(stream, there);
     if (there) {
-        Class_0072cd60 *array = (Class_0072cd60 *)allocate_cleared(sizeof *array);
-        field_2a4 = array ? array->construct() : 0;
-        field_2a4->FUN_004159c0(stream);
+        UnitArray *array = (UnitArray *)allocate_cleared(sizeof *array);
+        supply_units = array ? array->construct() : 0;
+        supply_units->FUN_004159c0(stream);
     }
     read_value(stream, field_2a8);
     read_array(stream, waiting_orders);
     read_array(stream, field_2c0);
-    read_array(stream, field_2d4);
-    read_value(stream, field_2e8);
+    read_array(stream, object_pairs);
+    read_value(stream, is_transport_centre_active);
     read_value(stream, field_2ec[0]);
     read_value(stream, field_2ec[1]);
     read_value(stream, field_2ec[2]);
     read_value(stream, field_2ef);
     read_value(stream, ai_number);
-    read_value(stream, field_1d4);
+    read_value(stream, exit_target_to_send);
     read_value(stream, money);
     read_value(stream, field_284);
     if (save_is_at_least(10, 2))
-        read_value(stream, field_1a4);
+        read_value(stream, ticks_of_record);
     else
-        field_1a4 = 0;
+        ticks_of_record = 0;
     return 1;
 }
 
-int Building::FUN_0041c560(Stream *stream)
+int Building::own_write(Stream *stream)
 {
-    if (!FUN_0040cba0(stream))
+    if (!CActive::own_write(stream))
         return 0;
     write_value(stream, number);
     write_value(stream, building_kind);
-    write_value(stream, field_100);
-    write_position(stream, field_104);
+    write_value(stream, kind_before);
+    write_position(stream, target_point);
     stream->write_object(supplier);
     write_value(stream, is_to_be_on);
     write_value(stream, is_on);
-    write_value(stream, field_118);
-    write_value(stream, field_11c);
+    write_value(stream, seeks_source);
+    write_value(stream, source_search_ticks);
     write_value(stream, building_flags);
-    write_value(stream, field_122);
+    write_value(stream, ticks_to_destruction);
     int i;
     for (i = 0; i < 2; i++)
-        stream->write_object(field_124[i]);
-    write_value(stream, field_12c);
-    write_value(stream, field_130);
-    write_value(stream, field_132);
+        stream->write_object(puff_sources[i]);
+    write_value(stream, has_puff_sources);
+    write_value(stream, puff_players);
+    write_value(stream, puff_look_ticks);
     stream->write_object(field_134);
-    write_value(stream, field_138);
-    write_array(stream, field_13c);
+    write_value(stream, left_to_carry);
+    write_array(stream, places_to_carry);
     write_value(stream, state);
     stream->write_object(carrier);
     write_array(stream, carried);
     write_value(stream, supply_given);
-    write_value(stream, field_170);
+    write_value(stream, supply_percent);
     write_value(stream, is_source);
-    if (!((ListSlot *)&supplied)->FUN_004970b0(stream))
+    if (!((ListSlot *)&supplied)->write(stream))
         stream->status = STATUS_MISUSE;
-    if (!((ListSlot *)&field_17c)->FUN_004970b0(stream))
+    if (!((ListSlot *)&other_supplied)->write(stream))
         stream->status = STATUS_MISUSE;
-    write_value(stream, field_180);
-    write_value(stream, field_184);
-    write_value(stream, field_188);
-    write_value(stream, field_18c);
-    write_value(stream, field_190);
+    write_value(stream, source_power);
+    write_value(stream, source_power_taken);
+    write_value(stream, source_stock);
+    write_value(stream, source_stock_taken);
+    write_value(stream, energy_room);
     write_value(stream, field_198);
-    write_value(stream, field_19c);
+    write_value(stream, energy);
     write_value(stream, state_ticks);
     write_array(stream, production_queue);
-    write_value(stream, field_1bc);
-    write_value(stream, field_1c0);
-    write_value(stream, field_1c4);
-    write_value(stream, field_1c8);
-    write_value(stream, field_1cc);
+    write_value(stream, record_being_made);
+    write_value(stream, needs_units_limit);
+    write_value(stream, production_money);
+    write_value(stream, production_index);
+    write_value(stream, production_mode);
     stream->write_object(leaving_vehicle);
-    write_position(stream, field_1d8);
-    write_value(stream, field_1e0);
-    write_value(stream, field_1e4);
-    write_value(stream, field_1e8);
-    write_value(stream, field_1ec);
-    write_value(stream, field_1f0);
-    write_value(stream, field_1f4);
-    write_value(stream, field_1f8);
-    write_value(stream, field_1fc);
+    write_position(stream, exit_target);
+    write_value(stream, ticks_to_payment);
+    write_value(stream, payment_failed);
+    write_value(stream, money_step);
+    write_value(stream, money_so_far);
+    write_value(stream, money_in_all);
+    write_value(stream, next_exit_slot);
+    write_value(stream, is_reserved);
+    write_value(stream, reserved_tick);
     write_position(stream, mined_tile);
     write_value(stream, field_208);
-    write_value(stream, field_20c);
+    write_value(stream, resources_brought);
     write_value(stream, field_210);
     write_value(stream, field_214);
     write_value(stream, money_to_go);
     write_value(stream, field_220);
-    write_entry_id(stream, field_224);
-    stream->write_object(field_228);
-    write_value(stream, field_22c);
-    write_position(stream, field_230);
-    stream->write_object(field_238);
-    write_position(stream, field_23c);
-    write_value(stream, field_244);
+    write_entry_id(stream, ammunition_entry);
+    stream->write_object(shot_in_silo);
+    write_value(stream, has_shot_target);
+    write_position(stream, shot_target);
+    stream->write_object(raised_building);
+    write_position(stream, raised_position);
+    write_value(stream, raised_direction);
     write_value(stream, field_248);
-    if (!((SavedRect *)&field_24c)->write(stream))
+    if (!((SavedRect *)&levelled_area)->write(stream))
         stream->status = STATUS_MISUSE;
-    write_value(stream, field_25c);
-    write_value(stream, field_260);
-    write_value(stream, field_264);
+    write_value(stream, raising_ticks);
+    write_value(stream, levelled_height);
+    write_value(stream, raising_step);
     for (i = 0; i < 2; i++) {
-        write_value(stream, (BYTE)(field_268[i] != 0));
-        if (field_268[i])
-            field_268[i]->FUN_00474150(stream);
-        stream->write_object(field_270[i]);
-        write_value(stream, field_278[i]);
+        write_value(stream, (BYTE)(joined_objects[i] != 0));
+        if (joined_objects[i])
+            joined_objects[i]->FUN_00474150(stream);
+        stream->write_object(joined_buildings[i]);
+        write_value(stream, joins_on[i]);
     }
-    write_value(stream, field_280);
+    write_value(stream, held_up_joins);
     stream->write_object((CountedObject *)money_transport);
     write_value(stream, field_28c);
     write_value(stream, field_290);
-    stream->write_object(field_294);
+    stream->write_object(linked_building);
     write_value(stream, field_298);
-    write_value(stream, field_29c);
-    write_value(stream, field_2a0);
-    write_value(stream, (BYTE)(field_2a4 != 0));
-    if (field_2a4)
-        field_2a4->FUN_00474150(stream);
+    write_value(stream, is_paired);
+    write_value(stream, suppliers_response);
+    write_value(stream, (BYTE)(supply_units != 0));
+    if (supply_units)
+        supply_units->FUN_00474150(stream);
     write_value(stream, field_2a8);
     write_array(stream, waiting_orders);
     write_array(stream, field_2c0);
-    write_array(stream, field_2d4);
-    write_value(stream, field_2e8);
+    write_array(stream, object_pairs);
+    write_value(stream, is_transport_centre_active);
     write_value(stream, field_2ec[0]);
     write_value(stream, field_2ec[1]);
     write_value(stream, field_2ec[2]);
     write_value(stream, field_2ef);
     write_value(stream, ai_number);
-    write_value(stream, field_1d4);
+    write_value(stream, exit_target_to_send);
     write_value(stream, money);
     write_value(stream, field_284);
-    write_value(stream, field_1a4);
+    write_value(stream, ticks_of_record);
     return 1;
 }

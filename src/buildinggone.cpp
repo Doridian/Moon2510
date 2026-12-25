@@ -14,7 +14,7 @@
 #include "objectkind.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-static CountedObject *const DAT_0072c740 = 0;
+static CountedObject *const g_null_object_building = 0;
 
 extern "C" int g_random_state;          // a random number's seed
 
@@ -28,39 +28,39 @@ static __forceinline int next_random()
 // --- what it holds let go of ---------------------------------------------------
 
 // Slot 14: everything let go of
-void Building::FUN_004211b0()
+void Building::own_release_all()
 {
     int i;
-    CActive::FUN_0040c3d0();
-    clear(supplier, DAT_0072c740);
-    clear(carrier, DAT_0072c740);
-    carried.FUN_0056cee0(0, -1, 1);
+    CActive::own_release_all();
+    clear(supplier, g_null_object_building);
+    clear(carrier, g_null_object_building);
+    carried.set_size(0, -1, 1);
     empty(supplied);
-    empty(field_17c);
-    clear(leaving_vehicle, DAT_0072c740);
-    clear(field_238, DAT_0072c740);
+    empty(other_supplied);
+    clear(leaving_vehicle, g_null_object_building);
+    clear(raised_building, g_null_object_building);
     for (i = 0; i < 2; i++)
-        clear(field_124[i], DAT_0072c740);
-    clear(field_134, DAT_0072c740);
-    clear(field_228, DAT_0072c740);
-    clear(money_transport, DAT_0072c740);
-    clear(field_294, DAT_0072c740);
+        clear(puff_sources[i], g_null_object_building);
+    clear(field_134, g_null_object_building);
+    clear(shot_in_silo, g_null_object_building);
+    clear(money_transport, g_null_object_building);
+    clear(linked_building, g_null_object_building);
     for (i = 0; i < 2; i++) {
-        clear(field_270[i], DAT_0072c740);
-        empty(field_268[i]);
+        clear(joined_buildings[i], g_null_object_building);
+        empty(joined_objects[i]);
     }
-    empty(field_2a4);
-    waiting_orders.FUN_00438ab0(0, -1, 1);
-    field_2c0.FUN_00438ab0(0, -1, 1);
-    if (field_2d4.elements) {
-        Type_00438150 *gone = field_2d4.elements;
-        for (int n = field_2d4.count; n; n--, gone++)
+    empty(supply_units);
+    waiting_orders.set_size(0, -1, 1);
+    field_2c0.set_size(0, -1, 1);
+    if (object_pairs.elements) {
+        HeldPair *gone = object_pairs.elements;
+        for (int n = object_pairs.count; n; n--, gone++)
             gone->deleting_destructor(0);
-        deallocate(field_2d4.elements);
-        field_2d4.elements = 0;
+        deallocate(object_pairs.elements);
+        object_pairs.elements = 0;
     }
-    field_2d4.room = 0;
-    field_2d4.count = 0;
+    object_pairs.room = 0;
+    object_pairs.count = 0;
 }
 
 // Whether an object's player's part is of the level
@@ -70,7 +70,7 @@ static __forceinline int is_of(CountedObject *object, Level *level)
 }
 
 // MFC's RemoveAt, the element let go of out of line
-static __forceinline void drop_at(Class_0072cd00 &waiting, int index)
+static __forceinline void drop_at(ObjectWithOrdersArray &waiting, int index)
 {
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
@@ -83,7 +83,7 @@ static __forceinline void drop_at(Class_0072cd00 &waiting, int index)
 }
 
 // And inline
-static __forceinline void remove_at(Class_0072cd00 &waiting, int index)
+static __forceinline void remove_at(ObjectWithOrdersArray &waiting, int index)
 {
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
@@ -98,17 +98,17 @@ static __forceinline void remove_at(Class_0072cd00 &waiting, int index)
 }
 
 // Slot 15: a level going, and what it holds of it
-void Building::LS_00421490(Level *level)
+void Building::own_leave_level(Level *level)
 {
-    CActive::FUN_0040c510(level);
+    CActive::own_leave_level(level);
     if (is_of(leaving_vehicle, level)) {
         state = 0;
-        clear(leaving_vehicle, DAT_0072c740);
+        clear(leaving_vehicle, g_null_object_building);
     }
     int i = -1;
-    while (List<ByDestructor>::next_live(field_2a4, i))
-        if (((CActive *)field_2a4->elements[i])->player_part()->get_level() == level) {
-            ((ListSlot *)&field_2a4)->FUN_0056cbf0(i);
+    while (List<ByDestructor>::next_live(supply_units, i))
+        if (((CActive *)supply_units->elements[i])->player_part()->get_level() == level) {
+            ((ListSlot *)&supply_units)->let_go_at(i);
             i--;
         }
     int count = waiting_orders.count;
@@ -127,30 +127,31 @@ void Building::LS_00421490(Level *level)
         } else
             i++;
     }
-    count = field_2d4.count;
+    count = object_pairs.count;
     for (i = 0; i < count;) {
-        if (is_of(field_2d4.elements[i].field_0, level) || is_of(field_2d4.elements[i].field_4, level)) {
-            field_2d4.remove_at(i);
+        if (is_of(object_pairs.elements[i].field_0, level)
+            || is_of(object_pairs.elements[i].field_4, level)) {
+            object_pairs.remove_at(i);
             count--;
         } else
             i++;
     }
     int place;
     Level *of;
-    if (FUN_005463a0_s33(0)
-        && IS_A(FUN_005463a0_s33(0), OBJECT_VEHICLE)) {
-        of = FUN_005463a0_s33(0)->player_part()->get_level();
+    if (mounted_object(0)
+        && IS_A(mounted_object(0), OBJECT_VEHICLE)) {
+        of = mounted_object(0)->player_part()->get_level();
         place = 0;
-    } else if (FUN_005463a0_s33(1)
-               && IS_A(FUN_005463a0_s33(1), OBJECT_VEHICLE)) {
-        of = FUN_005463a0_s33(1)->player_part()->get_level();
+    } else if (mounted_object(1)
+               && IS_A(mounted_object(1), OBJECT_VEHICLE)) {
+        of = mounted_object(1)->player_part()->get_level();
         place = 1;
     } else
         return;
     if (of == level)
-        FUN_005463a0_s35(place);
+        unmount_object(place);
     else
-        FUN_005463a0_s33(place)->FUN_00547ac0_s15(level);
+        mounted_object(place)->leave_level(level);
 }
 
 // --- destroyed -------------------------------------------------------------------
@@ -159,35 +160,35 @@ void Building::LS_00421490(Level *level)
 // that's destroyed as if hit, and at once if that isn't enough
 __forceinline void Building::go_with(int flags)
 {
-    clear(field_294, DAT_0072c740);
+    clear(linked_building, g_null_object_building);
     if (this->flags & 4) {
         if ((BYTE)flags) {
-            FUN_0054a1c0(&position, 0, 0x7fff, 3);
+            take_hit(&position, 0, 0x7fff, 3);
             if (!(this->flags & 2))
                 return;
         }
-        FUN_004778d0(0, 0);
+        tell_and_destroy(0, 0);
     }
 }
 
 // The same of a building and of the one it goes with
 __forceinline void Building::both_go(Building *next)
 {
-    Held<Building> last(next->field_294);
+    Held<Building> last(next->linked_building);
     next->go_with(building_flags);
     if (last.object)
         last.object->go_with(building_flags);
 }
 
 // Slot 61: taken off the map
-void Building::FUN_00421a60()
+void Building::own_be_destroyed()
 {
     int i;
     if (building_kind == BUILDING_WALL)
         is_on = 0;
-    FUN_00421990();
+    leave_supply();
     int kind = values()->kind;
-    if ((kind == 1 && values()->field_dc != -1) || kind == 2 || kind == 0xe
+    if ((kind == 1 && values()->carried_building_entry != -1) || kind == 2 || kind == 0xe
         || (kind == 0xf && !(building_flags & 0x10)))
         FUN_00422170();
     int count = carried.count;
@@ -199,21 +200,21 @@ void Building::FUN_00421a60()
             old->give_up();
     }
     if (leaving_vehicle)
-        leaving_vehicle->FUN_004778d0(0, 0);
+        leaving_vehicle->tell_and_destroy(0, 0);
     if ((building_kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_TELEPORT)
-        && field_294 && field_298)
-        field_294->state = 0;
-    if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && field_294
-        && !(building_flags & 0x10) && !(field_294->building_flags & 0x10)) {
-        field_294->go_with(building_flags);
-        Held<Building> other(field_294);
-        clear(field_294, DAT_0072c740);
+        && linked_building && field_298)
+        linked_building->state = 0;
+    if ((values()->kind == 0x19 || building_kind == BUILDING_COPULA) && linked_building
+        && !(building_flags & 0x10) && !(linked_building->building_flags & 0x10)) {
+        linked_building->go_with(building_flags);
+        Held<Building> other(linked_building);
+        clear(linked_building, g_null_object_building);
         if (building_kind == BUILDING_COPULA) {
-            if (field_238) {
-                Held<Building> next((Building *)field_238);
+            if (raised_building) {
+                Held<Building> next((Building *)raised_building);
                 both_go(next.object);
-            } else if (other.object->field_238) {
-                Held<Building> next((Building *)other.object->field_238);
+            } else if (other.object->raised_building) {
+                Held<Building> next((Building *)other.object->raised_building);
                 both_go(next.object);
             }
         }
@@ -224,19 +225,19 @@ void Building::FUN_00421a60()
         while (List<ByDestructor>::next_live(*buildings, i)) {
             Building *building = (Building *)(*buildings)->elements[i];
             if (building != this && building->building_kind == BUILDING_TELEPORT
-                && building->field_294 == this)
-                building->FUN_00430ba0(0);
+                && building->linked_building == this)
+                building->link_and_mark_tile(0);
         }
     }
     if (building_kind == BUILDING_COPULA) {
-        if (field_238) {
-            if (IS_A(field_238, OBJECT_BUILDING)
-                && !(field_238->flags & 4) && (building_kind != BUILDING_COPULA || field_25c != -1))
-                player_part()->FUN_004cc8e0(field_23c.x, field_23c.y, position.layer(),
-                                            field_244, field_238->entry_id,
-                                            ((Building *)field_238)->carrier);
-            if (field_238->flags & 4)
-                field_238->FUN_004778d0(0, 0);
+        if (raised_building) {
+            if (IS_A(raised_building, OBJECT_BUILDING)
+                && !(raised_building->flags & 4) && (building_kind != BUILDING_COPULA || raising_ticks != -1))
+                player_part()->FUN_004cc8e0(raised_position.x, raised_position.y, position.layer(),
+                                            raised_direction, raised_building->entry_id,
+                                            ((Building *)raised_building)->carrier);
+            if (raised_building->flags & 4)
+                raised_building->tell_and_destroy(0, 0);
         }
     } else if (building_kind == BUILDING_UNDER_COPULA) {
         player_part()->FUN_004cc8e0(position.tile_x(), position.tile_y(), position.layer(),
@@ -249,7 +250,7 @@ void Building::FUN_00421a60()
         else
             player_part()->statistics.field_40[0]++;
     }
-    CActive::FUN_0040d6e0();
+    CActive::own_be_destroyed();
 }
 
 // --- its tick --------------------------------------------------------------------
@@ -273,32 +274,32 @@ static __forceinline void centre(Position &position)
 }
 
 // Slot 40: its tick. While it's falling, that; else what its kind does
-int Building::FUN_00424f10(int a)
+int Building::own_tick(int a)
 {
     if (!building_flags || !(building_flags & 0xef)) {
         if (is_to_be_on && is_on) {
-            if (!FUN_0040e800(a))
+            if (!CActive::own_tick(a))
                 return 0;
         } else {
             if (!FUN_0040eaf0(a))
                 return 0;
             if (lights_on)
-                FUN_00477de0(0);
+                set_lights(0);
         }
-        if (field_118) {
+        if (seeks_source) {
             if (!is_to_be_on)
                 return 1;
-            if (field_11c <= 0) {
+            if (source_search_ticks <= 0) {
                 if (find_power_source(1))
-                    field_118 = 0;
+                    seeks_source = 0;
                 else if (building_kind == BUILDING_ENERGY_TRANSMITTER)
-                    field_11c = 0x1e;
+                    source_search_ticks = 0x1e;
                 else {
                     FUN_00410840();
-                    field_11c = 0x50;
+                    source_search_ticks = 0x50;
                 }
             } else
-                field_11c--;
+                source_search_ticks--;
         }
         if (is_to_be_on && is_on)
             (this->*tick_function)();
@@ -306,16 +307,16 @@ int Building::FUN_00424f10(int a)
     }
     FUN_0040eaf0(a);
     if (!is_to_be_on || !is_on)
-        FUN_00477de0(0);
-    if (field_122) {
+        set_lights(0);
+    if (ticks_to_destruction) {
         if (building_flags & 4) {
-            if (field_122 == field_25c && !(building_flags & 0x13))
-                FUN_00477b80((WORD)field_264, ((short *)&field_264)[1]);
-            int ticks = field_25c;
-            if (field_122 <= ticks) {
+            if (ticks_to_destruction == raising_ticks && !(building_flags & 0x13))
+                leave_remains((WORD)raising_step, ((short *)&raising_step)[1]);
+            int ticks = raising_ticks;
+            if (ticks_to_destruction <= ticks) {
                 WORD ground = ground_height(position);
-                if (ticks > 0 && ground < field_104.z) {
-                    int height = position.z - (field_104.z - ground) / ticks;
+                if (ticks > 0 && ground < target_point.z) {
+                    int height = position.z - (target_point.z - ground) / ticks;
                     position.z = height < 1 ? 0 : height;
                     if (is_centred(position)) {
                         position.x += next_random() % 32 - 0x10;
@@ -325,7 +326,7 @@ int Building::FUN_00424f10(int a)
                 }
             }
         }
-        field_122--;
+        ticks_to_destruction--;
         set_changed();
         return 1;
     }
@@ -333,7 +334,7 @@ int Building::FUN_00424f10(int a)
     if (building_flags & 4) {
         if (!is_centred(position))
             centre(position);
-        FUN_00476a20(0);
+        leave_map(0);
         int x = position.tile_x();
         int y = position.tile_y();
         int layer = position.layer();
@@ -350,28 +351,28 @@ int Building::FUN_00424f10(int a)
                 || found.object->entry_id != entry_values[0x34 / 4])
                 continue;
             if ((found.object->class_bits() & 0x20201) != 0x20201)
-                found.object->FUN_00547380(4, -1, -1, -1, -1);
+                found.object->set_footprint_tiles(4, -1, -1, -1, -1);
             break;
         }
     } else if (building_flags & 8) {
         LS_00434e80();
     } else if (!(building_flags & 0x10)) {
         if (building_flags & 1)
-            FUN_0054a1c0(&position, 0, 0x7fff, 3);
+            take_hit(&position, 0, 0x7fff, 3);
         else
-            FUN_0054a1c0(&position, 0, (WORD)GetHP() + 10, 3);
+            take_hit(&position, 0, (WORD)GetHP() + 10, 3);
         PlayerPart *part = player_part();
         if (IS_A(this, OBJECT_VEHICLE))
-            part->statistics.field_ac[player_part()->player_number]++;
+            part->statistics.vehicles_destroyed_by_player[player_part()->player_number]++;
         else if (IS_A(this, OBJECT_BUILDING)) {
             int kind = values()->kind;
             if (kind != 0x1b && (building_kind != BUILDING_TUNNEL_ENTRANCE
                 || (position.z & 0xe000) != 0x2000) && kind != 0x16 && kind != 0x17 && kind != 0x14
                 && kind != 0x15)
-                part->statistics.field_6c[player_part()->player_number]++;
+                part->statistics.buildings_destroyed_by_player[player_part()->player_number]++;
         }
         if (flags & 2)
-            FUN_00476a20(0);
+            leave_map(0);
     }
     give_up();
     return 0;

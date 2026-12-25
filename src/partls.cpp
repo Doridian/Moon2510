@@ -9,9 +9,9 @@
 #include "lists.h"
 #include "race.h"
 
-extern "C" int LSDAT_00a60fb0;          // set, and the messages 9 to 11 aren't said
+extern "C" int g_speaks_fewer_messages;  // set, and the messages 9 to 11 aren't said
 
-void PlayerPart::LS_004c9a60(int amount)
+void PlayerPart::find_money(int amount)
 {
     money += amount;
     statistics.money_by_reason[2] += amount;
@@ -25,37 +25,37 @@ void PlayerPart::LS_004c9dd0()
     int i = -1;
     while (List<ByDestructor>::next_live(buildings, i)) {
         Building *building = (Building *)buildings->elements[i];
-        if (building->FUN_00410c90())
-            building->FUN_00411b10();
+        if (building->find_better_shield())
+            building->buy_better_shield();
     }
     i = -1;
-    while (List<Inline>::next_live(field_30, i)) {
-        Building *building = (Building *)field_30->elements[i];
-        if (building->FUN_00410c90())
-            building->FUN_00411b10();
+    while (List<Inline>::next_live(carried_buildings, i)) {
+        Building *building = (Building *)carried_buildings->elements[i];
+        if (building->find_better_shield())
+            building->buy_better_shield();
     }
     if (player->race == RACE_LC) {
         i = -1;
         while (List<Inline>::next_live(field_280, i)) {
             Building *building = (Building *)field_280->elements[i];
-            if (building->FUN_00410c90())
-                building->FUN_00411b10();
+            if (building->find_better_shield())
+                building->buy_better_shield();
         }
     }
 }
 
 void PlayerPart::LS_004cbf20()
 {
-    int waiting = field_e0.count;
+    int waiting = waiting_messages.count;
     for (int k = 0; k < waiting; )
-        if (field_e0.elements[k].field_4-- <= 0) {
+        if (waiting_messages.elements[k].field_4-- <= 0) {
             if (voice) {
-                int message = field_e0.elements[k].field_0;
-                if ((message < 9 || message > 11 || !LSDAT_00a60fb0)
-                    && !(level->mission->field_7c & 8))
-                    FUN_006755b0(voice, message);
+                int message = waiting_messages.elements[k].field_0;
+                if ((message < 9 || message > 11 || !g_speaks_fewer_messages)
+                    && !(level->mission->mission_flags & 8))
+                    say_part_message(voice, message);
             }
-            field_e0.remove_at(k);
+            waiting_messages.remove_at(k);
             waiting--;
         } else {
             k++;

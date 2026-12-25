@@ -22,7 +22,7 @@
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" unsigned g_ticks_a_second;   // the ticks a second
-extern "C" int DAT_00a3e9d0;            // what the command 0xad sets
+extern "C" int g_ticks_between_messages;  // what the command 0xad sets
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
@@ -30,26 +30,26 @@ extern "C" void __stdcall FUN_00652df0(int pause);  // the same as a command doe
 extern "C" int FUN_0065a900();          // the speed up, down and as it was at first, in the
 extern "C" int FUN_0065a920();          // same way
 extern "C" int FUN_0065a940();
-extern "C" void __stdcall FUN_0069ed10(int a);      // the command 0xac's
+extern "C" void __stdcall set_ticks_a_turn(int a);  // the command 0xac's
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
 extern "C" int __stdcall show_message(const WCHAR *text);    // a text told
-extern "C" void __stdcall FUN_005186e0(WideText *text, int colour);           // in a colour,
-extern "C" void __stdcall FUN_00518410(WideText *text, int race);             // or a race's
-extern "C" void __stdcall FUN_004d1ab0(int player);     // a player's things destroyed
+extern "C" void __stdcall colour_text_called(WideText *text, int colour);     // in a colour,
+extern "C" void __stdcall name_by_race(WideText *text, int race);             // or a race's
+extern "C" void __stdcall clear_player_from_level(int player);  // a player's things destroyed
 extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file of a player's colour
                                         // read, by its name
-extern "C" CommandType *__stdcall FUN_00458a60(int type);       // what's known of a type
+extern "C" CommandType *__stdcall command_type_of(int type);    // what's known of a type
 extern "C" CountedObject *__stdcall FUN_0054c2a0(unsigned number);      // an object by its number
 
 extern "C" void __stdcall list_object_ids(IdArray *ids);        // the ids of the files it needs
-extern "C" int __stdcall FUN_00494040(ByteText *name);          // a player's two files' names
+extern "C" int __stdcall read_player_file_names(ByteText *name);  // a player's two files' names
 extern "C" int __stdcall FUN_00494330(ByteText *name);          // (src/update.cpp)
 // A record's kind of vehicle, as 0x475870 finds an object's, and its id
 extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b);
 extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *id, int first);
 
 // What the entries' slots are set to
-static CountedObject *const DAT_00730f8c = 0;
+static CountedObject *const g_null_object_game = 0;
 
 // A part's player's number (0x5371e0), inline
 static inline int player_number(const PlayerPart *part)
@@ -73,7 +73,7 @@ struct DroppedByDeleting {};
 static __forceinline void drop_objects(CountedObject **elements, int count, DroppedByDeleting *)
 {
     for (; count; count--, elements++)
-        ((Type_00404820 *)elements)->FUN_00404820(0);
+        ((ArrayElement *)elements)->deleting_destructor(0);
 }
 
 struct Dropped {};
@@ -88,46 +88,46 @@ static __forceinline void drop_objects(CountedObject **elements, int count, Drop
 template <class How>
 static __forceinline void drop_command(ObjectArray *objects, How *how)
 {
-    set_vftable(objects, &Class_0072bce4::vftable);
+    set_vftable(objects, &HeldObjectArrayBase::vftable);
     if (objects->elements) {
         drop_objects(objects->elements, objects->count, how);
         deallocate(objects->elements);
         objects->elements = 0;
     }
     set_vftable(objects, &ArrayRoot::vftable);
-    Type_00497490 *entry = CONTAINING_RECORD(objects, Type_00497490, field_4);
-    if (entry->field_0)
-        entry->field_0->give_up();
+    QueuedCommand *entry = CONTAINING_RECORD(objects, QueuedCommand, objects);
+    if (entry->command)
+        entry->command->give_up();
 }
 
 template <class How>
-static __forceinline void drop_commands(Type_00497490 *elements, int count, How *how)
+static __forceinline void drop_commands(QueuedCommand *elements, int count, How *how)
 {
     for (; count; count--, elements++)
-        drop_command(&elements->field_4, how);
+        drop_command(&elements->objects, how);
 }
 
-extern "C" Class_00731148 DAT_0076c018;
+extern "C" QueuedCommandArray g_queued_commands;
 extern "C" BYTE DAT_0076c02c;
 
 extern "C" void FUN_00491d80()
 {
-    set_vftable(&DAT_0076c018, &Class_00731148::vftable);
-    if (DAT_0076c018.elements) {
-        int count = DAT_0076c018.count;
+    set_vftable(&g_queued_commands, &QueuedCommandArray::vftable);
+    if (g_queued_commands.elements) {
+        int count = g_queued_commands.count;
         if (count)
-            drop_commands(DAT_0076c018.elements, count, (DroppedByDeleting *)0);
-        deallocate(DAT_0076c018.elements);
-        DAT_0076c018.elements = 0;
+            drop_commands(g_queued_commands.elements, count, (DroppedByDeleting *)0);
+        deallocate(g_queued_commands.elements);
+        g_queued_commands.elements = 0;
     }
-    set_vftable(&DAT_0076c018, &ArrayRoot::vftable);
+    set_vftable(&g_queued_commands, &ArrayRoot::vftable);
 }
 
 // An object added to an array
 static __forceinline void add_object(ObjectArray *array, CountedObject *object)
 {
     int index = array->count;
-    array->FUN_0056cee0(index + 1, -1, 1);
+    array->set_size(index + 1, -1, 1);
     hold(array->elements[index], object);
 }
 
@@ -154,39 +154,39 @@ static __forceinline void hold_elements(CountedObject **to, CountedObject **from
 
 static __forceinline void copy_array(ObjectArray *to, const ObjectArray *from)
 {
-    to->FUN_0056cee0(from->count, -1, 1);
+    to->set_size(from->count, -1, 1);
     hold_elements(to->elements, from->elements, from->count);
 }
 
-static __forceinline void add_command(Class_00731148 *array, const Type_00497490 &command)
+static __forceinline void add_command(QueuedCommandArray *array, const QueuedCommand &command)
 {
     int index = array->count;
-    array->FUN_00497550(index + 1, -1, 1);
-    Type_00497490 *to = &array->elements[index];
-    hold_from(to->field_0, command.field_0);
-    copy_array(&to->field_4, &command.field_4);
+    array->set_size(index + 1, -1, 1);
+    QueuedCommand *to = &array->elements[index];
+    hold_from(to->command, command.command);
+    copy_array(&to->objects, &command.objects);
 }
 
-__forceinline int Type_00491cb0::same_command(Type_00491cb0_a given)
+__forceinline int HeldCommand::same_command(CommandArgument given)
 {
-    UnitCommand *const &command = given.field_0;
-    if (field_0) {
+    UnitCommand *const &command = given.command;
+    if (this->command) {
         if (!command)
             return 0;
-        if (field_0->parameters[0] == command->parameters[0]
-            && field_0->parameters[1] == command->parameters[1]
-            && field_0->parameters[2] == command->parameters[2]
-            && field_0->parameters[3] == command->parameters[3]
-            && field_0->parameters[4] == command->parameters[4]
-            && field_0->parameters[5] == command->parameters[5]
-            && field_0->field_18 == command->field_18 && field_0->field_1c == command->field_1c
-            && field_0->field_20 == command->field_20)
+        if (this->command->parameters[0] == command->parameters[0]
+            && this->command->parameters[1] == command->parameters[1]
+            && this->command->parameters[2] == command->parameters[2]
+            && this->command->parameters[3] == command->parameters[3]
+            && this->command->parameters[4] == command->parameters[4]
+            && this->command->parameters[5] == command->parameters[5]
+            && this->command->parameter == command->parameter && this->command->field_1c == command->field_1c
+            && this->command->field_20 == command->field_20)
             return 1;
     }
     return 0;
 }
 
-void GameInterface::FUN_00491810(CommandArray *commands)
+void GameInterface::give_commands(CommandArray *commands)
 {
     if (!(g_turn_flags & TURNS_NETWORK)) {
         for (int i = 0, count = commands->count; i < count; i++)
@@ -201,60 +201,60 @@ void GameInterface::FUN_00491810(CommandArray *commands)
         return;
     if (!(DAT_0076c02c & 1)) {
         DAT_0076c02c |= 1;
-        set_vftable(&DAT_0076c018, &Class_00731148::vftable);
-        DAT_0076c018.elements = 0;
-        DAT_0076c018.grow_by = 0;
-        DAT_0076c018.room = 0;
-        DAT_0076c018.count = 0;
+        set_vftable(&g_queued_commands, &QueuedCommandArray::vftable);
+        g_queued_commands.elements = 0;
+        g_queued_commands.grow_by = 0;
+        g_queued_commands.room = 0;
+        g_queued_commands.count = 0;
         atexit(FUN_00491d80);
     }
-    int size = DAT_0076c018.count;
+    int size = g_queued_commands.count;
     if (size > 0) {
-        Type_00497490 *gone = DAT_0076c018.elements;
+        QueuedCommand *gone = g_queued_commands.elements;
         for (int count = size; count; count--, gone++)
             gone->deleting_destructor(0);
-        DAT_0076c018.count = 0;
+        g_queued_commands.count = 0;
     }
     int i, count;
     for (i = 0, count = commands->count; i < count; i++) {
         int j;
-        for (j = 0; j < DAT_0076c018.count; j++)
-            if (((Type_00491cb0 *)DAT_0076c018.FUN_00496c40(j))
-                    ->same_command(*(Type_00491cb0_a *)commands->FUN_004961d0(i)))
+        for (j = 0; j < g_queued_commands.count; j++)
+            if (((HeldCommand *)g_queued_commands.at_called(j))
+                    ->same_command(*(CommandArgument *)commands->FUN_004961d0(i)))
                 break;
         // Through a pointer: only then does VC6 compare again here
-        int *made = &DAT_0076c018.count;
+        int *made = &g_queued_commands.count;
         if (j < *made)
-            add_object(&DAT_0076c018.elements[j].field_4, commands->elements[i]->target_object);
+            add_object(&g_queued_commands.elements[j].objects, commands->elements[i]->target_object);
         else {
-            Type_00497490 command;
-            start(command.field_0, commands->elements[i]);
-            add_object(&command.field_4, commands->elements[i]->target_object);
-            add_command(&DAT_0076c018, command);
-            command.field_4.destruct();
-            let_go(command.field_0);
+            QueuedCommand command;
+            start(command.command, commands->elements[i]);
+            add_object(&command.objects, commands->elements[i]->target_object);
+            add_command(&g_queued_commands, command);
+            command.objects.destruct();
+            let_go(command.command);
         }
     }
     count = commands->count;
-    if (DAT_0076c018.count < count) {
-        for (int k = 0; k < DAT_0076c018.count; k++) {
-            clear(DAT_0076c018.elements[k].field_0->target_object, DAT_00730f8c);
-            give_command(DAT_0076c018.elements[k].field_0,
-                         (OrderArray *)&DAT_0076c018.elements[k].field_4);
+    if (g_queued_commands.count < count) {
+        for (int k = 0; k < g_queued_commands.count; k++) {
+            clear(g_queued_commands.elements[k].command->target_object, g_null_object_game);
+            give_command(g_queued_commands.elements[k].command,
+                         (OrderArray *)&g_queued_commands.elements[k].objects);
         }
     } else
         for (int k = 0; k < count; k++)
             give_command(commands->elements[k], 0);
-    size = DAT_0076c018.count;
+    size = g_queued_commands.count;
     if (size > 0) {
-        drop_commands(DAT_0076c018.elements, size, (Dropped *)0);
-        DAT_0076c018.count = 0;
+        drop_commands(g_queued_commands.elements, size, (Dropped *)0);
+        g_queued_commands.count = 0;
     }
 }
 
 // --- the production's records -----------------------------------------------
 
-void GameInterface::FUN_00491e60(const ProductionRecord *record)
+void GameInterface::send_record_added(const ProductionRecord *record)
 {
     if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c99a0(record);
@@ -262,9 +262,9 @@ void GameInterface::FUN_00491e60(const ProductionRecord *record)
             field_338 = 0;
             pause_game(0);
         }
-    } else if (field_86c) {
+    } else if (sends_commands) {
         BYTE *message = 0;
-        int size = FUN_00492230(&message, record);
+        int size = encode_record(&message, record);
         if (size) {
             *message = 1;
             if (size > 0)
@@ -273,7 +273,7 @@ void GameInterface::FUN_00491e60(const ProductionRecord *record)
     }
 }
 
-void GameInterface::FUN_00491ef0(const ProductionRecord *record)
+void GameInterface::send_record_changed(const ProductionRecord *record)
 {
     if (!(g_turn_flags & TURNS_NETWORK)) {
         part->FUN_004c9d00(record);
@@ -281,9 +281,9 @@ void GameInterface::FUN_00491ef0(const ProductionRecord *record)
             field_338 = 0;
             pause_game(0);
         }
-    } else if (field_86c) {
+    } else if (sends_commands) {
         BYTE *message = 0;
-        int size = FUN_00492230(&message, record);
+        int size = encode_record(&message, record);
         if (size) {
             *message = 2;
             if (size > 0)
@@ -292,84 +292,84 @@ void GameInterface::FUN_00491ef0(const ProductionRecord *record)
     }
 }
 
-int GameInterface::FUN_00492230(BYTE **out, const ProductionRecord *record)
+int GameInterface::encode_record(BYTE **out, const ProductionRecord *record)
 {
-    int size = sizeof(Type_00492230) + 256;
-    if (field_3dc < size) {
-        if (field_3d8)
-            deallocate(field_3d8);
-        field_3dc = size;
-        field_3d8 = (BYTE *)allocate_cleared(size);
+    int size = sizeof(RecordMessage) + 256;
+    if (waiting_size < size) {
+        if (waiting_bytes)
+            deallocate(waiting_bytes);
+        waiting_size = size;
+        waiting_bytes = (BYTE *)allocate_cleared(size);
     }
-    Type_00492230 *message = (Type_00492230 *)field_3d8;
+    RecordMessage *message = (RecordMessage *)waiting_bytes;
     *out = (BYTE *)message;
     if (!message || !g_interface)
         return 0;
-    message->field_0 = 0;
-    message->field_4 = record->record_name.buffer->length * sizeof(WCHAR) + sizeof(Type_00492230) - 1;
-    message->field_8 = player_number(part);
+    message->kind = 0;
+    message->size = record->record_name.buffer->length * sizeof(WCHAR) + sizeof(RecordMessage) - 1;
+    message->player = player_number(part);
     message->field_c = record->record_id;
     message->field_10 = record->product;
-    message->field_14 = record->field_c;
-    message->field_18 = record->field_10;
-    message->field_1c = record->field_14;
+    message->field_14 = record->kind_flags;
+    message->field_18 = record->build_ticks;
+    message->field_1c = record->cost;
     message->field_20 = record->shield;
     message->field_24 = record->script_id;
     for (int i = 0; i < 4; i++) {
-        message->field_34[i].field_0 = record->places[i].equipment;
-        message->field_34[i].field_4 = record->places[i].entry_in_equipment;
+        message->places[i].equipment = record->places[i].equipment;
+        message->places[i].entry_in_equipment = record->places[i].entry_in_equipment;
     }
-    message->field_54 = record->record_name.buffer->length;
-    if (message->field_54)
-        wcsncpy(message->field_58, record->record_name.buffer->text, message->field_54);
-    return message->field_4;
+    message->name_length = record->record_name.buffer->length;
+    if (message->name_length)
+        wcsncpy(message->name, record->record_name.buffer->text, message->name_length);
+    return message->size;
 }
 
 // The first id that isn't an entry's ends it. The name's length is the
 // sender's: a longer one than 255 is written past the end of the text.
-void GameInterface::FUN_00493800(const BYTE *bytes, int size, ProductionRecord *record)
+void GameInterface::read_record_message(const BYTE *bytes, int size, ProductionRecord *record)
 {
-    const Type_00492230 *message = (const Type_00492230 *)bytes;
+    const RecordMessage *message = (const RecordMessage *)bytes;
     record->record_id = message->field_c;
     record->product = message->field_10;
-    record->field_c = message->field_14;
-    record->field_10 = message->field_18;
-    record->field_14 = message->field_1c;
+    record->kind_flags = message->field_14;
+    record->build_ticks = message->field_18;
+    record->cost = message->field_1c;
     record->shield = message->field_20;
     record->script_id = message->field_24;
     if (!is_entry(record->product))
         return;
     for (int i = 0; i < 4; i++) {
-        record->places[i].equipment = message->field_34[i].field_0;
-        record->places[i].entry_in_equipment = message->field_34[i].field_4;
+        record->places[i].equipment = message->places[i].equipment;
+        record->places[i].entry_in_equipment = message->places[i].entry_in_equipment;
         if (!is_entry(record->places[i].equipment))
             return;
         if (!is_entry(record->places[i].entry_in_equipment))
             return;
     }
-    if (message->field_54) {
+    if (message->name_length) {
         WCHAR name[256];
-        wcsncpy(name, message->field_58, message->field_54);
-        name[message->field_54] = 0;
+        wcsncpy(name, message->name, message->name_length);
+        name[message->name_length] = 0;
         record->record_name.assign(name);
     }
 }
 
 // --- the messages -----------------------------------------------------------
 
-void GameInterface::FUN_004925a0(const BYTE *bytes, int size, int player)
+void GameInterface::message_received(const BYTE *bytes, int size, int player)
 {
-    if (size > field_3dc) {
-        if (field_3d8)
-            deallocate(field_3d8);
-        field_3dc = size;
-        field_3d8 = (BYTE *)allocate_cleared(size);
+    if (size > waiting_size) {
+        if (waiting_bytes)
+            deallocate(waiting_bytes);
+        waiting_size = size;
+        waiting_bytes = (BYTE *)allocate_cleared(size);
     }
-    memcpy(field_3d8, bytes, size);
-    BYTE *message = field_3d8;
+    memcpy(waiting_bytes, bytes, size);
+    BYTE *message = waiting_bytes;
     switch (*message) {
     case 0:
-        FUN_00492700(message, size, player);
+        command_received(message, size, player);
         break;
     case 1:
         if (g_players[player]) {
@@ -377,9 +377,9 @@ void GameInterface::FUN_004925a0(const BYTE *bytes, int size, int player)
             if (part) {
                 ProductionRecord record;
                 record.construct();
-                FUN_00493800(message, size, &record);
+                read_record_message(message, size, &record);
                 part->FUN_004c99a0(&record);
-                record.FUN_004b9460();
+                record.destruct_called();
             }
         }
         break;
@@ -389,14 +389,14 @@ void GameInterface::FUN_004925a0(const BYTE *bytes, int size, int player)
             if (part) {
                 ProductionRecord record;
                 record.construct();
-                FUN_00493800(message, size, &record);
+                read_record_message(message, size, &record);
                 part->FUN_004c9d00(&record);
-                record.FUN_004b9460();
+                record.destruct_called();
             }
         }
         break;
     case 3:
-        FUN_00493d70(message, size, player);
+        player_files_received(message, size, player);
         break;
     }
 }
@@ -423,105 +423,105 @@ static __forceinline void remove_all_of(ListSlot &slot, Release *)
 struct ByDeletingToo {
     static __forceinline void let_go(CountedObject **element)
     {
-        ((Type_00404820 *)element)->FUN_00404820(0);
+        ((ArrayElement *)element)->deleting_destructor(0);
     }
 };
 
 static __forceinline OrderArray *make_called()
 {
     OrderArray *array = (OrderArray *)allocate_cleared(sizeof(OrderArray));
-    return array ? array->FUN_00486b20() : 0;
+    return array ? array->construct_called() : 0;
 }
 
-void GameInterface::FUN_00492700(const BYTE *bytes, int size, int player)
+void GameInterface::command_received(const BYTE *bytes, int size, int player)
 {
-    const Type_00491f80 *message = (const Type_00491f80 *)bytes;
+    const CommandMessage *message = (const CommandMessage *)bytes;
     if (player < 0 || player >= 16 || !g_players[player])
         return;
     PlayerPart *part = g_players[player]->part_in(0);
     if (!part)
         return;
-    UnitCommand *made = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+    UnitCommand *made = (UnitCommand *)allocate_command(sizeof(UnitCommand));
     UnitCommand *command = made ? made->FUN_00455a60() : 0;
-    command->type = message->field_c;
-    command->parameters[0] = message->field_e[0];
-    command->parameters[1] = message->field_e[1];
-    command->parameters[2] = message->field_e[2];
-    command->parameters[3] = message->field_e[3];
-    command->parameters[4] = message->field_e[4];
-    command->parameters[5] = message->field_e[5];
-    command->field_18 = message->field_14;
+    command->type = message->command_type;
+    command->parameters[0] = message->parameters[0];
+    command->parameters[1] = message->parameters[1];
+    command->parameters[2] = message->parameters[2];
+    command->parameters[3] = message->parameters[3];
+    command->parameters[4] = message->parameters[4];
+    command->parameters[5] = message->parameters[5];
+    command->parameter = message->field_14;
     command->field_1c = message->field_18;
     command->field_20 = message->field_1c;
     if (command->type == 0x15f)
-        *(Type_0048e120 *)command->parameters = *(const Type_0048e120 *)message->field_e;
-    if (message->field_20) {
-        hold(command->target_object, FUN_0054c2a0(message->field_20));
+        *(TransportOrder *)command->parameters = *(const TransportOrder *)message->parameters;
+    if (message->target_number) {
+        hold(command->target_object, FUN_0054c2a0(message->target_number));
         if (!command->target_object) {
             release(command);
             return;
         }
     } else
-        clear(command->target_object, DAT_00730f8c);
+        clear(command->target_object, g_null_object_game);
     if (command->type != 0x15f
         && (!is_entry(command->field_1c) || !is_entry(command->field_20))) {
         release(command);
         return;
     }
-    if (message->field_24 != 1) {
-        int *numbers = (int *)message->field_28;
-        FUN_00494930(0, numbers, message->field_26);
-        if (message->field_24 == 0)
-            field_3e8[player].FUN_004914b0(numbers, message->field_26);
-        else if (message->field_24 == 2)
-            field_3e8[player].FUN_00491530(numbers, message->field_26);
-        else if (message->field_24 == 3)
-            field_3e8[player].FUN_004915c0(numbers, message->field_26);
-        else if (message->field_24 == 4) {
-            field_3cc.FUN_004914b0(numbers, message->field_26);
-            remove_all_of(field_4a8, (ByDeletingToo *)0);
-            const NumberBlock *given = &field_3cc;
+    if (message->objects_change != 1) {
+        int *numbers = (int *)message->numbers;
+        split_numbers(0, numbers, message->number_count);
+        if (message->objects_change == 0)
+            last_objects_by_player[player].set_numbers(numbers, message->number_count);
+        else if (message->objects_change == 2)
+            last_objects_by_player[player].add_numbers(numbers, message->number_count);
+        else if (message->objects_change == 3)
+            last_objects_by_player[player].remove_numbers(numbers, message->number_count);
+        else if (message->objects_change == 4) {
+            last_own_numbers.set_numbers(numbers, message->number_count);
+            remove_all_of(message_objects, (ByDeletingToo *)0);
+            const NumberBlock *given = &last_own_numbers;
             int i;
             for (i = 0; i < given->count(); i++) {
                 CountedObject *object = FUN_0054c2a0(given->numbers[i]);
                 if (object && is_unit(object)) {
-                    if (!field_4a8.array)
-                        field_4a8.array = (ObjectArray *)make_called();
-                    add(field_4a8.array, object);
+                    if (!message_objects.array)
+                        message_objects.array = (ObjectArray *)make_called();
+                    add(message_objects.array, object);
                 }
             }
             ListSlot none;
             none.array = 0;
             i = -1;
-            while (List<ByDeleting>::next_live(field_4a8.array, i)) {
-                UnitCommand *room = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+            while (List<ByDeleting>::next_live(message_objects.array, i)) {
+                UnitCommand *room = (UnitCommand *)allocate_command(sizeof(UnitCommand));
                 UnitCommand *copy = room ? room->FUN_00455be0(command) : 0;
-                hold(copy->target_object, field_4a8.array->elements[i]);
+                hold(copy->target_object, message_objects.array->elements[i]);
                 part->FUN_004c9fb0(copy, &none);
                 FUN_00497010((CountedObject **)&copy);
             }
             if (none.array)
-                FUN_0056d130(&none.array);
-            remove_all_of(field_4a8, (Inline *)0);
+                delete_object_array(&none.array);
+            remove_all_of(message_objects, (Inline *)0);
             release(command);
             return;
         }
     }
-    NumberBlock *numbers = &field_3e8[player];
-    remove_all_of(field_4a8, (ByDeletingToo *)0);
+    NumberBlock *numbers = &last_objects_by_player[player];
+    remove_all_of(message_objects, (ByDeletingToo *)0);
     for (int i = 0; i < numbers->count(); i++) {
         CountedObject *object = FUN_0054c2a0(numbers->numbers[i]);
         if (object && is_unit(object)) {
-            if (!field_4a8.array)
-                field_4a8.array = (ObjectArray *)new_array((OrderArray *)0);
-            add(field_4a8.array, object);
+            if (!message_objects.array)
+                message_objects.array = (ObjectArray *)new_array((OrderArray *)0);
+            add(message_objects.array, object);
         }
     }
-    FUN_00492e70(part, command, &field_4a8, player);
-    remove_all_of(field_4a8, (Inline *)0);
+    carry_out_command(part, command, &message_objects, player);
+    remove_all_of(message_objects, (Inline *)0);
     if (part == this->part) {
-        CommandType *type = FUN_00458a60(command->type);
-        if (type && type->field_6 == 1)
+        CommandType *type = command_type_of(command->type);
+        if (type && type->target_kind == 1)
             field_284 = 1;
     }
     release(command);
@@ -529,113 +529,126 @@ void GameInterface::FUN_00492700(const BYTE *bytes, int size, int player)
 
 // What the players are told when one pauses, changes the speed or leaves:
 // the format, the text made of it, and the player's name
-STATIC_TEXT(DAT_0076c010, FUN_004937d0)
-STATIC_TEXT(DAT_0076c00c, FUN_004937a0)
-STATIC_TEXT(DAT_0076c008, FUN_00493770)
-STATIC_TEXT(DAT_0076c004, FUN_00493740)
-STATIC_TEXT(DAT_0076c000, FUN_00493710)
-STATIC_TEXT(DAT_0076bffc, FUN_004936e0)
-STATIC_TEXT(DAT_0076bff8, FUN_004936b0)
-STATIC_TEXT(DAT_0076bff4, FUN_00493680)
-STATIC_TEXT(DAT_0076bfec, FUN_00493650)
-STATIC_TEXT(DAT_0076bfe8, FUN_00493620)
-STATIC_TEXT(DAT_0076bfe4, FUN_004935f0)
-STATIC_TEXT(DAT_0076bfe0, FUN_004935c0)
-STATIC_TEXT(DAT_0076bfdc, FUN_00493590)
-STATIC_TEXT(DAT_0076bfd8, FUN_00493560)
-STATIC_TEXT(DAT_0076bfd4, FUN_00493530)
-extern "C" BYTE DAT_0076c014;
-extern "C" BYTE DAT_0076bff0;
+STATIC_TEXT(g_net_message_pause_on_text, destruct_net_message_pause_on_text)
+STATIC_TEXT(g_pausing_player_text, destruct_pausing_player_text)
+STATIC_TEXT(g_pausing_player_name, destruct_pausing_player_name)
+STATIC_TEXT(g_net_message_speed_up_text, destruct_net_message_speed_up_text)
+STATIC_TEXT(g_speeding_player_text, destruct_speeding_player_text)
+STATIC_TEXT(g_speeding_player_name, destruct_speeding_player_name)
+STATIC_TEXT(g_net_message_speed_down_text, destruct_net_message_speed_down_text)
+STATIC_TEXT(g_slowing_player_text, destruct_slowing_player_text)
+STATIC_TEXT(g_slowing_player_name, destruct_slowing_player_name)
+STATIC_TEXT(g_net_message_speed_default_text, destruct_net_message_speed_default_text)
+STATIC_TEXT(g_usual_speed_player_text, destruct_usual_speed_player_text)
+STATIC_TEXT(g_usual_speed_player_name, destruct_usual_speed_player_name)
+STATIC_TEXT(g_leaving_player_name, destruct_leaving_player_name)
+STATIC_TEXT(g_network_player_x_has_left_text, destruct_network_player_x_has_left_text)
+STATIC_TEXT(g_leaving_player_text, destruct_leaving_player_text)
+extern "C" BYTE g_carry_out_command_statics;
+extern "C" BYTE g_carry_out_command_statics_2;
 
 #define TELL(format, text_, name, player, colour)                               \
-    player->FUN_0046de40(&name);                                                \
-    FUN_00518410(&name, player->race);                                          \
-    FUN_005186e0(&name, colour);                                                \
+    player->copy_name(&name);                                                   \
+    name_by_race(&name, player->race);                                          \
+    colour_text_called(&name, colour);                                          \
     format_wide(&text_, format.buffer->text, name.buffer->text);               \
     show_message(text_.buffer->text);
 
-void GameInterface::FUN_00492e70(PlayerPart *part, UnitCommand *command,
-                                 ListSlot *objects, int player)
+void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
+                                      ListSlot *objects, int player)
 {
     switch (command->type) {
     case COMMAND_PAUSE:
         FUN_00652df0(command->parameters[0]);
-        FUN_0048f4d0(0);
+        resume_or_refresh(0);
         if (command->parameters[0]) {
-            START_STATIC(DAT_0076c010, DAT_0076c014, 1, FUN_004937d0)
-            START_STATIC(DAT_0076c00c, DAT_0076c014, 2, FUN_004937a0)
-            START_STATIC(DAT_0076c008, DAT_0076c014, 4, FUN_00493770)
-            if (!DAT_0076c010.buffer->length)
-                look_up_text(&DAT_0076c010, "translateNetMessagePauseOn");
-            TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->player, part->player->colour)
+            START_STATIC(g_net_message_pause_on_text, g_carry_out_command_statics, 1,
+                         destruct_net_message_pause_on_text)
+            START_STATIC(g_pausing_player_text, g_carry_out_command_statics, 2, destruct_pausing_player_text)
+            START_STATIC(g_pausing_player_name, g_carry_out_command_statics, 4, destruct_pausing_player_name)
+            if (!g_net_message_pause_on_text.buffer->length)
+                look_up_text(&g_net_message_pause_on_text, "translateNetMessagePauseOn");
+            TELL(g_net_message_pause_on_text, g_pausing_player_text, g_pausing_player_name, part->player,
+                 part->player->colour)
         }
         break;
     case COMMAND_INCREASE_SPEED: {
         int most = g_ticks_a_second >= 50;
         FUN_0065a900();
-        START_STATIC(DAT_0076c004, DAT_0076c014, 8, FUN_00493740)
-        START_STATIC(DAT_0076c000, DAT_0076c014, 0x10, FUN_00493710)
-        START_STATIC(DAT_0076bffc, DAT_0076c014, 0x20, FUN_004936e0)
-        if (!DAT_0076c004.buffer->length)
-            look_up_text(&DAT_0076c004, "translateNetMessageSpeedUp");
+        START_STATIC(g_net_message_speed_up_text, g_carry_out_command_statics, 8,
+                     destruct_net_message_speed_up_text)
+        START_STATIC(g_speeding_player_text, g_carry_out_command_statics, 0x10, destruct_speeding_player_text)
+        START_STATIC(g_speeding_player_name, g_carry_out_command_statics, 0x20, destruct_speeding_player_name)
+        if (!g_net_message_speed_up_text.buffer->length)
+            look_up_text(&g_net_message_speed_up_text, "translateNetMessageSpeedUp");
         if (!most) {
-            TELL(DAT_0076c004, DAT_0076c000, DAT_0076bffc, part->player, part->player->colour)
+            TELL(g_net_message_speed_up_text, g_speeding_player_text, g_speeding_player_name, part->player,
+                 part->player->colour)
         }
         break;
     }
     case COMMAND_DECREASE_SPEED: {
         int least = g_ticks_a_second <= 5;
         FUN_0065a920();
-        START_STATIC(DAT_0076bff8, DAT_0076c014, 0x40, FUN_004936b0)
-        START_STATIC(DAT_0076bff4, DAT_0076c014, 0x80, FUN_00493680)
-        START_STATIC(DAT_0076bfec, DAT_0076bff0, 1, FUN_00493650)
-        if (!DAT_0076bff8.buffer->length)
-            look_up_text(&DAT_0076bff8, "translateNetMessageSpeedDown");
+        START_STATIC(g_net_message_speed_down_text, g_carry_out_command_statics, 0x40,
+                     destruct_net_message_speed_down_text)
+        START_STATIC(g_slowing_player_text, g_carry_out_command_statics, 0x80, destruct_slowing_player_text)
+        START_STATIC(g_slowing_player_name, g_carry_out_command_statics_2, 1, destruct_slowing_player_name)
+        if (!g_net_message_speed_down_text.buffer->length)
+            look_up_text(&g_net_message_speed_down_text, "translateNetMessageSpeedDown");
         if (!least) {
-            TELL(DAT_0076bff8, DAT_0076bff4, DAT_0076bfec, part->player, part->player->colour)
+            TELL(g_net_message_speed_down_text, g_slowing_player_text, g_slowing_player_name, part->player,
+                 part->player->colour)
         }
         break;
     }
     case COMMAND_DEFAULT_SPEED: {
         int same = g_ticks_a_second == 20;
         FUN_0065a940();
-        START_STATIC(DAT_0076bfe8, DAT_0076bff0, 2, FUN_00493620)
-        START_STATIC(DAT_0076bfe4, DAT_0076bff0, 4, FUN_004935f0)
-        START_STATIC(DAT_0076bfe0, DAT_0076bff0, 8, FUN_004935c0)
-        if (!DAT_0076bfe8.buffer->length)
-            look_up_text(&DAT_0076bfe8, "translateNetMessageSpeedDefault");
+        START_STATIC(g_net_message_speed_default_text, g_carry_out_command_statics_2, 2,
+                     destruct_net_message_speed_default_text)
+        START_STATIC(g_usual_speed_player_text, g_carry_out_command_statics_2, 4,
+                     destruct_usual_speed_player_text)
+        START_STATIC(g_usual_speed_player_name, g_carry_out_command_statics_2, 8,
+                     destruct_usual_speed_player_name)
+        if (!g_net_message_speed_default_text.buffer->length)
+            look_up_text(&g_net_message_speed_default_text, "translateNetMessageSpeedDefault");
         if (!same) {
-            TELL(DAT_0076bfe8, DAT_0076bfe4, DAT_0076bfe0, part->player, part->player->colour)
+            TELL(g_net_message_speed_default_text, g_usual_speed_player_text, g_usual_speed_player_name,
+                 part->player, part->player->colour)
         }
         break;
     }
     case 0xac:
-        FUN_0069ed10(command->field_18);
+        set_ticks_a_turn(command->parameter);
         break;
     case 0xad:
-        DAT_00a3e9d0 = command->field_18;
+        g_ticks_between_messages = command->parameter;
         break;
     case 0xae:
         if (command->parameters[0] < 16) {
             if (g_players[command->parameters[0]]) {
-                START_STATIC(DAT_0076bfdc, DAT_0076bff0, 0x10, FUN_00493590)
-                START_STATIC(DAT_0076bfd8, DAT_0076bff0, 0x20, FUN_00493560)
-                START_STATIC(DAT_0076bfd4, DAT_0076bff0, 0x40, FUN_00493530)
-                if (!DAT_0076bfd8.buffer->length)
-                    look_up_text(&DAT_0076bfd8, "translateNetworkPlayerXHasLeft");
-                TELL(DAT_0076bfd8, DAT_0076bfd4, DAT_0076bfdc,
+                START_STATIC(g_leaving_player_name, g_carry_out_command_statics_2, 0x10,
+                             destruct_leaving_player_name)
+                START_STATIC(g_network_player_x_has_left_text, g_carry_out_command_statics_2, 0x20,
+                             destruct_network_player_x_has_left_text)
+                START_STATIC(g_leaving_player_text, g_carry_out_command_statics_2, 0x40,
+                             destruct_leaving_player_text)
+                if (!g_network_player_x_has_left_text.buffer->length)
+                    look_up_text(&g_network_player_x_has_left_text, "translateNetworkPlayerXHasLeft");
+                TELL(g_network_player_x_has_left_text, g_leaving_player_text, g_leaving_player_name,
                      g_players[command->parameters[0]],
                      g_players[command->parameters[0]]->colour)
             }
-            field_4ac[command->parameters[0]].field_0 = 0;
-            if (!field_86c) {
+            files_by_player[command->parameters[0]].is_awaited = 0;
+            if (!sends_commands) {
                 for (int i = 0; i < 16; i++)
-                    if (field_4ac[i].field_0 && !field_4ac[i].field_4)
+                    if (files_by_player[i].is_awaited && !files_by_player[i].has_come)
                         goto missing;
-                field_86c = 1;
+                sends_commands = 1;
             }
         missing:
-            FUN_004d1ab0(command->parameters[0]);
+            clear_player_from_level(command->parameters[0]);
         }
         break;
     default:
@@ -664,7 +677,7 @@ static __forceinline int is_none(const GUID *id)
 static __forceinline void add_id(IdArray *ids, const GUID &id)
 {
     int index = ids->count;
-    ids->FUN_004741c0(index + 1, -1, 1);
+    ids->set_size(index + 1, -1, 1);
     ids->elements[index] = id;
 }
 
@@ -689,19 +702,19 @@ static __forceinline void give_second(int player, const GUID *id)
 // Its files' ids kept, and the two it's given that this machine has too;
 // without a second it's given the first in its place. Once every player's
 // have come the commands go out.
-void GameInterface::FUN_00493d70(const BYTE *bytes, int size, int player)
+void GameInterface::player_files_received(const BYTE *bytes, int size, int player)
 {
-    const Type_004939c0 *message = (const Type_004939c0 *)bytes;
-    field_4ac[player].field_4 = 1;
-    GUID *first = &field_4ac[player].field_1c;
-    *first = message->field_c;
-    GUID *second = &field_4ac[player].field_2c;
-    *second = message->field_1c;
-    IdArray *files = &field_4ac[player].field_8;
+    const PlayerFilesMessage *message = (const PlayerFilesMessage *)bytes;
+    files_by_player[player].has_come = 1;
+    GUID *first = &files_by_player[player].first_id;
+    *first = message->first_id;
+    GUID *second = &files_by_player[player].second_id;
+    *second = message->second_id;
+    IdArray *files = &files_by_player[player].file_ids;
     if (files->count > 0)
         files->count = 0;
-    for (int i = 0; i < message->field_2c; i++) {
-        add_id(files, message->field_30[i]);
+    for (int i = 0; i < message->id_count; i++) {
+        add_id(files, message->ids[i]);
     }
     if (!is_none(first) && has_file(first)) {
         give_first(player, first);
@@ -711,31 +724,31 @@ void GameInterface::FUN_00493d70(const BYTE *bytes, int size, int player)
     if (!is_none(second) && has_file(second))
         give_second(player, second);
     for (int j = 0; j < 16; j++)
-        if (field_4ac[j].field_0 && !field_4ac[j].field_4)
+        if (files_by_player[j].is_awaited && !files_by_player[j].has_come)
             return;
-    field_86c = 1;
+    sends_commands = 1;
 }
 
 // Nothing: the first game read the size and put it nowhere
-void GameInterface::FUN_00494000(IdArray *ids, LSClass_0074facc *names)
+void GameInterface::FUN_00494000(IdArray *ids, WideTextArrayInUse *names)
 {
 }
 
-void GameInterface::FUN_00494020(IdArray *ids, Class_007309e0 *names, NumberArray *kinds)
+void GameInterface::FUN_00494020(IdArray *ids, ByteTextArrayInUse *names, NumberArray *kinds)
 {
     if (g_turn_flags & TURNS_NETWORK)
         *(volatile int *)&ids = ids->count;
 }
 
-// The ids of all the files a player sends: what 0x475e30 finds, and its two
-extern "C" void __stdcall FUN_00494620(IdArray *ids)
+// The ids of all the files a player sends: what list_object_ids finds, and its two
+extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
 {
     ByteText name;
     name.init();
     if (ids->count > 0)
         ids->count = 0;
     list_object_ids(ids);
-    if (FUN_00494040(&name)) {
+    if (read_player_file_names(&name)) {
         GUID id = file_id(name.buffer->text, false);
         if (!is_none(&id))
             add_id(ids, id);

@@ -1,8 +1,8 @@
 // The commands' numbers, one series for what's told to units and buildings
 // (UnitCommand::type, src/command.h) and what the interface and the editor do
-// themselves (GameInterface::FUN_00483e00, src/gamekeys.cpp). The names are the
+// themselves (GameInterface::do_interface_command, src/gamekeys.cpp). The names are the
 // developers': the script natives that give the command, and the language
-// table's keys in the list of what can be given a key (DAT_007422a8,
+// table's keys in the list of what can be given a key (g_command_table,
 // src/keys.h) and in the buildings' lists of commands
 // (src/buildingcommands.cpp). Of ten in a row the first and the last have one.
 // Those without a source for their name have one of ours: BUILD, PRODUCE,
@@ -206,7 +206,7 @@ enum CommandNumber {
     COMMAND_BUILDING_AUTODESTRUCTION = 0x12b,
     COMMAND_SELL_BUILDING = 0x12c,
     COMMAND_SET_REPEAT_PRODUCTION_MODE = 0x12d,
-    COMMAND_PRODUCE = 0x12e,                    // units, by their number (0x424100)
+    COMMAND_PRODUCE = 0x12e,                    // units, by their number (Building::own_give_command)
     COMMAND_CREATE_RAIN = 0x12f,
     COMMAND_CREATE_SNOW = 0x130,
     COMMAND_CREATE_RAIN_STORM = 0x131,
@@ -226,7 +226,7 @@ enum CommandNumber {
     COMMAND_TRANSPORTER_MOVE_TO_BASE_1 = 0x14d,
     COMMAND_TRANSPORTER_MOVE_TO_BASE_2 = 0x14e,
     COMMAND_CREATE_PLATOON = 0x151,
-    COMMAND_RESEARCH_ITEM = 0x152,              // (0x48d330)
+    COMMAND_RESEARCH_ITEM = 0x152,              // (GameInterface::give_research_command)
     COMMAND_BUILD_FROM_ORBIT = 0x160,           // the third race's (0x471870)
     COMMAND_ADD_UNIT_TO_SPECIAL_TAB = 0x166,
     COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB = 0x167,

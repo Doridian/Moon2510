@@ -1,4 +1,4 @@
-// The map editor's panel: its pages made, and what they show (0x6b2c40 to
+// The map editor's panel: its pages made, and what they show (MapEditor::fill_panel to
 // 0x6c33d0).
 #include <windows.h>
 #include <stdio.h>
@@ -16,25 +16,25 @@
 #include "editorcontrols.h"
 #include "editorpoints.h"
 
-extern "C" const WCHAR DAT_007536a8[];  // %u
-extern "C" const WCHAR LSDAT_00764114[];    // %d
+extern "C" const WCHAR g_wide_number_format[];  // %u
+extern "C" const WCHAR g_wide_integer_format[];  // %d
 extern "C" const WCHAR g_empty_wide_text[];  // no text
-extern "C" const char DAT_007545dc[];   // "translateEditorUnits"
-extern "C" const char DAT_007545f4[];   // "translateEditorBuildings"
-extern "C" const char DAT_00754634[];   // "translateEditorPlayer"
-extern "C" const char DAT_007547f8[];   // "translateEditorMarkers"
-extern "C" const char DAT_00754810[];   // "translateEditorArtefacts"
-extern "C" const char DAT_0075482c[];   // "translateEditorStartingPoints"
-extern "C" const char DAT_0075484c[];   // "translateEditorMarker"
+extern "C" const char g_editor_units_key[];  // "translateEditorUnits"
+extern "C" const char g_editor_buildings_key[];  // "translateEditorBuildings"
+extern "C" const char g_editor_player_key[];  // "translateEditorPlayer"
+extern "C" const char g_editor_markers_key[];  // "translateEditorMarkers"
+extern "C" const char g_editor_artefacts_key[];  // "translateEditorArtefacts"
+extern "C" const char g_editor_starting_points_key[];  // "translateEditorStartingPoints"
+extern "C" const char g_editor_marker_key[];  // "translateEditorMarker"
 
 static __forceinline Button *button(Dialog *page, int id)
 {
     return (Button *)page->control(id);
 }
 
-static __forceinline Class_0073b690 *slider(Dialog *page, int id)
+static __forceinline Slider *slider(Dialog *page, int id)
 {
-    return (Class_0073b690 *)page->control(id);
+    return (Slider *)page->control(id);
 }
 
 // A slider's value, looked up before the slider is
@@ -64,13 +64,13 @@ void MapEditor::fill_panel()
     int i;
     text.init();
     for (i = 0; i < 9; i++)
-        set_window(pages[i], (Dialog *)DAT_0073cd98);
-    panel_tabs()->FUN_006679c0(&place);
+        set_window(pages[i], (Dialog *)g_null_object_editor);
+    panel_tabs()->get_inner_size(&place);
     if (place.bottom - place.top > place.right - place.left || !make_panel_pages(pages)) {
         text.release();
         return;
     }
-    panel_tabs()->FUN_00639e80(page);
+    panel_tabs()->show_page(page);
 
     // The ground's kinds
     button(pages[0], kind_button + 0x4d8)->set_checked(1);
@@ -127,8 +127,8 @@ void MapEditor::fill_panel()
         button(pages[3], 0x4e0)->set_checked(1);
     else if (g_editor_bits & 0x4000)
         button(pages[3], 0x4f3)->set_checked(1);
-    format_wide(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
-    pages[3]->FUN_0062afc0(0x52d, &text);
+    format_wide(&text, g_wide_number_format, (unsigned)(resources * g_money_per_load) / g_resource_load);
+    pages[3]->set_wide_text(0x52d, &text);
 
     // The tunnels
     button(pages[4], 0x4b9)->set_checked(1);
@@ -153,8 +153,8 @@ static __forceinline ComboBox *combo(Dialog *page, int id)
 static __forceinline void add_line(ComboBox *box, WideText &text, const char *key)
 {
     look_up_text(&text, key);
-    Class_0073c3d4 *list = box->list;
-    list->FUN_006326d0(list->texts.count, text.buffer->text, 0);
+    ComboList *list = box->list;
+    list->add_line(list->texts.count, text.buffer->text, 0);
 }
 
 static __forceinline void show_dialog(int show)
@@ -165,7 +165,7 @@ static __forceinline void show_dialog(int show)
 
 __forceinline void MapEditor::drop_chosen()
 {
-    clear(chosen, DAT_0073cd98);
+    clear(chosen, g_null_object_editor);
 }
 
 // A building shown at the mouse taken away
@@ -173,7 +173,7 @@ __forceinline void MapEditor::hide_building()
 {
     if (!(g_editor_bits & (PUT_POINTS | PUT_MARKERS | PUT_ARTEFACTS)) && race > 0 && object_line >= 0
         && chosen && is_kind(chosen, 0x10101))
-        order_marks.FUN_0053b500();
+        order_marks.hide_place();
 }
 
 // The number an object is put with shown, and what it's a number of
@@ -181,10 +181,10 @@ static __forceinline void show_number(Dialog *window, WideText &text, const char
                                       int number)
 {
     look_up_text(&text, key);
-    window->FUN_0062afc0(TEXT_NUMBER, &text);
-    format_wide(&text, LSDAT_00764114, number);
-    window->FUN_0062afc0(EDIT_NUMBER, &text);
-    DAT_00a30474[0] = 0x3b;
+    window->set_wide_text(TEXT_NUMBER, &text);
+    format_wide(&text, g_wide_integer_format, number);
+    window->set_wide_text(EDIT_NUMBER, &text);
+    g_mark_pictures[0] = 0x3b;
 }
 
 // A line of the objects' two combo boxes chosen: whose they are (a race's, or
@@ -207,7 +207,7 @@ void MapEditor::combo_chosen(Dialog *window, int id)
                 footprint = 0;
                 make_chosen();
                 show_chosen();
-                show_number(window, text, DAT_00754634, player);
+                show_number(window, text, g_editor_player_key, player);
                 break;
             case 1:                     // buildings
                 object_line = -1;
@@ -216,7 +216,7 @@ void MapEditor::combo_chosen(Dialog *window, int id)
                 footprint = 0;
                 drop_chosen();
                 show_chosen();
-                show_number(window, text, DAT_00754634, player);
+                show_number(window, text, g_editor_player_key, player);
                 break;
             case 2:                     // artefacts
                 object_line = -1;
@@ -236,7 +236,7 @@ void MapEditor::combo_chosen(Dialog *window, int id)
                 make_chosen();
                 show_chosen();
                 set_mode(MODE_OBJECTS);
-                show_number(window, text, DAT_0075484c, marker);
+                show_number(window, text, g_editor_marker_key, marker);
                 break;
             default:
                 text.release();
@@ -251,7 +251,7 @@ void MapEditor::combo_chosen(Dialog *window, int id)
                 footprint = 0;
                 drop_chosen();
                 show_chosen();
-                show_number(window, text, DAT_00754634, player);
+                show_number(window, text, g_editor_player_key, player);
                 break;
             case 1:                     // or its units
                 drop_chosen();
@@ -261,11 +261,11 @@ void MapEditor::combo_chosen(Dialog *window, int id)
                 set_mode(MODE_UNITS);
                 footprint = 0;
                 brush_tiles = 0;
-                show_number(window, text, DAT_00754634, player);
+                show_number(window, text, g_editor_player_key, player);
                 break;
             }
         }
-        FUN_006bd650(line, race);
+        list_entries(line, race);
         break;
 
     case COMBO_RACE:
@@ -277,9 +277,9 @@ void MapEditor::combo_chosen(Dialog *window, int id)
             WideText name;
             name.init();
             groups->list->clear();
-            groups->field_68->FUN_0062b8a0(g_empty_wide_text);
-            add_line(groups, name, DAT_007545f4);
-            add_line(groups, name, DAT_007545dc);
+            groups->edit->set_text_called(g_empty_wide_text);
+            add_line(groups, name, g_editor_buildings_key);
+            add_line(groups, name, g_editor_units_key);
             race = line + 1;
             combo(window, COMBO_GROUP)->select_line(0);
             combo_chosen(window, COMBO_GROUP);
@@ -287,28 +287,28 @@ void MapEditor::combo_chosen(Dialog *window, int id)
         } else if (race && line == 3) {
             ComboBox *groups = combo(pages[2], COMBO_GROUP);
             groups->list->clear();
-            groups->field_68->FUN_0062b8a0(g_empty_wide_text);
-            add_line(groups, text, DAT_0075482c);
-            add_line(groups, text, DAT_007545f4);
-            add_line(groups, text, DAT_00754810);
-            add_line(groups, text, DAT_007547f8);
+            groups->edit->set_text_called(g_empty_wide_text);
+            add_line(groups, text, g_editor_starting_points_key);
+            add_line(groups, text, g_editor_buildings_key);
+            add_line(groups, text, g_editor_artefacts_key);
+            add_line(groups, text, g_editor_markers_key);
             race = 0;
             combo(window, COMBO_GROUP)->select_line(0);
             combo_chosen(window, COMBO_GROUP);
         } else {
             int group = combo(pages[2], COMBO_GROUP)->list->selection();
             race = line == 3 ? 0 : line + 1;
-            FUN_006bd650(group, race);
+            list_entries(group, race);
             footprint = 0;
             brush_tiles = 0;
             drop_chosen();
         }
         switch (race) {
-        case 0: DAT_00a30474[0] = 0x3b; break;
-        case RACE_UCS: DAT_00a30474[0] = 0x38; break;
-        case RACE_ED: DAT_00a30474[0] = 0x39; break;
-        case RACE_LC: DAT_00a30474[0] = 0x3a; break;
-        default: DAT_00a30474[0] = 0; break;
+        case 0: g_mark_pictures[0] = 0x3b; break;
+        case RACE_UCS: g_mark_pictures[0] = 0x38; break;
+        case RACE_ED: g_mark_pictures[0] = 0x39; break;
+        case RACE_LC: g_mark_pictures[0] = 0x3a; break;
+        default: g_mark_pictures[0] = 0; break;
         }
         break;
     }
@@ -344,7 +344,7 @@ static __forceinline void hide_dialog()
 }
 
 // A page of the panel shown: the mode its buttons say
-void MapEditor::FUN_006c1190(Dialog *window, int page)
+void MapEditor::show_page_called(Dialog *window, int page)
 {
     int i;
     switch (page) {
@@ -384,9 +384,9 @@ void MapEditor::FUN_006c1190(Dialog *window, int page)
             ((ListControl *)pages[2]->control(LIST_ENTRIES))->select_line(object_line);
             show_dialog(5);
         }
-        FUN_0047fe90(0, 1);
-        clear(held_object, DAT_0073cd98);
-        clear(field_e04, DAT_0073cd98);
+        select_only(0, 1);
+        clear(held_object, g_null_object_editor);
+        clear(field_e04, g_null_object_editor);
         break;
     }
     case 3:
@@ -497,24 +497,24 @@ static __forceinline void show_pressed(MapEditor *editor)
     } else if (g_editor_bits & MODE_SINGLE)
         entries[0] = g_parameters.find_entry(editor->field_e08[editor->single].field_0[0]);
     else if (g_editor_bits & MODE_LAID)
-        entries[0] = g_parameters.find_entry(editor->field_f98[editor->laid]);
+        entries[0] = g_parameters.find_entry(editor->laid_entry_names[editor->laid]);
     MeshButton *view = (MeshButton *)g_editor_preview->control(0x3e8);
     NineMeshes middle, around;
     int count = 0;
     for (i = 0; i < 5; i++)
-        view->FUN_0062f060(i);
+        view->remove_mesh(i);
     for (i = 0; i < 5; i++) {
         if (entries[i] == -1)
             continue;
         ParameterValue *values = g_parameters.values_by_id(entries[i]);
-        if (!values || !hold_mesh(middle.field_0[0] ? around.field_0[count++]
-            : middle.field_0[0], values[1].text)) {
+        if (!values || !hold_mesh(middle.meshes[0] ? around.meshes[count++]
+            : middle.meshes[0], values[1].text)) {
             around.drop();
             middle.drop();
             return;
         }
     }
-    view->FUN_0062ec80(middle.field_0, 0, 6.0f, 0, turned, 0, 0.8f);
+    view->set_meshes(middle.meshes, 0, 6.0f, 0, turned, 0, 0.8f);
     while (--count >= 0) {
         float across, down;
         switch (count) {
@@ -524,9 +524,9 @@ static __forceinline void show_pressed(MapEditor *editor)
         case 3: across = -0.5f; down = -0.5f; break;
         default: across = 0; down = 0; break;
         }
-        view->FUN_0062ee60(count, around.field_0[count], 0, 0, 0, across, down, 0);
+        view->add_mesh(count, around.meshes[count], 0, 0, 0, across, down, 0);
     }
-    view->FUN_0062ed00(-0.1f, 0, 0);
+    view->set_turning(-0.1f, 0, 0);
     g_editor_preview->set_shown(5);
     around.drop();
     middle.drop();
@@ -650,13 +650,13 @@ void MapEditor::button_pressed(Dialog *window, int id)
 
 // --- the buttons that do something at once ----------------------------------
 
-extern "C" const char DAT_00740cb0[];   // %d
+extern "C" const char g_number_format[];  // %d
 extern "C" const char DAT_00754864[];   // %1.1f,%1.1f
 extern "C" int DAT_007510a0;            // the camera's: whether it stays within the level's border,
-extern "C" float DAT_007510ac;          // its greatest distance,
-extern "C" float DAT_007510b4;          // and how it follows the ground
-extern "C" float DAT_007510b8;
-extern "C" float DAT_007510bc;
+extern "C" float g_greatest_camera_distance;  // its greatest distance,
+extern "C" float g_distance_share;      // and how it follows the ground
+extern "C" float g_slope_share;
+extern "C" float g_distance_slope_limit;
 
 extern "C" int FUN_006b6280();
 extern "C" int __stdcall add_fractal_ground(const char *text, int flat);
@@ -664,7 +664,7 @@ extern "C" void __stdcall FUN_006bd520(int);
 extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
 extern "C" void __stdcall show_tunnels(int shown);
 extern "C" void open_players_window();
-extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer);
+extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
 
 const WORD WATER_BITS = 0x1fff;
 
@@ -684,7 +684,7 @@ __forceinline void MapEditor::settle_ground()
     RECT all = g_current_level->edges;
     settle_objects(&all);
     bound_heights(1);
-    FUN_006c3d80(g_current_level->edges, 0, 0x200);
+    limit_slopes(g_current_level->edges, 0, 0x200);
     const RECT &edges = g_current_level->edges;
     find_water(edges.left, edges.top, edges.right, edges.bottom);
 }
@@ -701,16 +701,16 @@ __forceinline void MapEditor::change_number(Dialog *window, int more)
     if (g_editor_bits & PUT_MARKERS) {
         if (more ? marker < 0x3ff : marker > 0)
             marker += more ? 1 : -1;
-        sprintf(text, DAT_00740cb0, marker);
+        sprintf(text, g_number_format, marker);
         choose_entry(window, marker_line(marker));
     } else {
         if (more ? player < 14 : player > 0)
             player += more ? 1 : -1;
-        sprintf(text, DAT_00740cb0, player);
+        sprintf(text, g_number_format, player);
         if (g_editor_bits & PUT_POINTS)
             choose_entry(window, point_line(player));
     }
-    window->LS_00637590(EDIT_NUMBER, text);
+    window->set_byte_characters(EDIT_NUMBER, text);
 }
 
 // The resources laid from now on, in place of what was pressed
@@ -745,8 +745,8 @@ static __forceinline void put_water(MapEditor *editor, Dialog *window)
 // The same another way
 static __forceinline void make_noise_ground(MapEditor *editor, Dialog *window)
 {
-    float height = (float)slider(window, SLIDER_HEIGHT)->field_98;
-    float rough = slider(window, SLIDER_ROUGHNESS)->field_98 * 0.027f + 0.22f;
+    float height = (float)slider(window, SLIDER_HEIGHT)->slider_value;
+    float rough = slider(window, SLIDER_ROUGHNESS)->slider_value * 0.027f + 0.22f;
     keep_heights();
     editor->add_noise(8, height, rough, !is_pressed(window, BUTTON_ADDED));
     editor->settle_ground();
@@ -762,11 +762,11 @@ static __forceinline void dig_or_stop(MapEditor *editor, Dialog *window)
         else
             editor->order_marks.FUN_00539490(2);
     } else {
-        editor->order_marks.FUN_0053b500();
+        editor->order_marks.hide_place();
         editor->is_marking = 0;
-        DAT_00a30474[0] = 12;
-        DAT_00a30474[1] = 13;
-        DAT_00a30474[2] = 12;
+        g_mark_pictures[0] = 12;
+        g_mark_pictures[1] = 13;
+        g_mark_pictures[2] = 12;
     }
 }
 
@@ -788,14 +788,14 @@ static __forceinline void take_points_away(MapEditor *editor)
     RECT edges = g_current_level->edges;
     for (y = edges.top; y < edges.bottom; y++)
         for (x = edges.left; x < edges.right; x++)
-            FUN_006acc90(-1, 0, x, y);
+            lay_corner_kind(-1, 0, x, y);
 }
 
 // The ground made at random, by its height and how rough it is
 static __forceinline void make_fractal_ground(MapEditor *editor, Dialog *window)
 {
-    int height = slider(window, SLIDER_HEIGHT)->field_98;
-    int rough = slider(window, SLIDER_ROUGHNESS)->field_98;
+    int height = slider(window, SLIDER_HEIGHT)->slider_value;
+    int rough = slider(window, SLIDER_ROUGHNESS)->slider_value;
     char text[40];
     sprintf(text, DAT_00754864, 1.26f - rough * 0.06f, (double)height);
     keep_heights();
@@ -851,7 +851,7 @@ void MapEditor::do_button(Dialog *window, int id)
                 int at_x = x + (int)(land_random() * (float)apart * (1 / 32767.0f));
                 int at_y = y + (int)(land_random() * (float)apart * (1 / 32767.0f));
                 if (at_x < edges.right - 1 && at_y < edges.bottom - 1)
-                    FUN_006acc90(-1, 1, at_x, at_y);
+                    lay_corner_kind(-1, 1, at_x, at_y);
             }
         break;
     }
@@ -859,11 +859,11 @@ void MapEditor::do_button(Dialog *window, int id)
         take_points_away(this);
         break;
     case BUTTON_SMOOTH:
-        FUN_006c3d80(g_current_level->edges, 0, 0x200);
+        limit_slopes(g_current_level->edges, 0, 0x200);
         break;
     case BUTTON_MARK_TUNNELS:
-        field_f8c = is_pressed(pages[4], BUTTON_MARK_TUNNELS);
-        show_tunnels(field_f8c);
+        marks_tunnels = is_pressed(pages[4], BUTTON_MARK_TUNNELS);
+        show_tunnels(marks_tunnels);
         break;
     case BUTTON_MORE:
         change_number(window, 1);
@@ -902,12 +902,12 @@ void MapEditor::do_button(Dialog *window, int id)
             press(window, BUTTON_CAMERA_FAR, far_one);
         }
         if (far_one)
-            DAT_007510ac = 40;
+            g_greatest_camera_distance = 40;
         else {
-            DAT_007510ac = 16;
-            DAT_007510b4 = 0.0001f;
-            DAT_007510b8 = 0.0001f;
-            DAT_007510bc = 10;
+            g_greatest_camera_distance = 16;
+            g_distance_share = 0.0001f;
+            g_slope_share = 0.0001f;
+            g_distance_slope_limit = 10;
         }
         break;
     }
@@ -917,7 +917,7 @@ void MapEditor::do_button(Dialog *window, int id)
     case BUTTON_526:
         keep_heights();
         FUN_006bd520(0);
-        FUN_006c3d80(g_current_level->edges, 0, 0x200);
+        limit_slopes(g_current_level->edges, 0, 0x200);
         break;
     case BUTTON_HEIGHTS_BACK:
         heights_back(this, window);
@@ -936,7 +936,7 @@ void MapEditor::do_button(Dialog *window, int id)
                 g_water_height[y][x] &= ~WATER_BITS;
                 tell_map(2, x, y, 0);
             }
-        FUN_006abd00(level, level->edges, 0);
+        ground_changed_in(level, level->edges, 0);
         press(pages[3], BUTTON_NO_WATER, 0);
         if (g_editor_bits & MODE_RESOURCES)
             press(window, BUTTON_RESOURCES, 1);
@@ -961,9 +961,9 @@ void MapEditor::show_chosen()
             return;
         ByteTextArray *names;
         switch (race) {
-        case RACE_UCS: names = &field_1020; break;
-        case RACE_ED: names = &field_1034; break;
-        case RACE_LC: names = &field_1048; break;
+        case RACE_UCS: names = &race_1_buildings; break;
+        case RACE_ED: names = &race_2_buildings; break;
+        case RACE_LC: names = &race_3_buildings; break;
         default: return;
         }
         int length;
@@ -975,16 +975,16 @@ void MapEditor::show_chosen()
         word.release();
         name.release();
         if (chosen && is_kind(chosen, 0x10101))
-            order_marks.FUN_00539510(entry, 3);
+            order_marks.begin_building(entry, 3);
         return;
     }
     if (!(g_editor_bits & MODE_UNITS))
         return;
     ByteTextArray *lines;
     switch (race) {
-    case RACE_UCS: lines = &field_105c; break;
-    case RACE_ED: lines = &field_1070; break;
-    case RACE_LC: lines = &field_1084; break;
+    case RACE_UCS: lines = &race_1_units; break;
+    case RACE_ED: lines = &race_2_units; break;
+    case RACE_LC: lines = &race_3_units; break;
     default: return;
     }
     Mesh *mesh = 0;
@@ -1018,9 +1018,9 @@ void MapEditor::show_chosen()
             add_named_mesh(meshes, count, names[i]);
         }
         for (i = 0; i < 5; i++)
-            view->FUN_0062f060(i);
-        view->FUN_0062ec80(meshes.field_0, 0, look[2], look[0], look[1], look[3], look[4]);
-        view->FUN_0062ed00(-0.1f, 0, 0);
+            view->remove_mesh(i);
+        view->set_meshes(meshes.meshes, 0, look[2], look[0], look[1], look[3], look[4]);
+        view->set_turning(-0.1f, 0, 0);
         meshes.drop();
     } else {
         if (!g_editor_preview)

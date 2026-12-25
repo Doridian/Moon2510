@@ -4,7 +4,7 @@
 #include "lists.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-static CountedObject *const DAT_0072c740 = 0;
+static CountedObject *const g_null_object_building = 0;
 
 // An array in it, empty
 template <class T>
@@ -31,122 +31,122 @@ Building *Building::construct()
 {
     CActive::construct();
     int i;
-    field_104.clear();
+    target_point.clear();
     supplier = 0;
     for (i = 0; i < 2; i++)
-        field_124[i] = 0;
+        puff_sources[i] = 0;
     field_134 = 0;
-    ::construct(field_13c);
+    ::construct(places_to_carry);
     carrier = 0;
     ::construct(carried);
     supplied = 0;
-    field_17c = 0;
+    other_supplied = 0;
     ::construct(production_queue);
     leaving_vehicle = 0;
-    field_1d8.clear();
+    exit_target.clear();
     mined_tile.clear();
-    field_228 = 0;
-    field_230.clear();
-    field_238 = 0;
-    field_23c.clear();
-    field_24c.left = 0;
-    field_24c.top = 0;
-    field_24c.right = 0;
-    field_24c.bottom = 0;
+    shot_in_silo = 0;
+    shot_target.clear();
+    raised_building = 0;
+    raised_position.clear();
+    levelled_area.left = 0;
+    levelled_area.top = 0;
+    levelled_area.right = 0;
+    levelled_area.bottom = 0;
     for (i = 0; i < 2; i++)
-        field_268[i] = 0;
+        joined_objects[i] = 0;
     for (i = 0; i < 2; i++)
-        field_270[i] = 0;
+        joined_buildings[i] = 0;
     money_transport = 0;
-    field_294 = 0;
-    field_2a4 = 0;
+    linked_building = 0;
+    supply_units = 0;
     ::construct(waiting_orders);
     ::construct(field_2c0);
-    ::construct(field_2d4);
+    ::construct(object_pairs);
     set_vftable(this, &vftable);
     is_to_be_on = 1;
     is_on = 0;
     building_kind = 0;
-    field_100 = 0;
+    kind_before = 0;
     state_ticks = 0;
     is_source = 0;
-    field_180 = 0;
-    field_184 = 0;
-    field_188 = 0;
-    field_18c = 0;
-    field_118 = 0;
-    field_11c = 0;
+    source_power = 0;
+    source_power_taken = 0;
+    source_stock = 0;
+    source_stock_taken = 0;
+    seeks_source = 0;
+    source_search_ticks = 0;
     building_flags = 0;
-    field_122 = 0x7fff;
-    field_170 = 0;
-    field_1cc = 0;
-    field_1bc = -1;
-    field_1c0 = 0;
-    field_1c4 = 0;
-    field_1c8 = -1;
-    field_22c = 0;
-    field_1e0 = 0;
-    field_1e4 = 0;
-    field_1e8 = 0;
-    field_1ec = 0;
-    field_1f0 = 0;
-    field_12c = 0;
-    field_138 = 0;
+    ticks_to_destruction = 0x7fff;
+    supply_percent = 0;
+    production_mode = 0;
+    record_being_made = -1;
+    needs_units_limit = 0;
+    production_money = 0;
+    production_index = -1;
+    has_shot_target = 0;
+    ticks_to_payment = 0;
+    payment_failed = 0;
+    money_step = 0;
+    money_so_far = 0;
+    money_in_all = 0;
+    has_puff_sources = 0;
+    left_to_carry = 0;
     field_2a8 = -1;
-    field_2a0 = 2;
-    field_2e8 = 0;
+    suppliers_response = 2;
+    is_transport_centre_active = 0;
     number = -1;
-    field_224 = -1;
+    ammunition_entry = -1;
     for (i = 0; i < 2; i++) {
-        clear(field_270[i], DAT_0072c740);
-        field_278[i] = 0;
+        clear(joined_buildings[i], g_null_object_building);
+        joins_on[i] = 0;
     }
-    field_29c = 0;
-    field_132 = 0x1e;
-    field_260 = 0;
+    is_paired = 0;
+    puff_look_ticks = 0x1e;
+    levelled_height = 0;
     field_2ef = -1;
     ai_number = 0;
-    field_1d4 = 0;
+    exit_target_to_send = 0;
     money = 0;
     field_284 = 0;
-    field_1a4 = 0;
+    ticks_of_record = 0;
     return this;
 }
 
 void Building::destruct()
 {
     set_vftable(this, &vftable);
-    field_2d4.destruct();
+    object_pairs.destruct();
     field_2c0.destruct();
     waiting_orders.destruct();
-    destroy(field_2a4);
-    let_go(field_294);
+    ::destroy(supply_units);
+    let_go(linked_building);
     let_go(money_transport);
-    let_go_all(field_270, 2);
+    let_go_all(joined_buildings, 2);
     for (int i = 1; i >= 0; i--)
-        if (field_268[i])
-            FUN_0056d130((ObjectArray **)&field_268[i]);
-    let_go(field_238);
-    let_go(field_228);
+        if (joined_objects[i])
+            delete_object_array((ObjectArray **)&joined_objects[i]);
+    let_go(raised_building);
+    let_go(shot_in_silo);
     let_go(leaving_vehicle);
     production_queue.destruct();
-    destroy(field_17c);
-    destroy(supplied);
+    ::destroy(other_supplied);
+    ::destroy(supplied);
     carried.destruct();
     let_go(carrier);
-    set_vftable(&field_13c, &Class_0072cd20::vftable);
-    if (field_13c.elements) {
-        deallocate(field_13c.elements);
-        field_13c.elements = 0;
+    set_vftable(&places_to_carry, &PositionArrayBase::vftable);
+    if (places_to_carry.elements) {
+        deallocate(places_to_carry.elements);
+        places_to_carry.elements = 0;
     }
-    set_vftable(&field_13c, &ArrayRoot::vftable);
+    set_vftable(&places_to_carry, &ArrayRoot::vftable);
     let_go(field_134);
-    let_go_all(field_124, 2);
+    let_go_all(puff_sources, 2);
     let_go(supplier);
     CActive::destruct();
 }
 
-Building *Building::FUN_00417610(unsigned flags)
+Building *Building::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)

@@ -7,7 +7,7 @@
 
 extern "C" const WCHAR DAT_00752414[];  // a backslash and an n: a new line in a text
 // The colours and the like that a line ends with, for the next to begin with
-extern "C" int __stdcall FUN_0065a750(WideText *line, WideText *out);
+extern "C" int __stdcall find_last_mark(WideText *line, WideText *out);
 
 enum { MEASURE = 0xc0 };                // as drawn, only its size
 
@@ -16,15 +16,15 @@ static __forceinline int width_of(const WCHAR *text, GameFont *font)
     return measure_text(text, MEASURE, font, -1, 0).cx;
 }
 
-static __forceinline void add_line(LSClass_0074facc *lines, const WideText *line)
+static __forceinline void add_line(WideTextArrayInUse *lines, const WideText *line)
 {
     int index = lines->count;
-    lines->FUN_004095a0(index + 1, -1, 1);
+    lines->set_size(index + 1, -1, 1);
     lines->elements[index].ref(line);
 }
 
 // A line that ends here: after the first, with the blank before it
-static __forceinline void end_line(LSClass_0074facc *lines, WideText *line,
+static __forceinline void end_line(WideTextArrayInUse *lines, WideText *line,
                                    const WCHAR *blank, const WideText *before,
                                    WideText *text, int from, int count)
 {
@@ -46,10 +46,10 @@ static __forceinline void end_line(LSClass_0074facc *lines, WideText *line,
 
 // hangs: the lines after the first begin below what follows its colon.
 // How many lines there are
-extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, GameFont *font,
-                                      LSClass_0074faa4 *out)
+extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs, GameFont *font,
+                                        WideTextList *out)
 {
-    LSClass_0074facc *lines = (LSClass_0074facc *)out;
+    WideTextArrayInUse *lines = (WideTextArrayInUse *)out;
     WideText all;
     all.buffer = 0;
     all.init();
@@ -59,7 +59,7 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, G
     WideText before;
     before.buffer = 0;
     before.init();
-    lines->FUN_004095a0(0, -1, 1);
+    lines->set_size(0, -1, 1);
     if (!text || !font) {
         before.release();
         line.release();
@@ -108,7 +108,7 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, G
                 && all.own_char(at + 1) == 'n') {
                 if (at == 0 || all.own_char(at - 1) != '\\') {
                     end_line(lines, &line, blank, &before, &all, from, at - from);
-                    FUN_0065a750(&line, &before);
+                    find_last_mark(&line, &before);
                     at += 2;
                     x = indent;
                     space = -1;
@@ -119,7 +119,7 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, G
                 WideText left, right, joined;
                 all.from(&right, at + 1);
                 all.left(&left, at);
-                all.ref(LS_00716de0(&joined, &left, &right));
+                all.ref(join_wide_texts(&joined, &left, &right));
                 joined.release();
                 left.release();
                 right.release();
@@ -147,7 +147,7 @@ extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int hangs, G
             }
             if (x > width && space >= 0) {
                 end_line(lines, &line, blank, &before, &all, from, space + 1 - from);
-                FUN_0065a750(&line, &before);
+                find_last_mark(&line, &before);
                 x = indent;
                 from = space + 1;
                 if ((int)at - from >= 0) {

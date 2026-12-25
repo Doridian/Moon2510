@@ -30,14 +30,14 @@ struct GLProc {
 };
 
 const int GL_PROCS = 355;               // up to 0x74d7bc, where LoadOpenGL stops
-extern "C" int DAT_00a66da4;            // the processor has SSE
+extern "C" int g_has_sse;               // the processor has SSE
 extern "C" const GLProc g_OpenGLProcs[GL_PROCS];
 extern "C" HMODULE g_hOpenGL;
 extern "C" DWORD g_world_tick;          // the world tick counter
 extern "C" DWORD g_ticks_a_second;      // ticks a second
-extern "C" DWORD DAT_00759ef8;          // when the main thread's frame started, the low half
-extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
-extern "C" DWORD DAT_00759ee8;          // the longest the tick thread goes on without a
+extern "C" DWORD g_last_frame_start;    // when the main thread's frame started, the low half
+extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
+extern "C" DWORD g_longest_frame_interval;  // the longest the tick thread goes on without a
 extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (0x40ab40)
 extern "C" DWORD g_frame_count;         // the frames drawn since the program started (0x40a980)
 extern "C" unsigned __int64 game_clock();       // the game's clock (src/clock.cpp)
@@ -126,7 +126,7 @@ static DWORD g_frames;
 static DWORD g_ticks;
 static volatile bool g_clockPinned;
 static unsigned __int64 g_clock;
-static DWORD g_pace;                    // the game's own time between frames (DAT_00759ee8)
+static DWORD g_pace;                    // the game's own time between frames (g_longest_frame_interval)
 
 static HANDLE g_file = INVALID_HANDLE_VALUE;    // the frame being recorded
 static DWORD g_tick;                    // and its tick
@@ -283,13 +283,13 @@ static void frame_begin(DWORD tick)
     h.level = -1;
     const View *view = current_view();
     if (view) {
-        const Type_005fb9b0 &c = g_camera_records.elements[view->cameras[view->camera_index]->record_index];
+        const CameraRecord &c = g_camera_records.elements[view->cameras[view->camera_index]->record_index];
         h.camera[0] = c.look_at[0];
         h.camera[1] = c.look_at[1];
         h.camera[2] = c.look_at[2];
-        h.camera[3] = c.field_3c;
-        h.camera[4] = c.field_54;
-        h.level = c.field_88;
+        h.camera[3] = c.angle;
+        h.camera[4] = c.wanted_slope;
+        h.level = c.level_index;
     }
     h.names = GL_PROCS;
     for (i = 0; i < GL_PROCS; i++)
@@ -596,11 +596,11 @@ static DWORD *import_slot(const char *function)
 static unsigned __int64 __cdecl pinned_clock()
 {
     // A frame for every tick, but while the game is paused (its event
-    // DAT_00759f24 reset), no tick comes: the main loop, which reads the clock
+    // g_not_paused_event reset), no tick comes: the main loop, which reads the clock
     // between a frame and its wait for the tick, would draw no more, and never
     // see the key that closes a briefing. So its own pace while it's paused.
     if (g_ticks && g_pins & PIN_PACE)
-        DAT_00759ee8 = WaitForSingleObject(DAT_00759f24, 0) ? g_pace : 0;
+        g_longest_frame_interval = WaitForSingleObject(g_not_paused_event, 0) ? g_pace : 0;
     if (g_clockPinned && g_pins & PIN_CLOCK)
         return g_clock;
     LARGE_INTEGER now;
@@ -729,33 +729,33 @@ void clock_step()
         bool first = !g_clockPinned;
         if (first)
             ((DWORD *)&g_clock)[1] = 0x10000;
-        g_clock += (DWORD)(DAT_00a66d74 * 1000) / g_ticks_a_second;  // a tick's time, as 0x40ab40 has it
+        g_clock += (DWORD)(g_clock_rate * 1000) / g_ticks_a_second;  // a tick's time, as 0x40ab40 has it
         g_clockPinned = true;
         // The main thread, done with a frame, sleeps for what's left of its
         // time: the low halves of the clock then and now, subtracted. Between
         // a frame started by the real clock and an end by this one that's any
         // number, minutes maybe. So the frame started now.
         if (first)
-            DAT_00759ef8 = (DWORD)g_clock;
+            g_last_frame_start = (DWORD)g_clock;
     }
 }
 
 void frames_before_tick()
 {
     if (g_pins & PIN_SSE)
-        DAT_00a66da4 = 1;
+        g_has_sse = 1;
     if (g_pins & PIN_PACE) {
         if (!g_ticks)
-            g_pace = DAT_00759ee8;
-        DAT_00759ee8 = DAT_00759eec = 0;
+            g_pace = g_longest_frame_interval;
+        g_longest_frame_interval = DAT_00759eec = 0;
         // the cursor's and other animations go by the frame counter, which
         // the menus have run up by some number or other
         g_frame_count = FRAME_COUNTER + g_ticks;
-        // 0x5d7010 draws less far after frames that took over a twelfth of a
+        // draw_screen draws less far after frames that took over a twelfth of a
         // second, the menus' and the level's first among them: from here as
-        // far as it may (0x60a630 and 0x617cc0 cut it to that)
+        // far as it may (prepare_seen_cells and 0x617cc0 cut it to that)
         if (!g_ticks)
-            DAT_007518bc = 1000.0f;
+            g_draw_distance = 1000.0f;
     }
     clock_step();
 }

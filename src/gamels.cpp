@@ -47,63 +47,63 @@ void GameInterface::LS_00490220()
     release(command);
 }
 
-void GameInterface::FUN_0048af30(int on)
+void GameInterface::record_orders(int on)
 {
     if (!on) {
         UnitCommand *command = make_command(COMMAND_END_RECORD);
         give_command(command, 0);
         release(command);
-        field_28c = 0;
-    } else if (FUN_0047f640()) {
+        recording_state = 0;
+    } else if (can_order_selected()) {
         UnitCommand *command = make_command(COMMAND_BEGIN_RECORD);
         give_command(command, 0);
         release(command);
-        field_28c = 1;
+        recording_state = 1;
     } else if (selection_page) {
-        selection_page->FUN_004e2ae0(0);
+        selection_page->check_record_button(0);
     }
 }
 
-void GameInterface::FUN_0048b010(int on)
+void GameInterface::record_orders_quickly(int on)
 {
     if (!on) {
         UnitCommand *command = make_command(COMMAND_END_QUICK_RECORD);
         give_command(command, 0);
         release(command);
-        field_28c = 0;
-    } else if (FUN_0047f640()) {
+        recording_state = 0;
+    } else if (can_order_selected()) {
         UnitCommand *command = make_command(COMMAND_BEGIN_QUICK_RECORD);
         give_command(command, 0);
         release(command);
-        field_28c = 2;
+        recording_state = 2;
     } else if (selection_page) {
-        selection_page->FUN_004e2b20(0);
+        selection_page->check_quick_record_button(0);
     }
 }
 
 // --- the pages' tabs --------------------------------------------------------
 
-void GameInterface::LS_00487cb0()
+void GameInterface::show_buildings_tab()
 {
-    if (field_34c && g_panels_shown & 0x10)
-        FUN_0048ba70(field_358[2]);
+    if (buildings_page && g_panels_shown & 0x10)
+        show_tab(page_tabs[2]);
 }
 
-void GameInterface::LS_00487cd0()
+void GameInterface::show_platoons_tab()
 {
-    if (field_350 && g_panels_shown & 0x10)
-        FUN_0048ba70(field_358[3]);
+    if (platoons_page && g_panels_shown & 0x10)
+        show_tab(page_tabs[3]);
 }
 
-void GameInterface::LS_00487cf0()
+void GameInterface::show_vehicles_tab()
 {
-    if (field_354 && g_panels_shown & 0x10)
-        FUN_0048ba70(field_358[4]);
+    if (vehicles_page && g_panels_shown & 0x10)
+        show_tab(page_tabs[4]);
 }
 
-MenuWindow *GameInterface::FUN_0048a390()
+MenuWindow *GameInterface::get_menu_window()
 {
-    return field_340;
+    return menu_window;
 }
 
 // --- the views --------------------------------------------------------------
@@ -129,17 +129,17 @@ extern "C" int __stdcall FUN_00484b70(int a, int view, int b)
         return 0;
     if (!view_by_index(view))
         return 0;
-    return FUN_006544c0(a, view_by_index(view), b);
+    return show_surface_or_tunnels(a, view_by_index(view), b);
 }
 
 // --- a command and its texts ------------------------------------------------
 
 void MenuCommand::destruct()
 {
-    field_24.release();
-    field_24.buffer = 0;
-    field_1c.release();
-    field_1c.buffer = 0;
+    description.release();
+    description.buffer = 0;
+    second_name.release();
+    second_name.buffer = 0;
     command_name.release();
     command_name.buffer = 0;
 }
@@ -147,15 +147,15 @@ void MenuCommand::destruct()
 MenuCommand *MenuCommand::FUN_0047ad60(const MenuCommand *other)
 {
     command_type = other->command_type;
-    field_4 = other->field_4;
+    has_second_name = other->has_second_name;
     field_8 = other->field_8;
     field_c = other->field_c;
     field_10 = other->field_10;
     command_name.ref(&other->command_name);
-    field_18 = other->field_18;
-    field_1c.ref(&other->field_1c);
-    field_20 = other->field_20;
-    field_24.ref(&other->field_24);
+    parameter = other->parameter;
+    second_name.ref(&other->second_name);
+    key = other->key;
+    description.ref(&other->description);
     return this;
 }
 
@@ -181,21 +181,21 @@ extern "C" int __stdcall FUN_004876f0(NumberArray *entries, int kind, int second
 
 // --- the arrays -------------------------------------------------------------
 
-static __forceinline void construct_elements(LSType_00488a20 *elements, int count)
+static __forceinline void construct_elements(KeptView *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
-        ::new ((void *)elements) LSType_00488a20;
+        ::new ((void *)elements) KeptView;
 }
 
-void LSClass_0074c954::LS_004981c0(int size, int grow, int release)
+void KeptViewArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
 class LSClass_0074c9b4 { public: static const Vftable vftable; };
 
-static __forceinline void destruct(LSClass_0074c954 *array)
+static __forceinline void destruct(KeptViewArray *array)
 {
     set_vftable(array, &LSClass_0074c9b4::vftable);
     if (array->elements) {
@@ -205,7 +205,7 @@ static __forceinline void destruct(LSClass_0074c954 *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_0074c954 *LSClass_0074c954::deleting_destructor(unsigned flags)
+KeptViewArray *KeptViewArray::deleting_destructor(unsigned flags)
 {
     ::destruct(this);
     if (flags & 1)
@@ -213,12 +213,12 @@ LSClass_0074c954 *LSClass_0074c954::deleting_destructor(unsigned flags)
     return this;
 }
 
-void LSClass_0074c954::destruct()
+void KeptViewArray::destruct()
 {
     ::destruct(this);
 }
 
-int LSClass_0074c954::LS_004973b0(Stream *stream)
+int KeptViewArray::read(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -228,31 +228,31 @@ int LSClass_0074c954::LS_004973b0(Stream *stream)
         grow_by = grow;
     array_remove_all(this);
     for (int i = 0; i < size; i++) {
-        LSType_00488a20 value;
-        value.field_0 = 0;
-        read_value(stream, value.field_0);
-        read_position(stream, value.field_4);
-        read_value(stream, value.field_c);
-        read_value(stream, value.field_10);
-        read_value(stream, value.field_14);
+        KeptView value;
+        value.is_kept = 0;
+        read_value(stream, value.is_kept);
+        read_position(stream, value.tile);
+        read_value(stream, value.distance);
+        read_value(stream, value.angle);
+        read_value(stream, value.slope);
         int index = count;
-        LS_004981c0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index] = value;
     }
     return 1;
 }
 
-int LSClass_0074c954::LS_004974e0(Stream *stream)
+int KeptViewArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
-        LSType_00488a20 *value = &elements[i];
-        write_value(stream, value->field_0);
-        write_position(stream, value->field_4);
-        write_value(stream, value->field_c);
-        write_value(stream, value->field_10);
-        write_value(stream, value->field_14);
+        KeptView *value = &elements[i];
+        write_value(stream, value->is_kept);
+        write_position(stream, value->tile);
+        write_value(stream, value->distance);
+        write_value(stream, value->angle);
+        write_value(stream, value->slope);
     }
     return 1;
 }
@@ -260,39 +260,41 @@ int LSClass_0074c954::LS_004974e0(Stream *stream)
 // --- arrays of words let go of as the game ends --------------------------------
 
 
-extern "C" NumberArray DAT_0076bf78;
-extern "C" PositionArray DAT_0076c168;
+extern "C" NumberArray g_script_sorts;
+extern "C" PositionArray g_side_points;
 
 void __cdecl FUN_00476420()
 {
-    set_vftable(&DAT_0076bf78, &Class_0072b6b0::vftable);
-    if (DAT_0076bf78.elements) {
-        deallocate(DAT_0076bf78.elements);
-        DAT_0076bf78.elements = 0;
+    set_vftable(&g_script_sorts, &NumberArrayBase::vftable);
+    if (g_script_sorts.elements) {
+        deallocate(g_script_sorts.elements);
+        g_script_sorts.elements = 0;
     }
-    set_vftable(&DAT_0076bf78, &ArrayRoot::vftable);
+    set_vftable(&g_script_sorts, &ArrayRoot::vftable);
 }
 
 void __cdecl FUN_004812b0()
 {
-    set_vftable(&DAT_0076c168, &Class_0072cd20::vftable);
-    if (DAT_0076c168.elements) {
-        deallocate(DAT_0076c168.elements);
-        DAT_0076c168.elements = 0;
+    set_vftable(&g_side_points, &PositionArrayBase::vftable);
+    if (g_side_points.elements) {
+        deallocate(g_side_points.elements);
+        g_side_points.elements = 0;
     }
-    set_vftable(&DAT_0076c168, &ArrayRoot::vftable);
+    set_vftable(&g_side_points, &ArrayRoot::vftable);
 }
 
 // --- the texts kept from their first use to the game's end ------------------
 
-STATIC_STRING(LSDAT_0078d2a8, LS_0048fa10)
-STATIC_STRING(LSDAT_0078d2ac, LS_0048fa40)
-STATIC_STRING(LSDAT_0078d2b0, LS_0048fa70)
-STATIC_STRING(LSDAT_0078d2b4, LS_0048faa0)
-STATIC_STRING(LSDAT_0078d2b8, LS_0048fad0)
-STATIC_STRING(LSDAT_0078d2bc, LS_0048fb00)
-STATIC_STRING(DAT_0076c154, FUN_00484c10)
-STATIC_STRING(DAT_0076c124, FUN_00487a30)
-STATIC_STRING(DAT_0076c128, FUN_00487a60)
-STATIC_STRING(DAT_0076c12c, FUN_00487a90)
-STATIC_STRING(DAT_0076c11c, FUN_0048af00)
+STATIC_STRING(g_command_remove_unit_from_special_tab_description_text,
+              destruct_command_remove_unit_from_special_tab_description_text)
+STATIC_STRING(g_command_remove_unit_from_special_tab_text, destruct_command_remove_unit_from_special_tab_text)
+STATIC_STRING(g_command_add_unit_to_special_tab_description_text,
+              destruct_command_add_unit_to_special_tab_description_text)
+STATIC_STRING(g_command_add_unit_to_special_tab_text, destruct_command_add_unit_to_special_tab_text)
+STATIC_STRING(g_command_form_platoon_description_text, destruct_command_form_platoon_description_text)
+STATIC_STRING(g_command_form_platoon_text, destruct_command_form_platoon_text)
+STATIC_STRING(g_console_quick_save_message_text, destruct_console_quick_save_message_text)
+STATIC_STRING(g_restart_base_message_text, destruct_restart_base_message_text)
+STATIC_STRING(g_restart_mission_message_text, destruct_restart_mission_message_text)
+STATIC_STRING(g_restart_game_single_message_text, destruct_restart_game_single_message_text)
+STATIC_STRING(g_top_bar_number_text, destruct_top_bar_number_text)

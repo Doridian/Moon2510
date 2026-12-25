@@ -65,7 +65,7 @@ static __forceinline void new_room(T *string, unsigned room)
     }
 }
 
-// A new string of length characters, 0x6fe590's code inline (as large for
+// A new string of length characters, make_buffer's code inline (as large for
 // bytes as for UTF-16)
 static __forceinline void make_inline(WideText *string, const WCHAR *text, int length)
 {
@@ -300,7 +300,7 @@ extern "C" void __cdecl translate(WideText *out, const char *key, ...)
 // --- parts --------------------------------------------------------------------
 
 // The spaces at its end taken off
-void WideText::LS_00716b00()
+void WideText::trim_right()
 {
     WCHAR *spaces = 0;
     for (WCHAR *c = own(); *c; c++) {
@@ -318,12 +318,12 @@ void WideText::LS_00716b00()
 }
 
 // The spaces at its start taken off
-void WideText::LS_00716b70()
+void WideText::trim_left()
 {
     WCHAR *c = own();
     while (isspace(*c))
         c++;
-    FUN_0071eb10(buffer->text, c,
+    move_bytes(buffer->text, c,
             (buffer->length - (c - buffer->text)) * sizeof(WCHAR) + sizeof(WCHAR));
     buffer->length -= c - buffer->text;
 }
@@ -415,8 +415,8 @@ static __forceinline void assign_inline(T *string, const C *text, unsigned lengt
     buffer->text[length] = 0;
 }
 
-extern "C" WideText *__stdcall LS_00716de0(WideText *out, const WideText *a,
-                                           const WideText *b)
+extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *a,
+                                               const WideText *b)
 {
     WideText joined;
     joined.init();
@@ -425,8 +425,8 @@ extern "C" WideText *__stdcall LS_00716de0(WideText *out, const WideText *a,
     return joined.give(out);
 }
 
-extern "C" WideText *__stdcall LS_00716ea0(WideText *out, const WideText *a,
-                                           const WCHAR *b)
+extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *a,
+                                                             const WCHAR *b)
 {
     WideText joined;
     joined.init();
@@ -458,19 +458,19 @@ extern "C" ByteText *__stdcall FUN_006ff780(ByteText *out, const char *a,
 // --- from bytes and to them, in the system's code page --------------------------
 
 // What a character without one in the code page becomes
-extern "C" const char LSDAT_00776328[];
+extern "C" const char g_missing_character[];
 
 // The text as bytes, up to size of them
-extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size)
+extern "C" void __stdcall wide_to_bytes(char *out, const WCHAR *text, int size)
 {
     BOOL missing;
-    WideCharToMultiByte(CP_ACP, 0, text, -1, out, size, LSDAT_00776328, &missing);
+    WideCharToMultiByte(CP_ACP, 0, text, -1, out, size, g_missing_character, &missing);
 }
 
 ByteText *WideText::to_bytes(ByteText *out) const
 {
     BOOL missing;
-    int size = WideCharToMultiByte(CP_ACP, 0, buffer->text, -1, 0, 0, LSDAT_00776328, &missing);
+    int size = WideCharToMultiByte(CP_ACP, 0, buffer->text, -1, 0, 0, g_missing_character, &missing);
     if (size <= 0) {
         out->buffer = 0;
         out->init();
@@ -478,7 +478,7 @@ ByteText *WideText::to_bytes(ByteText *out) const
     }
     char *text = (char *)allocate_cleared(size);
     BOOL missing_too;
-    WideCharToMultiByte(CP_ACP, 0, buffer->text, -1, text, size, LSDAT_00776328, &missing_too);
+    WideCharToMultiByte(CP_ACP, 0, buffer->text, -1, text, size, g_missing_character, &missing_too);
     ByteText made;
     make_inline(&made, text, strlen(text));
     deallocate(text);

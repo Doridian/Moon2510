@@ -46,19 +46,19 @@ extern "C" void __stdcall PrintNumber(int value)
 // A script's variable that holds an object: a word
 typedef ADDRESS_FIELD(CountedObject) ScriptObject;
 
-// The stream a script's state is saved to or loaded from: 0x6ce550 and
-// 0x6ce5e0 set it (0x6d1e20) before the script's variables go through it,
+// The stream a script's state is saved to or loaded from: read_running_script and
+// write_running_script set it (0x6d1e20) before the script's variables go through it,
 // each type's through its first helper, given the variable
-extern "C" Stream *DAT_00a66d1c;
+extern "C" Stream *g_script_state_stream;
 
 // An integer variable
 extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 {
-    if (DAT_00a66d1c->mode & 1) {
-        DAT_00a66d1c->read(variable, 4);
+    if (g_script_state_stream->mode & 1) {
+        g_script_state_stream->read(variable, 4);
     } else {
         int value = *variable;
-        DAT_00a66d1c->write(&value, 4);
+        g_script_state_stream->write(&value, 4);
     }
 }
 
@@ -66,20 +66,20 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 #ifdef ADDRESS_HANDLES
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->mode & 1) {
+    if (g_script_state_stream->mode & 1) {
         CountedObject *object;
-        DAT_00a66d1c->read_object(&object);
+        g_script_state_stream->read_object(&object);
         *variable = object;
     } else
-        DAT_00a66d1c->write_object(*variable);
+        g_script_state_stream->write_object(*variable);
 }
 #else
 extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->mode & 1)
-        DAT_00a66d1c->read_object(variable);
+    if (g_script_state_stream->mode & 1)
+        g_script_state_stream->read_object(variable);
     else
-        DAT_00a66d1c->write_object(*variable);
+        g_script_state_stream->write_object(*variable);
 }
 #endif
 
@@ -88,7 +88,7 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 #ifdef ADDRESS_HANDLES
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->mode & 1) {
+    if (g_script_state_stream->mode & 1) {
         release(*variable);
         variable->word = 0;
     }
@@ -97,12 +97,12 @@ extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 #else
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
-    if (DAT_00a66d1c->mode & 1) {
-        Stream *stream = DAT_00a66d1c;
+    if (g_script_state_stream->mode & 1) {
+        Stream *stream = g_script_state_stream;
         let_go(*variable);
         *variable = 0;
         stream->read_object(variable);
     } else
-        DAT_00a66d1c->write_object(*variable);
+        g_script_state_stream->write_object(*variable);
 }
 #endif

@@ -14,19 +14,21 @@
 #include "race.h"
 #include "objectkind.h"
 
-extern "C" BYTE DAT_00780a2c, DAT_00780a3c, DAT_00780a4c, DAT_00780a60, DAT_00780a68;
-extern "C" BYTE DAT_00780a7c, DAT_00780a14, DAT_00780a8c, DAT_00780ab0, DAT_00780ac4;
-extern "C" BYTE DAT_00780acc;
+extern "C" BYTE g_fill_lists_statics_3, g_set_controls_statics, g_show_question_statics,
+    g_set_buttons_for_statics, g_colour_text_called_statics;
+extern "C" BYTE g_name_by_race_statics, g_gift_dialog_message_statics, g_fill_lists_statics_2,
+    g_fill_lists_statics, g_refresh_statics;
+extern "C" BYTE g_fill_player_list_statics;
 
 // The players' colours (0xaabbggrr), by number
 extern "C" unsigned DAT_00746514[16];
 
 // The amounts of money to give, and the one chosen
-extern "C" int DAT_007466c0[4];
-extern "C" int DAT_00781464;
+extern "C" int g_gift_amounts[4];
+extern "C" int g_chosen_gift;
 
-extern "C" void __stdcall FUN_00518410(WideText *name, int race);
-extern "C" void __stdcall FUN_005186e0(WideText *text, int colour);
+extern "C" void __stdcall name_by_race(WideText *name, int race);
+extern "C" void __stdcall colour_text_called(WideText *text, int colour);
 
 // What another player is to the one shown: 0 offered an alliance, 1 an
 // ally, 2 neutral, 3 an enemy
@@ -35,13 +37,13 @@ static __forceinline int standing(int number)
     Player *player = g_interface->get_part()->player;
     int bit = 1 << number;
     int standing;
-    if (player->field_70 & bit)
+    if (player->alliances_offered & bit)
         standing = 0;
-    else if (player->field_3c & bit)
+    else if (player->allies & bit)
         standing = 1;
     else {
         standing = 2;
-        if (!(player->field_46 & bit))
+        if (!(player->neutrals & bit))
             standing = 3;
     }
     return standing;
@@ -49,18 +51,18 @@ static __forceinline int standing(int number)
 
 // --- a player chosen for what's selected ------------------------------------
 
-Class_00734abc *Class_00734abc::construct()
+PlayerChoiceDialog *PlayerChoiceDialog::construct()
 {
-    FUN_00626d60();
-    start_array(field_90);
-    set_vftable(this, &Class_00734abc::vftable);
+    Dialog::construct();
+    start_array(player_numbers);
+    set_vftable(this, &PlayerChoiceDialog::vftable);
     return this;
 }
 
-Class_00734abc *Class_00734abc::FUN_00516d40(unsigned flags)
+PlayerChoiceDialog *PlayerChoiceDialog::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00734abc::vftable);
-    destroy_array(field_90, &Class_0072b6b0::vftable);
+    set_vftable(this, &PlayerChoiceDialog::vftable);
+    destroy_array(player_numbers, &NumberArrayBase::vftable);
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -69,13 +71,13 @@ Class_00734abc *Class_00734abc::FUN_00516d40(unsigned flags)
 
 extern "C" int __stdcall FUN_00516e10(Dialog *window, unsigned message, int a, int b);
 
-int Class_00734abc::FUN_00516d90()
+int PlayerChoiceDialog::open_player_choice()
 {
     open_dialog(this, 0x92, FUN_00516e10);
     return 1;
 }
 
-int Class_00734abc::FUN_00516e00()
+int PlayerChoiceDialog::own_class_bits()
 {
     return 15;
 }
@@ -84,19 +86,19 @@ extern "C" int __stdcall FUN_00516e10(Dialog *window, unsigned message, int a, i
 {
     switch (message) {
     case 1:
-        ((Class_00734abc *)window)->FUN_00516f10();
+        ((PlayerChoiceDialog *)window)->fill_player_list();
         return 1;
     case 0:
         switch (a) {
         case 1: {
             if (commands_are_blocked())
                 break;
-            Class_00734abc *dialog = (Class_00734abc *)window;
+            PlayerChoiceDialog *dialog = (PlayerChoiceDialog *)window;
             ListControl *list = (ListControl *)dialog->control(0x509);
             if (list) {
                 int index = list->selection();
-                if (index != -1 && index < dialog->field_90.count)
-                    g_interface->FUN_0048d4c0(dialog->field_90.elements[index]);
+                if (index != -1 && index < dialog->player_numbers.count)
+                    g_interface->FUN_0048d4c0(dialog->player_numbers.elements[index]);
             }
             dialog->close(-1);
             break;
@@ -123,23 +125,23 @@ STATIC_TEXT(DAT_00780ac8, FUN_005171f0)
 
 // The players' names, the one's shown first, and the one what's selected paints
 // with now selected, when it's the same for all
-void Class_00734abc::FUN_00516f10()
+void PlayerChoiceDialog::fill_player_list()
 {
-    START_STATIC(DAT_00780ac8, DAT_00780acc, 1, FUN_005171f0)
+    START_STATIC(DAT_00780ac8, g_fill_player_list_statics, 1, FUN_005171f0)
     int own = g_interface->get_part()->player->colour;
     ListControl *list = (ListControl *)control(0x509);
-    g_interface->get_part()->player->FUN_0046de40((WideText *)&DAT_00780ac8);
-    FUN_00518410(&DAT_00780ac8, g_interface->get_part()->player->race);
-    field_90.add_sized(own);
+    g_interface->get_part()->player->copy_name((WideText *)&DAT_00780ac8);
+    name_by_race(&DAT_00780ac8, g_interface->get_part()->player->race);
+    player_numbers.add_sized(own);
     list->append(DAT_00780ac8.buffer->text, own + 1);
     for (Player **slot = g_players; slot < g_players + 16; slot++) {
         Player *player = *slot;
         if (!player || player->colour == own)
             continue;
         int number = player->colour;
-        player->FUN_0046de40((WideText *)&DAT_00780ac8);
-        FUN_00518410(&DAT_00780ac8, player->race);
-        field_90.add_sized(number);
+        player->copy_name((WideText *)&DAT_00780ac8);
+        name_by_race(&DAT_00780ac8, player->race);
+        player_numbers.add_sized(number);
         list->append(DAT_00780ac8.buffer->text, number + 1);
     }
     ObjectArray **selected = &g_interface->selected_here()->array;
@@ -149,157 +151,157 @@ void Class_00734abc::FUN_00516f10()
     while (List<ByDeleting>::next_live(*selected, i)) {
         RepairVehicle *unit = (RepairVehicle *)(*selected)->elements[i];
         if (!unit || !IS_A(unit, OBJECT_REPAIR_VEHICLE)
-            || !unit->FUN_0049bd90_s232())
+            || !unit->can_paint())
             continue;
         if (!found) {
             found = 1;
-            painted = unit->field_1a8;
-        } else if (painted != -1 && unit->field_1a8 != painted)
+            painted = unit->repaint_number;
+        } else if (painted != -1 && unit->repaint_number != painted)
             painted = -1;
     }
     if (painted != -1) {
         int n;
-        for (n = 0; n < field_90.count; n++)
-            if (field_90.elements[n] == painted)
+        for (n = 0; n < player_numbers.count; n++)
+            if (player_numbers.elements[n] == painted)
                 break;
-        if (n < field_90.count)
+        if (n < player_numbers.count)
             list->select_line(n);
     }
 }
 
 // --- the alliances ----------------------------------------------------------
 
-Class_00734b54 *Class_00734b54::construct()
+AlliancesDialog *AlliancesDialog::construct()
 {
-    FUN_00626d60();
-    start_array(field_bc);
-    start_array(field_d0);
-    start_array(field_e4);
-    set_vftable(this, &Class_00734b54::vftable);
-    field_90 = 0;
-    field_94 = 0;
-    field_98 = 0;
-    field_9c[0] = 0;
-    field_9c[1] = 0;
-    field_9c[2] = 0;
-    field_9c[3] = 0;
+    Dialog::construct();
+    start_array(listed_players);
+    start_array(listed_colours);
+    start_array(listed_states);
+    set_vftable(this, &AlliancesDialog::vftable);
+    name_list = 0;
+    race_list = 0;
+    state_list = 0;
+    action_buttons[0] = 0;
+    action_buttons[1] = 0;
+    action_buttons[2] = 0;
+    action_buttons[3] = 0;
     return this;
 }
 
-Class_00734b54 *Class_00734b54::FUN_005172b0(unsigned flags)
+AlliancesDialog *AlliancesDialog::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00734b54::vftable);
-    destroy_array(field_e4, &Class_0072b6b0::vftable);
-    destroy_array(field_d0, &Class_0072b6b0::vftable);
-    destroy_array(field_bc, &Class_0072b6b0::vftable);
+    set_vftable(this, &AlliancesDialog::vftable);
+    destroy_array(listed_states, &NumberArrayBase::vftable);
+    destroy_array(listed_colours, &NumberArrayBase::vftable);
+    destroy_array(listed_players, &NumberArrayBase::vftable);
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-void Class_00734b54::FUN_005187f0()
+void AlliancesDialog::scroll_with_names()
 {
-    int first = field_90->first_line;
+    int first = name_list->first_line;
     if (first != -1) {
-        field_94->scroll_to(first);
-        field_98->scroll_to(first);
+        race_list->scroll_to(first);
+        state_list->scroll_to(first);
     }
 }
 
-void Class_00734b54::FUN_00518820()
+void AlliancesDialog::scroll_with_races()
 {
-    int first = field_94->first_line;
+    int first = race_list->first_line;
     if (first != -1) {
-        field_90->scroll_to(first);
-        field_98->scroll_to(first);
+        name_list->scroll_to(first);
+        state_list->scroll_to(first);
     }
 }
 
-void Class_00734b54::FUN_00518850()
+void AlliancesDialog::scroll_with_states()
 {
-    int first = field_98->first_line;
+    int first = state_list->first_line;
     if (first != -1) {
-        field_90->scroll_to(first);
-        field_94->scroll_to(first);
+        name_list->scroll_to(first);
+        race_list->scroll_to(first);
     }
 }
 
 // The first button that does nothing yet
-__forceinline void Class_00734b54::give(const WideText *text, int what)
+__forceinline void AlliancesDialog::give(const WideText *text, int what)
 {
     int i;
     for (i = 0; i < 4; i++)
-        if (!field_ac[i])
+        if (!button_actions[i])
             break;
     if (i < 4) {
-        field_ac[i] = what;
-        field_9c[i]->set_text(text);
-        field_9c[i]->set_shown(5);
+        button_actions[i] = what;
+        action_buttons[i]->set_text(text);
+        action_buttons[i]->set_shown(5);
     }
 }
 
-void Class_00734b54::FUN_00518ce0()
+void AlliancesDialog::offer_alliance()
 {
-    int index = field_90->selection();
+    int index = name_list->selection();
     if (index != -1)
-        g_interface->FUN_0048de80(field_bc.elements[index]);
+        g_interface->offer_alliance(listed_players.elements[index]);
 }
 
-void Class_00734b54::FUN_00518d20()
+void AlliancesDialog::make_neutral()
 {
-    int index = field_90->selection();
+    int index = name_list->selection();
     if (index != -1)
-        g_interface->FUN_0048def0(field_bc.elements[index]);
+        g_interface->make_neutral(listed_players.elements[index]);
 }
 
-void Class_00734b54::FUN_00518d60()
+void AlliancesDialog::make_enemy()
 {
-    int index = field_90->selection();
+    int index = name_list->selection();
     if (index != -1)
-        g_interface->FUN_0048df60(field_bc.elements[index]);
+        g_interface->make_enemy(listed_players.elements[index]);
 }
 
 extern "C" int __stdcall FUN_005173f0(Dialog *window, unsigned message, int a, int b);
 
-int Class_00734b54::FUN_00517370()
+int AlliancesDialog::open_alliances()
 {
     open_dialog(this, 0x96, FUN_005173f0);
     return 1;
 }
 
-int Class_00734b54::FUN_005173e0()
+int AlliancesDialog::own_class_bits()
 {
     return 16;
 }
 
-// 0x518ce0, inline: VC6 has it so for the second button alone
-static __forceinline void offer(Class_00734b54 *dialog)
+// AlliancesDialog::offer_alliance, inline: VC6 has it so for the second button alone
+static __forceinline void offer(AlliancesDialog *dialog)
 {
-    int index = dialog->field_90->FUN_00409090();
+    int index = dialog->name_list->chosen_line();
     if (index != -1)
-        g_interface->FUN_0048de80(dialog->field_bc.elements[index]);
+        g_interface->offer_alliance(dialog->listed_players.elements[index]);
 }
 
 // What a button does, while the player's commands are taken
-static __forceinline void press(Class_00734b54 *dialog, int button)
+static __forceinline void press(AlliancesDialog *dialog, int button)
 {
-    switch (dialog->field_ac[button]) {
+    switch (dialog->button_actions[button]) {
     case 1:
         if (!commands_are_blocked()) {
             if (button == 1)
                 offer(dialog);
             else
-                dialog->FUN_00518ce0();
+                dialog->offer_alliance();
         }
         break;
     case 2:
         if (!commands_are_blocked())
-            dialog->FUN_00518d20();
+            dialog->make_neutral();
         break;
     case 3:
         if (!commands_are_blocked())
-            dialog->FUN_00518d60();
+            dialog->make_enemy();
         break;
     case 4:
         dialog->close(-1);
@@ -309,10 +311,10 @@ static __forceinline void press(Class_00734b54 *dialog, int button)
 
 extern "C" int __stdcall FUN_005173f0(Dialog *window, unsigned message, int a, int b)
 {
-    Class_00734b54 *dialog = (Class_00734b54 *)window;
+    AlliancesDialog *dialog = (AlliancesDialog *)window;
     switch (message) {
     case 1:
-        dialog->FUN_00517b10();
+        dialog->fill_lists();
         return 1;
     case 0:
         switch (a) {
@@ -333,38 +335,38 @@ extern "C" int __stdcall FUN_005173f0(Dialog *window, unsigned message, int a, i
     case 0x11:
         switch (a) {
         case 0x516: {
-            int index = dialog->field_90->FUN_00409090();
-            dialog->field_94->select_line(index);
-            dialog->field_98->select_line(index);
+            int index = dialog->name_list->chosen_line();
+            dialog->race_list->select_line(index);
+            dialog->state_list->select_line(index);
             if (index != -1)
-                dialog->FUN_005188e0(dialog->field_e4.elements[index]);
+                dialog->set_buttons_for(dialog->listed_states.elements[index]);
             return 1;
         }
         case 0x51b: {
-            int index = dialog->field_94->FUN_00409090();
-            dialog->field_90->select_line(index);
-            dialog->field_98->select_line(index);
+            int index = dialog->race_list->chosen_line();
+            dialog->name_list->select_line(index);
+            dialog->state_list->select_line(index);
             if (index != -1)
-                dialog->FUN_005188e0(dialog->field_e4.elements[index]);
+                dialog->set_buttons_for(dialog->listed_states.elements[index]);
             return 1;
         }
         case 0x469: {
-            int index = dialog->field_98->FUN_00409090();
-            dialog->field_90->select_line(index);
-            dialog->field_94->select_line(index);
+            int index = dialog->state_list->chosen_line();
+            dialog->name_list->select_line(index);
+            dialog->race_list->select_line(index);
             if (index != -1)
-                dialog->FUN_005188e0(dialog->field_e4.elements[index]);
+                dialog->set_buttons_for(dialog->listed_states.elements[index]);
             return 1;
         }
         }
         return 1;
     case 0x115:
         if (a == 0x516)
-            dialog->FUN_005187f0();
+            dialog->scroll_with_names();
         else if (a == 0x51b)
-            dialog->FUN_00518820();
+            dialog->scroll_with_races();
         else if (a == 0x469)
-            dialog->FUN_00518850();
+            dialog->scroll_with_states();
         return 1;
     case 0x101:
         if ((BYTE)b == 0x1b) {
@@ -379,63 +381,67 @@ extern "C" int __stdcall FUN_005173f0(Dialog *window, unsigned message, int a, i
     }
 }
 
-STATIC_TEXT(DAT_00780ac0, FUN_00517ae0)
-STATIC_TEXT(DAT_00780abc, FUN_00517ab0)
-STATIC_TEXT(DAT_00780ab8, FUN_00517a80)
-STATIC_TEXT(DAT_00780ab4, FUN_00517a50)
+STATIC_TEXT(g_alliance_status_waiting_in_allies_1_text, destruct_alliance_status_waiting_in_allies_1_text)
+STATIC_TEXT(g_alliance_status_ally_in_allies_1_text, destruct_alliance_status_ally_in_allies_1_text)
+STATIC_TEXT(g_alliance_status_neutral_in_allies_1_text, destruct_alliance_status_neutral_in_allies_1_text)
+STATIC_TEXT(g_alliance_status_enemy_in_allies_1_text, destruct_alliance_status_enemy_in_allies_1_text)
 
 // Those whose standing has changed have their entries put in again
-void Class_00734b54::FUN_00517740()
+void AlliancesDialog::refresh()
 {
-    int count = field_bc.count;
+    int count = listed_players.count;
     for (int i = 0; i < count; i++) {
-        int now = standing(field_bc.elements[i]);
-        if (now == field_e4.elements[i])
+        int now = standing(listed_players.elements[i]);
+        if (now == listed_states.elements[i])
             continue;
         WideText text;
         text.init();
-        field_e4.elements[i] = now;
+        listed_states.elements[i] = now;
         switch (now) {
         case 0:
-            START_STATIC(DAT_00780ac0, DAT_00780ac4, 1, FUN_00517ae0)
-            look_up(DAT_00780ac0, "translateAllianceStatusWaiting");
+            START_STATIC(g_alliance_status_waiting_in_allies_1_text, g_refresh_statics, 1,
+                         destruct_alliance_status_waiting_in_allies_1_text)
+            look_up(g_alliance_status_waiting_in_allies_1_text, "translateAllianceStatusWaiting");
             text.release();
-            text.buffer = DAT_00780ac0.buffer;
+            text.buffer = g_alliance_status_waiting_in_allies_1_text.buffer;
             text.buffer->references++;
             break;
         case 1:
-            START_STATIC(DAT_00780abc, DAT_00780ac4, 2, FUN_00517ab0)
-            look_up(DAT_00780abc, "translateAllianceStatusAlly");
+            START_STATIC(g_alliance_status_ally_in_allies_1_text, g_refresh_statics, 2,
+                         destruct_alliance_status_ally_in_allies_1_text)
+            look_up(g_alliance_status_ally_in_allies_1_text, "translateAllianceStatusAlly");
             text.release();
-            text.buffer = DAT_00780abc.buffer;
+            text.buffer = g_alliance_status_ally_in_allies_1_text.buffer;
             text.buffer->references++;
             break;
         case 2:
-            START_STATIC(DAT_00780ab8, DAT_00780ac4, 4, FUN_00517a80)
-            look_up(DAT_00780ab8, "translateAllianceStatusNeutral");
+            START_STATIC(g_alliance_status_neutral_in_allies_1_text, g_refresh_statics, 4,
+                         destruct_alliance_status_neutral_in_allies_1_text)
+            look_up(g_alliance_status_neutral_in_allies_1_text, "translateAllianceStatusNeutral");
             text.release();
-            text.buffer = DAT_00780ab8.buffer;
+            text.buffer = g_alliance_status_neutral_in_allies_1_text.buffer;
             text.buffer->references++;
             break;
         case 3:
-            START_STATIC(DAT_00780ab4, DAT_00780ac4, 8, FUN_00517a50)
-            look_up(DAT_00780ab4, "translateAllianceStatusEnemy");
+            START_STATIC(g_alliance_status_enemy_in_allies_1_text, g_refresh_statics, 8,
+                         destruct_alliance_status_enemy_in_allies_1_text)
+            look_up(g_alliance_status_enemy_in_allies_1_text, "translateAllianceStatusEnemy");
             text.release();
-            text.buffer = DAT_00780ab4.buffer;
+            text.buffer = g_alliance_status_enemy_in_allies_1_text.buffer;
             text.buffer->references++;
             break;
         }
-        int selected = field_98->selection() == i;
-        field_98->FUN_006331e0(i);
-        field_98->insert(i, text.buffer->text, field_d0.elements[i] + 1);
+        int selected = state_list->selection() == i;
+        state_list->remove_line(i);
+        state_list->insert(i, text.buffer->text, listed_colours.elements[i] + 1);
         if (selected) {
-            field_98->select_line(i);
-            FUN_005188e0(now);
+            state_list->select_line(i);
+            set_buttons_for(now);
         }
-        int first = field_90->first_line;
+        int first = name_list->first_line;
         if (first != -1) {
-            field_94->scroll_to(first);
-            field_98->scroll_to(first);
+            race_list->scroll_to(first);
+            state_list->scroll_to(first);
         }
         text.release();
     }
@@ -444,21 +450,21 @@ void Class_00734b54::FUN_00517740()
 STATIC_TEXT(DAT_00780aac, FUN_005183e0)
 STATIC_TEXT(DAT_00780aa8, FUN_005183b0)
 STATIC_TEXT(DAT_00780aa4, FUN_00518380)
-STATIC_TEXT(DAT_00780aa0, FUN_00518350)
-STATIC_TEXT(DAT_00780a9c, FUN_00518320)
-STATIC_TEXT(DAT_00780a98, FUN_005182f0)
-STATIC_TEXT(DAT_00780a94, FUN_005182c0)
-STATIC_TEXT(DAT_00780a90, FUN_00518290)
-STATIC_TEXT(DAT_00780a88, FUN_00518260)
-STATIC_TEXT(DAT_00780a84, FUN_00518230)
-STATIC_TEXT(DAT_00780a80, FUN_00518200)
+STATIC_TEXT(g_race_ed_in_allies_2_text, destruct_race_ed_in_allies_2_text)
+STATIC_TEXT(g_race_ucs_in_allies_2_text, destruct_race_ucs_in_allies_2_text)
+STATIC_TEXT(g_race_lc_in_allies_2_text, destruct_race_lc_in_allies_2_text)
+STATIC_TEXT(g_alliance_status_waiting_in_allies_2_text, destruct_alliance_status_waiting_in_allies_2_text)
+STATIC_TEXT(g_alliance_status_ally_in_allies_2_text, destruct_alliance_status_ally_in_allies_2_text)
+STATIC_TEXT(g_alliance_status_neutral_in_allies_2_text, destruct_alliance_status_neutral_in_allies_2_text)
+STATIC_TEXT(g_alliance_status_enemy_in_allies_2_text, destruct_alliance_status_enemy_in_allies_2_text)
+STATIC_TEXT(g_dialog_button_close_in_allies_2_text, destruct_dialog_button_close_in_allies_2_text)
 
 // --- a player's name when it has none ---------------------------------------
 
-STATIC_TEXT(DAT_00780a78, FUN_005186b0)
-STATIC_TEXT(DAT_00780a74, FUN_00518680)
-STATIC_TEXT(DAT_00780a70, FUN_00518650)
-STATIC_TEXT(DAT_00780a6c, FUN_00518620)
+STATIC_TEXT(g_player_name_ed_in_allies_1_text, destruct_player_name_ed_in_allies_1_text)
+STATIC_TEXT(g_player_name_ucs_text, destruct_player_name_ucs_text)
+STATIC_TEXT(g_player_name_lc_text, destruct_player_name_lc_text)
+STATIC_TEXT(g_player_name_ed_in_allies_2_text, destruct_player_name_ed_in_allies_2_text)
 
 // A string shared with a static one, the count read once
 static __forceinline void share_name(WideText *to, WideText &from)
@@ -468,33 +474,35 @@ static __forceinline void share_name(WideText *to, WideText &from)
     from.buffer->references++;
 }
 
-extern "C" void __stdcall FUN_00518410(WideText *name, int race)
+extern "C" void __stdcall name_by_race(WideText *name, int race)
 {
     if (name->buffer->length)
         return;
     switch (race) {
     case RACE_UCS: {
-        START_STATIC(DAT_00780a74, DAT_00780a7c, 2, FUN_00518680)
-        look_up(DAT_00780a74, "translatePlayerNameUCS");
-        share_name(name, DAT_00780a74);
+        START_STATIC(g_player_name_ucs_text, g_name_by_race_statics, 2, destruct_player_name_ucs_text)
+        look_up(g_player_name_ucs_text, "translatePlayerNameUCS");
+        share_name(name, g_player_name_ucs_text);
         return;
     }
     case RACE_ED: {
-        START_STATIC(DAT_00780a78, DAT_00780a7c, 1, FUN_005186b0)
-        look_up(DAT_00780a78, "translatePlayerNameED");
-        share_name(name, DAT_00780a78);
+        START_STATIC(g_player_name_ed_in_allies_1_text, g_name_by_race_statics, 1,
+                     destruct_player_name_ed_in_allies_1_text)
+        look_up(g_player_name_ed_in_allies_1_text, "translatePlayerNameED");
+        share_name(name, g_player_name_ed_in_allies_1_text);
         return;
     }
     case RACE_LC: {
-        START_STATIC(DAT_00780a70, DAT_00780a7c, 4, FUN_00518650)
-        look_up(DAT_00780a70, "translatePlayerNameLC");
-        share_name(name, DAT_00780a70);
+        START_STATIC(g_player_name_lc_text, g_name_by_race_statics, 4, destruct_player_name_lc_text)
+        look_up(g_player_name_lc_text, "translatePlayerNameLC");
+        share_name(name, g_player_name_lc_text);
         return;
     }
     default: {
-        START_STATIC(DAT_00780a6c, DAT_00780a7c, 8, FUN_00518620)
-        look_up(DAT_00780a6c, "translatePlayerNameED");
-        share_name(name, DAT_00780a6c);
+        START_STATIC(g_player_name_ed_in_allies_2_text, g_name_by_race_statics, 8,
+                     destruct_player_name_ed_in_allies_2_text)
+        look_up(g_player_name_ed_in_allies_2_text, "translatePlayerNameED");
+        share_name(name, g_player_name_ed_in_allies_2_text);
         return;
     }
     }
@@ -504,14 +512,14 @@ STATIC_TEXT(DAT_00780a64, FUN_005187c0)
 
 // A text in a player's colour: the tags the library's texts have around it.
 // It goes through the code page's bytes, where the closing tag is added
-extern "C" void __stdcall FUN_005186e0(WideText *text, int colour)
+extern "C" void __stdcall colour_text_called(WideText *text, int colour)
 {
-    START_STATIC(DAT_00780a64, DAT_00780a68, 1, FUN_005187c0)
+    START_STATIC(DAT_00780a64, g_colour_text_called_statics, 1, FUN_005187c0)
     format_wide(&DAT_00780a64, L"<0x%X>", DAT_00746514[colour]);
     WideText joined, coloured;
     ByteText bytes, closed;
-    LS_00716de0(&joined, &DAT_00780a64, text)->to_bytes(&bytes);
-    FUN_006ff6a0(&closed, &bytes, "<*>")->to_wide(&coloured);
+    join_wide_texts(&joined, &DAT_00780a64, text)->to_bytes(&bytes);
+    join_byte_texts(&closed, &bytes, "<*>")->to_wide(&coloured);
     text->release();
     text->buffer = coloured.buffer;
     text->buffer->references++;
@@ -524,67 +532,71 @@ extern "C" void __stdcall FUN_005186e0(WideText *text, int colour)
 
 // --- the alliances' lists and buttons ---------------------------------------
 
-STATIC_TEXT(DAT_00780a5c, FUN_00518cb0)
-STATIC_TEXT(DAT_00780a58, FUN_00518c80)
-STATIC_TEXT(DAT_00780a54, FUN_00518c50)
-STATIC_TEXT(DAT_00780a50, FUN_00518c20)
+STATIC_TEXT(g_dialog_alliance_neutral_text, destruct_dialog_alliance_neutral_text)
+STATIC_TEXT(g_dialog_alliance_enemy_text, destruct_dialog_alliance_enemy_text)
+STATIC_TEXT(g_dialog_alliance_ally_text, destruct_dialog_alliance_ally_text)
+STATIC_TEXT(g_dialog_button_close_in_allies_1_text, destruct_dialog_button_close_in_allies_1_text)
 
-void Class_00734b54::FUN_005188e0(int state)
+void AlliancesDialog::set_buttons_for(int state)
 {
     for (int i = 0; i < 4; i++) {
-        field_ac[i] = 0;
-        field_9c[i]->set_shown(0);
+        button_actions[i] = 0;
+        action_buttons[i]->set_shown(0);
     }
-    START_STATIC(DAT_00780a5c, DAT_00780a60, 1, FUN_00518cb0)
-    START_STATIC(DAT_00780a58, DAT_00780a60, 2, FUN_00518c80)
-    START_STATIC(DAT_00780a54, DAT_00780a60, 4, FUN_00518c50)
-    START_STATIC(DAT_00780a50, DAT_00780a60, 8, FUN_00518c20)
-    if (!DAT_00780a5c.buffer->length) {
-        look_up_text(&DAT_00780a5c, "translateDialogAllianceNeutral");
-        look_up_text(&DAT_00780a58, "translateDialogAllianceEnemy");
-        look_up_text(&DAT_00780a54, "translateDialogAllianceAlly");
-        look_up_text(&DAT_00780a50, "translateDialogButtonClose");
+    START_STATIC(g_dialog_alliance_neutral_text, g_set_buttons_for_statics, 1,
+                 destruct_dialog_alliance_neutral_text)
+    START_STATIC(g_dialog_alliance_enemy_text, g_set_buttons_for_statics, 2,
+                 destruct_dialog_alliance_enemy_text)
+    START_STATIC(g_dialog_alliance_ally_text, g_set_buttons_for_statics, 4,
+                 destruct_dialog_alliance_ally_text)
+    START_STATIC(g_dialog_button_close_in_allies_1_text, g_set_buttons_for_statics, 8,
+                 destruct_dialog_button_close_in_allies_1_text)
+    if (!g_dialog_alliance_neutral_text.buffer->length) {
+        look_up_text(&g_dialog_alliance_neutral_text, "translateDialogAllianceNeutral");
+        look_up_text(&g_dialog_alliance_enemy_text, "translateDialogAllianceEnemy");
+        look_up_text(&g_dialog_alliance_ally_text, "translateDialogAllianceAlly");
+        look_up_text(&g_dialog_button_close_in_allies_1_text, "translateDialogButtonClose");
     }
     switch (state) {
     case 0:
-        give(&DAT_00780a5c, 2);
-        give(&DAT_00780a58, 3);
-        give(&DAT_00780a50, 4);
+        give(&g_dialog_alliance_neutral_text, 2);
+        give(&g_dialog_alliance_enemy_text, 3);
+        give(&g_dialog_button_close_in_allies_1_text, 4);
         return;
     case 1:
-        give(&DAT_00780a5c, 2);
-        give(&DAT_00780a58, 3);
-        give(&DAT_00780a50, 4);
+        give(&g_dialog_alliance_neutral_text, 2);
+        give(&g_dialog_alliance_enemy_text, 3);
+        give(&g_dialog_button_close_in_allies_1_text, 4);
         return;
     case 2:
-        FUN_00518880(&DAT_00780a54, 1);
-        FUN_00518880(&DAT_00780a58, 3);
+        add_button(&g_dialog_alliance_ally_text, 1);
+        add_button(&g_dialog_alliance_enemy_text, 3);
         break;
     case 3:
-        FUN_00518880(&DAT_00780a54, 1);
-        FUN_00518880(&DAT_00780a5c, 2);
+        add_button(&g_dialog_alliance_ally_text, 1);
+        add_button(&g_dialog_alliance_neutral_text, 2);
         break;
     }
-    FUN_00518880(&DAT_00780a50, 4);
+    add_button(&g_dialog_button_close_in_allies_1_text, 4);
 }
 
-void Class_00734b54::FUN_00518880(const WideText *text, int what)
+void AlliancesDialog::add_button(const WideText *text, int what)
 {
     give(text, what);
 }
 
 // --- an alliance offered ----------------------------------------------------
 
-Class_00734bec *Class_00734bec::construct()
+AllianceOfferDialog *AllianceOfferDialog::construct()
 {
-    FUN_00626d60();
-    set_vftable(this, &Class_00734bec::vftable);
+    Dialog::construct();
+    set_vftable(this, &AllianceOfferDialog::vftable);
     return this;
 }
 
-Class_00734bec *Class_00734bec::FUN_00518dc0(unsigned flags)
+AllianceOfferDialog *AllianceOfferDialog::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00734bec::vftable);
+    set_vftable(this, &AllianceOfferDialog::vftable);
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -593,14 +605,14 @@ Class_00734bec *Class_00734bec::FUN_00518dc0(unsigned flags)
 
 extern "C" int __stdcall FUN_00518e70(Dialog *window, unsigned message, int a, int b);
 
-int Class_00734bec::FUN_00518df0(int player)
+int AllianceOfferDialog::open_offer(int player)
 {
-    field_90 = player;
+    offering_player = player;
     open_dialog(this, 0x97, FUN_00518e70);
     return 1;
 }
 
-int Class_00734bec::FUN_00518e60()
+int AllianceOfferDialog::own_class_bits()
 {
     return 17;
 }
@@ -609,21 +621,21 @@ extern "C" int __stdcall FUN_00518e70(Dialog *window, unsigned message, int a, i
 {
     switch (message) {
     case 1:
-        ((Class_00734bec *)window)->FUN_00518f30();
+        ((AllianceOfferDialog *)window)->show_question();
         return 1;
     case 0:
         switch (a) {
         case 0x519: {
             if (commands_are_blocked())
                 break;
-            Class_00734bec *dialog = (Class_00734bec *)window;
-            g_interface->FUN_0048dfd0(dialog->field_90, 1);
+            AllianceOfferDialog *dialog = (AllianceOfferDialog *)window;
+            g_interface->answer_alliance_offer(dialog->offering_player, 1);
             dialog->close(-1);
             break;
         }
         case 2: {
-            Class_00734bec *dialog = (Class_00734bec *)window;
-            g_interface->FUN_0048dfd0(dialog->field_90, 0);
+            AllianceOfferDialog *dialog = (AllianceOfferDialog *)window;
+            g_interface->answer_alliance_offer(dialog->offering_player, 0);
             dialog->close(-1);
             break;
         }
@@ -631,8 +643,8 @@ extern "C" int __stdcall FUN_00518e70(Dialog *window, unsigned message, int a, i
         return 1;
     case 0x101:
         if ((BYTE)b == 0x1b) {
-            Class_00734bec *dialog = (Class_00734bec *)window;
-            g_interface->FUN_0048dfd0(dialog->field_90, 0);
+            AllianceOfferDialog *dialog = (AllianceOfferDialog *)window;
+            g_interface->answer_alliance_offer(dialog->offering_player, 0);
             dialog->close(-1);
             return 1;
         }
@@ -644,44 +656,45 @@ extern "C" int __stdcall FUN_00518e70(Dialog *window, unsigned message, int a, i
     }
 }
 
-STATIC_TEXT(DAT_00780a48, FUN_00519240)
+STATIC_TEXT(g_alliance_message_from_player_text, destruct_alliance_message_from_player_text)
 STATIC_TEXT(DAT_00780a44, FUN_00519210)
 STATIC_TEXT(DAT_00780a40, FUN_005191e0)
 
 // The question, and the name of the player who asks after it
-void Class_00734bec::FUN_00518f30()
+void AllianceOfferDialog::show_question()
 {
-    if (!g_players[field_90])
+    if (!g_players[offering_player])
         return;
-    START_STATIC(DAT_00780a48, DAT_00780a4c, 1, FUN_00519240)
-    look_up(DAT_00780a48, "translateAllianceMessageFromPlayer");
-    START_STATIC(DAT_00780a44, DAT_00780a4c, 2, FUN_00519210)
-    START_STATIC(DAT_00780a40, DAT_00780a4c, 4, FUN_005191e0)
-    g_players[field_90]->FUN_0046de40((WideText *)&DAT_00780a40);
-    FUN_00518410(&DAT_00780a40, g_players[field_90]->race);
-    FUN_005186e0(&DAT_00780a40, g_players[field_90]->colour);
-    share_text(DAT_00780a44, DAT_00780a48);
+    START_STATIC(g_alliance_message_from_player_text, g_show_question_statics, 1,
+                 destruct_alliance_message_from_player_text)
+    look_up(g_alliance_message_from_player_text, "translateAllianceMessageFromPlayer");
+    START_STATIC(DAT_00780a44, g_show_question_statics, 2, FUN_00519210)
+    START_STATIC(DAT_00780a40, g_show_question_statics, 4, FUN_005191e0)
+    g_players[offering_player]->copy_name((WideText *)&DAT_00780a40);
+    name_by_race(&DAT_00780a40, g_players[offering_player]->race);
+    colour_text_called(&DAT_00780a40, g_players[offering_player]->colour);
+    share_text(DAT_00780a44, g_alliance_message_from_player_text);
     append_text(DAT_00780a44, DAT_00780a40.buffer->text);
     ((Control *)control(0x51a))->set_text(&DAT_00780a44);
 }
 
 // --- units or money given to an ally ----------------------------------------
 
-Class_00734c84 *Class_00734c84::construct()
+GiftDialog *GiftDialog::construct()
 {
-    FUN_00626d60();
-    start_array(field_94, &Class_0072b6b0::vftable);
-    field_ac = 0;
-    field_b0 = 0;
-    field_b4 = 0;
-    set_vftable(this, &Class_00734c84::vftable);
+    Dialog::construct();
+    start_array(ally_numbers, &NumberArrayBase::vftable);
+    name_list = 0;
+    race_list = 0;
+    amount_button = 0;
+    set_vftable(this, &GiftDialog::vftable);
     return this;
 }
 
-Class_00734c84 *Class_00734c84::FUN_005192b0(unsigned flags)
+GiftDialog *GiftDialog::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00734c84::vftable);
-    destroy_array(field_94, &Class_0072b6b0::vftable);
+    set_vftable(this, &GiftDialog::vftable);
+    destroy_array(ally_numbers, &NumberArrayBase::vftable);
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -689,48 +702,48 @@ Class_00734c84 *Class_00734c84::FUN_005192b0(unsigned flags)
 }
 
 // The first amount again, as a game begins
-extern "C" void FUN_00519300()
+extern "C" void forget_gift_amount()
 {
-    DAT_00781464 = 0;
+    g_chosen_gift = 0;
 }
 
-extern "C" int __stdcall FUN_00519390(Dialog *window, unsigned message, int a, int b);
+extern "C" int __stdcall gift_dialog_message(Dialog *window, unsigned message, int a, int b);
 
-int Class_00734c84::FUN_00519310(int money)
+int GiftDialog::open_gift(int money)
 {
-    field_90 = money;
-    open_dialog(this, 0x98, FUN_00519390);
+    is_money = money;
+    open_dialog(this, 0x98, gift_dialog_message);
     return 1;
 }
 
-int Class_00734c84::FUN_00519380()
+int GiftDialog::own_class_bits()
 {
     return 18;
 }
 
 STATIC_TEXT(DAT_00780a10, FUN_00519dc0)
 
-extern "C" int __stdcall FUN_00519390(Dialog *window, unsigned message, int a, int b)
+extern "C" int __stdcall gift_dialog_message(Dialog *window, unsigned message, int a, int b)
 {
-    Class_00734c84 *dialog = (Class_00734c84 *)window;
+    GiftDialog *dialog = (GiftDialog *)window;
     switch (message) {
     case 1:
-        dialog->FUN_00519690();
+        dialog->set_controls();
         return 1;
     case 0:
         switch (a) {
         case 1: {
             if (commands_are_blocked())
                 break;
-            int index = dialog->field_ac->selection();
+            int index = dialog->name_list->selection();
             if (index != -1) {
-                if (!dialog->field_90)
-                    g_interface->FUN_0048e050(dialog->field_94.elements[index]);
+                if (!dialog->is_money)
+                    g_interface->FUN_0048e050(dialog->ally_numbers.elements[index]);
                 else
-                    g_interface->FUN_0048e0b0(dialog->field_94.elements[index],
-                                              DAT_007466c0[DAT_00781464]);
+                    g_interface->FUN_0048e0b0(dialog->ally_numbers.elements[index],
+                                              g_gift_amounts[g_chosen_gift]);
             }
-            if (dialog->field_90)
+            if (dialog->is_money)
                 break;
             dialog->close(-1);
             return 1;
@@ -743,13 +756,13 @@ extern "C" int __stdcall FUN_00519390(Dialog *window, unsigned message, int a, i
             if (commands_are_blocked())
                 break;
             int amount;
-            if (DAT_00781464 >= 3
-                || (amount = DAT_007466c0[++DAT_00781464],
+            if (g_chosen_gift >= 3
+                || (amount = g_gift_amounts[++g_chosen_gift],
                     g_interface->get_part()->money < amount))
-                DAT_00781464 = 0;
-            START_STATIC(DAT_00780a10, DAT_00780a14, 1, FUN_00519dc0)
-            format_wide(&DAT_00780a10, L"%d", DAT_007466c0[DAT_00781464]);
-            dialog->field_b4->set_text(&DAT_00780a10);
+                g_chosen_gift = 0;
+            START_STATIC(DAT_00780a10, g_gift_dialog_message_statics, 1, FUN_00519dc0)
+            format_wide(&DAT_00780a10, L"%d", g_gift_amounts[g_chosen_gift]);
+            dialog->amount_button->set_text(&DAT_00780a10);
             return 1;
         }
         }
@@ -757,22 +770,22 @@ extern "C" int __stdcall FUN_00519390(Dialog *window, unsigned message, int a, i
     case 0x11:
         switch (a) {
         case 0x516:
-            dialog->field_b0->select_line(dialog->field_ac->selection());
+            dialog->race_list->select_line(dialog->name_list->selection());
             break;
         case 0x51b:
-            dialog->field_ac->select_line(dialog->field_b0->selection());
+            dialog->name_list->select_line(dialog->race_list->selection());
             break;
         }
         return 1;
     case 0x115:
         if (a == 0x516) {
-            int first = dialog->field_ac->first_line;
+            int first = dialog->name_list->first_line;
             if (first != -1)
-                dialog->field_b0->scroll_to(first);
+                dialog->race_list->scroll_to(first);
         } else if (a == 0x51b) {
-            int first = dialog->field_b0->first_line;
+            int first = dialog->race_list->first_line;
             if (first != -1)
-                dialog->field_ac->scroll_to(first);
+                dialog->name_list->scroll_to(first);
         }
         return 1;
     case 0x101:
@@ -788,193 +801,206 @@ extern "C" int __stdcall FUN_00519390(Dialog *window, unsigned message, int a, i
     }
 }
 
-void Class_00734c84::FUN_00519660()
+void GiftDialog::refresh()
 {
-    if (g_interface->get_part()->player->field_3c != field_a8)
-        FUN_00519940();
+    if (g_interface->get_part()->player->allies != listed_allies)
+        fill_lists();
 }
 
-STATIC_TEXT(DAT_00780a38, FUN_00519910)
+STATIC_TEXT(g_dialog_give_money_to_ally_text, destruct_dialog_give_money_to_ally_text)
 STATIC_TEXT(DAT_00780a34, FUN_005198e0)
-STATIC_TEXT(DAT_00780a30, FUN_005198b0)
+STATIC_TEXT(g_dialog_give_units_to_ally_text, destruct_dialog_give_units_to_ally_text)
 
-void Class_00734c84::FUN_00519690()
+void GiftDialog::set_controls()
 {
     WideText title;
     title.init();
-    field_ac = (ListControl *)control(0x516);
-    field_b0 = (ListControl *)control(0x51b);
-    field_b4 = (Control *)control(0x51c);
-    if (field_90 == 1) {
-        START_STATIC(DAT_00780a38, DAT_00780a3c, 1, FUN_00519910)
-        look_up(DAT_00780a38, "translateDialogGiveMoneyToAlly");
-        share_text(title, DAT_00780a38);
-        field_b4->set_shown(5);
-        START_STATIC(DAT_00780a34, DAT_00780a3c, 2, FUN_005198e0)
-        format_wide(&DAT_00780a34, L"%d", DAT_007466c0[DAT_00781464]);
-        field_b4->set_text(&DAT_00780a34);
+    name_list = (ListControl *)control(0x516);
+    race_list = (ListControl *)control(0x51b);
+    amount_button = (Control *)control(0x51c);
+    if (is_money == 1) {
+        START_STATIC(g_dialog_give_money_to_ally_text, g_set_controls_statics, 1,
+                     destruct_dialog_give_money_to_ally_text)
+        look_up(g_dialog_give_money_to_ally_text, "translateDialogGiveMoneyToAlly");
+        share_text(title, g_dialog_give_money_to_ally_text);
+        amount_button->set_shown(5);
+        START_STATIC(DAT_00780a34, g_set_controls_statics, 2, FUN_005198e0)
+        format_wide(&DAT_00780a34, L"%d", g_gift_amounts[g_chosen_gift]);
+        amount_button->set_text(&DAT_00780a34);
     } else {
-        START_STATIC(DAT_00780a30, DAT_00780a3c, 4, FUN_005198b0)
-        look_up(DAT_00780a30, "translateDialogGiveUnitsToAlly");
-        share_text(title, DAT_00780a30);
+        START_STATIC(g_dialog_give_units_to_ally_text, g_set_controls_statics, 4,
+                     destruct_dialog_give_units_to_ally_text)
+        look_up(g_dialog_give_units_to_ally_text, "translateDialogGiveUnitsToAlly");
+        share_text(title, g_dialog_give_units_to_ally_text);
         ((Control *)control(0x51c))->set_shown(0);
     }
     ((Control *)control(0x51d))->set_text(&title);
-    FUN_00519940();
+    fill_lists();
     drop_text(title);
 }
 
 STATIC_TEXT(DAT_00780a28, FUN_00519d90)
 STATIC_TEXT(DAT_00780a24, FUN_00519d60)
-STATIC_TEXT(DAT_00780a20, FUN_00519d30)
-STATIC_TEXT(DAT_00780a1c, FUN_00519d00)
-STATIC_TEXT(DAT_00780a18, FUN_00519cd0)
+STATIC_TEXT(g_race_ed_in_allies_1_text, destruct_race_ed_in_allies_1_text)
+STATIC_TEXT(g_race_ucs_in_allies_1_text, destruct_race_ucs_in_allies_1_text)
+STATIC_TEXT(g_race_lc_in_allies_1_text, destruct_race_lc_in_allies_1_text)
 
-void Class_00734c84::FUN_00519940()
+void GiftDialog::fill_lists()
 {
-    START_STATIC(DAT_00780a28, DAT_00780a2c, 1, FUN_00519d90)
-    START_STATIC(DAT_00780a24, DAT_00780a2c, 2, FUN_00519d60)
-    if (field_94.count > 0)
-        field_94.count = 0;
-    field_ac->clear();
-    field_b0->clear();
-    field_a8 = g_interface->get_part()->player->field_3c;
+    START_STATIC(DAT_00780a28, g_fill_lists_statics_3, 1, FUN_00519d90)
+    START_STATIC(DAT_00780a24, g_fill_lists_statics_3, 2, FUN_00519d60)
+    if (ally_numbers.count > 0)
+        ally_numbers.count = 0;
+    name_list->clear();
+    race_list->clear();
+    listed_allies = g_interface->get_part()->player->allies;
     int own = g_interface->get_part()->player_number;
     int level = g_interface->get_part()->get_level_index();
     for (Player **slot = g_players; slot < g_players + 16; slot++) {
         // A person's, or one the computer plays whose feature bit 0 is set
         Player *player = *slot;
         int number;
-        if (!player || (number = player->field_34) == own
+        if (!player || (number = player->number_in_game) == own
             || (player->part_in(level) && player->part_in(level)->get_ai()
                 && !(player->part_in(level)->get_ai()->features & 1))
-            || !(field_a8 & 1 << number))
+            || !(listed_allies & 1 << number))
             continue;
-        field_94.add_sized(number);
-        player->FUN_0046de40((WideText *)&DAT_00780a28);
-        FUN_00518410(&DAT_00780a28, player->race);
-        field_ac->append(DAT_00780a28.buffer->text, player->colour + 1);
+        ally_numbers.add_sized(number);
+        player->copy_name((WideText *)&DAT_00780a28);
+        name_by_race(&DAT_00780a28, player->race);
+        name_list->append(DAT_00780a28.buffer->text, player->colour + 1);
         switch (player->race) {
         case RACE_UCS:
-            START_STATIC(DAT_00780a1c, DAT_00780a2c, 8, FUN_00519d00)
-            look_up(DAT_00780a1c, "translateRaceUCS");
-            share_text(DAT_00780a24, DAT_00780a1c);
+            START_STATIC(g_race_ucs_in_allies_1_text, g_fill_lists_statics_3, 8,
+                         destruct_race_ucs_in_allies_1_text)
+            look_up(g_race_ucs_in_allies_1_text, "translateRaceUCS");
+            share_text(DAT_00780a24, g_race_ucs_in_allies_1_text);
             break;
         case RACE_ED:
-            START_STATIC(DAT_00780a20, DAT_00780a2c, 4, FUN_00519d30)
-            look_up(DAT_00780a20, "translateRaceED");
-            share_text(DAT_00780a24, DAT_00780a20);
+            START_STATIC(g_race_ed_in_allies_1_text, g_fill_lists_statics_3, 4,
+                         destruct_race_ed_in_allies_1_text)
+            look_up(g_race_ed_in_allies_1_text, "translateRaceED");
+            share_text(DAT_00780a24, g_race_ed_in_allies_1_text);
             break;
         case RACE_LC:
-            START_STATIC(DAT_00780a18, DAT_00780a2c, 0x10, FUN_00519cd0)
-            look_up(DAT_00780a18, "translateRaceLC");
-            share_text(DAT_00780a24, DAT_00780a18);
+            START_STATIC(g_race_lc_in_allies_1_text, g_fill_lists_statics_3, 0x10,
+                         destruct_race_lc_in_allies_1_text)
+            look_up(g_race_lc_in_allies_1_text, "translateRaceLC");
+            share_text(DAT_00780a24, g_race_lc_in_allies_1_text);
             break;
         }
-        field_b0->append(DAT_00780a24.buffer->text, player->colour + 1);
+        race_list->append(DAT_00780a24.buffer->text, player->colour + 1);
     }
-    if (field_ac->texts.count == 1) {
-        field_ac->select_line(0);
-        field_b0->select_line(0);
+    if (name_list->texts.count == 1) {
+        name_list->select_line(0);
+        race_list->select_line(0);
     }
 }
 
 // Made last, for the function before the lists'
-void Class_00734b54::FUN_00517b10()
+void AlliancesDialog::fill_lists()
 {
-    field_90 = (ListControl *)control(0x516);
-    field_94 = (ListControl *)control(0x51b);
-    field_98 = (ListControl *)control(0x469);
-    field_9c[0] = (Control *)control(0x517);
-    field_9c[1] = (Control *)control(0x518);
-    field_9c[2] = (Control *)control(0x519);
-    field_9c[3] = (Control *)control(0x51a);
-    START_STATIC(DAT_00780aac, DAT_00780ab0, 1, FUN_005183e0)
-    START_STATIC(DAT_00780aa8, DAT_00780ab0, 2, FUN_005183b0)
-    START_STATIC(DAT_00780aa4, DAT_00780ab0, 4, FUN_00518380)
+    name_list = (ListControl *)control(0x516);
+    race_list = (ListControl *)control(0x51b);
+    state_list = (ListControl *)control(0x469);
+    action_buttons[0] = (Control *)control(0x517);
+    action_buttons[1] = (Control *)control(0x518);
+    action_buttons[2] = (Control *)control(0x519);
+    action_buttons[3] = (Control *)control(0x51a);
+    START_STATIC(DAT_00780aac, g_fill_lists_statics, 1, FUN_005183e0)
+    START_STATIC(DAT_00780aa8, g_fill_lists_statics, 2, FUN_005183b0)
+    START_STATIC(DAT_00780aa4, g_fill_lists_statics, 4, FUN_00518380)
     int own = g_interface->get_part()->player_number;
     int level = g_interface->get_part()->get_level_index();
     for (Player **slot = g_players; slot < g_players + 16; slot++) {
         // A person's, or one the computer plays whose feature bit 0 is set
         Player *player = *slot;
         int number;
-        if (!player || (number = player->field_34) == own
+        if (!player || (number = player->number_in_game) == own
             || (player->part_in(level) && player->part_in(level)->get_ai()
                 && !(player->part_in(level)->get_ai()->features & 1)))
             continue;
-        field_bc.add_sized(number);
-        field_d0.add_sized(player->colour);
-        player->FUN_0046de40((WideText *)&DAT_00780aac);
-        FUN_00518410(&DAT_00780aac, player->race);
-        field_90->append(DAT_00780aac.buffer->text, player->colour + 1);
+        listed_players.add_sized(number);
+        listed_colours.add_sized(player->colour);
+        player->copy_name((WideText *)&DAT_00780aac);
+        name_by_race(&DAT_00780aac, player->race);
+        name_list->append(DAT_00780aac.buffer->text, player->colour + 1);
         switch (player->race) {
         case RACE_UCS:
-            START_STATIC(DAT_00780a9c, DAT_00780ab0, 0x10, FUN_00518320)
-            look_up(DAT_00780a9c, "translateRaceUCS");
-            share_text(DAT_00780aa8, DAT_00780a9c);
+            START_STATIC(g_race_ucs_in_allies_2_text, g_fill_lists_statics, 0x10,
+                         destruct_race_ucs_in_allies_2_text)
+            look_up(g_race_ucs_in_allies_2_text, "translateRaceUCS");
+            share_text(DAT_00780aa8, g_race_ucs_in_allies_2_text);
             break;
         case RACE_ED:
-            START_STATIC(DAT_00780aa0, DAT_00780ab0, 8, FUN_00518350)
-            look_up(DAT_00780aa0, "translateRaceED");
-            share_text(DAT_00780aa8, DAT_00780aa0);
+            START_STATIC(g_race_ed_in_allies_2_text, g_fill_lists_statics, 8,
+                         destruct_race_ed_in_allies_2_text)
+            look_up(g_race_ed_in_allies_2_text, "translateRaceED");
+            share_text(DAT_00780aa8, g_race_ed_in_allies_2_text);
             break;
         case RACE_LC:
-            START_STATIC(DAT_00780a98, DAT_00780ab0, 0x20, FUN_005182f0)
-            look_up(DAT_00780a98, "translateRaceLC");
-            share_text(DAT_00780aa8, DAT_00780a98);
+            START_STATIC(g_race_lc_in_allies_2_text, g_fill_lists_statics, 0x20,
+                         destruct_race_lc_in_allies_2_text)
+            look_up(g_race_lc_in_allies_2_text, "translateRaceLC");
+            share_text(DAT_00780aa8, g_race_lc_in_allies_2_text);
             break;
         }
-        field_94->append(DAT_00780aa8.buffer->text, player->colour + 1);
+        race_list->append(DAT_00780aa8.buffer->text, player->colour + 1);
         int now = standing(number);
         switch (now) {
         case 0:
-            START_STATIC(DAT_00780a94, DAT_00780ab0, 0x40, FUN_005182c0)
-            look_up(DAT_00780a94, "translateAllianceStatusWaiting");
-            share_text(DAT_00780aa4, DAT_00780a94);
+            START_STATIC(g_alliance_status_waiting_in_allies_2_text, g_fill_lists_statics, 0x40,
+                         destruct_alliance_status_waiting_in_allies_2_text)
+            look_up(g_alliance_status_waiting_in_allies_2_text, "translateAllianceStatusWaiting");
+            share_text(DAT_00780aa4, g_alliance_status_waiting_in_allies_2_text);
             break;
         case 1:
-            START_STATIC(DAT_00780a90, DAT_00780ab0, 0x80, FUN_00518290)
-            look_up(DAT_00780a90, "translateAllianceStatusAlly");
-            share_text(DAT_00780aa4, DAT_00780a90);
+            START_STATIC(g_alliance_status_ally_in_allies_2_text, g_fill_lists_statics, 0x80,
+                         destruct_alliance_status_ally_in_allies_2_text)
+            look_up(g_alliance_status_ally_in_allies_2_text, "translateAllianceStatusAlly");
+            share_text(DAT_00780aa4, g_alliance_status_ally_in_allies_2_text);
             break;
         case 2:
-            START_STATIC(DAT_00780a88, DAT_00780a8c, 1, FUN_00518260)
-            look_up(DAT_00780a88, "translateAllianceStatusNeutral");
-            share_text(DAT_00780aa4, DAT_00780a88);
+            START_STATIC(g_alliance_status_neutral_in_allies_2_text, g_fill_lists_statics_2, 1,
+                         destruct_alliance_status_neutral_in_allies_2_text)
+            look_up(g_alliance_status_neutral_in_allies_2_text, "translateAllianceStatusNeutral");
+            share_text(DAT_00780aa4, g_alliance_status_neutral_in_allies_2_text);
             break;
         case 3:
-            START_STATIC(DAT_00780a84, DAT_00780a8c, 2, FUN_00518230)
-            look_up(DAT_00780a84, "translateAllianceStatusEnemy");
-            share_text(DAT_00780aa4, DAT_00780a84);
+            START_STATIC(g_alliance_status_enemy_in_allies_2_text, g_fill_lists_statics_2, 2,
+                         destruct_alliance_status_enemy_in_allies_2_text)
+            look_up(g_alliance_status_enemy_in_allies_2_text, "translateAllianceStatusEnemy");
+            share_text(DAT_00780aa4, g_alliance_status_enemy_in_allies_2_text);
             break;
         }
-        field_98->append(DAT_00780aa4.buffer->text, player->colour + 1);
-        field_e4.add_sized(now);
+        state_list->append(DAT_00780aa4.buffer->text, player->colour + 1);
+        listed_states.add_sized(now);
     }
     for (int i = 0; i < 4; i++) {
-        field_ac[i] = 0;
-        field_9c[i]->set_shown(0);
+        button_actions[i] = 0;
+        action_buttons[i]->set_shown(0);
     }
-    START_STATIC(DAT_00780a80, DAT_00780a8c, 4, FUN_00518200)
-    look_up(DAT_00780a80, "translateDialogButtonClose");
-    FUN_00518880(&DAT_00780a80, 4);
+    START_STATIC(g_dialog_button_close_in_allies_2_text, g_fill_lists_statics_2, 4,
+                 destruct_dialog_button_close_in_allies_2_text)
+    look_up(g_dialog_button_close_in_allies_2_text, "translateDialogButtonClose");
+    add_button(&g_dialog_button_close_in_allies_2_text, 4);
 }
 
 // --- a script for what's selected -------------------------------------------
 
-Class_00734fbc *Class_00734fbc::construct()
+ScriptChoiceDialog *ScriptChoiceDialog::construct()
 {
-    FUN_00626d60();
-    start_array(field_90);
-    set_vftable(this, &Class_00734fbc::vftable);
-    field_a4 = -1;
+    Dialog::construct();
+    start_array(scripts);
+    set_vftable(this, &ScriptChoiceDialog::vftable);
+    present_entry = -1;
     return this;
 }
 
-Class_00734fbc *Class_00734fbc::FUN_00523500(unsigned flags)
+ScriptChoiceDialog *ScriptChoiceDialog::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00734fbc::vftable);
-    destroy_array(field_90, &Class_007309f0::vftable);
+    set_vftable(this, &ScriptChoiceDialog::vftable);
+    destroy_array(scripts, &HeldArrayBase::vftable);
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -983,13 +1009,13 @@ Class_00734fbc *Class_00734fbc::FUN_00523500(unsigned flags)
 
 extern "C" int __stdcall FUN_005235d0(Dialog *window, unsigned message, int a, int b);
 
-int Class_00734fbc::FUN_00523550()
+int ScriptChoiceDialog::open_script_choice()
 {
     open_dialog(this, 0x9f, FUN_005235d0);
     return 1;
 }
 
-int Class_00734fbc::FUN_005235c0()
+int ScriptChoiceDialog::own_class_bits()
 {
     return 23;
 }
@@ -998,20 +1024,20 @@ extern "C" int __stdcall FUN_005235d0(Dialog *window, unsigned message, int a, i
 {
     switch (message) {
     case 1:
-        ((Class_00734fbc *)window)->FUN_005236f0();
+        ((ScriptChoiceDialog *)window)->fill_script_list();
         return 1;
     case 0:
         switch (a) {
         case 1: {
             if (commands_are_blocked())
                 break;
-            Class_00734fbc *dialog = (Class_00734fbc *)window;
+            ScriptChoiceDialog *dialog = (ScriptChoiceDialog *)window;
             ListControl *list = (ListControl *)dialog->control(0x55e);
             if (list) {
                 int index = list->selection();
-                if (index != -1 && index != dialog->field_a4 && index < dialog->field_90.count)
+                if (index != -1 && index != dialog->present_entry && index < dialog->scripts.count)
                     g_interface->FUN_0048e120(
-                        *(Type_0048e120 *)&dialog->field_90.elements[index]);
+                        *(TransportOrder *)&dialog->scripts.elements[index]);
             }
             dialog->close(-1);
             break;
@@ -1036,39 +1062,39 @@ extern "C" int __stdcall FUN_005235d0(Dialog *window, unsigned message, int a, i
 
 // --- the scripts there are for what's selected ------------------------------
 
-extern "C" BYTE DAT_0076d03c;
-extern "C" IdArray DAT_0076d020;            // the scripts: their ids,
-extern "C" LSClass_0074facc DAT_0076d008;   // what they're called,
-extern "C" NumberArray DAT_0076cff0;        // the sorts of units they're for
-extern "C" NumberArray DAT_0076cfd8;        // and whether each is in the list
+extern "C" BYTE g_fill_script_list_statics;
+extern "C" IdArray g_unit_script_ids;       // the scripts: their ids,
+extern "C" WideTextArrayInUse g_unit_script_names;  // what they're called,
+extern "C" NumberArray g_unit_script_unit_kinds;  // the sorts of units they're for
+extern "C" NumberArray g_unit_scripts_listed;  // and whether each is in the list
 
-STATIC_TEXT(DAT_0076d038, FUN_00524020)
-STATIC_TEXT(DAT_0076d034, FUN_00523ff0)
+STATIC_TEXT(g_change_script_select_script_multiple_text, destruct_change_script_select_script_multiple_text)
+STATIC_TEXT(g_change_script_select_script_single_text, destruct_change_script_select_script_single_text)
 
-extern "C" void __cdecl FUN_00523fb0() { destroy_array(DAT_0076d020, &Class_007309f0::vftable); }
-extern "C" void __cdecl FUN_00523f60() { DAT_0076d008.destruct(); }
-extern "C" void __cdecl FUN_00523f20() { destroy_array(DAT_0076cff0, &Class_0072b6b0::vftable); }
-extern "C" void __cdecl FUN_00523ee0() { destroy_array(DAT_0076cfd8, &Class_0072b6b0::vftable); }
+extern "C" void __cdecl FUN_00523fb0() { destroy_array(g_unit_script_ids, &HeldArrayBase::vftable); }
+extern "C" void __cdecl FUN_00523f60() { g_unit_script_names.destruct(); }
+extern "C" void __cdecl FUN_00523f20() { destroy_array(g_unit_script_unit_kinds, &NumberArrayBase::vftable); }
+extern "C" void __cdecl FUN_00523ee0() { destroy_array(g_unit_scripts_listed, &NumberArrayBase::vftable); }
 
 #define START_ARRAY(array, bit, destroyed)                                     \
-    if (!(DAT_0076d03c & bit)) {                                               \
-        DAT_0076d03c |= bit;                                                   \
+    if (!(g_fill_script_list_statics & bit)) {                                 \
+        g_fill_script_list_statics |= bit;                                     \
         construct_array(&array);                                               \
         atexit(destroyed);                                                     \
     }
 
 static __forceinline void empty_scripts()
 {
-    if (DAT_0076d020.count > 0)
-        DAT_0076d020.count = 0;
-    if (DAT_0076d008.count > 0) {
-        destruct_strings((ByteText *)DAT_0076d008.elements, DAT_0076d008.count);
-        DAT_0076d008.count = 0;
+    if (g_unit_script_ids.count > 0)
+        g_unit_script_ids.count = 0;
+    if (g_unit_script_names.count > 0) {
+        destruct_strings((ByteText *)g_unit_script_names.elements, g_unit_script_names.count);
+        g_unit_script_names.count = 0;
     }
-    if (DAT_0076cff0.count > 0)
-        DAT_0076cff0.count = 0;
-    if (DAT_0076cfd8.count > 0)
-        DAT_0076cfd8.count = 0;
+    if (g_unit_script_unit_kinds.count > 0)
+        g_unit_script_unit_kinds.count = 0;
+    if (g_unit_scripts_listed.count > 0)
+        g_unit_scripts_listed.count = 0;
 }
 
 extern "C" void __stdcall FUN_00475ac0(IdArray *ids, WideTextArray *titles,
@@ -1082,7 +1108,7 @@ static __forceinline int is_in_part(GameInterface *shown, MapObject *object)
     return part == shown->get_part();
 }
 
-void Class_00734fbc::FUN_005236f0()
+void ScriptChoiceDialog::fill_script_list()
 {
     ObjectArray **selected = &g_interface->selected_here()->array;
     Control *title = (Control *)control(0x55f);
@@ -1093,13 +1119,15 @@ void Class_00734fbc::FUN_005236f0()
     if (List<ByDeleting>::next_live(*selected, i) && List<ByDeleting>::next_live(*selected, i))
         several = 1;
     if (several) {
-        START_STATIC(DAT_0076d038, DAT_0076d03c, 1, FUN_00524020)
-        look_up(DAT_0076d038, "translateChangeScriptSelectScriptMultiple");
-        share_text(text, DAT_0076d038);
+        START_STATIC(g_change_script_select_script_multiple_text, g_fill_script_list_statics, 1,
+                     destruct_change_script_select_script_multiple_text)
+        look_up(g_change_script_select_script_multiple_text, "translateChangeScriptSelectScriptMultiple");
+        share_text(text, g_change_script_select_script_multiple_text);
     } else {
-        START_STATIC(DAT_0076d034, DAT_0076d03c, 2, FUN_00523ff0)
-        look_up(DAT_0076d034, "translateChangeScriptSelectScriptSingle");
-        share_text(text, DAT_0076d034);
+        START_STATIC(g_change_script_select_script_single_text, g_fill_script_list_statics, 2,
+                     destruct_change_script_select_script_single_text)
+        look_up(g_change_script_select_script_single_text, "translateChangeScriptSelectScriptSingle");
+        share_text(text, g_change_script_select_script_single_text);
     }
     if (title)
         title->set_text(&text);
@@ -1108,19 +1136,20 @@ void Class_00734fbc::FUN_005236f0()
         MapObject *first = (MapObject *)(*selected)->elements[0];
         if (first->player_part() && is_in_part(g_interface, first)) {
             ListControl *list = (ListControl *)control(0x55e);
-            START_ARRAY(DAT_0076d020, 4, FUN_00523fb0)
-            START_ARRAY(DAT_0076d008, 8, FUN_00523f60)
-            START_ARRAY(DAT_0076cff0, 0x10, FUN_00523f20)
-            START_ARRAY(DAT_0076cfd8, 0x20, FUN_00523ee0)
+            START_ARRAY(g_unit_script_ids, 4, FUN_00523fb0)
+            START_ARRAY(g_unit_script_names, 8, FUN_00523f60)
+            START_ARRAY(g_unit_script_unit_kinds, 0x10, FUN_00523f20)
+            START_ARRAY(g_unit_scripts_listed, 0x20, FUN_00523ee0)
             empty_scripts();
-            FUN_00475ac0(&DAT_0076d020, (WideTextArray *)&DAT_0076d008, &DAT_0076cff0);
-            g_interface->FUN_004c62b0(&DAT_0076d020, &DAT_0076d008, &DAT_0076cff0);
-            int count = DAT_0076d020.count;
+            FUN_00475ac0(&g_unit_script_ids, (WideTextArray *)&g_unit_script_names,
+                         &g_unit_script_unit_kinds);
+            g_interface->FUN_004c62b0(&g_unit_script_ids, &g_unit_script_names, &g_unit_script_unit_kinds);
+            int count = g_unit_script_ids.count;
             for (int n = 0; n < count; n++)
-                DAT_0076cfd8.add_sized(0);
+                g_unit_scripts_listed.add_sized(0);
             int lines = 0;
             GUID chosen;
-            field_a4 = -1;
+            present_entry = -1;
             i = -1;
             while (List<ByDestructor>::next_live(*selected, i)) {
                 MapObject *object = (MapObject *)(*selected)->elements[i];
@@ -1133,36 +1162,36 @@ void Class_00734fbc::FUN_005236f0()
                     continue;
                 int known = 0;
                 for (int k = 0; k < count; k++) {
-                    int same = !memcmp(&script, &DAT_0076d020.elements[k], sizeof(GUID));
+                    int same = !memcmp(&script, &g_unit_script_ids.elements[k], sizeof(GUID));
                     if (same)
                         known = 1;
-                    if (!FUN_00476690(object, DAT_0076cff0.elements[k]))
+                    if (!FUN_00476690(object, g_unit_script_unit_kinds.elements[k]))
                         continue;
-                    if (!DAT_0076cfd8.elements[k]) {
-                        list->append(DAT_0076d008.elements[k].buffer->text, 0);
-                        int at = field_90.count;
-                        const GUID *id = &DAT_0076d020.elements[k];
-                        field_90.FUN_004741c0(at + 1, -1, 1);
-                        field_90.elements[at] = *id;
-                        DAT_0076cfd8.elements[k] = 1;
-                        if (field_a4 != -2 && same) {
-                            if (field_a4 >= 0)
-                                field_a4 = -2;
+                    if (!g_unit_scripts_listed.elements[k]) {
+                        list->append(g_unit_script_names.elements[k].buffer->text, 0);
+                        int at = scripts.count;
+                        const GUID *id = &g_unit_script_ids.elements[k];
+                        scripts.set_size(at + 1, -1, 1);
+                        scripts.elements[at] = *id;
+                        g_unit_scripts_listed.elements[k] = 1;
+                        if (present_entry != -2 && same) {
+                            if (present_entry >= 0)
+                                present_entry = -2;
                             else {
-                                field_a4 = lines;
+                                present_entry = lines;
                                 chosen = script;
                             }
                         }
                         lines++;
-                    } else if (field_a4 >= 0 && same && memcmp(&script, &chosen, sizeof(GUID)))
-                        field_a4 = -2;
+                    } else if (present_entry >= 0 && same && memcmp(&script, &chosen, sizeof(GUID)))
+                        present_entry = -2;
                 }
                 if (!known)
-                    field_a4 = -2;
+                    present_entry = -2;
             }
-            if (field_a4 >= 0) {
-                list->select_line(field_a4);
-                list->scroll_to_line(field_a4);
+            if (present_entry >= 0) {
+                list->select_line(present_entry);
+                list->scroll_to_line(present_entry);
             }
             empty_scripts();
         }

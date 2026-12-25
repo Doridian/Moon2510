@@ -137,8 +137,8 @@ bool patch(DWORD at, void *to, BYTE opcode)
 }
 
 // E2150_SPEED=N: the game's time N times as fast. Every reader of the
-// clock's rate (in kHz, DAT_00a66d74) measures it only while it's 0
-// (FUN_006f3070), so a rate N times too low, set first, makes every
+// clock's rate (in kHz, g_clock_rate) measures it only while it's 0
+// (measure_clock_rate), so a rate N times too low, set first, makes every
 // interval the game times N times shorter: the tick thread's 20 ticks a
 // second among them. A replay compares tick by tick, and a paused game runs
 // none, so only how long it takes changes.
@@ -154,7 +154,7 @@ static void speed_install()
         return;
     LARGE_INTEGER rate;
     QueryPerformanceFrequency(&rate);
-    DAT_00a66d74 = (int)(rate.LowPart / 1000 / n);
+    g_clock_rate = (int)(rate.LowPart / 1000 / n);
     char line[64];
     wsprintfA(line, "hook: time %lu times as fast\r\n", n);
     say(line);

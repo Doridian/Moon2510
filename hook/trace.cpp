@@ -11,14 +11,14 @@
 #include "../src/player.h"
 #include "../src/research.h"
 
-extern "C" int __stdcall FUN_00469610(unsigned flags);  // the world tick
+extern "C" int __stdcall tick_world(unsigned flags);    // the world tick
 extern "C" unsigned g_world_tick;
 extern "C" DWORD DAT_00767b3c;
 extern "C" int g_game_state;
 // The generators' states: signed, as the game shifts them arithmetically
 // (0x6d1f10)
 extern "C" int g_random_state;
-extern "C" int DAT_00757138;
+extern "C" int g_second_random_state;
 extern "C" int g_land_random_state;
 
 // The records of a tick, built before they're written: the players' parts,
@@ -62,7 +62,7 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
     char line[48];
     DWORD n;
-    DWORD id = is_unit(o) ? static_cast<const PlacedObject *>(o)->field_64 : 0xFFFFFFFF;
+    DWORD id = is_unit(o) ? static_cast<const PlacedObject *>(o)->object_number : 0xFFFFFFFF;
     wsprintfA(line, "%d %08lx %08lx\r\n", cell, id, class_of(o));
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
@@ -84,8 +84,8 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.position[1] = o->position.y;
     r.position[2] = o->position.z;
     r.field_2e = o->heading;
-    r.field_2f = o->field_2b;
-    r.field_30 = o->field_2c;
+    r.field_2f = o->tilt;
+    r.field_30 = o->roll;
     r.hp = o->GetHP();
     r.shield = o->GetShield();
     r.temperature = o->GetTemperature();
@@ -139,26 +139,27 @@ static void read_research(int number, const Player *player, WORD &researched,
     for (int q = 0; q < queue.count; q++) {
         const ResearchQueueEntry &entry = queue.elements[q];
         hash = fnv_bytes(hash, &entry, (const BYTE *)entry.unknown_05 - (const BYTE *)&entry);
-        hash = fnv_bytes(hash, &entry.field_8,
-                         sizeof entry - ((const BYTE *)&entry.field_8 - (const BYTE *)&entry));
+        hash = fnv_bytes(hash, &entry.paid,
+                         sizeof entry - ((const BYTE *)&entry.paid - (const BYTE *)&entry));
     }
     const PlayerResearch *r = player->research;
     if (!r)
         return;
     const SortedNumberArray *sorted[] = {
-        &r->field_c, &r->field_24, &r->field_3c, &r->field_54, &r->field_6c,
+        &r->researched_items, &r->open_items, &r->held_back_open_items, &r->held_back_items,
+            &r->building_entries,
     };
     int i, j;
     for (i = 0; i < 5; i++)
         hash = hash_words(hash, *sorted[i]);
     for (i = 0; i < 4; i++) {
-        hash = hash_words(hash, r->field_94[i]);
-        hash = hash_words(hash, r->field_f4[i]);
-        hash = hash_words(hash, r->field_154[i]);
+        hash = hash_words(hash, r->buildings_by_level[i]);
+        hash = hash_words(hash, r->held_back_buildings_by_level[i]);
+        hash = hash_words(hash, r->disabled_buildings_by_level[i]);
     }
     for (i = 0; i < 7; i++)
         hash = hash_words(hash, r->best_entries[i]);
-    researched = (WORD)r->field_c.count;
+    researched = (WORD)r->researched_items.count;
     for (i = 0; i < 4; i++) {
         const ProductionRecordArray &list = r->records[i];
         hash = fnv_bytes(hash, &list.count, sizeof list.count);
@@ -167,9 +168,9 @@ static void read_research(int number, const Player *player, WORD &researched,
             const ProductionRecord &record = list.elements[j];
             hash = fnv_bytes(hash, &record.record_id, sizeof record.record_id);
             hash = fnv_bytes(hash, &record.product, sizeof record.product);
-            hash = fnv_bytes(hash, &record.field_c, sizeof record.field_c);
-            hash = fnv_bytes(hash, &record.field_10, sizeof record.field_10);
-            hash = fnv_bytes(hash, &record.field_14, sizeof record.field_14);
+            hash = fnv_bytes(hash, &record.kind_flags, sizeof record.kind_flags);
+            hash = fnv_bytes(hash, &record.build_ticks, sizeof record.build_ticks);
+            hash = fnv_bytes(hash, &record.cost, sizeof record.cost);
             hash = fnv_bytes(hash, &record.shield, sizeof record.shield);
             hash = fnv_bytes(hash, &record.script_id, sizeof record.script_id);
             hash = fnv_bytes(hash, record.places, sizeof record.places);
@@ -177,7 +178,7 @@ static void read_research(int number, const Player *player, WORD &researched,
             hash = fnv_bytes(hash, name.buffer->text, name.buffer->length * sizeof(WCHAR));
             if (dump != INVALID_HANDLE_VALUE) {
                 dump_printf(dump, "%d record %d %d entry %08x bits %08x\r\n", number, i,
-                            record.record_id, record.product, record.field_c);
+                            record.record_id, record.product, record.kind_flags);
                 for (int k = 0; k < 4; k++)
                     if (record.places[k].equipment != -1)
                         dump_printf(dump, "%d record %d place %d %08x %08x\r\n", number,
@@ -188,11 +189,11 @@ static void read_research(int number, const Player *player, WORD &researched,
     }
     if (dump != INVALID_HANDLE_VALUE)
         for (j = 0; j < queue.count; j++)
-            dump_printf(dump, "%d queued %d: number %d\r\n", number, queue.elements[j].field_0,
-                        queue.elements[j].field_28, 0, 0);
+            dump_printf(dump, "%d queued %d: number %d\r\n", number, queue.elements[j].item_index,
+                        queue.elements[j].queue_number, 0, 0);
     if (dump != INVALID_HANDLE_VALUE)
-        for (j = 0; j < r->field_c.count; j++)
-            dump_printf(dump, "%d researched %d\r\n", number, r->field_c.elements[j], 0, 0, 0);
+        for (j = 0; j < r->researched_items.count; j++)
+            dump_printf(dump, "%d researched %d\r\n", number, r->researched_items.elements[j], 0, 0, 0);
 }
 
 static void read_players(TickRecord &r)
@@ -210,10 +211,10 @@ static void read_players(TickRecord &r)
         DWORD research;
         read_research(n, player, researched, records, queued, research, dump);
         // its diplomacy: the players by their bits, the offers (src/diplomacy.cpp)
-        research = fnv_bytes(research, &player->field_3c, 7 * sizeof player->field_3c);
-        research = fnv_bytes(research, &player->field_70, sizeof player->field_70);
-        research = fnv_bytes(research, &player->field_72, sizeof player->field_72);
-        research = hash_words(research, player->field_74);
+        research = fnv_bytes(research, &player->allies, 7 * sizeof player->allies);
+        research = fnv_bytes(research, &player->alliances_offered, sizeof player->alliances_offered);
+        research = fnv_bytes(research, &player->alliances_received, sizeof player->alliances_received);
+        research = hash_words(research, player->alliance_offer_numbers);
         for (int level = 0; level < 4; level++) {
             const PlayerPart *part = player->parts[level];
             if (!g_levels[level] || !part)
@@ -326,14 +327,14 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     recording_before_tick();
     calls_tick();
     frames_before_tick();
-    int result = FUN_00469610(flags);
+    int result = tick_world(flags);
     frames_after_tick();
     TickRecord r;
     r.worldTicks = g_world_tick;
     r.otherTicks = DAT_00767b3c;
     r.state = g_game_state;
     r.random[0] = g_random_state;
-    r.random[1] = DAT_00757138;
+    r.random[1] = g_second_random_state;
     r.random[2] = g_land_random_state;
     read_players(r);
     read_grid(r);

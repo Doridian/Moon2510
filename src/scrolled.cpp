@@ -19,58 +19,58 @@ __forceinline ScreenPicture *character(const WindowLook *image, int line, int in
 extern int moon_frames_between;         // the frames that only show one again
 #endif
 
-void Window::LS_0063bc80(int how)
+void Window::draw_images(int how)
 {
     int i;
-    if (field_3c)
+    if (scrolling_state)
 #ifdef PORT
-        LS_0067db50(g_frame_number - moon_frames_between, field_4c);
+        advance_scrolling(g_frame_number - moon_frames_between, scroll_start);
 #else
-        LS_0067db50(g_frame_number, field_4c);
+        advance_scrolling(g_frame_number, scroll_start);
 #endif
     g_dither(1);
-    for (i = 0; i < image(this)->field_c.count; i++)
-        image(this)->field_c.elements[i]->LS_0066ee90(how);
-    for (i = 0; i < image(this)->field_44.count; i++)
-        image(this)->field_44.elements[i]->LS_0066ee90(how);
+    for (i = 0; i < image(this)->pieces.count; i++)
+        image(this)->pieces.elements[i]->draw(how);
+    for (i = 0; i < image(this)->selection_pictures.count; i++)
+        image(this)->selection_pictures.elements[i]->draw(how);
     __try {
         g_dither(0);
-        if (field_34) {
-            if (field_38)
+        if (text_scrolls) {
+            if (lines_changed)
                 find_shown_lines();
             int below = 0;
-            for (int line = field_40; line < field_44 && !below; line++)
+            for (int line = first_shown_line; line < end_shown_line && !below; line++)
                 for (int i = 0; i < image(this)->glyphs.elements[line].count; i++)
-                    if (!character(image(this), line, i)->LS_0066f130(text_scroll, how)) {
-                        ScreenPicture *next = LS_0063be90(line, i);
+                    if (!character(image(this), line, i)->draw_scrolled(text_scroll, how)) {
+                        ScreenPicture *next = character_after(line, i);
                         if (next)
                             scroll_down_to(next);
-                        field_38 = 1;
+                        lines_changed = 1;
                         below = 1;
                         break;
                     }
         } else {
             for (int i = 0; i < image(this)->characters.count; i++)
-                image(this)->characters.elements[i]->LS_0066ee90(how);
+                image(this)->characters.elements[i]->draw(how);
         }
     } __except (1) {
     }
-    if (image(this)->field_58)
-        image(this)->field_58->LS_0066ee90(how);
+    if (image(this)->caret)
+        image(this)->caret->draw(how);
     g_dither(1);
 }
 
-void Window::LS_0063be50(int how)
+void Window::draw_children(int how)
 {
     int i = 0;
     Window *child;
-    while ((child = FUN_005463a0(i)) != 0) {
-        child->FUN_00667640(how & ~2);
+    while ((child = child_window(i)) != 0) {
+        child->draw_window(how & ~2);
         i++;
     }
 }
 
-ScreenPicture *Window::LS_0063be90(int line, int index)
+ScreenPicture *Window::character_after(int line, int index)
 {
     const WindowLook *shown = image(this);
     index++;
@@ -107,45 +107,46 @@ void Window::find_shown_lines()
     if (!shown->glyphs.count)
         return;
     RECT place = inner_place();
-    field_40 = 0;
-    field_44 = shown->glyphs.count;
+    first_shown_line = 0;
+    end_shown_line = shown->glyphs.count;
     for (int line = 0; line < shown->glyphs.count; line++) {
         if (shown->glyphs.elements[line].count) {
             if (character(shown, line, 0)->screen_rect.bottom + text_scroll >= place.top) {
                 for (int i = 0; i < shown->glyphs.elements[line].count; i++) {
                     ScreenPicture *whole = character(shown, line, i);
-                    whole->field_54 = whole->screen_rect.top;
-                    whole->field_58 = whole->screen_rect.bottom;
-                    whole->field_28 = whole->field_2c = 0;
+                    whole->drawn_top = whole->screen_rect.top;
+                    whole->drawn_bottom = whole->screen_rect.bottom;
+                    whole->cut_top = whole->cut_bottom = 0;
                 }
             } else
-                field_40 = line + 1;
+                first_shown_line = line + 1;
             if (character(shown, line, 0)->screen_rect.bottom + text_scroll > place.bottom) {
-                field_44 = line + 1;
+                end_shown_line = line + 1;
                 break;
             }
         }
     }
-    for (; field_40 < shown->glyphs.count; field_40++)
-        if (shown->glyphs.elements[field_40].count)
+    for (; first_shown_line < shown->glyphs.count; first_shown_line++)
+        if (shown->glyphs.elements[first_shown_line].count)
             break;
-    if (field_40 < shown->glyphs.count) {
+    if (first_shown_line < shown->glyphs.count) {
         int i;
-        for (i = 0; i < shown->glyphs.elements[field_40].count; i++) {
-            ScreenPicture *first = character(shown, field_40, i);
+        for (i = 0; i < shown->glyphs.elements[first_shown_line].count; i++) {
+            ScreenPicture *first = character(shown, first_shown_line, i);
             int top = first->screen_rect.top;
-            first->field_54 = place.top > top + text_scroll ? place.top - text_scroll : top;
-            first->field_28 = cut(first, first->field_54 - top);
-            first->field_2c = 0;
-            first->field_58 = first->screen_rect.bottom;
+            first->drawn_top = place.top > top + text_scroll ? place.top - text_scroll : top;
+            first->cut_top = cut(first, first->drawn_top - top);
+            first->cut_bottom = 0;
+            first->drawn_bottom = first->screen_rect.bottom;
         }
-        if (field_44 >= 0 && field_44 <= shown->glyphs.count)
-            for (i = 0; i < shown->glyphs.elements[field_44 - 1].count; i++) {
-                ScreenPicture *last = character(shown, field_44 - 1, i);
+        if (end_shown_line >= 0 && end_shown_line <= shown->glyphs.count)
+            for (i = 0; i < shown->glyphs.elements[end_shown_line - 1].count; i++) {
+                ScreenPicture *last = character(shown, end_shown_line - 1, i);
                 int bottom = last->screen_rect.bottom;
-                last->field_58 = place.bottom < bottom + text_scroll ? place.bottom - text_scroll : bottom;
-                last->field_2c = cut(last, bottom - last->field_58);
+                last->drawn_bottom = place.bottom < bottom + text_scroll ? place.bottom
+                    - text_scroll : bottom;
+                last->cut_bottom = cut(last, bottom - last->drawn_bottom);
             }
     }
-    field_38 = 0;
+    lines_changed = 0;
 }

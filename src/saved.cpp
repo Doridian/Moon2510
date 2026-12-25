@@ -43,7 +43,7 @@ static __forceinline DWORD minor(DWORD version)
 static __forceinline IndexedFile *open(const char *file, unsigned mode)
 {
     IndexedFile *stream = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    return stream ? stream->FUN_006f5730(file, mode) : 0;
+    return stream ? stream->construct_opened(file, mode) : 0;
 }
 
 // A text written, its length and its characters, as src/serial.h's writes
@@ -70,13 +70,13 @@ static __forceinline void write_string(Stream *stream, const WCHAR *text)
 
 // --- the files the game is made of ------------------------------------------
 
-extern "C" const GUID DAT_0091c8a8;     // the id the terrain's file has in the index
+extern "C" const GUID g_terrain_file_id;  // the id the terrain's file has in the index
 
 extern "C" int __stdcall LoadTerrainDat(const GUID *id);
 
 // A name formatted (src/index.cpp)
-extern "C" ByteText *__stdcall FUN_006f5e50(ByteText *out, const char *directory,
-                                            const char *name, va_list arguments);
+extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
+                                         const char *name, va_list arguments);
 
 // A string resource, inline
 static __forceinline void load(ByteText *out, unsigned id, char *text)
@@ -101,11 +101,11 @@ static __forceinline void in_directory(ByteText *out, unsigned id, const char *f
     ByteText name;
     load(&directory, id & 0xffffff00, directory_text);
     if (format && *format) {
-        FUN_006f5e50(out, directory.buffer->text, format, arguments);
+        join_path(out, directory.buffer->text, format, arguments);
         drop(directory);
     } else {
         load(&name, id, name_text);
-        FUN_006f5e50(out, directory.buffer->text, name.buffer->text, arguments);
+        join_path(out, directory.buffer->text, name.buffer->text, arguments);
         drop(name);
         drop(directory);
     }
@@ -122,12 +122,12 @@ extern "C" ByteText *__cdecl resource_name(ByteText *out, unsigned id,
     const char *form = format;
     load(&directory, id & 0xffffff00, text);
     if (form && *form) {
-        FUN_006f5e50(out, directory.buffer->text, form, ARGUMENTS_AFTER(format));
+        join_path(out, directory.buffer->text, form, ARGUMENTS_AFTER(format));
         directory.release();
         return out;
     }
     load(&name, id, text);
-    FUN_006f5e50(out, directory.buffer->text, name.buffer->text, ARGUMENTS_AFTER(format));
+    join_path(out, directory.buffer->text, name.buffer->text, ARGUMENTS_AFTER(format));
     drop(name);
     directory.release();
     return out;
@@ -148,12 +148,12 @@ extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...
         if (entry.archive_id)
             entry.archive_id->release_reference();
         entry.entry_name.release();
-        found = &DAT_00730960;
+        found = &g_null_id;
     } else {
         if (entry.archive_id)
-            found = &entry.archive_id->field_8;
+            found = &entry.archive_id->id;
         else
-            found = &DAT_00730960;
+            found = &g_null_id;
         ArchiveId *held = entry.archive_id;
         if (held && --held->references == 0 && held)
             held->deleting_destructor(1);
@@ -163,8 +163,8 @@ extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...
     return found;
 }
 
-// What the index has for such a name (0x6f77c0), 0 when there's none
-extern "C" __int64 __cdecl FUN_00466910(unsigned id, const char *format, ...)
+// What the index has for such a name (NameIndex::stamp_of), 0 when there's none
+extern "C" __int64 __cdecl find_file_stamp(unsigned id, const char *format, ...)
 {
     TAKE_ARGUMENTS(format)
     ByteText name;
@@ -193,18 +193,18 @@ extern "C" int __stdcall FUN_00465d30(Stream *stream)
         return 0;
     }
     read_field(stream, &value);
-    DAT_0074119c = value;
+    g_resource_load = value;
     read_field(stream, &value);
-    DAT_007411a0 = value;
+    g_money_per_load = value;
     read_field(stream, &value);
     int divisor = value;
     if (divisor == 0)
         divisor = 1;
     DAT_0074112c = divisor;
     read_field(stream, &value);
-    DAT_00748e98 = value;
+    g_research_divisor = value;
     if (value <= 0)
-        DAT_00748e98 = 1;
+        g_research_divisor = 1;
     read_field(stream, &value);
     DAT_00748e9c = value > 0 ? value : 1;
     name.release();
@@ -215,13 +215,13 @@ extern "C" int __stdcall FUN_00465d30(Stream *stream)
 extern "C" int __stdcall FUN_00466090(Stream *stream)
 {
     ByteText name;
-    g_index.name_of_id(&name, &DAT_0091c8a8);
+    g_index.name_of_id(&name, &g_terrain_file_id);
     bare(&name);
     write_string(stream, name.buffer->text);
-    write_word(stream, DAT_0074119c);
-    write_word(stream, DAT_007411a0);
+    write_word(stream, g_resource_load);
+    write_word(stream, g_money_per_load);
     write_word(stream, DAT_0074112c);
-    write_word(stream, DAT_00748e98);
+    write_word(stream, g_research_divisor);
     write_word(stream, DAT_00748e9c);
     name.release();
     return 1;
@@ -251,21 +251,21 @@ extern "C" void __stdcall FUN_00466e10(Stream *stream, const WCHAR *text)
     write_string(stream, title.buffer->text);
     GetLocalTime(&now);
     stream->write(&now, sizeof now);
-    FUN_00467360(&name, &time);
+    make_saved_game_title(&name, &time);
     write_string(stream, name.buffer->text);
     write_word(stream, time);
-    int count = g_parameters.field_2c.count;
+    int count = g_parameters.loaded_files.count;
     write_word(stream, count);
     int i;
     for (i = 0; i < count; i++) {
         GUID id;
         int value;
-        write_string(stream, g_parameters.field_2c.elements[i].buffer->text);
-        FUN_004b9f90(&g_parameters.field_2c.elements[i], &id, &value);
+        write_string(stream, g_parameters.loaded_files.elements[i].buffer->text);
+        FUN_004b9f90(&g_parameters.loaded_files.elements[i], &id, &value);
         stream->write(&id, sizeof id);
         write_word(stream, value);
     }
-    Stream *volatile result = stream->write(&DAT_0091c8a8, sizeof(GUID));
+    Stream *volatile result = stream->write(&g_terrain_file_id, sizeof(GUID));
     int players = 0;
     for (i = 0; i < 16; i++)
         if (g_players[i])
@@ -279,12 +279,12 @@ extern "C" void __stdcall FUN_00466e10(Stream *stream, const WCHAR *text)
     for (i = 0; i < 4; i++) {
         if (g_levels[i]) {
             ByteText path;
-            g_index.name_of_id(&path, &g_levels[i]->header.field_4);
+            g_index.name_of_id(&path, &g_levels[i]->header.land_id);
             file.ref(&path);
             drop(path);
             bare(&file);
             write_string(stream, file.buffer->text);
-            stream->write(&g_levels[i]->header.field_4, sizeof(GUID));
+            stream->write(&g_levels[i]->header.land_id, sizeof(GUID));
             if (!((SavedRect *)&g_levels[i]->edges)->write(stream))
                 stream->status = STATUS_MISUSE;
         }
@@ -298,7 +298,7 @@ extern "C" void __stdcall FUN_00466e10(Stream *stream, const WCHAR *text)
 extern "C" Class_007309b0 DAT_007679b0;     // the game's
 extern "C" Class_007309b0 DAT_00767960;     // the load dialog's
 extern "C" IdArray DAT_00767978;
-extern "C" Class_007309e0 DAT_00767990;
+extern "C" ByteTextArrayInUse DAT_00767990;
 extern "C" BYTE DAT_007679c4;               // bit 0: each is made
 extern "C" BYTE DAT_00767974;
 extern "C" BYTE DAT_007679a4;               // bit 0: DAT_00767990, bit 1: DAT_00767978
@@ -321,7 +321,7 @@ extern "C" BYTE __stdcall read_save_header(Stream *stream, WideText *title,
                                            ByteText *missing, GUID *id, int *levels,
                                            Class_007309b0 *edges, int *players)
 {
-    Inline_006ffa90 edge;
+    EmptyRect edge;
     GUID level;
     GUID file;
     SYSTEMTIME saved;
@@ -378,14 +378,14 @@ extern "C" BYTE __stdcall read_save_header(Stream *stream, WideText *title,
             DAT_00767990.set_size(at + 1, -1, 1);
             DAT_00767990.elements[at].ref(&name);
             at = DAT_00767978.count;
-            DAT_00767978.FUN_004741c0(at + 1, -1, 1);
+            DAT_00767978.set_size(at + 1, -1, 1);
             DAT_00767978.elements[at] = level;
             at = edges->count;
-            edges->FUN_0046afc0(at + 1, -1, 1);
+            edges->set_size(at + 1, -1, 1);
             edges->elements[at] = edge;
         }
         for (i = 0; i < found; i++) {
-            if (!FUN_00466910(0x1301, g_empty_text, DAT_00767990.elements[i].buffer->text)) {
+            if (!find_file_stamp(0x1301, g_empty_text, DAT_00767990.elements[i].buffer->text)) {
                 missing->ref(&DAT_00767990.elements[i]);
                 empty_array(DAT_00767990);
                 empty_array(DAT_00767978);
@@ -427,10 +427,10 @@ extern "C" BYTE __stdcall read_save_header(Stream *stream, WideText *title,
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *missing)
 {
     ObjectStream stream;
-    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
+    stream.construct_on(open(file, MODE_READ | 0x6000));
     if (!stream.good()) {
         missing->assign(file);
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         return SAVED_NO_LEVEL;
     }
     make_once(DAT_00767960, DAT_00767974, 1, FUN_00466cf0);
@@ -442,28 +442,28 @@ extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *missing)
     int players;
     BYTE found = read_save_header(&stream, &title, missing, &id, &levels, &DAT_00767960, &players);
     drop(title);
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return found;
 }
 
 // When a game was saved; 0 if its file can't be opened
-extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *saved)
+extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *saved)
 {
     int version;
     ObjectStream stream;
-    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
+    stream.construct_on(open(file, MODE_READ | 0x6000));
     WideText title;
     title.init();
     if (!stream.good()) {
         drop(title);
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         return 0;
     }
     read_field(&stream, &version);
     read_wide_string(&stream, &title);
     stream.read(saved, sizeof *saved);
     drop(title);
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return 1;
 }
 
@@ -472,22 +472,22 @@ extern "C" int __stdcall LS_004685c0(const char *file, SYSTEMTIME *saved, WideTe
 {
     int version;
     ObjectStream stream;
-    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
+    stream.construct_on(open(file, MODE_READ | 0x6000));
     if (!stream.good()) {
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         return 0;
     }
     read_field(&stream, &version);
     read_wide_string(&stream, title);
     stream.read(saved, sizeof *saved);
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return 1;
 }
 
 // --- the game ---------------------------------------------------------------
 
-extern "C" int DAT_00767a2c;
-extern "C" int DAT_00767b28;
+extern "C" int g_level_in_file;
+extern "C" int g_is_one_level_file;
 extern "C" int DAT_00767b34;
 
 extern "C" void FUN_005fcbc0();
@@ -499,14 +499,14 @@ extern "C" int __stdcall FUN_0064e960(Stream *stream);
 // A file copied, and its name put into the index
 extern "C" int __stdcall FUN_006f6230(const char *to, const char *from);
 
-// A path as text, made where it's handed over (FUN_00467620 lets it go)
+// A path as text, made where it's handed over (saved_game_number lets it go)
 struct Path : public ByteText {
     __forceinline Path(const char *text) { make(text); }
     __forceinline Path(const Path &other) { copy(&other); }
 };
 
 // A saved game's number from its path, or -1
-extern "C" int __stdcall FUN_00467620(Path path);
+extern "C" int __stdcall saved_game_number(Path path);
 
 // A level, a player or the game as the counted object it is
 template <class T>
@@ -515,26 +515,26 @@ static __forceinline CountedObject *counted(T *object)
     return (CountedObject *)object;
 }
 
-extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int a)
+extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int a)
 {
     if (!title || !file)
         return 0;
     FUN_005fcbc0();
     FUN_004a7da0();
     ObjectStream stream;
-    stream.FUN_006eee00(open(file, MODE_WRITE | 0x6000));
+    stream.construct_on(open(file, MODE_WRITE | 0x6000));
     if (!stream.good()) {
-        stream.FUN_006eeed0();
+        stream.destruct_called();
         return 0;
     }
     GUID id;
-    DAT_00767a4c = SAVED_VERSION;
+    g_loaded_game_version = SAVED_VERSION;
     if (CoCreateGuid(&id))
         stream.status = STATUS_FAILED;
     else
-        stream.FUN_006f5d30(&id, 0, SAVED_VERSION, 1);
-    DAT_00767b28 = 0;
-    DAT_00767a2c = 0;
+        stream.write_header(&id, 0, SAVED_VERSION, 1);
+    g_is_one_level_file = 0;
+    g_level_in_file = 0;
     FUN_00466e10(&stream, title);
     write_word(&stream, g_game_state);
     FUN_00466090(&stream);
@@ -545,30 +545,30 @@ extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int 
     for (Player **player = g_players; player < g_players + 16; player++)
         stream.write_object(counted(*player));
     write_word(&stream, g_world_tick);
-    if (!DAT_00767a58.write(&stream))
+    if (!g_all_level_edges.write(&stream))
         stream.status = STATUS_MISUSE;
     write_word(&stream, DAT_00767b34);
     stream.write_object(counted(g_interface));
     FUN_005695a0(&stream);
     FUN_0064e960(&stream);
-    stream.FUN_006eef90();
+    stream.own_finish();
     if (a) {
-        int number = FUN_00467620(file);
+        int number = saved_game_number(file);
         if (number != -1) {
             ByteText kept;
             kept.init();
             ByteText last;
             last.init();
-            FUN_00467760(&last, 999999);
+            saved_game_path(&last, 999999);
             if (is_in_index(last.buffer->text)) {
-                FUN_00467760(&kept, number + 100000);
+                saved_game_path(&kept, number + 100000);
                 FUN_006f6230(kept.buffer->text, last.buffer->text);
             }
             drop(last);
             kept.release();
         }
     }
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     return 1;
 }
 
@@ -576,10 +576,10 @@ extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int 
 
 extern "C" void __stdcall draw_screen(int a);
 
-extern "C" int __stdcall FUN_00571140(Stream *stream);          // what FUN_004655d0's
+extern "C" int __stdcall FUN_00571140(Stream *stream);          // what save_game_called's
 extern "C" int __stdcall FUN_00569510(Stream *stream);          // three write, read
 extern "C" int __stdcall FUN_0064e860(Stream *stream);
-extern "C" int __stdcall FUN_0056b430(int a, int b, int c, int d, int e, int f);
+extern "C" int __stdcall redraw_map_area(int a, int b, int c, int d, int e, int f);
 extern "C" int __stdcall bring_view_to(Level *level, View *view, int a);
 
 // The value the index has for a file, or 0
@@ -591,18 +591,18 @@ static __forceinline int value_of(const char *file)
         entry.destruct();
         return 0;
     }
-    int value = entry.field_10;
+    int value = entry.value;
     entry.destruct();
     return value;
 }
 
 static __forceinline void step_progress()
 {
-    Dialog *window = DAT_00767a28;
+    Dialog *window = g_progress_window;
     if (window) {
-        float before = DAT_007679f0;
-        DAT_007679f0 = DAT_007679f4[0] + DAT_007679f0;
-        int now = (int)DAT_007679f0;
+        float before = g_progress_done;
+        g_progress_done = g_progress_shares[0] + g_progress_done;
+        int now = (int)g_progress_done;
         if (now != (int)before) {
             if (now > 100)
                 now = 100;
@@ -645,13 +645,13 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
         shares[part] = 0;
     for (part = 0; part < PROGRESS_PARTS; part++)
         counted[part] = 1;
-    memset(DAT_007679f4, 0, PROGRESS_PARTS * sizeof *DAT_007679f4);
+    memset(g_progress_shares, 0, PROGRESS_PARTS * sizeof *g_progress_shares);
     if (g_game_state == GAME_NONE) {
-        DAT_007679f4[0] = 0;
+        g_progress_shares[0] = 0;
         counted[0] = 0;
     }
-    if (!memcmp(&DAT_0091c8a8, terrain, sizeof *terrain)) {
-        DAT_007679f4[1] = 0;
+    if (!memcmp(&g_terrain_file_id, terrain, sizeof *terrain)) {
+        g_progress_shares[1] = 0;
         counted[1] = 0;
     }
     float sum = 0;
@@ -664,23 +664,23 @@ extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
         if (counted[part])
             shares[part] = 100.0f / sum * weights[part];
     if (g_game_state != GAME_NONE)
-        DAT_007679f4[0] = shares[0];
-    if (memcmp(&DAT_0091c8a8, terrain, sizeof *terrain))
-        DAT_007679f4[1] = shares[1];
-    DAT_007679f0 = 0;
+        g_progress_shares[0] = shares[0];
+    if (memcmp(&g_terrain_file_id, terrain, sizeof *terrain))
+        g_progress_shares[1] = shares[1];
+    g_progress_done = 0;
     // (Lost Souls multiplies by the reciprocals, all but the players')
     KeptFloat a_level = 1.0f / levels;
-    DAT_007679f4[2] = shares[2] * a_level;
-    DAT_007679f4[3] = shares[3] * a_level;
+    g_progress_shares[2] = shares[2] * a_level;
+    g_progress_shares[3] = shares[3] * a_level;
     float a_cell = 1.0f / cells;
-    DAT_007679f4[4] = shares[4] * a_cell;
-    DAT_007679f4[5] = shares[5] / players;
-    DAT_007679f4[6] = a_cell * shares[6] * 0.5f;
-    DAT_007679f4[7] = shares[7] * a_level;
-    DAT_007679f4[8] = shares[8] * a_level * 0.5f;
-    DAT_007679f4[9] = shares[9] * a_level * 0.5f;
-    DAT_007679f4[10] = shares[10] * a_level;
-    DAT_007679f4[11] = a_level * shares[11];
+    g_progress_shares[4] = shares[4] * a_cell;
+    g_progress_shares[5] = shares[5] / players;
+    g_progress_shares[6] = a_cell * shares[6] * 0.5f;
+    g_progress_shares[7] = shares[7] * a_level;
+    g_progress_shares[8] = shares[8] * a_level * 0.5f;
+    g_progress_shares[9] = shares[9] * a_level * 0.5f;
+    g_progress_shares[10] = shares[10] * a_level;
+    g_progress_shares[11] = a_level * shares[11];
 }
 
 // The same for a level from its .lnd: a whole mission's (number 0) goes with
@@ -701,9 +701,9 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
         shares[part] = 0;
     for (part = 0; part < PROGRESS_PARTS; part++)
         counted[part] = 1;
-    memset(DAT_007679f4, 0, PROGRESS_PARTS * sizeof *DAT_007679f4);
-    if (!memcmp(&DAT_0091c8a8, terrain, sizeof *terrain)) {
-        DAT_007679f4[1] = 0;
+    memset(g_progress_shares, 0, PROGRESS_PARTS * sizeof *g_progress_shares);
+    if (!memcmp(&g_terrain_file_id, terrain, sizeof *terrain)) {
+        g_progress_shares[1] = 0;
         counted[1] = 0;
     }
     counted[0] = 0;
@@ -722,36 +722,36 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
         if (counted[part])
             shares[part] = left / sum * weights[part];
     int there = 0;
-    if (memcmp(&DAT_0091c8a8, terrain, sizeof *terrain)) {
+    if (memcmp(&g_terrain_file_id, terrain, sizeof *terrain)) {
         there = count_levels();
-        DAT_007679f4[1] = shares[1];
+        g_progress_shares[1] = shares[1];
     }
-    DAT_007679f0 = 0;
+    g_progress_done = 0;
     LSDAT_00763cfc = 0;
     there += count * 2;
     // (by the reciprocals, as above)
     KeptFloat a_level = 1.0f / count;
-    DAT_007679f4[2] = shares[2] * a_level;
-    DAT_007679f4[3] = shares[3] * a_level;
-    DAT_007679f4[4] = shares[4] * a_level;
-    DAT_007679f4[7] = a_level * shares[7];
+    g_progress_shares[2] = shares[2] * a_level;
+    g_progress_shares[3] = shares[3] * a_level;
+    g_progress_shares[4] = shares[4] * a_level;
+    g_progress_shares[7] = a_level * shares[7];
     KeptFloat a_half = 1.0f / (there * 2);
-    DAT_007679f4[8] = shares[8] * a_half;
-    DAT_007679f4[9] = a_half * shares[9];
+    g_progress_shares[8] = shares[8] * a_half;
+    g_progress_shares[9] = a_half * shares[9];
     KeptFloat a_whole = 1.0f / there;
-    DAT_007679f4[10] = shares[10] * a_whole;
-    DAT_007679f4[11] = a_whole * shares[11];
+    g_progress_shares[10] = shares[10] * a_whole;
+    g_progress_shares[11] = a_whole * shares[11];
 }
 
 // The progress window's title, unless it keeps its own, and a hundredth more
 static __forceinline void title_progress(const WCHAR *title)
 {
-    Dialog *window = DAT_00767a28;
+    Dialog *window = g_progress_window;
     if (window && !DAT_00767b38) {
-        window->FUN_0062af90(0x56b, title);
-        window = DAT_00767a28;
+        window->set_text(0x56b, title);
+        window = g_progress_window;
     }
-    ((ProgressBar *)window->control(0x56c))->set_value((int)(DAT_007679f0 += 1.0f));
+    ((ProgressBar *)window->control(0x56c))->set_value((int)(g_progress_done += 1.0f));
     draw_screen(0);
 }
 
@@ -762,7 +762,7 @@ extern "C" void __stdcall FUN_00469bf0(const WCHAR *title)
 
 extern "C" const WCHAR g_empty_wide_text[];     // ""
 
-extern "C" int __stdcall FUN_00464da0(const char *file, int a)
+extern "C" int __stdcall load_game_called(const char *file, int a)
 {
     make_once(DAT_007679b0, DAT_007679c4, 1, FUN_00465550);
     ByteText missing;
@@ -771,12 +771,12 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
     title.init();
     empty_array(DAT_007679b0);
     ObjectStream stream;
-    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
-    DAT_00767a4c = value_of(file);
+    stream.construct_on(open(file, MODE_READ | 0x6000));
+    g_loaded_game_version = value_of(file);
     show_progress(g_empty_wide_text, 0);
     if (stream.good()) {
-        DAT_00767b28 = 0;
-        DAT_00767a2c = 0;
+        g_is_one_level_file = 0;
+        g_level_in_file = 0;
         GUID terrain;
         int levels;
         int players;
@@ -790,11 +790,11 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
             if (g_game_state != GAME_NONE) {
                 destroy_all(CALLS_DESTROY);
                 g_world_tick = 0;
-                FUN_00658e90(4, 0);
-                DAT_009dcd60 = 0;
-                FUN_00697de0(4);
-                FUN_0040af20(0);
-                FUN_0040b2c0(DAT_00740f18, 5);
+                set_up_views(4, 0);
+                g_cameras_move = 0;
+                state_changes(4);
+                run_tick_thread(0);
+                set_frame_rates(g_greatest_frame_rate, 5);
                 g_game_state = GAME_NONE;
             }
             step_progress();
@@ -808,7 +808,7 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
                 for (player = g_players; player < g_players + 16; player++)
                     stream.read_object((CountedObject **)player);
                 read_field(&stream, &g_world_tick);
-                if (!DAT_00767a58.read(&stream))
+                if (!g_all_level_edges.read(&stream))
                     stream.status = STATUS_MISUSE;
                 read_field(&stream, &DAT_00767b34);
                 stream.read_object((CountedObject **)&g_interface);
@@ -816,9 +816,9 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
                 Level *current = g_current_level;
                 for (level = g_levels; level < g_levels + 4; level++) {
                     if (*level) {
-                        FUN_006589d0(*level);
+                        make_level_cameras(*level);
                         if (!g_map_level)
-                            FUN_00569ad0(*level);
+                            show_map_level(*level);
                         g_current_level = *level;
                         g_current_level->FUN_0055e7b0();
                     }
@@ -828,33 +828,33 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
                     if (*player)
                         (*player)->FUN_0046ce30();
                 if (g_interface)
-                    g_interface->FUN_0047cfa0();
+                    g_interface->begin_game();
                 for (int i = 0; i < 16; i++)
                     if (g_players[i])
                         set_race_banner(g_players[i]);
                 hide_progress_called();
-                FUN_00658e90(state, 1);
-                DAT_009dcd60 = state < 4;
-                FUN_00697de0(state);
-                FUN_0040b2c0(DAT_00740f18, state == 2 ? 1 : 5);
-                FUN_0040af20(1);
+                set_up_views(state, 1);
+                g_cameras_move = state < 4;
+                state_changes(state);
+                set_frame_rates(g_greatest_frame_rate, state == 2 ? 1 : 5);
+                run_tick_thread(1);
                 g_game_state = state;
                 FUN_0064e860(&stream);
-                stream.FUN_006eef90();
-                FUN_0056b430(-1, -1, -1, -1, -1, 1);
+                stream.own_finish();
+                redraw_map_area(-1, -1, -1, -1, -1, 1);
                 if (g_interface)
-                    g_interface->FUN_0047d370();
+                    g_interface->interface_shown();
                 set_tick_rate(g_ticks_a_second);
                 if (a) {
-                    int number = FUN_00467620(file);
+                    int number = saved_game_number(file);
                     if (number != -1) {
                         ByteText kept;
                         kept.init();
                         ByteText last;
                         last.init();
-                        FUN_00467760(&kept, number + 100000);
+                        saved_game_path(&kept, number + 100000);
                         if (is_in_index(kept.buffer->text)) {
-                            FUN_00467760(&last, 999999);
+                            saved_game_path(&last, 999999);
                             FUN_006f6230(last.buffer->text, kept.buffer->text);
                         }
                         drop(last);
@@ -863,7 +863,7 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
                 }
                 if (g_view_index >= 0 && g_view_index <= 2 && g_views[g_view_index])
                     bring_view_to(current, g_views[g_view_index], 0);
-                stream.FUN_006eeed0();
+                stream.destruct_called();
                 drop(title);
                 missing.release();
                 return 1;
@@ -871,7 +871,7 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
         }
     }
     hide_progress_called();
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     drop(title);
     missing.release();
     return 0;
@@ -880,17 +880,17 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
 // --- the saved games' names -------------------------------------------------
 
 // A string whose format is a key of the language table
-extern "C" void __cdecl FUN_00407fa0(WideText *out, const char *key, ...);
+extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
 
 // A file deleted, and its name taken out of the index: 1 if there was one
-extern "C" int __stdcall FUN_006f6150(const char *name);
+extern "C" int __stdcall delete_file_called(const char *name);
 
-extern "C" const char DAT_00740cb0[];   // "%d"
+extern "C" const char g_number_format[];  // "%d"
 extern "C" const char DAT_00745528[];   // a saved game's path: the directory, its number and the
                                         // extension
 extern "C" const WCHAR LSDAT_00763e24[];   // between the level's name and the time
-extern "C" const char DAT_00745538[];   // the time's keys: minutes and seconds,
-extern "C" const char DAT_00745558[];   // and hours before them
+extern "C" const char g_save_load_min_sec_format_key[];  // the time's keys: minutes and seconds,
+extern "C" const char g_save_load_hour_min_sec_format_key[];  // and hours before them
 
 // The player whose part the interface shows
 static __forceinline Player *shown()
@@ -901,7 +901,7 @@ static __forceinline Player *shown()
 // The title for a saved game: the name of the level it's on (the first, or
 // the one the shown player has a base's part in), and the ticks in it, -1
 // unless it's the first
-extern "C" void __stdcall FUN_00467360(WideText *out, int *time)
+extern "C" void __stdcall make_saved_game_title(WideText *out, int *time)
 {
     int level;
     for (level = 0; level < 4; level++)
@@ -913,7 +913,7 @@ extern "C" void __stdcall FUN_00467360(WideText *out, int *time)
                 break;
         }
     if (level < 4) {
-        const char *key = g_levels[level]->field_18.buffer->text;
+        const char *key = g_levels[level]->name_key.buffer->text;
         if (key)
             look_up_text(out, key);
         else {
@@ -923,7 +923,7 @@ extern "C" void __stdcall FUN_00467360(WideText *out, int *time)
             none.release();
         }
         if (level == 0)
-            *time = g_levels[0]->field_40;
+            *time = g_levels[0]->mission_ticks;
         else
             *time = -1;
         return;
@@ -941,18 +941,19 @@ extern "C" void __stdcall FUN_00467360(WideText *out, int *time)
 extern "C" void __stdcall FUN_004674a0(WideText *out)
 {
     int time;
-    FUN_00467360(out, &time);
+    make_saved_game_title(out, &time);
     if (time != -1) {
         WideText text;
         text.init();
         int hours = time / 72000;
         if (hours > 0)
-            FUN_00407fa0(&text, DAT_00745558, hours, time / 1200 % 60, time / 20 % 60);
+            format_language_text(&text, g_save_load_hour_min_sec_format_key, hours, time / 1200 % 60, time
+                                 / 20 % 60);
         else
-            FUN_00407fa0(&text, DAT_00745538, time / 1200 % 60, time / 20 % 60);
+            format_language_text(&text, g_save_load_min_sec_format_key, time / 1200 % 60, time / 20 % 60);
         WideText joined;
         WideText named;
-        out->ref(LS_00716de0(&joined, LS_00716ea0(&named, out, LSDAT_00763e24), &text));
+        out->ref(join_wide_texts(&joined, join_wide_text_and_characters(&named, out, LSDAT_00763e24), &text));
         drop(joined);
         named.release();
         text.release();
@@ -960,7 +961,7 @@ extern "C" void __stdcall FUN_004674a0(WideText *out)
 }
 
 // A saved game's number from its path, or -1
-extern "C" int __stdcall FUN_00467620(Path path)
+extern "C" int __stdcall saved_game_number(Path path)
 {
     int at = path.find_last('\\', -1);
     if (at != -1) {
@@ -975,7 +976,7 @@ extern "C" int __stdcall FUN_00467620(Path path)
         name.release();
     }
     int number;
-    if (sscanf(path.buffer->text, DAT_00740cb0, &number) == 1) {
+    if (sscanf(path.buffer->text, g_number_format, &number) == 1) {
         int found = number;
         path.release();
         return found;
@@ -988,14 +989,14 @@ extern "C" int __stdcall FUN_00467620(Path path)
 // number and 100000)
 static __forceinline int remove_saved(const char *file)
 {
-    int gone = FUN_006f6150(file);
+    int gone = delete_file_called(file);
     if (gone) {
-        int number = FUN_00467620(file);
+        int number = saved_game_number(file);
         if (number != -1 && number < 100000) {
             ByteText copy;
             copy.init();
-            FUN_00467760(&copy, number + 100000);
-            FUN_006f6150(copy.buffer->text);
+            saved_game_path(&copy, number + 100000);
+            delete_file_called(copy.buffer->text);
             copy.release();
         }
     }
@@ -1007,9 +1008,9 @@ extern "C" int __stdcall FUN_004672a0(const char *file)
     return remove_saved(file);
 }
 
-extern "C" ByteText DAT_00767958;       // the extension, with its dot
+extern "C" ByteText g_saved_game_extension;  // the extension, with its dot
 extern "C" void FUN_004679b0();         // and its destructor (src/setup.cpp)
-extern "C" BYTE DAT_0076795c;           // bit 0: DAT_00767958 is made
+extern "C" BYTE DAT_0076795c;           // bit 0: g_saved_game_extension is made
 
 // Set to share another's buffer, the count read again once it's
 // stored, which volatile is for
@@ -1041,34 +1042,34 @@ static __forceinline void read_extension(ByteText &string, char *text)
 }
 
 // A saved game's path by its number (999999: the last one played)
-extern "C" void __stdcall FUN_00467760(ByteText *out, int number)
+extern "C" void __stdcall saved_game_path(ByteText *out, int number)
 {
     char text[256];
     ByteText directory;
     directory.init();
     if (!(DAT_0076795c & 1)) {
         DAT_0076795c |= 1;
-        DAT_00767958.init();
+        g_saved_game_extension.init();
         atexit(FUN_004679b0);
     }
-    read_extension(DAT_00767958, text);
+    read_extension(g_saved_game_extension, text);
     in_players(directory);
     format_bytes(out, DAT_00745528, directory.buffer->text, number,
-                 DAT_00767958.buffer->text);
+                 g_saved_game_extension.buffer->text);
     directory.release();
 }
 
 // --- the game's own saves ---------------------------------------------------
 
-extern "C" WideText DAT_007679c8;             // the autosave's title,
+extern "C" WideText g_autosave_title_text;    // the autosave's title,
 extern "C" WideText DAT_007679cc;             // its first part, and the message shown
 extern "C" WideText DAT_007679d0;
-extern "C" BYTE DAT_007679d4;               // bits 0 to 2: each is made, from the last
+extern "C" BYTE g_saved_texts_made;         // bits 0 to 2: each is made, from the last
 extern "C" void FUN_00464d10();
 extern "C" void FUN_00464d40();
 extern "C" void FUN_00464d70();
-extern "C" const char DAT_007454ec[];       // the message's key
-extern "C" const char DAT_007454d4[];       // the first part's key
+extern "C" const char g_autosave_message_key[];  // the message's key
+extern "C" const char g_autosave_name_key[];  // the first part's key
 extern "C" const WCHAR DAT_007454d0[];       // between the two
 
 extern "C" int __stdcall show_message(const WCHAR *text);    // a message shown
@@ -1098,27 +1099,28 @@ extern "C" int FUN_00464b20()
 {
     ByteText file;
     file.init();
-    make_once(DAT_007679d0, DAT_007679d4, 1, FUN_00464d70);
-    make_once(DAT_007679cc, DAT_007679d4, 2, FUN_00464d40);
-    make_once(DAT_007679c8, DAT_007679d4, 4, FUN_00464d10);
+    make_once(DAT_007679d0, g_saved_texts_made, 1, FUN_00464d70);
+    make_once(DAT_007679cc, g_saved_texts_made, 2, FUN_00464d40);
+    make_once(g_autosave_title_text, g_saved_texts_made, 4, FUN_00464d10);
     if (g_game_state == 2 || g_game_state == GAME_EDITOR) {
         file.release();
         return 0;
     }
     if (DAT_007679d0.buffer->length == 0) {
-        look_up_text(&DAT_007679d0, DAT_007454ec);
-        look_up_text(&DAT_007679cc, DAT_007454d4);
+        look_up_text(&DAT_007679d0, g_autosave_message_key);
+        look_up_text(&DAT_007679cc, g_autosave_name_key);
     }
-    FUN_004674a0(&DAT_007679c8);
+    FUN_004674a0(&g_autosave_title_text);
     WideText joined;
     WideText named;
-    share(DAT_007679c8,
-          LS_00716de0(&joined, LS_00716ea0(&named, &DAT_007679cc, DAT_007454d0), &DAT_007679c8));
+    share(g_autosave_title_text,
+          join_wide_texts(&joined, join_wide_text_and_characters(&named, &DAT_007679cc, DAT_007454d0),
+                          &g_autosave_title_text));
     drop(joined);
     named.release();
-    FUN_00467760(&file, 99999);
+    saved_game_path(&file, 99999);
     show_message(DAT_007679d0.buffer->text);
-    int saved = FUN_004655d0(file.buffer->text, DAT_007679c8.buffer->text, 1);
+    int saved = save_game_called(file.buffer->text, g_autosave_title_text.buffer->text, 1);
     file.release();
     return saved;
 }
@@ -1126,7 +1128,7 @@ extern "C" int FUN_00464b20()
 extern "C" ByteText DAT_007679a8;           // the extension again
 extern "C" BYTE DAT_007679ac;
 extern "C" void FUN_00465d00();
-extern "C" const char DAT_00745508[];       // the title's first part's key
+extern "C" const char g_end_mission_name_prefix_key[];  // the title's first part's key
 
 // The game saved as a mission ends, by the mission's number and 40000
 extern "C" int __stdcall FUN_00465980(int mission)
@@ -1146,10 +1148,10 @@ extern "C" int __stdcall FUN_00465980(int mission)
     in_players(directory);
     format_bytes(&file, DAT_00745528, directory.buffer->text, mission + 40000,
                  DAT_007679a8.buffer->text);
-    FUN_00467360(&level, &time);
-    look_up_text(&title, DAT_00745508);
+    make_saved_game_title(&level, &time);
+    look_up_text(&title, g_end_mission_name_prefix_key);
     title.append(level.buffer->text);
-    int saved = FUN_004655d0(file.buffer->text, title.buffer->text, 1);
+    int saved = save_game_called(file.buffer->text, title.buffer->text, 1);
     drop(level);
     drop(title);
     drop(directory);
@@ -1161,7 +1163,7 @@ extern "C" ByteText DAT_00767950;           // the extension once more
 extern "C" BYTE DAT_00767954;
 extern "C" void FUN_00468030();
 extern "C" const char DAT_0074559c[];       // a number's format
-extern "C" const char DAT_0074557c[];       // the title's first part's key
+extern "C" const char g_quick_save_name_prefix_key[];  // the title's first part's key
 
 // A quick save's path, by its slot
 static __forceinline void slot_path(ByteText *file, const ByteText *directory, int slot)
@@ -1176,7 +1178,7 @@ static __forceinline void slot_path(ByteText *file, const ByteText *directory, i
 
 // The game saved quickly, in the first of four slots that's free; the slot
 // after it is emptied then, so that the oldest goes next
-extern "C" int FUN_004679e0()
+extern "C" int save_quick_game()
 {
     char text[256];
     int taken[4];
@@ -1218,10 +1220,10 @@ extern "C" int FUN_004679e0()
     WideText now;
     now.init();
     FUN_004674a0(&now);
-    look_up_text(&title, DAT_0074557c);
+    look_up_text(&title, g_quick_save_name_prefix_key);
     title.append(now.buffer->text);
     now.release();
-    int saved = FUN_004655d0(file.buffer->text, title.buffer->text, 1);
+    int saved = save_game_called(file.buffer->text, title.buffer->text, 1);
     drop(title);
     drop(file);
     directory.release();

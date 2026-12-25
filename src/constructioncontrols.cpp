@@ -1,5 +1,5 @@
 // The controls of the dialog that builds, changes and makes units made
-// (src/dialog.h's ConstructionDialog; 0x4fb020, Lost Souls' 0x4fb450): its title
+// (src/dialog.h's ConstructionDialog; ConstructionDialog::make_controls, Lost Souls' 0x4fb450): its title
 // and its money, the frames, the design's picture and what's said of it, the
 // name and the script, the buttons that scroll and the tabs of the records.
 #include "dialog.h"
@@ -13,10 +13,10 @@
 #include "designstart.h"
 #include "race.h"
 
-extern "C" MapObject *DAT_00780e0c;         // the unit it changes, or 0
+extern "C" MapObject *g_designed_object;    // the unit it changes, or 0
 extern "C" ObjectArray g_models_shown;      // the models shown
 extern "C" int is_paused();                 // whether the game is paused
-extern "C" const Type_004e4970 *__stdcall FUN_004e4f30(int number, Mesh **meshes, int page);
+extern "C" const MeshPose *__stdcall FUN_004e4f30(int number, Mesh **meshes, int page);
 extern "C" const char g_empty_text[];       // an empty text
 extern "C" const WCHAR g_empty_wide_text[];  // and in UTF-16
 
@@ -24,17 +24,17 @@ extern "C" int LSDAT_007650b0;              // there's a button for all the buil
 extern "C" int LSDAT_007a2640;              // with a look, not a text
 extern "C" int LSDAT_007650ac;              // and one that stops the production
 extern "C" int LSDAT_007a263c;
-extern "C" int DAT_00746584;                // whether the controls have tips
+extern "C" int g_controls_have_tips;        // whether the controls have tips
 // How a mesh is seen, by the console's variables or not
-extern "C" int DAT_0078143c;
-extern "C" float DAT_00781440;
-extern "C" float DAT_00781444;
-extern "C" float DAT_00781448;
-extern "C" float DAT_00746554;
-extern "C" float DAT_00746558;
-extern "C" float DAT_0074655c;
-extern "C" float DAT_00746560;
-extern "C" float DAT_00746564;
+extern "C" int g_animbutton_useconsole;
+extern "C" float g_animbutton_alpha;
+extern "C" float g_animbutton_speed_beta;
+extern "C" float g_animbutton_speed_phi;
+extern "C" float g_animbutton_x;
+extern "C" float g_animbutton_y;
+extern "C" float g_animbutton_z;
+extern "C" float g_animbutton_beta;
+extern "C" float g_animbutton_speed_alpha;
 
 // The looks used here, by their numbers
 enum { TEXT = 2, BUTTON = 3, DESCRIPTION = 6, FRAME = 7, TABS = 8, SEPARATOR = 21, GAP = 24,
@@ -83,11 +83,11 @@ static __forceinline ProductionItemPage *new_page()
     if (!page)
         return 0;
     page->construct();
-    page->field_260.elements = 0;
-    page->field_260.grow_by = 0;
-    page->field_260.room = 0;
-    page->field_260.count = 0;
-    set_vftable(&page->field_260, &Class_0072b6b0::vftable);
+    page->record_ids.elements = 0;
+    page->record_ids.grow_by = 0;
+    page->record_ids.room = 0;
+    page->record_ids.count = 0;
+    set_vftable(&page->record_ids, &NumberArrayBase::vftable);
     set_vftable(page, &ProductionItemPage::vftable);
     return page;
 }
@@ -106,11 +106,11 @@ static __forceinline const int *found_values(Look *look, int kind)
     found.held = 0;
     look->states.find(0, found);
     if (!found.held) {
-        found.FUN_006cde90();
+        found.let_go_called();
         return 0;
     }
-    const int *values = found.held->values.FUN_0065bfe0(kind);
-    found.FUN_006cde90();
+    const int *values = found.held->values.of_kind(kind);
+    found.let_go_called();
     return values;
 }
 
@@ -133,17 +133,17 @@ static __forceinline int title_line()
 {
     HeldReference found;
     found.held = 0;
-    g_looks[TITLE]->states.FUN_004961e0(0, &found.held);
-    Class_0073c894 *state = found.held;
-    int font = state->values.FUN_00494e60();
+    g_looks[TITLE]->states.find_state(0, &found.held);
+    LookState *state = found.held;
+    int font = state->values.first_called();
     GameFont *made;
     if (font < 0) {
         if (state)
             state->release_reference();
         made = 0;
     } else {
-        made = DAT_00a3d304[font];
-        found.FUN_006cde90();
+        made = g_font_list[font];
+        found.let_go_called();
     }
     return made->line();
 }
@@ -154,34 +154,41 @@ static __forceinline int title_line()
     measure_text(text_.buffer->text, 0, g_looks[look]->found_font_first(0), -1, 0).cx
 
 #define TIP(dialog, text_, guard, bit, destroyed, key, button)                 \
-    if (DAT_00746584) {                                                        \
+    if (g_controls_have_tips) {                                                \
         FORMAT(text_, guard, bit, destroyed, key)                              \
         ControlTip *tip = new_tip();                                           \
-        tip->FUN_0063a7c0(text_.buffer->text, button, 1, 0, 0);                \
-        dialog->field_2d0.add_window(tip);                                      \
+        tip->make_for_control(text_.buffer->text, button, 1, 0, 0);            \
+        dialog->kind_tips.add_window(tip);                                      \
     }
 
-extern "C" BYTE LSDAT_007a1f8c, LSDAT_007a1f68, LSDAT_007a1f44;
-STATIC_TEXT(DAT_00780d94, FUN_004fdc50)
-STATIC_TEXT(DAT_00780d9c, FUN_004fdc80)
-STATIC_TEXT(DAT_00780da0, FUN_004fdcb0)
-STATIC_TEXT(DAT_00780da4, FUN_004fdce0)
-STATIC_TEXT(DAT_00780da8, FUN_004fdd10)
-STATIC_TEXT(DAT_00780dac, FUN_004fdd40)
-STATIC_TEXT(DAT_00780db0, FUN_004fdd70)
-STATIC_TEXT(DAT_00780db4, FUN_004fdda0)
-STATIC_TEXT(DAT_00780db8, FUN_004fddd0)
-STATIC_TEXT(DAT_00780dc0, FUN_004fde00)
-STATIC_TEXT(DAT_00780dcc, FUN_004fde90)
-STATIC_TEXT(DAT_00780dd0, FUN_004fdec0)
-STATIC_TEXT(DAT_00780dd4, FUN_004fdef0)
-STATIC_TEXT(DAT_00780dd8, FUN_004fdf20)
-STATIC_TEXT(DAT_00780ddc, FUN_004fdf50)
-STATIC_TEXT(LSDAT_007a1f78, LS_004fea50)
-STATIC_TEXT(LSDAT_007a1f70, LS_004fe9f0)
-STATIC_TEXT(LSDAT_007a1f6c, LS_004fe9c0)
-STATIC_TEXT(LSDAT_007a1f64, LS_004fe990)
-STATIC_TEXT(LSDAT_007a1f60, LS_004fe960)
+extern "C" BYTE g_make_controls_statics, g_make_controls_statics_2, g_make_controls_statics_3;
+STATIC_TEXT(g_constructor_new_text, destruct_constructor_new_text)
+STATIC_TEXT(g_contructor_button_move_left_text, destruct_contructor_button_move_left_text)
+STATIC_TEXT(g_contructor_button_move_right_text, destruct_contructor_button_move_right_text)
+STATIC_TEXT(g_contructor_button_delete_text, destruct_contructor_button_delete_text)
+STATIC_TEXT(g_contructor_button_save_text, destruct_contructor_button_save_text)
+STATIC_TEXT(g_constructor_script_text, destruct_constructor_script_text)
+STATIC_TEXT(g_constructor_name_text, destruct_constructor_name_text)
+STATIC_TEXT(g_constructor_update_in_constructioncontrols_text,
+            destruct_constructor_update_in_constructioncontrols_text)
+STATIC_TEXT(g_constructor_add_to_list_in_constructioncontrols_text,
+            destruct_constructor_add_to_list_in_constructioncontrols_text)
+STATIC_TEXT(g_measured_button_text, destruct_measured_button_text)
+STATIC_TEXT(g_construction_number_text, destruct_construction_number_text)
+STATIC_TEXT(g_upgrade_all_shields_in_buildings_in_constructioncontrols_text,
+            destruct_upgrade_all_shields_in_buildings_in_constructioncontrols_text)
+STATIC_TEXT(g_constructor_buildings_dialog_title_text, destruct_constructor_buildings_dialog_title_text)
+STATIC_TEXT(g_constructor_dialog_title_text, destruct_constructor_dialog_title_text)
+STATIC_TEXT(g_construction_title_text, destruct_construction_title_text)
+STATIC_TEXT(g_construction_center_money_text, destruct_construction_center_money_text)
+STATIC_TEXT(g_full_dialog_info_game_paused_in_constructioncontrols_1_text,
+            destruct_full_dialog_info_game_paused_in_constructioncontrols_1_text)
+STATIC_TEXT(g_pause_production_in_constructioncontrols_text,
+            destruct_pause_production_in_constructioncontrols_text)
+STATIC_TEXT(g_resume_production_in_constructioncontrols_text,
+            destruct_resume_production_in_constructioncontrols_text)
+STATIC_TEXT(g_full_dialog_info_game_paused_in_constructioncontrols_2_text,
+            destruct_full_dialog_info_game_paused_in_constructioncontrols_2_text)
 
 // The building it is opened for: as one of the models shown, or by itself
 static __forceinline void show_object(ConstructionDialog *dialog, MapObject *object)
@@ -194,11 +201,11 @@ static __forceinline void show_object(ConstructionDialog *dialog, MapObject *obj
         }
     }
     if (model != -1) {
-        dialog->FUN_004fe970(model);
-        dialog->FUN_004ff070(model - dialog->first_model, 0, 0);
+        dialog->scroll_models_to(model);
+        dialog->press_model(model - dialog->first_model, 0, 0);
     } else {
         dialog->chosen_model = -1;
-        dialog->FUN_00502ef0(object);
+        dialog->show_unit_design(object);
     }
 }
 
@@ -210,16 +217,16 @@ static __forceinline void make_record_tabs(ConstructionDialog *dialog, RECT &mod
     models.top += magnitude(g_looks[FRAME]->height) / 2;
     models.bottom -= magnitude(g_looks[FRAME]->height) / 2;
     dialog->kind_tabs = new_tabs();
-    dialog->kind_tabs->FUN_00639560(0x90000000, &models, dialog, 0x6014, 0);
+    dialog->kind_tabs->make_tabs(0x90000000, &models, dialog, 0x6014, 0);
     ProductionItemPage *military = new_page();
-    military->FUN_0050a7b0(dialog->kind_tabs, 0, 0x10);
+    military->make_production_page(dialog->kind_tabs, 0, 0x10);
     ProductionItemPage *civil = new_page();
-    civil->FUN_0050a7b0(dialog->kind_tabs, 1, 0x20);
+    civil->make_production_page(dialog->kind_tabs, 1, 0x20);
     if (g_interface->get_part()->player->race != RACE_LC) {
         for (int i = 0; i < 4; i++) {
-            if (g_levels[i] && g_levels[i]->header.field_14 == 1) {
+            if (g_levels[i] && g_levels[i]->header.liquid == 1) {
                 ProductionItemPage *ships = new_page();
-                ships->FUN_0050a7b0(dialog->kind_tabs, 2, 2);
+                ships->make_production_page(dialog->kind_tabs, 2, 2);
                 let_go(ships);
                 break;
             }
@@ -236,39 +243,41 @@ static __forceinline void make_new_button(ConstructionDialog *dialog, const RECT
     int line;
     RECT scroll;
     scroll.left = corner.left - scaled(-8.0f);
-    scroll.right = scroll.left + dialog->field_268;
+    scroll.right = scroll.left + dialog->part_height;
     scroll.bottom = -(magnitude(g_looks[SEPARATOR]->height) / 2)
         - magnitude(g_looks[TABS]->height) / 2
         - magnitude(g_looks[FRAME]->height) / 2 + corner.bottom;
-    scroll.top = scroll.bottom - dialog->field_268;
+    scroll.top = scroll.bottom - dialog->part_height;
     MeshButton *fresh = new_picture();
-    fresh->FUN_0062e490(0x90000000, &scroll, dialog, 0x6033, 0);
+    fresh->make_mesh_button(0x90000000, &scroll, dialog, 0x6033, 0);
     NineMeshes meshes;
-    const Type_004e4970 *look = FUN_004e4f30(1, meshes.field_0, 1);
-    if (DAT_0078143c)
-        fresh->FUN_0062ec80(meshes.field_0, g_interface->get_part()->player->colour,
-                            DAT_0074655c, DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);
+    const MeshPose *look = FUN_004e4f30(1, meshes.meshes, 1);
+    if (g_animbutton_useconsole)
+        fresh->set_meshes(meshes.meshes, g_interface->get_part()->player->colour,
+                          g_animbutton_z, g_animbutton_x, g_animbutton_y, g_animbutton_alpha,
+                          g_animbutton_beta);
     else {
         int colour = g_interface->get_part()->player->colour;
-        fresh->FUN_0062ec80(meshes.field_0, colour, look ? look->field_0[2] : 2.0f,
-                            look ? look->field_0[0] : 0.0f, look ? look->field_0[1] : 0.0f,
-                            look ? look->field_0[3] : 0.0f, look ? look->field_0[4] : 1.0f);
+        fresh->set_meshes(meshes.meshes, colour, look ? look->numbers[2] : 2.0f,
+                          look ? look->numbers[0] : 0.0f, look ? look->numbers[1] : 0.0f,
+                          look ? look->numbers[3] : 0.0f, look ? look->numbers[4] : 1.0f);
     }
-    if (DAT_0078143c)
-        fresh->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+    if (g_animbutton_useconsole)
+        fresh->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
-        fresh->FUN_0062ed00(0.125f, 0.0f, 0.0f);
+        fresh->set_turning(0.125f, 0.0f, 0.0f);
     line = g_looks[NEW]->found_font_freed(0)->line();
-    FORMAT(DAT_00780d94, LSDAT_007a1f44, 8, FUN_004fdc50, "translateConstructorNew")
+    FORMAT(g_constructor_new_text, g_make_controls_statics_3, 8, destruct_constructor_new_text,
+           "translateConstructorNew")
     fresh->place_inside_frame(&scroll);
-    if (!dialog->field_254) {
+    if (!dialog->parts_have_tips) {
         scroll.bottom = scroll.top + line * 2;
-        new_label()->make_text(DAT_00780d94.buffer->text, 0x90000000, &scroll,
-                               fresh->field_84, 0x6034, g_looks[NEW]);
+        new_label()->make_text(g_constructor_new_text.buffer->text, 0x90000000, &scroll,
+                               fresh->mesh_window, 0x6034, g_looks[NEW]);
     } else {
         ControlTip *tip = new_tip();
-        tip->FUN_0063a7c0(DAT_00780d94.buffer->text, fresh, 1, 0, 0);
-        dialog->field_2d0.add_window(tip);
+        tip->make_for_control(g_constructor_new_text.buffer->text, fresh, 1, 0, 0);
+        dialog->kind_tips.add_window(tip);
     }
     meshes.drop();
 }
@@ -292,7 +301,7 @@ static __forceinline void make_record_buttons(ConstructionDialog *dialog, const 
     int side = g_looks[CLOSE]->width;
     int count = 1;
     Button *control;
-    if (g_interface->FUN_0048e320()) {
+    if (g_interface->get_shown_level()) {
         scroll.left = right - side;
         scroll.top = bottom - side;
         scroll.right = side + scroll.left;
@@ -300,7 +309,8 @@ static __forceinline void make_record_buttons(ConstructionDialog *dialog, const 
         control = new_button();
         control->make_button(g_empty_text, 0x90000000, &scroll, dialog, 0x6038, g_looks[SAVE]);
         count = 2;
-        TIP(dialog, DAT_00780da8, LSDAT_007a1f68, 0x80, FUN_004fdd10,
+        TIP(dialog, g_contructor_button_save_text, g_make_controls_statics_2, 0x80,
+            destruct_contructor_button_save_text,
             "translateContructorButtonSave", control)
     }
     scroll.left = right - count * side;
@@ -310,7 +320,8 @@ static __forceinline void make_record_buttons(ConstructionDialog *dialog, const 
     control = new_button();
     control->make_button(g_empty_text, 0x90000000, &scroll, dialog, 0x6037, g_looks[CLOSE]);
     count++;
-    TIP(dialog, DAT_00780da4, LSDAT_007a1f44, 1, FUN_004fdce0, "translateContructorButtonDelete",
+    TIP(dialog, g_contructor_button_delete_text, g_make_controls_statics_3, 1,
+        destruct_contructor_button_delete_text, "translateContructorButtonDelete",
         control)
     scroll.left = right - count * side;
     scroll.right = side + scroll.left;
@@ -319,7 +330,8 @@ static __forceinline void make_record_buttons(ConstructionDialog *dialog, const 
     control = new_button();
     control->make_button(g_empty_text, 0x90000000, &scroll, dialog, 0x6035, g_looks[RIGHT]);
     count++;
-    TIP(dialog, DAT_00780da0, LSDAT_007a1f44, 2, FUN_004fdcb0, "translateContructorButtonMoveRight",
+    TIP(dialog, g_contructor_button_move_right_text, g_make_controls_statics_3, 2,
+        destruct_contructor_button_move_right_text, "translateContructorButtonMoveRight",
         control)
     scroll.left = right - count * side;
     scroll.right = side + scroll.left;
@@ -327,7 +339,8 @@ static __forceinline void make_record_buttons(ConstructionDialog *dialog, const 
     scroll.bottom = bottom;
     control = new_button();
     control->make_button(g_empty_text, 0x90000000, &scroll, dialog, 0x6036, g_looks[LEFT]);
-    TIP(dialog, DAT_00780d9c, LSDAT_007a1f44, 4, FUN_004fdc80, "translateContructorButtonMoveLeft",
+    TIP(dialog, g_contructor_button_move_left_text, g_make_controls_statics_3, 4,
+        destruct_contructor_button_move_left_text, "translateContructorButtonMoveLeft",
         control)
 }
 
@@ -336,22 +349,22 @@ static __forceinline void measure_lists(ConstructionDialog *dialog, const RECT &
                                         const RECT &models, int parts_left, int parts_right,
                                         int models_left, int models_right)
 {
-    dialog->field_28c.left = parts_left;
-    dialog->field_28c.right = parts_right;
-    dialog->field_28c.top = parts.top - scaled(-8.0f);
-    dialog->field_28c.bottom = parts.bottom - scaled(8.0f);
-    dialog->field_278 = (dialog->field_28c.right - scaled(4.0f) - dialog->field_28c.left)
-        / (dialog->field_268 - scaled(-4.0f));
-    dialog->field_270 = ((1 - dialog->field_278) * scaled(4.0f) + dialog->field_28c.right
-                         - dialog->field_28c.left) / dialog->field_278;
-    dialog->field_29c.left = models_left;
-    dialog->field_29c.right = models_right;
-    dialog->field_29c.top = models.top - scaled(-8.0f);
-    dialog->field_29c.bottom = models.bottom - scaled(8.0f);
-    dialog->field_274 = (dialog->field_29c.right - scaled(4.0f) - dialog->field_29c.left)
-        / (dialog->field_268 - scaled(-4.0f));
-    dialog->field_26c = ((1 - dialog->field_274) * scaled(4.0f) + dialog->field_29c.right
-                         - dialog->field_29c.left) / dialog->field_274;
+    dialog->parts_place.left = parts_left;
+    dialog->parts_place.right = parts_right;
+    dialog->parts_place.top = parts.top - scaled(-8.0f);
+    dialog->parts_place.bottom = parts.bottom - scaled(8.0f);
+    dialog->part_columns = (dialog->parts_place.right - scaled(4.0f) - dialog->parts_place.left)
+        / (dialog->part_height - scaled(-4.0f));
+    dialog->part_width = ((1 - dialog->part_columns) * scaled(4.0f) + dialog->parts_place.right
+                          - dialog->parts_place.left) / dialog->part_columns;
+    dialog->models_place.left = models_left;
+    dialog->models_place.right = models_right;
+    dialog->models_place.top = models.top - scaled(-8.0f);
+    dialog->models_place.bottom = models.bottom - scaled(8.0f);
+    dialog->models_across = (dialog->models_place.right - scaled(4.0f) - dialog->models_place.left)
+        / (dialog->part_height - scaled(-4.0f));
+    dialog->model_width = ((1 - dialog->models_across) * scaled(4.0f) + dialog->models_place.right
+                           - dialog->models_place.left) / dialog->models_across;
 }
 
 // Those that scroll the models
@@ -372,8 +385,8 @@ static __forceinline void make_model_arrows(ConstructionDialog *dialog, const RE
     new_button()->make_button(g_empty_text, 0x90000000, &scroll, dialog, 0x6039,
                               g_looks[ON]);
     models_right = scroll.left - scaled(8.0f);
-    dialog->FUN_00509570(0);
-    dialog->FUN_005095c0(0);
+    dialog->enable_models_back(0);
+    dialog->enable_models_forward(0);
 }
 
 // The buttons that scroll the parts; how wide and high such buttons are, and how
@@ -387,7 +400,7 @@ static __forceinline void make_part_arrows(ConstructionDialog *dialog, const REC
     const RECT &arrow_piece = arrow->held_piece(0, 0);
     int step = arrow_piece.bottom - arrow_piece.top;
     // whole pieces, half a row at most
-    high = (dialog->field_268 / 2 - ends) / step * step + ends;
+    high = (dialog->part_height / 2 - ends) / step * step + ends;
     RECT scroll;
     scroll.right = parts.right - scaled(8.0f);
     scroll.left = scroll.right - wide;
@@ -400,8 +413,8 @@ static __forceinline void make_part_arrows(ConstructionDialog *dialog, const REC
     scroll.bottom = scroll.top + high;
     new_button()->make_button(g_empty_text, 0x90000000, &scroll, dialog, 0x6025, g_looks[ON]);
     parts_right = scroll.left - scaled(4.0f);
-    dialog->FUN_00509360(0);
-    dialog->FUN_005093b0(0);
+    dialog->enable_parts_back(0);
+    dialog->enable_parts_forward(0);
 }
 
 static __forceinline void make_close_button(ConstructionDialog *dialog)
@@ -420,14 +433,14 @@ static __forceinline void make_name_and_script(ConstructionDialog *dialog, const
     RECT list = { 0, 0, 0, 0 };
     RECT word = { 0, 0, 0, 0 };
     RECT edit = { 0, 0, 0, 0 };
-    START_STATIC(DAT_00780db0, LSDAT_007a1f68, 0x20, FUN_004fdd70)
-    START_STATIC(DAT_00780dac, LSDAT_007a1f68, 0x40, FUN_004fdd40)
-    if (!DAT_00780db0.buffer->length) {
-        look_up_text(&DAT_00780db0, "translateConstructorName");
-        look_up_text(&DAT_00780dac, "translateConstructorScript");
+    START_STATIC(g_constructor_name_text, g_make_controls_statics_2, 0x20, destruct_constructor_name_text)
+    START_STATIC(g_constructor_script_text, g_make_controls_statics_2, 0x40, destruct_constructor_script_text)
+    if (!g_constructor_name_text.buffer->length) {
+        look_up_text(&g_constructor_name_text, "translateConstructorName");
+        look_up_text(&g_constructor_script_text, "translateConstructorScript");
     }
-    int name = WIDTH_OF(DAT_00780db0, TEXT);
-    int script = WIDTH_OF(DAT_00780dac, TEXT);
+    int name = WIDTH_OF(g_constructor_name_text, TEXT);
+    int script = WIDTH_OF(g_constructor_script_text, TEXT);
     int words = name > script ? name : script;
     line = g_looks[TEXT]->found_font_first(0)->line();
     int edited = magnitude(g_looks[DESCRIPTION]->height)
@@ -438,26 +451,26 @@ static __forceinline void make_name_and_script(ConstructionDialog *dialog, const
     word.right = words + made.left;
     word.bottom = scaled(2.0f) - (edited - line) / 2 + made.top + edited;
     word.top = word.bottom - line;
-    new_label()->make_text(DAT_00780db0.buffer->text, 0x90000002, &word, dialog, 0x6027,
+    new_label()->make_text(g_constructor_name_text.buffer->text, 0x90000002, &word, dialog, 0x6027,
                            g_looks[TEXT]);
     edit.left = word.right - scaled(-8.0f);
     edit.right = made.right;
     edit.top = made.top - scaled(-2.0f);
     edit.bottom = edit.top + edited;
     EditControl *control = new_edit();
-    control->FUN_006357c0(0x90000080, &edit, dialog, 0x6029, 0);
-    control->FUN_00635b90(1);
+    control->make_edit(0x90000080, &edit, dialog, 0x6029, 0);
+    control->set_wrapped(1);
     word.left = made.left;
     word.right = words + made.left;
     word.bottom = scaled(2.0f) - (listed - line) / 2 - scaled(-5.0f) + listed + edited + made.top;
     word.top = word.bottom - line;
-    new_label()->make_text(DAT_00780dac.buffer->text, 0x90000002, &word, dialog, 0x6027,
+    new_label()->make_text(g_constructor_script_text.buffer->text, 0x90000002, &word, dialog, 0x6027,
                            g_looks[TEXT]);
     list.left = word.right - scaled(-8.0f);
     list.right = made.right;
     list.top = scaled(2.0f) - scaled(-5.0f) + made.top + edited;
     list.bottom = made.bottom;
-    new_list()->FUN_00638060(0x90000003, &list, dialog, 0x602a, 0);
+    new_list()->make_combo_box(0x90000003, &list, dialog, 0x602a, 0);
 }
 
 // The unit's state, in three lines
@@ -470,15 +483,15 @@ static __forceinline void make_state(ConstructionDialog *dialog, const RECT &mad
     list.right = made.right;
     list.top = made.top - scaled(-2.0f);
     list.bottom = list.top + line * 3;
-    new_label()->LS_00638770(g_empty_text, 0x90000000, &list, dialog, 0x6028, g_looks[TEXT]);
+    new_label()->make_byte_text(g_empty_text, 0x90000000, &list, dialog, 0x6028, g_looks[TEXT]);
 }
 
 // What it adds up to: a text in each quarter
 static __forceinline void make_sums(ConstructionDialog *dialog, RECT &about)
 {
     int line;
-    new_label()->LS_00638770(g_empty_text, 0x90000000, &about, dialog, 0x6021,
-                             g_looks[DESCRIPTION]);
+    new_label()->make_byte_text(g_empty_text, 0x90000000, &about, dialog, 0x6021,
+                                g_looks[DESCRIPTION]);
     RECT quarter = { 0, 0, 0, 0 };
     int margin = magnitude(g_looks[DESCRIPTION]->height) / 2 - scaled(-4.0f);
     Look *values = g_looks[VALUES];
@@ -488,29 +501,29 @@ static __forceinline void make_sums(ConstructionDialog *dialog, RECT &about)
     quarter.top = about.top + margin;
     quarter.right = half;
     quarter.bottom = about.bottom - line - margin;
-    dialog->field_2c0 = new_label();
-    ((TextControl *)dialog->field_2c0)->LS_00638770(g_empty_text, 0x8000000c, &quarter, dialog,
+    dialog->protection_text = new_label();
+    ((TextControl *)dialog->protection_text)->make_byte_text(g_empty_text, 0x8000000c, &quarter, dialog,
         0x602f, values);
     quarter.left = half;
     quarter.top = about.top + margin;
     quarter.right = about.right - margin;
     quarter.bottom = about.bottom - line - margin;
-    dialog->field_2c4 = new_label();
-    ((TextControl *)dialog->field_2c4)->LS_00638770(g_empty_text, 0x8000000c, &quarter, dialog,
+    dialog->weapon_text = new_label();
+    ((TextControl *)dialog->weapon_text)->make_byte_text(g_empty_text, 0x8000000c, &quarter, dialog,
         0x6030, values);
     quarter.left = margin + about.left;
     quarter.top = about.bottom - line - margin;
     quarter.right = half;
     quarter.bottom = about.bottom - margin;
-    dialog->field_2c8 = new_label();
-    ((TextControl *)dialog->field_2c8)->LS_00638770(g_empty_text, 0x8000000c, &quarter, dialog,
+    dialog->cost_text = new_label();
+    ((TextControl *)dialog->cost_text)->make_byte_text(g_empty_text, 0x8000000c, &quarter, dialog,
         0x6031, values);
     quarter.left = half;
     quarter.top = about.bottom - line - margin;
     quarter.right = about.right - margin;
     quarter.bottom = about.bottom - margin;
-    dialog->field_2cc = new_label();
-    ((TextControl *)dialog->field_2cc)->LS_00638770(g_empty_text, 0x8000000c, &quarter, dialog,
+    dialog->time_text = new_label();
+    ((TextControl *)dialog->time_text)->make_byte_text(g_empty_text, 0x8000000c, &quarter, dialog,
         0x6032, values);
 }
 
@@ -518,18 +531,18 @@ static __forceinline void make_sums(ConstructionDialog *dialog, RECT &about)
 static __forceinline void make_frames(ConstructionDialog *dialog, RECT &kinds, RECT &parts,
                                       RECT &design, RECT &models, RECT &picture)
 {
-    new_button()->LS_00639810(g_empty_wide_text, 0x90000007, &kinds, dialog, 0x601e,
+    new_button()->make_by_text(g_empty_wide_text, 0x90000007, &kinds, dialog, 0x601e,
         g_looks[FRAME]);
-    new_button()->LS_00639810(g_empty_wide_text, 0x90000007, &parts, dialog, 0x601f,
+    new_button()->make_by_text(g_empty_wide_text, 0x90000007, &parts, dialog, 0x601f,
         g_looks[FRAME]);
-    new_button()->LS_00639810(g_empty_wide_text, 0x90000007, &design, dialog, 0x6020,
-                              g_looks[FRAME]);
-    if (dialog->field_90 == 1)
-        new_button()->LS_00639810(g_empty_wide_text, 0x90000007, &models, dialog, 0x6023,
-                                  g_looks[FRAME]);
-    dialog->field_2b4 = new_picture();
-    dialog->field_2b4->FUN_0062e490(0x90000000, &picture, dialog, 0x602e, 0);
-    dialog->field_2b4->FUN_0062ed00(0.125f, 0.0f, 0.0f);
+    new_button()->make_by_text(g_empty_wide_text, 0x90000007, &design, dialog, 0x6020,
+                               g_looks[FRAME]);
+    if (dialog->is_for_buildings == 1)
+        new_button()->make_by_text(g_empty_wide_text, 0x90000007, &models, dialog, 0x6023,
+                                   g_looks[FRAME]);
+    dialog->design_picture = new_picture();
+    dialog->design_picture->make_mesh_button(0x90000000, &picture, dialog, 0x602e, 0);
+    dialog->design_picture->set_turning(0.125f, 0.0f, 0.0f);
 }
 
 // The button for all the buildings' shields, and how wide it is
@@ -545,18 +558,19 @@ static __forceinline void make_shields_button(ConstructionDialog *dialog, RECT &
             place.left = place.right - width;
             place.bottom = g_looks[PAUSED]->height + place.top;
             new_button()->make_button(g_empty_text, 0x90000000, &place, dialog, 0x603f,
-                                      g_looks[dialog->field_434 ? NOT_PAUSED : PAUSED]);
+                                      g_looks[dialog->production_waits ? NOT_PAUSED : PAUSED]);
         } else {
-            FORMAT(DAT_00780dd0, LSDAT_007a1f8c, 8, FUN_004fdec0,
+            FORMAT(g_upgrade_all_shields_in_buildings_in_constructioncontrols_text, g_make_controls_statics,
+                   8, destruct_upgrade_all_shields_in_buildings_in_constructioncontrols_text,
                    "translateUpgradeAllShieldsInBuildings")
             dialog->place_inside_frame(&place);
-            size = SIZE_IN(DAT_00780dd0, BUTTON);
+            size = SIZE_IN(g_upgrade_all_shields_in_buildings_in_constructioncontrols_text, BUTTON);
             width = magnitude(g_looks[BUTTON]->width) + size.cx;
             place.right += scaled(-2.0f) - g_looks[CLOSE]->width;
             place.left = place.right - width;
             place.bottom = g_looks[BUTTON]->height + place.top;
-            new_button()->LS_00639810(DAT_00780dd0.buffer->text, 0x90000000, &place, dialog,
-                                      0x603f, g_looks[BUTTON]);
+            new_button()->make_by_text(g_upgrade_all_shields_in_buildings_in_constructioncontrols_text.buffer->text, 0x90000000, &place, dialog,
+                                       0x603f, g_looks[BUTTON]);
             width += scaled(2.0f);
         }
     }
@@ -570,33 +584,36 @@ static __forceinline void make_buildings_bar(ConstructionDialog *dialog)
     SIZE size;
     int width = 0;
     make_shields_button(dialog, place, size, width);
-    FORMAT(LSDAT_007a1f78, LSDAT_007a1f8c, 0x10, LS_004fea50, "translateConstructionCenterMoney")
-    SIZE word = SIZE_IN(LSDAT_007a1f78, TEXT);
-    SIZE number = LS_00678500("7654321", 0, g_looks[TEXT]->found_font_called(0), -1, 0);
+    FORMAT(g_construction_center_money_text, g_make_controls_statics, 0x10,
+           destruct_construction_center_money_text, "translateConstructionCenterMoney")
+    SIZE word = SIZE_IN(g_construction_center_money_text, TEXT);
+    SIZE number = measure_byte_text("7654321", 0, g_looks[TEXT]->found_font_called(0), -1, 0);
     dialog->place_inside_frame(&place);
     place.right += -scaled(10.0f) - g_looks[CLOSE]->width - width;
     place.left = place.right - number.cx;
     int high = g_looks[CLOSE]->height;
     GameFont *font = g_looks[TEXT]->found_font_called(0);
-    place.top += (high - font->line_height - font->size(font->field_52065)) / 2;
+    place.top += (high - font->line_height - font->size(font->shadow_y)) / 2;
     place.bottom = g_looks[TEXT]->found_font_called(0)->line() + place.top;
-    START_STATIC(DAT_00780dcc, LSDAT_007a1f8c, 0x20, FUN_004fde90)
-    dialog->field_164 = g_interface->get_part()->money;
-    format_wide(&DAT_00780dcc, L"%d", dialog->field_164);
-    dialog->field_2ac = new_label();
-    ((TextControl *)dialog->field_2ac)->make_text(DAT_00780dcc.buffer->text, 0x90000000, &place,
+    START_STATIC(g_construction_number_text, g_make_controls_statics, 0x20, destruct_construction_number_text)
+    dialog->shown_money = g_interface->get_part()->money;
+    format_wide(&g_construction_number_text, L"%d", dialog->shown_money);
+    dialog->money_text = new_label();
+    ((TextControl *)dialog->money_text)->make_text(g_construction_number_text.buffer->text, 0x90000000,
+                                                   &place,
         dialog, 0x603b, g_looks[TEXT]);
     place.right = place.left;
     place.left -= word.cx;
-    new_label()->make_text(LSDAT_007a1f78.buffer->text, 0x90000000, &place, dialog, 0x603c,
+    new_label()->make_text(g_construction_center_money_text.buffer->text, 0x90000000, &place, dialog, 0x603c,
                            g_looks[TEXT]);
-    FORMAT(LSDAT_007a1f70, LSDAT_007a1f8c, 0x40, LS_004fe9f0,
+    FORMAT(g_full_dialog_info_game_paused_in_constructioncontrols_1_text, g_make_controls_statics, 0x40,
+           destruct_full_dialog_info_game_paused_in_constructioncontrols_1_text,
            "translateFullDialogInfoGamePaused")
     WideText paused;
     paused.init();
     if (is_paused())
-        give_text(paused, LSDAT_007a1f70);
-    size = SIZE_IN(LSDAT_007a1f70, TEXT);
+        give_text(paused, g_full_dialog_info_game_paused_in_constructioncontrols_1_text);
+    size = SIZE_IN(g_full_dialog_info_game_paused_in_constructioncontrols_1_text, TEXT);
     place.right = place.left - scaled(10.0f);
     place.left = place.right - size.cx;
     new_label()->make_text(paused.buffer->text, 0x90000000, &place, dialog, 0x603d,
@@ -608,18 +625,20 @@ static __forceinline void make_buildings_bar(ConstructionDialog *dialog)
 // as the wider text
 static __forceinline void make_design_buttons(ConstructionDialog *dialog, const RECT &made)
 {
-    START_STATIC(DAT_00780dc0, LSDAT_007a1f68, 4, FUN_004fde00)
+    START_STATIC(g_measured_button_text, g_make_controls_statics_2, 4, destruct_measured_button_text)
     RECT button = { 0, 0, 0, 0 };
     int widest = 0;
     int high = g_looks[BUTTON]->height;
-    FORMAT(DAT_00780db8, LSDAT_007a1f68, 8, FUN_004fddd0, "translateConstructorAddToList")
-    DAT_00780dc0.ref(&DAT_00780db8);
-    int wide = WIDTH_OF(DAT_00780dc0, BUTTON);
+    FORMAT(g_constructor_add_to_list_in_constructioncontrols_text, g_make_controls_statics_2, 8,
+           destruct_constructor_add_to_list_in_constructioncontrols_text, "translateConstructorAddToList")
+    g_measured_button_text.ref(&g_constructor_add_to_list_in_constructioncontrols_text);
+    int wide = WIDTH_OF(g_measured_button_text, BUTTON);
     if (wide > widest)
         widest = wide;
-    FORMAT(DAT_00780db4, LSDAT_007a1f68, 0x10, FUN_004fdda0, "translateConstructorUpdate")
-    DAT_00780dc0.ref(&DAT_00780db4);
-    wide = WIDTH_OF(DAT_00780dc0, BUTTON);
+    FORMAT(g_constructor_update_in_constructioncontrols_text, g_make_controls_statics_2, 0x10,
+           destruct_constructor_update_in_constructioncontrols_text, "translateConstructorUpdate")
+    g_measured_button_text.ref(&g_constructor_update_in_constructioncontrols_text);
+    wide = WIDTH_OF(g_measured_button_text, BUTTON);
     if (wide > widest)
         widest = wide;
     widest += scaled(40.0f);
@@ -627,13 +646,13 @@ static __forceinline void make_design_buttons(ConstructionDialog *dialog, const 
     button.right = widest + button.left;
     button.bottom = made.bottom;
     button.top = button.bottom - high;
-    dialog->field_2bc = new_button();
-    ((Button *)dialog->field_2bc)->make_button(g_empty_text, 0x80000000, &button, dialog, 0x602c,
+    dialog->change_button = new_button();
+    ((Button *)dialog->change_button)->make_button(g_empty_text, 0x80000000, &button, dialog, 0x602c,
                                        g_looks[BUTTON]);
     button.bottom = button.top - scaled(4.0f);
     button.top = button.bottom - high;
-    dialog->field_2b8 = new_button();
-    ((Button *)dialog->field_2b8)->make_button(g_empty_text, 0x80000000, &button, dialog, 0x602b,
+    dialog->add_button = new_button();
+    ((Button *)dialog->add_button)->make_button(g_empty_text, 0x80000000, &button, dialog, 0x602b,
                                        g_looks[BUTTON]);
 }
 
@@ -648,29 +667,31 @@ static __forceinline void make_pause_button(ConstructionDialog *dialog, RECT &pl
             place.left = place.right - width;
             place.bottom = g_looks[PAUSED]->height + place.top;
             new_button()->make_button(g_empty_text, 0x90000000, &place, dialog, 0x603e,
-                                      g_looks[dialog->field_434 ? NOT_PAUSED : PAUSED]);
+                                      g_looks[dialog->production_waits ? NOT_PAUSED : PAUSED]);
         } else {
-            START_STATIC(LSDAT_007a1f6c, LSDAT_007a1f8c, 0x80, LS_004fe9c0)
-            START_STATIC(LSDAT_007a1f64, LSDAT_007a1f68, 1, LS_004fe990)
-            if (!LSDAT_007a1f6c.buffer->length) {
-                look_up_text(&LSDAT_007a1f6c, "translatePauseProduction");
-                look_up_text(&LSDAT_007a1f64, "translateResumeProduction");
+            START_STATIC(g_pause_production_in_constructioncontrols_text, g_make_controls_statics, 0x80,
+                         destruct_pause_production_in_constructioncontrols_text)
+            START_STATIC(g_resume_production_in_constructioncontrols_text, g_make_controls_statics_2, 1,
+                         destruct_resume_production_in_constructioncontrols_text)
+            if (!g_pause_production_in_constructioncontrols_text.buffer->length) {
+                look_up_text(&g_pause_production_in_constructioncontrols_text, "translatePauseProduction");
+                look_up_text(&g_resume_production_in_constructioncontrols_text, "translateResumeProduction");
             }
             WideText text;
             text.init();
-            if (g_interface->get_part()->player->field_298)
-                give_text(text, LSDAT_007a1f64);
+            if (g_interface->get_part()->player->is_production_paused)
+                give_text(text, g_resume_production_in_constructioncontrols_text);
             else
-                give_text(text, LSDAT_007a1f6c);
+                give_text(text, g_pause_production_in_constructioncontrols_text);
             dialog->place_inside_frame(&place);
-            int resume = SIZE_IN(LSDAT_007a1f64, BUTTON).cx;
-            int pause = SIZE_IN(LSDAT_007a1f6c, BUTTON).cx;
+            int resume = SIZE_IN(g_resume_production_in_constructioncontrols_text, BUTTON).cx;
+            int pause = SIZE_IN(g_pause_production_in_constructioncontrols_text, BUTTON).cx;
             width = (resume > pause ? resume : pause) + magnitude(g_looks[BUTTON]->width);
             place.right += scaled(-2.0f) - g_looks[CLOSE]->width;
             place.left = place.right - width;
             place.bottom = g_looks[BUTTON]->height + place.top;
-            new_button()->LS_00639810(text.buffer->text, 0x90000000, &place, dialog, 0x603e,
-                                      g_looks[BUTTON]);
+            new_button()->make_by_text(text.buffer->text, 0x90000000, &place, dialog, 0x603e,
+                                       g_looks[BUTTON]);
             width += scaled(2.0f);
             drop(text);
         }
@@ -684,21 +705,23 @@ static __forceinline void make_units_bar(ConstructionDialog *dialog)
     RECT place = { 0, 0, 0, 0 };
     SIZE size;
     int width = 0;
-    dialog->field_434 = g_interface->get_part()->player->field_298;
+    dialog->production_waits = g_interface->get_part()->player->is_production_paused;
     make_pause_button(dialog, place, width);
-    FORMAT(LSDAT_007a1f60, LSDAT_007a1f68, 2, LS_004fe960, "translateFullDialogInfoGamePaused")
+    FORMAT(g_full_dialog_info_game_paused_in_constructioncontrols_2_text, g_make_controls_statics_2, 2,
+           destruct_full_dialog_info_game_paused_in_constructioncontrols_2_text,
+           "translateFullDialogInfoGamePaused")
     dialog->place_inside_frame(&place);
-    size = SIZE_IN(LSDAT_007a1f60, TEXT);
+    size = SIZE_IN(g_full_dialog_info_game_paused_in_constructioncontrols_2_text, TEXT);
     place.right += -scaled(10.0f) - g_looks[CLOSE]->width - width;
     place.left = place.right - size.cx;
     int high = g_looks[CLOSE]->height;
     GameFont *font = g_looks[TEXT]->found_font_called(0);
-    place.top += (high - font->line_height - font->size(font->field_52065)) / 2;
+    place.top += (high - font->line_height - font->size(font->shadow_y)) / 2;
     place.bottom = g_looks[TEXT]->found_font_called(0)->line() + place.top;
     WideText paused;
     paused.init();
     if (is_paused())
-        give_text(paused, LSDAT_007a1f60);
+        give_text(paused, g_full_dialog_info_game_paused_in_constructioncontrols_2_text);
     new_label()->make_text(paused.buffer->text, 0x90000000, &place, dialog, 0x603d,
                            g_looks[TEXT]);
     drop(paused);
@@ -707,28 +730,30 @@ static __forceinline void make_units_bar(ConstructionDialog *dialog)
 // The title, which says whether units or buildings are designed
 static __forceinline void make_title(ConstructionDialog *dialog)
 {
-    START_STATIC(DAT_00780ddc, LSDAT_007a1f8c, 1, FUN_004fdf50)
+    START_STATIC(g_construction_title_text, g_make_controls_statics, 1, destruct_construction_title_text)
     RECT place = { 0, 0, 0, 0 };
     int line = title_line();
-    if (dialog->field_90 == 0) {
-        FORMAT(DAT_00780dd8, LSDAT_007a1f8c, 2, FUN_004fdf20, "translateConstructorDialogTitle")
-        DAT_00780ddc.ref(&DAT_00780dd8);
+    if (dialog->is_for_buildings == 0) {
+        FORMAT(g_constructor_dialog_title_text, g_make_controls_statics, 2,
+               destruct_constructor_dialog_title_text, "translateConstructorDialogTitle")
+        g_construction_title_text.ref(&g_constructor_dialog_title_text);
     } else {
-        FORMAT(DAT_00780dd4, LSDAT_007a1f8c, 4, FUN_004fdef0,
+        FORMAT(g_constructor_buildings_dialog_title_text, g_make_controls_statics, 4,
+               destruct_constructor_buildings_dialog_title_text,
                "translateConstructorBuildingsDialogTitle")
-        DAT_00780ddc.ref(&DAT_00780dd4);
+        g_construction_title_text.ref(&g_constructor_buildings_dialog_title_text);
     }
-    SIZE size = SIZE_IN(DAT_00780ddc, TITLE);
+    SIZE size = SIZE_IN(g_construction_title_text, TITLE);
     dialog->place_inside_frame(&place);
     place.left += scaled(10.0f);
     place.right = size.cx + place.left;
     place.top += scaled(4.0f);
     place.bottom = place.top + line;
-    new_label()->make_text(DAT_00780ddc.buffer->text, 0x90000000, &place, dialog, 0x6027,
+    new_label()->make_text(g_construction_title_text.buffer->text, 0x90000000, &place, dialog, 0x6027,
                            g_looks[TITLE]);
 }
 
-void ConstructionDialog::FUN_004fb020()
+void ConstructionDialog::make_controls()
 {
     RECT kinds = { 0, 0, 0, 0 };
     RECT parts = { 0, 0, 0, 0 };
@@ -738,15 +763,15 @@ void ConstructionDialog::FUN_004fb020()
     RECT made = { 0, 0, 0, 0 };         // what it's made of: its name and script, or its state
     RECT picture = { 0, 0, 0, 0 };
     RECT about = { 0, 0, 0, 0 };        // what it adds up to
-    FUN_004ff290(&kinds, &parts, &design, &corner, &models, &field_268);
-    FUN_004ff730(&design, &made, &picture, &about);
-    field_27c.left = kinds.left - scaled(-8.0f);
-    field_27c.right = kinds.right - scaled(8.0f);
-    field_27c.top = kinds.top - scaled(-8.0f);
-    field_27c.bottom = kinds.bottom - scaled(8.0f);
+    find_places(&kinds, &parts, &design, &corner, &models, &part_height);
+    split_picture_room(&design, &made, &picture, &about);
+    kinds_place.left = kinds.left - scaled(-8.0f);
+    kinds_place.right = kinds.right - scaled(8.0f);
+    kinds_place.top = kinds.top - scaled(-8.0f);
+    kinds_place.bottom = kinds.bottom - scaled(8.0f);
 
     make_title(this);
-    if (field_90 == 1)
+    if (is_for_buildings == 1)
         make_buildings_bar(this);
     else
         make_units_bar(this);
@@ -754,7 +779,7 @@ void ConstructionDialog::FUN_004fb020()
     make_frames(this, kinds, parts, design, models, picture);
     make_sums(this, about);
     make_design_buttons(this, made);
-    if (field_90 == 0)
+    if (is_for_buildings == 0)
         make_name_and_script(this, made);
     else
         make_state(this, made);
@@ -766,27 +791,27 @@ void ConstructionDialog::FUN_004fb020()
     int high, wide;
     make_part_arrows(this, parts, high, wide, parts_right);
     make_close_button(this);
-    if (field_90 == 1)
+    if (is_for_buildings == 1)
         make_model_arrows(this, models, high, wide, models_right);
-    if (field_90 == 0)
+    if (is_for_buildings == 0)
         make_record_buttons(this, models);
     measure_lists(this, parts, models, parts_left, parts_right, models_left, models_right);
-    if (field_90 == 0)
+    if (is_for_buildings == 0)
         make_new_button(this, corner);
     chosen_part_kind = -1;
     first_model = 0;
-    field_264 = 0;
-    field_194 = -1;
+    first_part_column = 0;
+    record_page = -1;
     chosen_model = -1;
 
-    if (field_90 == 0)
+    if (is_for_buildings == 0)
         make_record_tabs(this, models);
     else
-        FUN_00505000(0);
+        list_models_again(0);
 
-    MapObject *object = DAT_00780e0c;
-    if (field_90 != 0) {
-        FUN_005066c0();
+    MapObject *object = g_designed_object;
+    if (is_for_buildings != 0) {
+        clear_design_shown();
         if (object)
             show_object(this, object);
         return;

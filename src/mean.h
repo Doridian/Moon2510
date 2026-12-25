@@ -11,10 +11,10 @@ struct Mean {
     int field_0;
     int field_4;
     int field_8;
-    NumberArray field_c;        // the numbers
+    NumberArray numbers;        // the numbers
     int field_20;
 };
 
-extern "C" Mean DAT_0076cc98[2];    // 0x4b5430 sets their bounds
+extern "C" Mean g_flight_means[2];  // 0x4b5430 sets their bounds
 
 #endif

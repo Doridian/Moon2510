@@ -45,7 +45,7 @@ struct OrderedUnits {
 };
 
 struct Design {
-    int what;           // 1 a new one, 2 one changed: PendingOrder's field_0
+    int what;           // 1 a new one, 2 one changed: PendingOrder's kind
     int fields[6];      // ProductionRecord's +0x4 to +0x18
     BYTE id[16];        // its +0x1c
     int places[8];      // and +0x2c

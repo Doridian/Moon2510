@@ -5,29 +5,29 @@
 #include "array.h"
 #include "window.h"
 
-extern "C" void FUN_00653ba0();         // the oldest gone, and the others moved up
+extern "C" void drop_oldest_message();  // the oldest gone, and the others moved up
 // Where the newest goes, and whether they're below it
-extern "C" RECT __stdcall FUN_00652310(int *above);
+extern "C" RECT __stdcall message_window_place(int *above);
 
 // --- their array ---------------------------------------------------------------------
 
 // The constructor of a line handed over, called where it's pushed
-Type_0065b360 *Type_0065b360::construct(Class_0073bcb0 *line)
+MessageTextArgument *MessageTextArgument::construct(MessageText *line)
 {
-    field_0 = line;
-    if (field_0)
-        ++field_0->references;
+    text = line;
+    if (text)
+        ++text->references;
     return this;
 }
 
-__forceinline void Class_0073c738::destroy(Class_0073bcb0 **lines, int count)
+__forceinline void MessageTextArray::destroy(MessageText **lines, int count)
 {
     for (; count; count--, lines++)
         ((HeldReference *)lines)->deleting_destructor(0);
 }
 
 // MFC's SetSize, inline
-__forceinline void Class_0073c738::size(int size)
+__forceinline void MessageTextArray::size(int size)
 {
     if (size == 0) {
         if (elements) {
@@ -37,7 +37,7 @@ __forceinline void Class_0073c738::size(int size)
         }
         count = room = 0;
     } else if (!elements) {
-        elements = (Class_0073bcb0 **)allocate_cleared(size * sizeof *elements);
+        elements = (MessageText **)allocate_cleared(size * sizeof *elements);
         make_elements((WindowSlot *)elements, size);
         count = room = size;
     } else if (size <= room) {
@@ -53,7 +53,7 @@ __forceinline void Class_0073c738::size(int size)
             grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
         }
         int room = size < this->room + grow ? this->room + grow : size;
-        Class_0073bcb0 **data = (Class_0073bcb0 **)allocate_cleared(room * sizeof *data);
+        MessageText **data = (MessageText **)allocate_cleared(room * sizeof *data);
         memcpy(data, elements, count * sizeof *data);
         make_elements((WindowSlot *)&data[count], size - count);
         deallocate(elements);
@@ -64,28 +64,28 @@ __forceinline void Class_0073c738::size(int size)
 }
 
 // MFC's InsertAt: in line in Lost Souls
-__forceinline void Class_0073c738::insert(int index, const Type_0065b360 &line, int count)
+__forceinline void MessageTextArray::insert(int index, const MessageTextArgument &line, int count)
 {
     if (index >= this->count) {
-        FUN_0063b4f0(index + count, -1, 1);
+        set_size_called(index + count, -1, 1);
     } else {
         int old = this->count;
-        FUN_0063b4f0(this->count + count, -1, 1);
+        set_size_called(this->count + count, -1, 1);
         free_elements(&elements[old], count);
-        FUN_0071eb10(&elements[index + count], &elements[index], (old - index) * sizeof *elements);
+        move_bytes(&elements[index + count], &elements[index], (old - index) * sizeof *elements);
         make_elements((WindowSlot *)&elements[index], count);
     }
     for (; count; count--)
-        assign_window(elements[index++], line.field_0);
+        assign_window(elements[index++], line.text);
 }
 
 // The first game's own: Lost Souls has none
-void Class_0073c738::FUN_0065b5a0(int index, Type_0065b360 line, int count)
+void MessageTextArray::insert_at(int index, MessageTextArgument line, int count)
 {
     insert(index, line, count);
 }
 
-Class_0073c738 *Class_0073c738::deleting_destructor(unsigned flags)
+MessageTextArray *MessageTextArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
@@ -105,16 +105,16 @@ extern "C" int __stdcall show_message_line(const WideText *text);
 
 extern "C" int __stdcall show_message(const WCHAR *text)
 {
-    LSClass_0074faa4 lines;
-    set_vftable(&lines, &LSClass_0074faa4::vftable);
+    WideTextList lines;
+    set_vftable(&lines, &WideTextList::vftable);
     lines.elements = 0;
     lines.grow_by = 0;
     lines.room = 0;
     lines.count = 0;
-    if (!DAT_00a3d224)
+    if (!g_text_panel)
         return 0;
-    RECT rect = DAT_00a3d224->inner_place();
-    FUN_006598d0(text, rect.right - rect.left - 10, 1, g_looks[50]->found_font(0), &lines);
+    RECT rect = g_text_panel->inner_place();
+    cut_into_lines(text, rect.right - rect.left - 10, 1, g_looks[50]->found_font(0), &lines);
     for (int i = 0; i < lines.count; i++)
         show_message_line(&lines.elements[i]);
     lines.destruct();
@@ -127,29 +127,29 @@ extern "C" int __stdcall show_message_line(const WideText *text)
     WideText unused;
     unused.init();
     RECT rect = { 0, 0, 0, 0 };
-    if (!DAT_00a3d224) {
+    if (!g_text_panel) {
         unused.release();
         return 0;
     }
-    while (DAT_00a3d1f0.count >= DAT_0075207c)
-        FUN_00653ba0();
+    while (g_message_texts.count >= g_most_messages)
+        drop_oldest_message();
     int above;
-    FUN_00652310(&above);
-    rect = DAT_00a3d224->inner_place();
+    message_window_place(&above);
+    rect = g_text_panel->inner_place();
     int height = g_looks[50]->found_font(0)->line();
     if (above) {
-        rect.bottom += (DAT_0075207c + 1) * height;
+        rect.bottom += (g_most_messages + 1) * height;
         rect.top = rect.bottom - height;
     } else {
         rect.bottom = rect.top - 2 * height;
         rect.top = rect.bottom - height;
     }
-    Class_0073bcb0 *line = (Class_0073bcb0 *)allocate_cleared(sizeof(Class_0073bcb0));
+    MessageText *line = (MessageText *)allocate_cleared(sizeof(MessageText));
     line = line ? line->construct() : 0;
-    line->make_text(text->buffer->text, 0x9080000c, &rect, DAT_00a3d224, 0xffff,
+    line->make_text(text->buffer->text, 0x9080000c, &rect, g_text_panel, 0xffff,
                     g_looks[50]);
     line->control_flags |= 0x800000;
-    DAT_00a3d1f0.insert(DAT_0075207c - 1, line, 1);
+    g_message_texts.insert(g_most_messages - 1, line, 1);
     unused.release();
     return 1;
 }

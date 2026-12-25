@@ -16,13 +16,13 @@ extern "C" BYTE LSDAT_007a2088;
 extern "C" BYTE DAT_00780ed0;
 extern "C" BYTE DAT_00780e10;
 
-extern "C" ObjectArray DAT_00781060;        // the buildings' page's buildings
-extern "C" WideText DAT_00781000[14];           // the sorts of vehicles' names
+extern "C" ObjectArray g_page_buildings;    // the buildings' page's buildings
+extern "C" WideText g_vehicle_sort_names[14];   // the sorts of vehicles' names
 extern "C" VehicleArray g_vehicles_by_sort[14];  // and their vehicles
-extern "C" PageArray<Type_00780ee4, Class_00734390> DAT_00780ee0;
+extern "C" PageArray<PagePlace, PagePlaceArray> g_page_places;
 extern "C" Building *g_production_building;  // what the panel of what's made shows
-extern "C" CountedObject *DAT_00780ecc;
-extern "C" MapObject *DAT_00780e0c;         // what the design dialog shows (src/design.cpp)
+extern "C" CountedObject *g_page_builder;
+extern "C" MapObject *g_designed_object;    // what the design dialog shows (src/design.cpp)
 
 extern "C" const Vftable LSDAT_00750200;
 extern "C" const Vftable LSDAT_00750210;
@@ -67,12 +67,12 @@ static __forceinline void end_list(A *list, const Vftable *table)
 extern "C" void FUN_004ee8b0()
 {
     ENDED(DAT_0078105d, 1);
-    end_list(&DAT_00781060, &Class_0072bce4::vftable);
+    end_list(&g_page_buildings, &HeldObjectArrayBase::vftable);
 }
 
 extern "C" void FUN_004ee880()
 {
-    make_empty(&DAT_00781060, &ObjectArray::vftable);
+    make_empty(&g_page_buildings, &ObjectArray::vftable);
     atexit(FUN_004ee8b0);
 }
 
@@ -80,14 +80,14 @@ extern "C" void FUN_004ee880()
 
 extern "C" void FUN_004f0550()
 {
-    WideText *name = &DAT_00781000[14];
+    WideText *name = &g_vehicle_sort_names[14];
     for (int i = 14; --i >= 0;)
         (--name)->destroy();
 }
 
 extern "C" void FUN_004f0510()
 {
-    WideText *name = DAT_00781000;
+    WideText *name = g_vehicle_sort_names;
     for (int i = 14; --i >= 0; name++) {
         *(WideText::Buffer *volatile *)&name->buffer = 0;           // the original keeps it
         name->init();
@@ -100,7 +100,7 @@ extern "C" void LS_004efc80()
     ENDED(LSDAT_007a20b9, 1);
     VehicleArray *vehicles = &g_vehicles_by_sort[14];
     for (int i = 14; --i >= 0;)
-        end_list(--vehicles, &Class_0072b374::vftable);
+        end_list(--vehicles, &OrderArrayBase::vftable);
 }
 
 extern "C" void LS_004efc50()
@@ -113,35 +113,35 @@ extern "C" void LS_004efc50()
 
 // --- the panel of what's made's ---------------------------------------------
 
-static __forceinline void destruct_places(Type_00780ee4 *places, int count)
+static __forceinline void destruct_places(PagePlace *places, int count)
 {
     for (; count; count--, places++) {
-        set_vftable(&places->field_8, &Class_0072b6b0::vftable);
-        if (places->field_8.elements) {
-            deallocate(places->field_8.elements);
-            places->field_8.elements = 0;
+        set_vftable(&places->first_items, &NumberArrayBase::vftable);
+        if (places->first_items.elements) {
+            deallocate(places->first_items.elements);
+            places->first_items.elements = 0;
         }
-        set_vftable(&places->field_8, &ArrayRoot::vftable);
-        if (places->field_0)
-            places->field_0->give_up();
+        set_vftable(&places->first_items, &ArrayRoot::vftable);
+        if (places->object)
+            places->object->give_up();
     }
 }
 
 extern "C" void FUN_004f2530()
 {
     ENDED(LSDAT_007a2088, 1);
-    set_vftable(&DAT_00780ee0, &LSDAT_00750210);
-    if (DAT_00780ee0.elements) {
-        destruct_places(DAT_00780ee0.elements, DAT_00780ee0.count);
-        deallocate(DAT_00780ee0.elements);
-        DAT_00780ee0.elements = 0;
+    set_vftable(&g_page_places, &LSDAT_00750210);
+    if (g_page_places.elements) {
+        destruct_places(g_page_places.elements, g_page_places.count);
+        deallocate(g_page_places.elements);
+        g_page_places.elements = 0;
     }
-    set_vftable(&DAT_00780ee0, &ArrayRoot::vftable);
+    set_vftable(&g_page_places, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_004f2500()
 {
-    make_empty(&DAT_00780ee0, &Class_00734390::vftable);
+    make_empty(&g_page_places, &PagePlaceArray::vftable);
     atexit(FUN_004f2530);
 }
 
@@ -163,13 +163,13 @@ extern "C" void FUN_004f26a0()
 {
     if (!(DAT_00780ed0 & 2)) {
         DAT_00780ed0 |= 2;
-        let_go(DAT_00780ecc);
+        let_go(g_page_builder);
     }
 }
 
 extern "C" void FUN_004f2680()
 {
-    DAT_00780ecc = 0;
+    g_page_builder = 0;
     atexit(FUN_004f26a0);
 }
 
@@ -178,7 +178,7 @@ extern "C" void FUN_004f2680()
 extern "C" void FUN_004f77d0()
 {
     ENDED(DAT_00780e10, 1);
-    end_list(&g_models_shown, &Class_0072bce4::vftable);
+    end_list(&g_models_shown, &HeldObjectArrayBase::vftable);
 }
 
 extern "C" void FUN_004f77a0()
@@ -191,20 +191,20 @@ extern "C" void FUN_004f7890()
 {
     if (!(DAT_00780e10 & 2)) {
         DAT_00780e10 |= 2;
-        let_go(DAT_00780e0c);
+        let_go(g_designed_object);
     }
 }
 
 extern "C" void FUN_004f7870()
 {
-    DAT_00780e0c = 0;
+    g_designed_object = 0;
     atexit(FUN_004f7890);
 }
 
 extern "C" void FUN_004f7910()
 {
     ENDED(DAT_00780e10, 4);
-    end_list(&g_dialog_objects, &Class_0072bce4::vftable);
+    end_list(&g_dialog_objects, &HeldObjectArrayBase::vftable);
 }
 
 extern "C" void FUN_004f78e0()

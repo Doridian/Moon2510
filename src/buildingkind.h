@@ -1,7 +1,7 @@
 // What a building is for (Building::building_kind: its parameters' value 31).
 // The names are the developers' from the language table's keys, those of the
 // commands that build one (translateShortcutBuild*, by
-// GameInterface::FUN_00483e00 with 0x487550's kind), and else of what a
+// GameInterface::do_interface_command with GameInterface::choose_building_of_kind's kind), and else of what a
 // building's panel says of it (translateBuilding*, src/buildingtext.cpp).
 #ifndef E2150_BUILDINGKIND_H
 #define E2150_BUILDINGKIND_H

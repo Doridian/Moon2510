@@ -1,5 +1,5 @@
 // What a level's ground is, worked out from its corners' kinds and heights
-// (0x6abd00, with 0x6acc90, 0x6aec60, 0x6b1f60, 0x6bb010 and 0x6bbd40): which
+// (ground_changed_in, with lay_corner_kind, mark_steep_cells, 0x6b1f60, 0x6bb010 and mark_roomy_cells): which
 // tile each cell shows and which way it's cut, whether one can go over it
 // and to which cells around it, and where the water is. A level does it as
 // it's loaded, the game where the ground has changed, and the map editor.
@@ -9,17 +9,17 @@
 #include "region.h"
 #include "port.h"
 
-extern "C" int DAT_00749418;            // how much the ground may bend from a cell to the next,
+extern "C" int g_bridge_height_tolerance;  // how much the ground may bend from a cell to the next,
 extern "C" int DAT_0074941c;            // across a corner,
-extern "C" int DAT_00749420;            // and within a cell;
-extern "C" int DAT_00749424;            // from which rise on a cell can't be gone over,
+extern "C" int g_most_tile_bend;        // and within a cell;
+extern "C" int g_most_tile_rise;        // from which rise on a cell can't be gone over,
 extern "C" int DAT_00749428;            // or not by all;
 extern "C" int DAT_0074942c;            // and from which depth on water is deep
-extern "C" DWORD DAT_00a40294[0x19cc];        // the way a search has come, ten steps in each
+extern "C" DWORD g_way_back_steps[0x19cc];    // the way a search has come, ten steps in each
 
 extern "C" int __stdcall corners_kind(const int *corners);
-extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom);
-extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tiles, int direction);
+extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);
+extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD *tiles, int direction);
 extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer);
 extern "C" int __stdcall FUN_0054ba20(const RECT *area, int layer);
 
@@ -118,7 +118,7 @@ static __forceinline WORD any_of(const WORD *tiles, int count)
 // A corner of another kind (-1: the one it has, and another tile for its
 // cell), and the corners around it with it where there'd be no tiles
 // otherwise. 0 if it can't be.
-extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
+extern "C" int __stdcall lay_corner_kind(int kind, int second, int x, int y)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -135,7 +135,7 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
                 || at_y >= edges.bottom)
                 painting.kinds[row][column] = 3;
             else
-                painting.kinds[row][column] = DAT_008780a0[at_y][at_x] & 7;
+                painting.kinds[row][column] = g_terrain_kinds[at_y][at_x] & 7;
         }
     for (row = 0; row < NEAR_CELLS; row++)
         for (column = 0; column < NEAR_CELLS; column++)
@@ -148,15 +148,15 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
         corners[3] = painting.kinds[3][2];
         if (corners[0] != corners[1] || corners[1] != corners[2] || corners[2] != corners[3])
             return 1;
-        int count = FUN_00562620(corners, second, tiles, 0);
+        int count = tiles_for_corners(corners, second, tiles, 0);
         if (count == 0)
             return 0;
         // (the original reads the tiles around here, and does nothing with them)
-        BYTE *own = &DAT_008780a0[y][x];
+        BYTE *own = &g_terrain_kinds[y][x];
         WORD tile = any_of(tiles, count);
         if (*own & 0x80)
             tile |= 0x8000;
-        DAT_0091c8b8[y][x] = tile;
+        g_cell_tiles[y][x] = tile;
         if (second)
             *own |= 8;
         else
@@ -195,7 +195,7 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
             corners[1] = painting.kinds[row][column + 1] & 7;
             corners[2] = painting.kinds[row + 1][column + 1] & 7;
             corners[3] = painting.kinds[row + 1][column] & 7;
-            int count = FUN_00562620(corners, 0, tiles, 0);
+            int count = tiles_for_corners(corners, 0, tiles, 0);
             attempts++;
             if (count == 0) {
                 found = 0;
@@ -248,8 +248,8 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
                 || painting.kinds[row][column + 1] != kind_at(at_x + 1, at_y)
                 || painting.kinds[row + 1][column + 1] != kind_at(at_x + 1, at_y + 1)
                 || painting.kinds[row + 1][column] != kind_at(at_x, at_y + 1))
-                DAT_0091c8b8[at_y][at_x] = painting.tiles[row][column]
-                    | (DAT_008780a0[at_y][at_x] & 0x80 ? 0x8000 : 0);
+                g_cell_tiles[at_y][at_x] = painting.tiles[row][column]
+                    | (g_terrain_kinds[at_y][at_x] & 0x80 ? 0x8000 : 0);
         }
     for (row = 0; row < NEAR_CORNERS; row++)
         for (column = 0; column < NEAR_CORNERS; column++) {
@@ -257,7 +257,7 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
             if (at_x < edges.left || at_x >= edges.right || at_y < edges.top
                 || at_y >= edges.bottom)
                 continue;
-            DAT_008780a0[at_y][at_x] = DAT_008780a0[at_y][at_x] & 0xf8 | painting.kinds[row][column];
+            g_terrain_kinds[at_y][at_x] = g_terrain_kinds[at_y][at_x] & 0xf8 | painting.kinds[row][column];
             tell_map(CHANGED_KIND, at_x, at_y, 0);
         }
     return 1;
@@ -315,20 +315,20 @@ extern "C" int __stdcall mark_steep_cells(RECT tiles)
             const WORD *height = &g_ground_height[y][x];
             int own = height[0], right = height[1], across = height[0x101], below = height[0x100];
             int bend;
-            if (DAT_008780a0[y][x] & 0x80)
+            if (g_terrain_kinds[y][x] & 0x80)
                 bend = right + below - (own + across >> 1) * 2;
             else
                 bend = own + across - (right + below >> 1) * 2;
-            if (magnitude(bend) > DAT_00749420) {
+            if (magnitude(bend) > g_most_tile_bend) {
                 set_cell(x, y, BLOCKED);
                 continue;
             }
             int up = y > edges.top + border + 1 && y > 0;
             int back = x > edges.left + border + 1 && x > 0;
             if (up && can_leave(cell[-0x100])
-                && goes_on(height[-0x100], own, below, DAT_00749418))
+                && goes_on(height[-0x100], own, below, g_bridge_height_tolerance))
                 *cell |= NORTH;
-            if (back && can_leave(cell[-1]) && goes_on(height[-1], own, right, DAT_00749418))
+            if (back && can_leave(cell[-1]) && goes_on(height[-1], own, right, g_bridge_height_tolerance))
                 *cell |= WEST;
             if (up && back && can_leave(cell[-0x101])
                 && goes_on(height[-0x101], own, across, DAT_0074941c))
@@ -358,7 +358,7 @@ struct Trail
     {
         at = 0;
         shift = 27;
-        DAT_00a40294[0] = 0;
+        g_way_back_steps[0] = 0;
     }
     int add(int way, int size);
     int take();
@@ -367,14 +367,14 @@ struct Trail
 // 0 if there's no more room
 inline int Trail::add(int way, int size)
 {
-    DAT_00a40294[at] |= way << shift;
+    g_way_back_steps[at] |= way << shift;
     shift -= 3;
     if (shift < 0) {
         at++;
         if (at >= size)
             return 0;
         shift = 27;
-        DAT_00a40294[at] = 0;
+        g_way_back_steps[at] = 0;
     }
     return 1;
 }
@@ -389,8 +389,8 @@ inline int Trail::take()
     }
     if (at < 0)
         return -1;
-    int way = DAT_00a40294[at] >> shift & 7;
-    DAT_00a40294[at] &= -8 << shift;
+    int way = g_way_back_steps[at] >> shift & 7;
+    g_way_back_steps[at] &= -8 << shift;
     return way;
 }
 
@@ -624,15 +624,15 @@ static __forceinline int slope(const int *kinds)
 // A cell's four corners painted
 static __forceinline void paint(int kind, int x, int y)
 {
-    FUN_006acc90(kind, 0, x, y);
-    FUN_006acc90(kind, 0, x + 1, y);
-    FUN_006acc90(kind, 0, x + 1, y + 1);
-    FUN_006acc90(kind, 0, x, y + 1);
+    lay_corner_kind(kind, 0, x, y);
+    lay_corner_kind(kind, 0, x + 1, y);
+    lay_corner_kind(kind, 0, x + 1, y + 1);
+    lay_corner_kind(kind, 0, x, y + 1);
 }
 
 static __forceinline void clear_kind(int x, int y)
 {
-    DAT_008780a0[y][x] &= 0xf8;
+    g_terrain_kinds[y][x] &= 0xf8;
     tell_map(CHANGED_KIND, x, y, 0);
 }
 
@@ -719,13 +719,13 @@ static __forceinline int find_candidates(int x, int y, int *kinds, const Cell_he
         int before = highest - 1 < 0 ? 3 : highest - 1;
         direction = corners.height[highest + 1 & 3] < corners.height[before] ? before : highest;
     }
-    int count = FUN_00562620(kinds, second, candidates, direction);
+    int count = tiles_for_corners(kinds, second, candidates, direction);
     if (count == 0 && second)
-        count = FUN_00562620(kinds, 0, candidates, direction);
+        count = tiles_for_corners(kinds, 0, candidates, direction);
     if (count == 0) {
-        if (FUN_006acc90(kinds[1], 0, x, y) || FUN_006acc90(kinds[2], 0, x + 1, y)
-            || FUN_006acc90(kinds[3], 0, x + 1, y + 1)
-            || FUN_006acc90(kinds[0], 0, x, y + 1))
+        if (lay_corner_kind(kinds[1], 0, x, y) || lay_corner_kind(kinds[2], 0, x + 1, y)
+            || lay_corner_kind(kinds[3], 0, x + 1, y + 1)
+            || lay_corner_kind(kinds[0], 0, x, y + 1))
             kinds_around(x, y, kinds);
         else {
             clear_kind(x, y);
@@ -734,7 +734,7 @@ static __forceinline int find_candidates(int x, int y, int *kinds, const Cell_he
             clear_kind(x, y + 1);
             kinds[0] = kinds[1] = kinds[2] = kinds[3] = 0;
         }
-        count = FUN_00562620(kinds, 0, candidates, direction);
+        count = tiles_for_corners(kinds, 0, candidates, direction);
     }
     return count;
 }
@@ -790,11 +790,11 @@ static __forceinline void turn_cut(int &turn, const Cell_heights &corners)
 static __forceinline void show_tile(int x, int y, WORD tile, int turn)
 {
     if (turn & 2) {
-        DAT_0091c8b8[y][x] = tile | 0x8000;
-        DAT_008780a0[y][x] |= 0x80;
+        g_cell_tiles[y][x] = tile | 0x8000;
+        g_terrain_kinds[y][x] |= 0x80;
     } else {
-        DAT_0091c8b8[y][x] = tile;
-        DAT_008780a0[y][x] &= 0x7f;
+        g_cell_tiles[y][x] = tile;
+        g_terrain_kinds[y][x] &= 0x7f;
     }
 }
 
@@ -825,7 +825,7 @@ static __forceinline void set_passable(const Level *level, int x, int y, int *ki
 
 // What the ground of some tiles is, on a layer: the tunnels' only their
 // walls. Whether anything has changed that others need to know.
-extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
+extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
 {
     const RECT &edges = level->edges;
     // All of it: then each cell gets another tile
@@ -835,16 +835,16 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
     at_most(tiles.bottom, edges.bottom - 1);
     if (layer == 1) {
         // (the original ors a variable to it that it hasn't set)
-        int changed = FUN_006b9ac0(tiles.left, tiles.top, tiles.right, tiles.bottom);
+        int changed = make_tunnel_walls(tiles.left, tiles.top, tiles.right, tiles.bottom);
         return FUN_0054b730(&tiles, 1) | changed;
     }
 
-    int most = DAT_00749424, some = DAT_00749428;
+    int most = g_most_tile_rise, some = DAT_00749428;
     int x, y, i;
     for (y = tiles.top; y < tiles.bottom; y++) {
         int turn = 0;                   // how the cell is cut: goes on from the one before it
         for (x = tiles.left; x < tiles.right; x++) {
-            int second = DAT_008780a0[y][x] & 8;
+            int second = g_terrain_kinds[y][x] & 8;
             int kinds[4];
             kinds_around(x, y, kinds);
             Cell_heights corners;
@@ -853,7 +853,7 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
             int count = find_candidates(x, y, kinds, corners, second, candidates);
 
             // The one it has, or another by chance, not that of a cell next to it
-            DWORD *shown = &DAT_0091c8b8[y][x];
+            DWORD *shown = &g_cell_tiles[y][x];
             WORD tile = (WORD)*shown & 0x7fff;
             // (without any even now the original divides by 0)
             if (count && (whole || !is_among(candidates, count, tile))) {
@@ -898,7 +898,7 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
     at_least(tiles.left, edges.left + level->border + 1);
     at_most(tiles.right, edges.right - level->border - 1);
     at_most(tiles.bottom, edges.bottom - level->border - 1);
-    int bare = level->header.field_14 != 2;
+    int bare = level->header.liquid != 2;
     for (y = tiles.top; y <= tiles.bottom; y++)
         for (x = tiles.left; x <= tiles.right; x++) {
             DWORD *cell = &g_tiles[y][x];
@@ -939,7 +939,7 @@ extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer)
 static __forceinline WORD choose_tile(const RECT &edges, int x, int y, const WORD *candidates, int count,
                                       int &turn)
 {
-    const DWORD *shown = &DAT_0091c8b8[y][x];
+    const DWORD *shown = &g_cell_tiles[y][x];
     WORD tile = (WORD)*shown & 0x7fff;
     if (count == 0 || is_among(candidates, count, tile))
         return tile;
@@ -1013,11 +1013,11 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
     at_most(tiles.right, edges.right - 1);
     at_most(tiles.bottom, edges.bottom - 1);
     if (what & (REDRAW_GROUND | REDRAW_HEIGHTS)) {
-        int most = DAT_00749424, some = DAT_00749428;
+        int most = g_most_tile_rise, some = DAT_00749428;
         for (y = tiles.top; y < tiles.bottom; y++) {
             int turn = 0;               // how the cell is cut: goes on from the one before it
             for (x = tiles.left; x < tiles.right; x++) {
-                int second = DAT_008780a0[y][x] & 8;
+                int second = g_terrain_kinds[y][x] & 8;
                 int kinds[4];
                 kinds_around(x, y, kinds);
                 Cell_heights corners;
@@ -1026,7 +1026,7 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
                 int count = find_candidates(x, y, kinds, corners, second, candidates);
                 WORD tile = choose_tile(edges, x, y, candidates, count, turn);
                 turn_cut(turn, corners);
-                show_tile(x, y, tile, turn);
+                ::show_tile(x, y, tile, turn);
                 if (cell_is(g_tiles[y][x]) != BUILT)
                     set_passable(level, x, y, kinds, corners.height[corners.lowest],
                                  corners.height[corners.highest], some, most);
@@ -1038,7 +1038,7 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
         FUN_0054b730(&tiles, 0);
     }
     if (what & REDRAW_WATER) {
-        int bare = level->header.field_14 != 2;
+        int bare = level->header.liquid != 2;
         FUN_006b1f60(tiles);
         tiles.top--;
         tiles.left--;

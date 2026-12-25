@@ -21,16 +21,16 @@
 
 // Added to the edges of a rectangle's part of a texture: the left and the
 // top, and the right and the bottom
-extern "C" float DAT_009dd0f0;
-extern "C" float DAT_009dd0f8;
+extern "C" float g_texture_edge_near;
+extern "C" float g_texture_edge_far;
 
 extern "C" int g_frame_count;           // the moment, in ticks
 
-extern "C" Sound *__stdcall FUN_006762a0(const char *name);     // a sound, a reference held
+extern "C" Sound *__stdcall load_sound(const char *name);       // a sound, a reference held
 
 // A text's lines, added to an array, and its size; and one line's size
-extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, GameFont *font,
-                                       int width, Class_0073c974 *lines);
+extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
+                                        int width, TextLineArray *lines);
 extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFont *font,
                                        int *, int *at, int *above, GameFont **own);
 
@@ -48,17 +48,17 @@ __forceinline int size_of(char offset) { return offset < 0 ? -offset : offset; }
 
 // --- the arrays ---------------------------------------------------------------------------
 
-void LSClass_0075a2d4::LS_0067df40(int size, int grow, int release)
+void LineCharactersArray::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-void LSClass_0075a3cc::LS_0067e1b0(int size, int grow, int release)
+void WordLineArrayBase::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
 
-LSClass_0075a2d4 *LSClass_0075a2d4::deleting_destructor(unsigned flags)
+LineCharactersArray *LineCharactersArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
@@ -72,45 +72,45 @@ LSClass_0075a2d4 *LSClass_0075a2d4::deleting_destructor(unsigned flags)
     return this;
 }
 
-LSClass_0075a3cc *LSClass_0075a3cc::deleting_destructor(unsigned flags)
+WordLineArrayBase *WordLineArrayBase::deleting_destructor(unsigned flags)
 {
-    this->~LSClass_0075a3cc();
+    this->~WordLineArrayBase();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-LSClass_0075a3dc *LSClass_0075a3dc::deleting_destructor(unsigned flags)
+TextTabArray *TextTabArray::deleting_destructor(unsigned flags)
 {
-    this->~LSClass_0075a3dc();
+    this->~TextTabArray();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-LSClass_0075a408 *LSClass_0075a408::deleting_destructor(unsigned flags)
+TabCharactersArray *TabCharactersArray::deleting_destructor(unsigned flags)
 {
-    this->~LSClass_0075a408();
+    this->~TabCharactersArray();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-LSClass_0075a3b8 *LSClass_0075a3b8::construct(int block)
+BrokenLineTable *BrokenLineTable::construct(int block)
 {
     set_vftable(this, &vftable);
-    field_4 = 0;
-    field_8 = 17;
-    field_c = 0;
-    field_10 = 0;
-    field_14 = 0;
-    field_18 = block;
+    buckets = 0;
+    bucket_count = 17;
+    count = 0;
+    free_entries = 0;
+    blocks = 0;
+    block_size = block;
     return this;
 }
 
-LSClass_0075a3b8 *LSClass_0075a3b8::deleting_destructor(unsigned flags)
+BrokenLineTable *BrokenLineTable::deleting_destructor(unsigned flags)
 {
-    this->~LSClass_0075a3b8();
+    this->~BrokenLineTable();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -118,29 +118,29 @@ LSClass_0075a3b8 *LSClass_0075a3b8::deleting_destructor(unsigned flags)
 
 // --- a paragraph ----------------------------------------------------------------------------
 
-LSClass_0075a3c8 *LSClass_0075a3c8::deleting_destructor(unsigned flags)
+ParagraphLayout *ParagraphLayout::deleting_destructor(unsigned flags)
 {
-    this->~LSClass_0075a3c8();
+    this->~ParagraphLayout();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int LSClass_0075a3c8::LS_0067c7d0(int width, int wrapped)
+int ParagraphLayout::begin_line_with_word(int width, int wrapped)
 {
-    field_10 = field_4 + width;
+    next_x = left + width;
     if (!wrapped)
-        return field_10;
-    if (lines.elements[field_50].count) {
-        field_50++;
-        array_set_size(&lines, field_50 + 1);
+        return next_x;
+    if (lines.elements[line_index].count) {
+        line_index++;
+        array_set_size(&lines, line_index + 1);
     }
-    if (field_28->LS_004082b0())
-        array_set_size(&field_2c->glyphs, field_2c->glyphs.count + 1);
+    if (window->has_scrolling_text())
+        array_set_size(&image->glyphs, image->glyphs.count + 1);
 
     // More words than one: the last goes to the new line
-    if (field_54 != ' ' && field_50 > 0) {
-        LSClass_0075a2d4 *line = &lines.elements[field_50];
+    if (last_character != ' ' && line_index > 0) {
+        LineCharactersArray *line = &lines.elements[line_index];
         if (line[-1].count > 1) {
             LineCharacters *word = &line[-1].elements[line[-1].count - 1];
             array_set_size(line, 1);
@@ -154,41 +154,41 @@ int LSClass_0075a3c8::LS_0067c7d0(int width, int wrapped)
                     *to++ = *from++;
             }
             remove_numbers(line[-1], line[-1].count - 1);
-            field_10 = line->elements[0].count ? field_4 : field_4 + width;
+            next_x = line->elements[0].count ? left : left + width;
             for (int i = 0; i < line->elements[0].count; i++) {
                 RECT &moved = place(line->elements[0].elements[i]);
-                OffsetRect(&moved, field_10 - moved.left, 0);
+                OffsetRect(&moved, next_x - moved.left, 0);
                 RECT &now = place(line->elements[0].elements[i]);
-                field_10 += now.right - now.left;
-                LSClass_0075a2d4 &shown = field_2c->glyphs;
+                next_x += now.right - now.left;
+                LineCharactersArray &shown = image->glyphs;
                 if (shown.count > 1 && shown.elements[shown.count - 2].count) {
                     LineCharacters &above = shown.elements[shown.count - 2];
                     remove_number(above, above.count - 1);
                     add_number(shown.elements[shown.count - 1], line->elements[0].elements[i]);
                 }
             }
-            return field_10;
+            return next_x;
         }
     }
     // One: its last character does
-    if (field_54 != ' ' && field_50 > 0) {
-        LSClass_0075a2d4 *line = &lines.elements[field_50];
+    if (last_character != ' ' && line_index > 0) {
+        LineCharactersArray *line = &lines.elements[line_index];
         if (line[-1].count == 1) {
-            field_10 = field_4;
-            line->LS_0067df40(1, -1, 1);
+            next_x = left;
+            line->set_size(1, -1, 1);
             LineCharacters &above = line[-1].elements[line[-1].count - 1];
             add_number(line->elements[line->count - 1], above.elements[above.count - 1]);
             LineCharacters &cut = line[-1].elements[line[-1].count - 1];
             remove_number(cut, cut.count - 1);
             LineCharacters &word = line->elements[0];
             RECT &moved = place(word.elements[word.count - 1]);
-            OffsetRect(&moved, field_10 - moved.left, 0);
+            OffsetRect(&moved, next_x - moved.left, 0);
         }
     }
-    return field_10;
+    return next_x;
 }
 
-void LSClass_0075a3c8::LS_0067d110()
+void ParagraphLayout::stack_lines()
 {
     if (!lines.count)
         return;
@@ -210,7 +210,7 @@ void LSClass_0075a3c8::LS_0067d110()
         }
     }
     if (lines.count < 2) {
-        field_14 += field_1c;
+        top += line_gap;
         if (bottoms)
             deallocate(bottoms);
         if (tops)
@@ -219,34 +219,34 @@ void LSClass_0075a3c8::LS_0067d110()
     }
     int down = 0;
     for (i = 1; i < lines.count; i++) {
-        down += bottoms[i - 1] - tops[i] + field_1c;
+        down += bottoms[i - 1] - tops[i] + line_gap;
         for (int j = 0; j < lines.elements[i].count; j++) {
             for (int k = 0; k < lines.elements[i].elements[j].count; k++) {
-                ScreenPicture *character = field_30->elements[lines.elements[i].elements[j].elements[k]];
+                ScreenPicture *character = characters->elements[lines.elements[i].elements[j].elements[k]];
                 OffsetRect(&character->screen_rect, 0, down);
-                character->field_54 += down;
-                character->field_58 += down;
+                character->drawn_top += down;
+                character->drawn_bottom += down;
             }
         }
     }
     deallocate(bottoms);
     deallocate(tops);
-    field_14 += down;
+    top += down;
 }
 
-void LSClass_0075a3c8::LS_0067d3a0()
+void ParagraphLayout::align_lines()
 {
     int i;
-    switch (field_24) {
+    switch (alignment) {
     case 'r':
         for (i = 0; i < lines.count; i++) {
             while (i < lines.count && !lines.elements[i].count)
                 remove_numbers(lines, i);
             if (i == lines.count)
                 return;
-            LSClass_0075a2d4 &line = lines.elements[i];
+            LineCharactersArray &line = lines.elements[i];
             LineCharacters &last = line.elements[line.count - 1];
-            move(i, field_8 - place(last.elements[last.count - 1]).right);
+            move(i, right - place(last.elements[last.count - 1]).right);
         }
         break;
     case 'c':
@@ -255,10 +255,10 @@ void LSClass_0075a3c8::LS_0067d3a0()
                 remove_numbers(lines, i);
             if (i == lines.count)
                 return;
-            LSClass_0075a2d4 &line = lines.elements[i];
+            LineCharactersArray &line = lines.elements[i];
             LineCharacters &last = line.elements[line.count - 1];
-            move(i, (field_8 - place(line.elements[0].elements[0]).left
-                     - place(last.elements[last.count - 1]).right + field_4) / 2);
+            move(i, (right - place(line.elements[0].elements[0]).left
+                     - place(last.elements[last.count - 1]).right + left) / 2);
         }
         break;
     case 'l':
@@ -279,14 +279,14 @@ void LSClass_0075a3c8::LS_0067d3a0()
             }
             if (i == lines.count)
                 return;
-            if (field_34.at(i + removed)) {
+            if (broken_lines.at(i + removed)) {
                 move(i, start(i) - place(lines.elements[i].elements[0].elements[0]).left);
                 continue;
             }
             // The room its words leave, between them; the last line's and one
             // that's full stay as they are
-            int room = field_8 - start(i);
-            LSClass_0075a2d4 &line = lines.elements[i];
+            int room = right - start(i);
+            LineCharactersArray &line = lines.elements[i];
             int j;
             for (j = 0; j < line.count; j++) {
                 LineCharacters &word = line.elements[j];
@@ -316,13 +316,13 @@ void LSClass_0075a3c8::LS_0067d3a0()
 __forceinline void add_character(WindowLook *image, ScreenPicture *character)
 {
     int last = image->characters.count;
-    image->characters.FUN_00668e80(last + 1, -1, 1);
+    image->characters.set_size(last + 1, -1, 1);
     image->characters.elements[last] = character;
 }
 
 // The image's last character, where a tab's text or a line that scrolls has it
-static __forceinline void note_tab(WindowLook *image, LSClass_0075a3dc *tabs,
-                                   LSClass_0075a408 &texts, int tab)
+static __forceinline void note_tab(WindowLook *image, TextTabArray *tabs,
+                                   TabCharactersArray &texts, int tab)
 {
     if (tab >= 0 && tabs->elements[tab].field_4 != 'l')
         add_number(texts.elements[tab], image->characters.count - 1);
@@ -330,7 +330,7 @@ static __forceinline void note_tab(WindowLook *image, LSClass_0075a3dc *tabs,
 
 static __forceinline void note_line(Window *window, WindowLook *image)
 {
-    if (window->LS_004082b0())
+    if (window->has_scrolling_text())
         add_number(image->glyphs.elements[image->glyphs.count - 1],
                    image->characters.count - 1);
 }
@@ -338,7 +338,7 @@ static __forceinline void note_line(Window *window, WindowLook *image)
 // Look 99, whose states are the fonts and the colours of the marks, or 0
 __forceinline Look *mark_look()
 {
-    return DAT_00a3d2e8.count > 99 ? g_looks[99] : 0;
+    return g_look_array.count > 99 ? g_looks[99] : 0;
 }
 
 __forceinline int is_side(WCHAR character)
@@ -350,24 +350,24 @@ __forceinline int is_side(WCHAR character)
 __forceinline void show_picture(ScreenPicture *made, Texture *texture, const RECT &part)
 {
     float shown[4];
-    shown[0] = (part.left + DAT_009dd0f0 * 32.0f) / (float)(unsigned)texture->texture_images.elements->field_c;
-    shown[1] = (part.right + DAT_009dd0f8 * 32.0f) / (float)(unsigned)texture->texture_images.elements->field_c;
-    shown[2] = (part.top + DAT_009dd0f0 * 32.0f) / image(texture, 0, 0, 0)->field_10;
-    shown[3] = (part.bottom + DAT_009dd0f8 * 32.0f) / image(texture, 0, 0, 0)->field_10;
-    made->LS_0066eda0(shown, texture, 0, 0xffffffff, 0, 1, 0, 0, 0, 0);
+    shown[0] = (part.left + g_texture_edge_near * 32.0f) / (float)(unsigned)texture->texture_images.elements->width;
+    shown[1] = (part.right + g_texture_edge_far * 32.0f) / (float)(unsigned)texture->texture_images.elements->width;
+    shown[2] = (part.top + g_texture_edge_near * 32.0f) / image(texture, 0, 0, 0)->height;
+    shown[3] = (part.bottom + g_texture_edge_far * 32.0f) / image(texture, 0, 0, 0)->height;
+    made->make_picture(shown, texture, 0, 0xffffffff, 0, 1, 0, 0, 0, 0);
 }
 
 // left: where the line starts; top: in, the top of the line, out, of the next;
 // own: the font, which the marks change, and first the text's; numbers, for an
 // edited text: in, the line's first character's place in the text, out, what
 // src/looks.h says of an image's field_2c; blinks and shown:
-// ScreenPicture::LS_0066eda0's; paragraph: with 0 the marks for one aren't
+// ScreenPicture::make_picture's; paragraph: with 0 the marks for one aren't
 // followed; moment, delay and sound: when the characters are first drawn
 int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, int left,
                          int *top, const RECT *place, GameFont **own,
                          GameFont *first, DWORD, int *numbers, DWORD *color,
-                         WORD *blinks, DWORD *shown, int *unused, LSClass_0075a3dc *tabs,
-                         LSClass_0075a3c8 *paragraph, int *moment, DWORD *delay,
+                         WORD *blinks, DWORD *shown, int *unused, TextTabArray *tabs,
+                         ParagraphLayout *paragraph, int *moment, DWORD *delay,
                          Sound **sound)
 {
     static LocalText unused_text;
@@ -376,10 +376,10 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
     int line_start = numbers ? *numbers : -1;
     int whole = 0;
     int tab = tabs && tabs->count ? 0 : -1;
-    static LSClass_0075a408 texts;
+    static TabCharactersArray texts;
     int x = left;
     if (tab >= 0)
-        x += tabs->elements[tab].field_0;
+        x += tabs->elements[tab].tab_place;
     int outside = 0;                    // whether the tab's text has reached the next
     int count = 0;
     if (tabs) {
@@ -387,14 +387,14 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
             array_set_size(&texts, tabs->count);
         count = tabs->count;
     }
-    LSClass_0075a3c8 none(this, image);
-    LSClass_0075a3c8 *layout = paragraph ? paragraph : &none;
+    ParagraphLayout none(this, image);
+    ParagraphLayout *layout = paragraph ? paragraph : &none;
     int above = 255;
     int number = 0;
     SIZE size = measure_line(text, flags, *own, unused, &number, &above, 0);
     int below = size.cy - above;
     *top += above;
-    if (LS_004082b0() && !layout->field_20)
+    if (has_scrolling_text() && !layout->has_line_gap)
         array_set_size(&image->glyphs, image->glyphs.count + 1);
     WCHAR before = ' ';                 // the character before
     // What a mark's text was read into stays for the next: a tab's looks at it
@@ -427,10 +427,10 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     const int *values = 0;
                     if (mark_look()) {
                         Look *look = mark_look();
-                        for (int state = 0; state < (int)look->states.field_c; state++)
-                            if (look->FUN_006378e0(state) == now) {
-                                if (look->FUN_00629170(state, 0))
-                                    values = look->FUN_00629170(state, 0);
+                        for (int state = 0; state < (int)look->states.count; state++)
+                            if (look->state_font(state) == now) {
+                                if (look->state_values(state, 0))
+                                    values = look->state_values(state, 0);
                                 break;
                             }
                     }
@@ -472,7 +472,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     }
                     if (name[length])
                         break;
-                    *sound = FUN_006762a0(name);
+                    *sound = load_sound(name);
                     if (*sound)
                         (*sound)->release_reference();
                 } else if (character != '>')
@@ -488,7 +488,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 if (swscanf(rest, L"%i%c", &number, &character) == 2 && character == '>'
                     && number >= 0 && number < 256)
                     *color = *color & 0xff00ffff | number << 16;
-                else if (tolower(text[mark + 2]) == 'r' && layout->field_20)
+                else if (tolower(text[mark + 2]) == 'r' && layout->has_line_gap)
                     x = layout->break_line();
                 character = 0;
                 break;
@@ -509,14 +509,14 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     ;
                 else if (text[mark + 2] == '-') {
                     *own = first;
-                    const int *values = look->called_values((WORD)image->field_8, 0);
+                    const int *values = look->called_values((WORD)image->state, 0);
                     *color = values ? *values : 0xffffffff;
                 } else if (swscanf(rest, L"%i%c", &number, &character) == 2 && character == '>') {
                     if (mark_look())
-                        *own = g_looks[99]->FUN_006378e0(
-                            number % (int)g_looks[99]->states.field_c);
+                        *own = g_looks[99]->state_font(
+                            number % (int)g_looks[99]->states.count);
                     else
-                        *own = g_looks[2]->FUN_006378e0(0);
+                        *own = g_looks[2]->state_font(0);
                     const int *values = mark_look() ? g_looks[99]->called_values(number, 0) : 0;
                     *color = values ? *values : 0xffffffff;
                 }
@@ -526,7 +526,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 // Its height, how it stands on the line, how long each of its
                 // texture's images is shown and whether back and forth; its
                 // part of the texture; its name (src/text.cpp)
-                double scale = DAT_009dcfc8 * 0.0015625;
+                double scale = g_screen_width_float * 0.0015625;
                 int height = 32;
                 RECT part;
                 part.left = part.top = part.right = part.bottom = 0;
@@ -560,16 +560,16 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     file.ref(file.left(&cut, length));
                     cut.destroy();
                 }
-                Texture *texture = FUN_005ece90(file.chars());
+                Texture *texture = find_texture(file.chars());
                 if (!texture) {
                     character = 0;
                     file.destroy();
                     break;
                 }
                 {
-                    int last = image->field_84.count;
-                    image->field_84.FUN_0063b300(last + 1, -1, 1);
-                    Texture *&slot = image->field_84.elements[last];
+                    int last = image->mark_textures.count;
+                    image->mark_textures.set_size(last + 1, -1, 1);
+                    Texture *&slot = image->mark_textures.elements[last];
                     Texture *old = slot;
                     slot = texture;
                     texture->references++;
@@ -577,13 +577,13 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                         old->release_reference();
                 }
                 if (read == 4) {
-                    part.right = ::image(texture, 0, 0, 0)->field_10;
+                    part.right = ::image(texture, 0, 0, 0)->height;
                     part.left = part.top = 0;
                     part.bottom = part.right;
                     height = part.right;
                 } else if (read == 5) {
                     part.left = part.top = 0;
-                    part.right = part.bottom = ::image(texture, 0, 0, 0)->field_10;
+                    part.right = part.bottom = ::image(texture, 0, 0, 0)->height;
                 }
                 height = (int)(height * scale);
                 RECT where;
@@ -594,19 +594,19 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     where.top = *top - (int)(height * 0.6666667f + 0.5f);
                     where.bottom = where.top + height;
                 } else if (character == 't') {
-                    where.top = *top - (*own)->field_52070;
+                    where.top = *top - (*own)->ascent;
                     where.bottom = where.top + height;
                 }
                 int width = (int)(__int64)((double)(part.right - part.left) / (part.bottom - part.top) * height);
-                if (layout->field_20) {
-                    x = layout->field_10;
-                    if (x + width > layout->field_8)
-                        x = layout->field_4;
-                    *top = layout->field_14;
+                if (layout->has_line_gap) {
+                    x = layout->next_x;
+                    if (x + width > layout->right)
+                        x = layout->left;
+                    *top = layout->top;
                 }
                 where.left = x;
                 where.right = x + width;
-                if (!LS_004082b0()) {
+                if (!has_scrolling_text()) {
                     if (where.left < place->left) {
                         part.left += place->left - where.left;
                         where.left = place->left;
@@ -638,14 +638,14 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 texture->release_reference();
                 // What's below the window isn't drawn
                 int bottom = made->screen_rect.bottom;
-                made->field_58 = min(inner_place().bottom, bottom);
-                float hidden = (float)(bottom - made->field_58) / (made->screen_rect.bottom - made->screen_rect.top);
+                made->drawn_bottom = min(inner_place().bottom, bottom);
+                float hidden = (float)(bottom - made->drawn_bottom) / (made->screen_rect.bottom - made->screen_rect.top);
                 if (hidden != 0.0f && hidden < 1.0f)
-                    made->field_2c = (made->texture_part[3] - made->texture_part[2]) * hidden;
+                    made->cut_bottom = (made->texture_part[3] - made->texture_part[2]) * hidden;
                 else
-                    made->field_2c = 0;
+                    made->cut_bottom = 0;
                 add_character(image, made);
-                if (layout->field_20 && image->characters.count)
+                if (layout->has_line_gap && image->characters.count)
                     layout->put(image->characters.count - 1, 'A');
                 note_tab(image, tabs, texts, tab);
                 note_line(this, image);
@@ -653,25 +653,25 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     if (HIWORD(*delay) == 'c' || (iswspace(before) && !iswspace(character)))
                         *moment += LOWORD(*delay);
                     if (!iswspace(character)) {
-                        made->field_40 = *moment;
+                        made->first_moment = *moment;
                         if (*sound) {
-                            if (made->field_50)
-                                made->field_50->release_reference();
-                            made->field_50 = *sound;
+                            if (made->sound)
+                                made->sound->release_reference();
+                            made->sound = *sound;
                         }
                     }
                 }
                 before = 'A';
-                if (layout->field_20 && image->characters.count)
+                if (layout->has_line_gap && image->characters.count)
                     x = layout->advance(width);
                 if (kind == 'b') {
-                    made->field_48 = g_frame_count;
+                    made->animation_start = g_frame_count;
                     if (LOWORD(second))
-                        made->field_44 = LOWORD(second) | 0x50000000;
+                        made->animation = LOWORD(second) | 0x50000000;
                 } else if (kind == 'l') {
-                    made->field_48 = g_frame_count;
+                    made->animation_start = g_frame_count;
                     if (LOWORD(second))
-                        made->field_44 = LOWORD(second) | 0x30000000;
+                        made->animation = LOWORD(second) | 0x30000000;
                 }
                 character = 0;
                 file.destroy();
@@ -703,11 +703,11 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 if (!paragraph || i - mark == 2)
                     break;
                 if (text[mark + 2] == '/') {
-                    layout->LS_0067d3a0();
-                    layout->LS_0067d110();
-                    *top = layout->field_14;
+                    layout->align_lines();
+                    layout->stack_lines();
+                    *top = layout->top;
                     x = left;
-                    layout->field_20 = 0;
+                    layout->has_line_gap = 0;
                 } else {
                     // Its side; how much further its first line starts; how far
                     // it is from the text's edges; the room between its lines,
@@ -720,28 +720,28 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                              || character == 'c')
                         || kind != 'f' || next != 'r' || last != 'i' || end != '>')
                         break;
-                    if (!LS_004082b0() && !layout->field_20)
+                    if (!has_scrolling_text() && !layout->has_line_gap)
                         array_set_size(&image->glyphs, image->glyphs.count + 1);
-                    field_34 = 1;
+                    text_scrolls = 1;
                     text_scroll = 0;
-                    paragraph->field_20 = 1;
+                    paragraph->has_line_gap = 1;
                     apart = first->line_height * apart / 100;
                     int stands = *top;
                     int right = place->right - third;
                     int starts = third + left;
-                    paragraph->lines.LS_0067e1b0(0, -1, 1);
-                    paragraph->field_50 = 0;
-                    paragraph->lines.LS_0067e1b0(1, -1, 1);
-                    paragraph->field_4 = starts;
-                    paragraph->field_1c = apart;
-                    paragraph->field_c = starts + second;
-                    paragraph->field_10 = starts + second;
-                    paragraph->field_18 = below;
-                    paragraph->field_14 = stands + below;
-                    paragraph->field_8 = right;
-                    paragraph->field_30 = &image->characters;
-                    paragraph->field_20 = paragraph->field_30 != 0;
-                    paragraph->field_24 = character;
+                    paragraph->lines.set_size(0, -1, 1);
+                    paragraph->line_index = 0;
+                    paragraph->lines.set_size(1, -1, 1);
+                    paragraph->left = starts;
+                    paragraph->line_gap = apart;
+                    paragraph->first_left = starts + second;
+                    paragraph->next_x = starts + second;
+                    paragraph->line_height = below;
+                    paragraph->top = stands + below;
+                    paragraph->right = right;
+                    paragraph->characters = &image->characters;
+                    paragraph->has_line_gap = paragraph->characters != 0;
+                    paragraph->alignment = character;
                     array_set_size(&image->glyphs, image->glyphs.count + 1);
                     tab = -1;
                     character = 0;
@@ -749,24 +749,24 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 break;
             case 's':
                 if (swscanf(rest, L"%c%c", &character, &kind) == 2 && character == 'h' && kind == '>'
-                    && layout->field_20) {
-                    layout->field_10 = layout->field_c + layout->field_4;
+                    && layout->has_line_gap) {
+                    layout->next_x = layout->first_left + layout->left;
                     character = 0;
                 }
                 break;
             case 't': {
-                if (!tabs || i - mark == 2 || layout->field_20)
+                if (!tabs || i - mark == 2 || layout->has_line_gap)
                     break;
                 if (text[mark + 2] == '+' && tab < tabs->count - 1) {
                     tab++;
                     outside = 0;
-                    x = tabs->elements[tab].field_0 + left;
+                    x = tabs->elements[tab].tab_place + left;
                     break;
                 }
                 if (text[mark + 2] == '-' && tab >= 0) {
                     tab--;
                     outside = 0;
-                    x = tabs->elements[tab].field_0 + left;
+                    x = tabs->elements[tab].tab_place + left;
                     break;
                 }
                 // One gone to by its number, or put at a point, in pixels or
@@ -787,7 +787,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                         break;
                     tab = number - 1;
                     outside = 0;
-                    x = tabs->elements[tab].field_0 + left;
+                    x = tabs->elements[tab].tab_place + left;
                 } else if (read == 4 || read == 5) {
                     if (read == 5) {
                         RECT inside = inner_place();
@@ -800,17 +800,17 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                         RECT inside = inner_place();
                         if (second <= inside.right - inside.left) {
                             if (index < tabs->count) {
-                                tabs->elements[index].field_0 = second;
+                                tabs->elements[index].tab_place = second;
                                 if (second == 1) {
                                     outside = 0;
                                     x = left + 1;
                                 }
                             } else {
                                 TextTab added;
-                                added.field_0 = second;
+                                added.tab_place = second;
                                 added.field_4 = is_side(kind) ? kind : 'l';
                                 index = tabs->count;
-                                tabs->FUN_0046ae60(index + 1, -1, 1);
+                                tabs->set_size(index + 1, -1, 1);
                                 tabs->elements[index] = added;
                                 if (texts.count < tabs->count)
                                     array_set_size(&texts, tabs->count);
@@ -818,7 +818,7 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                                 if (tabs->count == 1) {
                                     tab = 0;
                                     outside = 0;
-                                    x = tabs->elements[0].field_0 + left;
+                                    x = tabs->elements[0].tab_place + left;
                                 }
                             }
                         }
@@ -846,9 +846,9 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
         if (tab >= 0) {
             if (!character)
                 character = text[i];
-            if (x < tabs->elements[tab].field_0 + left
+            if (x < tabs->elements[tab].tab_place + left
                 || (tab + 1 < tabs->count
-                    && (*own)->glyphs[character].glyph_width + x > tabs->elements[tab + 1].field_0 + left))
+                    && (*own)->glyphs[character].glyph_width + x > tabs->elements[tab + 1].tab_place + left))
                 outside = 1;
         }
         if (outside && tab != -1)
@@ -859,14 +859,14 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 // The line under the next
                 if (!text[i + 1])
                     continue;
-                int above = (*own)->field_52070;
-                BOOL hidden = LS_004082b0();
-                ScreenPicture *made = (*own)->FUN_0065e970('_', at, *top - above, place, *color, *blinks,
-                                                           *shown, 0, hidden);
+                int above = (*own)->ascent;
+                BOOL hidden = has_scrolling_text();
+                ScreenPicture *made = (*own)->draw_character('_', at, *top - above, place, *color, *blinks,
+                                                             *shown, 0, hidden);
                 if (made) {
                     add_character(image, made);
                     note_tab(image, tabs, texts, tab);
-                    if (layout->field_20 && image->characters.count)
+                    if (layout->has_line_gap && image->characters.count)
                         layout->put(image->characters.count - 1, '_');
                     note_line(this, image);
                 }
@@ -883,17 +883,17 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
             continue;
         }
         x = (*own)->glyphs[character].glyph_width + at;
-        if (layout->field_20) {
-            layout->field_18 = (*own)->field_52070 + below;
-            at = (*own)->glyphs[character].glyph_width + layout->field_10 > layout->field_8
-                ? layout->field_4 : layout->field_10;
-            *top = layout->field_14;
+        if (layout->has_line_gap) {
+            layout->line_height = (*own)->ascent + below;
+            at = (*own)->glyphs[character].glyph_width + layout->next_x > layout->right
+                ? layout->left : layout->next_x;
+            *top = layout->top;
         }
-        if (!layout->field_20 || !image->characters.count || character != ' ') {
-            int above = (*own)->field_52070;
-            BOOL hidden = LS_004082b0();
-            ScreenPicture *made = (*own)->FUN_0065e970(character, at, *top - above, place, *color, *blinks,
-                                                       *shown, 0, hidden);
+        if (!layout->has_line_gap || !image->characters.count || character != ' ') {
+            int above = (*own)->ascent;
+            BOOL hidden = has_scrolling_text();
+            ScreenPicture *made = (*own)->draw_character(character, at, *top - above, place, *color, *blinks,
+                                                         *shown, 0, hidden);
             if (made) {
                 if (i < first_shown) {
                     first_shown = i;
@@ -908,25 +908,25 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     if (HIBYTE(HIWORD(*delay)) == 'c' || (isspace(before) && !isspace(character)))
                         *moment += LOWORD(*delay);
                     if (!isspace(character)) {
-                        made->field_40 = *moment;
+                        made->first_moment = *moment;
                         if (*sound) {
-                            if (made->field_50)
-                                made->field_50->release_reference();
-                            made->field_50 = *sound;
+                            if (made->sound)
+                                made->sound->release_reference();
+                            made->sound = *sound;
                         }
                     }
                 }
                 before = character;
                 note_tab(image, tabs, texts, tab);
-                if (layout->field_20 && image->characters.count)
+                if (layout->has_line_gap && image->characters.count)
                     layout->put(image->characters.count - 1, character);
             }
-            if (layout->field_20 && image->characters.count)
+            if (layout->has_line_gap && image->characters.count)
                 x = layout->advance((*own)->glyphs[character].glyph_width);
         } else {
             before = ' ';
             iswspace(' ');
-            layout->field_54 = ' ';
+            layout->last_character = ' ';
             x = layout->advance((*own)->glyphs[character].glyph_width);
         }
     }
@@ -940,11 +940,11 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     next = tabs->elements[i + 1];
                 else {
                     RECT inside = inner_place();
-                    next.field_0 = inside.right - inside.left;
+                    next.tab_place = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
                 LineCharacters &moved = texts.elements[i];
-                int by = next.field_0
+                int by = next.tab_place
                     - image->characters.elements[moved.elements[moved.count - 1]]->screen_rect.right + left;
                 for (int j = 0; j < texts.elements[i].count; j++)
                     OffsetRect(&image->characters.elements[texts.elements[i].elements[j]]->screen_rect, by, 0);
@@ -955,11 +955,11 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                     next = tabs->elements[i + 1];
                 else {
                     RECT inside = inner_place();
-                    next.field_0 = inside.right - inside.left;
+                    next.tab_place = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
                 LineCharacters &moved = texts.elements[i];
-                int by = next.field_0
+                int by = next.tab_place
                     - image->characters.elements[moved.elements[moved.count - 1]]->screen_rect.right + left;
                 for (int j = 0; j < texts.elements[i].count; j++)
                     OffsetRect(&image->characters.elements[texts.elements[i].elements[j]]->screen_rect, by / 2, 0);
@@ -985,10 +985,10 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
 
 // Its text put into an image; of another of its images, if there's one: moved
 // from where that state has it, in this one's colour
-int Window::LS_006745b0(WindowLook *made, const WindowLook *of)
+int Window::make_text_images(WindowLook *made, const WindowLook *of)
 {
-    const WCHAR *text = FUN_0049bd90_s11();
-    unsigned flags = FUN_0049bd90_s12();
+    const WCHAR *text = shown_text();
+    unsigned flags = text_flags();
     int state = this->state();
     int across = flags >> 12 & 0x3ff;   // how far it's scrolled
     int down = flags >> 22;
@@ -999,13 +999,13 @@ int Window::LS_006745b0(WindowLook *made, const WindowLook *of)
 #endif
     GameFont *font = look->called_font_first((WORD)state);
     static LocalLines lines;
-    static LSClass_0075a3dc tabs;
+    static TextTabArray tabs;
     static LocalText line;
     static LocalText unused_text;
     WORD blinks = 0;
     DWORD shown = 0;
-    made->field_24.assign(text);
-    made->field_20 = flags;
+    made->text.assign(text);
+    made->text_flags = flags;
     DWORD color = look->called_values((WORD)state, 0)
         ? *look->called_values((WORD)state, 0) : 0xffffffff;
     int i;
@@ -1014,36 +1014,36 @@ int Window::LS_006745b0(WindowLook *made, const WindowLook *of)
             lines.count = 0;
         if (tabs.count > 0)
             tabs.count = 0;
-        made->field_2c.FUN_00496090(0, -1, 1);
-        SIZE size = FUN_00665b70(text, flags, font, place.right - place.left, &lines);
+        made->line_lengths.set_size(0, -1, 1);
+        SIZE size = measure_lines(text, flags, font, place.right - place.left, &lines);
         // The text's top may be above the window's, whose edges still cut it
         int top;
         if (down)
             top = place.top - down;
         else if (flags & TEXT_TOP)
-            top = place.top - (font->field_52065 < 0 ? font->field_52065 : 0);
+            top = place.top - (font->shadow_y < 0 ? font->shadow_y : 0);
         else if (flags & TEXT_BOTTOM)
             top = place.bottom - font->line_height * lines.count
-                - (font->field_52065 > 0 ? font->field_52065 : 0);
+                - (font->shadow_y > 0 ? font->shadow_y : 0);
         else
-            top = (place.bottom - size_of(font->field_52065) - place.top - size.cy) / 2 + place.top;
+            top = (place.bottom - size_of(font->shadow_y) - place.top - size.cy) / 2 + place.top;
         int edited = flags & TEXT_EDITED;
         if (edited)
-            made->field_28 = top;
+            made->text_top = top;
         GameFont *first = font;
         DWORD first_color = color;
-        LSClass_0075a3c8 paragraph(this, made);
+        ParagraphLayout paragraph(this, made);
         DWORD delay = 0;
         int moment = g_frame_count;
         Sound *sound = 0;
         int unused;
         for (i = 0; i < lines.count; i++) {
-            line.assign(&text[lines.elements[i].field_4]);
-            if (line.buffer->length < (unsigned)lines.elements[i].field_8)
+            line.assign(&text[lines.elements[i].first_character]);
+            if (line.buffer->length < (unsigned)lines.elements[i].character_count)
                 line.append(' ');
             {
                 WideText cut;
-                line.ref(line.left(&cut, lines.elements[i].field_8));
+                line.ref(line.left(&cut, lines.elements[i].character_count));
                 cut.destroy();
             }
             int left;
@@ -1052,22 +1052,22 @@ int Window::LS_006745b0(WindowLook *made, const WindowLook *of)
             else if (flags & TEXT_LEFT)
                 left = place.left;
             else if (flags & TEXT_RIGHT)
-                left = place.right - lines.elements[i].field_0;
+                left = place.right - lines.elements[i].width;
             else
-                left = (place.right - lines.elements[i].field_0 - place.left) / 2 + place.left;
+                left = (place.right - lines.elements[i].width - place.left) / 2 + place.left;
             int number;
             if (edited)
-                number = lines.elements[i].field_4;
+                number = lines.elements[i].first_character;
             lay_out_text(made, line.chars(), flags, left, &top, &place, &font, first, first_color,
                          edited ? &number : 0, &color, &blinks, &shown, &unused, &tabs, &paragraph,
                          &moment, &delay, &sound);
             if (edited) {
-                int index = made->field_2c.count;
-                made->field_2c.FUN_00496090(index + 1, -1, 1);
-                made->field_2c.elements[index] = number;
+                int index = made->line_lengths.count;
+                made->line_lengths.set_size(index + 1, -1, 1);
+                made->line_lengths.elements[index] = number;
             }
         }
-        field_38 = 1;
+        lines_changed = 1;
         text_scroll = 0;
         if (lines.count > 0)
             lines.count = 0;
@@ -1078,28 +1078,28 @@ int Window::LS_006745b0(WindowLook *made, const WindowLook *of)
 
     for (i = 0; i < of->characters.count; i++) {
         ScreenPicture *copy = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
-        add_character(made, copy ? copy->LS_0066ece0(of->characters.elements[i], color) : 0);
+        add_character(made, copy ? copy->construct_coloured(of->characters.elements[i], color) : 0);
         const RECT &now = look->freed_piece((WORD)state, 1);
-        const RECT &then = look->piece((WORD)of->field_8, 1);
+        const RECT &then = look->piece((WORD)of->state, 1);
         const RECT &now_side = look->piece((WORD)state, 3);
-        const RECT &then_side = look->piece((WORD)of->field_8, 3);
+        const RECT &then_side = look->piece((WORD)of->state, 3);
         int by = then.top - then.bottom - now.top + now.bottom;
         ScreenPicture *moved = made->characters.elements[i];
         OffsetRect(&moved->screen_rect,
                    now_side.right - then_side.right - now_side.left + then_side.left, by);
-        moved->field_58 += by;
-        moved->field_54 += by;
+        moved->drawn_bottom += by;
+        moved->drawn_top += by;
     }
     if (flags & TEXT_EDITED) {
         const RECT &now = look->freed_piece((WORD)state, 1);
-        const RECT &then = look->piece((WORD)of->field_8, 1);
-        made->field_28 = then.top - then.bottom - now.top + now.bottom + of->field_28;
+        const RECT &then = look->piece((WORD)of->state, 1);
+        made->text_top = then.top - then.bottom - now.top + now.bottom + of->text_top;
     }
-    for (i = 0; i < of->field_2c.count; i++) {
-        unsigned number = of->field_2c.elements[i];
-        int index = made->field_2c.count;
-        made->field_2c.FUN_00496090(index + 1, -1, 1);
-        made->field_2c.elements[index] = number;
+    for (i = 0; i < of->line_lengths.count; i++) {
+        unsigned number = of->line_lengths.elements[i];
+        int index = made->line_lengths.count;
+        made->line_lengths.set_size(index + 1, -1, 1);
+        made->line_lengths.elements[index] = number;
     }
     return 1;
 }

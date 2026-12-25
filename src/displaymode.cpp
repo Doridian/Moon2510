@@ -3,11 +3,11 @@
 #include <windows.h>
 #include <ddraw.h>
 
-extern "C" IDirectDraw2 *DAT_009dab60;  // Direct3D's (a later interface with the same start),
-extern "C" IDirectDraw2 *DAT_009dab64;  // this one,
-extern "C" IDirectDraw *DAT_009dab6c;   // and what it's from
-extern "C" HRESULT DAT_009dab74;        // what the last call gave
-extern "C" HWND DAT_00759f34;           // the game's window
+extern "C" IDirectDraw2 *g_direct3d_draw;  // Direct3D's (a later interface with the same start),
+extern "C" IDirectDraw2 *g_direct_draw_2;  // this one,
+extern "C" IDirectDraw *g_direct_draw;  // and what it's from
+extern "C" HRESULT g_direct_draw_result;  // what the last call gave
+extern "C" HWND g_game_window;          // the game's window
 extern "C" const GUID DAT_0072b588;     // IID_IDirectDraw2
 
 // DirectDrawCreate, by the executable's own thunk
@@ -15,33 +15,33 @@ extern "C" HRESULT __stdcall FUN_0071d204(GUID *device, IDirectDraw **object, IU
 
 extern "C" int __stdcall FUN_005c21a0(int width, int height, int bits, int cooperation)
 {
-    if (!DAT_009dab60) {
-        if (!DAT_009dab64) {
-            if (DAT_009dab6c)
-                DAT_009dab6c->Release();
-            DAT_009dab6c = 0;
-            DAT_009dab74 = FUN_0071d204(0, &DAT_009dab6c, 0);
-            if (DAT_009dab74 < 0)
+    if (!g_direct3d_draw) {
+        if (!g_direct_draw_2) {
+            if (g_direct_draw)
+                g_direct_draw->Release();
+            g_direct_draw = 0;
+            g_direct_draw_result = FUN_0071d204(0, &g_direct_draw, 0);
+            if (g_direct_draw_result < 0)
                 return 1;
             IDirectDraw2 *found = 0;
-            DAT_009dab6c->QueryInterface(DAT_0072b588, (void **)&found);
-            if (DAT_009dab64)
-                DAT_009dab64->Release();
-            DAT_009dab64 = found;
+            g_direct_draw->QueryInterface(DAT_0072b588, (void **)&found);
+            if (g_direct_draw_2)
+                g_direct_draw_2->Release();
+            g_direct_draw_2 = found;
             if (!found)
                 return 0;
         }
-        DAT_009dab74 = DAT_009dab64->SetCooperativeLevel(DAT_00759f34, cooperation);
-        if (DAT_009dab74 != 0)
+        g_direct_draw_result = g_direct_draw_2->SetCooperativeLevel(g_game_window, cooperation);
+        if (g_direct_draw_result != 0)
             return 0;
-        DAT_009dab74 = DAT_009dab64->SetDisplayMode(width, height, bits, 0, 0);
-        if (DAT_009dab74 != 0)
+        g_direct_draw_result = g_direct_draw_2->SetDisplayMode(width, height, bits, 0, 0);
+        if (g_direct_draw_result != 0)
             return 0;
     } else {
-        DAT_009dab74 = DAT_009dab60->SetCooperativeLevel(DAT_00759f34, cooperation);
-        if (DAT_009dab74 != 0)
+        g_direct_draw_result = g_direct3d_draw->SetCooperativeLevel(g_game_window, cooperation);
+        if (g_direct_draw_result != 0)
             return 0;
-        DAT_009dab74 = DAT_009dab60->SetDisplayMode(width, height, bits, 0, 0);
+        g_direct_draw_result = g_direct3d_draw->SetDisplayMode(width, height, bits, 0, 0);
     }
-    return DAT_009dab74 == 0;
+    return g_direct_draw_result == 0;
 }

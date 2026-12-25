@@ -17,7 +17,7 @@
 
 extern "C" int word_of_address(const void *address);
 extern "C" void *address_of_word(int word);
-// The block is given back: from the memory's release (0x71e2bc), for every one
+// The block is given back: from the memory's release (deallocate), for every one
 extern "C" void forget_address(const void *address);
 
 #define ADDRESS_WORD(address) word_of_address(address)

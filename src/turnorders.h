@@ -22,14 +22,14 @@ struct TurnOrders {
 struct TurnOrdersArray {
     typedef TurnOrders Element;
 
-    void FUN_0064d910(int size, int grow, int release);     // SetSize
+    void set_size(int size, int grow, int release);         // SetSize
 
     // SetAtGrow at the end, inline
     __forceinline void add(const TurnOrders &orders)
     {
         int index = count;
         if (index >= count)
-            FUN_0064d910(index + 1, -1, 1);
+            set_size(index + 1, -1, 1);
         elements[index] = orders;
     }
 

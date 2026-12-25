@@ -17,14 +17,14 @@
 #include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static CountedObject *const DAT_00735bc0 = 0;
+static CountedObject *const g_null_object_mine_layer = 0;
 
 // By tile: from bit 3, whether something is laid there, in each layer
-extern "C" BYTE DAT_008080a0[256][256];
+extern "C" BYTE g_tiles_with_mines[256][256];
 
 // The rows of a circle (0x40cf20 makes them): the first and the last tile of
 // each, 32 the middle
-extern "C" int DAT_0075a058[32][65][2];
+extern "C" int g_circle_rows[32][65][2];
 
 // Sines and cosines, by 256ths of a turn
 extern "C" const float g_cosines[256];
@@ -36,7 +36,7 @@ extern "C" int __stdcall FUN_004989d0(int x, int y, int layer, WORD players,
                                       CountedObject **found);
 // The tiles of a line between two points, added to a list or in its place
 #ifdef PORT                             // as src/points.cpp has it: one with a copying of its own
-extern "C" void __stdcall line_tiles(Type_0042cb30 from, Type_0042cb30 to, int a,
+extern "C" void __stdcall line_tiles(PositionArgument from, PositionArgument to, int a,
                                      PositionArray *points);
 #else
 extern "C" void __stdcall line_tiles(Position from, Position to, int a,
@@ -53,7 +53,7 @@ static __forceinline int next_random()
 // A player's friends and those of its other word, by bit
 static __forceinline WORD friends_of(PlayerPart *part)
 {
-    return part->field_22 | part->friends;
+    return part->lent_view | part->friends;
 }
 
 // The positions made one by one, cleared
@@ -83,16 +83,16 @@ MineLayer *MineLayer::construct()
     tile_list.count = tile_list.room = tile_list.grow_by = 0;
     set_vftable(&tile_list, &PositionArray::vftable);
     set_vftable(this, &vftable);
-    field_c2 |= 0x40;
-    field_1a0 = 0;
+    weapon_flags |= 0x40;
+    ticks_to_look_around = 0;
     laying_order = 0;
     return this;
 }
 
-MineLayer *MineLayer::FUN_00532000(unsigned flags)
+MineLayer *MineLayer::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    set_vftable(&tile_list, &Class_0072cd20::vftable);
+    set_vftable(&tile_list, &PositionArrayBase::vftable);
     if (tile_list.elements) {
         deallocate(tile_list.elements);
         tile_list.elements = 0;
@@ -104,11 +104,11 @@ MineLayer *MineLayer::FUN_00532000(unsigned flags)
     return this;
 }
 
-int MineLayer::FUN_00532060(int entry)
+int MineLayer::own_make_from_entry(int entry)
 {
-    if (!FUN_004a5ca0(entry))
+    if (!Vehicle::own_make_from_entry(entry))
         return 0;
-    field_198 = entry_values[0xd0 / 4];
+    ammunition = entry_values[0xd0 / 4];
     show_frame(this, entry_values[0xd4 / 4]);
     return 1;
 }
@@ -117,43 +117,43 @@ int MineLayer::FUN_00532060(int entry)
     if (!(&part)->slot(stream)) \
         stream->status = STATUS_MISUSE
 
-int MineLayer::FUN_005320b0(Stream *stream)
+int MineLayer::own_read(Stream *stream)
 {
-    if (!FUN_004a6ff0(stream))
+    if (!Vehicle::own_read(stream))
         return 0;
-    read_value(stream, field_198);
+    read_value(stream, ammunition);
     read_value(stream, laying_order);
-    read_value(stream, field_1a0);
-    read_value(stream, field_1a4);
-    read_value(stream, field_1a8);
+    read_value(stream, ticks_to_look_around);
+    read_value(stream, animation_frames_left);
+    read_value(stream, animation_step);
     STREAM_PART(area_least, read);
     STREAM_PART(area_most, read);
     STREAM_PART(next_tile, read);
-    read_value(stream, field_1be);
-    STREAM_PART(tile_list, FUN_00438790);
+    read_value(stream, laying_way);
+    STREAM_PART(tile_list, read);
     return 1;
 }
 
-int MineLayer::FUN_005321a0(Stream *stream)
+int MineLayer::own_write(Stream *stream)
 {
-    if (!FUN_004a7400(stream))
+    if (!Vehicle::own_write(stream))
         return 0;
-    write_value(stream, field_198);
+    write_value(stream, ammunition);
     write_value(stream, laying_order);
-    write_value(stream, field_1a0);
-    write_value(stream, field_1a4);
-    write_value(stream, field_1a8);
+    write_value(stream, ticks_to_look_around);
+    write_value(stream, animation_frames_left);
+    write_value(stream, animation_step);
     STREAM_PART(area_least, write);
     STREAM_PART(area_most, write);
     STREAM_PART(next_tile, write);
-    write_value(stream, field_1be);
-    STREAM_PART(tile_list, FUN_00438870);
+    write_value(stream, laying_way);
+    STREAM_PART(tile_list, write);
     return 1;
 }
 
 // --- its action ---------------------------------------------------------------
 
-void MineLayer::FUN_005322b0(PlayerPart *part, int b)
+void MineLayer::own_change_player(PlayerPart *part, int b)
 {
     if (!player_part()->is_friend(part)) {
         switch (action_state) {
@@ -170,20 +170,20 @@ void MineLayer::FUN_005322b0(PlayerPart *part, int b)
         array_remove_all(&tile_list);
         laying_order = 0;
     }
-    FUN_004a7e20(part, b);
+    Vehicle::own_change_player(part, b);
 }
 
-int MineLayer::FUN_005323b0()
+int MineLayer::own_carry_out_action()
 {
-    if (FUN_004a7ef0())
+    if (Vehicle::own_carry_out_action())
         return 1;
     switch (action_state) {
     case 8:
     case 9:
-        if (!FUN_004a90d0()) {
+        if (!tick_move()) {
             if (action_state == 8) {
-                field_1a4 = entry_values[0xd8 / 4] - animation_frames[2];
-                set_flags(0x20);
+                animation_frames_left = entry_values[0xd8 / 4] - animation_frames[2];
+                MapObject::set_flags(0x20);
                 set_action_state(10);
             } else {
                 set_done(1);
@@ -194,8 +194,8 @@ int MineLayer::FUN_005323b0()
         }
         return 1;
     case 10:
-        if (field_1a4 > 0) {
-            --field_1a4;
+        if (animation_frames_left > 0) {
+            --animation_frames_left;
             show_frame(this, animation_frames[2] + 1);
         } else {
             show_frame(this, entry_values[0xdc / 4]);
@@ -203,19 +203,19 @@ int MineLayer::FUN_005323b0()
         }
         return 1;
     case 11:
-        if (field_198 > 0) {
+        if (ammunition > 0) {
             FUN_00534100();
-            --field_198;
-            Mine *object = (Mine *)FUN_00461700(sizeof(Mine));
+            --ammunition;
+            Mine *object = (Mine *)allocate_object(sizeof(Mine));
             object = object ? object->construct() : 0;
             object->make_from_entry(entry_values[0xcc / 4]);
             object->set_seen_by(friends_of(player_part()));
-            object->FUN_0049bd80(tile_x(), tile_y(), layer(), 0, 1);
+            object->put_at_tile(tile_x(), tile_y(), layer(), 0, 1);
             object->FUN_00498110(player_part());
-            if (field_198 == 0) {
-                FUN_00535980(2, -1);
+            if (ammunition == 0) {
+                call_script_event_with(2, -1);
                 if (!flies())
-                    player_part()->FUN_004ce360(this, 0);
+                    player_part()->send_to_supply_building(this, 0);
             }
             raise();
             set_action_state(12);
@@ -226,9 +226,9 @@ int MineLayer::FUN_005323b0()
         }
         return 1;
     case 12:
-        if (field_1a4 > 0) {
-            --field_1a4;
-            show_frame(this, field_1a8 + animation_frames[2]);
+        if (animation_frames_left > 0) {
+            --animation_frames_left;
+            show_frame(this, animation_step + animation_frames[2]);
         } else {
             show_frame(this, entry_values[0xd4 / 4]);
             clear_flags(0x20);
@@ -240,7 +240,7 @@ int MineLayer::FUN_005323b0()
     return 0;
 }
 
-void MineLayer::FUN_005326d0()
+void MineLayer::own_take_up_action()
 {
     if (asked_action.action != 13) {
         if (action_state >= 8 && action_state <= 12) {
@@ -256,12 +256,12 @@ void MineLayer::FUN_005326d0()
                 break;
             }
         } else {
-            FUN_004a8980();
+            Vehicle::own_take_up_action();
         }
     } else if (action_state == 0 || (action_state > 7 && action_state <= 12)) {
         FUN_005327a0();
     } else {
-        FUN_004a8980();
+        Vehicle::own_take_up_action();
     }
 }
 
@@ -270,15 +270,15 @@ void MineLayer::FUN_005327a0()
     UnitAction action;
     start(action.action_object.object, asked_action.action_object.object);
     asked_action.action = 0;
-    clear(asked_action.action_object.object, DAT_00735bc0);
-    if (field_198 > 0 && !(DAT_008080a0[tile_y()][tile_x()] & 8 << layer())) {
+    clear(asked_action.action_object.object, g_null_object_mine_layer);
+    if (ammunition > 0 && !(g_tiles_with_mines[tile_y()][tile_x()] & 8 << layer())) {
         if (flies()) {
             set_done(0);
             set_destination(-1, -1, 1, 0xff, 0xff, -1);
             set_state(8);
         } else {
-            field_1a4 = entry_values[0xd8 / 4] - animation_frames[2];
-            set_flags(0x20);
+            animation_frames_left = entry_values[0xd8 / 4] - animation_frames[2];
+            MapObject::set_flags(0x20);
             set_done(0);
             set_state(10);
         }
@@ -286,9 +286,9 @@ void MineLayer::FUN_005327a0()
     release(action.action_object.object);
 }
 
-void MineLayer::FUN_005328f0()
+void MineLayer::own_stop_action()
 {
-    FUN_004a8f40();
+    Vehicle::own_stop_action();
     switch (action_state) {
     case 8:
     case 9:
@@ -304,13 +304,13 @@ void MineLayer::FUN_005328f0()
     laying_order = 0;
 }
 
-int MineLayer::FUN_005329b0()
+int MineLayer::own_tick_fall()
 {
-    if (!Vehicle::LS_004b3d40())
+    if (!Vehicle::own_tick_fall())
         return 0;
-    if (field_1a0-- <= 0) {
+    if (ticks_to_look_around-- <= 0) {
         FUN_005329e0();
-        field_1a0 = 11;
+        ticks_to_look_around = 11;
     }
     return 1;
 }
@@ -341,7 +341,7 @@ static __forceinline void hit_at(MineLayer *unit, int turn, float distance, int 
     int x = (unit->position.x + across) >> 8;
     MapObject *object = 0;
     if (FUN_004989d0(x, y, layer, ~unit->player_part()->friends, (CountedObject **)&object))
-        ((PlacedObject *)object)->FUN_0054a1c0(&object->position, 0, 0x7fff, 2);
+        ((PlacedObject *)object)->take_hit(&object->position, 0, 0x7fff, 2);
     if (object)
         object->give_up();
 }
@@ -367,10 +367,10 @@ void MineLayer::FUN_00532ca0()
     int top = y0 - range < edges.top >> 2 ? edges.top >> 2 : y0 - range;
     int bottom = y0 + range < edges.bottom >> 2 ? y0 + range : (edges.bottom - 1) >> 2;
     for (int y = top; y <= bottom; y++) {
-        int first = DAT_0075a058[range][y0 - y + 32][0] + x0 - 32;
+        int first = g_circle_rows[range][y0 - y + 32][0] + x0 - 32;
         if (first < left)
             first = left;
-        int last = DAT_0075a058[range][y0 - y + 32][1] + x0 - 32;
+        int last = g_circle_rows[range][y0 - y + 32][1] + x0 - 32;
         if (last > right)
             last = right;
         for (int x = first; x <= last; x++) {
@@ -382,7 +382,7 @@ void MineLayer::FUN_00532ca0()
                 if (IS_A(found, OBJECT_MINE)
                     && ((Mine *)found)->FUN_00498130()->player->player_bit & (WORD)~players
                     && found->position.layer() == z)
-                    ((Mine *)found)->FUN_00547ac0_s309(players);
+                    ((Mine *)found)->seen_by_more(players);
             }
         }
     }
@@ -416,17 +416,17 @@ int MineLayer::FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD t
             next_tile.y = area_least.y;
             if (size_of(area_least.x - area_most.x)
                 >= size_of(area_least.y - area_most.y))
-                field_1be = 0;
+                laying_way = 0;
             else
-                field_1be = 4;
+                laying_way = 4;
         } else {
             next_tile.x = area_least.x;
             next_tile.y = area_most.y;
             if (size_of(area_least.x - area_most.x)
                 >= size_of(area_least.y - area_most.y))
-                field_1be = 1;
+                laying_way = 1;
             else
-                field_1be = 6;
+                laying_way = 6;
         }
     } else {
         if (size_of(own_y - area_least.y) <= size_of(own_y - area_most.y)) {
@@ -434,21 +434,21 @@ int MineLayer::FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD t
             next_tile.y = area_least.y;
             if (size_of(area_least.x - area_most.x)
                 >= size_of(area_least.y - area_most.y))
-                field_1be = 2;
+                laying_way = 2;
             else
-                field_1be = 5;
+                laying_way = 5;
         } else {
             next_tile.x = area_most.x;
             next_tile.y = area_most.y;
             if (size_of(area_least.x - area_most.x)
                 >= size_of(area_least.y - area_most.y))
-                field_1be = 3;
+                laying_way = 3;
             else
-                field_1be = 7;
+                laying_way = 7;
         }
     }
     next_tile.z = z;
-    if (FUN_00533bf0(next_tile.x, next_tile.y, z))
+    if (can_lay_at(next_tile.x, next_tile.y, z))
         return 1;
     switch (way) {
     case 1:
@@ -477,13 +477,13 @@ int MineLayer::FUN_00533200()
     while (1) {
         if (done)
             break;
-        switch (field_1be) {
+        switch (laying_way) {
         case 0:
             if (next_tile.x < area_most.x) {
                 ++next_tile.x;
             } else if (next_tile.y < area_most.y) {
                 ++next_tile.y;
-                field_1be = 2;
+                laying_way = 2;
             } else {
                 done = 1;
                 continue;
@@ -494,7 +494,7 @@ int MineLayer::FUN_00533200()
                 ++next_tile.x;
             } else if (next_tile.y > area_least.y) {
                 --next_tile.y;
-                field_1be = 3;
+                laying_way = 3;
             } else {
                 done = 1;
                 continue;
@@ -505,7 +505,7 @@ int MineLayer::FUN_00533200()
                 --next_tile.x;
             } else if (next_tile.y < area_most.y) {
                 ++next_tile.y;
-                field_1be = 0;
+                laying_way = 0;
             } else {
                 done = 1;
                 continue;
@@ -516,7 +516,7 @@ int MineLayer::FUN_00533200()
                 --next_tile.x;
             } else if (next_tile.y > area_least.y) {
                 --next_tile.y;
-                field_1be = 1;
+                laying_way = 1;
             } else {
                 done = 1;
                 continue;
@@ -527,7 +527,7 @@ int MineLayer::FUN_00533200()
                 ++next_tile.y;
             } else if (next_tile.x < area_most.x) {
                 ++next_tile.x;
-                field_1be = 6;
+                laying_way = 6;
             } else {
                 done = 1;
                 continue;
@@ -538,7 +538,7 @@ int MineLayer::FUN_00533200()
                 ++next_tile.y;
             } else if (next_tile.x > area_least.x) {
                 --next_tile.x;
-                field_1be = 7;
+                laying_way = 7;
             } else {
                 done = 1;
                 continue;
@@ -549,7 +549,7 @@ int MineLayer::FUN_00533200()
                 --next_tile.y;
             } else if (next_tile.x < area_most.x) {
                 ++next_tile.x;
-                field_1be = 4;
+                laying_way = 4;
             } else {
                 done = 1;
                 continue;
@@ -562,7 +562,7 @@ int MineLayer::FUN_00533200()
                     continue;
                 }
                 --next_tile.x;
-                field_1be = 5;
+                laying_way = 5;
             } else {
                 --next_tile.y;
             }
@@ -571,7 +571,7 @@ int MineLayer::FUN_00533200()
             done = 1;
             continue;
         }
-        if (FUN_00533bf0(next_tile.x, next_tile.y, next_tile.z))
+        if (can_lay_at(next_tile.x, next_tile.y, next_tile.z))
             return 1;
     }
     return 0;
@@ -583,14 +583,14 @@ int MineLayer::FUN_00533480()
     while (1) {
         if (done)
             break;
-        switch (field_1be) {
+        switch (laying_way) {
         case 0:
             if (next_tile.x + 2 <= area_most.x) {
                 next_tile.x += 2;
             } else if (next_tile.y < area_most.y) {
                 ++next_tile.y;
                 next_tile.x = next_tile.x == area_most.x ? (BYTE)(area_most.x - 1) : area_most.x;
-                field_1be = 2;
+                laying_way = 2;
             } else {
                 done = 1;
                 continue;
@@ -602,7 +602,7 @@ int MineLayer::FUN_00533480()
             } else if (next_tile.y > area_least.y) {
                 --next_tile.y;
                 next_tile.x = next_tile.x == area_most.x ? (BYTE)(area_most.x - 1) : area_most.x;
-                field_1be = 3;
+                laying_way = 3;
             } else {
                 done = 1;
                 continue;
@@ -614,7 +614,7 @@ int MineLayer::FUN_00533480()
             } else if (next_tile.y < area_most.y) {
                 ++next_tile.y;
                 next_tile.x = next_tile.x == area_least.x ? (BYTE)(area_least.x + 1) : area_least.x;
-                field_1be = 0;
+                laying_way = 0;
             } else {
                 done = 1;
                 continue;
@@ -626,7 +626,7 @@ int MineLayer::FUN_00533480()
             } else if (next_tile.y > area_least.y) {
                 --next_tile.y;
                 next_tile.x = next_tile.x == area_least.x ? (BYTE)(area_least.x + 1) : area_least.x;
-                field_1be = 1;
+                laying_way = 1;
             } else {
                 done = 1;
                 continue;
@@ -638,7 +638,7 @@ int MineLayer::FUN_00533480()
             } else if (next_tile.x < area_most.x) {
                 ++next_tile.x;
                 next_tile.y = next_tile.y == area_most.y ? (BYTE)(area_most.y - 1) : area_most.y;
-                field_1be = 6;
+                laying_way = 6;
             } else {
                 done = 1;
                 continue;
@@ -650,7 +650,7 @@ int MineLayer::FUN_00533480()
             } else if (next_tile.x > area_least.x) {
                 --next_tile.x;
                 next_tile.y = next_tile.y == area_most.y ? (BYTE)(area_most.y - 1) : area_most.y;
-                field_1be = 7;
+                laying_way = 7;
             } else {
                 done = 1;
                 continue;
@@ -662,7 +662,7 @@ int MineLayer::FUN_00533480()
             } else if (next_tile.x < area_most.x) {
                 ++next_tile.x;
                 next_tile.y = next_tile.y == area_least.y ? (BYTE)(area_least.y + 1) : area_least.y;
-                field_1be = 4;
+                laying_way = 4;
             } else {
                 done = 1;
                 continue;
@@ -676,7 +676,7 @@ int MineLayer::FUN_00533480()
                 }
                 --next_tile.x;
                 next_tile.y = next_tile.y == area_least.y ? (BYTE)(area_least.y + 1) : area_least.y;
-                field_1be = 5;
+                laying_way = 5;
             } else {
                 next_tile.y -= 2;
             }
@@ -685,7 +685,7 @@ int MineLayer::FUN_00533480()
             done = 1;
             continue;
         }
-        if (FUN_00533bf0(next_tile.x, next_tile.y, next_tile.z))
+        if (can_lay_at(next_tile.x, next_tile.y, next_tile.z))
             return 1;
     }
     return 0;
@@ -698,13 +698,13 @@ int MineLayer::FUN_00533880()
     while (1) {
         if (done)
             break;
-        switch (field_1be) {
+        switch (laying_way) {
         case 0:
             if (next_tile.x < area_most.x) {
                 ++next_tile.x;
             } else if (next_tile.y < area_most.y) {
                 ++next_tile.y;
-                field_1be = 2;
+                laying_way = 2;
             } else {
                 done = 1;
                 continue;
@@ -715,7 +715,7 @@ int MineLayer::FUN_00533880()
                 ++next_tile.x;
             } else if (next_tile.y > area_least.y) {
                 --next_tile.y;
-                field_1be = 3;
+                laying_way = 3;
             } else {
                 done = 1;
                 continue;
@@ -726,7 +726,7 @@ int MineLayer::FUN_00533880()
                 --next_tile.x;
             } else if (next_tile.y < area_most.y) {
                 ++next_tile.y;
-                field_1be = 0;
+                laying_way = 0;
             } else {
                 done = 1;
                 continue;
@@ -737,7 +737,7 @@ int MineLayer::FUN_00533880()
                 --next_tile.x;
             } else if (next_tile.y > area_least.y) {
                 --next_tile.y;
-                field_1be = 1;
+                laying_way = 1;
             } else {
                 done = 1;
                 continue;
@@ -748,7 +748,7 @@ int MineLayer::FUN_00533880()
                 ++next_tile.y;
             } else if (next_tile.x < area_most.x) {
                 ++next_tile.x;
-                field_1be = 6;
+                laying_way = 6;
             } else {
                 done = 1;
                 continue;
@@ -759,7 +759,7 @@ int MineLayer::FUN_00533880()
                 ++next_tile.y;
             } else if (next_tile.x > area_least.x) {
                 --next_tile.x;
-                field_1be = 7;
+                laying_way = 7;
             } else {
                 done = 1;
                 continue;
@@ -770,7 +770,7 @@ int MineLayer::FUN_00533880()
                 --next_tile.y;
             } else if (next_tile.x < area_most.x) {
                 ++next_tile.x;
-                field_1be = 4;
+                laying_way = 4;
             } else {
                 done = 1;
                 continue;
@@ -783,7 +783,7 @@ int MineLayer::FUN_00533880()
                     continue;
                 }
                 --next_tile.x;
-                field_1be = 5;
+                laying_way = 5;
             } else {
                 --next_tile.y;
             }
@@ -792,7 +792,7 @@ int MineLayer::FUN_00533880()
             done = 1;
             continue;
         }
-        if (FUN_00533bf0(next_tile.x, next_tile.y, next_tile.z)
+        if (can_lay_at(next_tile.x, next_tile.y, next_tile.z)
             && (next_random() % 3 == 0 || ++passed > 3))
             return 1;
     }
@@ -805,21 +805,21 @@ int MineLayer::FUN_00533b50()
         tile_list.remove_at(0);
         if (tile_list.size() == 0)
             break;
-        if (FUN_00533bf0(tile_list.elements[0].x, tile_list.elements[0].y,
-                         tile_list.elements[0].z))
+        if (can_lay_at(tile_list.elements[0].x, tile_list.elements[0].y,
+                       tile_list.elements[0].z))
             return 1;
     }
     array_remove_all(&tile_list);
     return 0;
 }
 
-int MineLayer::FUN_00533bf0(int x, int y, int z)
+int MineLayer::can_lay_at(int x, int y, int z)
 {
-    if ((!(entry_values[38] >> 3 & 7) && (WORD)DAT_0073a890 & 1 << ground(g_tiles[y][x], z))
-        || ((entry_values[38] >> 3 & 7) == 2 && DAT_0073a894 & 1 << ground(g_tiles[y][x], z))
+    if ((!(entry_values[38] >> 3 & 7) && (WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[y][x], z))
+        || ((entry_values[38] >> 3 & 7) == 2 && g_water_kinds & 1 << ground(g_tiles[y][x], z))
         || (((entry_values[38] >> 3 & 7) == 1 || flies())
-            && ((WORD)DAT_0073a890 & 1 << ground(g_tiles[y][x], z)
-                || DAT_0073a894 & 1 << ground(g_tiles[y][x], z)))) {
+            && ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[y][x], z)
+                || g_water_kinds & 1 << ground(g_tiles[y][x], z)))) {
         if (!occupant(x, y, z))
             return 1;
         if (x == tile_x() && y == tile_y() && z == layer())
@@ -832,18 +832,18 @@ int MineLayer::FUN_00533bf0(int x, int y, int z)
 
 WORD MineLayer::FUN_00533da0()
 {
-    return FUN_00410320() + field_198;
+    return own_get_ammo() + ammunition;
 }
 
 WORD MineLayer::FUN_00533dc0()
 {
     DWORD *values = entry_values;
-    return FUN_00410350() + values[0xd0 / 4];
+    return own_max_ammo() + values[0xd0 / 4];
 }
 
-void MineLayer::FUN_00533de0(int id, int count)
+void MineLayer::add_ammunition(int id, int count)
 {
-    field_198 += count;
+    ammunition += count;
 }
 
 int MineLayer::FUN_00533e00(PositionArray *points)
@@ -873,7 +873,7 @@ int MineLayer::FUN_005340a0(Position *point, int *direction)
 {
     if (laying_order == 1 || laying_order == 2 || laying_order == 3) {
         point->copy(next_tile);
-        *direction = field_1be;
+        *direction = laying_way;
         return 1;
     }
     return 0;
@@ -883,7 +883,7 @@ int MineLayer::FUN_005340a0(Position *point, int *direction)
 static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
                                   Position &point, BYTE *facing)
 {
-    if (unit->mesh->FUN_005f0030(slot, unit->heading, &point)) {
+    if (unit->mesh->position_of_slot(slot, unit->heading, &point)) {
         position.x = unit->position.x + point.x;
         position.y = unit->position.y + point.y;
         position.z = unit->position.z + point.z;
@@ -891,7 +891,7 @@ static __forceinline void show_at(MineLayer *unit, int slot, Position &position,
         PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
         effect = effect ? effect->construct() : 0;
         effect->make_from_entry(unit->entry_values[0xe8 / 4]);
-        effect->set_seen_by(unit->FUN_00477df0());
+        effect->set_seen_by(unit->players_seeing());
         effect->place_at(&position, facing, 1);
         if (effect)
             effect->give_up();
@@ -910,33 +910,33 @@ void MineLayer::FUN_00534100()
     show_at(this, 37, position, point, facing);
 }
 
-void MineLayer::FUN_005342f0()
+void MineLayer::own_start_laying()
 {
-    FUN_00535e10(13);
+    start_action(13);
 }
 
-int MineLayer::FUN_00534320()
+int MineLayer::own_is_laying()
 {
     if (action_state == 8 || action_state == 10 || action_state == 11 || action_state == 12)
         return 1;
     return 0;
 }
 
-int MineLayer::FUN_00534370()
+int MineLayer::own_has_mines()
 {
-    return field_198 > 0;
+    return ammunition > 0;
 }
 
-int MineLayer::FUN_005343a0()
+int MineLayer::own_mines_left()
 {
-    return field_198;
+    return ammunition;
 }
 
-int MineLayer::FUN_005343e0(int x, int y, int z)
+int MineLayer::own_can_lay_mine_at(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
-    return FUN_00533bf0(x, y, z);
+    return can_lay_at(x, y, z);
 }
 
 int MineLayer::FUN_00534460(int x, int y, int z, int to_x, int to_y, int to_z)
@@ -986,20 +986,20 @@ static __forceinline void line(PositionArray *points, int x, int y, int z, int t
 }
 
 extern "C" BYTE DAT_00781484;           // bit 0: the list below is made
-extern "C" PositionArray DAT_00781470;
+extern "C" PositionArray g_line_tiles;
 
 // It's let go of as the program ends
 extern "C" void FUN_00534ab0()
 {
-    set_vftable(&DAT_00781470, &Class_0072cd20::vftable);
-    if (DAT_00781470.elements) {
-        deallocate(DAT_00781470.elements);
-        DAT_00781470.elements = 0;
+    set_vftable(&g_line_tiles, &PositionArrayBase::vftable);
+    if (g_line_tiles.elements) {
+        deallocate(g_line_tiles.elements);
+        g_line_tiles.elements = 0;
     }
-    set_vftable(&DAT_00781470, &ArrayRoot::vftable);
+    set_vftable(&g_line_tiles, &ArrayRoot::vftable);
 }
 
-int MineLayer::FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to_z)
+int MineLayer::own_lay_along_line(int x, int y, int z, int to_x, int to_y, int to_z)
 {
     if (!is_in_level(x, y, z) || !is_in_level(to_x, to_y, to_z))
         return 0;
@@ -1009,41 +1009,41 @@ int MineLayer::FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to_z)
         line(&tile_list, x, y, z, to_x, to_y);
         if (tile_list.count == 0)
             return 0;
-        if (FUN_00533bf0(tile_list.elements[0].x, tile_list.elements[0].y,
-                         tile_list.elements[0].z)
+        if (can_lay_at(tile_list.elements[0].x, tile_list.elements[0].y,
+                       tile_list.elements[0].z)
             || FUN_00533b50())
             laying_order = 4;
         return 1;
     }
     if (!(DAT_00781484 & 1)) {
         DAT_00781484 |= 1;
-        DAT_00781470.elements = 0;
-        DAT_00781470.count = DAT_00781470.room = DAT_00781470.grow_by = 0;
-        set_vftable(&DAT_00781470, &PositionArray::vftable);
+        g_line_tiles.elements = 0;
+        g_line_tiles.count = g_line_tiles.room = g_line_tiles.grow_by = 0;
+        set_vftable(&g_line_tiles, &PositionArray::vftable);
         atexit(FUN_00534ab0);
     }
-    line(&DAT_00781470, x, y, z, to_x, to_y);
+    line(&g_line_tiles, x, y, z, to_x, to_y);
     int count = tile_list.count;
-    array_set_size(&tile_list, count + DAT_00781470.count);
+    array_set_size(&tile_list, count + g_line_tiles.count);
     Position *to = &tile_list.elements[count];
-    Position *from = DAT_00781470.elements;
-    for (int n = DAT_00781470.count; n; n--, to++, from++)
+    Position *from = g_line_tiles.elements;
+    for (int n = g_line_tiles.count; n; n--, to++, from++)
         to->assign(from);
-    if (DAT_00781470.count > 0)
-        DAT_00781470.count = 0;
+    if (g_line_tiles.count > 0)
+        g_line_tiles.count = 0;
     return 1;
 }
 
-int MineLayer::FUN_00534b20(int x, int y, int z)
+int MineLayer::own_add_tile_to_lay(int x, int y, int z)
 {
     if (!is_in_level(x, y, z))
         return 0;
     if (laying_order == 0) {
         int index = tile_list.count;
-        tile_list.FUN_00416040(index + 1, -1, 1);
+        tile_list.set_size_called(index + 1, -1, 1);
         tile_list.elements[index].copy(Position(x, y, z));
-        if (FUN_00533bf0(tile_list.elements[0].x, tile_list.elements[0].y,
-                         tile_list.elements[0].z)
+        if (can_lay_at(tile_list.elements[0].x, tile_list.elements[0].y,
+                       tile_list.elements[0].z)
             || FUN_00533b50()) {
             laying_order = 4;
             return 1;
@@ -1057,18 +1057,18 @@ int MineLayer::FUN_00534b20(int x, int y, int z)
     return 0;
 }
 
-void MineLayer::FUN_00534e50()
+void MineLayer::own_clear_tiles_to_lay()
 {
     array_remove_all(&tile_list);
     laying_order = 0;
 }
 
-int MineLayer::FUN_00534eb0()
+int MineLayer::own_has_tiles_to_lay()
 {
     return laying_order != 0;
 }
 
-int MineLayer::FUN_00534ee0()
+int MineLayer::own_next_laying_x()
 {
     switch (laying_order) {
     case 1:
@@ -1082,7 +1082,7 @@ int MineLayer::FUN_00534ee0()
     return tile_x();
 }
 
-int MineLayer::FUN_00534f40()
+int MineLayer::own_next_laying_y()
 {
     switch (laying_order) {
     case 1:
@@ -1096,7 +1096,7 @@ int MineLayer::FUN_00534f40()
     return tile_y();
 }
 
-int MineLayer::FUN_00534fb0()
+int MineLayer::own_next_laying_layer()
 {
     switch (laying_order) {
     case 1:
@@ -1110,7 +1110,7 @@ int MineLayer::FUN_00534fb0()
     return layer();
 }
 
-int MineLayer::FUN_00535020()
+int MineLayer::own_find_next_laying_tile()
 {
     if (laying_order == 0)
         return 0;
@@ -1136,7 +1136,7 @@ int MineLayer::FUN_00535020()
     return 0;
 }
 
-int MineLayer::FUN_005350b0()
+int MineLayer::own_is_laying_area()
 {
     if (laying_order == 1 || laying_order == 2 || laying_order == 3)
         return 1;
@@ -1158,14 +1158,14 @@ int MineLayer::FUN_00535150()
     return laying_order == 3;
 }
 
-int MineLayer::FUN_00535180()
+int MineLayer::own_is_laying_tiles()
 {
     return laying_order == 4;
 }
 
 // --- the array of positions' SetSize ------------------------------------------
 
-void PositionArray::FUN_00416040(int size, int grow, int release)
+void PositionArray::set_size_called(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
@@ -1174,11 +1174,11 @@ void PositionArray::FUN_00416040(int size, int grow, int release)
 
 int Mine::FUN_00498110(PlayerPart *part)
 {
-    field_68 = part;
+    owner_part = part;
     return 1;
 }
 
 PlayerPart *Mine::FUN_00498130()
 {
-    return field_68;
+    return owner_part;
 }

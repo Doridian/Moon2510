@@ -22,8 +22,8 @@ extern "C" BYTE DAT_0078a08c;
 extern "C" BYTE DAT_0078a08d;
 
 // Numbers kept in order by a function (0x18 bytes; vtable 0x73a930): the
-// tiles the map view is to draw again (0x56c120)
-class Class_0073a930 : public WordArray {
+// tiles the map view is to draw again (update_map)
+class SortedTileArray : public WordArray {
 public:
     static const Vftable vftable;
 
@@ -32,10 +32,10 @@ public:
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
 extern "C" ByteText DAT_0091c8a0;           // a name in the terrain's file (0x562030)
-extern "C" Texture *DAT_0078a06c;           // the map view's surfaces
-extern "C" Class_0073a920 DAT_0078a058;     // and their points, by surface
-extern "C" NumberArray DAT_0078a040;        // and which of them are held
-extern "C" Class_0073a930 DAT_0078a028;
+extern "C" Texture *g_map_view_texture;     // the map view's surfaces
+extern "C" PixelPointerArray g_map_surface_points;  // and their points, by surface
+extern "C" NumberArray g_map_surfaces_changed;  // and which of them are held
+extern "C" SortedTileArray g_map_tiles_to_draw;
 
 template <class A>
 static __forceinline void make_empty(A *array, const Vftable *table)
@@ -74,16 +74,16 @@ extern "C" void FUN_004a5950()
 {
     if (!(DAT_0076cc94 & 1)) {
         DAT_0076cc94 |= 1;
-        Mean *mean = &DAT_0076cc98[2];
+        Mean *mean = &g_flight_means[2];
         for (int i = 2; --i >= 0;) {
             --mean;
-            set_vftable(&mean->field_c, &DAT_0072b6b0);
-            if (mean->field_c.elements) {
-                volatile int count = mean->field_c.count;       // the original keeps it
-                deallocate(mean->field_c.elements);
-                mean->field_c.elements = 0;
+            set_vftable(&mean->numbers, &DAT_0072b6b0);
+            if (mean->numbers.elements) {
+                volatile int count = mean->numbers.count;       // the original keeps it
+                deallocate(mean->numbers.elements);
+                mean->numbers.elements = 0;
             }
-            set_vftable(&mean->field_c, &ArrayRoot::vftable);
+            set_vftable(&mean->numbers, &ArrayRoot::vftable);
         }
     }
 }
@@ -99,34 +99,34 @@ static __forceinline void set_bounds(Mean &mean, int least, int first, int count
 extern "C" void FUN_004b5430()
 {
     int i;
-    set_bounds(DAT_0076cc98[0], 5, 0x32, 0x14);
-    ((WordArray *)&DAT_0076cc98[0].field_c)->FUN_00496090(0x14, -1, 1);
+    set_bounds(g_flight_means[0], 5, 0x32, 0x14);
+    ((WordArray *)&g_flight_means[0].numbers)->set_size(0x14, -1, 1);
     for (i = 0; i < 0x14; i++)
-        DAT_0076cc98[0].field_c.elements[i] = 0;
-    set_bounds(DAT_0076cc98[1], 1, 4, 0x14);
-    array_set_size(&DAT_0076cc98[1].field_c, 0x14);
+        g_flight_means[0].numbers.elements[i] = 0;
+    set_bounds(g_flight_means[1], 1, 4, 0x14);
+    array_set_size(&g_flight_means[1].numbers, 0x14);
     for (i = 0; i < 0x14; i++)
-        DAT_0076cc98[1].field_c.elements[i] = 0;
+        g_flight_means[1].numbers.elements[i] = 0;
 }
 
 // A tick: the oldest number out of each, and room for the new one
 extern "C" void FUN_004b55c0()
 {
     for (int i = 0; i < 2; i++) {
-        Mean *mean = &DAT_0076cc98[i];
-        NumberArray *numbers = &mean->field_c;
+        Mean *mean = &g_flight_means[i];
+        NumberArray *numbers = &mean->numbers;
         mean->field_20 -= numbers->elements[mean->field_8 - 1];
         int index = numbers->count - 1;
         int after = numbers->count - index - 1;
         if (after)
-            FUN_0071eb10(&numbers->elements[index], &numbers->elements[index + 1], after * sizeof(int));
+            move_bytes(&numbers->elements[index], &numbers->elements[index + 1], after * sizeof(int));
         numbers->count--;
         if (numbers->count <= 0) {
             array_set_size(numbers, 1);
         } else {
             int size = numbers->count;
-            ((WordArray *)numbers)->FUN_00496090(size + 1, -1, 1);
-            FUN_0071eb10(&numbers->elements[1], &numbers->elements[0], size * sizeof(int));
+            ((WordArray *)numbers)->set_size(size + 1, -1, 1);
+            move_bytes(&numbers->elements[1], &numbers->elements[0], size * sizeof(int));
             numbers->elements[0] = 0;
         }
         numbers->elements[0] = 0;
@@ -135,9 +135,9 @@ extern "C" void FUN_004b55c0()
 
 extern "C" void FUN_004a5900()
 {
-    Mean *mean = DAT_0076cc98;
+    Mean *mean = g_flight_means;
     for (int i = 2; --i >= 0; mean++) {
-        make_empty(&mean->field_c, &DAT_0072b6b0);
+        make_empty(&mean->numbers, &DAT_0072b6b0);
         mean->field_0 = 0x7fffffff;
         mean->field_4 = 0x7fffffff;
         mean->field_8 = 1;
@@ -170,7 +170,7 @@ extern "C" void FUN_0055b6e0()
 {
     if (!(DAT_0078a08c & 1)) {
         DAT_0078a08c |= 1;
-        RegionArray *array = &DAT_0089a0a0[0][512];
+        RegionArray *array = &g_sector_regions[0][512];
         for (int i = 512; --i >= 0;) {
             --array;
             destruct_array(array, &RegionArray::vftable, (Counted **)0);
@@ -180,7 +180,7 @@ extern "C" void FUN_0055b6e0()
 
 extern "C" void FUN_0055b6a0()
 {
-    RegionArray *array = DAT_0089a0a0[0];
+    RegionArray *array = g_sector_regions[0];
     for (int i = 512; --i >= 0; array++) {
         *(const Vftable *volatile *)array = &ArrayRoot::vftable;       // the original keeps it
         make_empty(array, &RegionArray::vftable);
@@ -199,12 +199,12 @@ extern "C" void FUN_0055b7b0()
 extern "C" void FUN_0055b770()
 {
     set_vftable(&g_tile_table, &TileTable::vftable);
-    g_tile_table.field_4 = 0;
-    g_tile_table.field_8 = 17;
-    g_tile_table.field_c = 0;
-    g_tile_table.field_10 = 0;
-    g_tile_table.field_14 = 0;
-    g_tile_table.field_18 = 10;
+    g_tile_table.buckets = 0;
+    g_tile_table.bucket_count = 17;
+    g_tile_table.count = 0;
+    g_tile_table.free_entries = 0;
+    g_tile_table.blocks = 0;
+    g_tile_table.block_size = 10;
     atexit(FUN_0055b7b0);
 }
 
@@ -227,14 +227,14 @@ extern "C" void FUN_0055b8e0()
 {
     if (!(DAT_0078a08c & 8)) {
         DAT_0078a08c |= 8;
-        if (DAT_0078a06c)
-            DAT_0078a06c->release_reference();
+        if (g_map_view_texture)
+            g_map_view_texture->release_reference();
     }
 }
 
 extern "C" void FUN_0055b8c0()
 {
-    DAT_0078a06c = 0;
+    g_map_view_texture = 0;
     atexit(FUN_0055b8e0);
 }
 
@@ -252,25 +252,25 @@ extern "C" void FUN_0055b8c0()
         atexit(ended);                                                    \
     }
 
-ARRAY(DAT_0078a058, 0x10, Class_0073a920::vftable, FUN_0055b910, FUN_0055b940)
-ARRAY(DAT_0078a040, 0x20, DAT_0072b6b0, FUN_0055b990, FUN_0055b9c0)
+ARRAY(g_map_surface_points, 0x10, PixelPointerArray::vftable, FUN_0055b910, FUN_0055b940)
+ARRAY(g_map_surfaces_changed, 0x20, DAT_0072b6b0, FUN_0055b990, FUN_0055b9c0)
 
 extern "C" void FUN_0055ba50()
 {
     if (!(DAT_0078a08c & 0x40)) {
         DAT_0078a08c |= 0x40;
-        destruct_array(&DAT_0078a028, &WordArray::vftable, (void **)0);
+        destruct_array(&g_map_tiles_to_draw, &WordArray::vftable, (void **)0);
     }
 }
 
 extern "C" void FUN_0055ba10()
 {
-    DAT_0078a028.elements = 0;
-    DAT_0078a028.grow_by = 0;
-    DAT_0078a028.room = 0;
-    DAT_0078a028.count = 0;
-    DAT_0078a028.field_14 = FUN_0056cbd0;
-    set_vftable(&DAT_0078a028, &Class_0073a930::vftable);
+    g_map_tiles_to_draw.elements = 0;
+    g_map_tiles_to_draw.grow_by = 0;
+    g_map_tiles_to_draw.room = 0;
+    g_map_tiles_to_draw.count = 0;
+    g_map_tiles_to_draw.field_14 = FUN_0056cbd0;
+    set_vftable(&g_map_tiles_to_draw, &SortedTileArray::vftable);
     atexit(FUN_0055ba50);
 }
 

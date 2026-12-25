@@ -9,7 +9,7 @@
 #include "stream.h"
 
 // The game, empty
-struct SessionGame : public Type_0063b7f0 {
+struct SessionGame : public SessionSettings {
     __forceinline SessionGame()
     {
         set_vftable(&file_ids, &IdArray::vftable);
@@ -17,20 +17,20 @@ struct SessionGame : public Type_0063b7f0 {
         file_ids.grow_by = 0;
         file_ids.room = 0;
         file_ids.count = 0;
-        field_c = 0;
-        field_8 = 0;
-        field_0 = 0;
-        memset(field_24, 0, sizeof field_24);
-        memset(field_60, 0, sizeof field_60);
-        file_ids.FUN_004741c0(0, -1, 1);
+        choices = 0;
+        choices_size = 0;
+        session_state = 0;
+        memset(players_values, 0, sizeof players_values);
+        memset(chosen_races, 0, sizeof chosen_races);
+        file_ids.set_size(0, -1, 1);
     }
     __forceinline ~SessionGame()
     {
-        if (field_c) {
-            deallocate(field_c);
-            field_c = 0;
+        if (choices) {
+            deallocate(choices);
+            choices = 0;
         }
-        file_ids.FUN_004741c0(0, -1, 1);
+        file_ids.set_size(0, -1, 1);
         destruct_ids(&file_ids);
     }
 };
@@ -39,12 +39,12 @@ struct SessionGame : public Type_0063b7f0 {
 struct __declspec(novtable) MemoryStream : public ObjectStream {
     __forceinline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
     {
-        Class_0073d0a0 *memory = (Class_0073d0a0 *)allocate_cleared(sizeof(Class_0073d0a0));
+        BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
         if (memory)
-            memory = memory->FUN_006f5250(bytes, size, mode, -1, 0);
-        FUN_006eee00(memory);
+            memory = memory->construct_opened(bytes, size, mode, -1, 0);
+        construct_on(memory);
     }
-    __forceinline ~MemoryStream() { FUN_006eeed0(); }
+    __forceinline ~MemoryStream() { destruct_called(); }
 };
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };

@@ -32,13 +32,13 @@
 #include "objectkind.h"
 
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
-extern "C" const GUID DAT_00730960;                 // the null one
+extern "C" const GUID g_null_id;                    // the null one
 extern "C" const GUID g_no_guid;                    // and another copy of it
-extern "C" const char DAT_007455b4[];               // the pattern of the scripts' names
+extern "C" const char g_script_name_pattern[];      // the pattern of the scripts' names
 
 // --- entries by name -------------------------------------------------------
 
-// An entry's id read as its name's length and name, -1 for none (0x476ea0's)
+// An entry's id read as its name's length and name, -1 for none (read_entry_id's)
 static __forceinline int read_entry(Stream *stream)
 {
     int length = 0;
@@ -62,11 +62,11 @@ static __forceinline const char *entry_name(int id)
 {
     if ((id >> 16) < g_parameters.groups.count
         && (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count)
-        return g_parameters.entry_by_id(id)->field_4;
+        return g_parameters.entry_by_id(id)->name;
     id &= 0xffff0000;
     if ((id >> 16) < g_parameters.groups.count
         && (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count)
-        return g_parameters.entry_by_id(id)->field_4;
+        return g_parameters.entry_by_id(id)->name;
     return 0;
 }
 
@@ -101,7 +101,7 @@ static __forceinline void read_entry(Stream *stream, unsigned &to)
     to = (unsigned)-1;
 }
 
-extern "C" void __stdcall FUN_00477030(Stream *stream, SortedNumberArray *ids)
+extern "C" void __stdcall read_sorted_ids(Stream *stream, SortedNumberArray *ids)
 {
     int count;
     read_value(stream, count);
@@ -110,7 +110,7 @@ extern "C" void __stdcall FUN_00477030(Stream *stream, SortedNumberArray *ids)
         ids->elements[i] = read_entry(stream);
 }
 
-extern "C" void __stdcall FUN_00477220(Stream *stream, const SortedNumberArray *ids)
+extern "C" void __stdcall write_sorted_ids(Stream *stream, const SortedNumberArray *ids)
 {
     int count = ids->count;
     write_value(stream, count);
@@ -120,7 +120,7 @@ extern "C" void __stdcall FUN_00477220(Stream *stream, const SortedNumberArray *
 
 // --- an object -------------------------------------------------------------
 
-int MapObject::FUN_00476a50(Stream *stream)
+int MapObject::own_read(Stream *stream)
 {
     if (!CountedObject::read(stream))
         return 0;
@@ -135,17 +135,17 @@ int MapObject::FUN_00476a50(Stream *stream)
         this->mesh->release_reference();
     this->mesh = mesh;
     if (entry_values[7] != 0xffffffff) {
-        MessageSoundArray *voice = FUN_00675a30(entry_values[7]);
+        MessageSoundArray *voice = load_message_sounds(entry_values[7]);
         if (!voice)
             return 0;
-        if (field_18)
-            field_18->release_reference();
-        field_18 = voice;
+        if (message_sounds)
+            message_sounds->release_reference();
+        message_sounds = voice;
     }
     read_value(stream, timed_flags);
     read_value(stream, timed_flags_tick);
-    if (FUN_00468ec0()) {
-        Level *level = g_levels[FUN_00468ed0()];
+    if (is_one_level_file()) {
+        Level *level = g_levels[one_level_index()];
         read_position(stream, position);
         if (level) {
             position.x += (WORD)level->edges.left << 8;
@@ -163,16 +163,16 @@ int MapObject::FUN_00476a50(Stream *stream)
     return 1;
 }
 
-int MapObject::FUN_00476c70(Stream *stream)
+int MapObject::own_write(Stream *stream)
 {
     if (!CountedObject::write(stream))
         return 0;
     write_entry(stream, entry_id);
     write_value(stream, timed_flags);
     write_value(stream, timed_flags_tick);
-    if (FUN_00468ec0()) {               // alone, its places count from the level's own corner
+    if (is_one_level_file()) {          // alone, its places count from the level's own corner
         Position position(this->position);
-        Level *level = g_levels[FUN_00468ed0()];
+        Level *level = g_levels[one_level_index()];
         if (level) {
             position.x -= (WORD)level->edges.left << 8;
             position.y -= (WORD)level->edges.top << 8;
@@ -194,7 +194,7 @@ int MapObject::FUN_00476c70(Stream *stream)
 
 // The entry its value 11 names (the one after its last) made where it is:
 // a mark on the ground or steps
-void MapObject::FUN_00477960()
+void MapObject::leave_track()
 {
     if (entry_values[0x2c / 4] == 0xffffffff)
         return;
@@ -206,40 +206,40 @@ void MapObject::FUN_00477960()
         position.assign(&this->position);
     } else {
         Position on(0, 0, 0);
-        parent->FUN_004775d0(&position);
-        parent->FUN_005e4480_s31(this, &on);
+        parent->position_on_map(&position);
+        parent->position_of_part(this, &on);
         position.FUN_00418d30(&on);
     }
     angles[0] = heading;
     for (MapObject *whole = parent; whole; whole = whole->parent)
         angles[0] += whole->heading;
-    mesh->FUN_005f0030(0x2d, heading, &point);
+    mesh->position_of_slot(0x2d, heading, &point);
     if ((short)point.x != -0x8000) {
         position.x += point.x;
         position.y += point.y;
     }
     if ((g_parameters.values_by_id(entry_values[0x2c / 4])->word & 0x20401) == 0x20401) {
-        GroundMark *mark = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
+        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry_values[0x2c / 4]);
-        mark->set_seen_by(FUN_00477df0());
+        mark->set_seen_by(players_seeing());
         mark->place_at(&position, angles, 1);
-        mark->FUN_0045ebd0();
+        mark->mark_cell();
         mark->give_up();
     } else {
-        Class_00732c88 *steps = (Class_00732c88 *)FUN_00460ff0(sizeof(Class_00732c88));
-        steps = steps ? steps->FUN_004b7cd0() : 0;
+        TimedSteps *steps = (TimedSteps *)FUN_00460ff0(sizeof(TimedSteps));
+        steps = steps ? steps->construct_called() : 0;
         Level *level = player_part() ? player_part()->get_level() : 0;
         DWORD *values = entry_values;
         steps->FUN_004b7d30(values[0x2c / 4], level, &position, (Angles *)angles,
-                            FUN_00477df0());
+                            players_seeing());
         release(steps);
     }
 }
 
 extern "C" MapObject *__stdcall FUN_00475690(unsigned id);
 
-// 0x475550's with a set: an object made of an entry, held, its part given and
+// make_map_object's with a set: an object made of an entry, held, its part given and
 // slots 7 and 8 called; 0 if any refuses
 static __forceinline MapObject *make_for(unsigned id, PlayerPart *part)
 {
@@ -256,7 +256,7 @@ static __forceinline MapObject *make_for(unsigned id, PlayerPart *part)
         release(object);
         return 0;
     }
-    object->FUN_00547ac0(-1);
+    object->set_up(-1);
     object->FUN_004a7da0();
     ++object->references;
     release(object);
@@ -265,7 +265,7 @@ static __forceinline MapObject *make_for(unsigned id, PlayerPart *part)
 
 // The entry its value 13 names (a wreck, what's left of a building) made in
 // its place, with the damage it went by; not if bit 27 of +4 is set
-MapObject *MapObject::FUN_00477b80(int amount, int kinds)
+MapObject *MapObject::leave_remains(int amount, int kinds)
 {
     if (entry_values[0x34 / 4] == 0xffffffff || flags & 0x8000000)
         return 0;
@@ -276,8 +276,8 @@ MapObject *MapObject::FUN_00477b80(int amount, int kinds)
         position.copy(this->position);
     } else {
         Position on;
-        parent->FUN_004775d0(&position);
-        parent->FUN_005e4480_s31(this, &on);
+        parent->position_on_map(&position);
+        parent->position_of_part(this, &on);
         position.FUN_00418d30(&on);
     }
     angles[0] = heading;
@@ -285,14 +285,14 @@ MapObject *MapObject::FUN_00477b80(int amount, int kinds)
         angles[0] += whole->heading;
     DWORD *values = entry_values;
     MapObject *made = make_for(values[0x34 / 4], player_part());
-    ((PlacedObject *)made)->set_seen_by(FUN_00477df0());
+    ((PlacedObject *)made)->set_seen_by(players_seeing());
     if (IS_A(made, OBJECT_SCENERY)) {
-        made->FUN_0049bd80(high_byte(position.x), high_byte(position.y),
-                           position.z >> 13, heading, 1);
+        made->put_at_tile(high_byte(position.x), high_byte(position.y),
+                          position.z >> 13, heading, 1);
         if (amount > 0)
-            ((PlacedObject *)made)->FUN_0054a1c0(&position, 0, amount, kinds);
+            ((PlacedObject *)made)->take_hit(&position, 0, amount, kinds);
     } else if ((made->class_bits() & 0x40401) == 0x40401) {
-        ((Class_00730438 *)made)->FUN_00462650(&position, (Angles *)angles);
+        ((Debris *)made)->send_off(&position, (Angles *)angles);
     } else {
         made->place_at(&position, angles, 1);
     }
@@ -312,7 +312,7 @@ extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *
     unsigned kind = values->word;
     if (kind != 0xc00101)
         return kind;
-    *b = g_parameters.groups.elements[record->product >> 16].FUN_0047b1b0(record->product) == 3;
+    *b = g_parameters.groups.elements[record->product >> 16].record_kind(record->product) == 3;
     for (int i = 0; i < 4; i++) {
         int id = record->places[i].equipment;
         if (id == -1)
@@ -354,7 +354,7 @@ static __forceinline int value_of(const char *name)
         entry.destruct();
         return 0;
     }
-    int value = entry.field_10;
+    int value = entry.value;
     entry.destruct();
     return value;
 }
@@ -365,9 +365,9 @@ static __forceinline const GUID *id_of(const char *name)
     entry.construct();
     if (!g_index.find_file(name, &entry)) {
         entry.destruct();
-        return &DAT_00730960;
+        return &g_null_id;
     }
-    const GUID *id = entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
+    const GUID *id = entry.archive_id ? &entry.archive_id->id : &g_null_id;
     entry.destruct();
     return id;
 }
@@ -389,7 +389,7 @@ static __forceinline void add_id(IdArray *ids, const GUID *from)
 {
     int index = ids->count;
     GUID id = *from;
-    ids->FUN_004741c0(index + 1, -1, 1);
+    ids->set_size(index + 1, -1, 1);
     ids->elements[index] = id;
 }
 
@@ -411,7 +411,7 @@ extern "C" void __stdcall FUN_00475ac0(IdArray *ids, WideTextArray *titles,
         sorts->count = 0;
     ByteText pattern;
     int search = g_index.find_first(
-        resource_name(&pattern, 0x1802, g_empty_text, DAT_007455b4)->buffer->text, &file);
+        resource_name(&pattern, 0x1802, g_empty_text, g_script_name_pattern)->buffer->text, &file);
     pattern.release();
     if (search >= 0) {
         do {
@@ -430,7 +430,7 @@ extern "C" void __stdcall FUN_00475ac0(IdArray *ids, WideTextArray *titles,
             titles->set_size(index + 1, -1, 1);
             titles->elements[index].ref(&title);
             index = sorts->count;
-            ((Class_00732674 *)sorts)->FUN_00496090(index + 1, -1, 1);
+            ((SavedIntArray *)sorts)->FUN_00496090(index + 1, -1, 1);
             sorts->elements[index] = sort;
         } while (!g_index.find_next(search, &file));
         g_index.find_close(search);
@@ -448,7 +448,7 @@ extern "C" void __stdcall list_object_ids(IdArray *ids)
         ids->count = 0;
     ByteText pattern;
     int search = g_index.find_first(
-        resource_name(&pattern, 0x1802, g_empty_text, DAT_007455b4)->buffer->text, &file);
+        resource_name(&pattern, 0x1802, g_empty_text, g_script_name_pattern)->buffer->text, &file);
     pattern.release();
     if (search >= 0) {
         do {
@@ -460,9 +460,9 @@ extern "C" void __stdcall list_object_ids(IdArray *ids)
 }
 
 extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *b);
-extern "C" int __stdcall LS_004780f0(unsigned kind, int sort, int weapon, int b);
+extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int b);
 
-extern "C" int __stdcall FUN_00476460(CActive *unit, GUID id)
+extern "C" int __stdcall is_script_for_unit(CActive *unit, GUID id)
 {
     ByteText name;
     __int64 found = g_index.stamp_of(
@@ -476,7 +476,7 @@ extern "C" int __stdcall FUN_00476460(CActive *unit, GUID id)
         return 0;
     int weapon, b;
     unsigned kind = FUN_00475870(unit, &weapon, &b);
-    return LS_004780f0(kind, sort, weapon, b);
+    return is_of_sort(kind, sort, weapon, b);
 }
 
 // --- the console's ---------------------------------------------------------
@@ -516,7 +516,7 @@ static __forceinline int place_taken(int entry, int place)
 static __forceinline int on_ground()
 {
     View *view = current_view();
-    return view && g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_84 == 0;
+    return view && g_camera_records.elements[view->cameras[view->camera_index]->record_index].layer == 0;
 }
 
 // A unit or a building made and put at a tile: x, y, its angle, its entry's
@@ -536,10 +536,10 @@ extern "C" int __stdcall FUN_00478740(const char *text)
         && sscanf(text, DAT_007455b8, &x, &y, names[0], names[1], names[2], names[3],
                   names[4]) < 3
         || !names[0][0] || (record.product = g_parameters.find_entry(names[0])) == -1) {
-        record.FUN_004b9460();
+        record.destruct_called();
         return 0;
     }
-    int owned = g_parameters.groups.elements[record.product >> 16].field_4;
+    int owned = g_parameters.groups.elements[record.product >> 16].side;
     record.shield = g_parameters.values_by_id(record.product)[0x68 / 4].word;
     for (i = 0; i < 4; i++) {
         char *name = names[i + 1];
@@ -567,15 +567,15 @@ extern "C" int __stdcall FUN_00478740(const char *text)
     PlayerPart *part = g_interface->get_part();
     MapObject *made = (MapObject *)make_from_record(&record, owned ? part : 0);
     ((PlacedObject *)made)->set_seen_by(0xffff);
-    made->FUN_0049bd80(x, y, !on_ground(), angle, 1);
+    made->put_at_tile(x, y, !on_ground(), angle, 1);
     release(made);
-    record.FUN_004b9460();
+    record.destruct_called();
     return 1;
 }
 
 // --- a unit's scripts ------------------------------------------------------
 
-extern "C" NumberArray DAT_0076bf78;        // the sorts of the scripts there are
+extern "C" NumberArray g_script_sorts;      // the sorts of the scripts there are
 extern "C" BYTE DAT_0076bf8c;
 extern "C" void __cdecl FUN_00476420();
 
@@ -590,15 +590,15 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
     title.init();
     if (!(DAT_0076bf8c & 1)) {
         DAT_0076bf8c |= 1;
-        construct_array(&DAT_0076bf78);
+        construct_array(&g_script_sorts);
         atexit(FUN_00476420);
     }
-    if (DAT_0076bf78.count > 0)
-        DAT_0076bf78.count = 0;
-    FUN_00475ac0(ids, titles, &DAT_0076bf78);
+    if (g_script_sorts.count > 0)
+        g_script_sorts.count = 0;
+    FUN_00475ac0(ids, titles, &g_script_sorts);
     int count = ids->count;
     for (int i = 0; i < count; ) {
-        if (LS_004780f0(kind, DAT_0076bf78.elements[i], weapon, b)) {
+        if (is_of_sort(kind, g_script_sorts.elements[i], weapon, b)) {
             i++;
             continue;
         }
@@ -611,10 +611,10 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
         if (after)
             memcpy(&titles->elements[i], &titles->elements[i + 1], after * sizeof *titles->elements);
         titles->count--;
-        after = DAT_0076bf78.count - i - 1;
+        after = g_script_sorts.count - i - 1;
         if (after)
-            memcpy(&DAT_0076bf78.elements[i], &DAT_0076bf78.elements[i + 1], after * sizeof(int));
-        DAT_0076bf78.count--;
+            memcpy(&g_script_sorts.elements[i], &g_script_sorts.elements[i + 1], after * sizeof(int));
+        g_script_sorts.count--;
         count--;
     }
 
@@ -636,10 +636,10 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
 
         int size = ids->count;
         if (size <= 0)
-            ids->FUN_004741c0(1, -1, 1);
+            ids->set_size(1, -1, 1);
         else {
-            ids->FUN_004741c0(size + 1, -1, 1);
-            FUN_0071eb10(&ids->elements[1], &ids->elements[0], size * sizeof(GUID));
+            ids->set_size(size + 1, -1, 1);
+            move_bytes(&ids->elements[1], &ids->elements[0], size * sizeof(GUID));
             memset(&ids->elements[0], 0, sizeof(GUID));
         }
         ids->elements[0] = first;
@@ -649,14 +649,14 @@ extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int b, IdArray
         else {
             titles->set_size(size + 1, -1, 1);
             destruct_strings(&titles->elements[size], 1);
-            FUN_0071eb10(&titles->elements[1], &titles->elements[0], size * sizeof *titles->elements);
+            move_bytes(&titles->elements[1], &titles->elements[0], size * sizeof *titles->elements);
             construct_strings(&titles->elements[0], 1);
         }
         titles->elements[0].ref(&title);
         break;
     }
-    if (DAT_0076bf78.count > 0)
-        DAT_0076bf78.count = 0;
+    if (g_script_sorts.count > 0)
+        g_script_sorts.count = 0;
     title.release();
 }
 
@@ -679,7 +679,7 @@ static __forceinline MapObject *make_of(unsigned id, PlayerPart *part)
         FUN_00497010((CountedObject **)&kept);
         return 0;
     }
-    made->FUN_00547ac0(-1);
+    made->set_up(-1);
     made->FUN_004a7da0();
     kept->references++;
     made = kept;
@@ -697,7 +697,7 @@ static __forceinline MapObject *make_of(unsigned id, PlayerPart *part)
 
 static __forceinline int is_first(PlayerPart *part)
 {
-    return part ? part->player->field_4c == 1 : 1;
+    return part ? part->player->control == 1 : 1;
 }
 
 // What a production record makes, for a player's part of a level: with what's
@@ -717,10 +717,10 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
         release(made);
         return 0;
     }
-    made->FUN_00547ac0(-1);
+    made->set_up(-1);
     made->FUN_00547ac0_s11(record->record_id);
     if (record->shield != -1)
-        made->FUN_00547ac0_s10(record->shield);
+        made->fit_shield(record->shield);
     for (int i = 0; i < 4; i++) {
         int id = record->places[i].equipment;
         if (id == -1)
@@ -733,9 +733,9 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
         }
         release(item);
         item = next;
-        if (!made->FUN_00667c90(item, i, 0))
+        if (!made->put_child(item, i, 0))
             FAILED
-        item->FUN_00547ac0(-1);
+        item->set_up(-1);
         id = record->places[i].entry_in_equipment;
         if (id == -1)
             continue;
@@ -746,9 +746,9 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
         }
         release(second);
         second = next;
-        if (!made->FUN_00667c90(second, i, 1))
+        if (!made->put_child(second, i, 1))
             FAILED
-        second->FUN_00547ac0(-1);
+        second->set_up(-1);
     }
     if ((made->class_bits() & 0x400101) == 0x400101) {
         GUID id;
@@ -765,12 +765,12 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
         }
         if (!script)
             FAILED
-        made->FUN_00547ac0_s9(script);
+        made->set_script(script);
         if (record->record_name.buffer->length)
-            ((ScriptedUnit *)made)->field_118.ref(&record->record_name);
+            ((ScriptedUnit *)made)->unit_name.ref(&record->record_name);
         else if (record->record_id == -1) {
             WideText name;
-            ((ScriptedUnit *)made)->field_118.ref(FUN_0052b650(&name, record));
+            ((ScriptedUnit *)made)->unit_name.ref(name_of_record(&name, record));
             name.release();
         }
         script->release_reference();
@@ -837,7 +837,7 @@ static __forceinline void set_strength(CActive *object, int strength, int destro
 {
     if (IS_A(object, OBJECT_ACTIVE)) {
         object->hit_points = object->hit_points * strength / 100;
-        object->field_b8 = destroyed;
+        object->destroyed_count = destroyed;
         object->electronics = (electronics << 10) / 100;
         if (object->entry_values[0x48 / 4] < object->electronics)
             object->FUN_00411e50();
@@ -854,7 +854,7 @@ static __forceinline Scenery *make_bridge()
 
 #define MADE_NONE                                                               \
     {                                                                           \
-        record.FUN_004b9460();                                                  \
+        record.destruct_called();                                               \
         return 0;                                                               \
     }
 
@@ -872,9 +872,9 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
     if (sscanf(text, "bridge %d, %d, %d, %d, %d, %d", &id, &x, &y, &angle, &height, &kind) == 6) {
         Scenery *bridge = make_bridge();
         bridge->make_from_entry(id);
-        bridge->FUN_004be510(x, y, angle, height, kind);
+        bridge->put_bridge_part(x, y, angle, height, kind);
         release(bridge);
-        record.FUN_004b9460();
+        record.destruct_called();
         return bridge;
     }
     int number, strength, destroyed, electronics, shield;
@@ -915,9 +915,9 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
             int layer = on_ground();
             Building *other = (Building *)make_of(
                 FUN_0042ff60(building->entry_id, layer), building->player_part());
-            building->FUN_0042ff80(other);
-            other->FUN_0042ff80(building);
-            other->FUN_0049bd80(x, y, layer, angle, 1);
+            building->link_to(other);
+            other->link_to(building);
+            other->put_at_tile(x, y, layer, angle, 1);
             release(other);
         } else if (sort == 0x16 || sort == 0x17 || sort == 0x14 || sort == 0x15) {
             Building *carrier = find_carrier_beside(building, x, y, !on_ground());
@@ -932,14 +932,14 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
             building->FUN_00420420(100);
     }
     made->set_seen_by(0xffff);
-    made->FUN_0049bd80(x, y, !on_ground(), angle, 1);
+    made->put_at_tile(x, y, !on_ground(), angle, 1);
     if (!(made->flags & 4)) {
         release(made);
         MADE_NONE
     }
     set_strength(made, strength, destroyed, electronics);
     release(made);
-    record.FUN_004b9460();
+    record.destruct_called();
     return made;
 }
 
@@ -947,7 +947,7 @@ extern "C" CountedObject *__stdcall FUN_00478ae0(const char *text)
 #define AT_TILE(x, y, layer, kind, use)                                         \
     {                                                                           \
         CountedObject *found = 0;                                               \
-        FUN_00549010(x, y, layer, &found);                                      \
+        first_object_on(x, y, layer, &found);                                   \
         if (found) {                                                            \
             Building *other = (Building *)found;                                \
             if (IS_A(other, OBJECT_BUILDING)                      \
@@ -985,9 +985,9 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
         y += g_current_level->edges.top;
         Scenery *bridge = make_bridge();
         bridge->make_from_entry(id);
-        bridge->FUN_004be510(x, y, angle, layer, kind);
+        bridge->put_bridge_part(x, y, angle, layer, kind);
         release(bridge);
-        record.FUN_004b9460();
+        record.destruct_called();
         return bridge;
     }
     int number, strength, destroyed, electronics, shield;
@@ -1043,11 +1043,11 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
     if (IS_A(made, OBJECT_BUILDING)) {
         if (building->entry_values[0x7c / 4] == 0x19)
             AT_TILE(x, y, layer == 0, 0x19,
-                    building->FUN_0042ff80(other); other->FUN_0042ff80(building))
+                    building->link_to(other); other->link_to(building))
         if (building->building_kind == BUILDING_ENERGY_BATTERY)
             building->FUN_00420420(100);
     }
-    made->FUN_0049bd80(x, y, layer, angle, 1);
+    made->put_at_tile(x, y, layer, angle, 1);
     if (!(made->flags & 4)) {
         release(made);
         MADE_NONE
@@ -1057,9 +1057,9 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
         int sort = building->entry_values[0x7c / 4];
         if (sort == 0x1b) {
             if (x1 != -1 && y1 != -1)
-                AT_TILE(x1, y1, 0, 0x1b, building->FUN_0042d6a0(other))
+                AT_TILE(x1, y1, 0, 0x1b, building->toggle_join(other))
             if (x2 != -1 && y2 != -1)
-                AT_TILE(x2, y2, 0, 0x1b, building->FUN_0042d6a0(other))
+                AT_TILE(x2, y2, 0, 0x1b, building->toggle_join(other))
         } else if (x1 != -1 && y1 != -1
                    && (sort == 0x10 || sort == 0x16 || sort == 0x17 || sort == 0x14
                        || sort == 0x15)) {
@@ -1069,7 +1069,7 @@ extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, 
         }
     }
     release(made);
-    record.FUN_004b9460();
+    record.destruct_called();
     return made;
 }
 
@@ -1079,7 +1079,7 @@ extern "C" const char DAT_00745534[];       // what's between two names
 
 static __forceinline const char *name_of(int id)
 {
-    return g_parameters.entry_by_id(id)->field_4;
+    return g_parameters.entry_by_id(id)->name;
 }
 
 // Whether an object is there, and on the map
@@ -1102,21 +1102,21 @@ extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *o
     }
     if (IS_A(object, OBJECT_SCENERY)
         && object->entry_values[0x54 / 4] & 0x100) {
-        ((Scenery *)object)->FUN_004c0eb0(out);
+        ((Scenery *)object)->write_as_text(out);
         return 1;
     }
     int number, destroyed;
     if (IS_A(object, OBJECT_ACTIVE)) {
         number = object->player_part() ? object->player_part()->player_number : 0;
-        destroyed = object->player_part() ? (WORD)object->FUN_005463b0_s52() : -1;
+        destroyed = object->player_part() ? (WORD)object->get_rank() : -1;
     } else {
         destroyed = 0;
         number = 0;
     }
     int shield = IS_A(object, OBJECT_ACTIVE) ? object->shield_entry
         : -1;
-    int electronics = (WORD)object->FUN_005463b0_s57()
-        ? object->GetElectronics() * 100 / (WORD)object->FUN_005463b0_s57()
+    int electronics = (WORD)object->max_electronics()
+        ? object->GetElectronics() * 100 / (WORD)object->max_electronics()
         : 0;
     int strength = object->max_hp()
         ? object->GetHP() * 100 / object->max_hp()
@@ -1132,18 +1132,18 @@ extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *o
         int x1 = -1, y1 = -1, x2 = -1, y2 = -1;
         int sort = building->entry_values[0x7c / 4];
         if (sort == 0x1b) {
-            MapObject *linked = building->field_270[0];
+            MapObject *linked = building->joined_buildings[0];
             if (is_there(linked)) {
                 x1 = high_byte(linked->position.x);
                 y1 = high_byte(linked->position.y);
             }
-            linked = building->field_270[1];
+            linked = building->joined_buildings[1];
             if (is_there(linked)) {
                 x2 = high_byte(linked->position.x);
                 y2 = high_byte(linked->position.y);
             }
         } else if (sort == 0x10) {
-            MapObject *linked = building->FUN_00430d00();
+            MapObject *linked = building->get_linked_building();
             if (is_there(linked)) {
                 x1 = high_byte(linked->position.x);
                 y1 = high_byte(linked->position.y);
@@ -1189,9 +1189,9 @@ extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *o
     return 1;
 }
 
-void Scenery::FUN_004c0eb0(ByteText *out)
+void Scenery::write_as_text(ByteText *out)
 {
     format_bytes(out, "bridge %s %d, %d, %d, %d, %d", name_of(entry_id),
                 high_byte(position.x), high_byte(position.y),
-                heading, position.z, (char)field_68);
+                heading, position.z, (char)way);
 }

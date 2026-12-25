@@ -3,7 +3,7 @@
 // gives it to what's selected through the player's part, or in a game of
 // several machines encodes it for all of them. The numbers of the objects a
 // command names go in a message in full or as what changed since the last
-// (0x492340); the sending itself is elsewhere.
+// (GameInterface::compare_with_last_command); the sending itself is elsewhere.
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
@@ -17,11 +17,11 @@
 #include "turnflags.h"
 
 // Bits of the game running; 2: it's one of several machines, 0: and not the
-// one that decides (0x4865d0, 0x486640 and 0x486110 act only while it's clear)
+// one that decides (0x4865d0, 0x486640 and GameInterface::switch_pause act only while it's clear)
 extern "C" int g_turn_flags;
 extern "C" int g_game_state;
 extern "C" unsigned g_ticks_a_second;   // the ticks a second
-extern "C" int DAT_0074570c;            // whether a change of speed is told
+extern "C" int g_interface_show_set_speed_text_in_single;  // whether a change of speed is told
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
@@ -46,79 +46,79 @@ void NumberBlock::destruct()
         deallocate(numbers);
 }
 
-NumberBlock *NumberBlock::FUN_00491420(const NumberBlock *from)
+NumberBlock *NumberBlock::assign(const NumberBlock *from)
 {
-    if (from->field_4 > 0) {
-        if (from->field_4 > field_0) {
+    if (from->number_count > 0) {
+        if (from->number_count > room) {
             if (numbers)
                 deallocate(numbers);
-            field_0 = from->field_4;
-            field_4 = from->field_4;
-            numbers = (int *)allocate_cleared(field_0 * sizeof(int));
-            memcpy(numbers, from->numbers, field_4 * sizeof(int));
+            room = from->number_count;
+            number_count = from->number_count;
+            numbers = (int *)allocate_cleared(room * sizeof(int));
+            memcpy(numbers, from->numbers, number_count * sizeof(int));
         } else {
-            field_4 = from->field_4;
-            memcpy(numbers, from->numbers, field_4 * sizeof(int));
+            number_count = from->number_count;
+            memcpy(numbers, from->numbers, number_count * sizeof(int));
         }
     } else
-        field_4 = from->field_4;
+        number_count = from->number_count;
     return this;
 }
 
-void NumberBlock::FUN_004914b0(const int *from, int count)
+void NumberBlock::set_numbers(const int *from, int count)
 {
     if (count > 0) {
-        if (count > field_0) {
+        if (count > room) {
             if (numbers)
                 deallocate(numbers);
-            field_0 = count;
-            field_4 = count;
+            room = count;
+            number_count = count;
             numbers = (int *)allocate_cleared(count * sizeof(int));
-            memcpy(numbers, from, field_4 * sizeof(int));
+            memcpy(numbers, from, number_count * sizeof(int));
         } else {
-            field_4 = count;
-            memcpy(numbers, from, field_4 * sizeof(int));
+            number_count = count;
+            memcpy(numbers, from, number_count * sizeof(int));
         }
     } else
-        field_4 = count;
+        number_count = count;
 }
 
-void NumberBlock::FUN_00491530(const int *from, int count)
+void NumberBlock::add_numbers(const int *from, int count)
 {
     if (!from || !count)
         return;
-    if (field_4 + count > field_0) {
-        field_0 = field_4 + count;
-        int *numbers = (int *)allocate_cleared(field_0 * sizeof(int));
-        if (field_4 > 0)
-            memcpy(numbers, this->numbers, field_4 * sizeof(int));
+    if (number_count + count > room) {
+        room = number_count + count;
+        int *numbers = (int *)allocate_cleared(room * sizeof(int));
+        if (number_count > 0)
+            memcpy(numbers, this->numbers, number_count * sizeof(int));
         if (this->numbers)
             deallocate(this->numbers);
         this->numbers = numbers;
     }
-    memcpy(&numbers[field_4], from, count * sizeof(int));
-    field_4 += count;
+    memcpy(&numbers[number_count], from, count * sizeof(int));
+    number_count += count;
 }
 
 // The numbers to take out, copied: each found is replaced by the last
-extern "C" int *DAT_0076cbbc;
+extern "C" int *g_command_objects;
 extern "C" int DAT_0076cbc0;            // and how many there's room for
 
-void NumberBlock::FUN_004915c0(const int *gone, int count)
+void NumberBlock::remove_numbers(const int *gone, int count)
 {
-    if (!gone || !count || !numbers || !field_4)
+    if (!gone || !count || !numbers || !number_count)
         return;
     if (DAT_0076cbc0 < count) {
-        if (DAT_0076cbbc)
-            deallocate(DAT_0076cbbc);
+        if (g_command_objects)
+            deallocate(g_command_objects);
         DAT_0076cbc0 = count;
-        DAT_0076cbbc = (int *)allocate_cleared(count * sizeof(int));
+        g_command_objects = (int *)allocate_cleared(count * sizeof(int));
     }
-    int *left = DAT_0076cbbc;
+    int *left = g_command_objects;
     memcpy(left, gone, count * sizeof(int));
     int kept = 0;
     int i = 0;
-    int old_count = field_4;
+    int old_count = number_count;
     while (i < old_count) {
         int j;
         for (j = 0; j < count; j++)
@@ -128,7 +128,7 @@ void NumberBlock::FUN_004915c0(const int *gone, int count)
             if (j < count - 1)
                 left[j] = left[count - 1];
             count--;
-            field_4--;
+            number_count--;
             i++;
         } else {
             if (i != kept)
@@ -139,7 +139,7 @@ void NumberBlock::FUN_004915c0(const int *gone, int count)
     }
 }
 
-void NumberBlock::FUN_004916e0(int number)
+void NumberBlock::add_called(int number)
 {
     add(number);
 }
@@ -154,52 +154,54 @@ void GameInterface::give_command(UnitCommand *command, OrderArray *objects)
             field_338 = 0;
             pause_game(0);
         }
-    } else if (command->type != 0x15f || field_86c) {
+    } else if (command->type != 0x15f || sends_commands) {
         if (command && g_interface && g_interface->part) {
             BYTE *message = 0;
-            int size = FUN_00491f80(&message, command, objects);
+            int size = encode_command(&message, command, objects);
             if (size > 0)
                 FUN_00699610(message, size);
         }
     }
 }
 
-BYTE GameInterface::FUN_00492340(NumberBlock *last, NumberBlock *changed)
+BYTE GameInterface::compare_with_last_command(NumberBlock *last, NumberBlock *changed)
 {
-    NumberBlock *selected = &field_3cc;
-    selected->field_4 = 0;
+    NumberBlock *selected = &last_own_numbers;
+    selected->number_count = 0;
     {
         int index = -1;
         while (this->selected[level_index].next(&index))
-            selected->FUN_004916e0(
+            selected->add_called(
                 ((PlacedObject *)this->selected[level_index].array->elements[index])->LS_0054c0a0());
     }
-    if (selected->field_4 == last->field_4
-        && (!selected->field_4
-            || !memcmp(selected->numbers, last->numbers, selected->field_4 * sizeof(int)))) {
-        changed->field_4 = 0;
+    if (selected->number_count == last->number_count
+        && (!selected->number_count
+            || !memcmp(selected->numbers, last->numbers, selected->number_count * sizeof(int)))) {
+        changed->number_count = 0;
         return 1;
     }
-    if (field_3cc.field_4 != last->field_4 && field_3cc.field_4 && last->field_4) {
-        int more = field_3cc.field_4 - last->field_4;
+    if (last_own_numbers.number_count != last->number_count && last_own_numbers.number_count
+        && last->number_count) {
+        int more = last_own_numbers.number_count - last->number_count;
         if ((more < 0 ? -more : more)
-            < (field_3cc.field_4 < last->field_4 ? field_3cc.field_4 : last->field_4)) {
-            if (field_3cc.field_4 > last->field_4) {
-                if (!memcmp(field_3cc.numbers, last->numbers, last->field_4 * sizeof(int))) {
-                    changed->FUN_004914b0(&field_3cc.numbers[last->field_4], more);
-                    last->FUN_00491420(selected);
+            < (last_own_numbers.number_count < last->number_count
+               ? last_own_numbers.number_count : last->number_count)) {
+            if (last_own_numbers.number_count > last->number_count) {
+                if (!memcmp(last_own_numbers.numbers, last->numbers, last->number_count * sizeof(int))) {
+                    changed->set_numbers(&last_own_numbers.numbers[last->number_count], more);
+                    last->assign(selected);
                     return 2;
                 }
-                last->FUN_00491420(selected);
-                changed->FUN_00491420(selected);
+                last->assign(selected);
+                changed->assign(selected);
                 return 0;
             }
-            changed->field_4 = 0;
+            changed->number_count = 0;
             int kept = 0;
             int i = 0;
-            while (kept < field_3cc.field_4 && i < last->field_4) {
+            while (kept < last_own_numbers.number_count && i < last->number_count) {
                 int number = last->numbers[i];
-                if (field_3cc.numbers[kept] == number) {
+                if (last_own_numbers.numbers[kept] == number) {
                     kept++;
                     i++;
                 } else {
@@ -207,97 +209,97 @@ BYTE GameInterface::FUN_00492340(NumberBlock *last, NumberBlock *changed)
                     i++;
                 }
             }
-            if (kept == field_3cc.field_4) {
-                if (i < last->field_4)
-                    changed->FUN_00491530(&last->numbers[i], last->field_4 - i);
-                last->FUN_00491420(selected);
+            if (kept == last_own_numbers.number_count) {
+                if (i < last->number_count)
+                    changed->add_numbers(&last->numbers[i], last->number_count - i);
+                last->assign(selected);
                 return 3;
             }
-            last->FUN_00491420(selected);
-            changed->FUN_00491420(selected);
+            last->assign(selected);
+            changed->assign(selected);
             return 0;
         }
     }
-    last->FUN_00491420(selected);
-    changed->FUN_00491420(selected);
+    last->assign(selected);
+    changed->assign(selected);
     return 0;
 }
 
-int GameInterface::FUN_00491f80(BYTE **out, UnitCommand *command, OrderArray *objects)
+int GameInterface::encode_command(BYTE **out, UnitCommand *command, OrderArray *objects)
 {
     BYTE kind;
     if (objects) {
-        field_3c0.field_4 = 0;
+        changed_numbers.number_count = 0;
         for (int i = 0; i < objects->count; i++)
-            field_3c0.add(((PlacedObject *)objects->elements[i])->LS_0054c0a0());
+            changed_numbers.add(((PlacedObject *)objects->elements[i])->LS_0054c0a0());
         kind = 4;
     } else
-        kind = FUN_00492340(&field_3b4, &field_3c0);
-    int size = kind == 1 ? 0x28 : 0x28 + field_3c0.count() * sizeof(int);
-    if (size > field_3dc) {
-        if (field_3d8)
-            deallocate(field_3d8);
-        field_3dc = size;
-        field_3d8 = (BYTE *)allocate_cleared(size);
+        kind = compare_with_last_command(&last_sent_numbers, &changed_numbers);
+    int size = kind == 1 ? 0x28 : 0x28 + changed_numbers.count() * sizeof(int);
+    if (size > waiting_size) {
+        if (waiting_bytes)
+            deallocate(waiting_bytes);
+        waiting_size = size;
+        waiting_bytes = (BYTE *)allocate_cleared(size);
     }
-    Type_00491f80 *message = (Type_00491f80 *)field_3d8;
-    *out = field_3d8;
+    CommandMessage *message = (CommandMessage *)waiting_bytes;
+    *out = waiting_bytes;
     if (!message || !command || !g_interface || !g_interface->part)
         return 0;
-    message->field_0 = 0;
-    message->field_4 = size;
-    message->field_8 = player_number(part);
-    message->field_c = command->type;
-    message->field_e[0] = command->parameters[0];
-    message->field_e[1] = command->parameters[1];
-    message->field_e[2] = command->parameters[2];
-    message->field_e[3] = command->parameters[3];
-    message->field_e[4] = command->parameters[4];
-    message->field_e[5] = command->parameters[5];
-    message->field_14 = command->field_18;
+    message->kind = 0;
+    message->size = size;
+    message->player = player_number(part);
+    message->command_type = command->type;
+    message->parameters[0] = command->parameters[0];
+    message->parameters[1] = command->parameters[1];
+    message->parameters[2] = command->parameters[2];
+    message->parameters[3] = command->parameters[3];
+    message->parameters[4] = command->parameters[4];
+    message->parameters[5] = command->parameters[5];
+    message->field_14 = command->parameter;
     message->field_18 = command->field_1c;
     message->field_1c = command->field_20;
-    if (message->field_c == 0x15f)
-        *(Type_0048e120 *)message->field_e = *(Type_0048e120 *)command->parameters;
+    if (message->command_type == 0x15f)
+        *(TransportOrder *)message->parameters = *(TransportOrder *)command->parameters;
     if (command->target_object && (command->target_object->class_bits() & 1) == 1)
-        message->field_20 = ((PlacedObject *)command->target_object)->LS_0054c0a0();
+        message->target_number = ((PlacedObject *)command->target_object)->LS_0054c0a0();
     else
-        message->field_20 = 0;
-    message->field_24 = kind;
+        message->target_number = 0;
+    message->objects_change = kind;
     if (kind != 1) {
-        message->field_26 = field_3c0.count();
-        if (message->field_26 > 0) {
-            memcpy(message->field_28, field_3c0.numbers, field_3c0.field_4 * sizeof(int));
-            FUN_00494930(1, message->field_28, field_3c0.field_4);
+        message->number_count = changed_numbers.count();
+        if (message->number_count > 0) {
+            memcpy(message->numbers, changed_numbers.numbers, changed_numbers.number_count * sizeof(int));
+            split_numbers(1, message->numbers, changed_numbers.number_count);
         }
     } else
-        message->field_26 = 0;
-    return message->field_4;
+        message->number_count = 0;
+    return message->size;
 }
 
 // The numbers' low words before their high ones, or put together again
-void GameInterface::FUN_00494930(int split, int *numbers, int count)
+void GameInterface::split_numbers(int split, int *numbers, int count)
 {
     if (!numbers || !count)
         return;
     int size = count * sizeof(int);
-    if (field_3e4 < size) {
-        if (field_3e0)
-            deallocate(field_3e0);
-        field_3e4 = size;
-        field_3e0 = (BYTE *)allocate_cleared(size);
+    if (encoded_room < size) {
+        if (encoded)
+            deallocate(encoded);
+        encoded_room = size;
+        encoded = (BYTE *)allocate_cleared(size);
     }
     if (split) {
-        WORD *low = (WORD *)field_3e0;
+        WORD *low = (WORD *)encoded;
         WORD *high = low + count;
         for (int i = 0; i < count; i++) {
             low[i] = numbers[i];
             high[i] = numbers[i] >> 16;
         }
-        memcpy(numbers, field_3e0, size);
+        memcpy(numbers, encoded, size);
     } else {
-        memcpy(field_3e0, numbers, size);
-        WORD *low = (WORD *)field_3e0;
+        memcpy(encoded, numbers, size);
+        WORD *low = (WORD *)encoded;
         WORD *high = low + count;
         for (int i = 0; i < count; i++)
             numbers[i] = (high[i] << 16) + low[i];
@@ -312,71 +314,71 @@ void GameInterface::FUN_00494930(int split, int *numbers, int count)
     give_command(command, 0);                                                   \
     release(command)
 
-void GameInterface::FUN_00489bd0()
+void GameInterface::give_record_command()
 {
     GIVE(0x11a);
 }
 
-void GameInterface::FUN_00489c30()
+void GameInterface::give_record_end_command()
 {
     GIVE(0x11b);
 }
 
-void GameInterface::FUN_00489c90()
+void GameInterface::give_quick_record_command()
 {
     GIVE(0x11d);
 }
 
-void GameInterface::FUN_00489cf0()
+void GameInterface::give_quick_record_end_command()
 {
     GIVE(0x11e);
 }
 
-void GameInterface::FUN_00489d50()
+void GameInterface::give_repeat_command()
 {
     GIVE(0x11f);
 }
 
-void GameInterface::FUN_00489db0()
+void GameInterface::give_carry_out_command()
 {
     GIVE(0x11c);
 }
 
-void GameInterface::FUN_0048b0f0()
+void GameInterface::repeat_recorded_orders()
 {
-    if (field_28c) {
+    if (recording_state) {
         GIVE(0x11f);
-        field_28c = 0;
+        recording_state = 0;
     }
 }
 
-void GameInterface::FUN_0048b160()
+void GameInterface::carry_out_recorded_orders()
 {
     GIVE(0x11c);
-    field_28c = 0;
+    recording_state = 0;
 }
 
-// The research queue's commands: an item queued, taken out and held (0x4c96e0)
-void GameInterface::FUN_0048d330(int item)
+// The research queue's commands: an item queued, taken out and held (PlayerPart::carry_out_player_command)
+void GameInterface::give_research_command(int item)
 {
     UnitCommand *command = make_command(COMMAND_RESEARCH_ITEM);
-    command->field_18 = item;
+    command->parameter = item;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048d390(int item)
+void GameInterface::give_research_out_command(int item)
 {
     UnitCommand *command = make_command(0x153);
-    command->field_18 = item;
+    command->parameter = item;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048d3f0(int item)
+void GameInterface::give_research_hold_command(int item)
 {
     UnitCommand *command = make_command(0x154);
-    command->field_18 = item;
+    command->parameter = item;
     give_command(command, 0);
     release(command);
 }
@@ -384,7 +386,7 @@ void GameInterface::FUN_0048d3f0(int item)
 void GameInterface::FUN_0048d450(int a, BYTE b)
 {
     UnitCommand *command = make_command(COMMAND_PRODUCE);
-    command->field_18 = a;
+    command->parameter = a;
     command->parameters[0] = b;
     give_command(command, 0);
     release(command);
@@ -399,7 +401,7 @@ void GameInterface::FUN_0048d4c0(int a)
 }
 
 // Diplomacy's (src/diplomacy.cpp): the player shown and another
-void GameInterface::FUN_0048de80(int other)
+void GameInterface::offer_alliance(int other)
 {
     UnitCommand *command = make_command(0x15b);
     command->parameters[0] = player_number(part);
@@ -408,7 +410,7 @@ void GameInterface::FUN_0048de80(int other)
     release(command);
 }
 
-void GameInterface::FUN_0048def0(int other)
+void GameInterface::make_neutral(int other)
 {
     UnitCommand *command = make_command(0x15a);
     command->parameters[0] = player_number(part);
@@ -417,7 +419,7 @@ void GameInterface::FUN_0048def0(int other)
     release(command);
 }
 
-void GameInterface::FUN_0048df60(int other)
+void GameInterface::make_enemy(int other)
 {
     UnitCommand *command = make_command(0x159);
     command->parameters[0] = player_number(part);
@@ -426,14 +428,14 @@ void GameInterface::FUN_0048df60(int other)
     release(command);
 }
 
-void GameInterface::FUN_0048dfd0(int other, int accept)
+void GameInterface::answer_alliance_offer(int other, int accept)
 {
     UnitCommand *command = make_command(0x15c);
     command->parameters[0] = other;
     command->parameters[1] = player_number(part);
     command->parameters[3] = accept;
     give_command(command, 0);
-    field_280 = 5;
+    offer_ticks_left = 5;
     release(command);
 }
 
@@ -449,15 +451,15 @@ void GameInterface::FUN_0048e0b0(int a, int b)
 {
     UnitCommand *command = make_command(0x15e);
     command->parameters[0] = a;
-    command->field_18 = b;
+    command->parameter = b;
     give_command(command, 0);
     release(command);
 }
 
-void GameInterface::FUN_0048e120(Type_0048e120 a)
+void GameInterface::FUN_0048e120(TransportOrder a)
 {
     UnitCommand *command = make_command(0x15f);
-    *(Type_0048e120 *)command->parameters = a;
+    *(TransportOrder *)command->parameters = a;
     give_command(command, 0);
     field_288 = 1;
     release(command);
@@ -482,7 +484,7 @@ found:
 void GameInterface::FUN_0048e240(int a, int b)
 {
     UnitCommand *command = make_command(0x156);
-    command->field_18 = a;
+    command->parameter = a;
     command->parameters[0] = b;
     command->parameters[1] = b >> 8;
     command->parameters[2] = b >> 16;
@@ -494,7 +496,7 @@ void GameInterface::FUN_0048e240(int a, int b)
 void GameInterface::FUN_0048e2c0(int a)
 {
     UnitCommand *command = make_command(0x155);
-    command->field_18 = a;
+    command->parameter = a;
     give_command(command, 0);
     release(command);
 }
@@ -505,7 +507,7 @@ void GameInterface::FUN_004865d0(int a)
     int bits = g_turn_flags;
     if (bits & 4 && ~bits & 1) {
         UnitCommand *command = make_command(0xac);
-        command->field_18 = a;
+        command->parameter = a;
         give_command(command, 0);
         release(command);
     }
@@ -516,7 +518,7 @@ void GameInterface::FUN_00486640(int a)
     int bits = g_turn_flags;
     if (bits & 4 && ~bits & 1) {
         UnitCommand *command = make_command(0xad);
-        command->field_18 = a;
+        command->parameter = a;
         give_command(command, 0);
         release(command);
     }
@@ -532,17 +534,17 @@ void GameInterface::FUN_004866b0(BYTE a)
     }
 }
 
-extern "C" BYTE DAT_0076c150;
-extern "C" BYTE DAT_0076c148;
-extern "C" BYTE DAT_0076c140;
-extern "C" BYTE DAT_0076c138;
-STATIC_TEXT(DAT_0076c14c, FUN_00486270)
-STATIC_TEXT(DAT_0076c144, FUN_00486380)
-STATIC_TEXT(DAT_0076c13c, FUN_00486490)
-STATIC_TEXT(DAT_0076c134, FUN_004865a0)
+extern "C" BYTE g_switch_pause_statics;
+extern "C" BYTE g_make_game_faster_statics;
+extern "C" BYTE g_make_game_slower_statics;
+extern "C" BYTE g_make_game_normal_speed_statics;
+STATIC_TEXT(g_net_message_pause_limit_exeeded_text, destruct_net_message_pause_limit_exeeded_text)
+STATIC_TEXT(g_message_speed_up_text, destruct_message_speed_up_text)
+STATIC_TEXT(g_message_speed_down_text, destruct_message_speed_down_text)
+STATIC_TEXT(g_message_speed_default_text, destruct_message_speed_default_text)
 
 // The game faster, up to 50 ticks a second
-void GameInterface::FUN_004862a0()
+void GameInterface::make_game_faster()
 {
     if (g_turn_flags & TURNS_NETWORK) {
         if (g_ticks_a_second < 50) {
@@ -550,17 +552,18 @@ void GameInterface::FUN_004862a0()
         }
     } else if (g_ticks_a_second < 50) {
         FUN_0065a860();
-        if (DAT_0074570c) {
-            START_STATIC(DAT_0076c144, DAT_0076c148, 1, FUN_00486380)
-            if (!DAT_0076c144.buffer->length)
-                look_up_text(&DAT_0076c144, "translateMessageSpeedUp");
-            show_message(DAT_0076c144.buffer->text);
+        if (g_interface_show_set_speed_text_in_single) {
+            START_STATIC(g_message_speed_up_text, g_make_game_faster_statics, 1,
+                         destruct_message_speed_up_text)
+            if (!g_message_speed_up_text.buffer->length)
+                look_up_text(&g_message_speed_up_text, "translateMessageSpeedUp");
+            show_message(g_message_speed_up_text.buffer->text);
         }
     }
 }
 
 // Slower, down to 5
-void GameInterface::FUN_004863b0()
+void GameInterface::make_game_slower()
 {
     if (g_turn_flags & TURNS_NETWORK) {
         if (g_ticks_a_second > 5) {
@@ -568,17 +571,18 @@ void GameInterface::FUN_004863b0()
         }
     } else if (g_ticks_a_second > 5) {
         FUN_0065a890();
-        if (DAT_0074570c) {
-            START_STATIC(DAT_0076c13c, DAT_0076c140, 1, FUN_00486490)
-            if (!DAT_0076c13c.buffer->length)
-                look_up_text(&DAT_0076c13c, "translateMessageSpeedDown");
-            show_message(DAT_0076c13c.buffer->text);
+        if (g_interface_show_set_speed_text_in_single) {
+            START_STATIC(g_message_speed_down_text, g_make_game_slower_statics, 1,
+                         destruct_message_speed_down_text)
+            if (!g_message_speed_down_text.buffer->length)
+                look_up_text(&g_message_speed_down_text, "translateMessageSpeedDown");
+            show_message(g_message_speed_down_text.buffer->text);
         }
     }
 }
 
 // And at 20
-void GameInterface::FUN_004864c0()
+void GameInterface::make_game_normal_speed()
 {
     if (g_turn_flags & TURNS_NETWORK) {
         if (g_ticks_a_second != 20) {
@@ -586,11 +590,12 @@ void GameInterface::FUN_004864c0()
         }
     } else if (g_ticks_a_second != 20) {
         FUN_0065a8c0();
-        if (DAT_0074570c) {
-            START_STATIC(DAT_0076c134, DAT_0076c138, 1, FUN_004865a0)
-            if (!DAT_0076c134.buffer->length)
-                look_up_text(&DAT_0076c134, "translateMessageSpeedDefault");
-            show_message(DAT_0076c134.buffer->text);
+        if (g_interface_show_set_speed_text_in_single) {
+            START_STATIC(g_message_speed_default_text, g_make_game_normal_speed_statics, 1,
+                         destruct_message_speed_default_text)
+            if (!g_message_speed_default_text.buffer->length)
+                look_up_text(&g_message_speed_default_text, "translateMessageSpeedDefault");
+            show_message(g_message_speed_default_text.buffer->text);
         }
     }
 }
@@ -598,27 +603,29 @@ void GameInterface::FUN_004864c0()
 // The game paused, or let go on. In a game of several machines each player
 // can pause it 5 times, and only the one who did, or the one who decides,
 // lets it go on.
-void GameInterface::FUN_00486110()
+void GameInterface::switch_pause()
 {
     int bits = g_turn_flags;
     if (bits & 4) {
         if (is_paused()) {
-            if (field_3b0 || (g_game_state == 2 && g_turn_flags & TURNS_NETWORK
+            if (paused_by_own || (g_game_state == 2 && g_turn_flags & TURNS_NETWORK
                 && ~g_turn_flags & TURNS_FOLLOWS))
                 FUN_00699880(0);
-        } else if (!field_3b0) {
+        } else if (!paused_by_own) {
             if (field_3ac < 5) {
                 UnitCommand *command = make_command(COMMAND_PAUSE);
                 command->parameters[0] = 1;
                 give_command(command, 0);
-                field_3b0 = 1;
+                paused_by_own = 1;
                 field_3ac++;
                 release(command);
             } else {
-                START_STATIC(DAT_0076c14c, DAT_0076c150, 1, FUN_00486270)
-                if (!DAT_0076c14c.buffer->length)
-                    look_up_text(&DAT_0076c14c, "translateNetMessagePauseLimitExeeded");
-                show_message(DAT_0076c14c.buffer->text);
+                START_STATIC(g_net_message_pause_limit_exeeded_text, g_switch_pause_statics, 1,
+                             destruct_net_message_pause_limit_exeeded_text)
+                if (!g_net_message_pause_limit_exeeded_text.buffer->length)
+                    look_up_text(&g_net_message_pause_limit_exeeded_text,
+                                 "translateNetMessagePauseLimitExeeded");
+                show_message(g_net_message_pause_limit_exeeded_text.buffer->text);
             }
         }
     } else {
@@ -630,50 +637,50 @@ void GameInterface::FUN_00486110()
 
 // Escape or the right button: the order being given put off, by a command
 // each kind of it has; the drag or the place given up; or nothing selected
-void GameInterface::FUN_00487ac0()
+void GameInterface::cancel_mouse_action()
 {
     switch (mouse_state) {
     case 0:
-        if (field_28c) {
-            if (field_28c == 1) {
+        if (recording_state) {
+            if (recording_state == 1) {
                 {
                     GIVE(0x11b);
                 }
                 if (selection_page)
-                    selection_page->FUN_004e2ae0(0);
+                    selection_page->check_record_button(0);
             } else {
                 {
                     GIVE(0x11e);
                 }
                 if (selection_page)
-                    selection_page->FUN_004e2b20(0);
+                    selection_page->check_quick_record_button(0);
             }
-            field_28c = 0;
+            recording_state = 0;
         } else {
-            FUN_00489e10(0);
-            FUN_00480330(0);
-            FUN_00489f80(1, 0, 0);
+            give_up_mouse_action(0);
+            unselect(0);
+            show_selection_again(1, 0, 0);
         }
         break;
     case 1:
-        field_224 = -1;
-        field_228 = -1;
-        order_marks.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+        pressed_x = -1;
+        pressed_y = -1;
+        order_marks.draw_drag_rectangle(0, &drag_from, &drag_to, drag_camera_direction, drag_keys);
         mouse_state = 0;
         click_command = 2;
-        FUN_004834c0();
+        give_up_level();
         break;
     case 2:
     case 3:
         mouse_state = 0;
         click_command = 2;
-        FUN_004834c0();
+        give_up_level();
         break;
     case 4:
-        order_marks.FUN_0053b500();
+        order_marks.hide_place();
         mouse_state = 0;
         click_command = 2;
-        FUN_004834c0();
+        give_up_level();
         break;
     }
 }

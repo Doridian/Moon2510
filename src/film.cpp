@@ -20,14 +20,14 @@ static __forceinline void release(T *&object)
     object = 0;
 }
 
-void Type_006790b0::show_frame()
+void ShownFilm::show_frame()
 {
     field_14->use(0, 0x1000);
     IDirectDrawStreamSample *sample = (IDirectDrawStreamSample *)field_c;
     if (!sample)
         return;
     if (sample->Update(0, 0, 0, 0) != 0) {
-        if (field_28) {
+        if (is_running) {
             release(field_10);
             release(field_c);
             release(field_8);
@@ -41,7 +41,7 @@ void Type_006790b0::show_frame()
             field_18 = 0;
             return;
         }
-    } else if (field_28) {
+    } else if (is_running) {
         release(field_10);
         RECT place;
         if (((IDirectDrawStreamSample *)field_c)->GetSurface((IDirectDrawSurface **)&field_10, &place) != 0)
@@ -57,10 +57,11 @@ void Type_006790b0::show_frame()
         surface->Unlock(0);
     }
     field_14->use(0, 0x1000);
-    if (field_2c[0] == field_2c[2] && field_2c[1] == field_2c[3])
-        DAT_009dd064(0.0f, DAT_009dcfc8, 80.0f, DAT_009dcfc4 - 80.0f, 0.0f, 0.998046875f, 0.0f, 1.0f,
-                     0xffffffff, 0.001f);
+    if (shown_part[0] == shown_part[2] && shown_part[1] == shown_part[3])
+        g_draw_rectangle(0.0f, g_screen_width_float, 80.0f, g_screen_height_float - 80.0f, 0.0f, 0.998046875f,
+                         0.0f, 1.0f,
+                         0xffffffff, 0.001f);
     else
-        DAT_009dd064(field_2c[0], field_2c[2], field_2c[1], field_2c[3], 0.0f, 1.0f, 0.0f, 1.0f,
-                     0xffffffff, 0.001f);
+        g_draw_rectangle(shown_part[0], shown_part[2], shown_part[1], shown_part[3], 0.0f, 1.0f, 0.0f, 1.0f,
+                         0xffffffff, 0.001f);
 }

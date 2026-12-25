@@ -12,7 +12,7 @@ struct LocalText : public WideText {
     __forceinline ~LocalText() { destroy(); }
 };
 
-struct LocalLines : public Class_0073c974 {
+struct LocalLines : public TextLineArray {
     __forceinline LocalLines()
     {
         set_vftable(this, &vftable);
@@ -35,7 +35,7 @@ inline void destruct_elements(LineCharacters *elements, int count)
         elements->deleting_destructor(0);
 }
 
-inline void destruct_elements(LSClass_0075a2d4 *elements, int count)
+inline void destruct_elements(LineCharactersArray *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
@@ -72,14 +72,14 @@ __forceinline void remove_numbers(A &array, int index)
 
 // The lines of a paragraph: for each its words, for each word its characters'
 // numbers in the image's
-class __declspec(novtable) LSClass_0075a3cc {
+class __declspec(novtable) WordLineArrayBase {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual LSClass_0075a3cc *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual WordLineArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline LSClass_0075a3cc()
+    __forceinline WordLineArrayBase()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -87,7 +87,7 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline ~LSClass_0075a3cc()
+    __forceinline ~WordLineArrayBase()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -100,36 +100,36 @@ public:
 
     static const Vftable vftable;
 
-    typedef LSClass_0075a2d4 Element;
+    typedef LineCharactersArray Element;
 
-    void LS_0067e1b0(int size, int grow, int release);      // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
-    LSClass_0075a2d4 *elements;         // the elements
+    LineCharactersArray *elements;      // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
 // The numbers of the characters after one tab
-struct LSClass_0074c9c4 : public LineCharacters {
-    __forceinline LSClass_0074c9c4() { set_vftable(this, &WordArray::vftable); }
+struct TabCharacters : public LineCharacters {
+    __forceinline TabCharacters() { set_vftable(this, &WordArray::vftable); }
 };
 
-inline void destruct_elements(LSClass_0074c9c4 *elements, int count)
+inline void destruct_elements(TabCharacters *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
 // Those of each tab, kept from one line to the next
-class __declspec(novtable) LSClass_0075a408 {
+class __declspec(novtable) TabCharactersArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual LSClass_0075a408 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual TabCharactersArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    __forceinline LSClass_0075a408()
+    __forceinline TabCharactersArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -137,7 +137,7 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline ~LSClass_0075a408()
+    __forceinline ~TabCharactersArray()
     {
         set_vftable(this, &vftable);
         if (elements) {
@@ -150,9 +150,9 @@ public:
 
     static const Vftable vftable;
 
-    typedef LSClass_0074c9c4 Element;
+    typedef TabCharacters Element;
 
-    LSClass_0074c9c4 *elements;         // the elements
+    TabCharacters *elements;            // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
@@ -161,18 +161,18 @@ public:
 // A tab: how far from the text's left it is, and what the text after it goes
 // by: its left ('l'), its right ('r') or its middle ('c')
 struct TextTab {
-    int field_0;
+    int tab_place;
     WORD field_4;
 };
 
-class __declspec(novtable) LSClass_0075a3dc {
+class __declspec(novtable) TextTabArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual LSClass_0075a3dc *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual TextTabArray *deleting_destructor(unsigned flags);      // the deleting destructor
 
-    __forceinline LSClass_0075a3dc()
+    __forceinline TextTabArray()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -180,14 +180,14 @@ public:
         room = 0;
         count = 0;
     }
-    __forceinline ~LSClass_0075a3dc()
+    __forceinline ~TextTabArray()
     {
         array_destruct(this);
     }
 
     static const Vftable vftable;
 
-    void FUN_0046ae60(int size, int grow, int release);     // MFC's SetSize
+    void set_size(int size, int grow, int release);         // MFC's SetSize
 
     TextTab *elements;                  // the elements
     int count;                          // how many
@@ -196,110 +196,110 @@ public:
 };
 
 // The lines that were broken by a mark, by their number: 1 (MFC's CMap)
-class __declspec(novtable) LSClass_0075a3b8 {
+class __declspec(novtable) BrokenLineTable {
 public:
     struct Entry {
-        Entry *field_0;                 // the next in its bucket, or free
-        unsigned field_4;               // the bucket's number
-        unsigned field_8;               // the line
+        Entry *next;                    // the next in its bucket, or free
+        unsigned bucket;                // the bucket's number
+        unsigned line;                  // the line
         int field_c;
     };
 
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual LSClass_0075a3b8 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual BrokenLineTable *deleting_destructor(unsigned flags);   // the deleting destructor
 
-    LSClass_0075a3b8 *construct(int block);     // the constructor
-    __forceinline LSClass_0075a3b8(int block) { construct(block); }
-    __forceinline ~LSClass_0075a3b8()
+    BrokenLineTable *construct(int block);      // the constructor
+    __forceinline BrokenLineTable(int block) { construct(block); }
+    __forceinline ~BrokenLineTable()
     {
         set_vftable(this, &vftable);
-        if (field_4) {
-            for (unsigned i = 0; i < field_8; i++)
-                for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
+        if (buckets) {
+            for (unsigned i = 0; i < bucket_count; i++)
+                for (Entry *entry = buckets[i]; entry; entry = entry->next)
                     ;
         }
-        if (field_4)
-            deallocate(field_4);
-        field_4 = 0;
-        field_c = 0;
-        field_10 = 0;
-        field_14->free_chain();
-        field_14 = 0;
+        if (buckets)
+            deallocate(buckets);
+        buckets = 0;
+        count = 0;
+        free_entries = 0;
+        blocks->free_chain();
+        blocks = 0;
         set_vftable(this, &ArrayRoot::vftable);
     }
 
     static const Vftable vftable;
 
-    Entry *FUN_0056d440();              // NewAssoc, the other maps' of numbers
+    Entry *new_entry();                 // NewAssoc, the other maps' of numbers
 
     // MFC's operator []
     __forceinline int &at(unsigned key)
     {
-        unsigned hash = (key >> 4) % field_8;
+        unsigned hash = (key >> 4) % bucket_count;
         Entry *entry = 0;
-        if (field_4)
-            for (entry = field_4[hash]; entry; entry = entry->field_0)
-                if (entry->field_8 == key)
+        if (buckets)
+            for (entry = buckets[hash]; entry; entry = entry->next)
+                if (entry->line == key)
                     break;
         if (!entry) {
-            if (!field_4) {
-                unsigned count = field_8;
-                field_4 = (Entry **)allocate_cleared(count * sizeof(Entry *));
-                memset(field_4, 0, count * sizeof(Entry *));
-                field_8 = count;
+            if (!buckets) {
+                unsigned count = bucket_count;
+                buckets = (Entry **)allocate_cleared(count * sizeof(Entry *));
+                memset(buckets, 0, count * sizeof(Entry *));
+                bucket_count = count;
             }
-            entry = FUN_0056d440();
-            entry->field_4 = hash;
-            entry->field_8 = key;
-            entry->field_0 = field_4[hash];
-            field_4[hash] = entry;
+            entry = new_entry();
+            entry->bucket = hash;
+            entry->line = key;
+            entry->next = buckets[hash];
+            buckets[hash] = entry;
         }
         return entry->field_c;
     }
 
-    Entry **field_4;                    // the buckets, or 0
-    unsigned field_8;                   // how many: 17
-    int field_c;                        // how many entries
-    Entry *field_10;                    // the free ones
-    BlockLink *field_14;                // the blocks they come from
-    int field_18;                       // how many a block has: 10
+    Entry **buckets;                    // the buckets, or 0
+    unsigned bucket_count;              // how many: 17
+    int count;                          // how many entries
+    Entry *free_entries;                // the free ones
+    BlockLink *blocks;                  // the blocks they come from
+    int block_size;                     // how many a block has: 10
 };
 
 // A paragraph on its way into an image (0x6c bytes): its characters are put
 // where they come, then its lines moved to their side and apart when it ends
-class __declspec(novtable) LSClass_0075a3c8 {
+class __declspec(novtable) ParagraphLayout {
 public:
-    virtual LSClass_0075a3c8 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ParagraphLayout *deleting_destructor(unsigned flags);   // the deleting destructor
 
-    __forceinline LSClass_0075a3c8(Window *window, WindowLook *image) : field_34(10)
+    __forceinline ParagraphLayout(Window *window, WindowLook *image) : broken_lines(10)
     {
         set_vftable(this, &vftable);
-        field_30 = 0;
-        field_20 = 0;
-        field_28 = window;
-        field_2c = image;
+        characters = 0;
+        has_line_gap = 0;
+        this->window = window;
+        this->image = image;
     }
-    __forceinline ~LSClass_0075a3c8()
+    __forceinline ~ParagraphLayout()
     {
         set_vftable(this, &vftable);
-        if (field_20) {
-            LS_0067d3a0();
-            LS_0067d110();
-            field_20 = 0;
+        if (has_line_gap) {
+            align_lines();
+            stack_lines();
+            has_line_gap = 0;
         }
     }
 
     static const Vftable vftable;
 
-    int LS_0067c7d0(int width, int wrapped);    // the next line begun by the word that didn't fit
+    int begin_line_with_word(int width, int wrapped);  // the next line begun by the word that didn't fit
                                         // in the last, which is moved there; where that ends
-    void LS_0067d110();                 // the lines put under each other
-    void LS_0067d3a0();                 // and to their side
+    void stack_lines();                 // the lines put under each other
+    void align_lines();                 // and to their side
 
     // Where a character of the image is
-    __forceinline RECT &place(int number) const { return field_30->elements[number]->screen_rect; }
+    __forceinline RECT &place(int number) const { return characters->elements[number]->screen_rect; }
     // All of a line's characters moved to the right
     __forceinline void move(int line, int by)
     {
@@ -312,7 +312,7 @@ public:
             OffsetRect(&place(lines.elements[line].elements[word].elements[i]), by, 0);
     }
     // Where a line starts
-    __forceinline int start(int line) const { return line == 0 ? field_c : field_4; }
+    __forceinline int start(int line) const { return line == 0 ? first_left : left; }
 
     // The image's last character put in the line, in a word of its own after
     // a space
@@ -320,52 +320,52 @@ public:
     {
         if (iswspace(character))
             character = ' ';
-        LSClass_0075a2d4 &line = lines.elements[field_50];
-        if ((line.count == 0 && character != ' ') || (field_54 == ' ' && character != ' ')) {
-            line.LS_0067df40(line.count + 1, -1, 1);
+        LineCharactersArray &line = lines.elements[line_index];
+        if ((line.count == 0 && character != ' ') || (last_character == ' ' && character != ' ')) {
+            line.set_size(line.count + 1, -1, 1);
             add_number(line.elements[line.count - 1], number);
         } else if (character != ' ')
             add_number(line.elements[line.count - 1], number);
-        field_54 = character;
+        last_character = character;
     }
     // On by a character's width; where the next goes
     __forceinline int advance(int width)
     {
-        field_10 += width;
-        if (field_10 > field_8)
-            return LS_0067c7d0(width, 1);
-        return field_10;
+        next_x += width;
+        if (next_x > right)
+            return begin_line_with_word(width, 1);
+        return next_x;
     }
     // A line ended by a mark; where the next starts
     __forceinline int break_line()
     {
-        field_10 = field_4;
-        if (lines.elements[field_50].count) {
-            field_34.at(field_50) = 1;
-            int last = field_50++;
-            lines.LS_0067e1b0(last + 2, -1, 1);
-            if (field_28->LS_004082b0())
-                field_2c->glyphs.LS_0067df40(field_2c->glyphs.count + 1, -1, 1);
+        next_x = left;
+        if (lines.elements[line_index].count) {
+            broken_lines.at(line_index) = 1;
+            int last = line_index++;
+            lines.set_size(last + 2, -1, 1);
+            if (window->has_scrolling_text())
+                image->glyphs.set_size(image->glyphs.count + 1, -1, 1);
         }
-        return field_4;
+        return left;
     }
 
-    int field_4;                        // where its lines start,
-    int field_8;                        // end,
-    int field_c;                        // and the first starts
-    int field_10;                       // where the next character goes
-    int field_14;                       // where they stand; at its end, below it
-    int field_18;                       // the height of a line
-    int field_1c;                       // the room between two
-    int field_20;                       // whether there's one
-    WORD field_24;                      // the side its lines go to: 'l', 'r', 'c', or both ('a')
-    Window *field_28;                   // the window
-    WindowLook *field_2c;               // its image
-    Class_0073c8c0 *field_30;           // and the image's characters
-    LSClass_0075a3b8 field_34;          // the lines a mark ended
-    int field_50;                       // the line it's at
-    WORD field_54;                      // the last character put there, any space as ' '
-    LSClass_0075a3cc lines;             // the lines
+    int left;                           // where its lines start,
+    int right;                          // end,
+    int first_left;                     // and the first starts
+    int next_x;                         // where the next character goes
+    int top;                            // where they stand; at its end, below it
+    int line_height;                    // the height of a line
+    int line_gap;                       // the room between two
+    int has_line_gap;                   // whether there's one
+    WORD alignment;                     // the side its lines go to: 'l', 'r', 'c', or both ('a')
+    Window *window;                     // the window
+    WindowLook *image;                  // its image
+    ScreenPictureArray *characters;     // and the image's characters
+    BrokenLineTable broken_lines;       // the lines a mark ended
+    int line_index;                     // the line it's at
+    WORD last_character;                // the last character put there, any space as ' '
+    WordLineArrayBase lines;            // the lines
 };
 
 #endif

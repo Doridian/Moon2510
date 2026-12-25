@@ -7,12 +7,12 @@
 static __forceinline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
-        elements->field_11c.release();
-        elements->field_11c.buffer = 0;
+        elements->player_name.release();
+        elements->player_name.buffer = 0;
     }
 }
 
-Class_00730980 *Class_00730980::deleting_destructor(unsigned flags)
+PartStatisticsArrayBase *PartStatisticsArrayBase::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &vftable, elements, flags);
 }
