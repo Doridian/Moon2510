@@ -414,7 +414,7 @@ tick for tick as they're written:
 export MOON_GAME=lostsouls
 tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
 make net-check                                          # what's to hold, a few minutes
-tools/netplay.py --players 4 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
+tools/netplay.py --players 2 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
     --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
 ```
 
@@ -537,11 +537,14 @@ A check that's too strict is as bad as none, so it's tried from both sides.
 `tools/orders_check.py` plays games, a person's recorded ones too, and puts every
 order of the interface, and every command that computer players, scripts and
 buttons give a unit, through the orders' check: none may be refused, and every
-type that `src/` makes must be known to it (`make orders-check`).
+type that `src/` makes must be known to it (`make orders-check`). For the kinds that
+no game gives, the interface's own functions make each once, with what the
+game's player has.
 
 `tools/setup_check.py` tries the pages' checks with good messages and changed
 ones, `tools/netplay.py --garbage N` has program N give made-up orders in a real game of
-two programs, those that once ended a program first, and `tools/netplay.py --files N` sends files, whole and changed.
+two programs, those that once ended a program first, and
+`tools/netplay.py --files N` sends files, whole and changed.
 
 What isn't prevented:
 
@@ -567,6 +570,12 @@ its own of the same turn (`port/runtime/worldcheck.cpp`). When they differ, all
 players are told whose game it is and at which tick, once. Both machines' logs
 get both sums of each level and the last 64 orders. The game goes on: nobody is
 put out for it.
+
+A sum takes 0.07 ms at 64 bits and 0.1 ms at 32 in a battle of 2,900 objects,
+whose ticks take 6 and 9 ms (`MOON_TIME_SUMS=1` tells it for any game of the
+harness). With one in every 8 turns that's less than two thousandths of the time.
+`tools/netplay.py --cheat N` shows that it's found out: worlds that part at tick
+6169 are told at 6175.
 
 Which part of a level isn't the same the sums don't say: compare the
 machines' traces for that (`tools/netplay.py`).

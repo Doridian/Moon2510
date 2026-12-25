@@ -21,7 +21,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     (port/harness/netgame.cpp). --orders: each program gives its units
                     orders by chance, which go through the turns. --cheat: program N
                     gives an order the others don't get, so the traces must differ:
-                    whether this check can fail. --draw: every frame is drawn, not
+                    whether this check can fail. The programs have to find it out
+                    themselves as well. --draw: every frame is drawn, not
                     one in a second. --leave: program N leaves the game after so
                     many ticks; --cut: its connection breaks then. The others
                     have to go on, and stay the same, under a new host if it was
@@ -618,6 +619,18 @@ def told_of_the_host(programs: list[Program]) -> int:
     return 0
 
 
+def told_of_the_worlds(programs: list[Program]) -> None:
+    """The two whose worlds aren't the same find out by their sums (port/runtime/worldsum.cpp)."""
+    began = time.monotonic()
+
+    def told() -> bool:
+        texts = [(p.directory / "log.txt").read_text(errors="replace") for p in programs]
+        return "world isn't this one" in texts[0] and any("world isn't this one" in text for text in texts[1:])
+    wait(programs, "the programs find out that their worlds aren't the same", told, 60)
+    print(f"netplay: the programs have found out themselves, {time.monotonic() - began:.1f} seconds later")
+    time.sleep(2)                       # the line for the players comes by the turns
+
+
 def kinds_arrive(programs: list[Program]) -> int:
     """Whether each program has got each order and design of every program's as given."""
     def lines(program: Program) -> list[str]:
@@ -725,6 +738,8 @@ def play(args: argparse.Namespace) -> int:
                     raise Failed(f"no tick for {STALLED} seconds, after {last}")
                 time.sleep(0.5)
             failed = 0
+            if args.cheat is not None and traces.difference:
+                told_of_the_worlds(programs)
             if leaves >= 0 and leaves not in traces.left:
                 raise Failed(f"program {leaves} hasn't left")
         except (Failed, KeyboardInterrupt) as e:

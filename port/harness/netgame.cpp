@@ -166,15 +166,16 @@ void order_goes_on(PlayerPart *, UnitCommand *, ListSlot *) asm(REAL(ORDER_ARRIV
 void design_goes_on(PlayerPart *, const ProductionRecord *) asm(REAL(DESIGN_ARRIVES));
 void change_goes_on(PlayerPart *, const ProductionRecord *) asm(REAL(DESIGN_CHANGES));
 
-void check_arrived(PlayerPart *part, UnitCommand *command);     // port/harness/proper.cpp
-void check_arrived(PlayerPart *part, const ProductionRecord *record, int is_changed);
+bool check_arrived(PlayerPart *part, UnitCommand *command);     // port/harness/proper.cpp: whether it goes on
+bool check_arrived(PlayerPart *part, const ProductionRecord *record, int is_changed);
 
 void order_arrives(PlayerPart *part, UnitCommand *command, ListSlot *objects) asm(WRAPPED(ORDER_ARRIVES));
 void order_arrives(PlayerPart *part, UnitCommand *command, ListSlot *objects)
 {
     if (!kinds_file()) {
-        check_arrived(part, command);
-        return order_goes_on(part, command, objects);
+        if (check_arrived(part, command))
+            order_goes_on(part, command, objects);
+        return;
     }
     write_order("arrived", part, command, objects->array);
 }
@@ -182,8 +183,9 @@ void design_arrives(PlayerPart *part, const ProductionRecord *record) asm(WRAPPE
 void design_arrives(PlayerPart *part, const ProductionRecord *record)
 {
     if (!kinds_file()) {
-        check_arrived(part, record, 0);
-        return design_goes_on(part, record);
+        if (check_arrived(part, record, 0))
+            design_goes_on(part, record);
+        return;
     }
     write_design("arrived", part, record);
 }
@@ -191,8 +193,9 @@ void design_changes(PlayerPart *part, const ProductionRecord *record) asm(WRAPPE
 void design_changes(PlayerPart *part, const ProductionRecord *record)
 {
     if (!kinds_file()) {
-        check_arrived(part, record, 1);
-        return change_goes_on(part, record);
+        if (check_arrived(part, record, 1))
+            change_goes_on(part, record);
+        return;
     }
     write_design("arrived", part, record);
 }

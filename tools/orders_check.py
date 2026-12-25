@@ -8,7 +8,9 @@ gives (port/runtime/ordercheck.cpp, docs/NETPLAY.md, "What's checked").
         them), and recordings of a person's (tools/recording.py). Each order
         of the interface, and each command that a unit gets from a computer
         player, a script or a button, is made the message that a network game
-        would send, and checked (port/harness/proper.cpp). None may be refused.
+        would send, and checked (port/harness/proper.cpp). At the first one each
+        kind is made once more by the interface's own functions, with what the
+        player of that game has, for those that no game gives. None may be refused.
         And every type of command that src/ makes must be one that the check
         knows. Told: which of those types the games gave.
 
@@ -75,7 +77,7 @@ def main() -> int:
     runs = [(name, ["--game", name, "--speed", "4", *more]) for name in args.game.split(",") if name]
     runs += [(Path(directory).name, ["--recording", directory, *more]) for directory in args.recording]
     bad = 0
-    seen: dict[str, set[int]] = {"interface": set(), "unit": set()}
+    seen: dict[str, set[int]] = {"interface": set(), "unit": set(), "made": set()}
     unknown: set[int] = set()
     for name, arguments in runs:
         lines = play(arguments, args.bits, f"orders-{name}")
@@ -98,9 +100,9 @@ def main() -> int:
     missing = {type: place for type, place in given.items() if type in unknown and type not in NOT_ORDERS}
     for type, place in sorted(missing.items()):
         print(f"orders: the check doesn't know {type:#x}, made at src/{place}")
-    all_seen = seen["interface"] | seen["unit"]
+    all_seen = seen["interface"] | seen["unit"] | seen["made"]
     print(f"orders: src/ makes {len(given)} types, {len(missing)} unknown to the check; "
-          f"{len(all_seen & given.keys())} of them seen, {len(seen['interface'])} from the interface")
+          f"{len(all_seen & given.keys())} of them seen, {len(seen['interface'])} from the interface in play")
     print("orders: not seen: " + " ".join(f"{type:#x}" for type in sorted(given.keys() - all_seen)))
     return 1 if bad or missing else 0
 
