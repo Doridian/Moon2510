@@ -2030,6 +2030,8 @@
 00644ce0	[00900504]	900604	
 00644ce0	[00952660]	c,1	a line's height
 00644ce0	[00952664]	10	
+00644ce0	[[[[ecx+0]+18]()+0]+9c]>out arg0	1,1,0	whether the mouse is taken: written before it's compared (00644d83)
+00644ce0	[[ecx+0]+9c]>out arg0	1,1,0	
 00645100	[ecx+64]	08000000,08000002,08000003	its style
 00645100	[[ecx+1c]+18]	1	the look's states: one bucket, of one
 00645100	[[[[ecx+1c]+14]+0]+8]	0	

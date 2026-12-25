@@ -224,8 +224,9 @@ ScreenPicture *GameFont::FUN_0065e970(DWORD character, int x, int y, const RECT 
         float wide = (float)(unsigned)texture->texture_images.elements->field_c;
         part[0] = (DAT_009dd0f0 * 32.0f + left) / wide;
         part[1] = (DAT_009dd0f8 * 32.0f + right) / wide;
-        part[2] = (DAT_009dd0f0 * 32.0f + top) / image(texture, 0, 0, 0)->field_10;
-        part[3] = (DAT_009dd0f8 * 32.0f + bottom) / image(texture, 0, 0, 0)->field_10;
+        float high = (float)(unsigned)image(texture, 0, 0, 0)->field_10;
+        part[2] = (DAT_009dd0f0 * 32.0f + top) / high;
+        part[3] = (DAT_009dd0f8 * 32.0f + bottom) / high;
         made->LS_0066eda0(part, texture, 0, color, (WORD)blinks, 1, 0, HIWORD(shown), LOWORD(shown), 0);
     }
     return made;
