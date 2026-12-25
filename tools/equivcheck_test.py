@@ -835,6 +835,15 @@ def sized_hint(callee: int, bytes_: int) -> str:
         return verdict(local(callee, 0x1000003), local(callee, 0x2000003))[0]
 
 
+def sized_answer(bytes_: int) -> str:
+    """The verdict on a local that nothing sets, behind one that a virtual
+    method is given, which a hint says how many bytes it writes."""
+    def code(k: int) -> list[bytes | int]:      # sub esp, 12; mov ecx, [esp + 16]; mov edx, [ecx]; lea eax, [esp + 8 - k]; push eax; call [edx]; mov eax, [esp + 8]; add esp, 12
+        return [b"\x83\xEC\x0C\x8B\x4C\x24\x10\x8B\x11\x8D\x44\x24" + bytes([8 - k]) + b"\x50\xFF\x12\x8B\x44\x24\x08\x83\xC4\x0C", RET]
+    with told("load_hints", {FUNCTION: Hints(sizes={"[[arg0+0]+0]": {0: bytes_}})}):
+        return verdict(code(4), code(8))[0]
+
+
 def character(n: int, name: str) -> str:
     """The verdict on a call with 1000041h in the original and n in ours, of
     a function by that name."""
@@ -1009,6 +1018,8 @@ def main() -> int:
             ("what's found of a callee is kept for the next process", kept_for_others()),
             ("a local that nothing sets isn't an answer of the call given the one before it", beside_answer(SETS) == "agrees"),
             ("unless all of the callee isn't known", beside_answer(KEPT) == "disagrees"),
+            ("nor of a virtual method's, where a hint says how much it writes", sized_answer(4) == "agrees"),
+            ("which is no less than that", sized_answer(16) == "disagrees"),
             ("a callee that stores nothing is told from its code", quiet_ones()),
             ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),

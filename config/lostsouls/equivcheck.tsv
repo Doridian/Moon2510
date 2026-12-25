@@ -4453,3 +4453,41 @@
 00604b00	[[009fd9b4]+88]	=0,1,2,3,ffffffff	a kind, or none: it counts them in four numbers of its frame (00604b0f to 00604b24)
 00604b00	[[009fd9b4]+154]	=0,1,2,3,ffffffff	a kind, or none: it counts them in four numbers of its frame (00604b0f to 00604b24)
 00604b00	[[009fd9b4]+220]	=0,1,2,3,ffffffff	a kind, or none: it counts them in four numbers of its frame (00604b0f to 00604b24)
+005da360	run	0056c190	which image a number asks for: a sum of the texture's fields, inline in ours (0056c190 to 0056c1cc)
+0068e370	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+0068e370	run	007160c0	a text's buffer made larger, the text over the local it is given
+0068e370	[0070d460().out-1+8]	0,0,0,1	the file's state: its end, or not
+0068e370	0068e8c0()	1,1,1,1,1,1,0	another line, or none
+0068e370	0073722e()	0,0,1	whether two texts are the same
+0068e370	0073714f()	0,0,0,1	the same
+0068e370	00737787()	1,1,1,0	the numbers read
+0068e370	00717cd0>out arg0	9b0000	the film's name in the file
+0068e370	[009b0000]	1,1,2	
+0068e370	[009b000c]	434241,434241,444241	"ABC", or another
+0068e370	[[arg0+0]+8]	3	and the one looked for: as long,
+0068e370	[[arg0+0]+c]	434241	the same or not
+0068e370	[00a61098]	=a610a0	the line read last: in its own buffer
+0068e370	[00a610b0]	41,620061	the name after its first word
+0068e370	[00a610b4]	0,41	
+0068e370	[00a610b8]	0	
+0068e370	size 00716ca0 arg0	4	a text: one pointer
+0068e370	size 00737787 arg2	4	the one float its format asks for
+0068e370	size 0068e8c0 arg0	40	the file, whose members the line is read with
+006745b0	size 00675800 arg5	0	the place is only read: all six loads of it there, and in 00670980 which gets it
+006745b0	size 00675800 arg4	4	one number each: how far down it is, the font, the colour,
+006745b0	size 00675800 arg6	4	
+006745b0	size 00675800 arg10	4	
+006745b0	size 00675800 arg11	4	
+006745b0	size 00675800 arg12	4	
+006745b0	size 00675800 arg13	2	
+006745b0	size 00675800 arg15	6c	the paragraph: up to the moment after it (00674b59 to 00674bac)
+006745b0	size 00675800 arg16	4	
+006745b0	size 00675800 arg17	4	
+006745b0	size 00675800 arg18	4	
+006745b0	size 0067e180 ecx	24	the paragraph's array: up to the next one's table (00674b50 and 00674b6e)
+004a5830	size [[00460940()+0]+b0] arg1	3	which way it stands: three bytes, the fourth what its slot held
+004a5830	size [[00460940()+0]+b0] arg0	6	a place: three words
+005d04b0	run	005c1510	a sum of vectors, inline in ours
+006422b0	[[[[ecx+0]+18]()+0]+9c]>out arg0	1,1,0	whether the mouse is taken: written before it's compared
+006422b0	[[ecx+0]+9c]>out arg0	1,1,0	
+006cfce0	run	0073d415,0073d54d,0073cd76	the parts of the library's ceil, which only compute

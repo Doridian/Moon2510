@@ -1602,7 +1602,7 @@ class Case(Runner):
                 struct.pack_into("<I", code, i.addr - self.addr + 1, ITSELF - i.end & M32)
         own = (self.addr, bytes(code))
         self.one = Side("the original", self.layout, o.image, [*real_code, own], [f1, *real_flows], self.callee,
-                        lambda a: None, o.writes, o.bounded, o.spares, o.short_of)
+                        lambda a: None, o.writes, o.bounded, o.spares, self.short_of)
         helpers = []
         for at, _ in self.ours.text:
             if at != lo:
@@ -1611,7 +1611,7 @@ class Case(Runner):
                 g.solve(self._known, o.chkstk, o.methods)
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
-                        self.callee, self.ours.dword, o.writes, o.bounded, o.spares, o.short_of)
+                        self.callee, self.ours.dword, o.writes, o.bounded, o.spares, self.short_of)
         for s in (self.one, self.two):
             o.sites(s)
         self.known(f1, f2)
@@ -1718,6 +1718,17 @@ class Case(Runner):
                     return x86flow.Flow(self.ours.read, t, lambda a, lo=lo, hi=hi: lo <= a < hi).rets()
         return self.orig.known(call)
 
+    def told_sizes(self, target: int) -> dict[int, int]:
+        """By argument (-1: ecx), how many bytes a hint says there are where it points."""
+        told = load_hints().get(self.addr, Hints()).sizes
+        if told and target not in told and target >= CODES:
+            return told.get(self.target(target), {})
+        return told.get(target, {})
+
+    def short_of(self, target: int, arg: int, off: int) -> bool:
+        size = self.told_sizes(target).get(arg)
+        return off >= size if size is not None else self.orig.short_of(target, arg, off)
+
     def callee(self, target: int) -> Callee:
         c = self.callees.get(target)
         if c is None:
@@ -1741,9 +1752,8 @@ class Case(Runner):
             how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
             if how:
                 c = dataclasses.replace(c, result=how)
-            if (told := load_hints().get(self.addr, Hints()).sizes) and \
-                    (at := told.get(target) or target >= CODES and told.get(self.target(target))):
-                c = dataclasses.replace(c, sizes={**c.sizes, **at})
+            if at := self.told_sizes(target):
+                c = dataclasses.replace(c, sizes={**c.sizes, **{j: n for j, n in at.items() if j >= 0}})
             self.callees[target] = c
         return c
 
@@ -2114,7 +2124,9 @@ def load_hints() -> dict[int, Hints]:
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real; or longer, with how many times what a
     run may do at most (a loop over a picture); or size
-    CALLEE arg1, with how many bytes there are where that argument points;
+    CALLEE arg1, with how many bytes there are where that argument points: no
+    more are compared, nor written by a call that's stood in for (0: none; ecx
+    for arg1: only the latter);
     or returns, with callees
     (addresses, or a virtual one's path) that give back the place they were
     told to write to. What a virtual call returns is its pointer's path,
@@ -2140,10 +2152,10 @@ def load_hints() -> dict[int, Hints]:
             if path == "longer":
                 of.times = int(values[0], 16)
                 continue
-            m = re.fullmatch(r"size (\S+) arg(\d+)", path)
+            m = re.fullmatch(r"size (\S+) (?:arg(\d+)|ecx)", path)
             if m:
                 to: int | str = m.group(1) if m.group(1).startswith("[") else int(m.group(1), 16)
-                of.sizes.setdefault(to, {})[int(m.group(2))] = int(values[0], 16)
+                of.sizes.setdefault(to, {})[int(m.group(2) or -1)] = int(values[0], 16)
                 continue
             m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+|\[.+\])>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:

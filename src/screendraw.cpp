@@ -384,8 +384,8 @@ extern "C" void __stdcall set_race_banner(Player *player)
 #define ZOOMED 32                       // pixels of the screen, across and down
 
 // The screen under the mouse shown large, at the top; right, below: of which
-// pixels, from the mouse; at: where
-static __forceinline void draw_zoomed(int below, int lines, float at)
+// pixels, from the mouse; at: where. Its texture is the caller's to let go of
+static __forceinline Texture *draw_zoomed(int below, int lines, float at)
 {
     int x = (int)DAT_009dc7f8;
     int y = (int)DAT_009dc7f4 + below;
@@ -408,7 +408,7 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
                  DAT_009dd0dc[0] + 100.0f, (float)(size + 100) + DAT_009dd0dc[0],
                  from, to, from, to, WHITE, NEAREST);
     DAT_009dd150(1, 0);
-    texture->release_reference();
+    return texture;
 }
 
 // One of the cursors' images drawn, its point at x and y: the .tex says
@@ -494,8 +494,10 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
         down = DAT_009dcfc4 - down;
     DAT_009dc7f4 = (float)down;
     if (DAT_009db8d8 > 0 && DAT_009db8d8 < 5) {
-        draw_zoomed(0, 0, 200.0f);
-        draw_zoomed(1, ZOOMED - 1, 400.0f);
+        Texture *first = draw_zoomed(0, 0, 200.0f);
+        Texture *second = draw_zoomed(1, ZOOMED - 1, 400.0f);
+        second->release_reference();
+        first->release_reference();
     }
     if (DAT_007501cc >= 0)
         cursor = DAT_007501cc;

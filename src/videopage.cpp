@@ -91,12 +91,6 @@ extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" int __stdcall FUN_00679ff0(Dialog *window, unsigned message, int id, int param);
 
-// Lost Souls' files are 8 bytes more than the first game's (src/stream.h)
-class __declspec(novtable) TextFile : public IndexedFile {
-public:
-    BYTE unknown_38[8];
-};
-
 static __forceinline Type_00677620 &movie_of(Dialog *window)
 {
     return ((Class_0073b3c8 *)window->control(VIDEO_MOVIE))->field_88;
@@ -302,9 +296,9 @@ extern "C" void __stdcall show_films(const Class_007309e0 *films, int film)
 
 // The next line that isn't empty or a remark, without the spaces around it:
 // 0 at the end
-static __forceinline int is_over(const TextFile *file) { return file->status & STATUS_END; }
+static __forceinline int is_over(const IndexedFile *file) { return file->status & STATUS_END; }
 
-extern "C" int __stdcall next_subtitle_line(TextFile *file)
+extern "C" int __stdcall next_subtitle_line(IndexedFile *file)
 {
     do {
         if (is_over(file) || !file->read_wide_line(LSDAT_00a610a0, 0x200, '\n')->good())
@@ -321,7 +315,7 @@ extern "C" int __stdcall next_subtitle_line(TextFile *file)
 // The block of a film's texts, from the line after its start on: a text's
 // place in the film and the text in quotes, and how far down it and the ones
 // after it are
-static __forceinline int read_subtitles(TextFile *file)
+static __forceinline int read_subtitles(IndexedFile *file)
 {
     float at;
     float height = 0.95f;
@@ -339,9 +333,7 @@ static __forceinline int read_subtitles(TextFile *file)
             said.field_0.init();
             said.field_0.assign(DAT_00a3e268 + 1 + start);
             WideText part;
-            said.field_0.left(&part, end - start - 1);
-            said.field_0.release();
-            said.field_0.copy(&part);
+            said.field_0.ref(said.field_0.left(&part, end - start - 1));
             part.destroy();
             said.field_4 = at;
             said.field_8 = height;
@@ -369,10 +361,12 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
     WideText text;
     text.init();
     ByteText path;
+    path.init();
     char name[256];
     unsigned length = LoadStringA(g_instance, 0x1a01, name, 255);
-    path.make(name, length);
-    TextFile file;
+    path.assign(name, length);
+    IndexedFile file;
+    file.FUN_006f54f0();
     DAT_00a3e250.FUN_005b5870(0, -1, 1);
     if (file.open(path.buffer->text, 0x41)) {
         while (!is_over(&file) && next_subtitle_line(&file)) {
@@ -382,7 +376,10 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
             found.make(DAT_00a3e268 + 9);
             ByteText bytes;
             found.to_bytes(&bytes);
-            int same = film->is(bytes.buffer->text);
+            ByteText name_there;
+            name_there.copy(&bytes);
+            int same = film->is(name_there.buffer->text);
+            name_there.release();
             bytes.destroy();
             found.destroy();
             if (!same)

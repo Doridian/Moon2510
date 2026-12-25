@@ -80,7 +80,7 @@ static const BYTE around[8][2] = {      // the eight corners next to it, y and x
 struct Painting
 {
     BYTE kinds[NEAR_CORNERS][NEAR_CORNERS];
-    int tiles[NEAR_CELLS][NEAR_CELLS];  // -1: not found yet
+    int tiles[NEAR_CORNERS][NEAR_CORNERS];  // of NEAR_CELLS each way; -1: not found yet
     BYTE choices[8][3];                 // the kinds each of the eight may be,
     BYTE count[8];                      // how many,
     BYTE tried[8];                      // and which it is
@@ -128,18 +128,16 @@ extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y)
     int corners[4];
     WORD tiles[16];
     int row, column, i;
-    for (row = 0; row < NEAR_CORNERS; row++)
-        for (column = 0; column < NEAR_CORNERS; column++) {
-            int at_x = x - 2 + column, at_y = y - 2 + row;
+    int at_x, at_y;
+    for (row = 0, at_y = y - 2; at_y <= y + 2; row++, at_y++)
+        for (column = 0, at_x = x - 2; at_x <= x + 2; column++, at_x++) {
+            painting.tiles[row][column] = -1;
             if (at_x < edges.left || at_x >= edges.right || at_y < edges.top
                 || at_y >= edges.bottom)
                 painting.kinds[row][column] = 3;
             else
                 painting.kinds[row][column] = DAT_008780a0[at_y][at_x] & 7;
         }
-    for (row = 0; row < NEAR_CELLS; row++)
-        for (column = 0; column < NEAR_CELLS; column++)
-            painting.tiles[row][column] = -1;
 
     if (kind == -1 || kind == painting.kinds[2][2]) {
         corners[0] = painting.kinds[2][2];
