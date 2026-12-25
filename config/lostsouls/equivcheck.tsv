@@ -1735,6 +1735,7 @@
 005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array of fifteen with the node right after it (hooks-read.tsv)
 005e2760	[009fc5c4]	0,1,2,3	the last frame's of four times kept: only this counts it, round and round, from 0
 005e2760	[009fc5c0]	0,1,2,3	and the first's
+005e35f0	run	0056c190	a texture's image looked up: ours has it inline
 005e35f0	0056c190()	0	the texture's first picture
 005e35f0	[005f7d20()+18]	0	
 005e35f0	[[005f7d20()+20]+2c]	900000	its pixels, up to 128 by 128: in the globals' room
@@ -1786,6 +1787,7 @@
 0060c730	00735dfc()	2,2,1,0	how many numbers it finds
 0060c730	00735dfc>out arg2	3f800000,41200000,0	the first, a float
 0060c730	00735dfc>out arg3	40400000,3f800000,0	and the second
+0060e1f0	run	0060ec70	what the original has inline as it makes one
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
@@ -2095,7 +2097,7 @@
 00647850	[00980800]	900000	one made up, over statics
 00647850	[00980804]	900000	
 00647850	[00952060]	10,c	its height
-00647850	run	00643e10,00634e40	the list made and a look's numbers, inline in the original in some places
+00647850	run	00497830,00526200,00634e40,00643e10	the list made and a look's numbers, inline in the original in some places; a look's state found, and its reference given up: called once more in ours
 00647850	arg4	980500	a look, made up
 00647850	[00980514]	980000	its states: a table of one
 00647850	[00980518]	1	
@@ -2783,7 +2785,7 @@
 00664ca0	[009fdadc]	0,1,2,ffffffff	the view
 00664ca0	[00a5e3c4]	ffffffff,ffffffff,1,6	the question's answer
 00664ca0	[00a5e400]	0,1	
-00664ca0	run	0065cab0,0065c970,00409750	the arrays of texts let go of, inline on one side
+00664ca0	run	00409750,00526200,0065c970,0065cab0	the arrays of texts let go of, inline on one side; a held reference given up: inline in one, called in the other
 006665d0	run	00497830	the look of a state found: the original has it in place, ours calls it
 006665d0	[00a5e370]	1,0	the text made
 006665d0	[00763cf8]	2,2,1	a game with others
@@ -3485,6 +3487,7 @@
 006af430	006b0230>out arg0	908000	a text, over the argument: it isn't read
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
+006bafd0	run	004034e0	an entry of an array looked up: ours has it inline
 006bd980	[00a60292]	80,80,0	the left shift key
 006bd980	[00a89a44]	404,400,1000,800	the mode
 006bd980	[[arg0+0]+0]()	80101,10101,101	a point, a building, a unit
@@ -3936,7 +3939,7 @@
 006d26c0	arg4	100	
 006d26c0	arg5	80,ff	
 006d26c0	[ecx+b54]	5,0	how many entries each has
-006da210	run	005653a0,00565430,0047ef60,0070aca0	called on one side, inline on the other
+006da210	run	004048d0,0047ef60,005653a0,00565430,0070aca0	called on one side, inline on the other; a held reference let go of, which the original has inline
 006d26c0	[ecx+b58]	5,0	
 006d26c0	[ecx+b60]	5,0	
 006d26c0	[[[00a60130]+c]+8]	10,fffffffa	the look's size
@@ -4077,7 +4080,7 @@
 00529380	[ecx+1c]	1,2,3	the plans
 00529380	005292e0()	1,1,0
 00529380	005290b0()	1,1,0
-0053f330	run	00545110	the list of a new entry, empty: the original leaves one of its destructions out
+0053f330	run	004048d0,00545110	the list of a new entry, empty: the original leaves one of its destructions out; and a held reference let go of, which ours has inline
 006622e0	run	00497830,004969b0,00526200,00464400	a font looked up and let go of: nothing of the panels' places is written
 006674c0	run	0046f700,004c96f0,0047ef60,0046f660,00716de0,00715ff0	getters without a store: nothing they do can change the choice while it's looked for; the texts put together, made in a local each
 0067e990	run	0067dcf0,0060ae70,005f84b0	an element's own array let go of: by its destructor's call in ours, inline there
@@ -4228,7 +4231,7 @@
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+8	280,60	
 006cdd80	[[[[[00a5e438]+0]+bc]()+0]+a8]>out arg0+c	60,200	
 006cdd80	0070aca0()	9b0000,9b0000,9c0000,9d0000	room there always is
-006cdd80	run	006cfce0	a control made: its size comes back where it was told to write it
+006cdd80	run	006cfce0,00526200,00737a2f	a control made: its size comes back where it was told to write it; and a held reference given up, that the original has inline: a call more in ours has the results after it go to other calls
 006d0ca0	00735dfc()	3,3,1,0	how many numbers were read
 006d0ca0	00735dfc>out arg2	1,2	the border's width
 006d0ca0	00735dfc>out arg3	40000000,3f800000,bf800000	how smooth
