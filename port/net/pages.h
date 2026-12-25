@@ -9,6 +9,9 @@ int moon_host_page_chosen(int id);
 // The session is over, and why: 1 if the guest's page has given way to the one for sessions,
 // which says it; 0 if there's no page to say it on
 int moon_pages_session_over(const char *why);
+// Why a session couldn't be made or joined, for a player; what the connection says itself goes
+// to the log, without addresses
+const char *moon_words_for(const char *error);
 // Each frame, on the main thread
 void moon_pages_frame();
 
