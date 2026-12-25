@@ -378,8 +378,16 @@ int CarrierVehicle::tick_action()
         return 1;
     switch (action_state) {
     case CARRIER_TURN_TO_TAKE:
-        if (!still_turns(this))
+    case CARRIER_END_TURN_TO_TAKE:
+        if (still_turns(this))
+            return 1;
+        // Looked up again: the end of the turn may have changed it
+        if (action_state == CARRIER_TURN_TO_TAKE)
             begin_taking(this);
+        else {
+            unreserve();
+            end_action(this);
+        }
         return 1;
     case CARRIER_WAIT_TO_TAKE:
         wait_for_load(this);
@@ -399,8 +407,15 @@ int CarrierVehicle::tick_action()
         return 1;
 
     case CARRIER_TURN_TO_GIVE:
-        if (!still_turns(this))
+    case CARRIER_END_TURN_TO_GIVE:
+        if (still_turns(this))
+            return 1;
+        if (action_state == CARRIER_TURN_TO_GIVE)
             set_action_state(CARRIER_WAIT_TO_GIVE);
+        else {
+            unreserve();
+            end_action(this);
+        }
         return 1;
     case CARRIER_WAIT_TO_GIVE:
         wait_for_room(this);
@@ -419,10 +434,6 @@ int CarrierVehicle::tick_action()
             end_drawing_back(this);
         return 1;
 
-    case CARRIER_END_TURN_TO_TAKE:
-    case CARRIER_END_TURN_TO_GIVE:
-        if (still_turns(this))
-            return 1;
     case CARRIER_END_WAIT:
         unreserve();
         end_action(this);

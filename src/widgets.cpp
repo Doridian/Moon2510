@@ -2291,8 +2291,8 @@ int EditControl::FUN_00636ca0(const WCHAR *text)
             while (!image->glyphs.elements[first].count)
                 first++;
             int last = image->glyphs.count - 1;
-            int bottom = image->characters.elements[image->glyphs.elements[last].elements[0]]->screen_rect.bottom;
             RECT client = inner_place();
+            int bottom = image->characters.elements[image->glyphs.elements[last].elements[0]]->screen_rect.bottom;
             FUN_00631710(0, (client.top - client.bottom) * 2 / 3 - images.elements[0]->characters.elements[
                                 images.elements[0]->glyphs.elements[first].elements[0]]->screen_rect.top + bottom);
             FUN_00631020(0, -1);

@@ -96,7 +96,7 @@ int Class_0073c0b0::LS_0063e1b0(const RECT *rect, Look *look, Window *control,
     return 1;
 }
 
-__forceinline ScreenPicture *copied_rectangle(const ScreenPicture *other)
+__forceinline ScreenPicture *copied_rectangle(const ScreenPicture *const &other)
 {
     ScreenPicture *made = (ScreenPicture *)allocate_cleared(sizeof(ScreenPicture));
     return made ? made->LS_0066ec20(other) : 0;

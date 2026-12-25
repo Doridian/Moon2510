@@ -2304,6 +2304,27 @@ function 2,337 of 2,607 are listed, of those made twice 1,958 of 2,603, of those
 dropped 2,072 of 2,791. The rest hide where equal ends are joined or a callee is
 in line, so an empty list doesn't replace reading what no run reached.
 
+## Read before or after a call
+
+`array[i] = call()` works out the place after the call in VC6's code when it's
+written so, and before it when the place is a reference; an argument of an
+inline function is worked out before what the function does, and a `const &`
+one where it's used. The original has all of these, and where the callee
+changes the field in between, the two aren't the same. `make late-check`
+(`tools/latecheck.py`, Lost Souls) lists the candidates without running
+anything: beside each call that both versions make, the fields that one loads
+before it and the other only after it, if the callee may store at that offset.
+It follows straight code only, to the next call or the next way in or out, and
+tells fields by their offset alone. So a listed function is read (`FN=` shows
+both codes at the call), and some are nothing: two writes of a stream in
+another order, a value of a local's. None of the exact matches is listed.
+With `--again` it lists the fields that both read before a call and only one
+looks up again after it, along every way to the next calls: a switch on a
+state whose case ends by a call that may move the state on, where the original
+asks about it again (0x45be20, 0x52f9f0). Most of that list is nothing: the
+same code laid out in another order.
+`equivcheck --change N` finds the same by running, where an input gets there.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our
@@ -2471,6 +2492,17 @@ many times as much as the longest otherwise: a loop over a picture's pixels.
 back the place they're told to make something in: each has then made it there.
 `size CALLEE argN`, with a number, says how many bytes the callee reads of what
 argument N points at, so that what lies past them isn't compared.
+
+**An `agrees` is one sample.** The inputs come from one seed and go where the
+two codes they're given lead, so another sweep may find what this one never
+tried: `--seed N` makes other inputs, `--lead ours` goes after our branches and
+comparisons first, and `--change N` adds N inputs on which the calls change
+memory. There, what one side keeps over a call and the other loads again after
+it is told by itself (`only ours loads [ecx+dc] again after ...`), with the
+stores the callee has to such a cell: each is read, since it's a slip of ours
+where the callee may change it. `--beside TREE` takes two versions of ours, and
+runs the inputs that a check of either chooses on both: whether a difference is
+new, or was there and not come upon.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'

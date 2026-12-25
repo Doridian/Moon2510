@@ -711,15 +711,6 @@ void Shot::put_hit_mark(CountedObject *object, Position *position,
         }                                                                       \
     }
 
-// One of the objects it holds let go of, by its destructor or inline
-static __forceinline void close_gap(Class_00732640 *array, int index)
-{
-    int left = array->count - (index + 1);
-    if (left)
-        memcpy(&array->elements[index], &array->elements[index + 1], left * sizeof(ObjectDistance));
-    array->count--;
-}
-
 void Shot::spread_blast()
 {
     if (ticks_left-- <= 0) {
@@ -734,15 +725,13 @@ void Shot::spread_blast()
         if (element->field_4 >= field_a4)
             break;
         HIT_ONE(element, reach)
-        FUN_00497010(&field_8c.elements[i].field_0);
-        close_gap(&field_8c, i);
+        List<ByDestructor>::remove_at(&field_8c, i);
     }
     if (ticks_left == 0 && field_8c.count > 0) {
         for (i = field_8c.count - 1; i >= 0; i--) {
             ObjectDistance *element = &field_8c.elements[i];
             HIT_ONE(element, reach)
-            let_go(field_8c.elements[i].field_0);
-            close_gap(&field_8c, i);
+            List<Inline>::remove_at(&field_8c, i);
         }
     }
 }

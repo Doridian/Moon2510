@@ -371,7 +371,17 @@ void GameInterface::FUN_0048b1c0(int place)
 // And looked at
 void GameInterface::FUN_0048b5c0(int place)
 {
-    show_object(live_at(selected[level_index].array, place));
+    // As live_at(), with the group's list looked up again each time: letting go of one that's gone
+    // may change which group is shown
+    int seen = 0;
+    int index = -1;
+    while (List<Inline>::next_live(selected[level_index].array, index)) {
+        if (seen == place) {
+            show_object(selected[level_index].array->elements[index]);
+            return;
+        }
+        seen++;
+    }
 }
 
 // The first one looked at
@@ -559,7 +569,8 @@ void GameInterface::FUN_0048c900(MenuCommand *command, int index)
     case 0: {
         mouse_state = 0;
         click_command = 2;
-        UnitCommand *given = make_command(command->command_type);
+        UnitCommand *given = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+        given = given ? given->construct(command->command_type) : 0;
         if (type->field_6 == 1) {
             // one that's on or off: turned round
             given->parameters[0] = command->field_8 ? 0 : 0xff;

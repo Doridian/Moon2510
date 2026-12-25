@@ -790,8 +790,8 @@ void SupplyVehicle::FUN_0054dd60(Building *building)
 
 void SupplyVehicle::FUN_0054ddb0(int *room)
 {
-    give_back();
     int count = units_to_supply.count;
+    give_back();
     int i;
     for (i = 0; i < count; i++) {
         if (loading_building) {
