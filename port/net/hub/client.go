@@ -71,11 +71,12 @@ type Client struct {
 	data        map[int][]byte // of all in the session
 	description []byte
 
-	last   int               // the last message's number
-	unsent map[int]*outgoing // the sure messages without a Sent yet
-	over   bool              // nothing more comes: Lost is the last
-	gone   bool              // Lost was given
-	closed bool
+	last      int               // the last message's number
+	described int               // and the last description's
+	unsent    map[int]*outgoing // the sure messages without a Sent yet
+	over      bool              // nothing more comes: Lost is the last
+	gone      bool              // Lost was given
+	closed    bool
 }
 
 var refusals = map[byte]string{
@@ -572,7 +573,9 @@ func (p *Client) Describe(description []byte) error {
 	if p.host != p.own {
 		return errNotHost
 	}
-	if err := p.command(append(newFrame(saysDescription, len(description)), description...)); err != nil {
+	p.described++
+	frame := appendNumber(newFrame(saysDescription, 4+len(description)), p.described)
+	if err := p.command(append(frame, description...)); err != nil {
 		return err
 	}
 	p.description = append([]byte(nil), description...)

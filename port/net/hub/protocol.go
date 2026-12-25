@@ -50,7 +50,7 @@ const (
 	saysData        = 3 // the player's data
 	saysChat        = 4 // who it's for (4), the text
 	saysPutOut      = 5 // a player (4)
-	saysDescription = 6 // the session's description
+	saysDescription = 6 // its number, rising (4), the session's description: one stream may pass the other
 	saysBye         = 7 // nothing: it leaves
 )
 
@@ -156,7 +156,7 @@ func mostOfClients(kind byte) int {
 	case saysPutOut:
 		return 4
 	case saysDescription:
-		return DescriptionMost
+		return 4 + DescriptionMost
 	case saysBye:
 		return 0
 	}

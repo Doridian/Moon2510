@@ -234,3 +234,36 @@ func TestStrangersOfOneAddress(t *testing.T) {
 	}
 	t.Error("they're still counted")
 }
+
+// What the host says of the session doesn't wait behind its messages, though a guest holds
+// those up; and the last description counts, whichever stream it came by.
+func TestHostsWordDoesNotWait(t *testing.T) {
+	s := listen(t)
+	a := joined(t, s.Invite(), "a")
+	raw(t, s) // number 2, which reads nothing
+	c := joined(t, s.Invite(), "c")
+	a.expect(text(Came, 2, 0, "raw"), text(Came, 3, 0, "c"))
+	if err := a.Describe([]byte("first")); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		if _, err := a.Send(2, make([]byte, MessageMost), true); err != nil {
+			break // (16 MB wait)
+		}
+	}
+	at := time.Now()
+	if err := a.Describe([]byte("second")); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.PutOut(3); err != nil {
+		t.Fatal(err)
+	}
+	c.expect(text(Came, 1, 0, "a"), text(Came, 2, 0, "raw"), text(Lost, 0, LostPutOut, ""))
+	if took := time.Since(at); took > time.Second {
+		t.Error("put out after", took)
+	}
+	d := joined(t, s.Invite(), "d")
+	if string(d.Description()) != "second" {
+		t.Errorf("the description is %q", d.Description())
+	}
+}

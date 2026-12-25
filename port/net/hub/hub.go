@@ -39,6 +39,7 @@ type player struct {
 	name      []byte
 	data      []byte
 	hasData   bool
+	described int // the number of its last description
 	conn      connection
 	stream    *queue
 	datagrams *queue
@@ -319,8 +320,9 @@ func (h *Hub) receiveControl(p *player) {
 		}
 		if kind == saysPutOut {
 			h.putOut(p, numberAt(body))
-		} else {
-			h.describe(p, body)
+		} else if !h.describe(p, body) {
+			p.conn.Close()
+			return
 		}
 		select {
 		case <-time.After(controlPause):
@@ -367,8 +369,7 @@ func (h *Hub) handle(p *player, kind byte, body []byte) bool {
 		h.mu.Unlock()
 		return h.pass(p, All, dataFrame(p), nil)
 	case saysDescription:
-		h.describe(p, body)
-		return true
+		return h.describe(p, body)
 	case saysPutOut:
 		if len(body) != 4 {
 			return false
@@ -379,18 +380,25 @@ func (h *Hub) handle(p *player, kind byte, body []byte) bool {
 	return false
 }
 
-// describe sets the session's description and tells the others.
-func (h *Hub) describe(p *player, description []byte) {
+// describe sets the session's description and tells the others. False: it makes no
+// sense.
+func (h *Hub) describe(p *player, body []byte) bool {
+	if len(body) < 4 {
+		return false
+	}
+	number, description := numberAt(body), body[4:]
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if !h.isHost(p) { // (it may have been when it said so)
-		return
+	if !h.isHost(p) || number <= p.described { // (it may have been when it said so; a later one is there)
+		return true
 	}
+	p.described = number
 	h.description = description
 	frame := sealed(append(newFrame(tellsDescription, len(description)), description...))
 	for _, other := range h.receivers(p, All) {
 		other.tell(frame)
 	}
+	return true
 }
 
 // isHost says whether a player is in the session and its host. With the lock held.

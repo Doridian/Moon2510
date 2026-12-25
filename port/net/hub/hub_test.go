@@ -663,7 +663,7 @@ func TestGarbage(t *testing.T) {
 		"chat without text":    sealed(append(newFrame(saysChat, 9), number(All)...)),
 		"a long chat":          {saysChat, 0, 5, 0, 0},
 		"much data":            {saysData, 1, 1, 0, 0},
-		"a large description":  {saysDescription, 1, 0x10, 0, 0},
+		"a large description":  {saysDescription, 5, 0x10, 0, 0},
 		"half a put-out":       sealed(append(newFrame(saysPutOut, 4), 1, 2)),
 		"a farewell with more": sealed(append(newFrame(saysBye, 4), 1, 2)),
 	}
@@ -686,7 +686,7 @@ func TestGarbage(t *testing.T) {
 	for _, frame := range [][]byte{
 		sealed(append(newFrame(saysPutOut, 4), number(1)...)), // it isn't the host
 		sealed(append(newFrame(saysPutOut, 4), number(-7)...)),
-		sealed(append(newFrame(saysDescription, 4), "mine"...)),
+		sealed(append(newFrame(saysDescription, 8), "\x01\x00\x00\x00mine"...)),
 		sealed(append(append(append(newFrame(saysMessage, 9), number(5)...), number(came)...), 1, 1)), // to itself
 		sealed(append(append(append(newFrame(saysMessage, 9), number(6)...), number(12345)...), 1, 1)),
 		sealed(append(append(append(newFrame(saysMessage, 9), number(7)...), number(-2)...), 0, 1)),
