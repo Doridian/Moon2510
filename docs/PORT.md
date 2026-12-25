@@ -105,6 +105,13 @@ export MOON_GAME=lostsouls
 make port-play          # builds it (make port-x11) and starts it, in a window
 ```
 
+With Nix, NixOS included, `nix develop` first: `flake.nix` has the compiler and
+the libraries of both widths, and SDL3 at 64 bits. The linker's lines "skipping
+incompatible" are it passing over the other width's. Its nixpkgs is unstable
+because the system's OpenGL and Vulkan drivers are loaded into the program, and
+need a glibc no older than their own: `nix flake update` if a newer system's
+don't load (`GLIBC_... not found`).
+
 The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
 names the install (`orig-lostsouls` with `make port-play`).
 
