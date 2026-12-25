@@ -115,7 +115,7 @@ class Headers:
         self.files: dict[str, File] = {}
         self.found: dict[tuple[str, str, bool], str | None] = {}
         self.listed: dict[str, dict[str, str]] = {}
-        self.nexts: dict[tuple[str, str, Tool], tuple[str, ...]] = {}
+        self.nexts: dict[str, dict[tuple[str, Tool], tuple[str, ...]]] = {}
         self.there: dict[str, frozenset[str]] = {}
 
     def file(self, path: str) -> File:
@@ -145,8 +145,7 @@ class Headers:
         """A file that this run has written again."""
         real = os.path.realpath(path)
         self.files.pop(real, None)
-        for asked in [a for a in self.nexts if a[0] == real]:
-            del self.nexts[asked]
+        self.nexts.pop(real, None)
 
     def find(self, directory: str, name: str, microsoft: bool) -> str | None:
         """The file a name is in a directory, by its real path."""
@@ -172,16 +171,17 @@ class Headers:
 
     def next(self, path: str, beside: str, tool: Tool) -> tuple[str, ...]:
         """Every file that one's includes could be."""
-        asked = path, beside, tool
-        if asked not in self.nexts:
+        known = self.nexts.setdefault(path, {})
+        asked = beside, tool
+        if asked not in known:
             own = dict.fromkeys([os.path.dirname(path), *([beside] if tool.microsoft else [])])
             out: dict[str, None] = {}
             for name, quoted in self.file(path).includes:
                 for directory in (*own, *tool.quoted, *tool.system) if quoted else tool.system:
                     if at := self.find(directory, name, tool.microsoft):
                         out[at] = None
-            self.nexts[asked] = tuple(out)
-        return self.nexts[asked]
+            known[asked] = tuple(out)
+        return known[asked]
 
     def closure(self, source: Path, tool: Tool, forced: Sequence[str] = ()) -> dict[str, File]:
         """The source and every file it can include. forced: -include's names."""

@@ -214,6 +214,24 @@ def at_once(tree: Tree, other: Tree, cache: Path) -> None:
     with ThreadPoolExecutor(6) as pool:
         assert all(pool.map(one, range(60)))
     assert kept.get(key) == want
+    # Sources written again while others are read, as port.py's probes are
+    objcache.ROOT = tree.at
+    headers, tool = objcache.Headers(), objcache.Tool("one", (), (str(tree.at / "system"),))
+
+    def probe(n: int) -> bool:
+        source = tree.at / "src" / f"probe{n % 40}.cpp"
+        keys = []
+        for text in ("few", "many"):
+            source.write_text(f'#include "{text}.h"\n#include <sys.h>\n')
+            headers.forget(source)
+            keys.append(headers.inputs(source, tool, ["cc"]))
+        return [str(tree.at / "src/few.h") in k.files for k in keys] == [True, False]
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)                 # the threads in each other's way
+    for _ in range(10):
+        with ThreadPoolExecutor(6) as pool:
+            assert all(pool.map(probe, range(40)))
+    sys.setswitchinterval(interval)
 
 
 def by_gnu(tree: Tree, other: Tree, cache: Path) -> None:
