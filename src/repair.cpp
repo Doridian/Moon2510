@@ -774,15 +774,10 @@ static __forceinline int is_due(RepairVehicle *vehicle)
     return 1;
 }
 
-static __forceinline void paint_or_better(RepairVehicle *vehicle)
+static __forceinline void paint_object(RepairVehicle *vehicle)
 {
-    CActive *object = (CActive *)vehicle->work_object;
-    if (vehicle->action_state == REPAIRER_PAINT) {
-        object->FUN_0040deb0(vehicle->field_1b1);
-        clear(vehicle->work_object, DAT_007355dc);
-    } else {
-        vehicle->better(object);
-    }
+    ((CActive *)vehicle->work_object)->FUN_0040deb0(vehicle->field_1b1);
+    clear(vehicle->work_object, DAT_007355dc);
 }
 
 // The end of the part's animation: once more while there's work, else in
@@ -870,23 +865,26 @@ int RepairVehicle::advance_repairer()
         work_on_capture(this);
         return 1;
     case REPAIRER_PAINT:
+        if (is_due(this))
+            paint_object(this);
+        work_on(this, REPAIRER_PAINT);
+        return 1;
     case REPAIRER_BETTER:
         if (is_due(this))
-            paint_or_better(this);
-        work_on(this, action_state);
+            better((CActive *)work_object);
+        work_on(this, REPAIRER_BETTER);
         return 1;
 
     case REPAIRER_DRAW_IN:
-        if (!repair_part->FUN_0052e760()) {
-            repair_part->FUN_0052e850();
-            end_action(this);
-        }
-        return 1;
     case REPAIRER_DRAW_IN_THEN_BEGIN:
-        if (!repair_part->FUN_0052e760()) {
-            repair_part->FUN_0052e850();
+        if (repair_part->FUN_0052e760())
+            return 1;
+        repair_part->FUN_0052e850();
+        // Looked up again, as above
+        if (action_state == REPAIRER_DRAW_IN)
+            end_action(this);
+        else
             set_action_state(REPAIRER_BEGIN);
-        }
         return 1;
 
     case REPAIRER_END:
