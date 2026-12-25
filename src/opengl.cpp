@@ -1,4 +1,4 @@
-// The OpenGL renderer (0x5f03c0 to 0x5f8c60): the functions it puts in the
+// The OpenGL renderer: the functions it puts in the
 // renderer's interface (src/renderer.h) and its start and stop. It draws in
 // immediate mode, in pixels, with everything already transformed.
 //
@@ -112,7 +112,7 @@ extern "C" int __stdcall FUN_005f0ad0(int show)
 }
 
 // The fog. The game works out how much of it each cell in sight has
-// (0x617cc0) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
+// (FUN_00617cc0) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
 // vertex's in its specular colour's alpha. The original's OpenGL ignores it, and
 // says it can't draw any: the fog of war is black then, not fog, and the distance
 // has none (src/terrain.cpp). The port gives a vertex its fog by OpenGL 1.4's
@@ -2332,7 +2332,7 @@ extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0
                                       float x3, float y3, float z3, int glide);
 // The image of Terrains.tex for a cell
 extern "C" int __stdcall tile_debug_image(int x, int y, int layer);
-extern "C" const float g_mip_map_factor;  // 15: what a cell's field_18 is divided by for its detail
+extern "C" const float g_mip_map_factor;  // 15: what a cell's distance is divided by for its detail
 extern "C" Level *g_current_level;          // the current level
 
 // The least and the most of four

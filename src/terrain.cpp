@@ -243,7 +243,7 @@ extern "C" void __stdcall light_at(int x, int y, LightColour *color)
 
 extern "C" float DAT_00a203ec;          // the alpha of the water's colour
 extern "C" LightColour g_basic_colours[3];  // red, green, blue at first
-extern "C" float DAT_00a20468[3];       // nothing else has it
+extern "C" float DAT_00a20468[3];       // set here and read nowhere
 extern "C" WaterColour g_rain_low_colour;  // two colours set_day_light sets and FUN_0060c280 reads
 extern "C" WaterColour g_rain_high_colour;
 

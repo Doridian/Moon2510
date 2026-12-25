@@ -1,6 +1,6 @@
 // The terrain as it's drawn: the cells in sight and what each holds (its
 // light, its shadow, the water's colour), the lights put on them, and the
-// settings. 0x5ff000 to 0x618fff, above the renderers.
+// settings.
 #ifndef E2150_TERRAIN_H
 #define E2150_TERRAIN_H
 
@@ -36,7 +36,7 @@ struct DrawnView {
 };
 extern "C" DrawnView *g_drawn_view_list;    // by the view's index
 
-// Their array (vtable 0x73aed8)
+// Their array
 class DrawnViewArray {
 public:
     virtual unsigned class_bits();
@@ -192,7 +192,7 @@ public:
 
 // A cell's shadow, and its point on the screen where the water is drawn
 struct Type_0073b0a0 {
-    ScreenPoint screen_point;           // 0x612f30 sets it, and 0x615020
+    ScreenPoint screen_point;           // set where the water is drawn, and the heights reached
     float sunlight;                     // how much of the sun gets there, 0 to 1
 };
 
@@ -327,7 +327,7 @@ extern "C" Texture *g_arrows_texture;       // Textures\Arrows.tex
 extern "C" Texture *g_terrains_texture;     // Terrains.tex
 extern "C" Texture *g_resource_texture;     // resource.tex
 extern "C" Texture *g_tunnel_wall_texture;  // Textures\TunnelWall.tex
-extern "C" Texture *DAT_00a20378;           // none yet
+extern "C" Texture *DAT_00a20378;           // a texture nothing loads: always 0
 extern "C" Texture *g_tunnel_floor_texture;  // Textures\TunnelFloor.tex
 extern "C" Texture *g_tunnel_forbidden_texture;  // Textures\TunnelForbidden.tex
 extern "C" Texture *g_tunnel_allowed_texture;  // Textures\TunnelAllowed.tex
@@ -346,7 +346,7 @@ extern "C" void FUN_00617cc0();
 extern "C" void FUN_00615020();
 // The tunnels' walls drawn, when they're to be see-through
 extern "C" void FUN_006111e0();
-// The water drawn, in a level that has water or ice
+// The water drawn, in a level whose liquid isn't lava
 extern "C" void FUN_00612f30();
 // The lava drawn, in a level that has it for water
 extern "C" void FUN_00615a90();

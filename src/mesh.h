@@ -145,7 +145,7 @@ extern "C" Texture *__stdcall find_texture(const char *name);
 extern "C" Texture *__stdcall make_texture(int width, int height, int count, unsigned flags,
                                            const char *name);
 
-// The textures there are (vtable 0x73ae20)
+// The textures there are
 class TextureTable {
 public:
     virtual unsigned class_bits();
@@ -240,8 +240,7 @@ struct TurnedCellFlags {
 };
 #pragma pack(pop)
 
-// The meshes' base (vtable 0x73ae94, constructor 0x5ee8b0; 0x370 bytes of
-// its own): the header. Its slots 4 and 5 read and write it.
+// The meshes' base (0x370 bytes of its own): the header. Its slots 4 and 5 read and write it.
 class Mesh {
 public:
     virtual unsigned class_bits();
@@ -297,7 +296,7 @@ public:
     WORD top_extent[4];                 // the top level's extent, in 1/256 (GeometryMesh::find_top_extent)
 };
 
-// A tree's children (vtable 0x73ad18)
+// A tree's children
 class TreeMeshArray {
 public:
     virtual unsigned class_bits();
@@ -572,8 +571,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// The same with the count of vertices in the blocks (vtable 0x73b020; the
-// text's reader GeometryMesh::read_objects has one of its own)
+// The same with the count of vertices in the blocks (the text's reader,
+// GeometryMesh::read_objects, has one of its own)
 class CountedVerticesArray : public FourVerticesArray {
 public:
     static const Vftable vftable;
@@ -583,8 +582,7 @@ public:
     unsigned vertex_count;              // the vertices
 };
 
-// A node of a geometry mesh (vtable 0x73af84, constructor 0x603f90, 0x94
-// bytes)
+// A node of a geometry mesh (0x94 bytes)
 class MeshNode : public FourVerticesArray {
 public:
     static const Vftable vftable;
@@ -614,7 +612,7 @@ public:
     BYTE barrel_angle;                  // the barrel's angle, 256 a turn (Barrel's radians)
 };
 
-// A geometry mesh (vtable 0x73af5c, constructor 0x600980, 0x670 bytes)
+// A geometry mesh (0x670 bytes)
 class GeometryMesh : public Mesh {
 public:
     GeometryMesh *own_deleting_destructor(unsigned flags);  // the deleting destructor

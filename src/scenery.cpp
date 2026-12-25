@@ -181,7 +181,7 @@ int Scenery::shown_kind()
     return shown_as(entry_values);
 }
 
-int PlacedObject::FUN_004be0c0(int a)
+int PlacedObject::FUN_004be0c0(int players)
 {
     return 1;
 }

@@ -1,5 +1,5 @@
 // What a mesh's text source says (the .msh files' other form), as the readers
-// of 0x601000 to 0x603fff keep it until its nodes are made
+// in src/meshtext.cpp keep it until its nodes are made
 #ifndef E2150_MESHTEXT_H
 #define E2150_MESHTEXT_H
 
