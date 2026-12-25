@@ -1,5 +1,6 @@
 // The thread that receives a network game's messages and sends the turns'
-// (src/turnqueue.cpp makes them), and what the players say to each other.
+// (src/turnqueue.cpp makes and reads them), and what the players say to each
+// other. The console's Network.Info, which shows the queue, is here too.
 #include <windows.h>
 #include <string.h>
 #include "turns.h"
@@ -7,42 +8,52 @@
 #include "game.h"
 #include "player.h"
 #include "turnlink.h"
+#include "turnparts.h"
 #ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/worldsum.h"
 #endif
 
-extern "C" int g_turn_flags;            // the game running (TURNS_*)
-extern "C" DWORD g_own_player;          // this machine
-extern "C" DWORD g_deciding_player;     // the one that decides
-extern "C" WORD g_places_without_machine;  // a bit for each that isn't there
-extern "C" Class_0068fbf0 g_session_players; // all of them
+extern "C" int g_turn_flags;            // TURNS_* (src/turnflags.h)
+extern "C" DWORD g_own_player;          // DirectPlay's number of this machine,
+extern "C" DWORD g_deciding_player;     // and of the one that decides
+extern "C" WORD g_places_without_machine;  // a bit for each number no machine has
+extern "C" Class_0068fbf0 g_session_players;
 extern "C" HANDLE g_turns_mutex;        // held while the turns are looked at
 extern "C" HANDLE g_lines_mutex;        // and the lines
 extern "C" WideTextArray g_others_lines;
 extern "C" HANDLE g_sender_end_event;   // set to end the thread
 extern "C" HANDLE DAT_00a3e9a8;         // and to wake it
-extern "C" unsigned __int64 DAT_00a3e7b8;   // when it began
+extern "C" unsigned __int64 DAT_00a3e7b8;   // when it began: nothing reads it
 extern "C" unsigned __int64 game_clock();
 extern "C" int g_ticks_a_turn;          // a turn's length in ticks
 extern "C" int g_ticks_to_next_message;  // the ticks until the next message
 extern "C" int g_ticks_between_messages;  // and at first
 extern "C" int DAT_00a3e79c;            // how many may wait to go before one that needn't arrive isn't sent
-extern "C" DWORD DAT_00a3e7ac;          // how long one that needn't arrive may wait to go
+extern "C" DWORD DAT_00a3e7ac;          // how long such a one may wait to go, in ms
 extern "C" unsigned __int64 g_others_heard_at;  // the others were last heard of
 extern "C" unsigned __int64 DAT_00a3e830;   // a message that must arrive was last sent
 extern "C" unsigned __int64 g_last_message_time;  // any message was last sent
 extern "C" unsigned __int64 DAT_00a3e9c8;   // the most between any two
-// What to do, by whether this machine decides (src/turnqueue.cpp)
+// What to do, by whether this machine decides (src/turnqueue.cpp has both of
+// each). The first puts out who has been silent for too long (0xff), or a machine
+// that's gone; where another machine decides it only looks whether that's there
 extern "C" int (__stdcall *DAT_00a3e90c)(BYTE machine);
+// The next message written; whether it must arrive
 extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *room);
+// One that came read: another machine's, and DirectPlay's own
 extern "C" int (__stdcall *DAT_00a3e920)(const BYTE *message, int size, DWORD from);
 extern "C" int (__stdcall *DAT_00a3e924)(const BYTE *message, int size);
-extern "C" int __stdcall FUN_00697c20();
+extern "C" int __stdcall FUN_00697c20();    // src/transfers.cpp
 extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int sure);
 
 static __forceinline bool is_set(HANDLE event) { return WaitForSingleObject(event, 0) == WAIT_OBJECT_0; }
 
+// The thread. Each time it's woken, or a turn's time has passed, it takes all the
+// messages there are, looks whether somebody has been waited for too long, and
+// sends this machine's next message if it's time. It holds g_turns_mutex
+// meanwhile, and ends as g_sender_end_event is set. While the game isn't paused
+// the ticks send (src/turns.cpp): then it only acts when it's woken
 extern "C" DWORD __stdcall FUN_00697fd0(LPVOID)
 {
     BYTE *message = 0;
@@ -136,8 +147,9 @@ extern "C" DWORD __stdcall FUN_00697fd0(LPVOID)
     return 0;
 }
 
-// A message sent, room for eight bytes before its parts: they tell that there
-// are several. One that needn't arrive isn't while many wait
+// A message sent, which has room for eight bytes before its parts. If there are
+// several they say so; a single one is sent without them. One that needn't
+// arrive isn't sent while many wait
 extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int sure)
 {
     if (size == 8)
@@ -147,7 +159,7 @@ extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int 
         message += 8;
     } else {
         ((int *)message)[0] = size;
-        ((int *)message)[1] = -1;
+        ((int *)message)[1] = PART_SEVERAL;
         length = size;
     }
     int waiting;
@@ -164,8 +176,8 @@ extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int 
 
 // --- what's said -----------------------------------------------------------
 
-// A line sent to players, a bit for each, and shown here, as it is or as
-// another; whether it went
+// A line sent to players, a bit for each, and put with those shown here: as it is,
+// or as shown says. Whether it went
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players)
 {
     int good = 1;
@@ -262,13 +274,15 @@ extern "C" const char DAT_00753b28[];       // the turns,
 extern "C" const char DAT_00753b1c[];       // the orders
 extern "C" const char DAT_00753b14[];       // and one that's missing
 
-extern "C" int __stdcall FUN_0069f440(int on)
+// kind 1 shows the turns there are and the orders in none yet too: of each machine
+// the numbers that are missing between those that have come
+extern "C" int __stdcall FUN_0069f440(int kind)
 {
     print_console_at(0, 5, DAT_00753b38, g_next_order_number, g_turn_number, g_next_turn,
                      g_next_order_numbers[0],
                      g_next_order_numbers[1], g_next_order_numbers[2], g_next_order_numbers[3],
                      g_next_order_numbers[4]);
-    if (on == 1) {
+    if (kind == 1) {
         print_console_at(0, 6, DAT_00753b28, g_turns.count,
                          g_turns.count ? g_turns.elements[0].turn : -1);
         print_console_at(0, 7, DAT_00753b1c, g_orders_without_turn.count);

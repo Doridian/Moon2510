@@ -1,5 +1,10 @@
-// What the rest of the game asks of a network game's turns (src/turns.h):
-// called in every kind of game, and doing next to nothing in most.
+// What the rest of the game asks of a network game's turns (src/turns.h): an
+// order queued, a tick of the turns, the pause, a text all are to see, the
+// turns' length, and at the end the result for the lobby. Called in every kind
+// of game, and doing next to nothing in most.
+//
+// Times "by the clock" are in game_clock()'s ticks; all others here are
+// FILETIMEs, tenths of microseconds.
 #include <windows.h>
 #include <string.h>
 #include "turns.h"
@@ -13,7 +18,7 @@ extern "C" int g_turn_number;           // the next to carry out, of one that fo
 extern "C" int g_next_turn;             // and of the one that decides
 #endif
 
-extern "C" int g_turn_flags;            // the game running (src/turns.h)
+extern "C" int g_turn_flags;            // TURNS_* (src/turnflags.h)
 
 // The clock (src/clock.cpp) and its rate in kHz, 0 until it's measured
 extern "C" int g_clock_rate;
@@ -23,51 +28,55 @@ extern "C" int measure_clock_rate();
 // The turns' length
 extern "C" int g_ticks_a_turn;          // in ticks
 extern "C" unsigned __int64 DAT_00a3e7b0;   // by the clock
-extern "C" unsigned __int64 DAT_00a3e7b8;   // when it was last set
-extern "C" unsigned __int64 DAT_00a3e818;   // a message's way, in tenths of microseconds
-extern "C" int DAT_00a3e754;            // how many turns that takes
-extern "C" int DAT_00a3e75c;            // and among how many it's divided
-extern "C" int g_ticks_left_in_turn;    // the ticks left of this one
-extern "C" int g_ticks_allowed_late;    // the ticks it may be late
+extern "C" unsigned __int64 DAT_00a3e7b8;   // when it was last set: nothing reads it
+extern "C" unsigned __int64 DAT_00a3e818;   // how long a silent machine is waited for
+extern "C" int DAT_00a3e754;            // how many turns the one that decides goes on ahead
+                                        // of the slowest: as many as that time has,
+extern "C" int DAT_00a3e75c;            // divided by this
+extern "C" int g_ticks_left_in_turn;    // of this one
+extern "C" int g_ticks_allowed_late;    // how many ticks it may be late
 
 // The machines
 extern "C" Class_0068fbf0 g_session_players;
-extern "C" DWORD g_own_player;          // this one
-extern "C" DWORD g_deciding_player;     // the one that decides
+extern "C" DWORD g_own_player;          // DirectPlay's number of this one,
+extern "C" DWORD g_deciding_player;     // and of the one that decides
 
 // The orders and the turns
 extern "C" TurnOrdersArray g_orders_without_turn;  // given, and in no turn yet
 extern "C" TurnOrdersArray g_turns;          // the turns there are
 extern "C" int g_next_order_number;     // the next order's number
 
-// The threads
-extern "C" HANDLE DAT_00a3e9a8;         // set to wake the one that sends
-extern "C" HANDLE g_sender_end_event;   // and to end it
+// The thread that sends and receives (src/turnthread.cpp)
+extern "C" HANDLE DAT_00a3e9b8;
+extern "C" DWORD DAT_00a3e9bc;          // its id
+extern "C" HANDLE DAT_00a3e9a8;         // set as there's something to send
+extern "C" HANDLE g_sender_end_event;   // set to end it
 extern "C" HANDLE g_turns_mutex;        // held by who uses the turns
-extern "C" HANDLE DAT_00a3e9b8;         // the thread that receives
-extern "C" DWORD DAT_00a3e9bc;          // and its id
-extern "C" int g_ticks_start_now;       // the tick's time is taken anew
+extern "C" int g_ticks_start_now;       // the ticks' time is counted anew from here
 
-// When, as FILETIMEs
-extern "C" unsigned __int64 g_others_heard_at;  // the others were last heard of
-extern "C" unsigned __int64 DAT_00a3e9a0;   // and at first
-extern "C" unsigned __int64 g_last_message_time;  // this machine last sent any message
-extern "C" __int64 DAT_00a3e770;        // how long an order may wait
-extern "C" __int64 DAT_00a3e9c8;        // the least between two sendings
-extern "C" int g_ticks_to_next_message;  // the ticks until the next
+// When
+extern "C" unsigned __int64 g_others_heard_at;  // the others were last heard of,
+extern "C" unsigned __int64 DAT_00a3e9a0;   // the waiting for them began, which the seconds
+                                        // shown count from,
+extern "C" unsigned __int64 g_last_message_time;  // and this machine last sent any message
+extern "C" __int64 DAT_00a3e770;        // how long an order may wait to be sent
+extern "C" __int64 DAT_00a3e9c8;        // how long after one message the next is sent, at most
+extern "C" int g_ticks_to_next_message;  // the same in ticks, counted down
 
 // The others' lines
 extern "C" HANDLE g_lines_mutex;        // held by who uses them
 extern "C" WideTextArray g_others_lines;
 extern "C" WideText DAT_00a3e8c0;           // the text shown at the turn's end
 extern "C" BYTE g_waited_player;        // the machine waited for, 16 for none
-extern "C" BYTE DAT_00a3e820;           // and the one before
+extern "C" BYTE DAT_00a3e820;           // the machine that decided and is gone, 0xff for none
 
-// What a turn does, by whether another machine decides
-extern "C" int (__stdcall *DAT_00a3e910)();     // each tick
-extern "C" int (__stdcall *DAT_00a3e914)();     // the next turn begun
-extern "C" int (__stdcall *DAT_00a3e918)();     // this one's orders carried out
-extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *a);  // what to send
+// What a turn does, by whether this machine decides or another
+// (src/turnqueue.cpp has both of each)
+extern "C" int (__stdcall *DAT_00a3e910)();     // each tick: whether it must wait for others
+extern "C" int (__stdcall *DAT_00a3e914)();     // the due turn's orders carried out
+extern "C" int (__stdcall *DAT_00a3e918)();     // before that the next turn made, where it decides
+// The message to send next; whether it must arrive
+extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *a);
 
 extern "C" void show_waiting_for();     // who is waited for shown
 #ifdef PORT                                 // mend: waited
@@ -106,7 +115,8 @@ static __forceinline void own_number(BYTE *number)
     *number = 0xff;
 }
 
-// The state is about to change to this one: a network game begun, or left
+// g_game_state is about to change to this one: a game of several machines may
+// begin (2), or the one there is ends, and the thread with it
 extern "C" void __stdcall state_changes(int state)
 {
     WideTextArray lines;
@@ -140,7 +150,8 @@ extern "C" void __stdcall state_changes(int state)
     lines.destruct();
 }
 
-// An order given here put with those to send
+// An order given here put with those to send. Where another machine decides it's
+// sent soon; where this one does it waits for the turn that's made next
 extern "C" int __stdcall FUN_00699610(BYTE *message, int size)
 {
     int held = 0;
@@ -183,7 +194,8 @@ extern "C" int __stdcall FUN_00699610(BYTE *message, int size)
     return 1;
 }
 
-// The game paused, or going on: that waits until all the others are there
+// The game paused, or going on. Where this machine decides, that waits until all
+// the others have every turn there is
 extern "C" int __stdcall FUN_00699880(int pause)
 {
     if (pause) {
@@ -240,7 +252,8 @@ extern "C" int __stdcall FUN_00699970(const WCHAR *text)
     return 1;
 }
 
-// A tick of the game
+// A tick of the game, before the world's own. At a turn's end the next is made and
+// the due one carried out; then a message is sent, if it's time
 extern "C" int __stdcall FUN_00699a20(int a)
 {
     int b = 0;
@@ -276,7 +289,7 @@ extern "C" int __stdcall FUN_00699a20(int a)
     return 0;
 }
 
-// The others' lines taken
+// What the other players have said since the last time, taken
 extern "C" int __stdcall take_other_lines(WideTextArray *out)
 {
     out->set_size(0, -1, 1);
@@ -288,7 +301,7 @@ extern "C" int __stdcall take_other_lines(WideTextArray *out)
     return 1;
 }
 
-// How many turns a message takes, from their length by the clock
+// DAT_00a3e754, from a turn's length by the clock
 #define TURNS_AHEAD(length) \
     ((int)(clock_rate() / 10000 * DAT_00a3e818 / (length)) / DAT_00a3e75c)
 
@@ -301,7 +314,7 @@ extern "C" void __stdcall set_ticks_a_turn(int ticks)
     DAT_00a3e754 = TURNS_AHEAD(DAT_00a3e7b0 = g_ticks_a_turn * DAT_00a3e7b0);
 }
 
-// The turn's length set, from a tick's by the clock
+// The turns' length set, from a tick's by the clock
 extern "C" int __stdcall set_turn_length(__int64 interval)
 {
     DAT_00a3e7b0 = g_ticks_a_turn * interval;
@@ -315,7 +328,7 @@ extern "C" int __stdcall set_turn_length(__int64 interval)
 
 // --- the result, for the lobby ----------------------------------------------
 
-extern "C" GUID DAT_00a3e938;           // the game's id in the lobby
+extern "C" GUID DAT_00a3e938;           // the session's id
 extern "C" ByteText DAT_00a3e928;       // its name
 extern "C" ByteText g_session_player_name;  // the player's
 extern "C" ByteText g_session_room_name;  // and the channel's
@@ -324,7 +337,7 @@ extern "C" const char DAT_00753ac0[];   // the result as the lobby reads it
 extern "C" const char DAT_00751f84[];   // and going back to the channel
 extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 // A text's characters written so that they pass the lobby, into out
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int a);
+extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int what);
 extern "C" int __stdcall FUN_00685330(const char *line);    // a line sent to the lobby
 
 // The result of a game started from the lobby told to it: 0 lost, 1 not
@@ -336,7 +349,8 @@ extern "C" int __stdcall send_game_line(int result)
     ByteText game;
     game.init();
     if (g_game_state == 2
-        && ((g_turn_flags & 0xf) == 0xc || (g_turn_flags & 0xf) == 0xd)
+        && ((g_turn_flags & 0xf) == (TURNS_NETWORK | TURNS_RUNNING)
+            || (g_turn_flags & 0xf) == (TURNS_NETWORK | TURNS_RUNNING | TURNS_FOLLOWS))
         && g_turn_flags & TURNS_LOBBY) {
         if (result >= 0) {
             char letter = result == 2 ? '0' : result ? 'v' : 'd';
