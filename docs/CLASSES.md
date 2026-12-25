@@ -1,19 +1,15 @@
 # Classes: the hierarchy from the vtables
 
-Earth2150.exe was built without RTTI, so no class names or type descriptors
+LostSouls.exe was built without RTTI, so no class names or type descriptors
 are in it. What's left is what MSVC 6's code does with vtables, and that's
-enough for a hierarchy. `tools/classes.py` turns the map's vtable
-candidates (`build/map/vtables.tsv`) into `config/classes.tsv`, the same
-way every time:
+enough for a hierarchy. `tools/classes.py` turns the map's vtable candidates
+(`build/lostsouls/map/vtables.tsv`) into `config/lostsouls/classes.tsv`, the
+same way every time:
 
-    make classes         # write config/classes.tsv (names and evidence kept)
+    make classes         # write config/lostsouls/classes.tsv (names and evidence kept)
     make classes-check   # the file agrees with the project
     tools/classes.py --stats             # counts, and the conflicts
-    tools/classes.py --explain 0072b394  # the evidence for one class
-
-With `MOON_GAME=lostsouls` they work on Lost Souls and its
-`config/lostsouls/classes.tsv`; which class is which of the first game's is
-in docs/LOSTSOULS.md, "The classes". The figures below are the first game's.
+    tools/classes.py --explain 007463d4  # the evidence for one class
 
 Both need the game and the Ghidra project (`make analyze`), so CI can't run
 them. Run `make classes-check` before you commit a change to the file.
@@ -27,11 +23,11 @@ them. Run `make classes-check` before you commit a change to the file.
    tests bit 0 of its argument (under /Oy-: `mov al, byte ptr [ebp+8]` …
    `test al, 1`) and then calls operator delete. The scan covers every
    vtable slot and every function that stores a vtable. operator delete is
-   whatever those functions call last most often (`0071e2bc`). The call
+   whatever those functions call last most often (`00735d24`). The call
    before the test is the destructor. A deleting destructor that stores
    vtables itself has the destructor inlined.
 3. **operator new** is what's called last before a vtable is stored into
-   eax (`006f32e0`). After `push N; call new`, stores into the returned
+   eax (`0070aca0`). After `push N; call new`, stores into the returned
    pointer are an inline construction, and a call on it (ecx) is a call to
    a constructor. `N` is the object's size.
 4. **Roles.** Some roles are certain:
@@ -62,41 +58,40 @@ them. Run `make classes-check` before you commit a change to the file.
 
 ## Criteria for rejecting a candidate
 
-The map has 412 candidates. A candidate runs from a pointer to a function
+The map has 424 candidates. A candidate runs from a pointer to a function
 that some instruction carries as its operand (a constructor's `mov [reg],
 VT`) to the next such pointer. Ghidra's constant propagation also refers
-to a slot that a call reads through a known vtable (`call [eax+4]`), and
-counting those references cut 15 vtables short at their slot 1 (the array
-of counted references `ObjectArray`, 25 stores, among them) and left
-others with fewer slots than their own subclasses. The 11 that no
-instruction ever stores into an object are rejected. They're only loaded or called through, so they're
+to a slot that a call reads through a known vtable (`call [eax+4]`). Counting
+those references would cut vtables short at their slot 1 and leave some with
+fewer slots than their own subclasses. The 11 that no instruction ever stores
+into an object are rejected. They're only loaded or called through, so they're
 tables of function pointers, or switch and jump tables, not vtables.
 
-## Counts (the Earth2150.exe `make import` checks)
+## Counts (the LostSouls.exe `make import` checks)
 
 | | |
 | --- | --- |
-| vtables | 401 (of 412 candidates) |
-| scalar deleting destructors | 333 |
-| roots | 108: 7 with subclasses (`0072b394`, `0073c8d0`, `0073cbd4`, `0073d078`, `0073d138`, `0073d150`, `0073d16c`), 101 alone |
-| classes with a base | 293 |
+| vtables | 413 (of 424 candidates) |
+| scalar deleting destructors | 316 |
+| roots | 104: 7 with subclasses (`007463d4`, `0075a2f8`, `0075a65c`, `0075ab30`, `0075abf0`, `0075ac08`, `0075ac24`), 97 alone |
+| classes with a base | 309 |
 | deepest | 6 bases above a class |
-| most direct subclasses | `0072b394`, 178 |
-| others with many children | `0073b1bc` (18), `0073c8d0` (13), `0073badc` (11), `00733da8` (7) |
-| with constructors / destructor / size | 146 / 288 / 97 |
+| most direct subclasses | `007463d4`, 194 |
+| others with many children | `007587d8` (15), `0075a2f8` (12), `00759330` (8), `0074e1e0` (7) |
+| with constructors / destructor / size | 155 / 297 / 102 |
 | with parts | 51 |
-| base flagged `?` | 14 |
+| base flagged `?` | 11 |
 
 `tools/classes.py --stats` prints these figures.
 
 ## What's uncertain
 
-- **`?` bases (14).** In every one of them, a writer stores the class's
+- **`?` bases (11).** In every one of them, a writer stores the class's
   vtable together with two unrelated candidate bases. That's usually
-  `0072b394` against `0073d138`, `0073d150` or `0073d16c`, or `0073b1bc`
-  against `0073c5d0`. The usual cause is a function that builds two
-  objects, or one embedded in the other, both through `this`. Read the
-  writers with `--explain` before trusting those rows.
+  `007463d4` against `0075abf0`, `0075ac08` or `0075ac24`. The usual cause is a
+  function that builds two objects, or one embedded in the other, both
+  through `this`. Read the writers with `--explain` before trusting those
+  rows.
 - **Roles decided only by "returns `this`".** These are right for
   ordinary code, but a destructor that happens to leave `this` in eax
   passes for a constructor.
@@ -117,23 +112,25 @@ Every class is `Class_<vtable>` until evidence names it. To name one:
    that names it. What a method does is not a name. Neither are names from
    other games, from other builds without proof that they're the same
    class, or from memory.
-2. In `config/classes.tsv`, change the `name` column and write the
+2. In `config/lostsouls/classes.tsv`, change the `name` column and write the
    evidence in `evidence` (addresses, the string). Keep the rest of the
    row: `make classes` regenerates everything except these two columns.
 3. If you want the vtable named in Ghidra under your own name, add a line to
-   `config/symbols.tsv` with kind `vtable` and name `<Name>::vftable`, and
-   the same evidence. Then run `python3 -I tools/symbols.py --sort`.
-   Otherwise `make analyze` labels every vtable `<name>::vftable` from
-   `config/classes.tsv`, as an analysis label.
+   `config/lostsouls/symbols.tsv` with kind `vtable` and name
+   `<Name>::vftable`, and the same evidence. Then run `python3 -I
+   tools/symbols.py --sort`. Otherwise `make analyze` labels every vtable
+   `<name>::vftable` from `config/lostsouls/classes.tsv`, as an analysis
+   label.
 4. Run `make analyze classes-check symbols-check`.
 
-No class has been named yet. Not one of the classes' own functions refers
-to a string that looks like a class name (`C[A-Z]…`).
+One class has a name of the developers': `CActive` (`00746770`), by the debug
+strings of two functions in its slots. Those of the others are ours
+(docs/NAMING.md), in `config/lostsouls/names.tsv`.
 
 ### Classes without a vtable
 
 A class with no virtual functions has no vtable to name it after, and
-`config/classes.tsv` doesn't list it. Until evidence names one, it's
+`config/lostsouls/classes.tsv` doesn't list it. Until evidence names one, it's
 `Type_<address>`, after the function that best defines it, given in the
 header where it's declared. The first is the game's string,
 `ByteText` (`src/string.h`), after the function that makes its
