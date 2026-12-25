@@ -9,8 +9,8 @@ Addresses are Lost Souls'. Names are `src/`'s, so a `FUN_` carries the first
 game's address and an `LS_` this one's. The calls come from
 
 ```
-MOON_GAME=lostsouls make imports                # every import, its users counted, their files
-MOON_GAME=lostsouls tools/imports.py GetTickCount 'Reg.*'   # who uses these
+make imports                # every import, its users counted, their files
+tools/imports.py GetTickCount 'Reg.*'   # who uses these
 ```
 
 `tools/imports.py` reads them from the executable, so a function that isn't
@@ -329,7 +329,7 @@ what is opened. What does need care:
 - 0x689530 looks for a track once more with `_findfirst`.
 
 **Which copy wins** is decided by stamps: a loose file's is the time of its
-last write, an archive's is in its directory (docs/LOSTSOULS.md, "Which copy
+last write, an archive's is in its directory (docs/FORMATS.md, "Which copy
 wins"). **The same**: another copy of a level, a script or the parameters is
 another game. The port has to read that time to a `FILETIME`'s 100 ns and
 compare it the same way, or decide it by a rule of its own that gives the

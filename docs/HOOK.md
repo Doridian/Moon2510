@@ -4,19 +4,16 @@ Our decompiled functions run inside the original game: the hook DLL
 points each one's original at ours, so the game keeps working while
 it's replaced function by function (docs/ROADMAP.md, phases 2 and 3).
 
-Since 22 December 2026 `src/` is Lost Souls', so these commands want
-`MOON_GAME=lostsouls` before them, and their output is under
-`build/lostsouls/` (docs/LOSTSOULS.md, "The hook DLL"). The first game's
-are run from the tag `e2150-baseline`. The addresses below, and what's said
-of single functions, are the first game's.
+The addresses, slots and offsets below are still the first game's, but in "The
+table's rows" and "The games played".
 
 ```
-make hook                       # build/hook/e2150hook.dll and e2150load.exe (VC6 under Wine)
-make compare OBJ=build/hook/obj/src/winmain.obj   # our functions against the original's
+make hook                       # build/lostsouls/hook/e2150hook.dll and e2150load.exe (VC6 under Wine)
+make compare OBJ=build/lostsouls/hook/obj/src/winmain.obj   # our functions against the original's
 tools/run.py start --hook       # the game through the loader (docs/RUNNING.md)
 tools/run.py start --hook --hooks-off FUN_0040b060   # one function left the original's
-tools/run.py start --hook --trace build/run/a.trace  # the probes on (tools/trace.py reads it)
-E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: build/run/watch.log
+tools/run.py start --hook --trace build/lostsouls/run/a.trace  # the probes on (tools/trace.py reads it)
+E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: build/lostsouls/run/watch.log
 ```
 
 ## The pieces
@@ -44,7 +41,7 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
   does a name that isn't in the table. `hook.log`, in the game's directory, lists what was
   done, and how many functions are ours. `E2150_SPEED=N` runs the game's
   time N times as fast ("Probes" below).
-- **`hook/load.cpp`**: `e2150load.exe [ARGS]` starts `Earth2150.exe`
+- **`hook/load.cpp`**: `e2150load.exe [ARGS]` starts `LostSouls.exe`
   beside it, suspended, loads the DLL into it from a thread of its own,
   then lets it run. It waits for the game and returns its exit code.
 - **`config/probes.tsv`** and **`hook/trace.cpp`**: the replay harness's
@@ -108,6 +105,48 @@ executable has no relocations either: it always loads at 0x400000.
 Our functions call each other directly, not through the original's
 entry. So `E2150_HOOKS_OFF` turns a function off for the game's callers
 only, not for ours.
+
+## The table's rows
+
+`tools/hooktable.py` writes `config/lostsouls/hooks.tsv`:
+
+- `hooktable.py check` runs equivcheck on every function that doesn't match
+  and has no verdict yet for its code as it is.
+- `hooktable.py write` puts in what matches, what equivcheck agrees on, and
+  the two fixes of the clock. It leaves out what equivcheck disagrees on or
+  can't run, what it reached under 60% of the blocks of (unless
+  `config/lostsouls/proven.tsv` says what else proves it), and what
+  `config/lostsouls/hooks-out.tsv` lists with its reason.
+- An equivalent's note says how its code differs, from `--notes` or as the
+  table had it. With no such words it differs only in registers, what's kept
+  on the stack and the order, which `write` measures: it says `other
+  instructions` where that isn't so. It never cuts words off: with some over
+  92 characters it writes nothing and lists them (`make hooktable-test`).
+
+A listed function of ours calls the probe that its original has on a call
+(tools/hook.py, `probed_calls`): the original's own call doesn't run any more.
+
+**Two kinds of text.** Texts are UTF-16 (`WideText`), and `ByteText` is the
+string of bytes, which files, keys and scripts use. A function bound to the
+other kind's twin is the likeliest way to break a game: two of them once
+stopped three of the games below.
+
+**The structures the trace reads.** `hook/world.cpp` checks each field's place
+when it's compiled (`PLACED`).
+
+**A function's address.** 0x547f50 and 0x548120 give the function that says
+how high the ground is, and 0x548020 and 0x548200 compare that with one's
+address, 0x564ad0. With some of them ours and some not, it's never equal, and
+what floats lies 32 too high. `hooks-together.tsv` lists such groups, which are
+in the table together or not at all: `hooks-check` refuses half of one, and any
+other comparison with a listed function's address. A bisecting by `--hooks-off`
+mustn't cut one in two either.
+
+**The natives' registration.** `ScriptNatives_RegisterAll` (0x6e8190, 118,559
+bytes, `src/scriptregister.cpp`) is in the table by `make register-check`: ours
+makes the same 5,144 calls with the same arguments (1,346 natives) and 20
+writes, in the same order. All 1,188 functions it names are written, and all but
+one are in the table (0x479fc0 is a bare `ret`).
 
 ## So far
 
@@ -1766,18 +1805,18 @@ same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
 the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
 OpenGL renderer's own was ours yet.
 
-Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
-weather, effects, campaign and tutorial, 125 frames with the base's five
-(`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
-meshes with SSE functions when there's SSE, whose last bits are others
-(docs/RENDERER.md): `frames.py` plays it with `run.py start --no-sse`
-(`Processor\Katmai` 0), and `--sse` has them, for both of what's compared. The
-game takes them on Intel's processors only, by the name `cpuid` gives, so
-`--sse` also says that there's SSE (the recorder's pin `sse`). The menus are given their
-keys by the clock: with a hundred other programs at work a capture may not get
-through them, and says so; and one that got through at a second try can differ
-in the texture of the text at the bottom left, not in a pixel. Neither is a
-difference: play it again.
+The scenes are in `config/lostsouls/replay/scenes/`: marks, night, weather,
+effects, campaign and tutorial, 125 frames with the base's five
+(`build/lostsouls/frames/`). The renderer lights the meshes with SSE functions
+when there's SSE, whose last bits are others (docs/RENDERER.md): `frames.py`
+plays it with `run.py start --no-sse` (`Processor\Katmai` 0), and `--sse` has
+them, for both of what's compared. The game takes them on Intel's processors
+only, by the name `cpuid` gives, so `--sse` also says that there's SSE (the
+recorder's pin `sse`). The menus are given their keys by the clock: with a
+hundred other programs at work a capture may not get through them, and says
+so; and one that got through at a second try can differ in the texture of the
+text at the bottom left, not in a pixel. Neither is a difference: play it
+again.
 
 Two runs of the original agree in all 125 frames, and ours with it, in every
 call and every pixel, with 7,067 functions ours: 3,335 of them were called, 114
@@ -2878,7 +2917,7 @@ functions, so they ran with all of ours: the check compared ours with
 ours. Each run now reads `hook.log`'s count of the functions made ours
 and stops if it isn't the one intended.
 
-The check's fourteen runs (seven games, ours and the original's) play side by
+The check's runs (each game with ours and with the original's) play side by
 side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
 and at four times the game's speed (`--speed`, default 4): the DLL sets
 the clock's rate (`g_clock_rate`, in kHz) four times too low before the
@@ -2916,7 +2955,7 @@ ticks, which the games side by side play at about 20 a second each, not 80. `--j
 - `save`: the skirmish with other orders, saved and loaded, and `savelc`: the
   campaign's base, the same ("Saved games, and the starts of a game" below).
 - `ui`: the skirmish again, played by mouse and keyboard ("Input" below).
-- Lost Souls' own: `ui2`, `battle` to `battle3`, `goals`, `natives`, `keys`,
+- By input: `ui2`, `battle` to `battle3`, `goals`, `natives`, `keys`,
   `ed` and `ucs`, described in `tools/replay.py`'s head; "Scripts of ours"
   below for those that have one.
 
@@ -3148,6 +3187,58 @@ changed since it was written stays. A person's recording
 `tools/scripts_test.py` (in `make selftest`) tries all of that in a made-up
 directory.
 
+## The games played
+
+`tools/replay.py` plays these, with what they do in
+`config/lostsouls/replay/`. Each of the eleven described here agrees with the
+original's in every tick, also after a save is loaded, and the saves differ as
+two runs of the original's do: only in addresses and one or two other bytes.
+
+By orders ("Orders"), 2,400 ticks each: `skirmish`, `lc`, `tutorial`, `save` and
+`savelc`. The skirmish is on the menu's first map with its own starting
+conditions, a builder a side: ours builds a power plant, researches and drives
+off, and the computer builds its base.
+
+By input, frame by frame ("Input"):
+
+- `ui` (7,300 ticks): the skirmish through its interface: the design, research,
+  alliance, save, load and options dialogs, building, producing, groups, a
+  platoon and the statistics.
+- `ui2` (5,000): the console, a defeat, the menus after it, a campaign's start.
+- `battle` (5,000): two armies of every race's units, weapons and buildings, set
+  on each other, with mines, aircraft, money into the transporter, and a save in
+  the fight loaded again. The console makes them out of `battle.ours.con` and
+  `battle.theirs.con`, which the harness puts in the run directory before the
+  game starts: the game only finds the files that were there by then.
+  `NewOne x, y, angle CHASSIS # WEAPON@SMALL_ONE` makes a unit for the player
+  whose turn it is (`SwitchToPlayer`), without ammunition until `IDKFA` fills
+  up what's selected.
+- `battle2` (3,900): what `battle` leaves out: the transporters that carry a
+  vehicle, a builder's bridge, artefacts, artillery, earthquakes, capture, and a
+  save loaded again.
+- `battle3` (4,400): supply depots and the vehicles that bring ammunition, a
+  mine and a harvester, minelayers' areas, lines and points, repairers' modes, a
+  tunnel's entrance and a tunnel dug below it, a pair of teleports, and a save
+  loaded while that goes on. The console's `camera` brings the view back to the
+  surface; Tab goes below. An area is two clicks, not a drag. An entrance the
+  console makes has nothing below it: a builder's has. A supplier works for a
+  depot once it's selected and the depot clicked.
+- `mission` (2,800): a mission of the Lunar Corporation's campaign played to its
+  end. `mission.tsv` sends the player there, the console's cheats take the
+  enemy's base away, the script sees its goals reached, and the button that ends
+  it shows the statistics. The next is chosen on the globe, saved and loaded.
+
+`goals`, `natives`, `keys`, `mouse`, `weapons` and `ed` are described in
+`tools/replay.py`'s head and in "Scripts of ours".
+
+`replay.py crossed` loads the save that the original wrote in a game with ours,
+and the other way round, and each its own as a control: all agree for `save` and
+`savelc`, but for one random generator that no save holds.
+
+What the harness has to know of the game: a move is command 0x7, a building
+0x20, production 0x12e and research 0x152, and money is held in the kinds of
+building 0xb and 0x20.
+
 ## What the windows showed
 
 A game played by input leaves a log of what its interface showed
@@ -3244,12 +3335,11 @@ original. The traces are short (each tick's own fields and its hash,
 gigabytes. So a difference gives a tick, and `check --detail TICK` plays both
 again and compares every object of the ticks around it.
 
-**Lost Souls** records with the same commands and `MOON_GAME=lostsouls`; its run
-directory is `build/lostsouls/run-record/`, and `about.json` says which game a
-recording is of. Its films are passed over (docs/RUNNING.md, "Wine"). Tested on a
-hidden display with five games, a skirmish and the Lunar Corporation's campaign:
-building, orders, an order in a pause, saving and loading, speeds, a mission
-chosen on the globe and lost. The original and ours agree in all of them.
+The run directory is `build/lostsouls/run-record/`. Films are passed over
+(docs/RUNNING.md, "Wine"). Tested on a hidden display with five games, a
+skirmish and the Lunar Corporation's campaign: building, orders, an order in a
+pause, saving and loading, speeds, a mission chosen on the globe and lost. The
+original and ours agree in all of them.
 
 **A black window that never ticks** was seen once (22 December, 17:53) in more
 than a hundred starts. Within the same ten minutes the desktop's compositor

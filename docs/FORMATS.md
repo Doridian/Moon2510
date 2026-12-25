@@ -207,7 +207,8 @@ an `Ex` in a name decide nothing. In the Steam install 217 names are held more
 than once, and the copies that win are in `update002.wd` (160), `Update21.wd`
 (33) and `Interface/` (24), whose files are dated by the day they were
 installed. 55 of the losing copies stay reachable by their ids and 193 are
-dropped. The `Ex` archives hold names of their own.
+dropped. The `Ex` archives hold names of their own. Of the 190 scripts the game
+uses 119, and of the 149 levels 83.
 
 `tools/wd.py resolve NAME...` says which file the game opens a name from,
 and `tools/wd.py overrides` lists every name held more than once with the

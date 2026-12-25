@@ -233,6 +233,8 @@ native. The first known:
   campaigns' mission scripts and the game types' scripts call these
   natives (`eco.py natives`, by script): a script has one object, so the
   point and goal natives those scripts call get the same one.
+- Natives 309 to 328 belong to one kind of object (0x40c00101, the vtable
+  `00754f10`, on the vehicles'): 309 to 325 call its slots 320 to 304, one each.
 - `GetLeft`, `GetTop`, `GetRight` and `GetBottom` read +0x4c's +8, +0xc,
   +0x10 and +0x14: a level's edges (`Level`), as in the mission,
   whose level is at +0x4c. No script calls them, so whose object they get
