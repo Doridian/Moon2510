@@ -67,9 +67,13 @@ int Type_006790b0::FUN_00678e40(int) { return 0; }          // going on, or held
 
 extern "C" {
 
-// The main menu's choices without anything behind them yet (src/panels.cpp)
+// The main menu's choices without anything behind them yet (src/panels.cpp).
+// With MOON_ORIGINAL_MENUS they open as the original's do: a game recorded
+// there goes through the network's players and back
 const WCHAR *moon_not_there(int choice)
 {
+    if (getenv("MOON_ORIGINAL_MENUS"))
+        return 0;
     platform::note("the menu's %#x", choice);
     switch (choice) {
     case 0x81:
