@@ -389,11 +389,9 @@ void size_window(int width, int height)
     SDL_SyncWindow(window);
 }
 
-void move_window(int x, int y)
-{
-    if (window)
-        good(SDL_SetWindowPosition(window, x, y));
-}
+// Where it goes is the desktop's, or the player's: the game's 0, 0 would put the
+// frame off the screen
+void move_window(int, int) {}
 
 void fill_screen(bool filled)
 {
