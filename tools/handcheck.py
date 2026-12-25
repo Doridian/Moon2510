@@ -60,9 +60,12 @@ READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006c
 GROUND, PAINT = "FUN_006abd00", "FUN_006acc90"
 SLOPES = "Class_0073cd9c::FUN_006c3d80"
 PAGES, BUTTONS = "Class_0073cd9c::FUN_006b6ca0", "Class_0073cd9c::FUN_006b8bf0"
-BEAMS = tuple(f"Class_0073acf0::FUN_005c{x}" for x in ("5b70", "7a70", "6160", "6e10", "8370"))
-SPRITES = {f"Class_0073acf0::FUN_005c{x}": where for where, those in (
-    ("treesprites", ("29c0", "31a0", "3870", "3c90", "52e0")), ("treedraw", ("4070", "48d0"))) for x in those}
+BEAMS = ("Class_0073acf0::FUN_005c5b70", "Class_0073acf0::FUN_005c7a70", "Class_0073acf0::FUN_005c6160",
+         "Class_0073acf0::FUN_005c6e10", "Class_0073acf0::FUN_005c8370")
+SPRITES = {"Class_0073acf0::FUN_005c29c0": "treesprites", "Class_0073acf0::FUN_005c31a0": "treesprites",
+           "Class_0073acf0::FUN_005c3870": "treesprites", "Class_0073acf0::FUN_005c3c90": "treesprites",
+           "Class_0073acf0::FUN_005c52e0": "treesprites", "Class_0073acf0::FUN_005c4070": "treedraw",
+           "Class_0073acf0::FUN_005c48d0": "treedraw"}
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},

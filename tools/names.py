@@ -4,7 +4,7 @@
   names.py check          the table (config/lostsouls/names*.tsv) well-formed, its
                           names free and in the style of their kind (CI)
   names.py find X..       what's named so: a name, an address of either game's
-                          (0x569920), an address name (FUN_00569920) or a part
+                          (0x46ded0), an address name (FUN_0046ded0) or a part
                           of one of those, with where src/ has it
   names.py take FILE..    lines "present name, new name, what it rests on" into
                           the table; those that can't be are listed, with why
