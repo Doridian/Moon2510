@@ -108,7 +108,8 @@ class Native:
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
              "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa",
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
-             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
+             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1",
+             "MOON_ORIGINAL_MENUS": "1"}     # not the port's word that something isn't there yet
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
