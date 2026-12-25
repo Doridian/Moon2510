@@ -83,6 +83,9 @@ public:
     virtual uint32_t make_texture(Size size, int levels, const uint32_t *pixels) = 0;
     // The caller is done with it. What was drawn with it, the next pass too, still is
     virtual void let_go_texture(uint32_t texture) = 0;
+    // Those let go of are gone at once, for the room they take, not once the card
+    // has got there by itself. Nothing may be left to draw with them
+    virtual void free_textures() = 0;
 
     // These three are false once the card is lost: then all that it had is
     // gone, and only another device helps

@@ -538,9 +538,18 @@ int __stdcall upload_texture(TextureImage *image)
                 opaque[i] = pixels[i] | 0xff000000;
             pixels = (const DWORD *)opaque.data();
         }
-        texture = device->make_texture({(int)width, (int)height}, (int)count, (const uint32_t *)pixels);
-        if (!texture)
-            return 0;                   // no room: the game lets go of the oldest and asks again
+        Size size = {(int)width, (int)height};
+        texture = device->make_texture(size, (int)count, (const uint32_t *)pixels);
+        if (!texture) {
+            // What the game has let go of may still be drawn with, and takes its room till then
+            draw_pass();
+            drop_left_pictures();
+            device->free_textures();
+            texture = device->make_texture(size, (int)count, (const uint32_t *)pixels);
+        }
+        // The game lets go of the oldest and asks again, but not once it has none
+        if (!texture && g_held_images.count)
+            return 0;
     }
     // (while the card is lost it's a name for nothing, forgotten with the others)
     image->gl_texture = name_picture(texture);

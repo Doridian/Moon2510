@@ -74,6 +74,18 @@ void VulkanDevice::let_go_texture(uint32_t texture)
         waiting_textures.push_back(texture);
 }
 
+void VulkanDevice::free_textures()
+{
+    // They go with a submission; one of nothing but copies does
+    Submission *submission = start_submission();
+    if (!submission)
+        return;
+    record_uploads(submission->commands);
+    submission->uploads.swap(waiting_buffers);
+    if (end_submission(submission, VK_NULL_HANDLE, VK_NULL_HANDLE))
+        wait();
+}
+
 // Only once nothing draws with it any more
 void VulkanDevice::drop_texture(uint32_t name)
 {

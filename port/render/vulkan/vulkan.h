@@ -63,6 +63,7 @@ public:
     bool draw(const Pass &pass) override;
     bool read(int left, int top, Size size, uint32_t *pixels) override;
     bool show(Size window) override;
+    void free_textures() override;
     void wait() override;
 
 private:
