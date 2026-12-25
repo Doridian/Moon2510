@@ -1,4 +1,4 @@
-// The map editor's tick (0x6a3c20): the marks at the mouse brought to its
+// The map editor's tick: the marks at the mouse brought to its
 // tile, and one of the commands waiting done.
 #include <windows.h>
 #include <stdio.h>
@@ -19,9 +19,8 @@
 extern "C" BYTE g_mouse_buttons;            // bits: the mouse's buttons down
 extern "C" BYTE g_left_shift_key;           // shift's state
 extern "C" float g_basic_colours[3];        // a light's colour: red, green, blue
-extern "C" int DAT_00a308b4;                // the terrain's light is to be made again
-extern "C" const char DAT_00754418[];       // teren%d
-extern "C" const char g_empty_text[];
+extern "C" int g_light_changed;             // the terrain's light is to be made again
+extern "C" const char g_terrain_name_format[];  // teren%d
 
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
 extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
@@ -29,12 +28,12 @@ extern "C" int __stdcall set_map_player(Player *player);
 extern "C" void __stdcall show_map(int shown);
 extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall show_tunnels(int on);
-extern "C" Level *__stdcall FUN_00469370(int width, int height);
-extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
+extern "C" Level *__stdcall make_flat_level(int width, int height);
+extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
 extern "C" int __stdcall LoadTerrainDat(const GUID *id);
 extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version,
                                        int index, int players);
-extern "C" int __stdcall FUN_00468bf0(const GUID *id, RunningScript *script);
+extern "C" int __stdcall load_level_file(const GUID *id, RunningScript *script);
 
 enum { NAME_TILES = 0x1104, NAME_LND = 0x1301, NAME_MIS = 0x1302 };     // of the resources
 enum { GATE = 0x1b };                       // a kind of building
@@ -72,7 +71,7 @@ __forceinline void MapEditor::begin_level()
     g_basic_colours[0] = DAY_RED;
     g_basic_colours[1] = DAY_GREEN;
     g_basic_colours[2] = DAY_BLUE;
-    DAT_00a308b4 = 1;
+    g_light_changed = 1;
     switch_graph_on(12);
     set_mode(MODE_KINDS);
     show_level();
@@ -84,13 +83,13 @@ __forceinline void MapEditor::begin_level()
     int number = get_part()->player->colour;
     if (starting_x(g_current_level, number) >= 0) {
         hold_object(point_objects[number],
-                    make_map_object(field_1100, g_players[number]->part_in(0), 1));
+                    make_map_object(starting_point_entry, g_players[number]->part_in(0), 1));
         int y = starting_y(g_current_level, number);
         ((MapObject *)point_objects[number])->put_at_tile(starting_x(g_current_level, number), y,
                                                           0, 0, 1);
     } else {
         hold_object(point_objects[number],
-                    make_map_object(field_1100, g_players[number]->part_in(0), 1));
+                    make_map_object(starting_point_entry, g_players[number]->part_in(0), 1));
         const RECT &edges = g_current_level->edges;
         int x = edges.left + (edges.right - edges.left) / 2;
         int y = edges.top + (edges.bottom - edges.top) / 2;
@@ -107,8 +106,8 @@ __forceinline void MapEditor::begin_level()
 
 __forceinline void MapEditor::make_map(New_map *map)
 {
-    Level *level = FUN_00469370(map->width, map->height);
-    LoadTerrainDat(FUN_00465e80(NAME_TILES, g_empty_text, map->tiles));
+    Level *level = make_flat_level(map->width, map->height);
+    LoadTerrainDat(file_id_in_directory(NAME_TILES, g_empty_text, map->tiles));
     level->map_base_height = map->base;
     tell_whole_map(level);
     if (g_editor_level_name.buffer->length)
@@ -125,7 +124,7 @@ __forceinline void MapEditor::make_map(New_map *map)
             ((MapObject *)point_objects[player])->leave_map(0);
         else
             hold_object(point_objects[player],
-                        make_map_object(field_1100, g_players[player]->part_in(0), 1));
+                        make_map_object(starting_point_entry, g_players[player]->part_in(0), 1));
         int y = starting_y(g_current_level, player);
         ((MapObject *)point_objects[player])->put_at_tile(starting_x(g_current_level, player), y,
                                                           0, 0, 1);
@@ -159,7 +158,7 @@ __forceinline void MapEditor::open_map(char *name)
                                0, 15, 0, -1);
     file.release();
     if (!loaded) {
-        FUN_00468bf0(id_in_index(resource_name(&file, NAME_LND, g_empty_text, name)->buffer->text), 0);
+        load_level_file(id_in_index(resource_name(&file, NAME_LND, g_empty_text, name)->buffer->text), 0);
         file.release();
     }
     show_points();
@@ -183,8 +182,8 @@ __forceinline void MapEditor::change_kinds_set(int set)
 {
     if (g_editor_kinds_set != set) {
         char name[0x20];
-        sprintf(name, DAT_00754418, set + 1);
-        GUID id = *FUN_00465e80(NAME_TILES, g_empty_text, name);
+        sprintf(name, g_terrain_name_format, set + 1);
+        GUID id = *file_id_in_directory(NAME_TILES, g_empty_text, name);
         if (memcmp(&id, &g_no_guid, sizeof id)) {
             LoadTerrainDat(&id);
             unsigned mode = g_editor_bits & MODE_ALL;
@@ -233,7 +232,7 @@ __forceinline void MapEditor::remove_players(int removed)
         WideText line, text;
         line.init();
         text.init();
-        look_up_text(&text, DAT_007543f8);
+        look_up_text(&text, g_editor_start_point_player_key);
         entries(pages[2])->clear();
         add_starts(Page_entries(pages[2]), line, text);
         text.release();
@@ -252,10 +251,10 @@ __forceinline void MapEditor::do_command(UnitCommand *command)
         ((Button *)pages[0]->control(BUTTON_ADD))->set_checked(g_editor_bits & 0x10);
         break;
     case COMMAND_KEEP:
-        DAT_00a66a20 = !DAT_00a66a20;
+        g_paints_blocked_ground = !g_paints_blocked_ground;
         break;
     case COMMAND_SWITCH:
-        DAT_00753b84 = !DAT_00753b84;
+        g_editor_switch = !g_editor_switch;
         break;
     case COMMAND_PAINT_OVER:
         g_paint_over_kinds[command->parameter] = 1 - g_paint_over_kinds[command->parameter];
@@ -323,7 +322,7 @@ static __forceinline void next_command()
     clear(g_editor_commands[i], 0);
 }
 
-int MapEditor::tick(int a)
+int MapEditor::tick(int unused)
 {
     int x = g_tile_under_mouse_x, y = g_tile_under_mouse_y;
     int pressed;                            // as in mouse_over_tile
@@ -369,11 +368,11 @@ int MapEditor::tick(int a)
         if (g_editor_bits & MODE_TUNNELS && marks_tunnels)
             show_tunnels(shows_tunnels ? 0 : 1);
     }
-    if (g_editor_bits & 0x400000 && field_1500 != -1) {     // the question answered
+    if (g_editor_bits & 0x400000 && question_answer != -1) {  // the question answered
         g_editor_bits &= ~0x400000;
-        if (field_1500 == 1)
+        if (question_answer == 1)
             check_objects(1);
-        field_1500 = -1;
+        question_answer = -1;
     }
     UnitCommand *command = (UnitCommand *)g_editor_commands[0];
     if (command) {

@@ -1,8 +1,11 @@
-// The renderer's interface. It isn't a class: it's a table of function
-// pointers, globals from 0x9dcfac to 0x9dd18c, which each backend's start
-// fills with its own functions (Direct3D 0x5b67e0, Glide 0x5da010, OpenGL
-// 0x5f0530) and the rest of the game calls. All are __stdcall. What each
-// does is told by the three backends' versions of it and its callers.
+// The renderer's interface (docs/RENDERER.md, slot by slot). It isn't a class:
+// it's a table of function pointers, globals side by side, which each backend's
+// start (OpenGL's is start_opengl) fills with its own functions and the rest of
+// the game calls. All are __stdcall. What each does is told by the three
+// backends' versions of it and its callers.
+//
+// With it what goes through it: a texture's images, the vertices, the faces
+// kept for the end of the frame; and the devices and modes there are.
 #ifndef E2150_RENDERER_H
 #define E2150_RENDERER_H
 
@@ -23,9 +26,8 @@ struct HeldComObject {
 };
 
 // A texture's image as the renderer gets it (0x88 bytes, an element of
-// Texture's array; 0x61a2b0 reads one from a .tex). The game keeps
-// the ones a backend holds in 0xa3c8e4's array, and lets go of the oldest
-// when an upload fails (0x61a670).
+// Texture's array, read from a .tex). The game keeps the ones a backend holds
+// in an array, and lets go of the oldest when an upload fails.
 struct TextureImage {
     // src/texture.cpp
     TextureImage *construct();          // the constructor: no pixels, nothing uploaded
@@ -41,8 +43,8 @@ struct TextureImage {
     int read_jpeg(BYTE *data, int size);        // its pixels taken from a JPEG file's
 
     int last_frame;                     // the frame it was last drawn in (g_frame_number)
-    DWORD image_flags;                  // the .tex's flags: 0x70 it has alpha (0x10 one bit of it,
-                                        // to Direct3D)
+    DWORD image_flags;                  // the .tex's flags, among them whether it has alpha
+                                        // (src/meshflags.h)
     int file_format;                    // the pixels' format in the .tex: 0x8888, 8 or 0x20000888
     unsigned width;                     // the width
     unsigned height;                    // the height
@@ -94,7 +96,7 @@ struct HeldPixels {
     DWORD *pixels;
 };
 
-// The images a backend holds (vtable 0x73adf8; 0x6199e0 makes it)
+// The images a backend holds
 class HeldImageArray {
 public:
     virtual unsigned class_bits();
@@ -114,7 +116,7 @@ public:
 };
 extern "C" HeldImageArray g_held_images;
 // One taken out of them
-extern "C" void __stdcall FUN_0061a960(TextureImage *texture);
+extern "C" void __stdcall forget_held_image(TextureImage *texture);
 // So many images made, each with pixels of its own (what's in them isn't
 // cleared here: allocate_cleared does)
 extern "C" void __stdcall make_images(TextureImageArray *images, int count, int width, int height,
@@ -171,7 +173,8 @@ struct ScreenVertex {
 };
 
 // The vertices of what's being drawn (50000) and of the faces kept for the
-// end of the frame, three each (150000): CArrays made in 0x5fdcf0
+// end of the frame, three each (150000): made as the renderer starts
+// (start_graphics_device)
 class ScreenVertexArray {
 public:
     virtual unsigned class_bits();
@@ -202,7 +205,7 @@ struct KeptLook {
     int image_index;                    // which of its images
 };
 
-// The kept faces' (50000; made in 0x5fdcf0)
+// How the kept faces look (50000; made with them)
 class KeptLookArray {
 public:
     virtual unsigned class_bits();
@@ -223,14 +226,14 @@ public:
 extern "C" KeptLookArray g_kept_looks;
 extern "C" int g_kept_face_count;       // how many faces are kept
 
-// A graphics mode, counted (vtable 0x73ac88, 0x28 bytes)
+// A graphics mode, counted (0x28 bytes)
 class GraphicsMode : public Counted {
 public:
     static const Vftable vftable;
 
     GraphicsMode *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
 
-    // Made inline: the base's constructor out of line (0x6ffc90)
+    // Made inline, the base's constructor called
     __forceinline void construct()
     {
         Counted::construct();
@@ -241,18 +244,18 @@ public:
         set_vftable(this, &vftable);
     }
 
-    int field_8;
+    int field_8;                        // 0 as it's made; what it says isn't known
     int width;                          // the width
     int height;                         // the height
     int pixel_bits;                     // the bits a pixel: 16, 24 or 32
-    int field_18;
+    int field_18;                       // the same of these three
     int field_1c;
     int field_20;
     GraphicsMode *next;                 // the next of its device's
 };
 
-// A device the game can draw with, counted (vtable 0x73acdc, constructor
-// 0x5c20c0); each backend's enumeration makes its own from it
+// A device the game can draw with, counted; each backend's enumeration
+// makes its own from it
 class GraphicsDevice : public Counted {
 public:
     static const Vftable vftable;
@@ -261,14 +264,14 @@ public:
     GraphicsDevice *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
 
     ByteText name;                      // its name
-    int backend;                        // the backend: 1 OpenGL, 2 Glide, 3 Direct3D (0x5fdcf0)
+    int backend;                        // the backend: 1 OpenGL, 2 Glide, 3 Direct3D
     GraphicsMode *modes;                // its modes, the first
     GraphicsMode *mode;                 // the mode it's to draw in
     int is_whole_screen;                // the whole screen, not a window
     int monitor;                        // the monitor's, as ScreenMonitor's, or 0
 };
 
-// OpenGL's (vtable 0x73aec0, 0x30 bytes, made in 0x5f3e20)
+// OpenGL's (0x30 bytes, made in add_opengl_devices)
 class OpenGlDevice : public GraphicsDevice {
 public:
     static const Vftable vftable;
@@ -288,7 +291,7 @@ struct ScreenMonitor {
     char name[0x20];                    // its name
 };
 
-// The monitors' array (vtable 0x73af0c)
+// The monitors' array
 class MonitorArray {
 public:
     virtual unsigned class_bits();
@@ -326,8 +329,8 @@ extern "C" GraphicsDevices g_graphics_devices;
 // The last twenty frames: when each was, and what it drew
 struct FrameRecord {
     __int64 moment;
-    int field_8;
-    int field_c;
+    int triangles_asked;
+    int triangles_drawn;
 };
 enum { FRAMES = 20 };
 extern "C" FrameRecord g_frame_records[FRAMES];
@@ -343,7 +346,7 @@ extern "C" float g_screen_width_float;  // the same as floats
 extern "C" float g_screen_height_float;
 extern "C" float g_half_screen_width;   // half the width
 extern "C" float g_projection_scale_y;  // the same under OpenGL, negated under the others
-extern "C" float DAT_009dd040;
+extern "C" float DAT_009dd040;          // half the width too; nothing of ours reads it
 extern "C" float g_half_screen_height;  // half the height
 extern "C" float g_colour_scale;        // a colour's largest value: 1, or 255 under Glide
 extern "C" int g_is_glide;              // 1 under Glide
@@ -364,7 +367,7 @@ extern "C" float g_texture_far_edge_offset[2];
 // Settings
 extern "C" int g_shade_smoothly;        // Gouraud shading
 extern "C" int g_filter_textures;       // textures filtered
-extern "C" int g_draw_flag_40_faces;    // faces with a texture of flags 0x40 drawn
+extern "C" int g_draws_unlit_faces;     // faces with a texture of flags 0x40 drawn
 
 // The interface
 
@@ -492,10 +495,10 @@ extern "C" int (__stdcall *g_can_draw_two_textures)();  // whether it can draw a
 // The terrain
 //
 // The cells in sight, with what the settings and the game ask to be shown
-// over it: arrows, terrains and resources, each a texture that 0x612c80,
-// its caller, loads first (0x751bf0, 0x751bd8, 0x751c04). a 0: the cells'
-// triangles in plain blue and green, not lit.
-extern "C" void (__stdcall *g_draw_terrain)(int a, int arrows, int terrains, int resources);
+// over it: arrows, terrains and resources, each a texture that its
+// caller, draw_ground, loads first. is_lit 0: the cells' triangles in plain
+// blue and green.
+extern "C" void (__stdcall *g_draw_terrain)(int is_lit, int arrows, int terrains, int resources);
 // The texture that's taken laid on the cells (x1, y1) to (x2, y2), those
 // in sight: turned by angle (256 a turn) around (x, y) on the map. left,
 // top, right and bottom are its size in cells. White:
@@ -512,9 +515,9 @@ extern "C" void (__stdcall *g_draw_lit_ground_rectangle)(int x1, int y1, int x2,
                                                          float alpha, int fogged);
 
 // Only Glide's start fills these three; OpenGL and Direct3D leave them
-extern "C" void (__stdcall *DAT_009dd058)(int a, int b);  // does nothing (0x5e4480)
+extern "C" void (__stdcall *DAT_009dd058)(int a, int b);  // does nothing in Glide either
 extern "C" void (*DAT_009dd10c)();                        // a blend, which nothing calls
-extern "C" void (__stdcall *DAT_009dd190)(int on);        // 0x5e3d70
+extern "C" void (__stdcall *DAT_009dd190)(int on);        // a state, which nothing sets
 
 // The screen's pixels from (left, top) to (right, bottom), red in the low
 // byte, a line at a time from the top

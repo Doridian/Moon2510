@@ -37,15 +37,15 @@ struct EmptyRect : SavedRect {
     }
 };
 
-class Type_00474ad0;
+class OrderedVehicleElement;
 
 // An array as its base has it: only the last of the slots is its own
 #define ARRAY_BASE(name, destructor, T)                                     \
     class __declspec(novtable) name {                                       \
     public:                                                                 \
         virtual unsigned class_bits();                                      \
-        virtual int read(int a);                                            \
-        virtual int write(int a);                                           \
+        virtual int read(int stream);                                            \
+        virtual int write(int stream);                                           \
         virtual name *destructor(unsigned flags);                           \
                                                                             \
         static const Vftable vftable;                                       \
@@ -56,24 +56,24 @@ class Type_00474ad0;
         int grow_by;                    /* the step it grows by */          \
     };
 
-ARRAY_BASE(Class_007309a0, FUN_0046b1f0, MessageTime)
-ARRAY_BASE(Class_00730a78, FUN_00474a90, MoneyTransfer)
-ARRAY_BASE(Class_00730a88, FUN_00474ad0, Type_00474ad0)
-ARRAY_BASE(Class_00730ac8, FUN_00474b40, Reference)
-ARRAY_BASE(Class_00730ad8, FUN_00474bd0, Reference)
-ARRAY_BASE(Class_00733c90, FUN_004d27a0, Reference)
-ARRAY_BASE(Class_00733c80, FUN_004d2960, Reference)
-ARRAY_BASE(Class_00733bd4, FUN_004d2830, MessageTime)
+ARRAY_BASE(MessageTimeArrayBase, deleting_destructor, MessageTime)
+ARRAY_BASE(MoneyTransferArrayBase, deleting_destructor, MoneyTransfer)
+ARRAY_BASE(OrderedVehicleArrayBase, deleting_destructor, OrderedVehicleElement)
+ARRAY_BASE(WaitingVehicleArrayBase, deleting_destructor, Reference)
+ARRAY_BASE(TransportArrayBase, deleting_destructor, Reference)
+ARRAY_BASE(UnitListArrayBase, deleting_destructor, Reference)
+ARRAY_BASE(CellArrayBase, deleting_destructor, Reference)
+ARRAY_BASE(MessageTimesBase, deleting_destructor, MessageTime)
 
 // One whose vtable alone is used
-class Class_00730a98 { public: static const Vftable vftable; };
+class ResearchQueueBase { public: static const Vftable vftable; };
 
 // The base of the arrays of rectangles, and the array (0x14 bytes)
 class __declspec(novtable) RectangleArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual RectangleArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -84,11 +84,11 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-class __declspec(novtable) Class_007309b0 {
+class __declspec(novtable) SavedRectangleArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0046aa50(Stream *stream);           // read from a stream
-    virtual int FUN_0046ab30(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
 
     static const Vftable vftable;
 
@@ -102,18 +102,18 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-extern "C" Stream *__stdcall FUN_0046b730(Stream *stream,
-                                          const OrderedVehicle *order);            // written
+extern "C" Stream *__stdcall write_ordered_vehicle(Stream *stream,
+                                                   const OrderedVehicle *order);   // written
 
-extern "C" Stream *__stdcall FUN_0046b830(Stream *stream,
-                                          OrderedVehicle *order);                  // and read
+extern "C" Stream *__stdcall read_ordered_vehicle(Stream *stream,
+                                                  OrderedVehicle *order);          // and read
 
-// The array of the vehicles waiting (0x14 bytes; a player's +0xb8)
+// The array of a player's vehicles waiting (0x14 bytes)
 class __declspec(novtable) WaitingVehicleArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
-    virtual int FUN_00474150(Stream *stream);
+    virtual int write(Stream *stream);
     virtual WaitingVehicleArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -125,10 +125,10 @@ public:
 };
 
 // That slot, read from a saved game
-struct Type_00474c60 {
-    int FUN_00474c60(Stream *stream);
+struct WaitingVehicleSlot {
+    int read(Stream *stream);
 
-    WaitingVehicleArray *field_0;
+    WaitingVehicleArray *array;
 };
 
 // An array and its elements let go of: the vtable of its base stored first.
@@ -154,12 +154,12 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsi
     return array;
 }
 
-// The values of files in the index (0x4639f0)
+// The values of files in the index
 class __declspec(novtable) FileValueArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0046a900(Stream *stream);           // read from a stream
-    virtual int FUN_0046a9d0(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
 
     static const Vftable vftable;
 

@@ -4,10 +4,10 @@
 #include "index.h"
 #include "settings.h"
 
-extern "C" const char DAT_00750fe8[];       // two numbers and a dot between
-extern "C" const char LSDAT_00776354[];     // a dot and a number
-extern "C" const char DAT_00757624[];       // a dot, a number, a dot and a number
-extern "C" char DAT_00740cc0[];             // the version resource's root
+extern "C" const char g_dotted_numbers_format[];  // two numbers and a dot between
+extern "C" const char g_version_third_format[];  // a dot and a number
+extern "C" const char g_version_rest_format[];  // a dot, a number, a dot and a number
+extern "C" char g_version_root_name[];      // the version resource's root
 
 // The executable's product version, without what's 0 at its end; whether it has one
 extern "C" int __stdcall version_text(ByteText *out)
@@ -28,17 +28,18 @@ extern "C" int __stdcall version_text(ByteText *out)
     GetFileVersionInfoA(path, handle, size, data);
     VS_FIXEDFILEINFO *info;
     UINT length;
-    if (!VerQueryValueA(data, DAT_00740cc0, (void **)&info, &length))
+    if (!VerQueryValueA(data, g_version_root_name, (void **)&info, &length))
         return 0;                           // (data never freed)
-    format_bytes(out, DAT_00750fe8, HIWORD(info->dwProductVersionMS), LOWORD(info->dwProductVersionMS));
+    format_bytes(out, g_dotted_numbers_format, HIWORD(info->dwProductVersionMS),
+                 LOWORD(info->dwProductVersionMS));
     if (info->dwProductVersionLS) {
         ByteText rest;
         rest.init();
         if (LOWORD(info->dwProductVersionLS))
-            format_bytes(&rest, DAT_00757624, HIWORD(info->dwProductVersionLS),
+            format_bytes(&rest, g_version_rest_format, HIWORD(info->dwProductVersionLS),
                          LOWORD(info->dwProductVersionLS));
         else
-            format_bytes(&rest, LSDAT_00776354, HIWORD(info->dwProductVersionLS));
+            format_bytes(&rest, g_version_third_format, HIWORD(info->dwProductVersionLS));
         out->append(rest.buffer->text);
         rest.release();
     }
@@ -53,7 +54,7 @@ static __forceinline void add_name(ByteTextList *names, const char *name)
     names->elements[index].assign(name);
 }
 
-int SettingsKey::FUN_007005c0(ByteTextList *names)
+int SettingsKey::list_subkeys(ByteTextList *names)
 {
     ByteText name;
     name.init();

@@ -48,41 +48,48 @@
     }
 
 // Shot (kind 0x10401, src/kinds.cpp)
-POOL(DAT_00766f40, ROOM_OF(Shot, 0x138), Class_00730400, 1, FUN_0045fc60, FUN_0045fc90,
-     allocate_shot, FUN_0045fe30, own_delete_pool)
+POOL(g_shot_pool, ROOM_OF(Shot, 0x138), ShotPool, 1, make_shot_pool, destruct_shot_pool,
+     allocate_shot, free_shot, own_delete_pool)
 // GroundMark (0x20401)
-POOL(DAT_00766530, ROOM_OF(GroundMark, 0x74), Class_00730404, 1, FUN_0045fec0, FUN_0045fef0,
-     allocate_flash, FUN_00460090, own_delete_pool)
+POOL(g_ground_mark_pool, ROOM_OF(GroundMark, 0x74), GroundMarkPool, 1, make_ground_mark_pool,
+     destruct_ground_mark_pool,
+     allocate_ground_mark, free_ground_mark, own_delete_pool)
 // HeldGroundMark (0x1020401)
-POOL(DAT_00765b20, ROOM_OF(HeldGroundMark, 0x8c), Class_00730408, 1, FUN_00460120, FUN_00460150,
-     FUN_004601b0, FUN_004602f0, own_delete_pool)
+POOL(g_held_ground_mark_pool, ROOM_OF(HeldGroundMark, 0x8c), HeldGroundMarkPool, 1,
+     make_held_ground_mark_pool, destruct_held_ground_mark_pool,
+     allocate_held_ground_mark, free_held_ground_mark, own_delete_pool)
 // Debris (0x40401)
-POOL(DAT_00765110, ROOM_OF(Debris, 0x8c), Class_0073040c, 1, FUN_00460380, FUN_004603b0,
-     FUN_00460410, FUN_00460550, own_delete_pool)
+POOL(g_debris_pool, ROOM_OF(Debris, 0x8c), DebrisPool, 1, make_debris_pool, destruct_debris_pool,
+     allocate_debris, free_debris, own_delete_pool)
 // PuffSource (0x80401)
-POOL(DAT_00764700, ROOM_OF(PuffSource, 0xac), Class_00730410, 1, FUN_004605e0, FUN_00460610,
-     allocate_effect, FUN_004607b0, own_delete_pool)
+POOL(g_puff_source_pool, ROOM_OF(PuffSource, 0xac), PuffSourcePool, 1, make_puff_source_pool,
+     destruct_puff_source_pool,
+     allocate_puff_source, free_effect, own_delete_pool)
 // (not among the saved classes)
-POOL(DAT_00763cf0, ROOM_OF(Puff, 0x14), Class_00730414, 0, FUN_00460840, FUN_00460870,
-     FUN_004608d0, FUN_00460a10, own_delete_pool)
+POOL(g_puff_pool, ROOM_OF(Puff, 0x14), PuffPool, 0, make_puff_pool, destruct_puff_pool,
+     allocate_puff, free_puff, own_delete_pool)
 // BuildingBeam (0x2100401)
-POOL(DAT_007632e0, ROOM_OF(BuildingBeam, 0x90), Class_00730418, 1, FUN_00460aa0, FUN_00460ad0,
-     FUN_00460b30, FUN_00460c70, own_delete_pool)
+POOL(g_building_beam_pool, ROOM_OF(BuildingBeam, 0x90), BuildingBeamPool, 1, make_building_beam_pool,
+     destruct_building_beam_pool,
+     allocate_building_beam, free_building_beam, own_delete_pool)
 // LinkBeam (0x1100401)
-POOL(DAT_007628d0, ROOM_OF(LinkBeam, 0x80), Class_0073041c, 1, FUN_00460d00, FUN_00460d30,
-     FUN_00460d90, FUN_00460ed0, own_delete_pool)
+POOL(g_link_beam_pool, ROOM_OF(LinkBeam, 0x80), LinkBeamPool, 1, make_link_beam_pool, destruct_link_beam_pool,
+     allocate_link_beam, free_link_beam, own_delete_pool)
 // TimedSteps (0x10004)
-POOL(DAT_00761ec0, ROOM_OF(TimedSteps, 0x2c), Class_00730420, 1, FUN_00460f60, FUN_00460f90,
-     FUN_00460ff0, FUN_00461130, own_delete_pool)
+POOL(g_timed_steps_pool, ROOM_OF(TimedSteps, 0x2c), TimedStepsPool, 1, make_timed_steps_pool,
+     destruct_timed_steps_pool,
+     allocate_timed_steps, free_timed_steps, own_delete_pool)
 // (not among the saved classes)
 POOL(DAT_007614b0, ROOM_OF(BYTE[0x34 * sizeof(void *) / 4], 0x34), Class_00730424, 0, FUN_004611c0,
-     FUN_004611f0, FUN_00461250, FUN_00461390, own_delete_pool)
+     FUN_004611f0, FUN_00461250, free_screen_picture, own_delete_pool)
 // the commands, UnitCommand (0x8004, src/command.h)
-POOL(DAT_00760aa0, ROOM_OF(UnitCommand, 0x28), Class_00730428, 0, FUN_00461420, FUN_00461450,
-     allocate_command, FUN_004615e0, own_delete_pool)
+POOL(g_unit_command_pool, ROOM_OF(UnitCommand, 0x28), UnitCommandPool, 0, make_unit_command_pool,
+     destruct_unit_command_pool,
+     allocate_command, free_command, own_delete_pool)
 // Mine (0x801)
-POOL(DAT_00760090, ROOM_OF(Mine, 0x74), Class_0073042c, 1, FUN_00461670, FUN_004616a0,
-     allocate_object, FUN_00461840, own_delete_pool)
+POOL(g_mine_pool, ROOM_OF(Mine, 0x74), MinePool, 1, make_mine_pool, destruct_mine_pool,
+     allocate_mine, free_mine, own_delete_pool)
 // (not among the saved classes)
-POOL(DAT_0075f680, ROOM_OF(MapRegion, 0x50), Class_00730430, 0, FUN_004618d0, FUN_00461900,
-     FUN_00461960, FUN_00461aa0, own_delete_pool)
+POOL(g_map_region_pool, ROOM_OF(MapRegion, 0x50), MapRegionPool, 0, make_map_region_pool,
+     destruct_map_region_pool,
+     allocate_map_region, free_map_region, own_delete_pool)

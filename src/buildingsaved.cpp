@@ -48,25 +48,25 @@ static __forceinline void write_array(Stream *stream, NumberArray &array)
 static __forceinline void read_array(Stream *stream, ObjectWithOrdersArray &array)
 {
     ObjectWithOrdersArray *saved = &array;
-    if (!saved->FUN_004381d0(stream))
+    if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void write_array(Stream *stream, ObjectWithOrdersArray &array)
 {
     ObjectWithOrdersArray *saved = &array;
-    if (!saved->FUN_00438420(stream))
+    if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void read_array(Stream *stream, HeldPairArray &array)
 {
     HeldPairArray *saved = &array;
-    if (!saved->FUN_00438510(stream))
+    if (!saved->read(stream))
         stream->status = STATUS_MISUSE;
 }
 static __forceinline void write_array(Stream *stream, HeldPairArray &array)
 {
     HeldPairArray *saved = &array;
-    if (!saved->FUN_00438710(stream))
+    if (!saved->write(stream))
         stream->status = STATUS_MISUSE;
 }
 
@@ -92,7 +92,7 @@ int Building::own_read(Stream *stream)
     read_value(stream, has_puff_sources);
     read_value(stream, puff_players);
     read_value(stream, puff_look_ticks);
-    read_object(stream, field_134);
+    read_object(stream, building_to_carry);
     read_value(stream, left_to_carry);
     read_array(stream, places_to_carry);
     read_value(stream, state);
@@ -110,7 +110,7 @@ int Building::own_read(Stream *stream)
     read_value(stream, source_stock);
     read_value(stream, source_stock_taken);
     read_value(stream, energy_room);
-    read_value(stream, field_198);
+    read_value(stream, energy_per_tick);
     read_value(stream, energy);
     read_value(stream, state_ticks);
     read_array(stream, production_queue);
@@ -130,10 +130,10 @@ int Building::own_read(Stream *stream)
     read_value(stream, is_reserved);
     read_value(stream, reserved_tick);
     read_position(stream, mined_tile);
-    read_value(stream, field_208);
+    read_value(stream, is_processing_loads);
     read_value(stream, resources_brought);
-    read_value(stream, field_210);
-    read_value(stream, field_214);
+    read_value(stream, load_ticks_left);
+    read_value(stream, vehicle_at_door);
     read_value(stream, money_to_go);
     read_value(stream, field_220);
     read_entry_id(stream, &ammunition_entry);
@@ -143,7 +143,7 @@ int Building::own_read(Stream *stream)
     read_object(stream, raised_building);
     read_position(stream, raised_position);
     read_value(stream, raised_direction);
-    read_value(stream, field_248);
+    read_value(stream, levels_ground);
     if (!((SavedRect *)&levelled_area)->read(stream))
         stream->status = STATUS_MISUSE;
     read_value(stream, raising_ticks);
@@ -162,10 +162,10 @@ int Building::own_read(Stream *stream)
     }
     read_value(stream, held_up_joins);
     read_object(stream, money_transport);
-    read_value(stream, field_28c);
-    read_value(stream, field_290);
+    read_value(stream, money_being_sent);
+    read_value(stream, money_goal);
     read_object(stream, linked_building);
-    read_value(stream, field_298);
+    read_value(stream, has_passing_vehicle);
     read_value(stream, is_paired);
     read_value(stream, suppliers_response);
     BYTE there;
@@ -175,19 +175,19 @@ int Building::own_read(Stream *stream)
         supply_units = array ? array->construct() : 0;
         supply_units->FUN_004159c0(stream);
     }
-    read_value(stream, field_2a8);
+    read_value(stream, supply_unit_room);
     read_array(stream, waiting_orders);
-    read_array(stream, field_2c0);
+    read_array(stream, orders_without_ammunition);
     read_array(stream, object_pairs);
     read_value(stream, is_transport_centre_active);
-    read_value(stream, field_2ec[0]);
-    read_value(stream, field_2ec[1]);
-    read_value(stream, field_2ec[2]);
-    read_value(stream, field_2ef);
+    read_value(stream, weather_order[0]);
+    read_value(stream, weather_order[1]);
+    read_value(stream, weather_order[2]);
+    read_value(stream, headquarters_ai);
     read_value(stream, ai_number);
     read_value(stream, exit_target_to_send);
     read_value(stream, money);
-    read_value(stream, field_284);
+    read_value(stream, checks_joins);
     if (save_is_at_least(10, 2))
         read_value(stream, ticks_of_record);
     else
@@ -216,7 +216,7 @@ int Building::own_write(Stream *stream)
     write_value(stream, has_puff_sources);
     write_value(stream, puff_players);
     write_value(stream, puff_look_ticks);
-    stream->write_object(field_134);
+    stream->write_object(building_to_carry);
     write_value(stream, left_to_carry);
     write_array(stream, places_to_carry);
     write_value(stream, state);
@@ -234,7 +234,7 @@ int Building::own_write(Stream *stream)
     write_value(stream, source_stock);
     write_value(stream, source_stock_taken);
     write_value(stream, energy_room);
-    write_value(stream, field_198);
+    write_value(stream, energy_per_tick);
     write_value(stream, energy);
     write_value(stream, state_ticks);
     write_array(stream, production_queue);
@@ -254,10 +254,10 @@ int Building::own_write(Stream *stream)
     write_value(stream, is_reserved);
     write_value(stream, reserved_tick);
     write_position(stream, mined_tile);
-    write_value(stream, field_208);
+    write_value(stream, is_processing_loads);
     write_value(stream, resources_brought);
-    write_value(stream, field_210);
-    write_value(stream, field_214);
+    write_value(stream, load_ticks_left);
+    write_value(stream, vehicle_at_door);
     write_value(stream, money_to_go);
     write_value(stream, field_220);
     write_entry_id(stream, ammunition_entry);
@@ -267,7 +267,7 @@ int Building::own_write(Stream *stream)
     stream->write_object(raised_building);
     write_position(stream, raised_position);
     write_value(stream, raised_direction);
-    write_value(stream, field_248);
+    write_value(stream, levels_ground);
     if (!((SavedRect *)&levelled_area)->write(stream))
         stream->status = STATUS_MISUSE;
     write_value(stream, raising_ticks);
@@ -276,34 +276,34 @@ int Building::own_write(Stream *stream)
     for (i = 0; i < 2; i++) {
         write_value(stream, (BYTE)(joined_objects[i] != 0));
         if (joined_objects[i])
-            joined_objects[i]->FUN_00474150(stream);
+            joined_objects[i]->write(stream);
         stream->write_object(joined_buildings[i]);
         write_value(stream, joins_on[i]);
     }
     write_value(stream, held_up_joins);
     stream->write_object((CountedObject *)money_transport);
-    write_value(stream, field_28c);
-    write_value(stream, field_290);
+    write_value(stream, money_being_sent);
+    write_value(stream, money_goal);
     stream->write_object(linked_building);
-    write_value(stream, field_298);
+    write_value(stream, has_passing_vehicle);
     write_value(stream, is_paired);
     write_value(stream, suppliers_response);
     write_value(stream, (BYTE)(supply_units != 0));
     if (supply_units)
-        supply_units->FUN_00474150(stream);
-    write_value(stream, field_2a8);
+        supply_units->write(stream);
+    write_value(stream, supply_unit_room);
     write_array(stream, waiting_orders);
-    write_array(stream, field_2c0);
+    write_array(stream, orders_without_ammunition);
     write_array(stream, object_pairs);
     write_value(stream, is_transport_centre_active);
-    write_value(stream, field_2ec[0]);
-    write_value(stream, field_2ec[1]);
-    write_value(stream, field_2ec[2]);
-    write_value(stream, field_2ef);
+    write_value(stream, weather_order[0]);
+    write_value(stream, weather_order[1]);
+    write_value(stream, weather_order[2]);
+    write_value(stream, headquarters_ai);
     write_value(stream, ai_number);
     write_value(stream, exit_target_to_send);
     write_value(stream, money);
-    write_value(stream, field_284);
+    write_value(stream, checks_joins);
     write_value(stream, ticks_of_record);
     return 1;
 }

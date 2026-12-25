@@ -18,12 +18,12 @@ public:
     IUnknown *field_0;
     IUnknown *field_4;
     IUnknown *field_8;
-    IUnknown *field_c;
-    IUnknown *field_10;
-    Texture *field_14;
-    Texture *field_18;
+    IUnknown *picture_sample;
+    IUnknown *picture_surface;
+    Texture *texture;
+    Texture *second_texture;
     BYTE unknown_1c[4];
-    __int64 field_20;                   // how long it is
+    __int64 duration;                   // how long it is
     int is_running;                     // whether it goes on
     float shown_part[4];                // where it's shown
 };

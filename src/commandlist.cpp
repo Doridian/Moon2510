@@ -19,9 +19,9 @@ static __forceinline void copy(MenuCommand &to, const MenuCommand &from)
 {
     to.command_type = from.command_type;
     to.has_second_name = from.has_second_name;
-    to.field_8 = from.field_8;
-    to.field_c = from.field_c;
-    to.field_10 = from.field_10;
+    to.units_differ = from.units_differ;
+    to.is_hidden = from.is_hidden;
+    to.works_by_key = from.works_by_key;
     share_text(to.command_name, from.command_name);
     to.parameter = from.parameter;
     share_text(to.second_name, from.second_name);
@@ -35,9 +35,9 @@ struct CommandCopy {
     {
         raw.field_0 = from.command_type;
         raw.field_4 = from.has_second_name;
-        raw.field_8 = from.field_8;
-        raw.field_c = from.field_c;
-        raw.field_10 = from.field_10;
+        raw.field_8 = from.units_differ;
+        raw.field_c = from.is_hidden;
+        raw.field_10 = from.works_by_key;
         raw.field_14.field_0 = from.command_name.buffer;
         raw.field_14.field_0->references++;
         raw.field_18 = from.parameter;
@@ -69,9 +69,9 @@ static __forceinline void construct_elements(MenuCommand *elements, int count)
         if (made) {
             made->command_type = 2;
             made->has_second_name = 0;
-            made->field_8 = 0;
-            made->field_c = 0;
-            made->field_10 = 0;
+            made->units_differ = 0;
+            made->is_hidden = 0;
+            made->works_by_key = 0;
             made->parameter = 0;
             made->key = -1;
         }
@@ -90,17 +90,17 @@ void SelectionCommandArray::add(const MenuCommand &command)
         if (elements[i].command_type == command.command_type) {
             if (i == -1)
                 break;
-            if ((command.field_c == 0) != (elements[i].field_c == 0))
-                elements[i].field_c = 0;
-            if ((command.field_10 == 0) != (elements[i].field_10 == 0))
-                elements[i].field_10 = 1;
-            if (elements[i].has_second_name && !elements[i].field_8) {
+            if ((command.is_hidden == 0) != (elements[i].is_hidden == 0))
+                elements[i].is_hidden = 0;
+            if ((command.works_by_key == 0) != (elements[i].works_by_key == 0))
+                elements[i].works_by_key = 1;
+            if (elements[i].has_second_name && !elements[i].units_differ) {
                 // the two have different names: it goes by none of them
                 const WCHAR *name = elements[i].command_name.buffer->text;
                 if (lstrlenW(name) == (int)command.command_name.buffer->length
                     && !wcscmp(command.command_name.buffer->text, name))
                     return;
-                elements[i].field_8 = 1;
+                elements[i].units_differ = 1;
                 return;
             }
             if (command.parameter == elements[i].parameter)
@@ -115,7 +115,7 @@ void SelectionCommandArray::add(const MenuCommand &command)
         }
     int index = count;
     set_size(index + 1, -1, 1);
-    elements[index].FUN_0047ad60(&command);
+    elements[index].assign(&command);
 }
 
 static __forceinline void sort(SelectionCommandArray *list, int first, int last, int called)
@@ -138,7 +138,7 @@ static __forceinline void sort(SelectionCommandArray *list, int first, int last,
         CommandCopy kept(list->elements[i]);
         copy(list->elements[i], list->elements[j]);
         if (called)
-            list->elements[j].FUN_0047ad60(kept.command());
+            list->elements[j].assign(kept.command());
         else
             copy(list->elements[j], *kept.command());
         i++;

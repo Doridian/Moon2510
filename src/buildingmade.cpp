@@ -35,7 +35,7 @@ Building *Building::construct()
     supplier = 0;
     for (i = 0; i < 2; i++)
         puff_sources[i] = 0;
-    field_134 = 0;
+    building_to_carry = 0;
     ::construct(places_to_carry);
     carrier = 0;
     ::construct(carried);
@@ -61,7 +61,7 @@ Building *Building::construct()
     linked_building = 0;
     supply_units = 0;
     ::construct(waiting_orders);
-    ::construct(field_2c0);
+    ::construct(orders_without_ammunition);
     ::construct(object_pairs);
     set_vftable(this, &vftable);
     is_to_be_on = 1;
@@ -92,7 +92,7 @@ Building *Building::construct()
     money_in_all = 0;
     has_puff_sources = 0;
     left_to_carry = 0;
-    field_2a8 = -1;
+    supply_unit_room = -1;
     suppliers_response = 2;
     is_transport_centre_active = 0;
     number = -1;
@@ -104,11 +104,11 @@ Building *Building::construct()
     is_paired = 0;
     puff_look_ticks = 0x1e;
     levelled_height = 0;
-    field_2ef = -1;
+    headquarters_ai = -1;
     ai_number = 0;
     exit_target_to_send = 0;
     money = 0;
-    field_284 = 0;
+    checks_joins = 0;
     ticks_of_record = 0;
     return this;
 }
@@ -117,7 +117,7 @@ void Building::destruct()
 {
     set_vftable(this, &vftable);
     object_pairs.destruct();
-    field_2c0.destruct();
+    orders_without_ammunition.destruct();
     waiting_orders.destruct();
     ::destroy(supply_units);
     let_go(linked_building);
@@ -140,7 +140,7 @@ void Building::destruct()
         places_to_carry.elements = 0;
     }
     set_vftable(&places_to_carry, &ArrayRoot::vftable);
-    let_go(field_134);
+    let_go(building_to_carry);
     let_go_all(puff_sources, 2);
     let_go(supplier);
     CActive::destruct();

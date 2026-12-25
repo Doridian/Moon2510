@@ -11,15 +11,15 @@
 #include "stream.h"
 
 extern "C" const WCHAR *__stdcall kept_text(const char *key);       // a text by its key
-extern "C" const WCHAR DAT_00751fb4[];
-extern "C" void __stdcall FUN_006d1e20(Stream *stream);             // the stream of the helpers
-extern "C" RunningScript *__stdcall FUN_006ce6e0(unsigned size);
-extern "C" int __stdcall FUN_006ce790(Stream *stream, ScriptReference *script);
-extern "C" void __stdcall FUN_006ce770(Stream *stream, ScriptReference *script);
+extern "C" const WCHAR g_nameless_script_title[];
+extern "C" void __stdcall set_script_state_stream(Stream *stream);  // the stream of the helpers
+extern "C" RunningScript *__stdcall make_empty_script_copy(unsigned size);
+extern "C" int __stdcall write_held_object(Stream *stream, ScriptReference *script);
+extern "C" void __stdcall read_script_reference(Stream *stream, ScriptReference *script);
 
 // --- the arrays ---------------------------------------------------------------
 
-void Class_00751cb0::set_size(int size, int step, int free)
+void NumberedObjectArray::set_size(int size, int step, int free)
 {
     array_set_size(this, size, step, free);
 }
@@ -29,7 +29,7 @@ void ScriptHandlerArray::set_size(int size, int step, int free)
     array_set_size(this, size, step, free);
 }
 
-void Class_00751ce0::set_size(int size, int step, int free)
+void ScriptEventArray::set_size(int size, int step, int free)
 {
     array_set_size(this, size, step, free);
 }
@@ -102,16 +102,16 @@ LoadedScript *LoadedScript::construct()
     return this;
 }
 
-inline void destruct_elements(Type_00751cb0 *elements, int count)
+inline void destruct_elements(NumberedObject *elements, int count)
 {
     for (; count; count--, elements++)
-        if (elements->field_4)
-            elements->field_4->release_reference();
+        if (elements->object)
+            elements->object->release_reference();
 }
 
 __forceinline void ScriptImage::destruct()
 {
-    set_vftable(&field_30, &Class_00751cb0::vftable);
+    set_vftable(&field_30, &NumberedObjectArray::vftable);
     if (field_30.elements) {
         destruct_elements(field_30.elements, field_30.count);
         deallocate(field_30.elements);
@@ -173,7 +173,7 @@ LoadedScript *LoadedScript::own_deleting_destructor(unsigned flags)
 #define IMAGE_MAGIC 0x4f4345
 #define IMAGE_VERSION 2
 
-int LinkedScriptImage::FUN_006d04c0(const GUID &id)
+int LinkedScriptImage::read_file(const GUID &id)
 {
     IndexedFile file;
     file.construct_by_id(&id, MODE_READ);
@@ -181,14 +181,14 @@ int LinkedScriptImage::FUN_006d04c0(const GUID &id)
         file.destruct_called();
         return 0;
     }
-    int read = FUN_006d0520(&file);
+    int read = read_image(&file);
     file.destruct_called();
     return read;
 }
 
 // The next block's count, which the array gets as its size when there's any,
 // and its elements
-int LinkedScriptImage::FUN_006d0520(Stream *stream)
+int LinkedScriptImage::read_image(Stream *stream)
 {
     int magic;
     stream->read(&magic, 4);
@@ -237,7 +237,7 @@ int LinkedScriptImage::FUN_006d0520(Stream *stream)
     return 1;
 }
 
-int LinkedScriptImage::FUN_006d0310(Stream *stream)
+int LinkedScriptImage::write_image(Stream *stream)
 {
     int magic = IMAGE_MAGIC;
     stream->write(&magic, 4);
@@ -276,7 +276,7 @@ int LinkedScriptImage::FUN_006d0310(Stream *stream)
     return 1;
 }
 
-LinkedScriptImage *LinkedScriptImage::FUN_006d0920(const LinkedScriptImage *other)
+LinkedScriptImage *LinkedScriptImage::assign(const LinkedScriptImage *other)
 {
     int i;
     variables_size = other->variables_size;
@@ -308,8 +308,8 @@ LinkedScriptImage *LinkedScriptImage::FUN_006d0920(const LinkedScriptImage *othe
 
 __forceinline void LoadedScript::link()
 {
-    unlinked_image.FUN_006d0920(this);
-    FUN_006d02d0((void *const *)g_natives.elements);
+    unlinked_image.assign(this);
+    link_natives((void *const *)g_natives.elements);
     int i;
 #ifdef PORT
     for (i = 0; i < string_relocations.count; i++)
@@ -336,14 +336,14 @@ static __forceinline LoadedScript *load(const GUID &id)
     LoadedScript *script = (LoadedScript *)allocate_cleared(sizeof(LoadedScript));
     if (script)
         script->construct();
-    if (!script->FUN_006d04c0(id)) {
+    if (!script->read_file(id)) {
         if (script)
             script->deleting_destructor(1);
         return 0;
     }
     script->link();
-    script->FUN_006cf540();
-    script->FUN_006cf580();
+    script->link_events();
+    script->link_states();
     g_loaded_scripts.at(id) = script;
     script->script_id = id;
     return script;
@@ -366,7 +366,7 @@ int LoadedScript::own_read(Stream *stream)
         return 0;
     stream->read(&references, 4);
     stream->read(&script_id, sizeof script_id);
-    if (!FUN_006d0520(stream))
+    if (!read_image(stream))
         return 0;
     link();
     int i;
@@ -387,17 +387,17 @@ int LoadedScript::own_write(Stream *stream)
         return 0;
     write_value(stream, references);
     stream->write(&script_id, sizeof script_id);
-    unlinked_image.FUN_006d0310(stream);
+    unlinked_image.write_image(stream);
     return 1;
 }
 
 // --- a running copy saved ------------------------------------------------------
 
 // A slot's deleting destructor
-Type_00751cb0 *Type_00751cb0::deleting_destructor(unsigned flags)
+NumberedObject *NumberedObject::deleting_destructor(unsigned flags)
 {
-    if (field_4)
-        field_4->release_reference();
+    if (object)
+        object->release_reference();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -414,11 +414,11 @@ extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **cop
     }
     int size;
     stream->read_number(size);
-    *copy = FUN_006ce6e0(size);
-    FUN_006ce770(stream, &(*copy)->script);
+    *copy = make_empty_script_copy(size);
+    read_script_reference(stream, &(*copy)->script);
     stream->read_number((*copy)->wait_ticks);
     (*copy)->owner = owner;
-    FUN_006d1e20(stream);
+    set_script_state_stream(stream);
     call_script_handler(*copy, 1);
     return 1;
 }
@@ -428,18 +428,18 @@ extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *cop
     stream->write_number(SAVED_LINK(copy));    // only whether it's 0 is read back
     if (copy) {
         stream->write_number(copy->script.get_script()->get_variables_size());
-        FUN_006ce790(stream, &copy->script);
+        write_held_object(stream, &copy->script);
         stream->write_number(copy->wait_ticks);
-        FUN_006d1e20(stream);
+        set_script_state_stream(stream);
         call_script_handler(copy, 1);
     }
     return 1;
 }
 
 // A script held read, the one there let go of
-extern "C" void __stdcall FUN_006ce770(Stream *stream, ScriptReference *script)
+extern "C" void __stdcall read_script_reference(Stream *stream, ScriptReference *script)
 {
-    stream->read_object((CountedObject **)script->FUN_006ce7b0());
+    stream->read_object((CountedObject **)script->let_go());
 }
 
 // --- a handler slot's descriptor -----------------------------------------------
@@ -459,7 +459,7 @@ const WCHAR *LinkedScriptImage::present_state_text(int slot, ScriptVariables *va
     if (about->state_count || about->state_variable) {
         state = *(unsigned *)((BYTE *)variables + about->state_variable);
         if (state >= about->state_count)
-            return DAT_00751fb4;
+            return g_nameless_script_title;
     }
     return text(about->text_keys[state]);
 }
@@ -491,7 +491,7 @@ const WCHAR *LinkedScriptImage::state_text(int slot, unsigned state)
     return text(about->text_keys[state]);
 }
 
-const WCHAR *LinkedScriptImage::FUN_006cfb20(int slot)
+const WCHAR *LinkedScriptImage::handler_second_name(int slot)
 {
     const ScriptHandler *handler = &handlers.elements[slot];
     if (!handler->function)
@@ -500,20 +500,20 @@ const WCHAR *LinkedScriptImage::FUN_006cfb20(int slot)
     return text(about->text_keys[about->state_count]);
 }
 
-const WCHAR *LinkedScriptImage::FUN_006cfb60(int slot)
+const WCHAR *LinkedScriptImage::handler_description(int slot)
 {
     const ScriptHandler *handler = &handlers.elements[slot];
     if (!handler->function)
         return g_empty_wide_text;
-    return text(descriptor(handler)->field_10);
+    return text(descriptor(handler)->description_key);
 }
 
-int LinkedScriptImage::FUN_006cfba0(int slot)
+int LinkedScriptImage::handler_key(int slot)
 {
     const ScriptHandler *handler = &handlers.elements[slot];
     if (!handler->function)
         return 0;
-    return descriptor(handler)->field_8;
+    return descriptor(handler)->key;
 }
 
 int LinkedScriptImage::get_handler_flags(int slot)
@@ -521,13 +521,13 @@ int LinkedScriptImage::get_handler_flags(int slot)
     const ScriptHandler *handler = &handlers.elements[slot];
     if (!handler->function)
         return 0;
-    return descriptor(handler)->field_c;
+    return descriptor(handler)->handler_flags;
 }
 
 // The entries' map gone with the program
-Class_0073cedc *Class_0073cedc::deleting_destructor(unsigned flags)
+LoadedScriptTable *LoadedScriptTable::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0073cedc::vftable);
+    set_vftable(this, &LoadedScriptTable::vftable);
     remove_all();
     set_vftable(this, &ArrayRoot::vftable);
     if (flags & 1)

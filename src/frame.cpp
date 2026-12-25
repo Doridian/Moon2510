@@ -10,8 +10,8 @@
 #include "stream.h"
 
 extern "C" int g_has_sse;               // the processor has SSE
-extern "C" int DAT_009dd08c;            // Graph.Katmai: and it's to be used
-extern "C" int DAT_009dd0fc;            // Graph.Avi: every frame is written to a file
+extern "C" int g_uses_sse;              // Graph.Katmai: and it's to be used
+extern "C" int g_saves_every_frame;     // Graph.Avi: every frame is written to a file
 extern "C" LightColour g_sun_colour;        // the sun's light,
 extern "C" LightColour g_ambient_light;  // the light everywhere,
 extern "C" LightColour g_scene_ambient_light;  // and that one as the hour has it, kept while an object
@@ -20,10 +20,10 @@ extern "C" float g_gamma_blue;          // the gamma: blue,
 extern "C" float g_gamma_green;         // green,
 extern "C" float g_gamma_red;           // red
 
-extern "C" void __stdcall FUN_0040b340(int a);
+extern "C" void __stdcall set_frame_limit_off(int a);
 
 // All the textures' images let go of by the renderer
-extern "C" void FUN_005fead0()
+extern "C" void forget_texture_uploads()
 {
     for (int i = 0; i < g_texture_table.count; i++)
         g_texture_table.elements[i]->forget_uploads();
@@ -35,7 +35,7 @@ extern "C" void __stdcall choose_vertex_lighting(int how)
 {
     switch (how) {
     case 0:
-        if (g_has_sse && DAT_009dd08c) {
+        if (g_has_sse && g_uses_sse) {
             g_project_vertices = g_project_near_lights_sse;
             break;
         }
@@ -52,7 +52,7 @@ extern "C" void __stdcall choose_vertex_lighting(int how)
 }
 
 // Graph.Ambient, Graph.Diffuse
-extern "C" int __stdcall FUN_005fdc20(const char *text)
+extern "C" int __stdcall graph_ambient_command(const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) == 3) {
@@ -64,7 +64,7 @@ extern "C" int __stdcall FUN_005fdc20(const char *text)
     return 0;
 }
 
-extern "C" int __stdcall FUN_005fdc80(const char *text)
+extern "C" int __stdcall graph_diffuse_command(const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) == 3) {
@@ -79,7 +79,7 @@ extern "C" int __stdcall FUN_005fdc80(const char *text)
 }
 
 // Graph.SetGamma
-extern "C" void __stdcall FUN_005ffa80(const char *text)
+extern "C" void __stdcall graph_set_gamma_command(const char *text)
 {
     float red, green, blue;
     sscanf(text, "%f,%f,%f", &red, &green, &blue);
@@ -158,9 +158,9 @@ extern "C" void save_screen_picture()
 // The same with Graph.Avi on, into Avi000.bmp and on
 extern "C" void save_film_picture()
 {
-    if (!DAT_009dd0fc)
+    if (!g_saves_every_frame)
         return;
-    FUN_0040b340(1);
+    set_frame_limit_off(1);
     char name[MAX_PATH] = "Avi000.bmp";
     for (int i = 0; i < 1000; i++) {
         name[3] = i / 100 + '0';

@@ -50,7 +50,7 @@ void Mount::own_release_all()
     for (int i = 0; i < 4; i++)
         if (mounts[i])
             mounts[i]->release_all();
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
 }
 
 void Mount::own_leave_level(Level *level)
@@ -111,7 +111,7 @@ MapObject *Mount::own_leave_remains(int a, int b)
         facing.tilt = 0;
         facing.roll = 0;
         position_on_map(&position);
-        FUN_00477650(&facing.heading);
+        whole_heading(&facing.heading);
         const int *values = (const int *)entry_values;
         PlayerPart *part = owner_part();
         MapObject *left = make_map_object(values[0x34 / 4], part, 1);
@@ -135,7 +135,7 @@ MapObject *Mount::own_leave_remains(int a, int b)
     return 0;
 }
 
-BYTE Mount::FUN_0045e6b0()
+BYTE Mount::heading_on_carrier()
 {
     MapObject *on = parent;
     if (IS_A(on, OBJECT_ACTIVE))
@@ -151,10 +151,10 @@ void Mount::own_position_of_part(MapObject *part, Position *position)
     position->add(place);
 }
 
-void Mount::own_place_of_part(MapObject *part, BYTE *a, BYTE *b)
+void Mount::own_place_of_part(MapObject *part, BYTE *direction, BYTE *angle)
 {
-    *b = mesh->mesh_slots[0].angle;
-    *a = mesh->mesh_slots[0].direction;
+    *angle = mesh->mesh_slots[0].angle;
+    *direction = mesh->mesh_slots[0].direction;
 }
 
 // Turned a tick's worth from one heading towards another, no further from

@@ -1,7 +1,10 @@
 // The console's commands and variables: each a name, a help text and either
-// a variable's address or a function, given by most subsystems in static
-// initializers (311 calls of ConsoleEntry::add). A line of text runs one, sets it or
-// shows it (Console::run_line); a line can also wait for a time (Console::run_later).
+// a variable's address or a function. Most subsystems add theirs as the program
+// starts (ConsoleEntry::add). A line of text runs one, sets it or shows it
+// (Console::run_line); a line can also wait for a time (Console::run_later).
+//
+// To add one: Command().add_int("Name", variable)->add(), or of the other
+// constructors of ConsoleEntry the one for the variable's or function's kind.
 #ifndef E2150_CONSOLE_H
 #define E2150_CONSOLE_H
 
@@ -24,8 +27,8 @@ enum {
 // The other bits of ConsoleEntry::entry_flags
 enum {
     COMMAND_NO_ARGUMENT = 0x100,        // an argument is refused
-    COMMAND_DEFAULT = 0x200,            // field_14 stands for a missing argument
-    COMMAND_BIT = 0x400,                // the variable's bits field_18, on or off
+    COMMAND_DEFAULT = 0x200,            // default_argument stands for a missing one
+    COMMAND_BIT = 0x400,                // changed_bits of the variable, on or off
     COMMAND_FUNCTION = 0x800            // a function, not a variable
 };
 
@@ -58,8 +61,8 @@ union ConsoleTarget {
     int (__stdcall *text)(const char *argument);
 };
 
-// The kinds' limits when a command gives none (a static in an inline
-// function, at 0xa66d44): the lowest and the highest, by kind - 1
+// The kinds' limits when a command gives none: the lowest and the highest, by
+// kind - 1
 struct DefaultLimits {
     DefaultLimits();
     ~DefaultLimits() {}
@@ -93,8 +96,8 @@ public:
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
     ConsoleEntry *limits(ConsoleLimit lowest, ConsoleLimit highest);
-    ConsoleEntry *FUN_006f1430(ConsoleLimit bits);
-    ConsoleEntry *FUN_006f1460(ConsoleLimit value);
+    ConsoleEntry *set_bits(ConsoleLimit bits);
+    ConsoleEntry *set_default(ConsoleLimit value);
 
     void destruct_called();             // the destructor, out of line (src/setup.cpp)
 
@@ -138,11 +141,11 @@ public:
         target_object = other->target_object;
     }
 
-    ByteText name;                      // its name
-    ByteText help;                      // its help
-    int entry_flags;                    // bits: the kinds, COMMAND_*
-    ConsoleValue lowest;                // the lowest
-    ConsoleValue highest;               // the highest
+    ByteText name;
+    ByteText help;                      // shown after its description
+    int entry_flags;                    // the argument's kind, the result's << 4, and COMMAND_*
+    ConsoleValue lowest;                // the argument's limits
+    ConsoleValue highest;
     ConsoleValue default_argument;      // for a missing argument
     int changed_bits;                   // the bits COMMAND_BIT changes
     ConsoleTarget target;               // what it runs or sets
@@ -162,10 +165,10 @@ public:
 
     WaitingLine *own_deleting_destructor(unsigned flags);  // the deleting destructor (slot 3)
 
-    unsigned due_time;                  // the time
+    unsigned due_time;                  // when it's run, by Console::current_time
     int period;                         // the time until it's run again, 0 for never
     int times_left;                     // how many times more, 0 for ever
-    ByteText line;                      // the line
+    ByteText line;                      // what's run
 };
 
 // The waiting lines (0x18 bytes), sorted: the shape of the arrays in
@@ -273,7 +276,7 @@ class Console {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int write_to_stream(int a);
     virtual Console *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -342,8 +345,8 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step
-    WaitingLineArray waiting_lines;     // the waiting lines
-    unsigned current_time;              // the time
+    WaitingLineArray waiting_lines;     // by their time
+    unsigned current_time;              // what run_due_lines was called with last
     unsigned last_time;                 // the time of the last line made to wait
     void (__stdcall *write_function)(const WCHAR *text);  // where it writes
 };

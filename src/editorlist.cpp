@@ -6,9 +6,9 @@
 #include "entryname.h"
 #include "editorlists.h"
 
-extern "C" const char DAT_007544a0[];   // %s # %s %s %s %s
-extern "C" const char DAT_007457f0[];   // "translate"
-extern "C" const char DAT_00748e88[];   // "translateShort"
+extern "C" const char g_editor_line_format[];  // %s # %s %s %s %s
+extern "C" const char g_translate_prefix[];  // "translate"
+extern "C" const char g_translate_short_prefix[];  // "translateShort"
 extern "C" const WCHAR LSDAT_00773958[];    // +
 extern "C" const WCHAR LSDAT_00763e24[];    // a space
 
@@ -36,12 +36,12 @@ static __forceinline int describe(const ByteText &names, WideText &line, WideTex
     char name[PARTS][PART_LENGTH];
     ByteText text;
     text.copy(&names);
-    int count = sscanf(text.buffer->text, DAT_007544a0, name[0], name[1], name[2], name[3], name[4]);
+    int count = sscanf(text.buffer->text, g_editor_line_format, name[0], name[1], name[2], name[3], name[4]);
     text.release();
     int entry = g_parameters.find_entry(name[0]);
     if (entry == -1)
         return 0;
-    entry_name(line, entry, DAT_007457f0, 0);
+    entry_name(line, entry, g_translate_prefix, 0);
     int is_building = (g_parameters.values_by_id(entry)[0].word & 0x10101) == 0x10101;
     for (int i = 1; i < count; i++) {
         char *carried = strchr(name[i], '@');
@@ -51,10 +51,10 @@ static __forceinline int describe(const ByteText &names, WideText &line, WideTex
         if (entry == -1)
             continue;
         if (is_building) {
-            entry_name(part, entry, DAT_007457f0, 0);
+            entry_name(part, entry, g_translate_prefix, 0);
             join(line, LSDAT_00773958, part);
         } else {
-            entry_name(part, entry, DAT_00748e88, 1);
+            entry_name(part, entry, g_translate_short_prefix, 1);
             join(line, LSDAT_00763e24, part);
         }
         if (!carried)
@@ -62,9 +62,9 @@ static __forceinline int describe(const ByteText &names, WideText &line, WideTex
         entry = g_parameters.find_entry(carried);
         if (entry == -1)
             continue;
-        entry_name(part, entry, DAT_00748e88, 1);
+        entry_name(part, entry, g_translate_short_prefix, 1);
         if (part.buffer->length == 0)
-            entry_name(part, entry, DAT_007457f0, 0);
+            entry_name(part, entry, g_translate_prefix, 0);
         join(line, LSDAT_00773958, part);
     }
     return 1;
@@ -85,19 +85,19 @@ void MapEditor::list_entries(int what, int race)
             WideText text;
             list->clear();
             text.init();
-            look_up_text(&text, DAT_007543f8);
+            look_up_text(&text, g_editor_start_point_player_key);
             add_starts(list, line, text);
             text.release();
             break;
         }
         case LIST_NOBODYS: names = &neutral_objects; break;
-        case LIST_ARTEFACTS: names = &field_10ac; break;
+        case LIST_ARTEFACTS: names = &artefacts; break;
         case LIST_MARKERS: {
             WideText marker, text;
             WideTextArray lines;
             marker.init();
             text.init();
-            look_up_text(&text, DAT_00754780);
+            look_up_text(&text, g_editor_mark_point_key);
             add_markers(list, g_current_level, marker, text, lines);
             lines.destruct();
             text.release();

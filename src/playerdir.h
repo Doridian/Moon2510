@@ -4,7 +4,7 @@
 
 #include "string.h"
 
-extern "C" ByteText DAT_00789dac;       // the player's directory
+extern "C" ByteText g_player_directory;  // the player's directory
 
 // Text of a known length copied into a string, and a character added to one,
 // inline
@@ -36,7 +36,7 @@ static __forceinline void append(ByteText &string, char c)
 // The player's directory, with a backslash at its end
 static __forceinline void in_players(ByteText &directory)
 {
-    directory.assign(DAT_00789dac.buffer->text);
+    directory.assign(g_player_directory.buffer->text);
     unsigned length = directory.buffer->length;
     if (length > 0 && directory.own()[length - 1] != '\\')
         append(directory, '\\');

@@ -7,13 +7,18 @@
 #include "widgets.h"
 #include "controls.h"
 #include "pages.h"
+#include "controlflags.h"
 
-const DWORD DRAGGED = 0xc0000;          // field_90's bits 18 and 19
+// The bits of edit_flags: a text to read dragged with the right or the middle button
+enum {
+    DRAG_PRESSED = 0x40000,             // the button is down
+    DRAG_MOVED = 0x80000,               // and the mouse has moved with it
+};
 
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
 
-// One of field_64's bits set by one a dialog's resource has
+// One of control_flags' bits set by one a dialog's resource has
 static __forceinline void take_bit(unsigned &bits, unsigned style, unsigned from, unsigned to)
 {
     if (style & from)
@@ -24,66 +29,66 @@ int EditControl::make_edit(unsigned flags, const RECT *rect, Window *window, int
                            Look *look)
 {
     unsigned bits = 0;
-    if (!(flags & 0x10000000))
-        bits = 0x4000;
-    take_bit(bits, flags, 0x8000000, 1);
-    take_bit(bits, flags, 0x20000, 0x80000000);
-    field_88 = 0x7fffffff;
-    take_bit(bits, flags, 2, 0x200000);
-    take_bit(bits, flags, 1, 0x100000);
-    take_bit(bits, flags, 0x2000, 0x1000000);
-    take_bit(bits, flags, 0x800, 0x2000000);
-    take_bit(bits, flags, 0x20, 0x4000000);
-    take_bit(bits, flags, 4, 0x8000000);
-    take_bit(bits, flags, 0x40, 0x20000000);
-    take_bit(bits, flags, 0x80, 0x10000000);
+    if (!(flags & WS_VISIBLE))
+        bits = CONTROL_HIDDEN;
+    take_bit(bits, flags, WS_DISABLED, CONTROL_DISABLED);
+    take_bit(bits, flags, WS_GROUP, CONTROL_GROUP);
+    most_characters = 0x7fffffff;
+    take_bit(bits, flags, ES_RIGHT, EDIT_RIGHT);
+    take_bit(bits, flags, ES_CENTER, EDIT_CENTRED);
+    take_bit(bits, flags, ES_NUMBER, EDIT_DIGITS);
+    take_bit(bits, flags, ES_READONLY, EDIT_READ_ONLY);
+    take_bit(bits, flags, ES_PASSWORD, EDIT_PASSWORD);
+    take_bit(bits, flags, ES_MULTILINE, EDIT_LINES);
+    take_bit(bits, flags, ES_AUTOVSCROLL, EDIT_FOLLOWS_DOWN);
+    take_bit(bits, flags, ES_AUTOHSCROLL, EDIT_FOLLOWS_ACROSS);
     take_bit(bits, flags, 0x14, 0x40000000);
-    take_bit(bits, flags, 0x200000, 0x10000);
-    take_bit(bits, flags, 0x100000, 0x20000);
-    take_bit(bits, flags, 0x100, 0x400000);
-    take_bit(bits, flags, 0x800000, 0x800000);
+    take_bit(bits, flags, WS_VSCROLL, SCROLL_BAR_UPRIGHT);
+    take_bit(bits, flags, WS_HSCROLL, SCROLL_BAR_ACROSS);
+    take_bit(bits, flags, ES_NOHIDESEL, EDIT_WRAPPED);
+    take_bit(bits, flags, WS_BORDER, EDIT_MARKS);
     selection_start = 0;
-    caret = bits & 0x2000000 ? -1 : 0;
+    caret = bits & EDIT_READ_ONLY ? -1 : 0;
     selection_end = -1;
     scrolled_across = 0;
-    field_86 = 0;
+    scrolled_down = 0;
     edit_flags = 0;
     if (!look)
         look = g_looks[6];
     if (!make(bits, rect, look, window, id, (int)flags < 0 ? 0x10 : 0))
         return 0;
-    if (bits & 0x10000)
+    if (bits & SCROLL_BAR_UPRIGHT)
         set_range_upright(0, 0);
-    if (bits & 0x20000)
+    if (bits & SCROLL_BAR_ACROSS)
         set_range_across(0, 0);
     // No more characters than fit
     if (flags & 0x400) {
         Look *text = g_looks[this->look->held_values(0, 2)[3]];
         RECT client = inner_place();
-        field_88 = width(client) / text->found_font_first(0)->glyphs['W'].glyph_width;
-        if (bits & 0x8000000
+        most_characters = width(client) / text->found_font_first(0)->glyphs['W'].glyph_width;
+        if (bits & EDIT_LINES
             && height(client) / text->found_font_first(0)->line_height > 1)
-            field_88 *= height(client) / text->found_font(0)->line_height;
+            most_characters *= height(client) / text->found_font(0)->line_height;
     }
     return 1;
 }
 
 extern "C" WideText g_password_asterisks;   // a password's asterisks
-extern "C" BYTE DAT_00a3c984;               // whether it's made
+extern "C" BYTE g_password_asterisks_statics;  // whether it's made
 
-extern "C" void FUN_00635d50()
+extern "C" void destruct_password_asterisks()
 {
     g_password_asterisks.destroy();
 }
 
 const WCHAR *EditControl::own_shown_text()
 {
-    if (!(control_flags & 0x4000000))
+    if (!(control_flags & EDIT_PASSWORD))
         return text.chars();
-    if (!(DAT_00a3c984 & 1)) {
-        DAT_00a3c984 |= 1;
+    if (!(g_password_asterisks_statics & 1)) {
+        g_password_asterisks_statics |= 1;
         g_password_asterisks.init();
-        atexit(FUN_00635d50);
+        atexit(destruct_password_asterisks);
     }
     g_password_asterisks.assign(g_empty_wide_text);
     for (int i = 0; i < (int)text.buffer->length; i++) {
@@ -116,7 +121,7 @@ SIZE EditControl::caret_offset()
 
 // --- the mouse -----------------------------------------------------------------
 
-int EditControl::LS_00644bf0()
+int EditControl::own_text_scrolled()
 {
     if (!bar_upright)
         return 0;
@@ -137,26 +142,27 @@ __forceinline int EditControl::line_height()
 
 int EditControl::own_mouse_moved(int x, int y, int keys)
 {
-    if (!(control_flags & 0x8000000)) {
+    if (!(control_flags & EDIT_LINES)) {
         if (focus)
             return focus->mouse_moved(x, y, keys);
         return -1;
     }
-    if (keys & 0x12 && (control_flags & 3 || has_scrolling_text())) {
-        if (!(edit_flags & 0x40000)) {
+    if (keys & (MK_RBUTTON | MK_MBUTTON)
+        && (control_flags & (CONTROL_DISABLED | CONTROL_FOCUSED) || has_scrolling_text())) {
+        if (!(edit_flags & DRAG_PRESSED)) {
             if (bar_upright) {
                 int captured;
-                edit_flags |= 0x40000;
+                edit_flags |= DRAG_PRESSED;
                 press_x = x;
                 press_y = y;
                 if (parent()->focus_child(&captured) != this || captured != 1)
                     parent()->set_focus_child(this, 1);
             }
-        } else if (!(edit_flags & 0x80000) && bar_upright) {
+        } else if (!(edit_flags & DRAG_MOVED) && bar_upright) {
             if (distance(press_x - x, press_y - y) >= g_screen_scale * 5.0f)
-                edit_flags |= 0x80000;
+                edit_flags |= DRAG_MOVED;
         }
-        if (edit_flags & 0x80000) {
+        if (edit_flags & DRAG_MOVED) {
             if (bar_upright && abs(y - press_y) >= g_screen_scale * 5.0f) {
                 int low, high;
                 bar_upright->get_range(low, high);
@@ -180,8 +186,8 @@ int EditControl::own_mouse_moved(int x, int y, int keys)
         }
     } else {
         int captured;
-        edit_flags &= ~DRAGGED;
-        if (!(keys & 1) && focus_child(&captured) == this)
+        edit_flags &= ~(DRAG_PRESSED | DRAG_MOVED);
+        if (!(keys & MK_LBUTTON) && focus_child(&captured) == this)
             parent()->set_focus_child(this, 0);
         if (focus)
             return focus->mouse_moved(x, y, keys);
@@ -191,7 +197,7 @@ int EditControl::own_mouse_moved(int x, int y, int keys)
 
 int EditControl::own_wheel_turned(int x, int y, int turned, int keys)
 {
-    if (!(control_flags & 0x8000000))
+    if (!(control_flags & EDIT_LINES))
         return Window::wheel_turned(x, y, turned, keys);
     if (bar_upright) {
         int low, high;
@@ -215,7 +221,7 @@ int EditControl::own_wheel_turned(int x, int y, int turned, int keys)
 
 int EditControl::own_right_pressed(int x, int y, int keys)
 {
-    if (!(control_flags & 0x8000000))
+    if (!(control_flags & EDIT_LINES))
         return send(WM_RBUTTONDOWN, MAKELONG(x, y));
     parent()->set_focus_child(this, 1);
     return 1;
@@ -224,15 +230,15 @@ int EditControl::own_right_pressed(int x, int y, int keys)
 // A button released: the text no longer dragged, or the window told
 __forceinline int EditControl::let_go(int message, int x, int y, int keys)
 {
-    if (!(control_flags & 0x8000000))
+    if (!(control_flags & EDIT_LINES))
         return send(message, MAKELONG(x, y));
-    if (!(edit_flags & 0x80000)) {
-        if (!(keys & 1))
+    if (!(edit_flags & DRAG_MOVED)) {
+        if (!(keys & MK_LBUTTON))
             parent()->set_focus_child(0, 0);
         return send(message, MAKELONG(x, y));
     }
-    edit_flags &= ~DRAGGED;
-    if (!(keys & 1))
+    edit_flags &= ~(DRAG_PRESSED | DRAG_MOVED);
+    if (!(keys & MK_LBUTTON))
         parent()->set_focus_child(0, 0);
     return 1;
 }
@@ -244,7 +250,7 @@ int EditControl::own_right_released(int x, int y, int keys)
 
 int EditControl::own_middle_pressed(int x, int y, int keys)
 {
-    if (!(control_flags & 0x8000000))
+    if (!(control_flags & EDIT_LINES))
         return send(WM_MBUTTONDOWN, MAKELONG(x, y));
     parent()->set_focus_child(this, 1);
     return 1;
@@ -258,7 +264,7 @@ int EditControl::own_middle_released(int x, int y, int keys)
 int EditControl::own_set_focus(int focus)
 {
     if (!focus)
-        edit_flags &= ~DRAGGED;
+        edit_flags &= ~(DRAG_PRESSED | DRAG_MOVED);
     if (has_scrolling_text())
         return 0;
     {
@@ -277,13 +283,13 @@ int EditControl::own_set_focus(int focus)
             child.window->set_focus(1);
         }
     }
-    if (!(control_flags & 1)) {
+    if (!(control_flags & CONTROL_DISABLED)) {
         if (focus)
-            set_bits(control_flags | 2);
+            set_bits(control_flags | CONTROL_FOCUSED);
         else
-            set_bits(control_flags & ~2);
+            set_bits(control_flags & ~CONTROL_FOCUSED);
         update();
-        if (!(control_flags & 0x2000000)) {
+        if (!(control_flags & EDIT_READ_ONLY)) {
             if (focus)
                 ((Dialog *)window)->input_method_text->set_control(this);
             else
@@ -303,7 +309,7 @@ int EditControl::replace_selection(const WCHAR *text)
     put.init();
     delete_selection();
     int at = caret < 0 ? 0 : caret;
-    int room = field_88 - this->text.buffer->length;
+    int room = most_characters - this->text.buffer->length;
     for (; room > 0 && *text; text++) {
         WCHAR c = *text;
         if (c == '\t') {
@@ -313,7 +319,7 @@ int EditControl::replace_selection(const WCHAR *text)
                 room--;
             }
         } else {
-            if (c == '\n' && control_flags & 0x8000000 || c >= ' ')
+            if (c == '\n' && control_flags & EDIT_LINES || c >= ' ')
                 put.append(c);
             else
                 put.append(L" ");

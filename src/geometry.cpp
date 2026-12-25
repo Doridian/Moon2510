@@ -173,7 +173,7 @@ __forceinline bool MeshNode::write_vertices(Stream *stream)
     return write_elements(stream, elements, blocks);
 }
 
-// A node and the ones after it, as 0x607910 reads them
+// A node and the ones after it written, as they're read
 int MeshNode::write(Stream *stream)
 {
     if (!write_vertices(stream))
@@ -406,7 +406,7 @@ void GeometryMesh::add_omni_lights(const MapObject *object)
 
 // --- the shadows -------------------------------------------------------------
 
-extern "C" float DAT_0075168c;          // Graph.ShadowIntensity
+extern "C" float g_shadow_intensity;    // Graph.ShadowIntensity
 
 __forceinline void clear(SunShadow &shadow, int sun)
 {
@@ -542,7 +542,7 @@ void GeometryMesh::draw_shadow(int facing, int sun)
             deallocate(corners);
         }
     }
-    DWORD color = (DWORD)((light.direction[2] + 0.5f) * DAT_0075168c * 4278190080.0f) & 0xff000000;
+    DWORD color = (DWORD)((light.direction[2] + 0.5f) * g_shadow_intensity * 4278190080.0f) & 0xff000000;
     Texture *texture = make_texture(32, 32, 1, 0x80, 0);
     put_dots(texture, shadow.picture, color);
     set_texture(sun_shadow_textures[facing], texture);
@@ -633,6 +633,8 @@ __forceinline void swap_points(int &x1, int &y1, int &x2, int &y2)
     y2 = t;
 }
 
+// Sorted from the top down, then row by row: both ends of a row go along the
+// edges by whole dots, and what is between them is set
 void ShadowPicture::add_dots_triangle(int x1, int y1, int x2, int y2, int x3, int y3)
 {
     if (y2 < y1)

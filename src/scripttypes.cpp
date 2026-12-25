@@ -33,26 +33,26 @@ __forceinline void ScriptFunctionType::take_types(ScriptType *result, ScriptType
     }
 }
 
-ScriptFunctionType *__cdecl ScriptFunctionType::FUN_006cdba0(const char *name, ScriptType *result,
+ScriptFunctionType *__cdecl ScriptFunctionType::construct_event(const char *name, ScriptType *result,
                                                          TYPES)
 {
     construct();
     set_vftable(this, &ScriptFunctionType::vftable);
     this->name.assign(name);
     take_types(result, TYPES_AFTER(result));
-    field_2c = 0;
+    native_flag = 0;
     native_index = -1;
     return this;
 }
 
-ScriptFunctionType *__cdecl ScriptFunctionType::FUN_006d1010(const char *name, ScriptType *result,
+ScriptFunctionType *__cdecl ScriptFunctionType::construct_state_function(const char *name, ScriptType *result,
                                                          TYPES)
 {
     construct();
-    set_vftable(this, &Class_0073cf40::vftable);
+    set_vftable(this, &StateFunctionVtable::vftable);
     this->name.assign(name);
     take_types(result, TYPES_AFTER(result));
-    field_2c = 0;
+    native_flag = 0;
     native_index = -1;
     return this;
 }
@@ -65,8 +65,8 @@ ScriptFunctionType *ScriptFunctionType::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-NativeFunction *__cdecl NativeFunction::FUN_006d13b0(const void *native, int flag,
-                                                     const char *name, ScriptType *result, TYPES)
+NativeFunction *__cdecl NativeFunction::construct_native(const void *native, int flag,
+                                                         const char *name, ScriptType *result, TYPES)
 {
     construct();
     set_vftable(this, &NativeFunction::vftable);
@@ -84,7 +84,7 @@ NativeFunction *__cdecl NativeFunction::FUN_006d13b0(const void *native, int fla
         array_set_size(&g_natives, index + 1);
     g_natives.elements[index] = native;
     native_index = index;
-    field_2c = flag;
+    native_flag = flag;
     return this;
 }
 
@@ -172,7 +172,7 @@ __forceinline void ScriptType::construct()
     field_4c.construct();
 }
 
-ScriptType *ScriptType::FUN_006d0250(int kind)
+ScriptType *ScriptType::construct_unnamed(int kind)
 {
     construct();
     field_44 = 0;
@@ -184,7 +184,7 @@ ScriptType *ScriptType::FUN_006d0250(int kind)
     return this;
 }
 
-ScriptType *ScriptType::FUN_006ed670(const char *name, int kind)
+ScriptType *ScriptType::construct_named(const char *name, int kind)
 {
     construct();
     set_vftable(this, &ScriptType::vftable);
@@ -197,7 +197,7 @@ ScriptType *ScriptType::FUN_006ed670(const char *name, int kind)
     return this;
 }
 
-ScriptType *ScriptType::FUN_006ee9c0(int, ScriptType *of)
+ScriptType *ScriptType::construct_array(int, ScriptType *of)
 {
     construct();
     set_vftable(this, &ScriptType::vftable);
@@ -235,14 +235,14 @@ ScriptType *ScriptType::own_deleting_destructor(unsigned flags)
 
 // Everything it holds let go of, and its base's the same way: they hold each
 // other
-void ScriptType::FUN_006ed880()
+void ScriptType::let_go_of_all()
 {
     field_14.let_go();
     natives.let_go();
     state_functions.let_go();
     events.let_go();
     if (base_type)
-        base_type->FUN_006ed880();
+        base_type->let_go_of_all();
     base_type.let_go();
     if (field_30.elements) {
         destruct_elements(field_30.elements, field_30.count);
@@ -269,19 +269,19 @@ static __forceinline void add(HeldObject<FunctionList> &list, ScriptFunctionType
     function->less();
 }
 
-ScriptType *ScriptType::FUN_006ee6e0(ScriptFunctionType *state)
+ScriptType *ScriptType::add_state(ScriptFunctionType *state)
 {
     add(state_functions, state);
     return this;
 }
 
-ScriptType *ScriptType::FUN_006ee790(ScriptFunctionType *event)
+ScriptType *ScriptType::add_event(ScriptFunctionType *event)
 {
     add(events, event);
     return this;
 }
 
-ScriptType *ScriptType::FUN_006ee630(ScriptFunctionType *native)
+ScriptType *ScriptType::add_native(ScriptFunctionType *native)
 {
     add(natives, native);
     return this;
@@ -292,13 +292,13 @@ void ScriptType::set_type_index(int index)
     type_index = index;
 }
 
-int ScriptType::LS_007051e0()
+int ScriptType::add_reference()
 {
     return ++references;
 }
 
 // The types let go of: what each holds first, since they hold each other
-extern "C" void FUN_006ed750()
+extern "C" void let_go_of_script_types()
 {
     for (int i = 0; i < g_script_types.count; i++) {
         ScriptType *type = g_script_types.elements[i];
@@ -311,7 +311,7 @@ extern "C" void FUN_006ed750()
         type->state_functions.let_go();
         type->events.let_go();
         if (type->base_type)
-            type->base_type->FUN_006ed880();
+            type->base_type->let_go_of_all();
         type->base_type.let_go();
         type->field_30.set_size(0, -1, 1);
     }
@@ -329,7 +329,7 @@ extern "C" void FUN_006ed750()
 // through (src/natives_runtime.cpp)
 extern "C" Stream *g_script_state_stream;
 
-extern "C" void __stdcall FUN_006d1e20(Stream *stream)
+extern "C" void __stdcall set_script_state_stream(Stream *stream)
 {
     g_script_state_stream = stream;
 }

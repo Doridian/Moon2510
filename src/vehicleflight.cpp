@@ -1,17 +1,20 @@
-// The way a flying vehicle goes on from a tile (Vehicle's Vehicle::next_way_in_air,
+// The way a flying vehicle goes on from a tile (Vehicle::next_way_in_air,
 // src/vehicle.h): its route's next step, with the heights to fly at chosen for
 // the steps after it, and the route looked for again where there are none.
-// A height is 0 to 14 above the ground, 1 more in +0x138, whose bytes are the
+// A height is 0 to 14 above the ground, 1 more in Vehicle::route, whose bytes are the
 // route's tiles: from (the low half) and to. The heights a tile has are a word
 // of bits.
 #include <windows.h>
 #include "vehicleway.h"
 #include "player.h"
+#include "objectflags.h"
+#include "unitvalues.h"
+#include "vehiclebits.h"
 
 extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y);
 extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer);
-extern "C" unsigned __int64 __stdcall FUN_005655c0(int x, int y, int to_x, int to_y, int facing);
-extern "C" unsigned __int64 __stdcall FUN_00565950(unsigned __int64 first, unsigned __int64 second);
+extern "C" unsigned __int64 __stdcall route_in_air(int x, int y, int to_x, int to_y, int facing);
+extern "C" unsigned __int64 __stdcall join_routes(unsigned __int64 first, unsigned __int64 second);
 
 // The route's tiles from where it is: where, how each is flown over (bit 0:
 // up or down, bit 1: up), and the heights it can be flown over at
@@ -34,7 +37,7 @@ struct AirPlan {
 
 #define GROUND(x, y) (g_height_halves[y][x] & 0xfff)
 #define AT(x, y, height) ((GROUND(x, y) + (height) * 32) * 2 - 64)
-#define KIND_OF(vehicle) ((vehicle)->entry_values[38] & 7)
+#define KIND_OF(vehicle) ((vehicle)->entry_values[VALUE_MOVES] & MOVES_MASK)
 #define KIND() KIND_OF(this)
 
 // The heights of a tile that are taken, by what stands there and what flies
@@ -167,8 +170,8 @@ static __forceinline void heights_from_ground(Vehicle *vehicle, int x, int y)
 static __forceinline int wanted_height(Vehicle *vehicle)
 {
     int wanted;
-    if (vehicle->way & ROUTE_ENDS && vehicle->destination_flags & 3)
-        wanted = (vehicle->destination_flags & 3) > 2 ? 14 : 0;
+    if (vehicle->way & ROUTE_ENDS && vehicle->destination_flags & DESTINATION_HEIGHT)
+        wanted = (vehicle->destination_flags & DESTINATION_HEIGHT) > 2 ? 14 : 0;
     else
         wanted = 4;
     return wanted;
@@ -224,13 +227,13 @@ static __forceinline int let_come_up(Vehicle *vehicle, int x, int y, int waits,
     if (!other.object || !other.object->is_free_in_air())
         return 0;
     other.object->step_ticks_left = 1;
-    other.object->flags &= ~0x4000;
-    other.object->flags |= 0x2000;
-    other.object->flags |= 0x10000;
-    if (other.object->flags & 0x40000) {
+    other.object->flags &= ~FLAG_WAITS_FOR_ROOM;
+    other.object->flags |= FLAG_NEXT_TILE_TAKEN;
+    other.object->flags |= FLAG_MAKES_ROOM;
+    if (other.object->flags & FLAG_ON_GROUND) {
         g_heights_taken[y][x] |= 3;
         other.object->route = 0x11;
-        other.object->flags |= 0x100000;
+        other.object->flags |= FLAG_TAKES_OFF;
     } else if (other.object->route > 15) {
         for (int i = 0; i <= (other.object->waited_way & 15) - 9; i++) {
             g_heights_taken[y][x] |= 1 << (((int)other.object->route & 15) + 1 + i);
@@ -243,7 +246,7 @@ static __forceinline int let_come_up(Vehicle *vehicle, int x, int y, int waits,
 // It has just left the ground: the one that waits to come there is let go on
 static __forceinline int let_come_after(Vehicle *vehicle, int x, int y, Held<Vehicle> &other)
 {
-    set_occupant(x, y, 0, 1);
+    set_occupant(x, y, 0, OCCUPANT_MOVES);
     int to_x = x, to_y = y;
     step(to_x, to_y, g_opposite_ways[vehicle->waited_way >> 4]);
     other.object = 0;
@@ -251,9 +254,9 @@ static __forceinline int let_come_after(Vehicle *vehicle, int x, int y, Held<Veh
     if (!other.object || !other.object->is_free_in_air())
         return 0;
     other.object->step_ticks_left = 1;
-    other.object->flags |= 0x2000;
-    other.object->flags &= ~0x4000;
-    other.object->flags |= 0x10000;
+    other.object->flags |= FLAG_NEXT_TILE_TAKEN;
+    other.object->flags &= ~FLAG_WAITS_FOR_ROOM;
+    other.object->flags |= FLAG_MAKES_ROOM;
     return 1;
 }
 
@@ -274,7 +277,8 @@ static __forceinline int go_to_end_height(Vehicle *vehicle, int x, int y, int *h
             return down >= 0 ? IS_THERE : down;
         }
         int to;
-        if (!(vehicle->destination_flags & 0x10) && (BYTE)(vehicle->destination_flags & 0xe0)
+        if (!(vehicle->destination_flags & DESTINATION_NO_ANGLE)
+            && (BYTE)(vehicle->destination_flags & DESTINATION_ANGLE)
             != vehicle->heading
             && KIND_OF(vehicle) != 3) {
             to = AT(x, y, (int)vehicle->route & 15);
@@ -294,7 +298,7 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
     int *after, int *result, Held<Building> &building, Held<Vehicle> &found)
 {
     int to_x = x, to_y = y;
-    if (occupant(x, y, 0) != 4)
+    if (occupant(x, y, 0) != OCCUPANT_BUILDING)
         step(to_x, to_y, vehicle->way & ROUTE_ENDS ? (int)vehicle->way & 7
             : g_opposite_ways[(int)vehicle->way & 7]);
     first_object_on(to_x, to_y, 0, (CountedObject **)&building.object);
@@ -302,7 +306,7 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
     step(from_x, from_y, g_opposite_ways[(int)vehicle->way & 7]);
     if (!is_building(building.object))
         return 0;
-    int through = building.object->FUN_00437920(vehicle, from_x, from_y);
+    int through = building.object->step_through(vehicle, from_x, from_y);
     if (through == BY_ITSELF)
         return 0;
     if (through < 0 || through > 7) {
@@ -314,20 +318,21 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
     step(to_x, to_y, through);
     DWORD *cell = &g_tiles[to_y][to_x];
     if (g_speed_by_ground[*cell & 15] == 0xff
-        || !vehicle->entry_values[0x7c / 4 + g_speed_by_ground[*cell & 15]]) {
+        || !vehicle->entry_values[VALUE_SPEEDS + g_speed_by_ground[*cell & 15]]) {
         *height = *after = vehicle->position.z & 0x1fff;
         *result = -200;
         return 1;
     }
     int what = *cell >> 12 & 7;
-    if (what == 4) {
+    if (what == OCCUPANT_BUILDING) {
         first_object_on(to_x, to_y, 0, (CountedObject **)&found.object);
         if ((CountedObject *)found.object != building.object) {
             *result = -2000;
             return 1;
         }
     }
-    if (occupant(x, y, 0) == 4 && (what == 2 || what == 3 || what == 1)) {
+    if (occupant(x, y, 0) == OCCUPANT_BUILDING
+        && (what == OCCUPANT_GIVES_WAY || what == OCCUPANT_STAYS || what == OCCUPANT_MOVES)) {
         clear(found.object, 0);
         standing_vehicle_on(to_x, to_y, 0, (CountedObject **)&found.object);
         *height = *after = vehicle->position.z & 0x1fff;
@@ -338,9 +343,9 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
         *result = vehicle->ask_for_room(to_x, to_y, 0, through, 1, (__int64)through);
         return 1;
     }
-    if (what == 0)
-        *cell = *cell & ~0x7000 | 0x1000;
-    vehicle->flags |= 0x2000;
+    if (what == OCCUPANT_NONE)
+        *cell = *cell & ~OCCUPANT_MASK | OCCUPANT_MOVES << OCCUPANT_SHIFT;
+    vehicle->flags |= FLAG_NEXT_TILE_TAKEN;
     vehicle->way = vehicle->way & ROUTE_ENDS | through;
     *height = vehicle->position.z & 0x1fff;
     *after = vehicle->stands_at(to_x, to_y);
@@ -375,9 +380,9 @@ static __forceinline int needs_new_route(Vehicle *vehicle)
     if (vehicle->route_regions.count < 4)
         return 1;
     MapRegion *before = region_at(vehicle->routed_x, vehicle->routed_y, 0,
-        vehicle->entry_values[38] >> 3 & 1);
+        vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 1);
     MapRegion *now = region_at(vehicle->destination_x, vehicle->destination_y, 0,
-        vehicle->entry_values[38] >> 3 & 1);
+        vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 1);
     if (before == now)
         return 0;
     for (i = vehicle->route_regions.count - 1; i >= 0; i--)
@@ -395,8 +400,8 @@ static __forceinline int goes_to_another_tile(Vehicle *vehicle, int x, int y)
     int near_x = x, near_y = y;
     vehicle->occupy_heights(0, x, y, ((int)vehicle->route & 15) - 1,
                             ((int)(vehicle->route >> 4) & 15) - 1, 1);
-    int found_one = vehicle->FUN_004b4c30(1, vehicle->way, &near_x, &near_y,
-        vehicle->destination_flags & 4);
+    int found_one = vehicle->find_free_air_place(1, vehicle->way, &near_x, &near_y,
+        vehicle->destination_flags & DESTINATION_NEAR_ENOUGH);
     vehicle->occupy_heights(1, x, y, ((int)vehicle->route & 15) - 1,
                             ((int)(vehicle->route >> 4) & 15) - 1, 1);
     if (!found_one || near_x == x && near_y == y)
@@ -430,7 +435,7 @@ static __forceinline int plan_what_is_chosen(Vehicle *vehicle, int x, int y, int
         int heights = heights_between(((int)vehicle->route & 15) - 1,
                                       ((int)(vehicle->route >> 4) & 15) - 1,
                                       g_flight_tile_flags[0]);
-        g_flight_tile_heights[0] = vehicle->FUN_004b23e0(heights, TAKEN(x, y),
+        g_flight_tile_heights[0] = vehicle->add_next_heights(heights, TAKEN(x, y),
                                        &g_flight_tile_flags[0], 1);
         at = ((int)vehicle->route & 15) - 1;
         vehicle->occupy_heights(1, x, y, at, at, 1);
@@ -466,9 +471,9 @@ static __forceinline int back_to_change(Vehicle *vehicle, int count)
         }
         if (i < 0)
             break;
-        g_flight_tile_heights[i] = vehicle->FUN_004b23e0(g_flight_tile_heights[i],
-                                                         TAKEN(g_flight_tiles[i].x, g_flight_tiles[i].y),
-                                                         &g_flight_tile_flags[i], 1);
+        g_flight_tile_heights[i] = vehicle->add_next_heights(g_flight_tile_heights[i],
+                                                             TAKEN(g_flight_tiles[i].x, g_flight_tiles[i].y),
+                                                             &g_flight_tile_flags[i], 1);
     } while (!(g_flight_tile_flags[i] & TILE_CHANGES));
     return i;
 }
@@ -535,10 +540,10 @@ static __forceinline void plan_heights(Vehicle *vehicle, int x, int y, AirPlan *
 // One more of the searches of a kind that a tick may have, if there's one left
 static __forceinline int may_search(int kind)
 {
-    if ((int)g_flight_means[kind].numbers.elements[0] >= g_flight_means[kind].field_0
-        || g_flight_means[kind].field_20 >= g_flight_means[kind].field_4)
+    if ((int)g_flight_means[kind].numbers.elements[0] >= g_flight_means[kind].least
+        || g_flight_means[kind].sum >= g_flight_means[kind].mean)
         return 0;
-    g_flight_means[kind].field_20++;
+    g_flight_means[kind].sum++;
     g_flight_means[kind].numbers.elements[0]++;
     return 1;
 }
@@ -642,7 +647,7 @@ static __forceinline void choose_heights(Vehicle *vehicle, const AirPlan *plan)
             g_flight_tile_heights[i] = 1 << nearest(g_flight_tile_heights[i] & on, in_heights(want));
         } else {
             WORD through = g_flight_tile_heights[i];
-            g_flight_tile_heights[i] = vehicle->FUN_004b26f0(
+            g_flight_tile_heights[i] = vehicle->heights_between(
                 heights_from(vehicle, i - 1, i, now - ground_at(i - 1)), through, on);
         }
         before = now;
@@ -672,11 +677,11 @@ static __forceinline int find_more(Vehicle *vehicle, int x, int y, int tries)
         step(end_x, end_y, (int)((unsigned __int64)vehicle->way >> i * 3) & 7);
     unsigned __int64 more = 0;
     if (tries != 2)
-        more = FUN_005655c0(end_x, end_y, vehicle->destination_x, vehicle->destination_y,
+        more = route_in_air(end_x, end_y, vehicle->destination_x, vehicle->destination_y,
                             KIND_OF(vehicle) == 3 ? -1 : faced(vehicle->heading));
     else if (search_air_way(end_x, end_y, vehicle->routed_x, vehicle->routed_y))
         more = pack_air_route(end_x, end_y, 0);
-    vehicle->way = FUN_00565950(vehicle->way, more);
+    vehicle->way = join_routes(vehicle->way, more);
     return vehicle->way != 0;
 }
 
@@ -689,9 +694,9 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
     // vehicle (the ground's, 768 or more on every map, or the water's), or 0 where a route's
     // rest was given up on arriving. With 1 it waits 40, not 20
     int searched = 1;
-    if (flags & 0x2000)
+    if (flags & FLAG_NEXT_TILE_TAKEN)
         return go_on_as_decided(this, x, y, height, after);
-    if (flags & 0x10000) {
+    if (flags & FLAG_MAKES_ROOM) {
         int waits = waited_way >> 4;
         if (route && waits >= 9 && waits <= 11) {
             if (!let_come_up(this, x, y, waits, found))
@@ -700,24 +705,24 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
             if (!let_come_after(this, x, y, found))
                 return -20;
         }
-        flags &= ~0x10000;
+        flags &= ~FLAG_MAKES_ROOM;
     }
-    if (flags & 0x4000)
+    if (flags & FLAG_WAITS_FOR_ROOM)
         return -0x7fff;
-    if (flags & 0x200000)
+    if (flags & FLAG_KEEPS_HEIGHT)
         return go_to_end_height(this, x, y, height, after);
     if (route && route <= 15) {
         // It has left the ground
         if (!IsMoving())
-            flags |= 0x1000;
+            flags |= FLAG_MOVING;
         route |= route << 4;
         *height = *after = AT(x, y, (int)route & 15);
         return LOOK_AGAIN;
     }
-    if (flags & 0x20000) {
+    if (flags & FLAG_THROUGH_BUILDING) {
         if (go_through_building(this, x, y, next, height, after, &result, building, found))
             return result;
-        flags &= ~0x820000;
+        flags &= ~(FLAG_THROUGH_BUILDING | FLAG_STAYS_FOR_ACTION);
     }
     if (!route && player_part()->get_level()->wind_strength >= 12)
         return -200;
@@ -750,7 +755,7 @@ int Vehicle::next_way_in_air(int x, int y, int *height, int *after, int next)
                 return LOOK_AGAIN;
             }
             if (route & 0xff00) {
-                flags |= 0x2000;
+                flags |= FLAG_NEXT_TILE_TAKEN;
                 *height = AT(x, y, (int)(route >> 4) & 15);
                 step(x, y, (int)way & 7);
                 *after = AT(x, y, (int)(route >> 8) & 15);

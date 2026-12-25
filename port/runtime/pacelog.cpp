@@ -9,7 +9,7 @@
 #include "../../src/turns.h"
 
 extern "C" int g_turn_flags;
-extern "C" Class_0068fbf0 g_session_players;
+extern "C" SessionMachineArray g_session_players;
 
 static const int SLOW_FRAME = 150;      // milliseconds: three times what one takes
 static const int LONG_WAIT = 500;

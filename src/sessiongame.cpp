@@ -1,5 +1,6 @@
-// The game a session sets up (src/sessiongame.h), read and written; and the
-// program's own id, which each stream starts with.
+// The game a session sets up (src/sessiongame.h): written and read as it's
+// sent, and its files looked for on this machine. And the program's own id, which
+// each of these streams starts with.
 #include <windows.h>
 #include "sessiongame.h"
 #include "gamesetup.h"
@@ -11,10 +12,10 @@
 #endif
 
 extern "C" GUID g_program_id;           // the program's id: another one is another version
-extern "C" int DAT_00a3d158;            // sent with it
+extern "C" int g_times_state_told;      // how many times the host has told the state
 extern "C" const GUID g_no_guid;         // the null id
 
-extern "C" void FUN_0063b700()
+extern "C" void construct_program_id()
 {
     g_program_id = file_id("LostSouls.exe", false);
 }
@@ -24,13 +25,13 @@ static __forceinline void write_int(Stream *stream, int value)
     stream->write(&value, sizeof value);
 }
 
-int SessionSettings::FUN_0063b7f0(Stream *stream)
+int SessionSettings::write_settings(Stream *stream)
 {
 #ifdef PORT
     moon_write_sums(stream, this);
 #endif
     stream->write(&g_program_id, sizeof g_program_id);
-    write_int(stream, DAT_00a3d158);
+    write_int(stream, g_times_state_told);
     write_int(stream, session_state);
     int i;
     for (i = 0; i < 15; i++)
@@ -42,7 +43,7 @@ int SessionSettings::FUN_0063b7f0(Stream *stream)
     write_int(stream, choices_size);
     if (choices_size && choices)
         stream->write(choices, choices_size);
-    write_int(stream, field_4);
+    write_int(stream, computer_script_count);
     write_int(stream, file_ids.count);
     for (i = 0; i < file_ids.count; i++) {
         GUID id = file_ids.elements[i];
@@ -51,13 +52,13 @@ int SessionSettings::FUN_0063b7f0(Stream *stream)
     return stream->good();
 }
 
-int SessionSettings::FUN_0063b960(Stream *stream)
+int SessionSettings::read_settings(Stream *stream)
 {
 #ifdef PORT
     moon_read_sums(stream);
 #endif
     stream->read(&g_program_id, sizeof g_program_id);
-    stream->read(&DAT_00a3d158, sizeof DAT_00a3d158);
+    stream->read(&g_times_state_told, sizeof g_times_state_told);
     stream->read(&session_state, sizeof session_state);
     int count;
     for (count = 0; count < 15; count++)
@@ -71,7 +72,7 @@ int SessionSettings::FUN_0063b960(Stream *stream)
         choices = (BYTE *)allocate_cleared(choices_size);
         stream->read(choices, choices_size);
     }
-    stream->read(&field_4, sizeof field_4);
+    stream->read(&computer_script_count, sizeof computer_script_count);
     stream->read(&count, sizeof count);
     array_set_size(&file_ids, count);
     if (count)
@@ -104,9 +105,9 @@ static __forceinline ByteText *path_of(ByteText *out, GUID id)
     return out;
 }
 
-// Which of the game's files the index hasn't got here, and its id: 1, 2 or 4
-// the first three, 8 one of the field_4 next, 0x10 another; 0 when it has
-// them all. Which of the first three it has is said in the bits.
+// The first of the game's files that this machine hasn't got: what it is
+// (MISSING_*), and its id; 0 when all are there. found gets a bit for each of the
+// first three that is (FOUND_*).
 int GameSetup::find_missing_file(const SessionSettings *game, unsigned *found, GUID *missing)
 {
     ByteText unused;
@@ -114,63 +115,63 @@ int GameSetup::find_missing_file(const SessionSettings *game, unsigned *found, G
     ByteText path;
     path.init();
     *missing = g_no_guid;
-    if (is_id(game->file_ids.elements[0])) {
+    if (is_id(game->file_ids.elements[FILE_KIND])) {
         ByteText name;
-        path.ref(path_of(&name, game->file_ids.elements[0]));
+        path.ref(path_of(&name, game->file_ids.elements[FILE_KIND]));
         name.release();
         name.buffer = 0;
         if (!path.buffer->length) {
-            *missing = game->file_ids.elements[0];
+            *missing = game->file_ids.elements[FILE_KIND];
             path.release();
             unused.release();
-            return 1;
+            return MISSING_KIND;
         }
-        *found |= 0x10;
+        *found |= FOUND_KIND;
     }
-    if (is_id(game->file_ids.elements[1])) {
+    if (is_id(game->file_ids.elements[FILE_MAP])) {
         ByteText name;
-        path.ref(path_of(&name, game->file_ids.elements[1]));
+        path.ref(path_of(&name, game->file_ids.elements[FILE_MAP]));
         name.release();
         name.buffer = 0;
         if (!path.buffer->length) {
-            *missing = game->file_ids.elements[1];
+            *missing = game->file_ids.elements[FILE_MAP];
             path.release();
             unused.release();
-            return 2;
+            return MISSING_MAP;
         }
-        *found |= 0x40;
+        *found |= FOUND_MAP;
     }
-    if (is_id(game->file_ids.elements[2])) {
+    if (is_id(game->file_ids.elements[FILE_LAND])) {
         ByteText name;
-        path.ref(path_of(&name, game->file_ids.elements[2]));
+        path.ref(path_of(&name, game->file_ids.elements[FILE_LAND]));
         name.release();
         name.buffer = 0;
         if (!path.buffer->length) {
-            *missing = game->file_ids.elements[2];
+            *missing = game->file_ids.elements[FILE_LAND];
             path.release();
             unused.release();
-            return 4;
+            return MISSING_LAND;
         }
-        *found |= 0x20;
+        *found |= FOUND_LAND;
     }
     int i;
-    for (i = 0; i < game->field_4; i++) {
-        // The game asks for the id three before the one it looks up
+    for (i = 0; i < game->computer_script_count; i++) {
+        // (the original looks whether the id three before this one is there)
         if (game->file_ids.elements[i] != g_no_guid) {
             ByteText name;
-            g_index.name_of_id(&name, &game->file_ids.elements[i + 3]);
+            g_index.name_of_id(&name, &game->file_ids.elements[i + FIRST_FILE_COMPUTER]);
             path.ref(&name);
             name.release();
             name.buffer = 0;
             if (!path.buffer->length) {
-                *missing = game->file_ids.elements[i + 3];
+                *missing = game->file_ids.elements[i + FIRST_FILE_COMPUTER];
                 path.release();
                 unused.release();
-                return 8;
+                return MISSING_COMPUTER;
             }
         }
     }
-    for (i += 3; i < game->file_ids.count; i++) {
+    for (i += FIRST_FILE_COMPUTER; i < game->file_ids.count; i++) {
         if (game->file_ids.elements[i] != g_no_guid) {
             ByteText name;
             g_index.name_of_id(&name, &game->file_ids.elements[i]);
@@ -181,7 +182,7 @@ int GameSetup::find_missing_file(const SessionSettings *game, unsigned *found, G
                 *missing = game->file_ids.elements[i];
                 path.release();
                 unused.release();
-                return 0x10;
+                return MISSING_OTHER;
             }
         }
     }

@@ -18,7 +18,7 @@ struct CrashHandler {
     CrashHandler *construct(int);
 };
 CrashHandler *CrashHandler::construct(int) { return this; }
-extern "C" void FUN_006f32d0() {}       // where it finds OutputDebugStringA, kept as the program starts
+extern "C" void keep_debug_output() {}  // where it finds OutputDebugStringA, kept as the program starts
 
 // What the processor can do, for the routines in assembler: there are none
 // here, so nothing is said to be there
@@ -69,14 +69,14 @@ extern "C" {
 
 // Windows is told not to put the machine to sleep, or that it may again:
 // the platform's window sees to that
-void FUN_00700ef0(unsigned) {}
+void set_execution_state(unsigned) {}
 
 // --- pictures in JPEG, by a library of Intel's ------------------------------------
 // None: no file of the game's has a picture in that format (docs/PORT.md)
 
-int FUN_005c2860(const char *) { return 0; }    // the library loaded,
-int FUN_005c2850() { return 0; }                // whether it's there,
-void FUN_005c2830() {}                          // and let go of
+int load_jpeg_library(const char *) { return 0; }  // the library loaded,
+int load_image_library() { return 0; }          // whether it's there,
+void free_jpeg_library() {}                     // and let go of
 
 // --- the movies --------------------------------------------------------------------
 // None yet: the game goes on as it does where they can't be shown
@@ -90,13 +90,13 @@ int restore_window_after_film() { return 0; }   // and the window back
 
 // The screen's mode set: the monitor keeps its own, and the picture is drawn
 // as large as fits (1: it's done)
-int FUN_005c21a0(int width, int height, int, int)
+int set_display_mode(int width, int height, int, int)
 {
     platform::size_window(width, height);
     return 1;
 }
-int FUN_005c14b0() { return 0; }                // Direct3D started,
-void FUN_005c1bf0() {}                          // its devices found,
+int start_direct3d() { return 0; }              // Direct3D started,
+void find_direct3d_devices() {}                 // its devices found,
 void release_direct3d() {}                      // its objects let go of
 
 }
@@ -108,68 +108,68 @@ void release_direct3d() {}                      // its objects let go of
 // game of one has too
 
 extern "C" {
-extern __int64 DAT_00a3e770;            // these are src/turns.h's and src/turns.cpp's
-extern __int64 DAT_00a3e768;
+extern __int64 g_new_order_wait_limit;  // these are src/turns.h's and src/turns.cpp's
+extern __int64 g_missing_order_wait_limit;
 extern int g_ticks_a_turn;
-extern int DAT_00a3e9c0;
-extern int DAT_00a3e75c;
+extern int g_seconds_asked_ahead;
+extern int g_turns_ahead_divisor;
 extern int g_ticks_left_in_turn;
 extern int g_next_order_number;
 extern int g_ticks_between_messages;
-extern __int64 DAT_00a3e9c8;
-extern unsigned __int64 DAT_00a3e778;
-extern __int64 DAT_00a3e760;
-extern int DAT_00a3e758;
+extern __int64 g_message_interval;
+extern unsigned __int64 g_guaranteed_message_interval;
+extern __int64 g_missing_turn_wait_limit;
+extern int g_turns_asked_ahead;
 extern int g_ticks_allowed_late;
-extern int DAT_00a3e7cc;
-extern unsigned __int64 DAT_00a3e818;
-extern unsigned __int64 DAT_00a3e810;
-extern unsigned __int64 DAT_00a3e808;
+extern int g_ticks_until_lobby_told;
+extern unsigned __int64 g_wait_limit;
+extern unsigned __int64 g_first_turn_wait_limit;
+extern unsigned __int64 g_takeover_wait_limit;
 extern DWORD g_turn_flags;
 extern DWORD g_own_player;
 extern WORD g_places_without_machine;
 extern int g_ticks_to_next_message;
-extern int DAT_00a3e780;                // these are src/transfers.cpp's
-extern DWORD DAT_00a3e7a8;
-extern unsigned __int64 DAT_00a3e7a0;
-extern int DAT_00a3e79c;                // and src/turnthread.cpp's
-extern DWORD DAT_00a3e7ac;
-int FUN_0067d650(int);                  // the session left
+extern int g_file_part_size;            // these are src/transfers.cpp's
+extern DWORD g_file_part_timeout;
+extern unsigned __int64 g_stalled_transfer_limit;
+extern int g_waiting_messages_limit;    // and src/turnthread.cpp's
+extern DWORD g_unguaranteed_message_timeout;
+int end_session(int);                   // the session left
 }
 
-struct Type_0067d410 {
-    Type_0067d410 *construct();
+struct NetworkService {
+    NetworkService *construct();
     void destruct();
 };
-Type_0067d410 *Type_0067d410::construct()
+NetworkService *NetworkService::construct()
 {
-    DAT_00a3e770 = 2000000;             // times are in tenths of microseconds
-    DAT_00a3e768 = 2000000;
+    g_new_order_wait_limit = 2000000;   // times are in tenths of microseconds
+    g_missing_order_wait_limit = 2000000;
     g_ticks_a_turn = 5;
-    DAT_00a3e9c0 = 5;
-    DAT_00a3e75c = 5;
+    g_seconds_asked_ahead = 5;
+    g_turns_ahead_divisor = 5;
     g_ticks_left_in_turn = 5;
     g_next_order_number = 0;
     g_ticks_between_messages = 40;
-    DAT_00a3e9c8 = 20000000;
-    DAT_00a3e778 = 100000000;
-    DAT_00a3e760 = 1000000;
-    DAT_00a3e758 = 2;
+    g_message_interval = 20000000;
+    g_guaranteed_message_interval = 100000000;
+    g_missing_turn_wait_limit = 1000000;
+    g_turns_asked_ahead = 2;
     g_ticks_allowed_late = 10;
-    DAT_00a3e7cc = 6000;
-    DAT_00a3e818 = 450000000;
-    DAT_00a3e810 = 1800000000;
-    DAT_00a3e808 = 900000000;
-    DAT_00a3e780 = 0x2000;              // (the original's is what DirectPlay says a message has room for)
-    DAT_00a3e7a8 = 45000;
-    DAT_00a3e7ac = 45000;
-    DAT_00a3e7a0 = 600000000;
-    DAT_00a3e79c = 5;
+    g_ticks_until_lobby_told = 6000;
+    g_wait_limit = 450000000;
+    g_first_turn_wait_limit = 1800000000;
+    g_takeover_wait_limit = 900000000;
+    g_file_part_size = 0x2000;          // (the original's is what DirectPlay says a message has room for)
+    g_file_part_timeout = 45000;
+    g_unguaranteed_message_timeout = 45000;
+    g_stalled_transfer_limit = 600000000;
+    g_waiting_messages_limit = 5;
     g_turn_flags = 0;
     g_own_player = 0;
     g_places_without_machine = 0;
     g_ticks_to_next_message = 0x7fffffff;
     return this;
 }
-void Type_0067d410::destruct() { FUN_0067d650(1); }
-extern "C" int FUN_00695d70() { return 0; }
+void NetworkService::destruct() { end_session(1); }
+extern "C" int open_chosen_url() { return 0; }

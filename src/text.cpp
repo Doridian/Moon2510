@@ -235,7 +235,7 @@ ScreenPicture *GameFont::draw_character(DWORD character, int x, int y, const REC
 
 // --- the size of a text -----------------------------------------------------------------
 
-__forceinline int larger(int a, int b) { return a > b ? a : b; }
+__forceinline int larger(int first, int second) { return first > second ? first : second; }
 
 // A paragraph's mark, from after its "<p": the side the picture's on (left,
 // right, or two more), and three numbers

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "array.h"
+#include "meshflags.h"
 #include "meshtext.h"
 #include "stream.h"
 #include "terrain.h"
@@ -55,17 +56,17 @@ __forceinline int add(TextVertexArray *vertices, const TextVertex &element)
 // The node's vertex made of these, unless it has it: its number. The
 // original goes round v here, so that it's down from the top. A vertex is
 // also given the first that has its position and the first with its normal.
-extern "C" int __stdcall FUN_006012c0(MeshNode *node, TextVertexArray *vertices,
-                                      const MeshVectorArray *positions,
-                                      const TextCoordinatesArray *coordinates,
-                                      const MeshVectorArray *normals, int position, int coordinate,
-                                      int normal)
+extern "C" int __stdcall vertex_number_of(MeshNode *node, TextVertexArray *vertices,
+                                          const MeshVectorArray *positions,
+                                          const TextCoordinatesArray *coordinates,
+                                          const MeshVectorArray *normals, int position, int coordinate,
+                                          int normal)
 {
     int i;
     for (i = 0; i < vertices->count; i++)
         if (vertices->elements[i].position_index == position
-            && (vertices->elements[i].field_4 == coordinate || coordinate == -1)
-            && vertices->elements[i].field_8 == normal)
+            && (vertices->elements[i].coordinate_index == coordinate || coordinate == -1)
+            && vertices->elements[i].normal_index == normal)
             return i;
     int vertex = node->vertices++;
     node->set_size((node->vertices + 3) >> 2, -1, 1);
@@ -95,7 +96,7 @@ extern "C" int __stdcall FUN_006012c0(MeshNode *node, TextVertexArray *vertices,
         }
     node->elements[vertex >> 2].same_normal[vertex & 3] = 0xffff;
     for (i = 0; i < vertex; i++)
-        if (vertices->elements[i].field_8 == normal) {
+        if (vertices->elements[i].normal_index == normal) {
             node->elements[vertex >> 2].same_normal[vertex & 3] = i;
             break;
         }
@@ -264,7 +265,7 @@ int GeometryMesh::read_slots(Stream *stream, MeshNode *node)
             slot(g_slot_kinds[j].first_slot + number).direction = direction;
             slot(g_slot_kinds[j].first_slot + number).angle = value;
             if (g_slot_kinds[j].is_spot_light)
-                node->node_flags |= 0x1000 << (number - 1);
+                node->node_flags |= NODE_FIRST_SPOT << (number - 1);
             found = 1;
             if (g_slot_kinds[j].has_floats)
                 set_place(points_of_slots[number - 1], x, -y, z);
@@ -291,12 +292,12 @@ double GeometryMesh::top_height()
     int level = 0;                      // nothing uses it
     const MeshNode *above = 0;
     for (const MeshNode *node = &first_node; node; above = node, node = node->next) {
-        if (node->node_flags & 0xff) {
-            level -= node->node_flags & 0xff;
-            for (int ends = node->node_flags & 0xff; ends; ends--)
+        if (node->node_flags & NODE_LEVELS_CLOSED) {
+            level -= node->node_flags & NODE_LEVELS_CLOSED;
+            for (int ends = node->node_flags & NODE_LEVELS_CLOSED; ends; ends--)
                 array_set_size(&heights, heights.count - 1);
         }
-        if (node->node_flags & 0x800) {
+        if (node->node_flags & NODE_OPENS_LEVEL) {
             level++;
             if (above) {
                 float height = heights.elements[heights.count - 1] + above->position[2];
@@ -409,20 +410,20 @@ int GeometryMesh::read_lights(Stream *stream)
 
 // A byte for each frame of an animation, zeroed; nothing reads them
 struct FrameMarks {
-    FrameMarks(int count) : field_0(0)
+    FrameMarks(int count) : marks(0)
     {
         if (count) {
-            field_0 = (BYTE *)allocate_cleared(count);
-            memset(field_0, 0, count);
+            marks = (BYTE *)allocate_cleared(count);
+            memset(marks, 0, count);
         }
     }
     ~FrameMarks()
     {
-        if (field_0)
-            deallocate(field_0);
+        if (marks)
+            deallocate(marks);
     }
 
-    BYTE *field_0;
+    BYTE *marks;
 };
 
 // A rotation as the text has it, with y the other way round: turned over
@@ -472,7 +473,7 @@ int GeometryMesh::read_animation(Stream *stream, MeshNode *node)
     }
     animation_lengths = ~mask & animation_lengths | frames;
     FrameMarks marks(count);
-    memset(marks.field_0, 0, count);
+    memset(marks.marks, 0, count);
     int turned = 0, moved = 0, scaled = 0;  // the last frame of each
     Matrix rotation;
     rotation.identity();
@@ -636,14 +637,14 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
                 int barrel = (int)(atof(g_mesh_line + 7) * (128 / 3.14159));
                 if (barrel) {
                     node->barrel_angle = barrel;
-                    node->node_flags |= 0x200;
+                    node->node_flags |= NODE_IS_BARREL;
                 }
             } else if (!_strnicmp(g_mesh_line, "ViewerFaced", 11)) {
                 if (atoi(g_mesh_line + 12))
-                    node->node_flags |= 0x100;
+                    node->node_flags |= NODE_FACES_CAMERA;
             } else if (!_strnicmp(g_mesh_line, "Rotor", 5)) {
                 if (atoi(g_mesh_line + 6))
-                    node->node_flags |= 0x400;
+                    node->node_flags |= NODE_IS_ROTOR;
             } else if (!_strnicmp(g_mesh_line, "VertexList", 10)) {
                 if (!read_positions(stream, &positions.field_0))
                     return 0;
@@ -670,7 +671,7 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
                 if (inner)
                     inner->construct_called();
                 last_node(node)->next = inner;
-                inner->node_flags |= 0x800;
+                inner->node_flags |= NODE_OPENS_LEVEL;
                 inner->node_flags |= *closed;
                 *closed = 0;
                 if (!read_objects(stream, inner, textures, closed))
@@ -724,10 +725,10 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
                 continue;
             for (int corner = 0; corner < 3; corner++)
                 made->faces.elements[face].vertices[corner]
-                    = FUN_006012c0(made, &vertices.field_0, &positions.field_0, &coordinates.field_0,
-                                   &normals.field_0, faces.field_0.elements[i].positions[corner],
-                                   faces.field_0.elements[i].coordinates[corner],
-                                   faces.field_0.elements[i].normals[corner]);
+                    = vertex_number_of(made, &vertices.field_0, &positions.field_0, &coordinates.field_0,
+                                       &normals.field_0, faces.field_0.elements[i].positions[corner],
+                                       faces.field_0.elements[i].coordinates[corner],
+                                       faces.field_0.elements[i].normals[corner]);
             made->faces.elements[face].face_flags = 1;
             // 2: it faces up, within 60 degrees
             MeshFace *made_face = &made->faces.elements[face];
@@ -741,7 +742,7 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
             float z = rounded(exact);
             float scale = rounded(1.0 / sqrt(added(exact * z, y * y, x * x)));
             if (z * scale > 0.5f)
-                made_face->face_flags |= 2;
+                made_face->face_flags |= FACE_LOOKS_UP;
             face++;
         }
         animation_places = 0;

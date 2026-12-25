@@ -2,7 +2,7 @@
 // asked for (run.py start --hook --wide), always on in the port.
 //
 // The looks' file gives the interface a scale across and one down, for the
-// screen it was made for (4:3), and FUN_0065c660 multiplies them by the
+// screen it was made for (4:3), and read_looks_file multiplies them by the
 // screen's width and height. The windows measure heights by the scale across
 // too: the design window's strips, its rows and its gaps. On a 4:3 screen the
 // two are the same. On a wider one those heights outgrow the screen, and what's

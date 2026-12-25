@@ -8,8 +8,8 @@
 
 extern "C" Colour g_rain_low_colour;    // the rain's and the snow's colours
 extern "C" Colour g_rain_high_colour;   // (src/rainsnow.cpp)
-extern "C" Colour DAT_00a20430;
-extern "C" Colour DAT_00a20420;
+extern "C" Colour g_snow_colour;
+extern "C" Colour g_snow_end_colour;
 extern "C" float g_fog_factor;          // the fog's three numbers
 extern "C" float g_fog_power;           // (src/terrain.cpp)
 extern "C" float g_fog_offset;
@@ -17,12 +17,12 @@ extern "C" LightColour g_sun_colour;        // the sun's light
 extern "C" LightColour g_underwater_ambient_colour;
 extern "C" LightColour g_underwater_sun_colour;
 
-extern "C" int DAT_007501d4[PARTS];     // how long each part of the day is
+extern "C" int g_day_part_lengths[PARTS];  // how long each part of the day is
 
 // The console's commands' settings
-extern "C" int DAT_009db8bc;            // so many ticks later in the day
-extern "C" int DAT_009db8c0;            // a day goes by in 516 frames
-extern "C" int DAT_009db8c8;            // two of the lights white
+extern "C" int g_day_light_tick_offset;  // so many ticks later in the day
+extern "C" int g_clock_is_speedy;       // a day goes by in 516 frames
+extern "C" int g_bed_is_bright;         // two of the lights white
 
 #define DAY 516                         // a day, as the parts are measured,
 #define DAY_TICKS 0x4000                // and in ticks
@@ -71,10 +71,10 @@ static __forceinline int within_day(int ticks)
 extern "C" void set_day_light()
 {
     int time;
-    if (DAT_009db8c0)
+    if (g_clock_is_speedy)
         time = (unsigned)g_frame_number % DAY;
     else
-        time = within_day((int)((g_world_tick & (DAY_TICKS - 1)) + DAT_009db8bc + PART / 2)) * DAY
+        time = within_day((int)((g_world_tick & (DAY_TICKS - 1)) + g_day_light_tick_offset + PART / 2)) * DAY
             / DAY_TICKS;
     g_sun_place = time;
 
@@ -82,10 +82,10 @@ extern "C" void set_day_light()
     int next = 1;
     int end = 0;
     for (int i = 0; i < PARTS; i++) {
-        end += DAT_007501d4[i];
+        end += g_day_part_lengths[i];
         if (time < end) {
             part = i;
-            time += DAT_007501d4[1] - end;
+            time += g_day_part_lengths[1] - end;
             next = i < PARTS - 1 ? i + 1 : 0;
             break;
         }
@@ -95,16 +95,16 @@ extern "C" void set_day_light()
     between(g_ambient_light, g_ambient_light_colours, part, next, along);
     g_scene_ambient_light = g_ambient_light;
     between(g_sun_colour, g_sun_light_colours, part, next, along);
-    between(g_underwater_ambient_colour, DAT_009db4e0, part, next, along);
-    if (DAT_009db8c8)
+    between(g_underwater_ambient_colour, g_underwater_ambient_colours, part, next, along);
+    if (g_bed_is_bright)
         set_light(g_underwater_ambient_colour, 1.0f, 1.0f, 1.0f);
-    between(g_underwater_sun_colour, DAT_009db498, part, next, along);
-    if (DAT_009db8c8)
+    between(g_underwater_sun_colour, g_underwater_sun_colours, part, next, along);
+    if (g_bed_is_bright)
         set_light(g_underwater_sun_colour, 1.0f, 1.0f, 1.0f);
     between(g_rain_low_colour, g_rain_colours, part, next, along);
     between(g_rain_high_colour, g_rain_end_colours, part, next, along);
-    between(DAT_00a20430, g_snow_colours, part, next, along);
-    between(DAT_00a20420, g_snow_end_colours, part, next, along);
+    between(g_snow_colour, g_snow_colours, part, next, along);
+    between(g_snow_end_colour, g_snow_end_colours, part, next, along);
     g_fog_colour[0] = (float)BETWEEN_AT(g_fog_colours, 0);
     g_fog_colour[1] = (float)BETWEEN_AT(g_fog_colours, 1);
     g_fog_colour[2] = (float)BETWEEN_AT(g_fog_colours, 2);

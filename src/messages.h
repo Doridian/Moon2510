@@ -38,7 +38,7 @@ extern "C" MessageTextArray g_message_texts;
 extern "C" int g_most_messages;         // how many there can be
 
 // A text cut into lines no wider than this in a font, by its words
-extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int a, GameFont *font,
+extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs, GameFont *font,
                                         WideTextList *lines);
 // A text shown, as many lines as it takes: 0 without the panel
 extern "C" int __stdcall show_message(const WCHAR *text);

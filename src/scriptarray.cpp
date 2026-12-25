@@ -1,5 +1,5 @@
-// The destructors of the script image's arrays (0x61b4c0 to 0x61b99f), which
-// VC6 made from MFC's CArray for each type of element
+// The destructors of the script image's arrays, which VC6 made from MFC's
+// CArray for each type of element
 #include <windows.h>
 
 #include "array.h"
@@ -18,20 +18,20 @@
     }
 
 ARRAY_DESTRUCTORS(ScriptByteArray, destruct, deleting_destructor)
-ARRAY_DESTRUCTORS(Class_00751d00, destruct, deleting_destructor)
+ARRAY_DESTRUCTORS(ScriptNativeCallArray, destruct, deleting_destructor)
 ARRAY_DESTRUCTORS(ScriptHandlerArray, destruct, deleting_destructor)
-ARRAY_DESTRUCTORS(Class_00751ce0, destruct, deleting_destructor)
-ARRAY_DESTRUCTORS(Class_00751cd0, destruct, deleting_destructor)
+ARRAY_DESTRUCTORS(ScriptEventArray, destruct, deleting_destructor)
+ARRAY_DESTRUCTORS(ScriptStateArray, destruct, deleting_destructor)
 
 // The pairs of a word and an object, which are let go of
-void Class_00751cb0::deleting_destructor(unsigned flags)
+void NumberedObjectArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
-        Type_00751cb0 *pair = elements;
+        NumberedObject *pair = elements;
         for (int i = count; i; i--, pair++)
-            if (pair->field_4)
-                pair->field_4->release_reference();
+            if (pair->object)
+                pair->object->release_reference();
         deallocate(elements);
         elements = 0;
     }

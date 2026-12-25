@@ -1,7 +1,7 @@
 // The options' page of keys: two lists side by side, the commands' names and
 // the keys they have (the window's children 0x537 and 0x51b),
 // and a key given to a command by pressing it. The window itself is
-// 0x405650's, which isn't written.
+// src/options.cpp's.
 #include <windows.h>
 #include "widgets.h"
 #include "string.h"
@@ -18,7 +18,7 @@
 #include "port.h"
 #include "gamestate.h"
 
-extern "C" int __stdcall FUN_00459260(int code);
+extern "C" int __stdcall is_key_without_command(int code);
 extern "C" const char *__stdcall key_name(int code);
 extern "C" BYTE g_window_key;           // the key pressed or released
 
@@ -26,10 +26,10 @@ extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options);
 extern "C" void __stdcall wait_for_key_of_line(ListControl *names, ListControl *keys, int line);
 extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
                                           Options *options, int place, int line);
-extern "C" void __stdcall FUN_00409260(ListControl *names, ListControl *keys,
-                                       Options *options, int key, int shift);
-extern "C" void __stdcall FUN_00409330(ListControl *names, ListControl *keys,
-                                       Options *options, int key, int shift, int place);
+extern "C" void __stdcall select_line_with_keys(ListControl *names, ListControl *keys,
+                                                Options *options, int key, int shift);
+extern "C" void __stdcall take_keys_from_others(ListControl *names, ListControl *keys,
+                                                Options *options, int key, int shift, int place);
 
 // The commands shown, by the lines: their places
 extern "C" NumberArray g_shown_commands;
@@ -42,13 +42,13 @@ extern "C" const char g_key_none_key[];
 
 // The word before a command's keys, asked for once
 extern "C" BYTE g_format_command_keys_statics;
-STATIC_TEXT(g_shortcut_prefix_text, FUN_00408c70)
+STATIC_TEXT(g_shortcut_prefix_text, destruct_shortcut_prefix_text)
 
-extern "C" BYTE DAT_00759e85;           // bit 0: the array of them is gone
-extern "C" void FUN_004086e0()
+extern "C" BYTE g_shown_commands_gone;  // bit 0: the array of them is gone
+extern "C" void destruct_shown_commands()
 {
-    if (!(DAT_00759e85 & 1)) {
-        DAT_00759e85 |= 1;
+    if (!(g_shown_commands_gone & 1)) {
+        g_shown_commands_gone |= 1;
         set_vftable(&g_shown_commands, &NumberArrayBase::vftable);
         if (g_shown_commands.elements) {
             deallocate(g_shown_commands.elements);
@@ -58,14 +58,14 @@ extern "C" void FUN_004086e0()
     }
 }
 
-extern "C" void FUN_004086b0()
+extern "C" void make_shown_commands()
 {
     g_shown_commands.elements = 0;
     g_shown_commands.grow_by = 0;
     g_shown_commands.room = 0;
     g_shown_commands.count = 0;
     set_vftable(&g_shown_commands, &NumberArray::vftable);
-    atexit(FUN_004086e0);
+    atexit(destruct_shown_commands);
 }
 
 // A string formatted (the string's Format: printf's)
@@ -81,7 +81,7 @@ extern "C" void __stdcall format_command_keys(int place, int key, int shift, Wid
 {
     Text name;
     Text held;
-    START_STATIC(g_shortcut_prefix_text, g_format_command_keys_statics, 1, FUN_00408c70)
+    START_STATIC(g_shortcut_prefix_text, g_format_command_keys_statics, 1, destruct_shortcut_prefix_text)
     if (!g_shortcut_prefix_text.buffer->length)
         look_up_text(&g_shortcut_prefix_text, g_shortcut_key_prefix_key);
     if (!key) {
@@ -147,7 +147,7 @@ extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options)
         if (line >= g_shown_commands.count)
             g_shown_commands.set_size_called(line + 1, -1, 1);
         g_shown_commands.elements[line] = i;
-        look_up_text(&name, g_command_table[i].field_8);
+        look_up_text(&name, g_command_table[i].name_key);
         names->add_last(name.chars());
         format_command_keys(i, options->keys[i].key, options->keys[i].held_key, &keys, 0);
         given->add_last(keys.chars());
@@ -158,14 +158,14 @@ extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options)
 }
 
 // The keys as they are at first
-extern "C" void __stdcall FUN_004088b0(Dialog *window, Options *options)
+extern "C" void __stdcall restore_default_keys(Dialog *window, Options *options)
 {
     ListControl *names = (ListControl *)window->control(0x537);
     ListControl *given = (ListControl *)window->control(0x51b);
     for (int i = 0; i < 210; i++) {
         options->keys[i].command_number = 1;
-        options->keys[i].key = g_command_table[i].field_c;
-        options->keys[i].held_key = g_command_table[i].field_10;
+        options->keys[i].key = g_command_table[i].first_key;
+        options->keys[i].held_key = g_command_table[i].first_held_key;
     }
     g_keys_changed = 1;
     int first = given->first_line;
@@ -203,7 +203,7 @@ extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, i
     int shift = dialog_command_key();
     if (!g_waiting_for_key) {
         if (key != 0xd) {
-            FUN_00409260(names, keys, options, g_window_key, shift);
+            select_line_with_keys(names, keys, options, g_window_key, shift);
             return;
         }
         int line = names->selection();
@@ -231,10 +231,10 @@ extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, i
         return;
     }
     int pressed = g_window_key;
-    if (FUN_00459260(pressed))
+    if (is_key_without_command(pressed))
         return;
     if (g_command_table[g_key_command_place].command_bits & 4) {
-        FUN_00409330(names, keys, options, pressed, shift, g_key_command_place);
+        take_keys_from_others(names, keys, options, pressed, shift, g_key_command_place);
         options->keys[g_key_command_place].key = pressed;
         if (g_command_table[g_key_command_place].command_bits & 8)
             options->keys[g_key_command_place].held_key = 0;
@@ -309,8 +309,8 @@ extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
 
 // The next line whose command has these keys selected, from the selected on
 // and around
-extern "C" void __stdcall FUN_00409260(ListControl *names, ListControl *keys,
-                                       Options *options, int key, int shift)
+extern "C" void __stdcall select_line_with_keys(ListControl *names, ListControl *keys,
+                                                Options *options, int key, int shift)
 {
     int selected = names->selection();
     int first = 1;
@@ -332,8 +332,8 @@ extern "C" void __stdcall FUN_00409260(ListControl *names, ListControl *keys,
 }
 
 // Keys taken from the other commands that have them
-extern "C" void __stdcall FUN_00409330(ListControl *names, ListControl *keys,
-                                       Options *options, int key, int shift, int place)
+extern "C" void __stdcall take_keys_from_others(ListControl *names, ListControl *keys,
+                                                Options *options, int key, int shift, int place)
 {
     for (int line = 0; line < g_shown_commands.count; line++) {
         int other = g_shown_commands.elements[line];

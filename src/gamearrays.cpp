@@ -21,12 +21,12 @@
 #pragma inline_depth(255)
 
 // The arrays' bases, by their vtables, which their destructors store
-class __declspec(novtable) Class_00731054 {
+class __declspec(novtable) UnitGroupArrayBase {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
-    virtual Class_00731054 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int stream);
+    virtual int write(int stream);
+    virtual UnitGroupArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -35,12 +35,12 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class __declspec(novtable) Class_00731074 {
+class __declspec(novtable) BuildingGroupsArrayBase {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
-    virtual Class_00731074 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int stream);
+    virtual int write(int stream);
+    virtual BuildingGroupsArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -49,8 +49,8 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class Class_00731158 { public: static const Vftable vftable; };
-class Class_00731168 { public: static const Vftable vftable; };
+class SelectionCommandArrayBase { public: static const Vftable vftable; };
+class SortedSelectionCommandArray { public: static const Vftable vftable; };
 
 template <class A, class T>
 static __forceinline A *delete_array(A *array, const Vftable *base, T *elements, unsigned flags)
@@ -62,7 +62,7 @@ static __forceinline A *delete_array(A *array, const Vftable *base, T *elements,
 }
 
 // Objects held as their holders let go of them: by CountedObject::release_reference, and by the
-// holder's destructor, 0x497010
+// holder's destructor
 struct ReleasedOutside {
     CountedObject *field_0;
 };
@@ -221,8 +221,8 @@ int GroupButtonArray::read(Stream *stream)
     remove_all(this, elements);
     for (int i = 0; i < count; i++) {
         GroupButton pair;
-        read_value(stream, pair.group);
-        read_value(stream, pair.field_4);
+        read_value(stream, pair.vehicle_kind);
+        read_value(stream, pair.group_number);
         add(this, pair);
     }
     return 1;
@@ -245,17 +245,17 @@ BuildingGroups *BuildingGroups::deleting_destructor(unsigned flags)
 
 BuildingGroupsArray *BuildingGroupsArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_00731074::vftable, (InlineEntry *)0, flags);
+    return delete_array(this, &BuildingGroupsArrayBase::vftable, (InlineEntry *)0, flags);
 }
 
-Class_00731074 *Class_00731074::deleting_destructor(unsigned flags)
+BuildingGroupsArrayBase *BuildingGroupsArrayBase::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &vftable, (InlineEntry *)0, flags);
 }
 
 void BuildingGroupsArray::destruct()
 {
-    destruct_array(this, &Class_00731074::vftable, (InlineEntry *)0);
+    destruct_array(this, &BuildingGroupsArrayBase::vftable, (InlineEntry *)0);
 }
 
 void BuildingGroupsArray::set_size(int size, int grow, int release)
@@ -355,15 +355,15 @@ static __forceinline void destruct_elements(GroupByDestructor *elements, int cou
 
 UnitGroupArray *UnitGroupArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_00731054::vftable, (GroupByDeleting *)0, flags);
+    return delete_array(this, &UnitGroupArrayBase::vftable, (GroupByDeleting *)0, flags);
 }
 
 void UnitGroupArray::destruct()
 {
-    destruct_array(this, &Class_00731054::vftable, (GroupByRelease *)0);
+    destruct_array(this, &UnitGroupArrayBase::vftable, (GroupByRelease *)0);
 }
 
-Class_00731054 *Class_00731054::deleting_destructor(unsigned flags)
+UnitGroupArrayBase *UnitGroupArrayBase::deleting_destructor(unsigned flags)
 {
     return delete_array(this, &vftable, (GroupByDestructor *)0, flags);
 }
@@ -462,14 +462,14 @@ void GameInterface::put_in_building_group(CActive *vehicle, Building *building)
 {
     if (!vehicle || !building)
         return;
-    int kind = vehicle->FUN_004769d0();
+    int kind = vehicle->record_id();
     int place = index_in_building_groups(building);
     if (place == -1)
         return;
     int entry = index_of_group_button(kind, &building_groups.elements[place]);
     if (entry == -1)
         return;
-    int group = building_groups.elements[place].group_buttons.elements[entry].field_4;
+    int group = building_groups.elements[place].group_buttons.elements[entry].group_number;
     if (group == -1)
         return;
     if (group >= groups.count) {
@@ -523,19 +523,19 @@ SelectionCommandArray *SelectionCommandArray::construct(Order order)
     grow_by = 0;
     room = 0;
     count = 0;
-    set_vftable(this, &Class_00731168::vftable);
+    set_vftable(this, &SortedSelectionCommandArray::vftable);
     this->order = order;
     return this;
 }
 
 void SelectionCommandArray::destruct()
 {
-    destruct_array(this, &Class_00731158::vftable, elements);
+    destruct_array(this, &SelectionCommandArrayBase::vftable, elements);
 }
 
 SelectionCommandArray *SelectionCommandArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_00731158::vftable, elements, flags);
+    return delete_array(this, &SelectionCommandArrayBase::vftable, elements, flags);
 }
 
 int SelectionCommandArray::read(Stream *stream)
@@ -558,16 +558,16 @@ int SelectionCommandArray::read(Stream *stream)
         MenuCommand command;
         command.command_type = 2;
         command.has_second_name = 0;
-        command.field_8 = 0;
-        command.field_c = 0;
-        command.field_10 = 0;
+        command.units_differ = 0;
+        command.is_hidden = 0;
+        command.works_by_key = 0;
         command.parameter = 0;
         command.key = -1;
         read_value(stream, command.command_type);
         read_value(stream, command.has_second_name);
-        read_value(stream, command.field_8);
-        read_value(stream, command.field_c);
-        read_value(stream, command.field_10);
+        read_value(stream, command.units_differ);
+        read_value(stream, command.is_hidden);
+        read_value(stream, command.works_by_key);
         read_wide_string(stream, &command.command_name);
         read_value(stream, command.parameter);
         read_wide_string(stream, &command.second_name);
@@ -578,9 +578,9 @@ int SelectionCommandArray::read(Stream *stream)
         MenuCommand *to = &elements[index];
         to->command_type = command.command_type;
         to->has_second_name = command.has_second_name;
-        to->field_8 = command.field_8;
-        to->field_c = command.field_c;
-        to->field_10 = command.field_10;
+        to->units_differ = command.units_differ;
+        to->is_hidden = command.is_hidden;
+        to->works_by_key = command.works_by_key;
         share(to->command_name, command.command_name);
         to->parameter = command.parameter;
         share(to->second_name, command.second_name);
@@ -590,33 +590,21 @@ int SelectionCommandArray::read(Stream *stream)
     return 1;
 }
 
-// A text written: its length and its characters, 0 without any
-static __forceinline void write_name(Stream *stream, const WCHAR *text)
-{
-    if (text) {
-        int length = wcslen(text);
-        write_value(stream, length);
-        if (length)
-            write_bytes(stream, text, length * sizeof(WCHAR));
-    } else
-        write_value(stream, 0);
-}
-
-int SelectionCommandArray::read_commands(Stream *stream)
+int SelectionCommandArray::write_commands(Stream *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < count; i++) {
         const MenuCommand &command = elements[i];
         write_value(stream, command.command_type);
         write_value(stream, command.has_second_name);
-        write_value(stream, command.field_8);
-        write_value(stream, command.field_c);
-        write_value(stream, command.field_10);
-        write_name(stream, command.command_name.buffer->text);
+        write_value(stream, command.units_differ);
+        write_value(stream, command.is_hidden);
+        write_value(stream, command.works_by_key);
+        write_length_text(stream, command.command_name.buffer->text);
         write_value(stream, command.parameter);
-        write_name(stream, command.second_name.buffer->text);
+        write_length_text(stream, command.second_name.buffer->text);
         write_value(stream, command.key);
-        write_name(stream, command.description.buffer->text);
+        write_length_text(stream, command.description.buffer->text);
     }
     return 1;
 }
@@ -737,7 +725,7 @@ void QueuedCommandArray::set_size(int size, int grow, int release)
 }
 
 // The commands themselves: an element, as every array of pointers has it
-UnitCommand **CommandArray::FUN_004961d0(int index)
+UnitCommand **CommandArray::at_called(int index)
 {
     return &elements[index];
 }
@@ -768,7 +756,7 @@ void WordArray::set_size(int size, int grow, int release)
 static __forceinline void add(SavedIntArray *array, int word)
 {
     int index = array->count;
-    array->FUN_00496090(index + 1, -1, 1);
+    array->set_size(index + 1, -1, 1);
     array->elements[index] = word;
 }
 
@@ -787,7 +775,7 @@ SavedIntArray *SavedIntArray::deleting_destructor(unsigned flags)
     return delete_array(this, &WordArray::vftable, elements, flags);
 }
 
-int SavedIntArray::FUN_00495cd0(Stream *stream)
+int SavedIntArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -804,7 +792,7 @@ int SavedIntArray::FUN_00495cd0(Stream *stream)
     return 1;
 }
 
-int SavedIntArray::FUN_00495d90(Stream *stream)
+int SavedIntArray::write(Stream *stream)
 {
     write_word(stream, count);
     write_word(stream, grow_by);
@@ -815,7 +803,7 @@ int SavedIntArray::FUN_00495d90(Stream *stream)
 
 // --- a list's slot --------------------------------------------------------------
 
-int ListSlot::FUN_00497040(Stream *stream)
+int ListSlot::read_orders(Stream *stream)
 {
     BYTE there;
     read_value(stream, there);
@@ -879,9 +867,9 @@ static __forceinline void construct_elements(MenuCommand *elements, int count)
             elements->description.init();
             elements->command_type = 2;
             elements->has_second_name = 0;
-            elements->field_8 = 0;
-            elements->field_c = 0;
-            elements->field_10 = 0;
+            elements->units_differ = 0;
+            elements->is_hidden = 0;
+            elements->works_by_key = 0;
             elements->parameter = 0;
             elements->key = -1;
         }

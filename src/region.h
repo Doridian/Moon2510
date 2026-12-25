@@ -8,7 +8,7 @@
 
 class MapRegion;
 
-// An element of the arrays of them (0x63b4f0's): a region held, which the
+// An element of the arrays of them: a region held, which the
 // game hands out by value
 struct HeldRegion {
     HeldRegion() : region(0) {}
@@ -23,18 +23,17 @@ struct HeldRegion {
     MapRegion *region;
 };
 
-// An array of regions, MFC's CArray (0x14 bytes; vtable 0x732c54): a
-// vehicle's at +0x140, those its route goes through
+// An array of regions, MFC's CArray: a vehicle has one, those its route goes through
 class __declspec(novtable) RegionArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
     virtual int write(int a);
-    virtual RegionArray *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual RegionArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
-    void set_size(int size, int grow, int release);         // SetSize
+    void set_size(int size, int grow, int release);
     void add(MapRegion *region);                // MFC's Add
     void add_inline(MapRegion *region);         // the same with its SetSize inline
 
@@ -61,23 +60,23 @@ public:
     }
 
     typedef HeldRegion Element;
-    HeldRegion *elements;               // the elements
-    int count;                          // how many
+    HeldRegion *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
-// Numbers of two bytes (0x14 bytes; vtable 0x733d80)
+// Numbers of two bytes
 class __declspec(novtable) NumberWordArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
     virtual int write(int a);
-    virtual NumberWordArray *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual NumberWordArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
-    void set_size(int size, int grow, int release);         // MFC's SetSize
+    void set_size(int size, int grow, int release);
 
     __forceinline void remove_at(int index)
     {
@@ -87,29 +86,29 @@ public:
         count--;
     }
 
-    short *elements;                    // the elements
-    int count;                          // how many
+    short *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
 
-extern "C" void *__stdcall FUN_00461960(unsigned size);
-extern "C" void __stdcall FUN_00461aa0(void *region);
+extern "C" void *__stdcall allocate_map_region(unsigned size);
+extern "C" void __stdcall free_map_region(void *region);
 
-// A region of the map (0x50 bytes; vtable 0x73a9c8, made in 0x562fb0): tiles
+// A region of the map (0x50 bytes; src/regionmake.cpp makes them): tiles
 // of one kind of ground that a vehicle can go between, in a sector of 16 by
 // 16 tiles
 class MapRegion : public Counted {
 public:
     static const Vftable vftable;
 
-    MapRegion *own_deleting_destructor(unsigned flags);  // the deleting destructor (slot 0)
-    void FUN_00562d50(int index, int closed);       // the way to a neighbour closed, or opened
-    int FUN_00562d90(const MapRegion *region); // which neighbour it is; 0 too if none
+    MapRegion *own_deleting_destructor(unsigned flags);
+    void set_neighbour_closed(int index, int closed);  // the way to a neighbour closed, or opened
+    int neighbour_index(const MapRegion *region); // which neighbour it is; 0 too if none
 
     // They come from a pool of theirs
-    static void *operator new(size_t size) { return FUN_00461960(size); }
-    static void operator delete(void *region) { FUN_00461aa0(region); }
+    static void *operator new(size_t size) { return allocate_map_region(size); }
+    static void operator delete(void *region) { free_map_region(region); }
     __forceinline MapRegion(int x, int y, BYTE kind, const RECT &edges);
     __forceinline MapRegion() {}
 
@@ -134,8 +133,9 @@ public:
     int inner_x;                        // a tile of it: x,
     int inner_y;                        // and y
     BYTE ground_kind;                   // bit 0: in the tunnels; bits 1 and 2 the kind of
-                                        // ground, as bits 3 to 5 of a unit's values' +0x98;
-                                        // bit 7: cleared by 0x55cdb0
+                                        // ground, which a unit's kind of movement goes with;
+                                        // bit 7: cleared as its sector's regions are made
+                                        // again; nothing found sets it
     BYTE unknown_11;
     WORD way_distance;                  // how far it is from where the search began
     WORD last_search;                   // the search that saw it last

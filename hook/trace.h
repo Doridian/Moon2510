@@ -32,7 +32,7 @@ struct TraceHeader {
 
 struct TickRecord {
     DWORD worldTicks;   // g_world_tick: counted by the world tick in the game proper
-    DWORD otherTicks;   // DAT_00767b3c: counted instead when the state is above 2
+    DWORD otherTicks;   // g_menu_ticks: counted instead when the state is above 2
     int state;          // g_game_state
     DWORD random[3];    // g_random_state, g_second_random_state, g_land_random_state: the generators' states
     DWORD players;      // the PlayerRecords that follow
@@ -45,7 +45,7 @@ struct TickRecord {
 };
 
 // A player's part in a level (PlayerPart, src/player.h), read from its
-// fields: GetMoney's 0x4c9280 would drop dead buildings from the part's list.
+// fields: GetMoney's PlayerPart::money_with_held would drop dead buildings from the part's list.
 struct PlayerRecord {
     BYTE number;        // the player's (g_players)
     BYTE level;         // the level's index (g_levels)

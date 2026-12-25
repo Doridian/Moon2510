@@ -8,8 +8,8 @@
 #include "spans.h"
 
 extern "C" PositionArray g_side_points;     // the points of a side
-extern "C" BYTE DAT_0076c17c;
-extern "C" void __cdecl FUN_004812b0();
+extern "C" BYTE g_side_points_static;
+extern "C" void __cdecl destruct_side_points();
 
 
 static __forceinline void keep_within(Position &tile, const RECT *edges)
@@ -38,10 +38,10 @@ extern "C" void __stdcall rows_of_rectangle(const RECT *edges, short x1, short y
     Position second(0, 0, 0);
     Position last(0, 0, 0);
     Position fourth(0, 0, 0);
-    if (!(DAT_0076c17c & 1)) {
-        DAT_0076c17c |= 1;
+    if (!(g_side_points_static & 1)) {
+        g_side_points_static |= 1;
         construct_array(&g_side_points);
-        atexit(FUN_004812b0);
+        atexit(destruct_side_points);
     }
     if (g_side_points.count > 0)
         g_side_points.count = 0;

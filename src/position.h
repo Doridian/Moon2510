@@ -13,10 +13,8 @@ static __forceinline int high_byte(const WORD &word)
     return ((const BYTE *)&word)[1];
 }
 
-// Three words (constructor 0x4127b0, which clears them): a unit's at +0x28,
-// which 0x536f20 copies out. The scripts read each one's high byte, and the
-// third's top 3 bits (0x4b5fe0, 0x4b6000, 0x4b6020, 0x536e90 and its two
-// neighbours).
+// Three words, cleared by the constructor: x and y in 256ths of a tile, and the
+// height, whose top 3 bits are the layer. The scripts see each one's high byte.
 class Position {
 public:
     Position();
@@ -25,8 +23,8 @@ public:
 
     // Copied and added to, out of line where the game calls these and inline
     // elsewhere (copy, add)
-    Position *FUN_0042cb30(const Position *other);
-    void FUN_00418d30(const Position *other);
+    Position *assign_called(const Position *other);
+    void add_called(const Position *other);
     void assign(const Position *other);                 // copied too, nothing returned
     __forceinline void copy(const Position &other)
     {
@@ -48,9 +46,9 @@ public:
     }
 
     // Its words, the height without its layer, out of line
-    WORD FUN_00544f20();
-    WORD FUN_00544f30();
-    WORD FUN_00544f40();
+    WORD x_called();
+    WORD y_called();
+    WORD height_in_layer();
 
     // The tile it's on, and its layer (0 the surface, 1 the tunnels)
     int tile_x() const { return high_byte(x); }
@@ -59,29 +57,29 @@ public:
 
     int read(Stream *stream);                   // read from a stream; 1
     int write(Stream *stream);                  // written to one; 1
-    int FUN_006ff990(Stream *stream);           // read, as 0x6ff8e0
-    // Left alone until its words are given; and 0x44b790, which gives them
+    int FUN_006ff990(Stream *stream);           // read, as read does
+    // Left alone until its words are given; and what gives them out of line
     enum Unset { unset };
     __forceinline Position(Unset) {}
     // From another, word by word
     __forceinline Position(const Position *other)
         : x(other->x), y(other->y), z(other->z) {}
-    Position *FUN_0044b790(WORD x, WORD y, WORD z);
+    Position *set(WORD x, WORD y, WORD z);
 
     WORD x;
     WORD y;
     WORD z;
 };
 
-// Three words read by a function of their own: at a building's +0x84 and
-// +0x90 (BuildingBeam::own_read), at +0x2a8 of what the AI has in a level (PartAi::own_read), which
-// writes them as Position, and in another class
-class Type_006ff990 {
+// Three words read by a function of their own, and written as a Position: a
+// building's beam's two ends (BuildingBeam::own_read) and the point the
+// computer attacks (PartAi::own_read)
+class SavedPosition {
 public:
-    Type_006ff990() : x(0), y(0), z(0) {}
+    SavedPosition() : x(0), y(0), z(0) {}
 
-    int FUN_006ff990(Stream *stream);           // read from a stream; 1
-    __forceinline void copy(const Type_006ff990 &other)
+    int read_out_of_line(Stream *stream);       // read from a stream; 1
+    __forceinline void copy(const SavedPosition &other)
     {
         x = other.x;
         y = other.y;
@@ -93,19 +91,19 @@ public:
     short z;
 };
 
-// Three bytes: a unit's at +0x2e, after its position (MapObject::own_read)
+// The way an object is turned, three bytes: 0x100 is all the way round
 class Angles {
 public:
     int read(Stream *stream);                   // read from a stream; 1
     int write(Stream *stream);                  // written to one; 1
-    void LS_005593f0(const Angles *from);           // made another's
+    void assign_called(const Angles *from);         // made another's
 
     BYTE heading;
     BYTE tilt;
     BYTE roll;
 };
 
-// A RECT that saves itself: a level's edges (0x55d340)
+// A RECT that saves itself: a level's edges
 class SavedRect : public RECT {
 public:
     int read(Stream *stream);                   // read from a stream; 1
@@ -113,8 +111,8 @@ public:
 };
 
 // A position handed over by value: the copy constructor, which VC6 calls where
-// it's pushed, is 0x42cb30 (Position's here), whose address its name gives
-// to tools/hook.py
+// it's pushed, is Position's out of line one, which tools/hook.py gives it by
+// this class's name
 struct PositionArgument {
 #ifdef PORT
     PositionArgument(const PositionArgument &other)

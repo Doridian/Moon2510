@@ -14,7 +14,7 @@
 
 // --- the numbers read ------------------------------------------------------------
 
-ObjectKey *ObjectKey::FUN_006ef060()
+ObjectKey *ObjectKey::construct()
 {
     object_number = 0;
     object = 0;
@@ -23,7 +23,7 @@ ObjectKey *ObjectKey::FUN_006ef060()
 }
 
 // Lost Souls' order: by the number, unsigned
-extern "C" int __stdcall FUN_006ef7e0(const ObjectKey *a, const ObjectKey *b)
+extern "C" int __stdcall is_number_lower(const ObjectKey *a, const ObjectKey *b)
 {
     return a->object_number < b->object_number;
 }
@@ -104,7 +104,7 @@ ReadObjectArray *ReadObjectArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-int ReadObjectArray::FUN_006ef660(ObjectStream *stream)
+int ReadObjectArray::read(ObjectStream *stream)
 {
     int count = 0;
     int step = 0;
@@ -126,7 +126,7 @@ int ReadObjectArray::FUN_006ef660(ObjectStream *stream)
     return 1;
 }
 
-int ReadObjectArray::FUN_006ef760(ObjectStream *stream)
+int ReadObjectArray::write(ObjectStream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -156,7 +156,7 @@ StreamObjectArray *StreamObjectArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-int StreamObjectArray::FUN_006ef3b0(ObjectStream *stream)
+int StreamObjectArray::read(ObjectStream *stream)
 {
     int count = 0;
     int step = 0;
@@ -218,7 +218,7 @@ static __forceinline void write_object(ObjectStream *stream, CountedObject *obje
         stream->status = STATUS_MISUSE;
 }
 
-int StreamObjectArray::FUN_006ef460(ObjectStream *stream)
+int StreamObjectArray::write(ObjectStream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -297,13 +297,13 @@ __forceinline void ObjectStream::construct()
     written_objects.grow_by = 0;
     written_objects.room = 0;
     written_objects.count = 0;
-    written_objects.comes_before = FUN_00495f50;
+    written_objects.comes_before = is_object_before;
     set_vftable(&written_objects, &StreamObjectArray::vftable);
     read_objects.elements = 0;
     read_objects.grow_by = 0;
     read_objects.room = 0;
     read_objects.count = 0;
-    read_objects.comes_before = FUN_006ef7e0;
+    read_objects.comes_before = is_number_lower;
     set_vftable(&read_objects, &ReadObjectArray::vftable);
     set_vftable(this, &vftable);
 }
@@ -357,13 +357,13 @@ ObjectStream *ObjectStream::construct_called()
     written_objects.grow_by = 0;
     written_objects.room = 0;
     written_objects.count = 0;
-    written_objects.comes_before = FUN_00495f50;
+    written_objects.comes_before = is_object_before;
     set_vftable(&written_objects, &StreamObjectArray::vftable);
     read_objects.elements = 0;
     read_objects.grow_by = 0;
     read_objects.room = 0;
     read_objects.count = 0;
-    read_objects.comes_before = FUN_006ef7e0;
+    read_objects.comes_before = is_number_lower;
     set_vftable(&read_objects, &ReadObjectArray::vftable);
     set_vftable(this, &vftable);
     return this;

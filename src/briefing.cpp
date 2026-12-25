@@ -1,7 +1,6 @@
-// The briefing's window (0x624250 to 0x624590; docs/HOOK.md, "The windows
-// and the simple controls"): the console's ShowBriefing opens it, over the
-// current mission's briefings and goals, and the credits' window (0x625580 to
-// 0x626d5f), of which only what ends it and what reads a line are here.
+// The briefing's window (docs/HOOK.md, "The windows and the simple controls"):
+// the console's ShowBriefing opens it, over the current mission's briefings and
+// goals. And of the credits' window what ends it and what reads a line.
 #include <windows.h>
 #include <stdlib.h>
 #include "address.h"
@@ -18,8 +17,21 @@
 #include "view.h"
 #include "widgets.h"
 #include "window.h"
+#include "controlflags.h"
+#include "windowmessages.h"
 
 // --- the briefing -----------------------------------------------------------
+
+// The controls of the briefing's window
+enum {
+    TABS_ID = 0x557,                    // the tabs: the briefings, the goals
+    NEXT_ID = 0x558,                    // the next briefing, and the one before
+    BEFORE_ID = 0x559,
+    TEXT_ID = 0x55a,                    // the list with the briefing's lines
+    NUMBER_ID = 0x55b,                  // which of how many it is
+    UP_ID = 0x59b,                      // the list scrolled by a page
+    DOWN_ID = 0x59c,
+};
 
 enum {
     BRIEFING_OPEN = 1,
@@ -27,11 +39,11 @@ enum {
     BRIEFING_PAUSED = 4                 // it paused the game, which goes on as it closes
 };
 
-extern "C" int DAT_00a3c950;            // whether the command was registered
+extern "C" int g_show_briefing_command_added;  // whether the command was registered
 extern "C" int g_shown_briefing;        // the briefing shown, by number
 extern "C" int g_shown_briefing_bits;   // the bits above
 extern "C" const char g_show_briefing_name[];  // ShowBriefing
-extern "C" const WCHAR DAT_00747eac[];   // the format of a number out of a count
+extern "C" const WCHAR g_number_of_count_format[];  // the format of a number out of a count
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_briefing : public WideText {
@@ -43,9 +55,9 @@ struct Passed_briefing : public WideText {
     }
 };
 
-// The same by the copy constructor (0x624a90, below)
-struct Type_00624a90 : public WideText {
-    Type_00624a90(const WideText &text);
+// The same by the copy constructor (below)
+struct GoalText : public WideText {
+    GoalText(const WideText &text);
 };
 
 extern "C" int g_shown_goal_count;      // how many goals are shown
@@ -58,16 +70,17 @@ extern "C" void __stdcall pause_game(int paused);
 // The window filled, for a text of its own or (0 and 1) the mission's
 extern "C" int __stdcall fill_briefing(Dialog *dialog, int text);
 extern "C" void __stdcall show_briefing_text(Dialog *dialog, Passed_briefing text);
-extern "C" void __stdcall FUN_006253a0(Dialog *dialog);             // the goals shown again
+extern "C" void __stdcall show_goals_again(Dialog *dialog);         // the goals shown again
 // A goal's text put in a window in lines as wide as the rectangle, which
 // ends up under them
-extern "C" void __stdcall show_goal_text(Dialog *window, Type_00624a90 text, RECT *rect);
+extern "C" void __stdcall show_goal_text(Dialog *window, GoalText text, RECT *rect);
 extern "C" int __stdcall open_briefing(const char *text);
-extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall briefing_procedure(Dialog *dialog, unsigned message, int id, int param);
 
-extern "C" void FUN_00624250()
+extern "C" void add_show_briefing_command()
 {
-    DAT_00a3c950 = Command().set_int_text_function(g_show_briefing_name, open_briefing)->add();
+    g_show_briefing_command_added = Command().set_int_text_function(g_show_briefing_name,
+                                                                    open_briefing)->add();
 }
 
 // The briefing opened. The natives that add one pass 0, the panel 1
@@ -80,12 +93,12 @@ extern "C" int __stdcall open_briefing(const char *text)
     g_shown_briefing = -1;
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof(Dialog));
     dialog = dialog ? dialog->construct_from_resource(MAKEINTRESOURCE(0x88), 0) : 0;
-    dialog->set_procedure(FUN_00624360, ADDRESS_WORD(text), 1, 0);
+    dialog->set_procedure(briefing_procedure, ADDRESS_WORD(text), 1, 0);
     dialog->give_up();
     return 1;
 }
 
-extern "C" void FUN_00624350()
+extern "C" void forget_shown_briefing()
 {
     g_shown_briefing_bits = 0;
 }
@@ -93,8 +106,8 @@ extern "C" void FUN_00624350()
 // Which briefing of how many
 static __forceinline void show_number(Dialog *dialog, WideText &text, int count)
 {
-    format_wide(&text, DAT_00747eac, g_shown_briefing + 1, count);
-    dialog->set_wide_text(0x55b, &text);
+    format_wide(&text, g_number_of_count_format, g_shown_briefing + 1, count);
+    dialog->set_wide_text(NUMBER_ID, &text);
 }
 
 // A window made
@@ -161,7 +174,7 @@ static __forceinline void next_line(RECT &rect)
 enum { GOAL_1 = 1, GOAL_2 = 2 };
 static __forceinline void set_look(TextControl *mark, unsigned state)
 {
-    mark->control_flags = mark->control_flags & ~0x3f00 | state << 8;
+    mark->control_flags = mark->control_flags & ~CONTROL_VARIANT | state << 8;
 }
 
 // A goal's text shown, beside its mark
@@ -170,7 +183,7 @@ static __forceinline void show_text(Dialog *page, Mission *mission, int index,
 {
     rect.left += size + size / 2;
     rect.right = tab.right - size;
-    show_goal_text(page, *mission->FUN_00624ab0(index), &rect);
+    show_goal_text(page, *mission->goal_text_of(index), &rect);
 }
 
 // The window filled: a tab of the briefings, with the buttons to go through
@@ -183,7 +196,7 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     WideText words;
     words.init();
     Mission *mission = g_current_level->mission;
-    TabControl *tabs = (TabControl *)dialog->control(0x557);
+    TabControl *tabs = (TabControl *)dialog->control(TABS_ID);
     tabs->place_inside_frame(&tab);
     InnerDialog *page = made(&InnerDialog::construct_called);
     page->make_inner_dialog(0x10000001, &tab, 0);
@@ -198,7 +211,7 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     rect = tab;
     rect.bottom -= height * 2;
     ListControl *list = made(&ListControl::construct);
-    list->make_list(0x90804c45, &rect, page, 0x55a, 0);
+    list->make_list(0x90804c45, &rect, page, TEXT_ID, 0);
     RECT inside = list->inner_place();
     g_briefing_lines_shown = (inside.bottom - inside.top)
         / g_looks[LOOK_FONT]->found_font_first(0)->line();
@@ -208,15 +221,15 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     rect.left = tab.left + size;
     rect.right = rect.left + size * 2;
     made(&TextControl::construct)->make_byte_text(g_empty_text, 0x90000000, &rect, page,
-                                                      0x55b, 0);
+                                                      NUMBER_ID, 0);
     rect.left = rect.right + size;
     rect.right = rect.left + size;
     made(&Button::construct)->make_button(g_empty_text, 0x90000000, &rect, page,
-                                          0x559, g_looks[LOOK_BEFORE]);
+                                          BEFORE_ID, g_looks[LOOK_BEFORE]);
     rect.left = rect.right + half;
     rect.right = rect.left + size;
     made(&Button::construct)->make_button(g_empty_text, 0x90000000, &rect, page,
-                                          0x558, g_looks[LOOK_NEXT]);
+                                          NEXT_ID, g_looks[LOOK_NEXT]);
     // The buttons that scroll it, from the right
     rect.right = tab.right - size;
     Look *up = g_looks[LOOK_UP];
@@ -229,11 +242,11 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     int wide = beside + (piece->right - piece->left) * 3;
     rect.left = rect.right - wide;
     made(&Button::construct)->make_button(g_empty_text, 0x90000000, &rect, page,
-                                          0x59b, g_looks[LOOK_UP]);
+                                          UP_ID, g_looks[LOOK_UP]);
     rect.right -= wide;
     rect.left -= wide;
     made(&Button::construct)->make_button(g_empty_text, 0x90000000, &rect, page,
-                                          0x59c, g_looks[LOOK_DOWN]);
+                                          DOWN_ID, g_looks[LOOK_DOWN]);
     if ((unsigned)text > 1) {
         WideText own;
         own.init();
@@ -284,26 +297,26 @@ extern "C" int __stdcall fill_briefing(Dialog *dialog, int text)
     return 1;
 }
 
-extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall briefing_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     WideText text;
     text.init();
     switch (message) {
-    case 1:
-        fill_briefing(dialog, b);
+    case TOLD_OPENED:
+        fill_briefing(dialog, param);
         g_shown_briefing_bits |= BRIEFING_OPEN;
         if (!is_paused()) {
             g_shown_briefing_bits |= BRIEFING_PAUSED;
             pause_game(!is_paused());
         }
         break;
-    case 0:
-        switch ((unsigned)a) {
+    case TOLD_USED:
+        switch ((unsigned)id) {
         case IDOK:
             dialog->close(-1);
             g_shown_briefing_bits &= ~BRIEFING_OPEN;
             break;
-        case 0x558: {
+        case NEXT_ID: {
             Mission *mission = g_current_level->mission;
             if (g_shown_briefing < mission->briefings.count - 1) {
                 g_shown_briefing++;
@@ -313,7 +326,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
                 show_briefing_text(dialog, *mission->briefing_text(g_shown_briefing));
             break;
         }
-        case 0x559: {
+        case BEFORE_ID: {
             Mission *mission = g_current_level->mission;
             if (g_shown_briefing > 0) {
                 g_shown_briefing--;
@@ -323,25 +336,25 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
                 show_briefing_text(dialog, *mission->briefing_text(g_shown_briefing));
             break;
         }
-        case 0x59b: {
-            ListControl *list = (ListControl *)dialog->control(0x55a);
+        case UP_ID: {
+            ListControl *list = (ListControl *)dialog->control(TEXT_ID);
             int line = list->first_line - g_briefing_lines_shown;
             if (line <= 0) {
                 line = 0;
-                enable(dialog, 0x59b, 0);
+                enable(dialog, UP_ID, 0);
             }
-            enable(dialog, 0x59c, 1);
+            enable(dialog, DOWN_ID, 1);
             list->scroll_to(line);
             break;
         }
-        case 0x59c: {
-            ListControl *list = (ListControl *)dialog->control(0x55a);
+        case DOWN_ID: {
+            ListControl *list = (ListControl *)dialog->control(TEXT_ID);
             int line = list->first_line + g_briefing_lines_shown;
             if (list->texts.count - line <= g_briefing_lines_shown) {
                 line = list->texts.count - g_briefing_lines_shown;
-                enable(dialog, 0x59c, 0);
+                enable(dialog, DOWN_ID, 0);
             }
-            enable(dialog, 0x59b, 1);
+            enable(dialog, UP_ID, 1);
             list->scroll_to(line);
             break;
         }
@@ -349,11 +362,11 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         // and what the bars do
     case WM_HSCROLL:
     case WM_VSCROLL: {
-        ListControl *list = (ListControl *)dialog->control(0x55a);
+        ListControl *list = (ListControl *)dialog->control(TEXT_ID);
         int first = list->first_line;
-        enable(dialog, 0x59b, first > 0);
+        enable(dialog, UP_ID, first > 0);
         int lines = list->texts.count;
-        Control *next = (Control *)dialog->control(0x59c);
+        Control *next = (Control *)dialog->control(DOWN_ID);
         next->enable(lines - first > g_briefing_lines_shown);
         break;
     }
@@ -361,10 +374,10 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         if (g_shown_briefing_bits & BRIEFING_CHANGED) {
             g_shown_briefing_bits &= ~BRIEFING_CHANGED;
             show_number(dialog, text, g_current_level->mission->briefings.count);
-            FUN_006253a0(dialog);
+            show_goals_again(dialog);
         }
         break;
-    case 2:
+    case TOLD_CLOSED:
         g_shown_briefing_bits &= ~BRIEFING_OPEN;
         if (g_shown_briefing_bits & BRIEFING_PAUSED) {
             pause_game(!is_paused());
@@ -372,7 +385,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         }
         break;
     case WM_KEYDOWN:
-        switch (b & 0xff) {
+        switch (param & 0xff) {
         case VK_RETURN:
         case VK_ESCAPE:
             dialog->close(-1);
@@ -380,7 +393,7 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         }
         break;
     }
-    int result = default_dialog_procedure(dialog, message, a, b);
+    int result = default_dialog_procedure(dialog, message, id, param);
     text.release();
     return result;
 }
@@ -390,7 +403,7 @@ WideText *Mission::briefing_text(int index)
     return &briefings.elements[index];
 }
 
-WideText *Mission::FUN_00624ab0(int index)
+WideText *Mission::goal_text_of(int index)
 {
     return &goals.elements[index].goal_text;
 }
@@ -405,9 +418,9 @@ WideText *WideText::copy_construct(const WideText *other)
     return this;
 }
 
-extern "C" void __stdcall FUN_006253a0(Dialog *dialog)
+extern "C" void __stdcall show_goals_again(Dialog *dialog)
 {
-    TabControl *tabs = (TabControl *)dialog->control(0x557);
+    TabControl *tabs = (TabControl *)dialog->control(TABS_ID);
     RECT tab = {0, 0, 0, 0};
     RECT rect = {0, 0, 0, 0};
     Mission *mission = g_current_level->mission;
@@ -448,19 +461,19 @@ extern "C" void __stdcall FUN_006253a0(Dialog *dialog)
 static Dialog *const g_null_dialog_briefing = 0;  // none
 
 
-extern "C" void FUN_006255a0()
+extern "C" void release_credits_background()
 {
     if (g_credits_background)
         g_credits_background->give_up();
 }
 
-extern "C" void FUN_00625580()
+extern "C" void clear_credits_background()
 {
     g_credits_background = 0;
-    atexit(FUN_006255a0);
+    atexit(release_credits_background);
 }
 
-extern "C" void FUN_006255e0()
+extern "C" void release_credits_window()
 {
     if (!(g_credits_window_released & 1)) {
         g_credits_window_released |= 1;
@@ -474,7 +487,7 @@ extern "C" void FUN_006255e0()
 extern "C" WideText *__stdcall take_line_called(WideText *out, const WideText *text,
                                                 int *at, int width, int whole);
 
-extern "C" void __stdcall show_goal_text(Dialog *window, Type_00624a90 text, RECT *rect)
+extern "C" void __stdcall show_goal_text(Dialog *window, GoalText text, RECT *rect)
 {
     int at = 0;
     GameFont *font = first_font(g_looks[LOOK_TEXT]);
@@ -490,17 +503,17 @@ extern "C" void __stdcall show_goal_text(Dialog *window, Type_00624a90 text, REC
     text.release();
 }
 
-extern "C" void FUN_006255c0()
+extern "C" void clear_credits_window()
 {
     g_credits_window = 0;
-    atexit(FUN_006255e0);
+    atexit(release_credits_window);
 }
 
 // The credits' window's procedure: Escape or a click ends them
-extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int a, int b)
+extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int id, int param)
 {
     if ((message == WM_KEYDOWN || message == WM_LBUTTONUP)
-        && ((BYTE)b == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
+        && ((BYTE)param == VK_ESCAPE || message == WM_LBUTTONUP) && g_credits_flags & 1) {
         dialog->close(-1);
         if (g_credits_background && g_credits_background->is_window_open())
             g_credits_background->close(-1);
@@ -516,7 +529,7 @@ extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned m
             g_credits_text = 0;
         }
     }
-    return default_dialog_procedure(dialog, message, a, b);
+    return default_dialog_procedure(dialog, message, id, param);
 }
 
 CreditsText *CreditsText::own_deleting_destructor(unsigned flags)

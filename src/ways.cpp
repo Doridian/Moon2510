@@ -222,8 +222,9 @@ int __stdcall can_begin_bridge(int x, int y, int side)
 // Behind the end of a bridge two wide, at a tile and the one beside it: the
 // mean of the three corners there; and ahead of it, the same a tile on. The
 // bridge goes by dx and dy
-void __stdcall FUN_004417b0(int x, int y, int beside_x, int beside_y, int dx, int dy, int *behind,
-                            int *ahead)
+void __stdcall heights_at_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy,
+                                          int *behind,
+                                          int *ahead)
 {
     if (absolute(beside_y - y) == 0) {
         if (dy > 0) {
@@ -279,7 +280,7 @@ void __stdcall FUN_004417b0(int x, int y, int beside_x, int beside_y, int dx, in
 }
 
 // The same for a bridge one wide: the means of two corners
-void __stdcall FUN_00441b50(int x, int y, int dx, int dy, int *behind, int *ahead)
+void __stdcall heights_at_bridge_end(int x, int y, int dx, int dy, int *behind, int *ahead)
 {
     if (absolute(dx) > absolute(dy)) {
         if (dx > 0) {
@@ -368,13 +369,13 @@ int __stdcall can_wide_bridge_end(int x, int y, int beside_x, int beside_y, int 
     if (!IS_DRY(kind) || !IS_DRY(beside))
         return 0;
     int behind, ahead;
-    FUN_004417b0(x, y, beside_x, beside_y, -dx, -dy, &behind, &ahead);
+    heights_at_wide_bridge_end(x, y, beside_x, beside_y, -dx, -dy, &behind, &ahead);
     MEET(height, other, on_bridge, behind, ahead, out)
 }
 
 // The same for one a tile wide
-int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int height, int other,
-                           int *out)
+int __stdcall can_narrow_bridge_go_on(int x, int y, int dx, int dy, int on_bridge, int height, int other,
+                                      int *out)
 {
     int kind;
     if (g_tiles[y][x] & TAKEN || (kind = g_tiles[y][x] & 15) == BRIDGE)
@@ -395,7 +396,7 @@ int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int heig
     if (!IS_DRY(kind))
         return 0;
     int behind, ahead;
-    FUN_00441b50(x, y, -dx, -dy, &behind, &ahead);
+    heights_at_bridge_end(x, y, -dx, -dy, &behind, &ahead);
     MEET(height, other, on_bridge, behind, ahead, out)
 }
 
@@ -565,8 +566,8 @@ int __stdcall plan_bridge(PositionArgument from, PositionArgument to, PositionAr
         let_go(part);
     } else {
         on_bridge = 0;
-        FUN_004417b0(first[0].x, first[0].y, first[1].x, first[1].y,
-                     dx, dy, &first_height, &other);
+        heights_at_wide_bridge_end(first[0].x, first[0].y, first[1].x, first[1].y,
+                                   dx, dy, &first_height, &other);
     }
     int raised = -1;
     int stopped = 0;
@@ -673,7 +674,7 @@ int __stdcall plan_bridge(PositionArgument from, PositionArgument to, PositionAr
     return 1;
 }
 
-int __stdcall FUN_00441370(PositionArgument from, PositionArgument to, PositionArray *list, int *out)
+int __stdcall plan_narrow_bridge(PositionArgument from, PositionArgument to, PositionArray *list, int *out)
 {
     if (from.z || to.z)
         return 0;
@@ -708,7 +709,7 @@ int __stdcall FUN_00441370(PositionArgument from, PositionArgument to, PositionA
         let_go(part);
     } else {
         on_bridge = 0;
-        FUN_00441b50(first->x, first->y, dx, dy, &first_height, &other);
+        heights_at_bridge_end(first->x, first->y, dx, dy, &first_height, &other);
     }
     int raised = -1;
     int stopped = 0;
@@ -720,8 +721,8 @@ int __stdcall FUN_00441370(PositionArgument from, PositionArgument to, PositionA
             list->elements[i].z = 0;
             continue;
         }
-        if (FUN_00441f90(list->elements[i].x, list->elements[i].y, dx, dy, on_bridge,
-                         height, other, out)) {
+        if (can_narrow_bridge_go_on(list->elements[i].x, list->elements[i].y, dx, dy, on_bridge,
+                                    height, other, out)) {
             ended = 1;
             stopped = 1;
             list->elements[i].z = 2;
@@ -854,15 +855,15 @@ static __forceinline void put_part(PositionArray *list, int index, int x, int y,
     part->put_bridge_part(x, y, facing, (WORD)height, (BYTE)way);
 }
 
-extern "C" BYTE DAT_0075e3a4;           // whether the points' array has been made
+extern "C" BYTE g_bridge_points_made;   // whether the points' array has been made
 
-POINTS(g_bridge_points, FUN_00443270)
+POINTS(g_bridge_points, destruct_bridge_points)
 
 // A bridge two tiles wide, from one tile to another, of parts of an entry's kind
-int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
+int __stdcall make_wide_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 {
     Scenery *part = 0;
-    NEED(g_bridge_points, DAT_0075e3a4, 1, FUN_00443270)
+    NEED(g_bridge_points, g_bridge_points_made, 1, destruct_bridge_points)
     if (g_bridge_points.count > 0)
         g_bridge_points.count = 0;
     int height;
@@ -966,50 +967,50 @@ int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
     return 1;
 }
 
-extern "C" BYTE DAT_0075e38c;
+extern "C" BYTE g_narrow_bridge_points_made;
 
-POINTS(DAT_0075e378, FUN_00443ca0)
+POINTS(g_narrow_bridge_points, destruct_narrow_bridge_points)
 
 // And one a tile wide
-int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
+int __stdcall make_narrow_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
 {
     Scenery *part = 0;
-    NEED(DAT_0075e378, DAT_0075e38c, 1, FUN_00443ca0)
-    if (DAT_0075e378.count > 0)
-        DAT_0075e378.count = 0;
+    NEED(g_narrow_bridge_points, g_narrow_bridge_points_made, 1, destruct_narrow_bridge_points)
+    if (g_narrow_bridge_points.count > 0)
+        g_narrow_bridge_points.count = 0;
     int height;
     Position from(x, y, 0);
     Position to(to_x, to_y, 0);
-    if (!FUN_00441370(by_value(from), by_value(to), &DAT_0075e378, &height)) {
-        if (DAT_0075e378.count > 0)
-            DAT_0075e378.count = 0;
+    if (!plan_narrow_bridge(by_value(from), by_value(to), &g_narrow_bridge_points, &height)) {
+        if (g_narrow_bridge_points.count > 0)
+            g_narrow_bridge_points.count = 0;
         return 0;
     }
-    int count = DAT_0075e378.count;
+    int count = g_narrow_bridge_points.count;
     if (count == 0)
         return 0;
     int dx = to_x - x;
     int dy = to_y - y;
     int across = absolute(dx) > absolute(dy);
     int onward = across ? dx > 0 : dy > 0;
-    int first_x = DAT_0075e378.elements[0].x;
-    int first_y = DAT_0075e378.elements[0].y;
+    int first_x = g_narrow_bridge_points.elements[0].x;
+    int first_y = g_narrow_bridge_points.elements[0].y;
     if ((g_tiles[first_y][first_x] & 15) != BRIDGE)
         meet_ground(first_x, first_y, across, onward, height);
     int i;
     for (i = 1; i < count; i++)
-        if (DAT_0075e378.elements[i].z == 2)
+        if (g_narrow_bridge_points.elements[i].z == 2)
             break;
     if (i < count)
-        meet_ground(DAT_0075e378.elements[i].x, DAT_0075e378.elements[i].y, across,
+        meet_ground(g_narrow_bridge_points.elements[i].x, g_narrow_bridge_points.elements[i].y, across,
                     !onward, height);
     int stopped = 0;
     for (i = 0; i < count && !stopped; i++) {
-        Position point(&DAT_0075e378.elements[i]);
+        Position point(&g_narrow_bridge_points.elements[i]);
         if (point.z == 0) {
             stopped = 1;
         } else if (point.z == 1) {
-            put_part(&DAT_0075e378, i, point.x, point.y, -1, height, entry, part);
+            put_part(&g_narrow_bridge_points, i, point.x, point.y, -1, height, entry, part);
         } else if (point.z == 2) {
             int way;
             if (i == 0) {
@@ -1023,13 +1024,13 @@ int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry)
                 else
                     way = -dy > 0 ? 0 : 1;
             }
-            put_part(&DAT_0075e378, i, point.x, point.y, way, height, entry, part);
+            put_part(&g_narrow_bridge_points, i, point.x, point.y, way, height, entry, part);
         } else {
             stopped = 1;
         }
     }
-    if (DAT_0075e378.count > 0)
-        DAT_0075e378.count = 0;
+    if (g_narrow_bridge_points.count > 0)
+        g_narrow_bridge_points.count = 0;
     let_go(part);
     return 1;
 }
@@ -1077,9 +1078,9 @@ int __stdcall plan_tunnel(PositionArgument from, PositionArgument to, PositionAr
     return 1;
 }
 
-extern "C" BYTE DAT_0075e374;           // whether the points' array has been made
+extern "C" BYTE g_tunnel_points_made;   // whether the points' array has been made
 
-POINTS(g_tunnel_points, FUN_00444040)
+POINTS(g_tunnel_points, destruct_tunnel_points)
 
 // A tile dug, and shown
 static __forceinline void dig(int x, int y, BYTE look)
@@ -1103,11 +1104,11 @@ static __forceinline void dig(int x, int y, BYTE look)
 
 // Dug at once, from one tile to another. The tiles at its ends have the look
 // given, those between one of the four from it on
-int __stdcall FUN_00443e00(WORD x, WORD y, WORD to_x, WORD to_y, int look)
+int __stdcall dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 {
     Position from(x, y, 1);
     Position to(to_x, to_y, 1);
-    NEED(g_tunnel_points, DAT_0075e374, 1, FUN_00444040)
+    NEED(g_tunnel_points, g_tunnel_points_made, 1, destruct_tunnel_points)
     if (g_tunnel_points.count > 0)
         g_tunnel_points.count = 0;
     if (!plan_tunnel(by_value(from), by_value(to), &g_tunnel_points)) {
@@ -1142,25 +1143,25 @@ int __stdcall plan_narrow_tunnel(PositionArgument from, PositionArgument to, Pos
     return 1;
 }
 
-extern "C" BYTE DAT_0075e35c;
+extern "C" BYTE g_dug_narrow_tunnel_points_made;
 
-POINTS(DAT_0075e348, FUN_00444370)
+POINTS(g_dug_narrow_tunnel_points, destruct_narrow_tunnel_points)
 
-int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look)
+int __stdcall dig_narrow_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look)
 {
     Position from(x, y, 1);
     Position to(to_x, to_y, 1);
-    NEED(DAT_0075e348, DAT_0075e35c, 1, FUN_00444370)
-    if (DAT_0075e348.count > 0)
-        DAT_0075e348.count = 0;
-    if (!plan_narrow_tunnel(by_value(from), by_value(to), &DAT_0075e348)) {
-        if (DAT_0075e348.count > 0)
-            DAT_0075e348.count = 0;
+    NEED(g_dug_narrow_tunnel_points, g_dug_narrow_tunnel_points_made, 1, destruct_narrow_tunnel_points)
+    if (g_dug_narrow_tunnel_points.count > 0)
+        g_dug_narrow_tunnel_points.count = 0;
+    if (!plan_narrow_tunnel(by_value(from), by_value(to), &g_dug_narrow_tunnel_points)) {
+        if (g_dug_narrow_tunnel_points.count > 0)
+            g_dug_narrow_tunnel_points.count = 0;
         return 0;
     }
-    int count = DAT_0075e348.count;
+    int count = g_dug_narrow_tunnel_points.count;
     for (int i = 0; i < count; i++) {
-        Position point(&DAT_0075e348.elements[i]);
+        Position point(&g_dug_narrow_tunnel_points.elements[i]);
         if (point.z == 1) {
             int own;
             if (i != 0 && i != count - 1)
@@ -1170,19 +1171,19 @@ int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look)
             dig(point.x, point.y, (BYTE)own);
         }
     }
-    if (DAT_0075e348.count > 0)
-        DAT_0075e348.count = 0;
+    if (g_dug_narrow_tunnel_points.count > 0)
+        g_dug_narrow_tunnel_points.count = 0;
     return 1;
 }
 
 // --- a builder's ------------------------------------------------------------
 
-CornerHeight *CornerHeight::FUN_00446fc0()
+CornerHeight *CornerHeight::construct()
 {
     x = y = 0;
     corner_kind = 0;
     step = 0;
-    to_rise = field_8 = 0;
+    to_rise = risen = 0;
     wanted_height = 0;
     return this;
 }
@@ -1193,14 +1194,14 @@ static __forceinline int price_of(int entry)
 }
 
 // The price of what a command has it build, by its two entries'; 0 for others
-int BuilderVehicle::FUN_004473e0(WORD command)
+int BuilderVehicle::price_of_command(WORD command)
 {
     if (command == 0x23) {
-        if (values()->field_c8 != -1)
-            return price_of(values()->field_c8);
+        if (values()->wall_entry != -1)
+            return price_of(values()->wall_entry);
     } else if (command == 0x25 || command == 0x26) {
-        if (values()->field_d0 != -1)
-            return price_of(values()->field_d0);
+        if (values()->bridge_entry != -1)
+            return price_of(values()->bridge_entry);
     }
     return 0;
 }

@@ -20,8 +20,8 @@
 // The meshes by name (0x1c bytes)
 class MeshTable : public NameMap<MeshTable, Mesh> {
 public:
-    MeshTable *FUN_005f0220(unsigned flags);        // slot 3: the deleting destructor
-    void FUN_005f02b0(Entry *entry);    // MFC's FreeAssoc
+    MeshTable *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
+    void free_entry_called(Entry *entry);  // MFC's FreeAssoc
     __forceinline Entry *new_entry() { return make_entry(); }
 
     // MFC's FreeAssoc, inline
@@ -62,8 +62,7 @@ extern "C" Texture *g_beam_texture;
 extern "C" Texture *g_mesh_colour_texture;
 extern "C" char g_mesh_text_line[256];  // a text source's line
 
-extern "C" int DAT_009dc4f4;            // whether the variables below were added
-extern "C" int g_graph_mesh_snow;       // snow,
+extern "C" int g_mesh_variables_added;  // whether the variables below were added
 extern "C" float g_graph_mesh_light_distance;  // the lights' distance,
 extern "C" float g_graph_mesh_light_mul;  // how bright they are,
 extern "C" float g_graph_mesh_spot_mul;  // the spots,
@@ -77,16 +76,16 @@ extern "C" const char g_graph_mesh_spot_mul_name[];
 extern "C" const char g_graph_mesh_light_mul_name[];
 extern "C" const char g_graph_mesh_light_distance_name[];
 extern "C" const char g_graph_mesh_snow_name[];
-extern "C" const char DAT_00750efc[];   // the textures' names
-extern "C" const char DAT_00750f10[];
-extern "C" const char DAT_00750f24[];
-extern "C" const char DAT_00750f38[];
-extern "C" const char DAT_00750f54[];
-extern "C" const char DAT_00750f6c[];   // the mesh for those that aren't there
+extern "C" const char g_snow_texture_name[];  // the textures' names
+extern "C" const char g_white_flare_texture_name[];
+extern "C" const char g_light_flare_texture_name[];
+extern "C" const char g_beam_texture_name[];
+extern "C" const char g_mesh_colour_texture_name[];
+extern "C" const char g_default_mesh_name[];  // the mesh for those that aren't there
 extern "C" const char g_open_gl_show_info_name[];
 extern "C" const char g_dynamic_name[];  // a tree's first line
-extern "C" int DAT_009dc55c;            // whether the command below was added
-extern "C" void __stdcall FUN_005f6f20();
+extern "C" int g_opengl_command_added;  // whether the command below was added
+extern "C" void __stdcall show_opengl_info_command();
 
 // The console's commands, destroyed by a call
 struct Registered : public ConsoleEntry {
@@ -156,15 +155,15 @@ void Matrix::multiply(const Matrix *other)
         atexit(destroyed);                                                                  \
     }
 
-TEXTURE_SLOT(FUN_005ee1c0, FUN_005ee1e0, g_mesh_colour_texture, 1)
-TEXTURE_SLOT(FUN_005ee210, FUN_005ee230, g_beam_texture, 2)
-TEXTURE_SLOT(FUN_005ee260, FUN_005ee280, g_light_flare_texture, 4)
-TEXTURE_SLOT(FUN_005ee2b0, FUN_005ee2d0, g_white_flare_texture, 8)
-TEXTURE_SLOT(FUN_005ee300, FUN_005ee320, g_mesh_snow_texture, 0x10)
+TEXTURE_SLOT(construct_mesh_colour_texture, destruct_mesh_colour_texture, g_mesh_colour_texture, 1)
+TEXTURE_SLOT(construct_beam_texture, destruct_beam_texture, g_beam_texture, 2)
+TEXTURE_SLOT(construct_light_flare_texture, destruct_light_flare_texture, g_light_flare_texture, 4)
+TEXTURE_SLOT(construct_white_flare_texture, destruct_white_flare_texture, g_white_flare_texture, 8)
+TEXTURE_SLOT(construct_mesh_snow_texture, destruct_mesh_snow_texture, g_mesh_snow_texture, 0x10)
 
-extern "C" void FUN_005ee350()
+extern "C" void add_mesh_variables()
 {
-    DAT_009dc4f4 = TRUE
+    g_mesh_variables_added = TRUE
         && Command().add_int(g_graph_mesh_snow_name, g_graph_mesh_snow)
             ->limits(0, 1)->add()
         && Registered().add_float(g_graph_mesh_light_distance_name, g_graph_mesh_light_distance)
@@ -181,7 +180,7 @@ extern "C" void FUN_005ee350()
             ->limits(0, 1)->add();
 }
 
-extern "C" void __cdecl FUN_005ee620()
+extern "C" void __cdecl destruct_mesh_table()
 {
     if (g_ended_mesh_statics & 0x20)
         return;
@@ -191,7 +190,7 @@ extern "C" void __cdecl FUN_005ee620()
     set_vftable(&g_mesh_table, &ArrayRoot::vftable);
 }
 
-extern "C" void FUN_005ee5e0()
+extern "C" void construct_mesh_table()
 {
     set_vftable(&g_mesh_table, &MeshTable::vftable);
     g_mesh_table.buckets = 0;
@@ -200,7 +199,7 @@ extern "C" void FUN_005ee5e0()
     g_mesh_table.free_entries = 0;
     g_mesh_table.blocks = 0;
     g_mesh_table.block_size = 10;
-    atexit(FUN_005ee620);
+    atexit(destruct_mesh_table);
 }
 
 // A reference given up: with the last, the name's taken out of the table
@@ -215,12 +214,12 @@ static __forceinline int give_up(Mesh *mesh)
     return left;
 }
 
-extern "C" void __cdecl FUN_005ee700()
+extern "C" void __cdecl destruct_level_meshes()
 {
     if (g_ended_mesh_statics & 0x40)
         return;
     g_ended_mesh_statics |= 0x40;
-    set_vftable(&g_level_meshes, &Class_00733ec0::vftable);
+    set_vftable(&g_level_meshes, &MeshArray::vftable);
     if (g_level_meshes.elements) {
         Mesh **mesh = g_level_meshes.elements;
         for (int count = g_level_meshes.count; count; count--, mesh++)
@@ -232,35 +231,36 @@ extern "C" void __cdecl FUN_005ee700()
     set_vftable(&g_level_meshes, &ArrayRoot::vftable);
 }
 
-extern "C" void FUN_005ee6d0()
+extern "C" void construct_level_meshes()
 {
     g_level_meshes.construct();
-    atexit(FUN_005ee700);
+    atexit(destruct_level_meshes);
 }
 
-extern "C" void FUN_005f0350()
+extern "C" void add_opengl_info_command()
 {
-    DAT_009dc55c = Command().set_function(g_open_gl_show_info_name, FUN_005f6f20)->add();
+    g_opengl_command_added = Command().set_function(g_open_gl_show_info_name,
+                                                    show_opengl_info_command)->add();
 }
 
 // --- the textures the lights and the snow are drawn with ----------------------
 
-extern "C" int FUN_005eea20()
+extern "C" int load_mesh_textures()
 {
-    set_texture(g_mesh_colour_texture, find_texture(DAT_00750f54));
-    set_texture(g_beam_texture, find_texture(DAT_00750f38));
-    set_texture(g_light_flare_texture, find_texture(DAT_00750f24));
-    set_texture(g_white_flare_texture, find_texture(DAT_00750f10));
-    set_texture(g_mesh_snow_texture, find_texture(DAT_00750efc));
+    set_texture(g_mesh_colour_texture, find_texture(g_mesh_colour_texture_name));
+    set_texture(g_beam_texture, find_texture(g_beam_texture_name));
+    set_texture(g_light_flare_texture, find_texture(g_light_flare_texture_name));
+    set_texture(g_white_flare_texture, find_texture(g_white_flare_texture_name));
+    set_texture(g_mesh_snow_texture, find_texture(g_snow_texture_name));
     for (int i = 0; i < g_beam_texture->texture_images.count; i++)
-        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;
+        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;    // one of IMAGE_HAS_FULL_ALPHA
     if (!g_mesh_colour_texture || !g_beam_texture || !g_light_flare_texture || !g_white_flare_texture
         || !g_mesh_snow_texture)
         return 0;
     return 1;
 }
 
-extern "C" void FUN_005eeb40()
+extern "C" void forget_mesh_textures()
 {
     set_texture(g_mesh_colour_texture, 0);
     set_texture(g_beam_texture, 0);
@@ -407,7 +407,7 @@ extern "C" int __stdcall read_mesh_line(Stream *stream)
 }
 
 // DestructElements for an array of words: there's nothing to do
-extern "C" void __stdcall FUN_005f0340(int *words, int count)
+extern "C" void __stdcall destruct_words_called(int *words, int count)
 {
 }
 
@@ -418,7 +418,7 @@ int Mesh::release_reference()
     return give_up(this);
 }
 
-MeshTable *MeshTable::FUN_005f0220(unsigned flags)
+MeshTable *MeshTable::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all();
@@ -428,7 +428,7 @@ MeshTable *MeshTable::FUN_005f0220(unsigned flags)
     return this;
 }
 
-void MeshTable::FUN_005f02b0(Entry *entry)
+void MeshTable::free_entry_called(Entry *entry)
 {
     free_entry(entry);
 }
@@ -509,7 +509,7 @@ static __forceinline int kind_of(const char *name)
     return kind;
 }
 
-extern "C" Mesh *__stdcall FUN_005eebd0(const char *name)
+extern "C" Mesh *__stdcall read_mesh_file(const char *name)
 {
     int is_text = 0;
     IndexedFile file;
@@ -521,9 +521,9 @@ extern "C" Mesh *__stdcall FUN_005eebd0(const char *name)
     }
     if (!file.good()) {
         file.own_finish();
-        if (!open_mesh(file, 0x1201, DAT_00750f6c, 1)) {
+        if (!open_mesh(file, 0x1201, g_default_mesh_name, 1)) {
             file.own_finish();
-            open_mesh(file, 0x1202, DAT_00750f6c, 0x41);
+            open_mesh(file, 0x1202, g_default_mesh_name, 0x41);
         }
     }
     if (is_text) {
@@ -587,7 +587,7 @@ extern "C" Mesh *__stdcall load_mesh(const char *name)
         mesh->references++;
         return mesh;
     }
-    Mesh *mesh = FUN_005eebd0(name);
+    Mesh *mesh = read_mesh_file(name);
     if (!mesh)
         return 0;
     g_mesh_table.at(name) = mesh;

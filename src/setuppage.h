@@ -40,7 +40,7 @@ static __forceinline const WCHAR *choice_text(RunningScript *copy, int slot)
 static __forceinline const WCHAR *choice_title(RunningScript *copy, int slot)
 {
     if (has_slot(copy, slot))
-        return copy->script.loaded->FUN_006cfb20(slot);
+        return copy->script.loaded->handler_second_name(slot);
     return g_empty_wide_text;
 }
 
@@ -76,7 +76,7 @@ static __forceinline void show_choice(Dialog *page, RunningScript *copy, int slo
         box(page, CHOICES_ID + shown)->list->add_last(line);
     int value = choice(copy, slot);
     box(page, CHOICES_ID + shown)->select_line(value);
-    FUN_006ce280(copy, slot, value);
+    call_script_handler_with(copy, slot, value);
 }
 
 #endif

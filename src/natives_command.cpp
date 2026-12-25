@@ -28,7 +28,7 @@ static inline void give_point(CountedObject *unit, UnitCommand *command)
 }
 
 // The forms, by their arguments: none; a point (x, y, z: the command's
-// first three bytes); a target, held at +0x24; and six integers, of which
+// first three bytes); a target, held; and six integers, of which
 // only the last three are kept, as a point (the lines, double lines and
 // areas: what the first three are for, the code doesn't say).
 extern "C" const char g_command_stop_name[];  // CommandStop

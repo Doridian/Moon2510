@@ -11,8 +11,7 @@
 
 extern "C" int g_turn_flags;            // bits: 20 the player's name is of bytes
 extern "C" ByteText g_player_name_bytes;  // that name, of bytes
-extern "C" WideText g_default_computer_name;  // and of UTF-16
-extern "C" const char g_empty_text[];   // an empty text
+extern "C" WideText g_player_name;            // and of UTF-16
 extern "C" const char g_script_name_pattern[];  // the pattern of any name
 extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
@@ -98,7 +97,7 @@ static __forceinline void add_player(WideTextArray &lines)
         wide.buffer = 0;
         bytes.release();
     } else {
-        name.copy(&g_default_computer_name);
+        name.copy(&g_player_name);
         add_line(lines, name.buffer->text);
         name.release();
     }
@@ -375,7 +374,7 @@ int GameSetup::fill_setup_page(Dialog *page, int session)
         look_up_text(&list, "translateInterfaceRaces");
         const WCHAR *parts = list.buffer->text;
         races.set_size(0, -1, 1);
-        races.LS_00718370(0, parts, ';');
+        races.insert_split(0, parts, ';');
         list.release();
     }
     {
