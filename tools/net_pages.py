@@ -205,8 +205,7 @@ def long_invites(host: Menu, guest: Menu, invite: str) -> None:
     host.wait("the longest invite, shortened", lambda: "..." in host.invite(HOSTS_INVITE), 5)
     host.shot("longest-invite")
     host.click(COPY)
-    if host.ask("clipboard") != longest:
-        raise Bad("the shortened invite isn't copied whole")
+    host.wait("the shortened invite copied whole", lambda: host.ask("clipboard") == longest, 5)
     host.ask("invite")
     guest.paste(longest)
     guest.wait("the longest invite, shortened", lambda: "..." in guest.invite(INVITE), 5)

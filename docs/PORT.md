@@ -130,6 +130,9 @@ the build with SDL3, `moon2510-sdl` beside it, at 64 bits only:
   mostly, or to the directory `MOON_USER` names. Nothing else is in there:
   the game's index goes through all of it at the start. The install is only
   read. A link to a directory in either isn't gone into, and the log says so.
+- Of a network game the log has when it began and ended, who came and left, and what
+  stuttered (`port/runtime/pacelog.cpp`): "a frame took" is this machine, "the turns stood
+  still" while its frames went on is another player's or the network.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
   `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
   "Vulkan"): what's asked for is kept for the next time.
