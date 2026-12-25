@@ -12,6 +12,9 @@
 #include "mission.h"
 #include "names.h"
 #include "gamestate.h"
+#ifdef PORT
+#include "../port/runtime/samegame.h"
+#endif
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_greatest_frame_rate;   // ticks a second
@@ -760,6 +763,9 @@ static __forceinline void show_version()
         }
         if (look_up_text_or_empty(&type, "translateVersionTypeInternal"))
             text.append(type.buffer->text);
+#ifdef PORT
+        text.append(moon_version_shown(text.buffer->text));
+#endif
         SIZE size = measure_text(text.buffer->text, 0, g_looks[2]->found_font_called(0),
                                  -1, 0);
         RECT rect;

@@ -18,6 +18,9 @@ extern bool moon_sends_files;
 enum { PROGRAM_SUM = 20, SUM = 8 };
 // Of the sources the program is made from: the same at 32 and 64 bits (tools/port.py)
 extern BYTE moon_program_sum[PROGRAM_SUM];
+// " - " and its beginning, for the main menu behind the original's version: two players
+// who see the same can play together. "" where the original's picture is wanted
+const WCHAR *moon_version_shown(const WCHAR *before);
 
 // What the host's state begins with, in every version: its program's sum. The rest
 // is only for the same program
