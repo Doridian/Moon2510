@@ -175,7 +175,8 @@ int ItemPage::FUN_004e5790(const RECT *rect)
     if (FUN_0071f1df_s49())                                                    \
         item_buttons.elements[i]->set_checked(field_110.elements[first_item + i]); \
     if (!field_180.elements[first_item + i]) {                                 \
-        field_16c.elements[first_item + i] =                                   \
+        const Type_004e4970 *&shown = field_16c.elements[first_item + i];      \
+        shown =                                                                \
             FUN_0071f1df_s55(first_item + i, &field_158.elements[(first_item + i) * 9]); \
         field_180.elements[first_item + i] = 1;                                \
     }                                                                          \

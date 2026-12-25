@@ -145,8 +145,11 @@ int ListControl::FUN_00634390(int x, int y, int keys)
                 line = 0;
                 mark_all(line, texts.count, 0, 0);
                 line = selected_line = first_line + index;
-                if (!field_a0.elements[line])
-                    mark(line, 1);
+                if (!field_a0.elements[line]) {
+                    FUN_00634ec0(line, 1);
+                    // looked up again: the window told of the line may have scrolled
+                    FUN_00635550(SELECTED, first_line + index);
+                }
             }
             break;
         }

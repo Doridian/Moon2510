@@ -849,7 +849,6 @@ int Button::FUN_0062d9c0(int x, int y, int keys)
                     return 1;
                 // The others of its group turned off
                 int index;
-                Dialog *window = (Dialog *)field_58;
                 Control *other = ((Dialog *)field_58)->FUN_0062adb0(this, &index);
                 do {
                     if (other->FUN_0049bd90_s39() == FUN_0049bd90_s39()) {
@@ -857,6 +856,7 @@ int Button::FUN_0062d9c0(int x, int y, int keys)
                             ((Button *)other)->field_6c->FUN_0062b350(8, 0);
                         other->FUN_0062b350(8, 0);
                     }
+                    Dialog *window = (Dialog *)field_58;
                     if (++index >= window->children.count)
                         break;
                     other = (Control *)window->children.elements[index];

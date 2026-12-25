@@ -407,8 +407,10 @@ int ResearchTree::FUN_005167c0(ResearchNode *place)
     if (!place)
         return 0;
     int last = place->field_34;
-    for (int i = 0; i < place->children.count; i++) {
-        int row = FUN_005167c0(place->children.elements[i]);
+    int count = place->children.count;
+    ResearchNode **child = place->children.elements;
+    for (int i = 0; i < count; i++) {
+        int row = FUN_005167c0(child[i]);
         if (row > last)
             last = row;
     }
