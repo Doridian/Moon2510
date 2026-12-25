@@ -100,6 +100,10 @@ bool command_is_good(const BYTE *bytes, int size, int player)
         return command.field_14 >= 0 && command.field_14 <= 1000;
     if (type >= COMMAND_CREATE_PLATOON && type <= COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB)
         return player_command_is_good(command, player);
+    // Two sorts that the interface gives and the table of the types doesn't have: a unit made,
+    // by its record's number, which the factory looks for, and what's recorded
+    if (type == COMMAND_PRODUCE || (type >= COMMAND_BEGIN_RECORD && type <= COMMAND_REPEAT_RECORD_EXECUTION))
+        return true;
     const CommandType *known = command_type_of(type);
     if (!known)
         return false;
