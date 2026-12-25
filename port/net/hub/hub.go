@@ -23,6 +23,7 @@ type Hub struct {
 	owner       int // the player whose going ends the hub, or 0
 	description []byte
 	ended       bool
+	over        chan struct{} // closed when all have been told of the end
 }
 
 type player struct {
@@ -38,7 +39,7 @@ type player struct {
 
 // New makes a hub without players.
 func New() *Hub {
-	h := &Hub{}
+	h := &Hub{over: make(chan struct{})}
 	rand.Read(h.key[:]) // (never fails: it ends the program instead)
 	return h
 }
@@ -415,14 +416,16 @@ func (h *Hub) remove(p *player, why int) {
 }
 
 // End ends the session for all that are in it: they're told, after what was still
-// on its way to them, for a second at most.
+// on its way to them, for a second at most. It waits for that, whoever began it.
 func (h *Hub) End() {
 	h.mu.Lock()
 	if h.ended {
 		h.mu.Unlock()
+		<-h.over
 		return
 	}
 	h.ended = true
+	defer close(h.over)
 	players := h.players
 	h.players = nil
 	h.mu.Unlock()
