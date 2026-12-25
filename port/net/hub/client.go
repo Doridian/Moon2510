@@ -5,7 +5,9 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -20,6 +22,7 @@ const (
 	Chat    = 6
 	Sent    = 7
 	Lost    = 8
+	Invite  = 9
 
 	newDescription = -1 // not told: it takes its place among the others
 )
@@ -41,6 +44,9 @@ const (
 	looseEventBytesMost = 4 << 20
 	// This program's own datagrams that wait to be sent
 	datagramsMost = 256
+	// The messages are held up when so much waits, or one for so long
+	heldUpBytes = 64 << 10
+	heldUpTime  = 250 * time.Millisecond
 	// Longer messages needn't be tried as datagrams: no usual network has these
 	datagramSizeMost = 9000
 )
@@ -50,6 +56,7 @@ type Client struct {
 	conn      connection
 	stream    *queue
 	datagrams *queue
+	control   *queue // what the host says while the stream is held up
 
 	mu         sync.Mutex
 	taken      sync.Cond // events were, or there won't be any more
@@ -64,17 +71,19 @@ type Client struct {
 	data        map[int][]byte // of all in the session
 	description []byte
 
-	last   int               // the last message's number
-	unsent map[int]*outgoing // the sure messages without a Sent yet
-	over   bool              // nothing more comes: Lost is the last
-	gone   bool              // Lost was given
-	closed bool
+	last      int               // the last message's number
+	described int               // and the last description's
+	unsent    map[int]*outgoing // the sure messages without a Sent yet
+	over      bool              // nothing more comes: Lost is the last
+	gone      bool              // Lost was given
+	closed    bool
 }
 
 var refusals = map[byte]string{
-	refusedVersion: "the hub speaks another version of the protocol",
+	refusedVersion: "the host has another version of the program than you: all need the same one",
 	refusedKey:     "the invite isn't for this session (any more)",
 	refusedFull:    "the session is full, or over",
+	refusedAddress: "too many players have joined from this address already",
 }
 
 func refusal(why byte) error {
@@ -103,11 +112,11 @@ func join(ctx context.Context, c connection, key [keySize]byte, name string) (*C
 		c.Close()
 		return nil, err
 	}
-	p := &Client{conn: c, stream: newQueue(), datagrams: newQueue(), present: map[int]bool{}, data: map[int][]byte{},
+	p := &Client{conn: c, stream: newQueue(), datagrams: newQueue(), control: newQueue(), present: map[int]bool{}, data: map[int][]byte{},
 		unsent: map[int]*outgoing{}}
 	p.taken.L = &p.mu
 	p.stream.push(&outgoing{bytes: helloFrame(key, wantsToJoin, name)})
-	go writeStream(c, p.stream)
+	go writeStream(c, p.stream, new(atomic.Int64))
 	defer context.AfterFunc(ctx, c.Close)()
 	for p.own == 0 {
 		kind, body, err := readFrame(c, mostOfHubs)
@@ -132,6 +141,7 @@ func join(ctx context.Context, c connection, key [keySize]byte, name string) (*C
 	go writeDatagrams(c, p.datagrams, p.stream, func(datagram []byte) []byte {
 		return p.messageFrame(p.number(), numberAt(datagram), 0, datagram[datagramHeaderSize:])
 	})
+	go writeControl(c, p.control)
 	go p.receive()
 	go p.receiveDatagrams()
 	return p, nil
@@ -179,7 +189,23 @@ func (p *Client) receive() {
 	p.mu.Unlock()
 	p.stream.close()
 	p.datagrams.close()
+	p.control.close()
 	p.conn.Close()
+}
+
+// writeControl writes the second stream, which is only opened when there's something for
+// it.
+func writeControl(c connection, control *queue) {
+	var to io.Writer
+	control.write(func(o *outgoing) (err error) {
+		if to == nil {
+			if to, err = c.OpenControl(c.Context()); err != nil {
+				return err
+			}
+		}
+		_, err = to.Write(o.bytes)
+		return err
+	})
 }
 
 // told adds what a frame of the hub's says to the events, when there's room. False: it
@@ -195,6 +221,13 @@ func (p *Client) told(kind byte, body []byte) bool {
 	}
 	if kind == tellsDescription {
 		p.add(Event{Kind: newDescription, Bytes: body})
+		return true
+	}
+	if kind == tellsInvite {
+		if _, err := parseInvite(string(body)); err != nil {
+			return false
+		}
+		p.add(Event{Kind: Invite, Bytes: body})
 		return true
 	}
 	if len(body) < 4 {
@@ -457,6 +490,20 @@ func (p *Client) say(frame []byte) error {
 	return nil
 }
 
+// command sends what the host says of the session: in its place among the messages, but
+// for when those are held up. Then it doesn't wait for them. With the lock held.
+func (p *Client) command(frame []byte) error {
+	_, bytes := p.stream.waiting()
+	since, waits := p.stream.oldest()
+	if bytes < heldUpBytes && (!waits || time.Since(since) < heldUpTime) {
+		return p.say(frame)
+	}
+	if !p.control.push(&outgoing{bytes: sealed(frame)}) {
+		return errOver
+	}
+	return nil
+}
+
 // Say sends a line of chat to a player or to All.
 func (p *Client) Say(to int, text []byte) error {
 	if len(text) < 1 || len(text) > ChatMost {
@@ -510,7 +557,7 @@ func (p *Client) PutOut(player int) error {
 	if p.host != p.own {
 		return errNotHost
 	}
-	return p.say(appendNumber(newFrame(saysPutOut, 4), player))
+	return p.command(appendNumber(newFrame(saysPutOut, 4), player))
 }
 
 // Describe sets the session's description, for the host.
@@ -526,7 +573,9 @@ func (p *Client) Describe(description []byte) error {
 	if p.host != p.own {
 		return errNotHost
 	}
-	if err := p.say(append(newFrame(saysDescription, len(description)), description...)); err != nil {
+	p.described++
+	frame := appendNumber(newFrame(saysDescription, 4+len(description)), p.described)
+	if err := p.command(append(frame, description...)); err != nil {
 		return err
 	}
 	p.description = append([]byte(nil), description...)
@@ -549,6 +598,7 @@ func (p *Client) Close() <-chan struct{} {
 	p.taken.Broadcast()
 	p.mu.Unlock()
 	p.datagrams.close()
+	p.control.end(nil)
 	p.stream.end(&outgoing{bytes: sealed(newFrame(saysBye, 0))})
 	left := make(chan struct{})
 	go func() {

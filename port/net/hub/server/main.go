@@ -1,5 +1,6 @@
 // The hub as a program of its own: a session without a game around it. Whoever joins
-// first is its host. It says the invite, and says it again when it has a new one.
+// first is its host. It says the invite, and says it again when there's a new one: when a
+// session is over, when a player has been put out, when the certificate is renewed.
 package main
 
 import (
@@ -17,24 +18,26 @@ import (
 
 func main() {
 	listen := flag.String("listen", "127.0.0.1:2510", "the address and port to listen on")
-	names := flag.String("address", "", "what the invite has instead: how others reach it, each with its port, commas between")
+	addresses := flag.String("address", "", "what the invite has instead: how others reach it, IP addresses, each with its port, commas between")
+	players := flag.Int("players-of-address", 0, fmt.Sprintf(
+		"how many players may come from one address, -1: any number (default %d, and any number from this machine)", hub.PlayersOfAddress))
 	flag.Parse()
 	if flag.NArg() > 0 {
 		flag.Usage()
 		os.Exit(2)
 	}
-	var all []string
-	if *names != "" {
-		all = strings.Split(*names, ",")
+	options := hub.Options{PlayersOfAddress: *players}
+	if *addresses != "" {
+		options.Addresses = strings.Split(*addresses, ",")
 	}
-	if err := run(*listen, all); err != nil {
+	if err := run(*listen, options); err != nil {
 		fmt.Fprintln(os.Stderr, "moon2510-hub:", err)
 		os.Exit(1)
 	}
 }
 
-func run(listen string, names []string) error {
-	server, err := hub.Listen(listen, names...)
+func run(listen string, options hub.Options) error {
+	server, err := hub.Listen(listen, options)
 	if err != nil {
 		return err
 	}
@@ -48,6 +51,9 @@ func run(listen string, names []string) error {
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-server.Changed():
+			fmt.Println(server.Invite())
+			continue
 		case <-hourly.C:
 		}
 		// A certificate lasts 12 days: a new one while nobody plays, or at the last
@@ -56,7 +62,6 @@ func run(listen string, names []string) error {
 			if err := server.Renew(); err != nil {
 				return err
 			}
-			fmt.Println(server.Invite())
 		}
 	}
 }

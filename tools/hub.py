@@ -7,7 +7,8 @@
   hub.py check [--bits 64]... [--cxx g++]   the hub's own tests, with the race
         detector, then port/net/tests/hublink.cpp: two programs in a session by
         link.h, one of each width too, and what the library does to the program
-        it's in. On this machine's loopback only.
+        it's in. On this machine's loopback only. Before them, where there's a
+        network, whether the modules have known holes (govulncheck).
 """
 from __future__ import annotations
 
@@ -24,6 +25,8 @@ import port  # noqa: E402
 
 HUB = port.PORT / "net" / "hub"
 NAME = "libmoon2510-net.so"
+GOVULNCHECK = "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
+HOLES_FOUND = 3                 # what it ends with then
 GOARCH = {32: "386", 64: "amd64"}
 # The same bytes from the same sources, Go and C compiler, wherever the tree is
 REPRODUCIBLE = ["-trimpath", "-buildvcs=false", "-mod=readonly", "-ldflags=-s -w -buildid="]
@@ -84,6 +87,24 @@ def cmd_build(widths: list[int]) -> int:
     return 0 if go(["build", *REPRODUCIBLE, "-o", str(port.ROOT / "build" / "hub" / "moon2510-hub"), "./server"]) else 1
 
 
+def known_holes() -> bool:
+    """False if a module, or Go's own library, has a published hole that the hub can
+    run into. The list is asked for at vuln.go.dev, by the modules' names."""
+    tools = port.ROOT / "build" / "hub" / "tools"
+    program = tools / "govulncheck"
+    installed = subprocess.run(["go", "install", GOVULNCHECK], cwd=port.ROOT, env={**environment(), "GOBIN": str(tools)},
+                               capture_output=True, text=True, check=False)
+    if installed.returncode:
+        print("hub: known holes not looked for: govulncheck isn't here and can't be fetched")
+        return True
+    told = subprocess.run([program, "./..."], cwd=HUB, env=environment(), capture_output=True, text=True, check=False)
+    if told.returncode in (0, HOLES_FOUND):
+        print(told.stdout.strip())
+        return told.returncode == 0
+    print(f"hub: known holes not looked for: {told.stderr.strip()}")
+    return True
+
+
 def compiled(command: list[str | Path]) -> None:
     subprocess.run(command, check=True)
 
@@ -93,6 +114,8 @@ def cmd_check(widths: list[int], cxx: str) -> int:
     if why:
         print(f"hub: not checked: {why}")
         return 0
+    if not known_holes():
+        return 1
     if not go(["vet", "./..."]) or not go(["test", "-race", "-count=1", "."]):
         return 1
     tests = port.PORT / "net" / "tests"
@@ -156,7 +179,7 @@ def alone(program: Path) -> bool:
     expect("no library beside the program", program.parents[1] / "without" / program.name, "refused", 0,
            "isn't in this build")
     expect("a library of another version", program.parents[1] / "other" / program.name, "refused", 0,
-           "isn't of this version")
+           "is of another version than the program")
     expect("nothing of Go's before a session", program, "before", 0)
     for mode, signal in (("fault", 11), ("fault-thread", 11), ("overflow", 11), ("division", 8), ("abort", 6)):
         expect(f"the game's own report: {mode}", program, mode, -signal, f"moon2510: signal {signal} ", "the way back:")
@@ -176,7 +199,7 @@ def session(host: Path, guest: Path) -> bool:
         for one in (first, second):
             one.kill()
             one.wait()
-    print(f"  {'two programs, three sessions':44} {'good' if ends == (0, 0) else f'BAD: guest {ends[0]}, host {ends[1]}'}")
+    print(f"  {'two programs, four sessions':44} {'good' if ends == (0, 0) else f'BAD: guest {ends[0]}, host {ends[1]}'}")
     return ends == (0, 0)
 
 

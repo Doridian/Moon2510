@@ -14,6 +14,18 @@ int moon_session_join(const char *invite);
 // (as good as a key to the session: for the player's eyes, never for the log)
 int moon_session_invite(char *invite, int size);
 const char *moon_session_error();
+// For tests: where every session listens instead, whatever is asked for, or 0
+extern const char *moon_session_listens_only_at;
+int moon_session_reachable();           // whether the hub made here listens for other machines, too
+
+// The same for the menu: joining, which can take seconds, on a thread of its own. The end
+// of it is asked for each frame, and is told once. Then the session's page is shown, as soon as
+// the host has opened it
+enum { JOIN_NOTHING, JOIN_FAILED, JOIN_DONE, JOIN_TOO_LATE };
+void moon_session_join_begin(const char *invite);
+int moon_session_joining();             // whether it's still going on, given up or not
+int moon_session_join_end(const char **why);    // JOIN_*, and moon_session_error's for a failure
+void moon_session_join_give_up();       // no longer wanted; or left, if there's no page yet
 
 // Each frame, on the main thread: a session asked for on the command's line begun
 // once there's a menu, and a player told why a session has ended

@@ -15,9 +15,11 @@ end give them again.
   loaded, and 98 minutes that a person played ("The replay").
 - It's drawn by the original's OpenGL backend, on a window of X11's: the same
   calls and the same picture as the original's ("The pictures"). What isn't written is a stub that says its name and stops.
-- **It can be tried** ("Playing it"). Not yet: films, the network, JPEG
+- **It can be tried** ("Playing it"). Not yet: films, JPEG
   pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
   with.
+- **Games of several over a network** work, hosted and joined from the menu
+  (docs/NETPLAY.md, "The port's connection").
 - **Built by gcc for x86-64** it plays the skirmish, the mission, the tutorial
   and the two saved games tick for tick too ("64 bits").
 - What's wrong in the 32-bit build is the port's, what's wrong only in the
@@ -131,8 +133,7 @@ names the install (`orig-lostsouls` with `make port-play`).
 - Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
   where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
-- What isn't there yet is said, and the game goes on: films are skipped, the
-  main menu's network answers with a message, and a function that
+- What isn't there yet is said, and the game goes on: films are skipped, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
 - A crash writes where it was and the last hundred things done (keys, buttons,

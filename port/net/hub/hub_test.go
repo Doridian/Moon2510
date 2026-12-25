@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net"
+	"net/netip"
 	"runtime"
 	"strings"
 	"testing"
@@ -24,7 +25,7 @@ type tested struct {
 
 func listen(t *testing.T) *Server {
 	t.Helper()
-	s, err := Listen(here)
+	s, err := Listen(here, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +178,7 @@ func TestASession(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.expect(text(Lost, 0, LostPutOut, ""))
-	a.expect(text(Gone, 3, GonePutOut, ""))
+	a.expect(text(Gone, 3, GonePutOut, ""), text(Invite, 0, 0, s.Invite()))
 	b.expect(text(Gone, 3, GonePutOut, ""))
 	if _, err := c.Send(1, []byte("late"), true); err == nil {
 		t.Fatal("sent after Lost")
@@ -274,7 +275,7 @@ func TestSameOrderForAll(t *testing.T) {
 func addressOf(s *Server) string { return s.socket.LocalAddr().String() }
 
 func through(s *Server, n *badNetwork) string {
-	i := invite{addresses: []string{n.address()}, hash: s.certified.Load().hash, key: s.key}
+	i := invite{addresses: []netip.AddrPort{netip.MustParseAddrPort(n.address())}, hash: s.certified.Load().hash, key: s.key}
 	return i.String()
 }
 
@@ -452,7 +453,7 @@ func TestHostsDescription(t *testing.T) {
 	// the last one of the host before, not taken yet when the new host has its own
 	a.Describe([]byte("a's second"))
 	a.Close()
-	b.expect(text(Gone, 1, GoneLeft, ""), text(HostNow, 2, 0, ""))
+	b.expect(text(Gone, 1, GoneLeft, ""), text(HostNow, 2, 0, ""), text(Invite, 0, 0, s.Invite()))
 	if err := b.Describe([]byte("b's")); err != nil {
 		t.Fatal(err)
 	}
@@ -534,12 +535,13 @@ func TestRefused(t *testing.T) {
 		}
 		t.Logf("%s: %v (after %v)", what, err, time.Since(at).Round(time.Millisecond))
 	}
+	nobody := netip.MustParseAddrPort("127.0.0.1:9")
 	refused("another certificate", "x", func(i *invite) { i.hash[5] ^= 1 }, errOtherCertificate.Error())
 	if n := s.Players(); n != 0 {
 		t.Fatal("players:", n)
 	}
 	refused("another key", "x", func(i *invite) { i.key[5] ^= 1 }, refusals[refusedKey])
-	refused("nobody there", "x", func(i *invite) { i.addresses = []string{"127.0.0.1:9"} }, "nobody answers")
+	refused("nobody there", "x", func(i *invite) { i.addresses = []netip.AddrPort{nobody} }, "nobody answers")
 	refused("a name with a 0", "x\x00", func(*invite) {}, "name")
 	refused("a long name", strings.Repeat("x", 65), func(*invite) {}, "name")
 	for _, text := range []string{"", "hello", "https://127.0.0.1/moon2510", "http" + s.Invite()[5:], s.Invite()[:80],
@@ -550,12 +552,16 @@ func TestRefused(t *testing.T) {
 	}
 	// a second address that is right helps where the first isn't
 	i := *good
-	i.addresses = []string{"127.0.0.1:9", i.addresses[0]}
+	i.addresses = []netip.AddrPort{nobody, i.addresses[0]}
 	joined(t, i.String(), "second address").Close()
 
 	time.Sleep(100 * time.Millisecond)
 	for n := range PlayersMost {
 		joined(t, s.Invite(), fmt.Sprint(n))
+	}
+	refused("the invite of the session before", "x", func(*invite) {}, refusals[refusedKey])
+	if good, err = parseInvite(s.Invite()); err != nil {
+		t.Fatal(err)
 	}
 	refused("the 17th", "x", func(*invite) {}, refusals[refusedFull])
 	if err := s.Renew(); err != nil {
@@ -657,7 +663,7 @@ func TestGarbage(t *testing.T) {
 		"chat without text":    sealed(append(newFrame(saysChat, 9), number(All)...)),
 		"a long chat":          {saysChat, 0, 5, 0, 0},
 		"much data":            {saysData, 1, 1, 0, 0},
-		"a large description":  {saysDescription, 1, 0x10, 0, 0},
+		"a large description":  {saysDescription, 5, 0x10, 0, 0},
 		"half a put-out":       sealed(append(newFrame(saysPutOut, 4), 1, 2)),
 		"a farewell with more": sealed(append(newFrame(saysBye, 4), 1, 2)),
 	}
@@ -680,7 +686,7 @@ func TestGarbage(t *testing.T) {
 	for _, frame := range [][]byte{
 		sealed(append(newFrame(saysPutOut, 4), number(1)...)), // it isn't the host
 		sealed(append(newFrame(saysPutOut, 4), number(-7)...)),
-		sealed(append(newFrame(saysDescription, 4), "mine"...)),
+		sealed(append(newFrame(saysDescription, 8), "\x01\x00\x00\x00mine"...)),
 		sealed(append(append(append(newFrame(saysMessage, 9), number(5)...), number(came)...), 1, 1)), // to itself
 		sealed(append(append(append(newFrame(saysMessage, 9), number(6)...), number(12345)...), 1, 1)),
 		sealed(append(append(append(newFrame(saysMessage, 9), number(7)...), number(-2)...), 0, 1)),

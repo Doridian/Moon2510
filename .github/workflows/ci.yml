@@ -24,3 +24,17 @@ jobs:
         run: |
           UV_PROJECT_ENVIRONMENT=.env uv sync --locked
           make typecheck
+
+  hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: port/net/hub/go.sum
+      - name: The network game's hub, built and tested, its modules' known holes
+        run: |
+          python3 tools/hub.py build --bits 64
+          python3 tools/hub.py check --bits 64

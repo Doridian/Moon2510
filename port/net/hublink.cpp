@@ -19,7 +19,7 @@
 
 #define LIBRARY "libmoon2510-net.so"
 // As in port/net/hub/library/main.go
-static const int LIBRARY_VERSION = 1;
+static const int LIBRARY_VERSION = 2;
 
 // {what it gives, its name after moon_net_, what it takes}
 #define FUNCTIONS(ONE) \
@@ -105,6 +105,12 @@ static void finish()
     library.finish();
 }
 
+static int none(const char *why)
+{
+    snprintf(wrong, sizeof wrong, "%s", why);
+    return 0;
+}
+
 // The library's path: beside the program, and looked for nowhere else
 static bool find_library(char *path, size_t size)
 {
@@ -125,12 +131,10 @@ static bool load()
     std::lock_guard<std::mutex> lock(loading);
     if (loaded)
         return true;
-    static bool unfit;                  // it's in the program for good, and of no use
+    static char unfit[256];             // why, once it's in the program for good and of no use
     static char path[PATH_MAX];
-    if (unfit) {
-        snprintf(wrong, sizeof wrong, "%s isn't of this version of the program.", LIBRARY);
-        return false;
-    }
+    if (*unfit)
+        return none(unfit);
     if (!find_library(path, sizeof path) || access(path, F_OK) != 0) {
         snprintf(wrong, sizeof wrong, "Playing over a network isn't in this build: there's no %s beside the program.", LIBRARY);
         return false;
@@ -155,19 +159,14 @@ static bool load()
     FUNCTIONS(ONE)
 #undef ONE
     if (!whole) {
-        unfit = true;
-        snprintf(wrong, sizeof wrong, "%s isn't of this version of the program (it's %d, not %d).", LIBRARY, version, LIBRARY_VERSION);
-        return false;
+        snprintf(unfit, sizeof unfit, "Playing over a network doesn't work: the file %s beside the program is of another "
+            "version than the program (%d, not %d). Install the program and that file together, from one download.",
+            LIBRARY, version, LIBRARY_VERSION);
+        return none(unfit);
     }
     atexit(finish);
     loaded = true;
     return true;
-}
-
-static int none(const char *why)
-{
-    snprintf(wrong, sizeof wrong, "%s", why);
-    return 0;
 }
 
 static const char NO_SESSION[] = "there's no session";

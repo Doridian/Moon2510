@@ -301,20 +301,35 @@ when it goes, the lowest number still there is.
 WebTransport over HTTP/3, so QUIC over UDP, encrypted, at the path `/moon2510`. The
 client opens one stream, on which all that must arrive goes both ways, in frames: a
 byte for the kind, four for the size, and the rest (`protocol.go`). The first is the
-client's hello, with the protocol's version, the invite's key and a name. Unsure
+client's hello, with the protocol's version, the invite's key and a name. A second
+stream, opened when it's needed, has what the host says of the session (who's put out,
+the description) while its messages on the first are held up. Unsure
 messages are datagrams, four bytes for who they're for or from before them. One that's
 too large for a datagram goes on the stream; how large that is depends on the
 network (about 1200 bytes at first, 1400 later on an ordinary one).
 
 **The invite** is a link, `https://192.0.2.1:2510/moon2510#HASH.KEY`: the hub's
-address, its certificate's SHA-256 and the session's key, 16 random bytes. The
+address, its certificate's SHA-256 and a key, 16 random bytes. The
 certificate is made anew for each hub and signed by itself; clients take that one only,
 whatever name is in it. The hub takes only those who have the key. So the invite is a
 secret: it doesn't belong in a log or a bug report. A hub that listens at every address
-of its machine puts all of them in the invite that aren't loopback or link-local,
-and the client tries one after the other. Nothing outside is asked for the address that
-a router shows: whoever plays over the internet forwards the UDP port and puts their
-address in (`moon2510-hub -address`, or by hand).
+of its machine puts those in the invite that aren't loopback or link-local, 8 at
+most, and the client tries one after the other. They're IP addresses, never names, so
+whoever opens an invite asks no name's server. Nothing outside is asked for the address
+that a router shows: whoever plays over the internet forwards the UDP port and puts
+their address in (`moon2510-hub -address`, or by hand).
+
+**The key changes**, and the invites given out before are no good from then on, when
+
+- the host puts a player out: that one knew the key;
+- the session is over, the last player gone: the next one has its own;
+- the hub renews its certificate.
+
+Who's in the session stays in it. The host is told the new invite each time
+(`LINK_INVITE`), as is a player that becomes the host, and `moon2510-hub` prints it. A
+player whose connection was lost joins again by the invite it has, while others are
+still there and nobody was put out. Those put out are known by the key alone, not by
+their address or name: who's given the new invite by a friend is in again.
 
 ### Silence, and waiting for a slow machine
 
@@ -330,8 +345,13 @@ Two clocks, for two things:
 
 So a slow machine gets its 45 seconds, and one that's gone is out after 20 without the
 others waiting for the rest. A break of less than 20 seconds loses unsure messages only.
-Somebody who reads nothing from the stream for 60 seconds, though the machine
-answers, is out as well: the hub can't keep everything for it.
+
+Somebody who's connected and doesn't take what's sent, or takes less than 8 KB a second,
+holds the others up: the hub can't keep everything for it. It's out once something has
+waited 8 seconds for it, and after 3 when so much waits that the host can't go on
+(4 MB of the host's messages). One that takes more than that isn't out, however much
+waits. Nor does a break in the network count: after 5 seconds without a word the
+first clock above is the one that matters, and once it's over those 8 seconds begin anew.
 
 ### Limits
 
@@ -342,14 +362,34 @@ drops datagrams that make none. The client treats the hub the same way.
 | | |
 |---|---|
 | players | 16 |
-| what the hub keeps of one sender's until the receivers have it | 1 MB or 4096 messages; it doesn't read on, and only that sender waits |
+| what the hub keeps of one sender's until the receivers have it | 1 MB, of the host's 4 MB, or 4096 messages; it doesn't read on, and only that sender waits |
 | unsure messages waiting for one receiver | 512, 1 MB, 2 seconds |
-| from one sender | 4000 messages and 4 MB a second, twice that at once; more datagrams are dropped, frames wait |
-| connections that haven't joined | 64, 8 from one address, 10 seconds each; from 8 on, an address has to answer first |
+| from one guest, counted once for everyone it's for, 60 bytes more for each message | 1 MB a second of frames, more waits; 512 KB a second of datagrams, more is lost; after a pause 4 MB at once |
+| from the host | 4 times that; no limit in the program that has the hub |
+| connections that haven't joined | 64, 8 from one address, 10 seconds each |
+| players from one address | 4 (`moon2510-hub -players-of-address`); those on the hub's own machine aren't counted |
+| addresses in an invite | 8 |
 | what waits for the game to take it | 16 MB; 4096 unsure messages |
 
-Somebody with a great many addresses can still keep others from joining, though not
-disturb those who play.
+An address is an IPv4 address or an IPv6 network of 64 bits. It counts from the moment
+it has answered (QUIC's Retry, one more round trip for everyone who joins) to the end
+of that connection, wherever it moves to; packets with forged senders leave nothing in
+the hub. Somebody with a great many addresses can still keep others from joining, though
+not disturb those who play.
+
+What a game needs of these, measured with `tools/netplay.py --hub --orders`, all of UDP's
+bytes counted (each program's orders came by chance and were few; fights with large
+armies weren't played):
+
+| | from a guest, bytes a second | in its busiest second | to a guest | in its busiest second |
+|---|---|---|---|---|
+| 4 players, 4 times the usual speed | 870 | 10 262 | 1365 | 8736 |
+| 6 players, 4 times the usual speed | 6437 | 12 824 | 5249 | 10 759 |
+| 14 players, twice the usual speed | 727 | 12 947 | 2124 | 11 435 |
+
+Counted for each of the others, the busiest second of a guest among 14 is 170 KB. For the
+most that's thinkable, a message of 0x200 bytes at each of 20 ticks to 15 others, it's
+170 KB as well. The files a game lacks come from the host, before the game.
 
 ### Browsers
 
@@ -363,17 +403,19 @@ No web version is planned, and none has been tried. What it would rest on:
   them past (`TestCertificateForBrowsers`). A hub that runs longer makes a new one, and a
   new invite, after 7 days once nobody plays, after 11 in any case.
 - The hub lets a page of any site connect: the key is what counts.
-- One stream, datagrams and nothing else is used, all of which a page has.
+- Two streams, datagrams and nothing else is used, all of which a page has.
 
 ### What was tried
 
 All on one machine's loopback; no game between two machines has been played yet.
 `tools/netplay.py --hub` plays a skirmish of native programs over it and compares their
 traces, with packets lost and held up if asked to.
-`make hub-check` has the hub's tests, with Go's race detector (a network that loses
+`make hub-check` looks for published holes in the modules (govulncheck, if there's a
+network), then runs the hub's tests, with Go's race detector (a network that loses
 5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
 going, another certificate and key, garbage from clients and from a hub, floods, a
-full session), then two programs of 32 and 64 bits in all four pairings by link.h:
+full session, and `attack_test.go`, what a review of the hub found: guests that don't
+read, forged and half handshakes, old invites), then two programs of 32 and 64 bits in all four pairings by link.h:
 control words, signals and handlers looked at before and after every call, faults
 that must reach the program's own report.
 
@@ -381,10 +423,11 @@ that must reach the program's own report.
 
 `port/net/link.h` is what the port's game asks of a connection: a C interface
 that is only asked and never calls, with each function's and event's meaning
-beside it. Behind it goes one library, chosen with `tools/port.py link --net`:
-`none` (`port/net/nolink.cpp`: there's never a session, and it says so) or
-`test` (`port/net/testlink.cpp`: a Unix socket to a hub on this machine, for
-the check below), which the harness's programs have.
+beside it. Behind it goes one of three, chosen with `tools/port.py link --net`:
+`hub` ("The hub"), which players get, `none` (`port/net/nolink.cpp`: there's
+never a session, and it says so) or `test` (`port/net/testlink.cpp`: a Unix
+socket to a hub on this machine, for the checks below), which the harness's
+programs have if nothing else is said.
 
 `port/net/session.cpp` answers the game's side of the seam above with it:
 
@@ -398,11 +441,53 @@ the check below), which the harness's programs have.
 - A guest's page takes a session without a state for lost. So it's shown when
   the first state is there and the host has said that the session is open.
 - Whoever comes when the game has started or starts is put out by the host.
-- When the hub goes with the host's program, the others are told that the host
-  has left, and the game ends once that's read.
+- What waits is limited: 4096 pieces of news or 16 MB, beyond which nothing more
+  is taken from the connection; 256 setup messages or 512 KB of each guest,
+  beyond which it's put out. Setup messages in a running game are dropped.
+- A line of chat begins with a name, which the original has the sender write. Here
+  the receiving side takes that off and puts the name in front that the
+  hub knows, with a number if two have the same. Characters that show nothing or
+  turn a line around are taken out of names and lines.
 
-A program begins a session by itself with `--host ADDRESS` or `--join INVITE`,
-and `--name NAME`. The menu has no pages for it yet.
+What a player is told of the session's end or change:
+
+| | told | the game |
+|---|---|---|
+| a guest leaves | the original's line | goes on |
+| the host leaves, and the hub stays | that line, then that it goes on, and who the host is now | goes on |
+| the host leaves, and the hub was in its program | the host has left | is over |
+| the host puts this player out, or a machine is 45 seconds behind | put out | is over for this player |
+| the connection breaks for 20 seconds | the connection is lost | is over for this player |
+
+A game that's over so ends once the message is read. **Open**: the others could
+save then, to go on alone. The original has no way to save a game of several, and
+none is made yet.
+
+### The menu's pages
+
+`port/net/pages.cpp` has one page in place of the two that asked DirectPlay for
+its providers and sessions. A session is hosted there, or joined by an invite. The
+session's own pages are the original's; the host's has a line more, with the
+invite, a button that copies it and who can join.
+
+- **Hosting is for this computer only** (127.0.0.1) until the player ticks that
+  others can reach it. Then the hub listens at every address, on UDP port
+  2510, always the same one because a router may have to be told of it. The choice isn't
+  kept for the next start.
+- Joining asks on a thread of its own, as it can take 15 seconds.
+- The page says why a session couldn't be joined, and why one has ended. What it has no
+  words of its own for, it says in the hub's.
+- The host's page follows the invite: once somebody is put out there's
+  another, and the old one is no good.
+- Control and V pastes, in every text field of the port. Enter joins, Escape goes back.
+- Once somebody has joined, going back from the host's page asks first, as it closes
+  the session for everybody: Escape, the button and the window's close button.
+  A second click on that one closes the window whatever happens.
+
+A program begins a session by itself with `--host ADDRESS` or `--join FILE`, and
+`--name NAME`. FILE has the invite, `-` is the standard input: an invite is as
+good as a key, and a command's line can be read by everybody on the machine. So
+it's never in the log either, which says for how many addresses one was made.
 
 ## Playing it here
 
@@ -413,17 +498,24 @@ tick for tick as they're written:
 ```
 export MOON_GAME=lostsouls
 tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
-make net-check                                          # what's to hold, a few minutes
+tools/port.py link --bits 32 --window x11 --harness --net hub    # the same over the port's own hub
+make hub                                                # and that as a program of its own
+make net-check                                          # what's to hold, some minutes
 tools/netplay.py --players 2 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
     --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
 ```
 
-The hub is in the tool. It loses, delays and swaps the unsure messages by a
+Without more, the hub is in the tool. With `--hub` it's the port's own in the first
+program, with `--server` it's `moon2510-hub`, which stays when the first host leaves. It loses, delays and swaps the unsure messages by a
 seed. `--orders` has each program give its own units orders by chance, through
 `GameInterface::give_command` as a click does, so they reach all through the
 turns. Chance goes by the frames, so no two runs are the same; what's to be
 the same are the programs of one run. `--map` and `--boxes` choose on the
-host's page: the lines above give bases, money and two computer players.
+host's page: the lines above give bases, money and two computer players. A map
+needs a place for each player: the host's start puts out who has none, as the
+original's does, so the harness doesn't start such a game and says why.
+`--kind` chooses the kind of game, and writes the kinds and their choices into
+the program's `hook.log`.
 
 What's compared is everything traced of the world but `g_second_random_state`,
 which is for looks. The hash is told apart, as it has what a program's own
@@ -431,6 +523,32 @@ harness read back. At the first difference the game stops, and the last
 hundred ticks of each stay in `build/<game>/port/net/N.last` for
 `tools/trace.py diff`. The tool also says every 2000 ticks how many objects are
 gone and hit points lost: a game where nothing happens shows nothing.
+
+**Whether orders do anything** two equal worlds can't show. So with `--orders` each
+program looks at a unit 100 ticks after its order: whether its place, command, leader,
+lights, production or state is another. The same is done with units taken by
+chance, to compare. Many units change by themselves, so what proves more is
+"taken up": within those ticks the unit's script held the order. A unit whose
+script has no handler for an order drops it at once: one without weapons never takes up
+an attack. Map 6 has only such units; `--map 9 --kind 0 --boxes 0x461:0`
+starts with armed ones. A vehicle that comes out of a factory is told by itself.
+
+**Whether they arrive as given** is what `--kinds` shows: an order of every kind there is,
+with made-up contents, and designs. What the other programs get has to be the same, byte for byte
+and in the same order. They arrive in the functions that a game played alone calls.
+
+A game fails, too, if a message or order was refused ("What's checked"), as none
+of the programs sends a bad one, but with `--garbage`.
+
+`--leave N:TICKS` has program N leave, `--cut N:TICKS` breaks its connection. The others
+have to go on and stay the same. After a cut the two sides decide turns of their own, so that program
+isn't compared any more.
+
+`--give-up N:TICKS` plays a game to its end: program N blows its buildings up and has its
+vehicles attack each other, and the other has to find and destroy the last.
+
+`tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
+invite, a good one, a player put out, the new invite, the host that leaves.
 
 **Whether it can fail** is a check of its own: `--cheat N` has program N give its
 orders to its own world only. The traces must differ, and do, at the first tick

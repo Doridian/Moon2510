@@ -23,7 +23,7 @@ import (
 
 // The number of what hublink.cpp and this library agree on: up by one with each
 // change of the functions below.
-const libraryVersion = 1
+const libraryVersion = 2
 
 // The game's one session.
 var (

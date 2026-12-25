@@ -11,8 +11,12 @@
 // setup before a game. In the original those were DirectPlay's data of a player,
 // of which only the last is kept. Here a player's come one by one, so that none
 // is lost when two are sent quickly; of the host's state only the last counts.
+#include <atomic>                       // (before windows.h, whose max is a macro)
+#include <memory>
+
 #include "link.h"
 #include "session.h"
+#include "pages.h"
 
 #include "../platform/error.h"
 #include "../platform/windows_objects.h"
@@ -131,6 +135,7 @@ int g_ended;                            // why the session is over: LINK_LOST's,
 bool g_told;                            // and the player knows
 
 std::thread g_listener;
+bool g_host_is_new;                     // and the player hasn't been told
 std::string g_invite;                   // under the lock too: the hub can say another
 std::string g_error;
 
@@ -294,6 +299,14 @@ Line shown_name_of(DWORD player)
     return twice ? name + line_of((" (" + std::to_string(player) + ")").c_str()) : name;
 }
 
+// Whether the host has closed the session: it says so in the description, then puts
+// everybody out (GameSetup::leave_session)
+bool is_over()
+{
+    BYTE described[LINK_DESCRIPTION_MOST];
+    return link_description(described, sizeof described) > 0 && described[0] == '3';
+}
+
 void take_event(const LinkEvent &event, const Bytes &bytes)
 {
     DWORD player = event.player == LINK_ALL ? 0 : game_number(event.player);
@@ -324,6 +337,8 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
         News news = news_of(MESSAGE_DESTROYED, player);
         news.flags = player == g_host ? NETWORK_HOST : 0;
         add_news(news);
+        if (player == 1 && !(g_turn_flags & TURNS_RUNNING))
+            g_ended = 3;
         if (player == 1) {
             // The setup goes no further without it: its page looks for a state,
             // and there's none
@@ -335,6 +350,7 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
     case LINK_HOST_NOW:
         platform::note("the network: player %u is the host now", player);
         g_host = player;
+        g_host_is_new = true;
         if (player == own_number())
             add_news(news_of(MESSAGE_HOST, player));
         break;
@@ -363,7 +379,7 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
         break;
     case LINK_LOST:
         platform::note("the network: the session is over (%d)", event.value);
-        g_ended = event.value;
+        g_ended = event.value == 2 && is_over() ? 3 : event.value;
         g_state.clear();
         add_news(news_of(MESSAGE_DATA, 1));
         break;
@@ -785,6 +801,7 @@ static int begin(bool host)
     host = own_number() == 1;
     g_ended = 0;
     g_told = false;
+    g_host_is_new = false;
     g_own_player = own_number();
     g_turn_transport = &g_transport;
     close_event(DAT_00a3e9a8);
@@ -839,11 +856,23 @@ static std::string own_name()
     return name.empty() ? "?" : name;
 }
 
+static std::string g_listens;           // where this program's own hub does
+
+const char *moon_session_listens_only_at;
+
+int moon_session_reachable()
+{
+    return g_listens.compare(0, 4, "127.") && g_listens.compare(0, 5, "[::1]") && g_listens.compare(0, 1, "/");
+}
+
 int moon_session_host(const char *listen)
 {
+    g_listens = listen;
     char invite[LINK_INVITE_MOST + 1];
     FUN_0067d650(0);
     g_invite.clear();
+    if (moon_session_listens_only_at)
+        listen = moon_session_listens_only_at;
     if (!link_host(listen, own_name().c_str(), invite, sizeof invite)) {
         g_error = link_error();
         return 0;
@@ -879,6 +908,7 @@ const char *moon_session_error() { return g_error.c_str(); }
 extern "C" {
 extern int g_view_layout;               // the menu is shown from 4 on
 extern Dialog *g_main_menu_window;
+int __stdcall show_message(const WCHAR *text);                  // a line shown in the game
 int __stdcall load_profile(const WCHAR *name, int kind);        // a player's file read,
 int __stdcall create_profile(const WCHAR *name, int kind);      // and made (src/profiles.cpp)
 }
@@ -898,6 +928,85 @@ void moon_session_ask(const char *listen, const char *invite, const char *name)
     g_hosts = listen != 0;
     g_name = name && *name ? name : "Player";
     g_asked = listen || invite;
+}
+
+// The first in a hub that runs by itself is the host, though it has joined
+static void show_session_page()
+{
+    if ((g_turn_flags & 0xf) == TURNS_NETWORK)
+        show_menu_page(HOST_PAGE);
+    else
+        g_page_due = true;
+}
+
+// The menu's join. The thread owns what it's given and what it says until it has ended
+namespace {
+struct Joining {
+    std::string invite, name, error;
+    bool joined = false;
+    std::atomic<bool> over{false};
+};
+std::shared_ptr<Joining> g_joining;
+bool g_join_unwanted;
+}
+
+void moon_session_join_begin(const char *invite)
+{
+    if (g_joining)
+        return;
+    FUN_0067d650(0);
+    g_page_due = false;
+    g_invite.clear();
+    g_join_unwanted = false;
+    g_joining = std::make_shared<Joining>();
+    g_joining->invite = invite;
+    g_joining->name = own_name();
+    std::thread([its = g_joining] {
+        its->joined = link_join(its->invite.c_str(), its->name.c_str()) != 0;
+        if (!its->joined)
+            its->error = link_error();
+        its->over = true;
+    }).detach();
+}
+
+int moon_session_joining() { return g_joining != 0; }
+
+int moon_session_join_end(const char **why)
+{
+    if (g_joining && g_joining->over) {
+        std::shared_ptr<Joining> its = std::move(g_joining);
+        g_joining.reset();
+        if (g_join_unwanted) {
+            if (its->joined)
+                link_close();
+            return JOIN_NOTHING;
+        }
+        if (!its->joined || !begin(false)) {
+            if (!its->joined)
+                g_error = its->error;
+            platform::log_line("the session couldn't be joined");
+            *why = g_error.c_str();
+            return JOIN_FAILED;
+        }
+        show_session_page();
+        return JOIN_DONE;
+    }
+    // A game that has begun has no page to go to
+    BYTE described[LINK_DESCRIPTION_MOST];
+    if (g_page_due && link_description(described, sizeof described) > 0 && described[0] == '2') {
+        moon_session_join_give_up();
+        return JOIN_TOO_LATE;
+    }
+    return JOIN_NOTHING;
+}
+
+void moon_session_join_give_up()
+{
+    g_join_unwanted = true;
+    if (g_page_due) {
+        g_page_due = false;
+        FUN_0067d650(0);
+    }
 }
 
 // Told to the player. The log, which is what a player sends when something has gone wrong,
@@ -945,10 +1054,7 @@ static void begin_asked()
         moon_session_invite(made, sizeof made);
         moon_invite_to(made);
     }
-    if ((g_turn_flags & 0xf) == TURNS_NETWORK)
-        show_menu_page(HOST_PAGE);
-    else
-        g_page_due = true;
+    show_session_page();
 }
 
 // A guest's page takes the session for lost if there's no state of the host's to be
@@ -963,12 +1069,36 @@ static bool can_show_guest_page()
         && (described[0] == '1' || described[0] == 'B' || described[0] == 'b');
 }
 
+// In a game the line that says who has left comes with the turns; this one, that it goes on
+static void tell_of_new_host()
+{
+    Line said;
+    {
+        std::lock_guard<std::mutex> lock(g_lock);
+        if (!g_host_is_new)
+            return;
+        g_host_is_new = false;
+        if (!(g_turn_flags & TURNS_RUNNING))
+            return;
+        if (g_host == own_number()) {
+            said = u"The host has left. The game goes on, and this computer is its host now.";
+        } else {
+            said = u"The host has left. The game goes on, and its host is now ";
+            said += name_of(g_host);
+            said += u'.';
+        }
+    }
+    show_message((const WCHAR *)said.c_str());
+}
+
 void moon_net_frame()
 {
+    tell_of_new_host();
     if (g_asked && g_view_layout >= 4 && g_main_menu_window) {
         g_asked = false;
         begin_asked();
     }
+    moon_pages_frame();
     if (g_page_due && can_show_guest_page()) {
         g_page_due = false;
         show_menu_page(GUEST_PAGE);
@@ -982,9 +1112,12 @@ void moon_net_frame()
     if (ended) {
         g_page_due = false;
         const char *why = ended == 3 ? "The host has left, and the game is over with it."
-            : ended == 2 ? "The host has put you out of the game."
-            : "The connection to the others was lost.";
-        tell(why, why);
+            : ended == 2 ? "The host has put you out. For you the game is over."
+            : "The connection to the others was lost. For you the game is over.";
+        if (moon_pages_session_over(why))
+            platform::log_line("%s", why);
+        else
+            tell(why, why);
     }
 }
 
