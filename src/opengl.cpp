@@ -354,8 +354,15 @@ extern "C" int __stdcall FUN_005f1190(TextureImage *texture)
 
 // Whether a triangle's vertex can be drawn: not far off the screen, and in
 // depth
+#ifdef PORT
+#define FARTHEST_X farthest_drawn(g_device_width)
+#define FARTHEST_Y farthest_drawn(g_device_height)
+#else
+#define FARTHEST_X 2000
+#define FARTHEST_Y 2000
+#endif
 #define INSIDE(p) \
-    ((p)->x() >= -2000 && (p)->x() <= 2000 && (p)->y() >= -2000 && (p)->y() <= 2000 \
+    ((p)->x() >= -2000 && (p)->x() <= FARTHEST_X && (p)->y() >= -2000 && (p)->y() <= FARTHEST_Y \
      && (p)->z() >= 0 && (p)->z() <= 1)
 
 #define VERTEX(p) g_glVertex3f((p)->x(), (p)->y(), (p)->z() * g_depth_scale + g_depth_offset)

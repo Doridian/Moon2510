@@ -21,6 +21,9 @@
 #include "../../src/openglprocs.h"
 #include "../../src/renderer.h"
 #include "../../src/globals.h"
+// (windows.h's, which the standard library's functions of those names don't survive)
+#undef min
+#undef max
 
 // The game's
 extern "C" float g_depth_scale;         // z * scale + offset: the part of the depth that's drawn in
@@ -316,8 +319,8 @@ void __stdcall read_screen(int left, int top, int right, int bottom, DWORD *pixe
 // Whether a corner can be drawn: not far off the screen, and in depth
 bool inside(const ScreenPoint *at)
 {
-    return at->x() >= -2000 && at->x() <= 2000 && at->y() >= -2000 && at->y() <= 2000 && at->z() >= 0
-        && at->z() <= 1;
+    return at->x() >= -2000 && at->x() <= farthest_drawn(g_device_width) && at->y() >= -2000
+        && at->y() <= farthest_drawn(g_device_height) && at->z() >= 0 && at->z() <= 1;
 }
 
 bool inside(const ScreenPoint *a, const ScreenPoint *b, const ScreenPoint *c)

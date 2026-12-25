@@ -196,7 +196,10 @@ class Native:
     def move(self, dx: str, dy: str) -> None:
         # In one go, as run.py: the game rounds each. But the program reads how
         # far the pointer has gone, which the screen's edge stops
-        x, y = int(dx), int(dy)
+        # (a count of the mouse's is a 640th of the picture's width, and the
+        # menus are as large as the picture is high)
+        wide, high = map(int, self.size.split("x"))
+        x, y = (round(int(d) * 1024 * high / (768 * wide)) for d in (dx, dy))
         while x or y:
             by_x, by_y = max(-380, min(380, x)), max(-380, min(380, y))
             self.tool("mousemove_relative", "--", str(by_x), str(by_y))
@@ -308,8 +311,12 @@ def play_scenes(native: Native, scenes: list[str], to: Path) -> int:
 
 
 def shot(native: Native, path: str) -> None:
+    """A picture for tools/replay.py to look at, which knows the menus on 1024
+    by 768: their part of a picture of another size, made that large."""
     native.alive()
     native.picture(path)
+    if native.size != "1024x768":
+        subprocess.run(["magick", path, "-resize", "x768", "-crop", "1024x768+0+0", "+repage", path], check=True)
 
 
 def traced(game: str, bits: int) -> Path:
