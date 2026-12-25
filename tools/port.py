@@ -32,7 +32,6 @@
         executable starts it with), Windows' functions and the C library's.
         Lists in build/<game>/port/*.tsv. Needs the import (orig*/).
 
-MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 """
 from __future__ import annotations
 
@@ -139,7 +138,7 @@ def sanitizing() -> list[str]:
 SIDES = {
     "headless": (["headless/*.cpp"], []),
     "sdl": (["sdl/*.cpp"], ["-lSDL3"]),
-    "x11": (["x11/window.cpp", "x11/sound.cpp", "headless/ask.cpp"], ["-lX11", "-ldl"]),
+    "x11": (["x11/window.cpp", "x11/clipboard.cpp", "x11/sound.cpp", "headless/ask.cpp"], ["-lX11", "-ldl"]),
 }
 
 
@@ -192,6 +191,10 @@ def program_sum() -> bytes:
     for file in sorted(files, key=lambda f: f.relative_to(ROOT).as_posix()):
         said.update(file.relative_to(ROOT).as_posix().encode() + b"\0" + file.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return said.digest()
+
+
+# What a compiler says where the libraries that the port takes aren't installed
+LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|X11|SDL3)/\w|zlib\.h|ft2build\.h)")
 
 
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
@@ -448,6 +451,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
         print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
+    if any(LIBRARY_HEADER.search(d.output) for d in bad):
+        print('port: a library\'s headers aren\'t here: README.md, "Playing it", says which it takes (with Nix: nix develop)')
     if bad:
         return 1
     out = objects(args.cxx, args.bits)

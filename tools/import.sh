@@ -1,16 +1,15 @@
 #!/bin/sh
-# Copy the player's own Earth 2150 install into orig/ (ignored by git) and
-# check every file against e2150.sha1; with MOON_GAME=lostsouls, Lost Souls'
-# (app 259300, LostSouls.exe) into orig-lostsouls/, against lostsouls.sha1.
+# Copy the player's own Lost Souls install into orig-lostsouls/ (ignored by
+# git) and check every file against lostsouls.sha1.
 #
-#   tools/import.sh                 # find the Steam install (app 253880) by itself
-#   tools/import.sh /path/to/game   # or name the directory that holds Earth2150.exe
+#   tools/import.sh                 # find the Steam install (app 259300) by itself
+#   tools/import.sh /path/to/game   # or name the directory that holds LostSouls.exe
 #
 # Nothing copied here may ever be committed: tools/guard.py refuses it.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-case "${MOON_GAME:-e2150}" in
+case "${MOON_GAME:-lostsouls}" in
 e2150) dest="$root/orig" appid=253880 exe=Earth2150.exe sums=e2150.sha1 ;;
 lostsouls) dest="$root/orig-lostsouls" appid=259300 exe=LostSouls.exe sums=lostsouls.sha1 ;;
 *) echo "import: MOON_GAME=$MOON_GAME: e2150 or lostsouls" >&2; exit 1 ;;

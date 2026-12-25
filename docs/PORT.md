@@ -13,15 +13,14 @@ end give them again.
 - **Built by gcc for i386 it plays the original's games tick for tick**: a
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
-- It's drawn by the original's OpenGL backend, on a window of X11's: the same
-  calls and the same picture as the original's ("The pictures"). What isn't written is a stub that says its name and stops.
-- **It can be tried** ("Playing it"). Not yet: films, JPEG
-  pictures, a full screen in that window. A 32-bit SDL3 wasn't there to build
-  with.
+- It's drawn by the original's OpenGL backend, on a window of X11's, with the
+  same calls and the same picture as the original's ("The pictures"), or by
+  Vulkan ("Vulkan"). What isn't written is a stub that says its name.
+- **It can be played** ("Playing it"), in a window or on the whole screen. Not
+  yet: films and JPEG pictures. A 32-bit SDL3 wasn't there to build with.
 - **Games of several over a network** work, hosted and joined from the menu
   (docs/NETPLAY.md, "The port's connection").
-- **Built by gcc for x86-64** it plays the skirmish, the mission, the tutorial
-  and the two saved games tick for tick too ("64 bits").
+- **Built by gcc for x86-64** it plays all of them tick for tick too ("64 bits").
 - What's wrong in the 32-bit build is the port's, what's wrong only in the
   other is 64 bits'.
 
@@ -98,15 +97,23 @@ original really keeps an address in a word there's a handle ("Addresses in
 
 ## Playing it
 
-A 32-bit Linux build, with gcc's 32-bit libraries and those of X11, OpenGL,
-zlib and FreeType, and the player's own Lost Souls (`make import`):
+A 64-bit Linux build, with gcc, the libraries of X11, OpenGL, zlib and FreeType,
+and the player's own Lost Souls (`make import`):
 
 ```
-export MOON_GAME=lostsouls
-make port-play          # builds it (make port-x11) and starts it, in a window
+make port-play          # builds it (make port-x11) and starts it, in a window; BITS=32 for the other width
 ```
 
-The program is `build/lostsouls/port/g++-32/moon2510-x11`; `--install DIR`
+With Nix, NixOS included, `nix develop` first: `flake.nix` has the compiler and
+the libraries of both widths, and SDL3 at 64 bits. The linker's lines "skipping
+incompatible" are it passing over the other width's. Its nixpkgs is unstable
+because the system's OpenGL and Vulkan drivers are loaded into the program, and
+need a glibc no older than their own: `nix flake update` if a newer system's
+don't load (`GLIBC_... not found`).
+
+Players at 32 and at 64 bits can play together, if both built the same sources.
+
+The program is `build/lostsouls/port/g++-64/moon2510-x11`; `--install DIR`
 names the install (`orig-lostsouls` with `make port-play`).
 
 - Settings (`moon2510.ini`), players, saved games and the log
@@ -132,7 +139,7 @@ names the install (`orig-lostsouls` with `make port-play`).
   and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
   without those.
 - Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
-  where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
+  where their ALSA plugins are (of the program's width); `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
@@ -153,10 +160,10 @@ movements, else the pointer's, which is put back into the middle).
 ## Linking
 
 `make port` (`tools/port.py link`) makes
-`build/lostsouls/port/g++-32/moon2510`:
+`build/lostsouls/port/g++-64/moon2510`:
 
 ```
-MOON_USER=DIRECTORY build/lostsouls/port/g++-32/moon2510 --install orig-lostsouls
+MOON_USER=DIRECTORY build/lostsouls/port/g++-64/moon2510 --install orig-lostsouls
 ```
 
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
@@ -553,7 +560,7 @@ The program is built from `port/platform/*.cpp` and one of three directories
   the keys and the mouse worked; full screen and a real sound device are
   untried.
 
-- `x11/`, with Xlib and GLX, for the 32-bit build where there's no SDL3 of that
+- `x11/`, with Xlib and GLX, what `make port-play` uses, and for the 32-bit build where there's no SDL3 of that
   width: one window, a compatibility context, the keys and the mouse, sound by
   ALSA. No full screen.
 
@@ -886,7 +893,7 @@ make port-check      # every file of src/ compiled, both widths, against port/bl
 make port-x11        # the native game with a window, to play ("Playing it")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
-make port BITS=64    # the program for x86-64 (32 without)
+make port            # the program for x86-64 (BITS=32: i386)
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)

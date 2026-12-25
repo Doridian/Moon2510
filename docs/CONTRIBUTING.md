@@ -5,9 +5,8 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 
 ## What you need
 
-- Your own copy: Steam's *Earth 2150 Trilogy* (app 253880), version
-  2.8.7.1. `make import` checks every file against `e2150.sha1`; another
-  version won't match, and isn't supported yet.
+- Your own copy of *Earth 2150: Lost Souls* (Steam app 259300), version
+  2.1.0.1. `make import` checks every file; another version won't match.
 - Linux (Windows through WSL should work but is untested), `make`,
   Python 3.12+, Ghidra 11.4+ with a JDK 21+ (docs/ANALYSIS.md,
   "Requirements"), `git`.
@@ -18,7 +17,7 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 ```
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
 make setup      # the commit hook, the venv; prints the Ghidra and JDK found
-make import     # your Steam install into orig/, sha1-checked (or GAME=/path)
+make import     # your Steam install into orig-lostsouls/, sha1-checked (or GAME=/path)
 make analyze    # the Ghidra project and build/map/ (~3 minutes the first time)
 ```
 
@@ -33,48 +32,22 @@ refuses the game's files and kinds of file. Don't bypass it.
 
 ## What to work on now
 
-Phase 1 (docs/ROADMAP.md) built the tools and a first pass of the map.
-The map keeps growing, and these can proceed in parallel without a
-compiler. Open an issue saying which one you're taking (and which address
-range or class), so two people don't do the same work:
+Most of the game is decompiled and the port plays (README.md, docs/PORT.md).
+Open an issue saying what you take, so two people don't do the same work:
 
-- **Name classes.** `config/classes.tsv` has 401 classes with their
-  bases, constructors, destructors and sizes, all `Class_<vtable>` so far.
-  Follow docs/CLASSES.md, "Naming a class". Edit only the `name` and
-  `evidence` columns (the rest is generated) and run `make classes-check`.
-  A `?` after a base means the evidence conflicts: check it with
-  `tools/classes.py --explain`.
-- **Name the remaining script natives.** Every native is decompiled in
-  `src/natives_*.cpp` and played (docs/HOOK.md), but 354 of them still
-  carry their `FUN_` name: they report no name, or a borrowed one, which
-  isn't evidence (docs/SCRIPTS.md, "Errors and names"). Establish what
-  they are from their own code, as the first 45 were (docs/SCRIPTS.md, "The units' slots"). `.eco` files call natives by index and carry no names.
-  `make script-usage` lists the 365 natives the scripts call, most-used
-  first if you sort it.
-- **The renderer interface.** docs/SUBSYSTEMS.md has the blocks: the three
-  renderer backends and the calls into them from outside. Run
-  `make subsystems` before naming anything near the platform layer. The
-  `.wd` archives and the stream classes under them are worked out
-  (docs/FORMATS.md). What's left there is the archive reader's rule for
-  which archive wins a path.
-- **The DirectPlay seam.** Its 11 functions and their callers: what the
-  game sends and when, so it can be cut cleanly (docs/ROADMAP.md,
-  "Multiplayer").
-- **Objects.** A boundary goes in `config/objects.tsv` only with evidence
-  for both ends. The initializer table (docs/SUBSYSTEMS.md, "The
-  initializer table") gives the order, not the cuts.
-
-Phase 2 is under way: the `.wd` archives and the `.eco` format are done
-(docs/FORMATS.md), the original runs under Wine on a hidden display
-(docs/RUNNING.md), the hook DLL puts our functions into it (docs/HOOK.md),
-over 1100 of them so far, all the script natives included, and the replay
-harness plays a skirmish that fights, builds, produces and researches,
-a campaign's base, its tutorial and one of its missions with ours and
-without, object by object (`make replay-check`), and the scripts are
-translated to C for the port and checked against their original code
-(`make eco-c-test`). What the parameters' words mean is what's left
-of it.
-
+- **Play it, and report what's wrong**: what you did, what you saw, and
+  `moon2510.log` from `~/.local/share/moon2510-player` (look through it first:
+  it names your directories). The campaigns and the map editor have been played
+  least. Say so if the original does the same.
+- **Name what still shows an address.** About 2,800 functions are called
+  `FUN_` and their address, and 160 classes `Class_`. docs/NAMING.md says how to
+  name them; one that isn't understood keeps its address.
+- **Test games for code that no game reaches** (docs/HOOK.md, the replays):
+  about 700 functions that aren't exact matches have only been compared one by
+  one.
+- **Try it on other machines**: graphics cards by other makers with Vulkan,
+  other distributions, several monitors.
+- **Films, and a Windows build** (docs/PORT.md): nobody has begun either.
 
 ## Making a change
 
