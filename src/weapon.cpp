@@ -423,7 +423,7 @@ Weapon *Weapon::construct()
     target_part = 0xff;
     turning_way = 1;
     state = 0;
-    path_state = 0;
+    path_state = PATH_NONE;
     return this;
 }
 
@@ -957,7 +957,7 @@ void Weapon::own_forget_target(CountedObject *object, MapObject *other)
         if (is_enemy(owner_part(), part))
             return;
     }
-    if (path_state == 4)
+    if (path_state == PATH_CLEAR)
         clear(path_target, g_null_object_weapon);
     unit()->FUN_00630160_s341(this, 1);
     Shots<Listed, ByDeleting>::end(this);
@@ -1021,7 +1021,7 @@ static __forceinline int range_of(Weapon *weapon)
     return weapon->unit()->rank_value(4) + values->range;
 }
 
-// The found sorted: the first step of 0x415e30
+// The found sorted, the first step of it
 static __forceinline void sort(SortedFoundUnitArray *found)
 {
     int first = 0;
@@ -1706,7 +1706,7 @@ static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
     weapon->idle_ticks = 0;
     BYTE fired = weapon->fire(&from, &weapon->idle_ticks);
     if (fired == 2) {
-        if (weapon->path_state == 4)
+        if (weapon->path_state == PATH_CLEAR)
             clear(weapon->path_target, g_null_object_weapon);
         weapon->unit()->FUN_00630160_s341(weapon, 1);
         weapon->shots_to_fire = 0;

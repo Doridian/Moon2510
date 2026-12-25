@@ -121,7 +121,7 @@ static __forceinline int is_taken(int x, int y, int layer)
         || (layer == 0 && (g_tiles[y][x] & 0xf) == 5) || g_heights_taken[y][x] != 0;
 }
 
-// Another building than the one found so far, if that's one with a bit of 0x300 in its +0x54
+// Another building than the one found so far, if that's one that others stand on
 #define HOLD_FIRST(out, object)                                                 \
     if (!*(out))                                                                \
         take(*(out), object);                                                   \
@@ -1236,7 +1236,7 @@ static __forceinline int in_one_part(CountedObject *a, CountedObject *b)
 
 #define AT_POINT what_is_at(&to, &met, shooter, 1)
 
-// What it's after asked again whether it's drawn off (its slot 17), while it is
+// What it's after asked again whether the shot is drawn off it, while it is
 #define ASK_TARGET()                                                            \
     if (target_answer && target) {                                              \
         target_answer = on_map(target)->answer_shot(this);                      \
@@ -1699,7 +1699,7 @@ void Shot::FUN_004a08a0()
         to.z = 0;
         aim_kind = 6;
         place_at(&to, &heading, 3);
-        clear_flags(0x10);
+        clear_flags(SOUND_RUNS);
         if (trail_effect)
             trail_effect->go_on();
         return;
@@ -1727,7 +1727,7 @@ void Shot::FUN_004a08a0()
             field_120--;
             return;
         }
-        set_flags(0x10);
+        set_flags(SOUND_RUNS);
         if (trail_effect)
             trail_effect->begin_again();
         heading = angle_of(target_position.x - field_118.x,

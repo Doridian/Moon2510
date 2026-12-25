@@ -128,7 +128,7 @@ static __forceinline int distance(int x, int y, int z)
     return y + x / 4 + z / 2;
 }
 
-// --- 0x7367d0: the puffs ----------------------------------------------------
+// --- the puffs -------------------------------------------------------------
 
 static __forceinline Puff *new_puff()
 {
@@ -581,7 +581,7 @@ void PuffSource::leave_ground_mark()
     }
 }
 
-// --- 0x736cf8 ---------------------------------------------------------------
+// --- a unit shown as marked --------------------------------------------------------
 
 MarkedUnit *MarkedUnit::construct()
 {
@@ -618,7 +618,7 @@ void MarkedUnit::own_show_on_tiles(int a)
     show_on_tile(0x50, high_byte(position.x), high_byte(position.y), position.z >> 13, a);
 }
 
-// --- 0x737df8 ---------------------------------------------------------------
+// --- what goes off as one comes near-----------------------------------------------
 
 WatchingScenery *WatchingScenery::construct()
 {
@@ -773,7 +773,7 @@ int WatchingScenery::find_near(int x, int y, unsigned layer, CActive **found)
     return 0;
 }
 
-// --- 0x73832c: the change of a weapon ---------------------------------------
+// --- the change of a weapon ------------------------------------------------
 
 WeaponChange *WeaponChange::construct()
 {
