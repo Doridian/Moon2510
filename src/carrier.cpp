@@ -8,6 +8,7 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_carrier = 0;
@@ -69,7 +70,7 @@ static __forceinline int same_tile(const Position &a, const Position &b)
 // Whether a held building is still there; forgotten if it isn't
 static __forceinline int is_there(Building *building)
 {
-    return building && building->flags & 2;
+    return building && building->flags & FLAG_EXISTS;
 }
 
 // Whether a building loads or is loaded: its values' +0xf4
@@ -774,7 +775,7 @@ int CarrierVehicle::own_set_source_building(Building *building)
 Building *CarrierVehicle::own_get_source_building()
 {
     if (source_building) {
-        if (source_building->flags & 2)
+        if (source_building->flags & FLAG_EXISTS)
             return source_building;
         clear(source_building, g_null_object_carrier);
     }
@@ -813,7 +814,7 @@ int CarrierVehicle::own_set_receiving_building(Building *building)
 Building *CarrierVehicle::own_get_receiving_building()
 {
     if (receiving_building) {
-        if (receiving_building->flags & 2)
+        if (receiving_building->flags & FLAG_EXISTS)
             return receiving_building;
         clear(receiving_building, g_null_object_carrier);
     }

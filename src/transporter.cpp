@@ -17,6 +17,7 @@
 #include "script.h"
 #include "serial.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_transporter = 0;
@@ -212,7 +213,7 @@ void Transporter::own_leave_level(Level *level)
         if (transport_mount->carried()->player_part() &&
             transport_mount->carried()->player_part()->get_level() == level) {
             transport_mount->unmount_object(0);
-            transport_mount->carried()->flags &= ~0x4000000;
+            transport_mount->carried()->flags &= ~FLAG_CARRIED;
         }
     }
 }
@@ -283,7 +284,7 @@ void Transporter::own_be_destroyed()
         start(unit, transport_mount->carried());
         transport_mount->carried()->cover = 0;
         transport_mount->unmount_object(0);
-        unit->flags &= ~0x4000000;
+        unit->flags &= ~FLAG_CARRIED;
         Position point(0, 0, 0);
         unit->mesh->point_of_slot(0x2c, 0, &point);
         Position position(this->position.x, this->position.y,
@@ -424,7 +425,7 @@ static __forceinline void take_unit(Transporter *transporter)
                                     + transporter->heading);
             transporter->transport_mount->mount_object(unit, 0);
             unit->leave_map(1);
-            unit->flags |= 0x4000000;
+            unit->flags |= FLAG_CARRIED;
             transporter->set_changed();
         }
         release(unit);
@@ -443,7 +444,7 @@ static __forceinline void put_unit(Transporter *transporter)
         start(unit, transporter->transport_mount->carried());
         transporter->transport_mount->carried()->cover = 0;
         transporter->transport_mount->unmount_object(0);
-        unit->flags &= ~0x4000000;
+        unit->flags &= ~FLAG_CARRIED;
         Position position((transporter->target_position.x << 8) + 0x80,
             (transporter->target_position.y << 8) + 0x80, transporter->target_position.z);
         BYTE facing[3] = {0, 0, 0};
@@ -466,7 +467,7 @@ static __forceinline void drop_unit(Transporter *transporter)
         start(unit, transporter->transport_mount->carried());
         transporter->transport_mount->carried()->cover = 0;
         transporter->transport_mount->unmount_object(0);
-        unit->flags &= ~0x4000000;
+        unit->flags &= ~FLAG_CARRIED;
         Position point(0, 0, 0);
         unit->mesh->point_of_slot(0x2c, 0, &point);
         Position position(transporter->position.x, transporter->position.y,

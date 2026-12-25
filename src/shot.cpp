@@ -16,6 +16,7 @@
 #include "weapon.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 #pragma inline_depth(255)
 
@@ -104,7 +105,7 @@ static __forceinline void take(T *&slot, CountedObject *object)
     if (object)
         object->references++;
     if (old && --old->references == 0) {
-        if (old->flags & 1)
+        if (old->flags & FLAG_LIVE)
             old->release_held();
         old->deleting_destructor(1);
     }
@@ -482,7 +483,7 @@ void Shot::FUN_0049d4c0()
 
 int Shot::hit_object(CountedObject *object, const Position *position)
 {
-    if (object && object->flags & 2) {
+    if (object && object->flags & FLAG_EXISTS) {
         if (shot_kind != 4 && shot_kind != 5 && target && target != object && shooter)
             ::shooter(this)->FUN_00410b20((signed char)weapon_number, target, object);
         int held = 0;
@@ -533,7 +534,7 @@ int Shot::hit_ground(const Position *position)
 void Shot::FUN_0049e570()
 {
     if (--ticks_left <= 0) {
-        if (harm_done < harm && target && target->flags & 2)
+        if (harm_done < harm && target && target->flags & FLAG_EXISTS)
             harm_target(harm - harm_done);
         leave_map(0);
         return;
@@ -541,7 +542,7 @@ void Shot::FUN_0049e570()
     if (!field_81) {
         field_81 = 4;
         if (target) {
-            if (target->flags & 2) {
+            if (target->flags & FLAG_EXISTS) {
                 if (harm_done < harm) {
                     harm_target(damage);
                     harm_done += damage;
@@ -693,7 +694,7 @@ void Shot::put_hit_mark(CountedObject *object, Position *position,
 #define HIT_ONE(element, reach)                                                 \
     {                                                                           \
         int held = 0;                                                           \
-        if ((element)->object->flags & 2) {                                     \
+        if ((element)->object->flags & FLAG_EXISTS) {                                     \
             Position at(0, 0, 0);                                               \
             Angles facing;                                                      \
             facing.heading = 0;                                                 \
@@ -1517,7 +1518,7 @@ void Shot::FUN_0049f280()
             hit_in_reach(here);
         return;
     }
-    if (!(target->flags & 2)) {
+    if (!(target->flags & FLAG_EXISTS)) {
         clear(target, g_null_object_shot_slots);
         aim_kind = 1;
         shot_subkind = 1;
@@ -1565,7 +1566,7 @@ void Shot::FUN_0049f970()
             hit_in_reach(here);
         return;
     }
-    if (!(target->flags & 2)) {
+    if (!(target->flags & FLAG_EXISTS)) {
         clear(target, g_null_object_shot_slots);
         shot_kind = 18;
         choose_tick_function(18);
@@ -1840,7 +1841,7 @@ int Shot::hit_in_reach(const Position *position)
     shot_kind = 0x13;
     leave_hit_effect(0, by_value(*position), 0);
     this->position.z = 1;
-    flags &= ~2;
+    flags &= ~FLAG_EXISTS;
     let_go(held);
     return any;
 }

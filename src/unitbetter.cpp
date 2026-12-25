@@ -13,6 +13,7 @@
 #include "player.h"
 #include "research.h"
 #include "params.h"
+#include "objectflags.h"
 
 static __forceinline int has_kind(CountedObject *object, unsigned kind)
 {
@@ -53,7 +54,7 @@ static __forceinline void parts_changed(CActive *unit)
         ((RepairVehicle *)unit)->FUN_0052ed10();
     if (has_kind(unit, 0x40c00101))
         ((Transporter *)unit)->LS_00550890();
-    unit->flags |= 0x100;
+    unit->flags |= FLAG_CHANGED;
 }
 
 // The command 0x11b's: the weapon at the place and the one on it (what's

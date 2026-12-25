@@ -15,6 +15,7 @@
 #include "script.h"
 #include "string.h"
 #include "unit.h"
+#include "objectflags.h"
 
 extern "C" const char DAT_007457f0[];       // what the entries' names have before them as keys
 extern "C" const WCHAR DAT_00746510[];      // a number's form after a title
@@ -51,14 +52,14 @@ void Vehicle::own_put_from_save()
     ScriptedUnit::own_put_from_save();
     if (is_one_level_file())
         player_part()->add_vehicle(this, 0, 0);
-    if (flags & 4 && !(flags & 0x8000000)) {
+    if (flags & FLAG_ON_MAP && !(flags & FLAG_FALLING)) {
         int x = tile_x();
         int y = tile_y();
         int place = layer();
         show_on_tile(flies() ? 0x20 : 0x10, x, y, place, 1);
-        if (!(flags & 0x20000) || (BYTE)occupant(x, y, place) != 4) {
+        if (!(flags & FLAG_THROUGH_BUILDING) || (BYTE)occupant(x, y, place) != 4) {
             int count;
-            if (flies() && !(flags & 0x20000) && !(flags & 0xc0000)) {
+            if (flies() && !(flags & FLAG_THROUGH_BUILDING) && !(flags & FLAGS_DOWN)) {
                 if (route < 0x10)
                     // the order of these four is the game's
                     occupy_heights(1, top_half(x, y),
@@ -67,15 +68,15 @@ void Vehicle::own_put_from_save()
                     take_route(x, y);
                 count = cut_route();
             } else {
-                set_footprint_tiles(IsMoving() ? 1 : ((flags & 0x1800000) != 0) + 2, x, y, place, 1);
-                if (flags & 0x2000 && (!flies() || flags & 0x20000)) {
+                set_footprint_tiles(IsMoving() ? 1 : ((flags & FLAGS_STAYS) != 0) + 2, x, y, place, 1);
+                if (flags & FLAG_NEXT_TILE_TAKEN && (!flies() || flags & FLAG_THROUGH_BUILDING)) {
                     int next_x = x;
                     int next_y = y;
                     step(next_x, next_y, (int)way & 7);
-                    if (!(flags & 0x20000) || (BYTE)occupant(next_x, next_y, place) != 4)
+                    if (!(flags & FLAG_THROUGH_BUILDING) || (BYTE)occupant(next_x, next_y, place) != 4)
                         set_footprint_tiles(1, next_x, next_y, place, 0);
                 }
-                if (flags & 0x2000 && flies() && !(flags & 0x20000))
+                if (flags & FLAG_NEXT_TILE_TAKEN && flies() && !(flags & FLAG_THROUGH_BUILDING))
                     take_route(x, y);
                 count = cut_route();
             }

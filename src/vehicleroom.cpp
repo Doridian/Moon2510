@@ -10,6 +10,7 @@
 #include "region.h"
 #include "lists.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 extern "C" WORD FUN_00567820();         // a new number for a search
@@ -22,7 +23,7 @@ int Vehicle::ask_for_room(int x, int y, int layer, int way, int steps,
                           unsigned __int64 route)
 {
     Vehicle *other;
-    if (way < 8 && (!flies() || flags & 0xc0000) || way == 8) {
+    if (way < 8 && (!flies() || flags & FLAGS_DOWN) || way == 8) {
         other = 0;
         standing_vehicle_on(x, y, layer, (CountedObject **)&other);
     } else {
@@ -51,12 +52,12 @@ int Vehicle::ask_for_room(int x, int y, int layer, int way, int steps,
     }
     field_156 = FUN_00567820();
     field_158 = 0xffff;
-    int ticks = other->ticks_to_make_room(steps, route, !flies() || flags & 0xc0000 ? 2 : 0);
+    int ticks = other->ticks_to_make_room(steps, route, !flies() || flags & FLAGS_DOWN ? 2 : 0);
     if (ticks < 0) {
         release(other);
         return ticks;
     }
-    flags = flags & ~0x18000 | 0x4000;
+    flags = flags & ~(FLAG_LETS_ANOTHER_GO | FLAG_MAKES_ROOM) | FLAG_WAITS_FOR_ROOM;
     waited_way = way | 0xf0;
     ticks = other->make_room(ticks, way);
     release(other);
@@ -71,7 +72,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
         return (short)field_158;
     field_156 = DAT_009d08be;
     field_158 = 0xffff;
-    if (flags & 0x183c000)
+    if (flags & (FLAGS_ROOM | FLAG_THROUGH_BUILDING | FLAGS_STAYS))
         return -1;
     int x = tile_x();
     int y = tile_y();
@@ -79,7 +80,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
     if (flies()) {
         if (!is_free_in_air())
             return -1;
-        if ((!flies() || flags & 0xc0000) && player_part()->get_level()->wind_strength >= 12)
+        if ((!flies() || flags & FLAGS_DOWN) && player_part()->get_level()->wind_strength >= 12)
             return -1;
         if (((unsigned)this->route & 15) + up < 15) {
             if (!(g_heights_taken[y][x] & 1 << ((this->route ? up : 0) + ((unsigned)this->route & 15) + 1))) {
@@ -219,7 +220,7 @@ int Vehicle::make_room(int ticks, int from)
     int way = waited_way;
     waited_way = from << 4 | waited_way;
     int x = tile_x();
-    flags &= ~0x1c000;
+    flags &= ~FLAGS_ROOM;
     int on = layer();
     if (!flies()) {
         int to_y = g_way_steps_y[way] + y;
@@ -233,16 +234,16 @@ int Vehicle::make_room(int ticks, int from)
             step_ticks_left = 0x7fff;
             step_ticks = 0x7fff;
             way_wait_ticks = 20;
-            flags |= 0x4000;
+            flags |= FLAG_WAITS_FOR_ROOM;
             set_step(this, way, x, y, to_x, to_y, on, 0x8000000);
             IsMoving();
             route_regions.set_size(0, -1, 1);
         } else {
-            flags |= 0x10000;
+            flags |= FLAG_MAKES_ROOM;
             set_step(this, way, x, y, to_x, to_y, on, 0xc000000);
             if (is_free_in_air())
                 step_ticks_left = 1;
-            flags |= 0x2000;
+            flags |= FLAG_NEXT_TILE_TAKEN;
             tile = tile & ~(7 << shift) | 1 << shift;
             IsMoving();
             way_wait_ticks = ticks;
@@ -262,7 +263,7 @@ int Vehicle::make_room(int ticks, int from)
         object_at_height(x, y, height + 1 + (route ? way - 9 : 0), (CountedObject **)&other);
         if (other)
             ticks = other->make_room(ticks, way);
-        flags |= 0x4000;
+        flags |= FLAG_WAITS_FOR_ROOM;
         way_wait_ticks = 20;
         step_ticks_left = 0x7fff;
         step_ticks = 0x7fff;
@@ -272,7 +273,7 @@ int Vehicle::make_room(int ticks, int from)
         return ticks + 10;
     }
     if (height == 0) {
-        flags |= 0x100000;
+        flags |= FLAG_TAKES_OFF;
         heights |= 3;
         route = 0x11;
     } else {
@@ -280,7 +281,7 @@ int Vehicle::make_room(int ticks, int from)
             heights |= 1 << (((unsigned)route & 15) + 1 + i);
         route += (way - 8) * 16;
     }
-    flags |= 0x12000;
+    flags |= FLAG_NEXT_TILE_TAKEN | FLAG_MAKES_ROOM;
     if (is_free_in_air())
         step_ticks_left = 1;
     way_wait_ticks = ticks;

@@ -15,6 +15,7 @@
 #include "objectmap.h"
 #include "turnflags.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 extern "C" DWORD g_turn_flags;          // the game's kind: bit 2 a multiplayer game
 // An object put on its tiles and taken off them
@@ -123,7 +124,7 @@ void PlacedObject::own_leave_map(int a)
         }
     if (!a && (g_turn_flags & TURNS_NETWORK) && is_numbered())
         g_objects_by_number.remove(object_number, (ByDeleting *)0, (ByDeleting *)0);
-    if (flags & 4)
+    if (flags & FLAG_ON_MAP)
         place_at(&position, &heading, 2);
     MapObject::leave_map(a);
     give_up();
@@ -186,12 +187,12 @@ BYTE MapObject::FUN_00546c40()
 
 PlacedObject *PlacedObject::own_vehicle()
 {
-    return flags & 1 ? this : 0;
+    return flags & FLAG_LIVE ? this : 0;
 }
 
 PlacedObject *PlacedObject::own_visit_once(int which)
 {
-    if (!(flags & 1))
+    if (!(flags & FLAG_LIVE))
         return 0;
     if (field_4c[which] == *DAT_00789cc4[which])
         return 0;
@@ -267,7 +268,7 @@ static __forceinline BYTE side_of(int cell_x, int cell_y, int x, int y)
 int PlacedObject::own_place_at(const Position *position, const BYTE *directions, int how)
 {
     PlacedObject *held = 0;
-    int off = (flags & 4) && (how & 2);
+    int off = (flags & FLAG_ON_MAP) && (how & 2);
     int on = how & 1;
     if (off)
         start(held, this);
@@ -364,18 +365,18 @@ int PlacedObject::own_place_at(const Position *position, const BYTE *directions,
     }
     if (off) {
         if (!on)
-            flags &= ~4;
+            flags &= ~FLAG_ON_MAP;
         else
-            flags |= 4;
+            flags |= FLAG_ON_MAP;
     } else if (on)
-        flags |= 4;
+        flags |= FLAG_ON_MAP;
     let_go(held);
     return 1;
 }
 
 void PlacedObject::FUN_00547a70()
 {
-    if ((entry_values[0x50 / 4] & 3) && !(flags & 0x8000000)) {
+    if ((entry_values[0x50 / 4] & 3) && !(flags & FLAG_FALLING)) {
         if (IS_A(this, OBJECT_VEHICLE)) {
             int kind = entry_values[0x98 / 4] >> 3 & 7;
             if (kind == 3 || kind == 4 || kind == 5)

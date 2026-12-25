@@ -19,6 +19,7 @@
 #include "port.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The game's debug output's texts, by address
 extern "C" const char DAT_00740ff8[];
@@ -163,15 +164,15 @@ int CActive::own_make_from_entry(int a)
     destroyed_count = 0;
     rank = 0;
     if (values[0x4c / 4] & 1)
-        flags |= 0x40;
+        flags |= FLAG_ELECTRONICS_RECOVER;
     else
-        flags &= ~0x40;
+        flags &= ~FLAG_ELECTRONICS_RECOVER;
     if (values[0x3c / 4] > 0) {
-        flags |= 0x20;
-        if (flags & 0x20)
-            flags |= 0x10;
+        flags |= FLAG_REPAIRS_ITSELF;
+        if (flags & FLAG_REPAIRS_ITSELF)
+            flags |= FLAG_REPAIRING;
     } else
-        flags &= ~0x20;
+        flags &= ~FLAG_REPAIRS_ITSELF;
     return 1;
 }
 
@@ -334,7 +335,7 @@ int CActive::own_write(Stream *stream)
 void CActive::own_put_from_save()
 {
     PlacedObject::put_from_save();      // slot 291's own: a jump to 0x54c020
-    if (flags & 4)
+    if (flags & FLAG_ON_MAP)
         FUN_005474c0();
 }
 
@@ -662,7 +663,7 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int b,
         electronics += amount * 10;
         if (electronics > 0x400)
             electronics = 0x400;
-        if (!(flags & 8) && electronics > entry_values[0x48 / 4])
+        if (!(flags & FLAG_DISABLED) && electronics > entry_values[0x48 / 4])
             FUN_00411e50();
         ::FUN_004a7da0(DAT_00740ff8, electronics);
         return 0;
@@ -671,7 +672,7 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int b,
         electronics += amount;
         if (electronics > 0x400)
             electronics = 0x400;
-        if (!(flags & 8) && electronics > entry_values[0x48 / 4])
+        if (!(flags & FLAG_DISABLED) && electronics > entry_values[0x48 / 4])
             FUN_00411e50();
         ::FUN_004a7da0(DAT_00740ff8, electronics);
         return PlacedObject::own_take_shot(shot, position, b, amount, kinds, held, 1);
@@ -833,12 +834,12 @@ __forceinline void CActive::move_with(int a)
 __forceinline int CActive::recover(int a)
 {
     if (electronics > 0) {
-        if (electronics < 0x400 || (flags & 0x40)) {
+        if (electronics < 0x400 || (flags & FLAG_ELECTRONICS_RECOVER)) {
             electronics--;
-            if ((flags & 8) && electronics <= entry_values[0x48 / 4])
+            if ((flags & FLAG_DISABLED) && electronics <= entry_values[0x48 / 4])
                 FUN_00411e70();
         }
-        if (flags & 8) {
+        if (flags & FLAG_DISABLED) {
             if (lights_on)
                 set_lights(0);
             move_with(a);
@@ -884,7 +885,7 @@ int CActive::own_tick(int a)
     cool();
     if (!recover(a))
         return 0;
-    if (!(g_world_tick & 0xf) && (flags & 0x10)) {
+    if (!(g_world_tick & 0xf) && (flags & FLAG_REPAIRING)) {
         if (field_c3 & 0x44)
             hit_points += repaired_by() * (WORD)entry_values[0x3c / 4];
         else
@@ -907,7 +908,7 @@ int CActive::FUN_0040eaf0(int a)
     cool();
     if (!recover(a))
         return 0;
-    if (!(g_world_tick & 0xf) && (flags & 0x10)) {
+    if (!(g_world_tick & 0xf) && (flags & FLAG_REPAIRING)) {
         int repaired = entry_values[0x3c / 4];
         if (repaired > 0) {
             if (field_c3 & 0x44)
@@ -980,7 +981,7 @@ int CActive::FUN_0040ff20(WORD hp, int electronics, int both)
             if (left < 0)
                 left = 0;
             this->electronics = (WORD)left;
-            if ((flags & 8) && this->electronics <= entry_values[0x48 / 4])
+            if ((flags & FLAG_DISABLED) && this->electronics <= entry_values[0x48 / 4])
                 FUN_00411e70();
         }
     } else {
@@ -989,7 +990,7 @@ int CActive::FUN_0040ff20(WORD hp, int electronics, int both)
             if (left < 0)
                 left = 0;
             this->electronics = (WORD)left;
-            if ((flags & 8) && this->electronics <= entry_values[0x48 / 4])
+            if ((flags & FLAG_DISABLED) && this->electronics <= entry_values[0x48 / 4])
                 FUN_00411e70();
         } else if (hurt) {
             if ((hit_points += hp) >= most) {
@@ -1017,7 +1018,7 @@ void CActive::own_change_player(PlayerPart *part, int b)
         command_flags = 0;
         command_index = -1;
     }
-    if (flags & 4)
+    if (flags & FLAG_ON_MAP)
         count_out(position.x >> 10, position.y >> 10, player_part()->player_number);
     set_player_part(part);
     if (!voice && entry_values[0x5c / 4] != -1 && player_part()->player->is_shown) {
@@ -1030,7 +1031,7 @@ void CActive::own_change_player(PlayerPart *part, int b)
     }
     if (is_selected() && g_interface)
         g_interface->mark_level_of(this);
-    if (flags & 4)
+    if (flags & FLAG_ON_MAP)
         count_in(position.x >> 10, position.y >> 10, player_part()->player_number);
     paint_number = 0xff;
     if (is_seen_by(g_sight_shown_bit))
@@ -1217,16 +1218,16 @@ void CActive::FUN_00410610(BYTE a)
 void CActive::set_told(int on, int told)
 {
     if (on) {
-        flags |= 0x80;
+        flags |= FLAG_SELECTED;
         if (told)
             FUN_00410690(0);
     } else
-        flags &= ~0x80;
+        flags &= ~FLAG_SELECTED;
 }
 
 int CActive::FUN_00410680()
 {
-    return flags & 0x80;
+    return flags & FLAG_SELECTED;
 }
 
 void CActive::FUN_00410690(int a)
@@ -1363,7 +1364,7 @@ void CActive::set_light_mode(BYTE a)
 {
     light_mode = a;
     if (a == 1) {
-        if (!(flags & 8))
+        if (!(flags & FLAG_DISABLED))
             set_lights(0xff);
     } else if (a == 2)
         set_lights(0);
@@ -1549,14 +1550,14 @@ void CActive::FUN_00411e20()
 
 void CActive::FUN_00411e50()
 {
-    flags |= 8;
+    flags |= FLAG_DISABLED;
     kept_timed_flags = timed_flags & 0xf0;
     timed_flags &= 0xf;
 }
 
 void CActive::FUN_00411e70()
 {
-    flags &= ~8;
+    flags &= ~FLAG_DISABLED;
     timed_flags |= kept_timed_flags;
     if (light_mode == 1)
         set_lights(0xff);
@@ -1752,7 +1753,7 @@ int CActive::FUN_00415340()
 {
     if (electronics > 0) {
         electronics = 0;
-        if (flags & 8)
+        if (flags & FLAG_DISABLED)
             FUN_00411e70();
         return 1;
     }
@@ -1781,7 +1782,7 @@ int CActive::FUN_00415750(int shield)
 
 void CActive::set_changed()
 {
-    flags |= 0x100;
+    flags |= FLAG_CHANGED;
 }
 
 // The rows of the circle (g_circle_rows): the first and the last tile of a

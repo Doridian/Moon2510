@@ -8,6 +8,7 @@
 #include "mapview.h"
 #include "player.h"
 #include "unitbase.h"
+#include "objectflags.h"
 
 // The ways back, by way
 extern "C" const BYTE g_opposite_ways[8];
@@ -96,12 +97,12 @@ static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int 
                 vehicle->set_done(0);
             next = STOP;
         }
-    } else if (vehicle->flags & 0x400000 && !(vehicle->flags & 0x3c000)
+    } else if (vehicle->flags & FLAG_IN_GROUP && !(vehicle->flags & (FLAGS_ROOM | FLAG_THROUGH_BUILDING))
         && !(vehicle->way & (__int64)0xf8000000 << 32)
         && (unsigned __int64)vehicle->kept_way >> 59 >= 1 && (vehicle->kept_way & 7) != facing) {
         turn = (signed char)(g_tile_ways[(int)vehicle->kept_way & 7].angle - vehicle->heading);
         next = TURN;
-    } else if (!(vehicle->flags & 0x400000) && !(vehicle->flags & 0x3c000)
+    } else if (!(vehicle->flags & FLAG_IN_GROUP) && !(vehicle->flags & (FLAGS_ROOM | FLAG_THROUGH_BUILDING))
                && !(vehicle->way & (__int64)0xf8000000 << 32) && (vehicle->way & 7) != facing) {
         turn = (signed char)(g_tile_ways[(int)vehicle->way & 7].angle - vehicle->heading);
         next = TURN;
@@ -120,9 +121,9 @@ static __forceinline void come_to_tile(Vehicle *vehicle, int &next, int x, int y
     DWORD *last = &g_tiles[last_y][last_x];
     if (occupied(*last, layer) == 1)
         vehicle->set_footprint_tiles(0, last_x, last_y, layer, 1);
-    if (!(vehicle->flags & 0x20000) || occupied(*cell, layer) != 4)
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING) || occupied(*cell, layer) != 4)
         vehicle->set_footprint_tiles(1, x, y, layer, 1);
-    vehicle->flags &= ~0x2000;
+    vehicle->flags &= ~FLAG_NEXT_TILE_TAKEN;
     if (differ_on_map(last_x, last_y, x, y)) {
         vehicle->show_on_tile(0x10, last_x, last_y, layer, 0);
         vehicle->show_on_tile(0x10, x, y, layer, 1);
@@ -161,21 +162,21 @@ static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y,
 {
     vehicle->step_curve = -1;
     time = 0;
-    if (vehicle->flags & 0x1000) {
-        vehicle->flags &= ~0x1000;
-        if (!(vehicle->flags & 0x20000) || occupied(*cell, layer) != 4)
+    if (vehicle->flags & FLAG_MOVING) {
+        vehicle->flags &= ~FLAG_MOVING;
+        if (!(vehicle->flags & FLAG_THROUGH_BUILDING) || occupied(*cell, layer) != 4)
             *cell = *cell & ~(7 << (layer * 3 + 12))
-                | (((vehicle->flags & 0x1800000) != 0) + 2) << (layer * 3 + 12);
+                | (((vehicle->flags & FLAGS_STAYS) != 0) + 2) << (layer * 3 + 12);
         vehicle->clear_flags(0x10);
-        if (vehicle->flags & 0x20)
-            vehicle->flags |= 0x10;
+        if (vehicle->flags & FLAG_REPAIRS_ITSELF)
+            vehicle->flags |= FLAG_REPAIRING;
         vehicle->replace_effects(vehicle->moving_effects, -1, 0x31, 0x31, 1, 1);
         if (vehicle->entry_values[46] != -1 && 1 << here & g_water_kinds)
             vehicle->replace_effects(vehicle->ground_effects, vehicle->entry_values[46], 0x31, 0x31, 0, 1);
         else
             vehicle->replace_effects(vehicle->ground_effects, -1, 0x31, 0x31, 1, 1);
     }
-    if (!(vehicle->flags & 0x20000)) {
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING)) {
         vehicle->destination_x = vehicle->routed_x = x;
         vehicle->destination_y = vehicle->routed_y = y;
         if (layer)
@@ -183,7 +184,7 @@ static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y,
         else
             vehicle->destination_flags &= ~3;
     }
-    if (vehicle->flags & 0x400000 && !(vehicle->flags & 0x20000) && vehicle->leader)
+    if (vehicle->flags & FLAG_IN_GROUP && !(vehicle->flags & FLAG_THROUGH_BUILDING) && vehicle->leader)
         vehicle->leader->FUN_004c5af0(vehicle);
     vehicle->route_regions.set_size(0, -1, 1);
     vehicle->curve_points = 0;
@@ -237,11 +238,11 @@ static __forceinline void begin_turn(Vehicle *vehicle, int turn)
 // It moves from now on: its tile taken by one that does, its sounds and its dust
 static __forceinline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int here)
 {
-    vehicle->flags |= 0x1000;
-    if (!(vehicle->flags & 0x20000) || occupied(*cell, layer) != 4)
+    vehicle->flags |= FLAG_MOVING;
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING) || occupied(*cell, layer) != 4)
         *cell = *cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
     vehicle->MapObject::set_flags(0x10);
-    vehicle->flags &= ~0x10;
+    vehicle->flags &= ~FLAG_REPAIRING;
     if (vehicle->entry_values[40] != -1)
         vehicle->replace_effects(vehicle->moving_effects, vehicle->entry_values[40], 0x28, 0x29, 1, 1);
     if (1 << ground(*cell, layer) & g_water_kinds && vehicle->entry_values[44] != -1)
@@ -434,12 +435,12 @@ enum {
 // there, or none if it stands on the ground. Leaving it, it's in the air again
 static __forceinline void end_at_height(Vehicle *vehicle, int x, int y, int &now)
 {
-    if (!(vehicle->flags & 0x2000)) {
-        if (vehicle->flags & 0x40000) {
-            if (vehicle->flags & 0x100000) {
+    if (!(vehicle->flags & FLAG_NEXT_TILE_TAKEN)) {
+        if (vehicle->flags & FLAG_ON_GROUND) {
+            if (vehicle->flags & FLAG_TAKES_OFF) {
                 vehicle->set_footprint_tiles(0, x, y, 0, 1);
                 now = IN_AIR;
-                vehicle->flags &= ~0x140000;
+                vehicle->flags &= ~(FLAG_ON_GROUND | FLAG_TAKES_OFF);
             } else {
                 if (vehicle->route)
                     vehicle->occupy_heights(0, x, y, ((int)vehicle->route & 15) - 1,
@@ -537,7 +538,7 @@ static __forceinline int way_it_faces(Vehicle *vehicle, int kind, int from)
 // The tile it came from given up; in a building, the ground's
 static __forceinline void leave_last_tile(Vehicle *vehicle, int x, int y, int last_x, int last_y)
 {
-    if (!(vehicle->flags & 0x20000)) {
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING)) {
         vehicle->occupy_heights(0, last_x, last_y, ((int)vehicle->route & 15) - 1,
                      ((int)(vehicle->route >> 4) & 15) - 1, 1);
     } else {
@@ -626,11 +627,11 @@ static __forceinline int what_it_did(Vehicle *vehicle, int from)
         return HOVERING;
     if (from < 8)
         return FLY_THROUGH;
-    if (vehicle->flags & 0x80000)
+    if (vehicle->flags & FLAG_JUST_ABOVE_GROUND)
         return LANDING;
     if (!vehicle->step_x && !vehicle->step_y && vehicle->step_turn && flying_kind(vehicle) != 3)
         return TURN;
-    return vehicle->flags & 0x40000 ? ON_GROUND : IN_AIR;
+    return vehicle->flags & FLAG_ON_GROUND ? ON_GROUND : IN_AIR;
 }
 
 // There's a way: it turns to it, goes to its height, or sets out
@@ -653,14 +654,14 @@ static __forceinline void do_asked(Vehicle *vehicle, AirStep &step)
 {
     BYTE asked = vehicle->waited_way & 15;
     if (asked >= 9 && asked <= 11) {
-        if (vehicle->flags & 0x40000 && vehicle->flags & 0x100000 && is_folded(vehicle)) {
+        if (vehicle->flags & FLAG_ON_GROUND && vehicle->flags & FLAG_TAKES_OFF && is_folded(vehicle)) {
             step.next = UNFOLD;
         } else {
-            vehicle->flags &= ~0x2000;
+            vehicle->flags &= ~FLAG_NEXT_TILE_TAKEN;
             step.next = CLIMB;
         }
     } else if (asked == 8) {
-        vehicle->flags &= ~0x2000;
+        vehicle->flags &= ~FLAG_NEXT_TILE_TAKEN;
         step.next = LAND;
     } else {
         step.next = step.ground_height; // the original leaves the two unset: this is what's
@@ -710,9 +711,9 @@ static __forceinline void look_for_landing(Vehicle *vehicle, AirStep &step)
 static __forceinline void end_the_way(Vehicle *vehicle, AirStep &step)
 {
     int fixed;
-    if (vehicle->flags & 0x10000) {
+    if (vehicle->flags & FLAG_MAKES_ROOM) {
         do_asked(vehicle, step);
-    } else if ((fixed = vehicle->flags & 0x200000) != 0
+    } else if ((fixed = vehicle->flags & FLAG_KEEPS_HEIGHT) != 0
                && step.height != (vehicle->position.z & 0x1fff)) {
         step.turn = vehicle->destination_flags & 0x10 ? 0 : turn_ordered(vehicle);
         step.next = TURN;
@@ -749,13 +750,13 @@ static __forceinline void choose_in_middle(Vehicle *vehicle, AirStep &step)
     else
         step.next = HOLD;
     if ((step.next == CLIMB || step.next == LIFT || step.next == UNFOLD) && step.now == ON_GROUND) {
-        if (!(vehicle->flags & 0x20000))
+        if (!(vehicle->flags & FLAG_THROUGH_BUILDING))
             set_occupant(step.x, step.y, step.layer, 1);
         vehicle->MapObject::set_flags(0x10);
         vehicle->step_roll = vehicle->roll;
     }
     if (step.next != 9 && step.next != REST && (step.now == IN_AIR || step.now == ON_GROUND)) {
-        vehicle->flags = vehicle->flags & ~0x10 | 0x1000;
+        vehicle->flags = vehicle->flags & ~FLAG_REPAIRING | FLAG_MOVING;
         if (flying_kind(vehicle) == 4)
             vehicle->animation_frames[1] = 0x20;
     }
@@ -770,7 +771,7 @@ static __forceinline void choose_while_landing(Vehicle *vehicle, AirStep &step)
         turn_to_ordered(vehicle, step);
     } else {
         step.next = LAND;
-        vehicle->flags &= ~0x80000;
+        vehicle->flags &= ~FLAG_JUST_ABOVE_GROUND;
     }
 }
 
@@ -781,7 +782,7 @@ static __forceinline void choose_at_edge(Vehicle *vehicle, AirStep &step)
     int x = step.x, y = step.y;
     int last_x = x, last_y = y;
     ::step(last_x, last_y, g_opposite_ways[step.way]);
-    vehicle->flags &= ~0x2000;
+    vehicle->flags &= ~FLAG_NEXT_TILE_TAKEN;
     leave_last_tile(vehicle, x, y, last_x, last_y);
     if (differ_on_map(last_x, last_y, x, y)) {
         vehicle->show_on_tile(0x20, last_x, last_y, step.layer, 0);
@@ -820,19 +821,19 @@ static __forceinline void begin_rest(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_curve = -1;
     step.time = 0;
-    if (vehicle->flags & 0x1000
-        && (!(vehicle->flags & 0x200000) || ((unsigned __int64)vehicle->route > 0
+    if (vehicle->flags & FLAG_MOVING
+        && (!(vehicle->flags & FLAG_KEEPS_HEIGHT) || ((unsigned __int64)vehicle->route > 0
                                              && (unsigned __int64)vehicle->route < 15))) {
-        vehicle->flags &= ~0x1000;
-        if (vehicle->flags & 0x20)
-            vehicle->flags |= 0x10;
+        vehicle->flags &= ~FLAG_MOVING;
+        if (vehicle->flags & FLAG_REPAIRS_ITSELF)
+            vehicle->flags |= FLAG_REPAIRING;
         if (step.now == ON_GROUND) {
             vehicle->clear_flags(0x10);
             vehicle->settle_on_ground(&vehicle->position, &vehicle->heading, 1, 0);
             if (flying_kind(vehicle) == 4)
                 vehicle->animation_frames[1] = 0;
             g_tiles[step.y][step.x] = g_tiles[step.y][step.x] & ~0x7000
-                | (((vehicle->flags & 0x1800000) != 0) + 2) << 12;
+                | (((vehicle->flags & FLAGS_STAYS) != 0) + 2) << 12;
         }
     }
     vehicle->step_end_tilt = vehicle->tilt;
@@ -890,14 +891,14 @@ static __forceinline void begin_in(Vehicle *vehicle, AirStep &step)
 static __forceinline void begin_climb(Vehicle *vehicle, AirStep &step)
 {
     if (step.now == ON_GROUND)
-        vehicle->flags |= 0x100000;
-    vehicle->flags |= 0x1000;
+        vehicle->flags |= FLAG_TAKES_OFF;
+    vehicle->flags |= FLAG_MOVING;
     vehicle->step_end_z = step.height;
     vehicle->step_end_tilt = 0;
     vehicle->step_curve = -1;
     if (flying_kind(vehicle) == 3)
         vehicle->roll = 0;
-    vehicle->flags &= ~0x2000;
+    vehicle->flags &= ~FLAG_NEXT_TILE_TAKEN;
 }
 
 static __forceinline void begin_landing(Vehicle *vehicle, AirStep &step)
@@ -910,12 +911,12 @@ static __forceinline void begin_landing(Vehicle *vehicle, AirStep &step)
     vehicle->step_end_z = vehicle->settle_on_ground(&corner, tilt, 1, 0);
     vehicle->step_end_tilt = tilt[1];
     vehicle->step_curve = -1;
-    vehicle->flags = vehicle->flags & ~0x100000 | 0x40000;
+    vehicle->flags = vehicle->flags & ~FLAG_TAKES_OFF | FLAG_ON_GROUND;
 }
 
 static __forceinline void begin_lift(Vehicle *vehicle, AirStep &step)
 {
-    vehicle->flags = vehicle->flags & ~0x40000 | 0x81000;
+    vehicle->flags = vehicle->flags & ~FLAG_ON_GROUND | FLAG_MOVING | FLAG_JUST_ABOVE_GROUND;
     vehicle->step_end_tilt = 0;
     vehicle->step_end_z = step.ground_height + 0x40;
     vehicle->step_curve = -1;
@@ -1050,13 +1051,13 @@ int Vehicle::hover_over_tile(int x, int y, int *height)
     int at = (int)(route & 15) - 1;
     if (lowest == at && !(((int)(route >> 4) ^ (int)route) & 15)) {
         *height = ((g_height_halves[y][x] & 0xfff) + ((int)route & 15) * 32) * 2 - 64;
-        if (flags & 0x10000) {
+        if (flags & FLAG_MAKES_ROOM) {
             int angle = waited_way & ~15;
             if (angle < 0x80)
-                flags |= 0x8000;
+                flags |= FLAG_LETS_ANOTHER_GO;
             if (angle == 0x80)
-                flags |= 0x8000;
-            flags &= ~0x12000;
+                flags |= FLAG_LETS_ANOTHER_GO;
+            flags &= ~(FLAG_NEXT_TILE_TAKEN | FLAG_MAKES_ROOM);
             return 8;
         }
         DWORD what = g_tiles[y][x] & 0x7000;
@@ -1170,8 +1171,8 @@ int Vehicle::ticks_of_steps(int count, int *ways)
     WORD to_x = step_end_x;
     WORD to_y = step_end_y;
     int next = 0xff;
-    int on_way = flags & 0x2000;
-    int moving = flags & 0x1000;
+    int on_way = flags & FLAG_NEXT_TILE_TAKEN;
+    int moving = flags & FLAG_MOVING;
     int used = 0;
     for (;;) {
         int x = high_byte(to_x);

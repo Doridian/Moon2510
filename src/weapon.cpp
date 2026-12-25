@@ -12,6 +12,7 @@
 #include "serial.h"
 #include "unitbase.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_weapon = 0;
@@ -59,7 +60,7 @@ static __forceinline ParameterValue *values_of(int entry)
 // Whether an object is live, and on the map
 static __forceinline int is_there(const CountedObject *object)
 {
-    return object && object->flags & 2 && object->flags & 4;
+    return object && object->flags & FLAG_EXISTS && object->flags & FLAG_ON_MAP;
 }
 
 // The best ammunition a player has for a weapon, or -1
@@ -124,7 +125,7 @@ static __forceinline int next_shot(Array *&list, int *index, Release * = 0)
         return 0;
     ++*index;
     while (*index < list->count) {
-        if (list->elements[*index]->flags & 1)
+        if (list->elements[*index]->flags & FLAG_LIVE)
             return 1;
         Array *array = list;
         int at = *index;
@@ -1087,7 +1088,7 @@ void Weapon::look_for_target()
             int i;
             for (i = 0; i < count; i++) {
                 if (values()->firing_kind == 12 && weapon_flags & 8 && is_unit(found->elements[i].unit)
-                    && found->elements[i].unit->flags & 8)
+                    && found->elements[i].unit->flags & FLAG_DISABLED)
                     continue;
                 if (way_to_called(this, (MapObject *)found->elements[i].unit, &from, facing)
                     == PATH_CLEAR)
@@ -1223,7 +1224,7 @@ static __forceinline void shoot(Weapon *weapon, Shot *shot, int number)
 static __forceinline void release_shot(CountedObject *object)
 {
     if (object && --object->references == 0) {
-        if (object->flags & 1)
+        if (object->flags & FLAG_LIVE)
             object->release_held();
         object->deleting_destructor(1);
     }
@@ -1850,7 +1851,7 @@ static __forceinline void keep_shots_going(Weapon *weapon)
         moved = 1;
     }
     if (!weapon->has_target_point && weapon->had_target && weapon->weapon_target) {
-        if (weapon->weapon_target->flags & 2 && weapon->weapon_target->flags & 4) {
+        if (weapon->weapon_target->flags & FLAG_EXISTS && weapon->weapon_target->flags & FLAG_ON_MAP) {
             ((MapObject *)weapon->weapon_target)->get_position(weapon->target_part,
                 &weapon->weapon_position);
             if (differ(weapon->weapon_position, weapon->traced_target_position)) {
@@ -2660,7 +2661,7 @@ int ListSlot::next(int *index)
 
 void Shot::end_soon()
 {
-    if (flags & 4) {
+    if (flags & FLAG_ON_MAP) {
         ticks_left = 1;
         harm_done = harm;
     }

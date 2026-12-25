@@ -15,6 +15,7 @@
 #include "buildingkind.h"
 #include "commandnumbers.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const g_null_object_transport = 0;
@@ -126,7 +127,7 @@ int FlyingTransport::own_write(Stream *stream)
 void FlyingTransport::own_put_from_save()
 {
     CActive::own_put_from_save();
-    if (flags & 4) {
+    if (flags & FLAG_ON_MAP) {
         int y = position.tile_y();
         int x = position.tile_x();
         g_heights_taken[y][x] |= 0x8000;
@@ -144,7 +145,7 @@ int FlyingTransport::own_make_from_entry(unsigned entry)
 
 void FlyingTransport::own_leave_map(int a)
 {
-    if (flags & 4) {
+    if (flags & FLAG_ON_MAP) {
         int y = position.tile_y();
         int x = position.tile_x();
         g_heights_taken[y][x] &= 0x7fff;
@@ -372,7 +373,7 @@ int MoneyTransport::own_tick(int a)
     case 1:
     case 4:
         animate_landing(-1);
-        if (!(destination_building->flags & 2)) {
+        if (!(destination_building->flags & FLAG_EXISTS)) {
             rise();
             state = state == 1 ? 2 : 5;
             return 1;
@@ -428,7 +429,7 @@ int MoneyTransport::own_tick(int a)
             return 1;
         }
         --state_ticks;
-        if (!(destination_building->flags & 2)) {
+        if (!(destination_building->flags & FLAG_EXISTS)) {
             rise();
             state = state == 6 ? 2 : 5;
         }
@@ -671,7 +672,7 @@ void BuildingTransport::own_be_destroyed()
         if (state == 3 && order_kind == 2 && has_load())
             transported_building->let_fall();
         clear(transported_building, g_null_object_transport);
-        if (building_to_place && (building_to_place->flags & 2))
+        if (building_to_place && (building_to_place->flags & FLAG_EXISTS))
             building_to_place->FUN_0041a7a0(height);
         clear(building_to_place, g_null_object_transport);
         if (first_helper)
@@ -862,7 +863,7 @@ static __forceinline void give_up_lowering(BuildingTransport *transport)
         transport->transported_building->forget_building_to_carry(transport->building_x,
                                                                   transport->building_y);
     clear(transport->transported_building, g_null_object_transport);
-    if (transport->building_to_place && (transport->building_to_place->flags & 2)) {
+    if (transport->building_to_place && (transport->building_to_place->flags & FLAG_EXISTS)) {
         transport->building_to_place->FUN_0041a7a0(transport->height);
         clear(transport->building_to_place, g_null_object_transport);
     }
@@ -1885,13 +1886,13 @@ int Transport::FUN_00558b70()
     angles[0] = (BYTE)direction;
     fly_to(&below, angles);
     set_seen_by(building->players_seeing());
-    if (!(flags & 4) || position.x != above.x || position.y != above.y) {
+    if (!(flags & FLAG_ON_MAP) || position.x != above.x || position.y != above.y) {
         ++references;
-        if (flags & 4)
+        if (flags & FLAG_ON_MAP)
             place_at(&position, &heading, 2);
         put_at(&above, angles);
         if (--references == 0) {
-            if (flags & 1)
+            if (flags & FLAG_LIVE)
                 release_held();
             if (this)
                 deleting_destructor(1);

@@ -15,6 +15,7 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 #pragma inline_depth(255)
 
@@ -95,7 +96,7 @@ static __forceinline int is_friend_of(PlayerPart *own, PlayerPart *part)
 // Its building, while it's live
 static __forceinline int has_building(HarvesterVehicle *vehicle)
 {
-    return vehicle->building && vehicle->building->flags & 2;
+    return vehicle->building && vehicle->building->flags & FLAG_EXISTS;
 }
 
 // A frame of the mesh's third animation, unless it hasn't that many
@@ -665,7 +666,7 @@ int HarvesterVehicle::FUN_0049a530(Building *building)
             Building *old;
             start(old, this->building);
             share_object(this->building, building);
-            if (is_at_building && old && old->flags & 2)
+            if (is_at_building && old && old->flags & FLAG_EXISTS)
                 old->FUN_004239f0(flies() ? 2 : 1);
             is_at_building = 0;
             int direction;
@@ -1034,7 +1035,7 @@ int HarvesterVehicle::own_set_harvest_building(Building *building)
 Building *HarvesterVehicle::own_get_harvest_building()
 {
     if (building) {
-        if (!(building->flags & 2)) {
+        if (!(building->flags & FLAG_EXISTS)) {
             clear(building, g_null_object_harvester);
             return 0;
         }

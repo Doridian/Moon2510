@@ -9,6 +9,7 @@
 #include "params.h"
 #include "player.h"
 #include "serial.h"
+#include "objectflags.h"
 
 // The null references, in .rdata: each class has its own
 static CountedObject *const g_null_object_effects = 0;
@@ -315,7 +316,7 @@ void PuffSource::own_set_seen_by_player(int a)
 int PuffSource::own_tick(int a)
 {
     if (followed) {
-        if ((followed->flags & 2) && (followed->flags & 4)) {
+        if ((followed->flags & FLAG_EXISTS) && (followed->flags & FLAG_ON_MAP)) {
             BYTE bits = source_flags;
             if (bits & 8) {
                 Position now(followed->position.x, followed->position.y,

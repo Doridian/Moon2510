@@ -11,6 +11,7 @@
 #include "region.h"
 #include "lists.h"
 #include "arrays.h"
+#include "objectflags.h"
 
 extern "C" const BYTE DAT_00745df4[3];      // how fast a rotor turns for each of its pictures
 extern "C" const BYTE LSDAT_00764809;       // and at once
@@ -35,7 +36,7 @@ void Vehicle::LS_004b2930(int x, int y, int size)
 
 void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
 {
-    flags |= 0x8000000;
+    flags |= FLAG_FALLING;
     place_at(position, facing, 1);
     int way = 0;
     while (g_tile_ways[way].angle != heading)
@@ -75,7 +76,7 @@ void Vehicle::LS_004b3bc0(Position *position, BYTE *facing)
 
 int Vehicle::own_tick_fall()
 {
-    if (!(flags & 0x8000000))
+    if (!(flags & FLAG_FALLING))
         return 1;
     unsigned speed = step_ticks_left * 7;
     unsigned at = position.z;
@@ -154,10 +155,10 @@ void Vehicle::turn_in_place(BYTE angle, WORD height)
     if (flies()) {
         set_destination(-1, -1, 1, angle, 0xff, -1);
         destination_height = height;
-        flags |= 0x200000;
+        flags |= FLAG_KEEPS_HEIGHT;
     } else {
         set_destination(-1, -1, -1, angle, 0xff, -1);
-        if (flags & 0x1000)
+        if (flags & FLAG_MOVING)
             return;
         if (!flies()) {
             begin_next_step();
@@ -170,7 +171,7 @@ void Vehicle::turn_in_place(BYTE angle, WORD height)
 void Vehicle::FUN_004a9070(BYTE angle)
 {
     set_destination(-1, -1, -1, angle, 0xff, -1);
-    if (!(flags & 0x1000)) {
+    if (!(flags & FLAG_MOVING)) {
         if (!flies())
             begin_next_step();
         else

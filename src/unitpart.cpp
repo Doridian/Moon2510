@@ -4,6 +4,7 @@
 #include "unitbase.h"
 #include "level.h"
 #include "serial.h"
+#include "objectflags.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_unit_part = 0;
@@ -72,8 +73,8 @@ int UnitPart::own_write(Stream *stream)
 
 void UnitPart::take_off_map()
 {
-    if (flags & 1) {
+    if (flags & FLAG_LIVE) {
         take_from_grid(this, -1, -1);
-        flags &= ~1;
+        flags &= ~FLAG_LIVE;
     }
 }

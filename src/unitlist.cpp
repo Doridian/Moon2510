@@ -18,6 +18,7 @@
 #include "lists.h"
 #include "resize.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_unit_list = 0;
@@ -518,7 +519,7 @@ int UnitList::let_go_of_unit(CountedObject *unit, int force, int told, int mark)
     position.copy(units[0].listed_unit->position);
     for (i = 0; i < units.size(); ++i) {
         if (units[i].listed_unit == unit) {
-            unit->flags &= ~0x400000;
+            unit->flags &= ~FLAG_IN_GROUP;
             ((CActive *)unit)->set_leader(0, 0);
             if (i == 0 && units.size() > 1) {
                 make_first(1);
@@ -533,7 +534,7 @@ int UnitList::let_go_of_unit(CountedObject *unit, int force, int told, int mark)
     }
     if (!units.size() && player_part()
         && player_part()->player->control == 1) {
-        flags &= ~2;
+        flags &= ~FLAG_EXISTS;
         if (told)
             say_message_at(12, &position, 0);
     }
@@ -610,7 +611,7 @@ int UnitList::FUN_004c2a70(CActive *unit)
         last->occupant_here = 0;
         last->occupant_ahead = 0;
         last->state_bits = 0;
-        unit->flags |= 0x400000;
+        unit->flags |= FLAG_IN_GROUP;
         ((Vehicle *)unit)->kept_way = 0;
         find_slowest_speeds();
         if (FUN_0049bd90_s134() || FUN_0049bd90_s133() || FUN_0049bd90_s132()) {
@@ -727,7 +728,7 @@ int UnitList::FUN_004c32c0(int slot, WideText *out)
 
 static __forceinline int way_out(MapObject *unit)
 {
-    if (unit->flags & 0x1000 && unit->flags & 0x2000)
+    if (unit->flags & FLAG_MOVING && unit->flags & FLAG_NEXT_TILE_TAKEN)
         return (int)((Vehicle *)unit)->way & 7;
     return -1;
 }
@@ -737,7 +738,7 @@ void UnitList::put_occupants_back(int found)
     int i;
     if (found) {
         for (i = 0; i < units.size(); ++i) {
-            if (!(units[i].listed_unit->flags & 2)) {
+            if (!(units[i].listed_unit->flags & FLAG_EXISTS)) {
                 int move = units.size() - (i + 1);
                 ::destroy(&units[i], 1);
                 if (move)
@@ -754,7 +755,7 @@ void UnitList::put_occupants_back(int found)
                 if (units[i].occupant_here != 4 && units[i].occupant_here)
                     set_occupant(x, y, layer, 0);
                 units[i].occupant_ahead = 0;
-                if (units[i].listed_unit->flags & 0x2000) {
+                if (units[i].listed_unit->flags & FLAG_NEXT_TILE_TAKEN) {
                     step(x, y, way_out(units[i].listed_unit));
                     units[i].occupant_ahead =
                         occupant(x, y, units[i].listed_unit->position.z >> 13);
@@ -765,7 +766,7 @@ void UnitList::put_occupants_back(int found)
         }
     } else {
         for (i = 0; i < units.size(); ++i) {
-            if (!(units[i].listed_unit->flags & 2)) {
+            if (!(units[i].listed_unit->flags & FLAG_EXISTS)) {
                 remove_at(&units, i);
                 --i;
             } else {
@@ -784,7 +785,7 @@ void UnitList::FUN_004c3680()
         int layer = units.elements[i].listed_unit->position.z >> 13;
         if (units.elements[i].occupant_here != 4 && units.elements[i].occupant_here)
             set_occupant(x, y, layer, units.elements[i].occupant_here);
-        if (units.elements[i].listed_unit->flags & 0x2000) {
+        if (units.elements[i].listed_unit->flags & FLAG_NEXT_TILE_TAKEN) {
             step(x, y, way_out(units.elements[i].listed_unit));
             if (units.elements[i].occupant_ahead != 4 && units.elements[i].occupant_ahead)
                 set_occupant(x, y, layer, units.elements[i].occupant_ahead);
@@ -926,7 +927,7 @@ int UnitList::FUN_004c14c0(int a)
     int all = 0;
     for (int i = 0; i < units.count; ++i) {
         CActive *unit = units.elements[i].listed_unit;
-        if (unit->flags & 2)
+        if (unit->flags & FLAG_EXISTS)
             all |= unit->is_seen_by(a);
     }
     return all;
@@ -1019,7 +1020,7 @@ int UnitList::own_set_leader(UnitList *list, int b)
     }
     if (!units.count)
         leave_map(0);
-    flags &= ~2;
+    flags &= ~FLAG_EXISTS;
     return 1;
 }
 
@@ -1483,7 +1484,7 @@ int UnitList::own_tick(int)
         } else {
             native_flags &= ~0x10;
         }
-        if (flags & 2)
+        if (flags & FLAG_EXISTS)
             return 1;
         LS_004c36d0();
         if (units.count)

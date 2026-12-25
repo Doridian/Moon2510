@@ -15,6 +15,7 @@
 #include "commandnumbers.h"
 #include "race.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
@@ -158,7 +159,7 @@ int PlayerPart::FUN_004c86b0(int a)
                     for (int n = 0; n < objects; n++) {
                         CActive *object = (CActive *)
                             g_carried_out_orders.elements[k].objects.elements[n];
-                        if (object->flags & 2) {
+                        if (object->flags & FLAG_EXISTS) {
                             __try {
                                 if (object->player_part()->player->player_bit == player->player_bit)
                                     ((CActive *)g_carried_out_orders.elements[k].objects.elements[n])

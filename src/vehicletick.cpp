@@ -9,6 +9,7 @@
 #include "player.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The kind 2's frames, eight of its parameters +0x178 each: the most of it
 // that each but the last goes with
@@ -54,7 +55,7 @@ __forceinline int Vehicle::shares_air()
 // back unless another stands or flies there
 __forceinline void Vehicle::drop()
 {
-    flags &= ~6;
+    flags &= ~(FLAG_EXISTS | FLAG_ON_MAP);
     if (get_leader())
         get_leader()->FUN_004c4150(this);
     if (player_part())
@@ -146,9 +147,9 @@ int Vehicle::own_carry_out_action()
                 if (FUN_004b1e30())
                     return 1;
             }
-            if (flags & 0x20000)
+            if (flags & FLAG_THROUGH_BUILDING)
                 return 1;
-            if (flags & 0x1000) {
+            if (flags & FLAG_MOVING) {
                 set_action_state(action_state);
                 return 1;
             }
@@ -159,7 +160,7 @@ int Vehicle::own_carry_out_action()
             if (tick_move())
                 return 1;
             if (flies())
-                flags &= ~0x200000;
+                flags &= ~FLAG_KEEPS_HEIGHT;
             if (action_state == 4) {
                 state_wait_ticks = 20;
                 set_action_state(6);

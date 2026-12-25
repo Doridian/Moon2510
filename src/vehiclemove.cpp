@@ -9,6 +9,7 @@
 #include "params.h"
 #include "player.h"
 #include "unitbase.h"
+#include "objectflags.h"
 
 // What's found at a tile, held: standing_vehicle_on's in a layer (src/mapfind.h),
 // object_at_height's at a level counted from the route's low four bits
@@ -106,8 +107,8 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     step_roll = 0;
     PlacedObject::own_put_at_tile(x, y, z, facing, flags);
     settle_on_ground(&position, &heading, 1, 0);
-    if (flags & 1) {
-        set_footprint_tiles((this->flags & 0x1800000 ? 1 : 0) + 2, x, y, z, 1);
+    if (flags & FLAG_LIVE) {
+        set_footprint_tiles((this->flags & FLAGS_STAYS ? 1 : 0) + 2, x, y, z, 1);
         show_on_tile((flies() ? 0x10 : 0) + 0x10, x, y, z, 1);
     }
     step_curve = -1;
@@ -137,7 +138,7 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     if (!flies())
         destination_flags = (z ? 3 : 0) | destination_flags & 0xfffc;
     if (flies())
-        this->flags |= 0x40000;
+        this->flags |= FLAG_ON_GROUND;
     route = 0;
     way = 0;
     kept_way = 0;
@@ -146,7 +147,7 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     field_158 = 0;
     waited_way = 0;
     way_wait_ticks = 0;
-    this->flags &= ~0x3000;
+    this->flags &= ~(FLAG_MOVING | FLAG_NEXT_TILE_TAKEN);
     player_part()->add_vehicle(this, 0, 0);
     return 1;
 }
@@ -238,7 +239,7 @@ __forceinline void Vehicle::drop_waiting()
     // high bits set
     if (step_ticks > 0xf00 && step_ticks_left < step_ticks - 200) {
         step_ticks_left = 1;
-        if (flags & 0x4000) {
+        if (flags & FLAG_WAITS_FOR_ROOM) {
             CountedObject *found = 0;
             int x = tile_x();
             int y = tile_y();
@@ -253,7 +254,7 @@ __forceinline void Vehicle::drop_waiting()
             }
             if ((waited_way & 15) != 15 && found)
                 ((Vehicle *)found)->waited_way |= 0xf0;
-            flags &= ~0x4000;
+            flags &= ~FLAG_WAITS_FOR_ROOM;
             let_go(found);
         }
     }
@@ -549,7 +550,7 @@ void Vehicle::leave_track_on(int ground, int x, int y, int layer)
 
 WORD Vehicle::speed_on_ground(int ground, int x, int y, int layer)
 {
-    const int *speeds = flags & 0x400000 && leader ? leader->FUN_004c5400(this)
+    const int *speeds = flags & FLAG_IN_GROUP && leader ? leader->FUN_004c5400(this)
                                                        : (const int *)&entry_values[0x7c / 4];
     int speed = speeds[ground];
     if (speed) {

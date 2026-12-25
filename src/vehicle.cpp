@@ -15,6 +15,7 @@
 #include "serial.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_vehicle = 0;
@@ -248,7 +249,7 @@ void Vehicle::own_stop_action()
 static inline void turn(Vehicle *vehicle, BYTE angle)            // FUN_004a9070's
 {
     vehicle->set_destination(-1, -1, -1, angle, 0xff, -1);
-    if (!(vehicle->flags & 0x1000)) {
+    if (!(vehicle->flags & FLAG_MOVING)) {
         if (vehicle->flies())
             vehicle->FUN_004ad420();
         else
@@ -261,7 +262,7 @@ static inline void turn_at(Vehicle *vehicle, BYTE angle, WORD height)           
     if (vehicle->flies()) {
         vehicle->set_destination(-1, -1, 1, angle, 0xff, -1);
         vehicle->destination_height = height;
-        vehicle->flags |= 0x200000;
+        vehicle->flags |= FLAG_KEEPS_HEIGHT;
         vehicle->FUN_004ad420();
         return;
     }
@@ -388,7 +389,7 @@ int Vehicle::tick_move()
 
 void Vehicle::FUN_004a9150()
 {
-    flags &= ~0x200000;
+    flags &= ~FLAG_KEEPS_HEIGHT;
 }
 
 // By the kind of thing a click is on, what it would do: 8 and 9 with
@@ -508,7 +509,7 @@ void Vehicle::FUN_004b29a0(int *x, int *y, int *z, BYTE *angle)
         int next_x = *x;
         step(next_x, next_y, way);
         set_footprint_tiles(0, next_x, next_y, *z, 0);
-        flags &= ~0x2000;
+        flags &= ~FLAG_NEXT_TILE_TAKEN;
     }
     destination_x = *x;
     destination_y = *y;
@@ -530,9 +531,9 @@ int Vehicle::FUN_004b2a90(int *x, int *y, int *z, BYTE *angle)
     *z >>= 13;
     *angle = step_end_heading;
     if (!flies()) {
-        if (flags & 0x2000) {
+        if (flags & FLAG_NEXT_TILE_TAKEN) {
             step(*x, *y, (int)way & 7);
-            if (step_turn && step_curve == -1 && !(flags & 0x14000)) {
+            if (step_turn && step_curve == -1 && !(flags & (FLAG_WAITS_FOR_ROOM | FLAG_MAKES_ROOM))) {
                 *x = position.x;
                 *y = position.y;
                 *z = position.z;
@@ -543,7 +544,7 @@ int Vehicle::FUN_004b2a90(int *x, int *y, int *z, BYTE *angle)
             }
             *angle = g_tile_ways[(int)way & 7].angle;
         }
-    } else if (flags & 0x2000) {
+    } else if (flags & FLAG_NEXT_TILE_TAKEN) {
         step(*x, *y, (int)way & 7);
     }
     return 0;
@@ -551,7 +552,7 @@ int Vehicle::FUN_004b2a90(int *x, int *y, int *z, BYTE *angle)
 
 int Vehicle::FUN_004b2c10(int x, int y, int z)
 {
-    if (flags & 0x2000 && layer() == z) {
+    if (flags & FLAG_NEXT_TILE_TAKEN && layer() == z) {
         int next_x = tile_x();
         int next_y = tile_y();
         step(next_x, next_y, (int)way & 7);
@@ -582,7 +583,7 @@ int Vehicle::FUN_004b2d20(const Position *position)
     if (!((this->position.x ^ position->x) & ~0xff)
         && !((this->position.y ^ position->y) & ~0xff))
         return 1;
-    if (flags & 0x2000) {
+    if (flags & FLAG_NEXT_TILE_TAKEN) {
         // The game never sets the two before it steps them, so this part
         // is by whatever was in their place (the argument)
         int x;
@@ -632,10 +633,10 @@ void Vehicle::FUN_004b2de0(Position *position, BYTE *facing, int down)
         if (!flies())
             destination_flags = destination_flags & ~3 | (z ? 3 : 0);
         if (flies())
-            flags |= 0x40000;
+            flags |= FLAG_ON_GROUND;
         join_numbered_objects();
     }
-    flags |= 0x20000;
+    flags |= FLAG_THROUGH_BUILDING;
     set_done(1);
     set_action_state(2);
 }
@@ -656,7 +657,7 @@ void Vehicle::FUN_004b32c0(Position *position, BYTE *facing, PlayerPart *part)
     int x = tile_x();
     int y = tile_y();
     int z = layer();
-    set_footprint_tiles(((flags & 0x1800000) != 0) + 2, x, y, z, 1);
+    set_footprint_tiles(((flags & FLAGS_STAYS) != 0) + 2, x, y, z, 1);
     show_on_tile(flies() ? 0x20 : 0x10, x, y, z, 1);
     step_roll = 0;
     settle_on_ground(&this->position, &heading, 1, 0);
@@ -683,7 +684,7 @@ void Vehicle::FUN_004b32c0(Position *position, BYTE *facing, PlayerPart *part)
     set_done(1);
     route_regions.set_size(0, -1, 1);
     if (flies())
-        flags |= 0x40000;
+        flags |= FLAG_ON_GROUND;
     if (part) {
         player_part()->add_vehicle(this, 4, 0);
         call_script_event(6);
@@ -728,13 +729,13 @@ void Vehicle::own_set_done(int on)
     int y = tile_y();
     int z = layer();
     if (on) {
-        flags &= ~0x800000;
-        if (flags & 4 && (!flies() || flags & 0xc0000) && !IsMoving() && !(flags & 0x1000000)
+        flags &= ~FLAG_STAYS_FOR_ACTION;
+        if (flags & FLAG_ON_MAP && (!flies() || flags & FLAGS_DOWN) && !IsMoving() && !(flags & FLAG_STAYS_BY_ORDER)
             && occupant(x, y, z) == 3)
             set_occupant(x, y, z, 2);
     } else {
-        flags |= 0x800000;
-        if (flags & 4 && (!flies() || flags & 0xc0000) && !IsMoving() && occupant(x, y, z) == 2)
+        flags |= FLAG_STAYS_FOR_ACTION;
+        if (flags & FLAG_ON_MAP && (!flies() || flags & FLAGS_DOWN) && !IsMoving() && occupant(x, y, z) == 2)
             set_occupant(x, y, z, 3);
     }
 }
@@ -812,7 +813,7 @@ CountedObject *Vehicle::get_followed_object()
 void Vehicle::own_move_to_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point(2, x, y, z);
     }
 }
@@ -820,7 +821,7 @@ void Vehicle::own_move_to_point(int x, int y, int z)
 void Vehicle::own_move_to_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point(3, x, y, z);
     }
 }
@@ -828,7 +829,7 @@ void Vehicle::own_move_to_exact_point(int x, int y, int z)
 void Vehicle::own_land_at_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point_with(4, x, y, z, 0xff);
     }
 }
@@ -836,7 +837,7 @@ void Vehicle::own_land_at_point(int x, int y, int z)
 void Vehicle::own_land_at_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point_with(5, x, y, z, 0xff);
     }
 }
@@ -844,7 +845,7 @@ void Vehicle::own_land_at_exact_point(int x, int y, int z)
 void Vehicle::own_fly_to_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point(6, x, y, z);
     }
 }
@@ -852,7 +853,7 @@ void Vehicle::own_fly_to_point(int x, int y, int z)
 void Vehicle::own_fly_to_exact_point(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point(7, x, y, z);
     }
 }
@@ -860,7 +861,7 @@ void Vehicle::own_fly_to_exact_point(int x, int y, int z)
 void Vehicle::own_move_one_step_towards(int x, int y, int z)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point_with(8, x, y, z, 1);
     }
 }
@@ -868,7 +869,7 @@ void Vehicle::own_move_one_step_towards(int x, int y, int z)
 void Vehicle::own_move_steps_towards(int x, int y, int z, int e)
 {
     if (is_in_level(x, y, z)) {
-        flags &= ~0x2000000;
+        flags &= ~FLAG_TO_BE_RECYCLED;
         start_action_at_point_with(8, x, y, z, e);
     }
 }
@@ -878,12 +879,12 @@ void Vehicle::own_move_steps_towards(int x, int y, int z, int e)
 
 void Vehicle::FUN_004b5ca0(CActive *object)
 {
-    flags &= ~0x2000000;
+    flags &= ~FLAG_TO_BE_RECYCLED;
     if (is_building(object) && (object->entry_values[31] == 0x10 || object->entry_values[31] == 0x19
                                 || object->entry_values[31] == 0x1e)) {
         if (flies() && object->entry_values[31] == 0x1e) {
             // over the one place and turned from the other
-            flags |= 0x2000000;
+            flags |= FLAG_TO_BE_RECYCLED;
             Position from(0, 0, 0);
             Position to(0, 0, 0);
             int direction;
@@ -920,19 +921,19 @@ void Vehicle::FUN_004b5ca0(CActive *object)
 
 void Vehicle::own_stop_moving()
 {
-    flags &= ~0x2000000;
+    flags &= ~FLAG_TO_BE_RECYCLED;
     start_action(10);
 }
 
 void Vehicle::own_land()
 {
-    flags &= ~0x2000000;
+    flags &= ~FLAG_TO_BE_RECYCLED;
     start_action(11);
 }
 
 void Vehicle::own_turn_to_angle(int e)
 {
-    flags &= ~0x2000000;
+    flags &= ~FLAG_TO_BE_RECYCLED;
     FUN_00535e40(9, e);
 }
 
@@ -943,7 +944,7 @@ void Vehicle::own_enter_supply_building()
 
 int Vehicle::own_is_moving()
 {
-    return flags & 0x1000;
+    return flags & FLAG_MOVING;
 }
 
 int Vehicle::own_is_entering_building()
@@ -1325,20 +1326,20 @@ void Vehicle::own_set_makes_room(int on)
     int y = tile_y();
     int z = layer();
     if (on) {
-        flags &= ~0x1000000;
-        if (flags & 4 && !IsMoving() && (!flies() || flags & 0xc0000) && !(flags & 0x800000)
+        flags &= ~FLAG_STAYS_BY_ORDER;
+        if (flags & FLAG_ON_MAP && !IsMoving() && (!flies() || flags & FLAGS_DOWN) && !(flags & FLAG_STAYS_FOR_ACTION)
             && occupant(x, y, z) == 3)
             set_occupant(x, y, z, 2);
     } else {
-        flags |= 0x1000000;
-        if (flags & 4 && !IsMoving() && (!flies() || flags & 0xc0000) && occupant(x, y, z) == 2)
+        flags |= FLAG_STAYS_BY_ORDER;
+        if (flags & FLAG_ON_MAP && !IsMoving() && (!flies() || flags & FLAGS_DOWN) && occupant(x, y, z) == 2)
             set_occupant(x, y, z, 3);
     }
 }
 
 int Vehicle::own_makes_room()
 {
-    return !(flags & 0x1800000);
+    return !(flags & FLAGS_STAYS);
 }
 
 // The building of kind 8 it finds, and the one it stands in
@@ -1595,7 +1596,7 @@ extern "C" int LSDAT_0078de14;          // the layer
 
 int Vehicle::own_is_on_ground()
 {
-    if (flies() && !(flags & 0xc0000))
+    if (flies() && !(flags & FLAGS_DOWN))
         return 0;
     return 1;
 }

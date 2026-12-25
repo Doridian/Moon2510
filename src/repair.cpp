@@ -9,6 +9,7 @@
 #include "production.h"
 #include "serial.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object this file's functions store in a slot they clear: 0
 static CountedObject *const g_null_object_repair = 0;
@@ -74,8 +75,8 @@ static __forceinline void show_frame(RepairPart *part, int frame)
 // A unit or a building that's there: bits 1 and 2 of +4
 static __forceinline int is_there(CActive *object)
 {
-    return IS_A(object, OBJECT_ACTIVE) && object->flags & 2
-        && object->flags & 4;
+    return IS_A(object, OBJECT_ACTIVE) && object->flags & FLAG_EXISTS
+        && object->flags & FLAG_ON_MAP;
 }
 
 static __forceinline int is_building(CountedObject *object)
@@ -532,7 +533,7 @@ __forceinline void RepairVehicle::better(CActive *object)
 static __forceinline int has_object(RepairVehicle *vehicle)
 {
     CActive *object = (CActive *)vehicle->work_object;
-    if (!object || !(object->flags & 2) || !(object->flags & 4) || !object->player_part())
+    if (!object || !(object->flags & FLAG_EXISTS) || !(object->flags & FLAG_ON_MAP) || !object->player_part())
         return 0;
     CActive *same = (CActive *)vehicle->work_object;
     Level *level = vehicle->player_part()->get_level();
@@ -547,7 +548,7 @@ static __forceinline int magnitude(int value)
 // Whether it's disabled or damaged
 static __forceinline int needs_repair(CActive *object)
 {
-    return object->flags & 8 || object->hit_points < object->max_hp();
+    return object->flags & FLAG_DISABLED || object->hit_points < object->max_hp();
 }
 
 // Whether a position is still in the tile it works on
@@ -568,7 +569,7 @@ __forceinline int RepairVehicle::reaches(CActive *object)
 // the part's values one that isn't
 __forceinline int RepairVehicle::captures(CActive *object)
 {
-    if (object->flags & 8)
+    if (object->flags & FLAG_DISABLED)
         return is_vehicle(object) && repair_part->can_capture_disabled_vehicles()
             || is_building(object) && repair_part->can_capture_disabled_buildings();
     return is_vehicle(object) && repair_part->can_capture_vehicles()
@@ -740,14 +741,14 @@ static __forceinline void capture_object(RepairVehicle *vehicle)
         return;
     }
     CActive *object = (CActive *)vehicle->work_object;
-    if (!(object->flags & 8) && !vehicle->repair_part->can_capture_vehicles()
+    if (!(object->flags & FLAG_DISABLED) && !vehicle->repair_part->can_capture_vehicles()
         && !vehicle->repair_part->can_capture_buildings()) {
         clear(vehicle->work_object, g_null_object_repair);
     } else if (vehicle->work_ticks > 0) {
         vehicle->work_ticks--;
     } else {
         object->ChangePlayer(vehicle->player_part(), 0);
-        if (vehicle->work_object->flags & 8)
+        if (vehicle->work_object->flags & FLAG_DISABLED)
             ((CActive *)vehicle->work_object)->FUN_00410200();
         clear(vehicle->work_object, g_null_object_repair);
     }
@@ -1109,7 +1110,7 @@ int RepairVehicle::own_can_repair_object(CActive *object)
         return 0;
     if (object == this)
         return 0;
-    if (!(object->flags & 8) && object->hit_points >= object->max_hp())
+    if (!(object->flags & FLAG_DISABLED) && object->hit_points >= object->max_hp())
         return 0;
     if (is_building(object) && repair_part->can_repair_buildings()
         || repair_part->can_repair_units())

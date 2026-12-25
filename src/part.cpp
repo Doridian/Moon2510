@@ -19,6 +19,7 @@
 #include "commandnumbers.h"
 #include "race.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static CountedObject *const g_null_object_part = 0;
@@ -376,14 +377,14 @@ int PlayerPart::carry_out_player_command(UnitCommand *command)
                                + command->parameters[1]) << 8) + command->parameters[0]);
         return 1;
     case 0x157:
-        if (command->target_object && (command->target_object->flags & 2)
+        if (command->target_object && (command->target_object->flags & FLAG_EXISTS)
             && IS_A(command->target_object, OBJECT_BUILDING))
             static_cast<Building *>(command->target_object)->FUN_00410d60(
                 command->parameters[0], command->parameters[1], command->field_1c,
                 command->field_20);
         return 1;
     case 0x158:
-        if (command->target_object && (command->target_object->flags & 2)
+        if (command->target_object && (command->target_object->flags & FLAG_EXISTS)
             && IS_A(command->target_object, OBJECT_BUILDING))
             static_cast<Building *>(command->target_object)->FUN_00411b30(command->parameter);
         return 1;
@@ -964,7 +965,7 @@ void PlayerPart::FUN_004cbae0(Building *building)
         int count = objects_to_supply.count;
         for (int i = 0; i < count; i++) {
             CountedObject *object = objects_to_supply.elements[i];
-            if (object->flags & 2)
+            if (object->flags & FLAG_EXISTS)
                 building->add_waiting_unit(object, -1, 0);
         }
         objects_to_supply.set_size(0, -1, 1);
@@ -1413,7 +1414,7 @@ int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *object = (CActive *)objects->elements[i];
-            if ((object->flags & 2) && object->player_part() == this)
+            if ((object->flags & FLAG_EXISTS) && object->player_part() == this)
                 player->LS_00475560(objects->elements[i], 1, -1);
         }
         break;
@@ -1422,7 +1423,7 @@ int PlayerPart::FUN_004c9910(UnitCommand *command, OrderArray *objects)
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *object = (CActive *)objects->elements[i];
-            if ((object->flags & 2) && object->player_part() == this)
+            if ((object->flags & FLAG_EXISTS) && object->player_part() == this)
                 player->LS_00475560(objects->elements[i], 0, -1);
         }
         break;
@@ -1441,7 +1442,7 @@ void PlayerPart::FUN_004ca660(int player, OrderArray *objects)
         int count = objects->count;
         for (int i = 0; i < count; i++) {
             CActive *unit = static_cast<CActive *>(objects->elements[i]);
-            if (unit->player_part() == this && (unit->flags & 2) && (unit->flags & 4)
+            if (unit->player_part() == this && (unit->flags & FLAG_EXISTS) && (unit->flags & FLAG_ON_MAP)
                 && IS_A(unit, OBJECT_VEHICLE)) {
                 if (part->player->has_units_limit()) {
                     int amount = military_cost(unit);
@@ -1461,7 +1462,7 @@ PartStatistics *PlayerPart::FUN_004c93a0()
     int i = -1;
     while (((ListSlot *)&vehicles)->next(&i)) {
         CActive *vehicle = static_cast<CActive *>(vehicles->elements[i]);
-        if ((vehicle->flags & 2) && (vehicle->flags & 4))
+        if ((vehicle->flags & FLAG_EXISTS) && (vehicle->flags & FLAG_ON_MAP))
             statistics.vehicles_by_rank[vehicle->rank]++;
     }
     statistics.buildings_destroyed = 0;
@@ -1515,8 +1516,8 @@ void PlayerPart::FUN_004ca820(GUID script, OrderArray *objects)
     for (int i = 0; i < count; i++) {
         CountedObject *object = objects->elements[i];
         UnitList *unit = static_cast<UnitList *>(object);
-        if (unit->player_part() == this && (unit->flags & 2)
-            && ((unit->flags & 4) || IS_A(unit, OBJECT_UNIT_LIST))) {
+        if (unit->player_part() == this && (unit->flags & FLAG_EXISTS)
+            && ((unit->flags & FLAG_ON_MAP) || IS_A(unit, OBJECT_UNIT_LIST))) {
             if ((unit->class_bits() & 0x400101) == 0x400101)
                 unit->FUN_00535fa0(script);
             else if (IS_A(unit, OBJECT_UNIT_LIST))
@@ -1782,7 +1783,7 @@ void PlayerPart::FUN_004cec10(Building *but, ObjectWithOrdersArray *objects)
     int count = objects->count;
     for (int i = 0; i < count; i++) {
         CountedObject *object = OrderCopy(&objects->elements[i]).order()->object;
-        if (!(object->flags & 2))
+        if (!(object->flags & FLAG_EXISTS))
             continue;
         Building *building = best_supply_building(object, but);
         if (building)
@@ -1795,7 +1796,7 @@ void PlayerPart::FUN_004cec10(Building *but, ObjectWithOrdersArray *objects)
 
 void PlayerPart::FUN_004ceff0(Building *, CountedObject *object, int tick)
 {
-    if (!(object->flags & 2))
+    if (!(object->flags & FLAG_EXISTS))
         return;
     Building *building = best_supply_building(object, 0);
     if (building) {

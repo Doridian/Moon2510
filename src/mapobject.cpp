@@ -13,6 +13,7 @@
 #include "mission.h"
 #include "levels.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static void *const DAT_00730ae8 = 0;
@@ -99,7 +100,7 @@ int MapObject::make_from_entry(unsigned id)
             set_18(message_sounds, made);
         }
     }
-    flags |= 3;
+    flags |= FLAG_LIVE | FLAG_EXISTS;
     return 1;
 }
 
@@ -115,7 +116,7 @@ void MapObject::own_release_held()
         parent->remove_child(this, -1);
     set_mesh(mesh, (Mesh *)DAT_00730ae8);
     CountedObject::release_held();
-    flags &= ~3;
+    flags &= ~(FLAG_LIVE | FLAG_EXISTS);
 }
 
 void MapObject::leave_map(int a)
@@ -123,7 +124,7 @@ void MapObject::leave_map(int a)
     if (a != 1)
         release_all();
     if (a == 0)
-        flags &= ~2;
+        flags &= ~FLAG_EXISTS;
 }
 
 CActive *MapObject::vehicle()
@@ -278,7 +279,7 @@ void MapObject::destroy(int a, int b)
     leave_track();
     leave_remains(a, b);
     if (--references == 0) {
-        if (flags & 1)
+        if (flags & FLAG_LIVE)
             release_held();
         MapObject *self = this;
         if (self)

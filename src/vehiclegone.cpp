@@ -5,6 +5,7 @@
 #include "building.h"
 #include "player.h"
 #include "objectkind.h"
+#include "objectflags.h"
 
 extern "C" const BYTE g_opposite_ways[8];  // the ways back, by way
 
@@ -25,8 +26,8 @@ static __forceinline int occupied(DWORD cell, int layer)
 // Its tile, or its place in the air, nobody's
 static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
 {
-    if (!(vehicle->flags & 0x20000 && occupied(g_tiles[y][x], layer) == 4)
-        && !(vehicle->flags & 0x8000000)) {
+    if (!(vehicle->flags & FLAG_THROUGH_BUILDING && occupied(g_tiles[y][x], layer) == 4)
+        && !(vehicle->flags & FLAG_FALLING)) {
         vehicle->show_on_tile(vehicle->flies() ? 0x20 : 0x10, x, y, layer, 0);
         if (vehicle->flies() && vehicle->route) {
             if (vehicle->route <= 15) {
@@ -51,7 +52,7 @@ void Vehicle::own_leave_map(int a)
         int x = tile_x();
         int y = tile_y();
         int layer = position.z >> 13;
-        if (a != 1 && flags & 0x20000) {
+        if (a != 1 && flags & FLAG_THROUGH_BUILDING) {
             // Out of the building it is in or goes into
             int to_x = x, to_y = y;
             if (occupied(g_tiles[y][x], layer) != 4) {
@@ -69,26 +70,26 @@ void Vehicle::own_leave_map(int a)
         x = tile_x();
         y = tile_y();
         layer = position.z >> 13;
-        if (flags & 4) {
+        if (flags & FLAG_ON_MAP) {
             free_tiles(this, x, y, layer);
             place_at(&position, &heading, 2);
-            if (flags & 0x2000 && !(flags & 0x8000000)) {
+            if (flags & FLAG_NEXT_TILE_TAKEN && !(flags & FLAG_FALLING)) {
                 int to_x = x, to_y = y;
                 step(to_x, to_y, (int)way & 7);
                 if (!flies())
                     set_footprint_tiles(0, to_x, to_y, layer, 0);
-                flags &= ~0x2000;
+                flags &= ~FLAG_NEXT_TILE_TAKEN;
             }
         }
-        if (flags & 0x1000) {
+        if (flags & FLAG_MOVING) {
             clear_flags(0x10);
-            if (flags & 0x20)
-                flags |= 0x10;
-            flags &= ~0x1000;
+            if (flags & FLAG_REPAIRS_ITSELF)
+                flags |= FLAG_REPAIRING;
+            flags &= ~FLAG_MOVING;
         }
         replace_effects(moving_effects, -1, 0x31, 0x31, 1, 1);
         replace_effects(ground_effects, -1, 0x31, 0x31, 1, 1);
-        if (flags & 0x4000) {
+        if (flags & FLAG_WAITS_FOR_ROOM) {
             // It waited itself: the one it waited for told that nobody does
             int way = waited_way & 15;
             if (way < 8) {
@@ -106,9 +107,9 @@ void Vehicle::own_leave_map(int a)
             }
             if ((waited_way & 15) != 15 && waiting)
                 waiting->waited_way |= 0xf0;
-            flags |= 0x10000;
+            flags |= FLAG_MAKES_ROOM;
         }
-        if (flags & 0x10000 && !(flags & 0x8000000)) {
+        if (flags & FLAG_MAKES_ROOM && !(flags & FLAG_FALLING)) {
             // Another waits for it: it can go on
             int way = waited_way >> 4;
             if (way < 8) {
@@ -126,9 +127,9 @@ void Vehicle::own_leave_map(int a)
                 if (waiting) {
                     if (waiting->is_free_in_air())
                         waiting->step_ticks_left = 1;
-                    waiting->flags |= 0x2000;
-                    waiting->flags &= ~0x4000;
-                    waiting->flags |= 0x10000;
+                    waiting->flags |= FLAG_NEXT_TILE_TAKEN;
+                    waiting->flags &= ~FLAG_WAITS_FOR_ROOM;
+                    waiting->flags |= FLAG_MAKES_ROOM;
                 }
             } else if (way == 8) {
                 LET_GO();
@@ -139,9 +140,9 @@ void Vehicle::own_leave_map(int a)
                     if (waiting->is_free_in_air())
                         waiting->step_ticks_left = 1;
                     waiting->set_footprint_tiles(1, x, y, layer, 1);
-                    waiting->flags |= 0x2000;
-                    waiting->flags &= ~0x4000;
-                    waiting->flags |= 0x10000;
+                    waiting->flags |= FLAG_NEXT_TILE_TAKEN;
+                    waiting->flags &= ~FLAG_WAITS_FOR_ROOM;
+                    waiting->flags |= FLAG_MAKES_ROOM;
                 }
             } else if (way >= 9 && way <= 11) {
                 int height = ((int)route & 15) - 1;
@@ -157,24 +158,24 @@ void Vehicle::own_leave_map(int a)
                 if (waiting) {
                     if (waiting->is_free_in_air())
                         waiting->step_ticks_left = 1;
-                    waiting->flags &= ~0x4000;
-                    waiting->flags |= 0x2000;
-                    waiting->flags |= 0x10000;
-                    if (!(waiting->flags & 0x40000)) {
+                    waiting->flags &= ~FLAG_WAITS_FOR_ROOM;
+                    waiting->flags |= FLAG_NEXT_TILE_TAKEN;
+                    waiting->flags |= FLAG_MAKES_ROOM;
+                    if (!(waiting->flags & FLAG_ON_GROUND)) {
                         g_heights_taken[y][x] |= 1 << (((int)waiting->route & 15) + 1);
                         waiting->route += 0x10;
                     } else {
                         g_heights_taken[y][x] |= 1;
                         g_heights_taken[y][x] |= 2;
                         waiting->route = 0x11;
-                        waiting->flags |= 0x100000;
+                        waiting->flags |= FLAG_TAKES_OFF;
                     }
                 }
             }
         }
     } __except (1) {
     }
-    flags &= ~0x1c000;
+    flags &= ~FLAGS_ROOM;
     if (a == 0 || a == 2)
         player_part()->FUN_004cb810(this, a ? 3 : 0);
     ScriptedUnit::own_leave_map(a);
