@@ -385,7 +385,13 @@ void size_window(int width, int height)
     float density = SDL_GetWindowPixelDensity(window);
     if (density <= 0)
         density = 1;
-    good(SDL_SetWindowSize(window, (int)lroundf(width / density), (int)lroundf(height / density)));
+    int wide = (int)lroundf(width / density), high = (int)lroundf(height / density), was_wide, was_high;
+    SDL_GetWindowSize(window, &was_wide, &was_high);
+    good(SDL_SetWindowSize(window, wide, high));
+    if (wide != was_wide || high != was_high) {     // from its middle, not over the screen's edge
+        int middle = (int)SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(window));
+        SDL_SetWindowPosition(window, middle, middle);  // (Wayland places it itself, and refuses)
+    }
     SDL_SyncWindow(window);
 }
 
