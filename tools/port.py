@@ -194,6 +194,10 @@ def program_sum() -> bytes:
     return said.digest()
 
 
+# What a compiler says where the libraries that the port takes aren't installed
+LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|X11|SDL3)/\w|zlib\.h|ft2build\.h)")
+
+
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
                 harness: bool = False, net: str = "") -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
@@ -448,6 +452,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     bad = [d for d in done if not d.good and not (d.source.name in known and d.source.parent.name == "src")]
     for d in bad:
         print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
+    if any(LIBRARY_HEADER.search(d.output) for d in bad):
+        print('port: a library\'s headers aren\'t here: README.md, "Playing it", says which it takes (with Nix: nix develop)')
     if bad:
         return 1
     out = objects(args.cxx, args.bits)
