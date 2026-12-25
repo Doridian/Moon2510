@@ -242,9 +242,11 @@ What the link has to know of the original comes from three places:
 globals, runs the start-up functions and calls `WinMain`. It also has VC6's
 `rand`, `qsort` and 16-bit texts, the resources, and `replaced.cpp`: what the
 port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
-`unwritten.cpp` stands in for functions `src/` hasn't got yet, ten start-up
-functions among them. One of those is left out, and the program says so:
-0x5e57e0, which registers Glide's console commands.
+`unwritten.cpp` stands in for functions `src/` hasn't got yet, start-up functions
+among them. 60 of the original's 499 aren't there at all: they only store zeros or
+make what nothing in `src/` uses, and one registers Glide's console commands.
+`port/starts-left-out.tsv` lists them with what they make, and the link ends with an
+error if `src/` comes to use some of that, or if one is neither ours nor listed.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
 0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
