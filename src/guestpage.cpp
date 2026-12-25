@@ -46,6 +46,40 @@ static __forceinline void take_path(ByteText *path, GUID id)
     found.buffer = 0;
 }
 
+// What the script lets the host choose, as chosen
+static __forceinline void show_choices(GameSetup *setup, Dialog *page, WideText &text)
+{
+    int shown = 0;
+    for (int slot = FIRST_CHOICE; slot < FIRST_CHOICE + CHOICES; slot++) {
+        if (!has_choice(setup->game_script, slot))
+            continue;
+        box(page, CHOICE_TITLES_ID + shown)->set_shown(5);
+        box(page, CHOICES_ID + shown)->set_shown(5);
+        page->FUN_0062af90(CHOICE_TITLES_ID + shown, choice_title(setup->game_script, slot));
+        text.assign(choice_state(setup->game_script, slot, choice(setup->game_script, slot)));
+        page->FUN_0062afc0(CHOICES_ID + shown, &text);
+        tip(page, CHOICES_ID + shown, &text);
+        shown++;
+    }
+    for (; shown < CHOICES; shown++) {
+        box(page, CHOICE_TITLES_ID + shown)->set_shown(0);
+        box(page, CHOICES_ID + shown)->set_shown(0);
+    }
+}
+
+static __forceinline void show_places(GameSetup *setup, Dialog *page, int places, int &i)
+{
+    for (i = 0; i < setup->PLACES; i++) {
+        if (i < places) {
+            box(page, setup->PLAYERS_ID + i)->set_shown(5);
+            box(page, setup->RACES_ID + i)->set_shown(5);
+        } else {
+            box(page, setup->PLAYERS_ID + i)->set_shown(0);
+            box(page, setup->RACES_ID + i)->set_shown(0);
+        }
+    }
+}
+
 // The host's game shown, by the bits of what changed in it (1 its kind, 2 its
 // map) and of the files the index has (0x10 the kind's, 0x40 and 0x20 the map's)
 void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned changed)
@@ -160,34 +194,11 @@ void GameSetup::FUN_0063e7f0(Dialog *page, const Type_0063b7f0 *game, unsigned c
             tip(page, CHOICES_ID + i, &text);
     } else {
         memcpy(game_script->variables(), game->field_c, game_script->script.loaded->field_c0);
-        int shown = 0;
-        for (int slot = FIRST_CHOICE; slot < FIRST_CHOICE + CHOICES; slot++) {
-            if (!has_choice(game_script, slot))
-                continue;
-            box(page, CHOICE_TITLES_ID + shown)->set_shown(5);
-            box(page, CHOICES_ID + shown)->set_shown(5);
-            page->FUN_0062af90(CHOICE_TITLES_ID + shown, choice_title(game_script, slot));
-            text.assign(choice_state(game_script, slot, choice(game_script, slot)));
-            page->FUN_0062afc0(CHOICES_ID + shown, &text);
-            tip(page, CHOICES_ID + shown, &text);
-            shown++;
-        }
-        for (; shown < CHOICES; shown++) {
-            box(page, CHOICE_TITLES_ID + shown)->set_shown(0);
-            box(page, CHOICES_ID + shown)->set_shown(0);
-        }
+        show_choices(this, page, text);
     }
     int places = changed & 0x20 && has_map && game_script ? chosen_map.header.FUN_00568b50() : 0;
     int i;
-    for (i = 0; i < PLACES; i++) {
-        if (i < places) {
-            box(page, PLAYERS_ID + i)->set_shown(5);
-            box(page, RACES_ID + i)->set_shown(5);
-        } else {
-            box(page, PLAYERS_ID + i)->set_shown(0);
-            box(page, RACES_ID + i)->set_shown(0);
-        }
-    }
+    show_places(this, page, places, i);
     int chosen = game_script && call_script_event(game_script, EVENT_RACES);
     for (i = 0; i < PLACES; i++) {
         ComboBox *race = box(page, RACES_ID + i);

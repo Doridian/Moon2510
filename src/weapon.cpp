@@ -256,7 +256,7 @@ static __forceinline int higher(int a, int b)
 static __forceinline void nearest(float value, int *at)
 {
 #ifdef PORT
-    *at = (int)lrintf(value);
+    *at = moon_fistp(value);
 #else
     __asm {
         fld value
@@ -1271,6 +1271,229 @@ static __forceinline void shorten(Position &end, const Position &from, int range
     end.z = (end.z - from.z) * range / distance + from.z;
 }
 
+// A shot sent on to what's hit, to what's in the way or to the place; seen by the players
+// who see either end
+static __forceinline void send_shot(Weapon *weapon, const Position *from, int shielded, int i)
+{
+    // The shot is looked up before the players are asked for, as the original does
+    if (weapon->field_e8) {
+        if (weapon->weapon_target && is_unit(weapon->weapon_target)) {
+            Shot *shot = weapon->shots->elements[i];
+            shot->set_seen_by((WORD)weapon->FUN_00477df0()
+                              | (WORD)((MapObject *)weapon->weapon_target)->FUN_00477df0());
+        } else {
+            Shot *shot = weapon->shots->elements[i];
+            shot->set_seen_by((WORD)weapon->FUN_00477df0());
+        }
+        weapon->shots->elements[i]->FUN_0049cfe0(weapon->weapon_target, &weapon->field_b4,
+            weapon->field_ac, shielded);
+    } else if (weapon->field_e4 && is_there(weapon->weapon_target)) {
+        if (is_unit(weapon->weapon_target)) {
+            Shot *shot = weapon->shots->elements[i];
+            WORD players = (WORD)((MapObject *)weapon->weapon_target)->FUN_00477df0();
+            shot->set_seen_by(players | (WORD)weapon->FUN_00477df0());
+        } else {
+            Shot *shot = weapon->shots->elements[i];
+            shot->set_seen_by((WORD)weapon->FUN_00477df0());
+        }
+        Position aim(0, 0, 0);
+        BYTE part = (BYTE)((MapObject *)weapon->weapon_target)->FUN_004777d0(from, &aim);
+        weapon->shots->elements[i]->FUN_0049cfe0(weapon->weapon_target, &weapon->field_b4, part,
+            shielded);
+    } else {
+        WORD seen = seen_by(weapon->field_b4);
+        Shot *shot = weapon->shots->elements[i];
+        shot->set_seen_by((WORD)weapon->FUN_00477df0() | seen);
+        weapon->shots->elements[i]->FUN_0049ca20(&weapon->field_b4);
+    }
+}
+
+// The same for one the weapon carries along
+static __forceinline void send_carried_shot(Weapon *weapon, CountedObject *object, Shot *shot)
+{
+    if (weapon->field_bc && is_there(weapon->target)) {
+        if (is_unit(weapon->target))
+            shot->set_seen_by(seen_with(weapon, weapon->target));
+        else
+            shot->set_seen_by((WORD)weapon->FUN_00477df0());
+        shot->FUN_0049cd60(weapon->target, weapon->field_ac);
+    } else if (is_there(object)) {
+        if (is_unit(object))
+            shot->set_seen_by(seen_with_it(weapon, object));
+        else
+            shot->set_seen_by((WORD)weapon->FUN_00477df0());
+        shot->FUN_0049cd60(object, 0);
+    } else {
+        WORD seen = seen_by(weapon->field_b4);
+        shot->set_seen_by((WORD)weapon->FUN_00477df0() | seen);
+        shot->FUN_0049ca20(&weapon->field_b4);
+    }
+}
+
+// Shots that follow the target: all made, then sent from one muzzle after the other
+static __forceinline int fire_after_target(Weapon *weapon, int *ticks, Position &position,
+                                           Type_0044e700 &angles)
+{
+    if (!weapon->target)
+        return 2;
+    weapon->muzzle_position(0, &position, &angles, 1);
+    WORD players = seen_with(weapon, weapon->target);
+    for (int number = 0; number < weapon->field_90; number++) {
+        Shot *shot = make_shot(weapon);
+        shot->set_seen_by(players);
+        shoot(weapon, shot, number);
+        *ticks = shot->values()->field_70;
+        if (!weapon->shots) {
+            Class_0072dd6c *made = (Class_0072dd6c *)allocate_cleared(sizeof(Class_0072dd6c));
+            weapon->shots = made ? made->construct() : 0;
+        }
+        add_shot(weapon->shots, shot);
+        release_shot(shot);
+    }
+    hold_shot(weapon->weapon_target, weapon->target);
+    weapon->field_e4 = 1;
+    weapon->field_e8 = 1;
+    int i = -1;
+    while (next_shot(weapon->shots, &i, (ByDeleting *)0)) {
+        Position at(0, 0, 0);
+        if (weapon->field_94)
+            weapon->muzzle_position(weapon->field_94, &at, &angles, 1);
+        else
+            at.copy(position);
+        weapon->shots->elements[i]->place_at(&at, (const BYTE *)&angles, 1);
+        weapon->FUN_004552f0(&at, (const BYTE *)&angles);
+        weapon->shots->elements[i]->FUN_0049cd60(weapon->weapon_target, weapon->field_ac);
+        weapon->field_94 = (weapon->field_94 + 1) % weapon->field_8c;
+    }
+    return 0;
+}
+
+// Shots that go straight: only if nothing of one's own is in the way
+static __forceinline int fire_straight(Weapon *weapon, const Position *from, int *ticks,
+                                       Position &position, Type_0044e700 &angles)
+{
+    BYTE facing;
+    muzzle(weapon, &position, &facing);
+    if (!weapon->field_bc) {
+        int distance;
+        if (weapon->values()->field_68 == 3 && weapon->target) {
+            Position middle(0, 0, 0);
+            ((MapObject *)weapon->target)->FUN_004777a0(&middle);
+            weapon->FUN_0044dc40(&position, &middle, weapon->target, &weapon->field_b4,
+                &weapon->weapon_target, &distance, 0);
+            if (weapon->weapon_target == weapon->target)
+                weapon->field_b4.copy(weapon->weapon_position);
+        } else {
+            weapon->FUN_0044dc40(&position, &weapon->weapon_position, weapon->target,
+                &weapon->field_b4, &weapon->weapon_target, &distance, 0);
+        }
+        int hit = weapon->weapon_target && weapon->weapon_target == weapon->target;
+        weapon->field_bc = hit;
+        weapon->field_e4 = weapon->weapon_target != 0;
+        weapon->field_e8 = hit;
+        int range = weapon->FUN_004554c0();
+        if (distance > range) {
+            shorten(weapon->field_b4, position, range, distance);
+            weapon->field_e4 = 0;
+            weapon->field_e8 = 0;
+            weapon->field_bc = 0;
+        }
+    }
+    if (weapon->target) {
+        if (!weapon->field_e8 && (!weapon->weapon_target
+            || !is_hostile(weapon, weapon->weapon_target)))
+            return 2;
+    } else if (weapon->weapon_target && !is_hostile(weapon, weapon->weapon_target)) {
+        return 2;
+    }
+    for (int number = 0; number < weapon->field_90; number++) {
+        Shot *shot = make_shot(weapon);
+        shoot(weapon, shot, number);
+        *ticks = shot->values()->field_70;
+        if (!weapon->shots)
+            weapon->shots = new_shots();
+        add_shot(weapon->shots, shot);
+        release_shot(shot);
+    }
+    int shielded = 0;
+    if (weapon->field_e4 && weapon->weapon_target && is_unit(weapon->weapon_target)
+        && ((MapObject *)weapon->weapon_target)->GetShield() > 0)
+        shielded = 1;
+    int i = -1;
+    while (next_shot(weapon->shots, &i, (ByDestructor *)0)) {
+        Position at(0, 0, 0);
+        weapon->muzzle_position(weapon->field_94, &at, &angles, 1);
+        weapon->shots->elements[i]->place_at(&at, (const BYTE *)&angles, 1);
+        weapon->FUN_004552f0(&at, (const BYTE *)&angles);
+        send_shot(weapon, from, shielded, i);
+        weapon->field_94 = (weapon->field_94 + 1) % weapon->field_8c;
+    }
+    return 0;
+}
+
+// Shots that stay with the weapon as they go
+static __forceinline int fire_beam(Weapon *weapon, Position &position, Type_0044e700 &angles)
+{
+    BYTE facing;
+    muzzle(weapon, &position, &facing);
+    CountedObject *object = 0;      // what the shot meets, held
+    if (!weapon->field_bc) {
+        int distance;
+        if (weapon->target) {
+            Position middle(0, 0, 0);
+            ((MapObject *)weapon->target)->FUN_004777a0(&middle);
+            weapon->FUN_0044dc40(&position, &middle, weapon->target, &weapon->field_b4, &object,
+                &distance, 0);
+            if (object == weapon->target)
+                weapon->field_b4.copy(weapon->weapon_position);
+        } else {
+            weapon->FUN_0044dc40(&position, &weapon->weapon_position, 0, &weapon->field_b4,
+                &object, &distance, 0);
+        }
+        weapon->field_bc = object == weapon->target;
+        int range = weapon->FUN_004554c0();
+        if (distance > range) {
+            weapon->field_bc = 0;
+            shorten(weapon->field_b4, position, range, distance);
+        }
+    }
+    if (weapon->target) {
+        if (!weapon->field_bc && (!object || !is_hostile(weapon, object))) {
+            let_go(object);
+            return 2;
+        }
+    } else if (object && !is_hostile(weapon, object)) {
+        let_go(object);
+        return 2;
+    }
+    Class_0072dd6c *shots = 0;
+    for (int number = 0; number < weapon->field_90; number++) {
+        Shot *shot = make_shot(weapon);
+        shoot(weapon, shot, number);
+        if (!shots)
+            shots = new_shots();
+        add_shot(shots, shot);
+        release_shot(shot);
+    }
+    int i = -1;
+    while (next_shot(shots, &i, (Inline *)0)) {
+        Position at(0, 0, 0);
+        weapon->muzzle_position(weapon->field_94, &at, &angles, 1);
+        Shot *shot = shots->elements[i];
+        if (shot)
+            shot->references++;
+        shot->FUN_004a4790(&at, (const BYTE *)&angles);
+        weapon->FUN_004552f0(&at, (const BYTE *)&angles);
+        send_carried_shot(weapon, object, shot);
+        weapon->field_94 = (weapon->field_94 + 1) % weapon->field_8c;
+        release_shot(shot);
+    }
+    if (shots)
+        shots->deleting_destructor(1);
+    let_go(object);
+    return 1;
+}
+
 BYTE Weapon::fire(const Position *from, int *ticks)
 {
     Position position(0, 0, 0);
@@ -1279,191 +1502,14 @@ BYTE Weapon::fire(const Position *from, int *ticks)
     angles.field_1 = 0;
     angles.field_2 = 0;
     switch (values()->field_68) {
-    case 2: {
-        if (!target)
-            return 2;
-        muzzle_position(0, &position, &angles, 1);
-        WORD players = seen_with(this, target);
-        for (int number = 0; number < field_90; number++) {
-            Shot *shot = make_shot(this);
-            shot->set_seen_by(players);
-            shoot(this, shot, number);
-            *ticks = shot->values()->field_70;
-            if (!shots) {
-                Class_0072dd6c *made = (Class_0072dd6c *)allocate_cleared(sizeof(Class_0072dd6c));
-                shots = made ? made->construct() : 0;
-            }
-            add_shot(shots, shot);
-            release_shot(shot);
-        }
-        hold_shot(weapon_target, target);
-        field_e4 = 1;
-        field_e8 = 1;
-        int i = -1;
-        while (next_shot(shots, &i, (ByDeleting *)0)) {
-            Position at(0, 0, 0);
-            if (field_94)
-                muzzle_position(field_94, &at, &angles, 1);
-            else
-                at.copy(position);
-            shots->elements[i]->place_at(&at, (const BYTE *)&angles, 1);
-            FUN_004552f0(&at, (const BYTE *)&angles);
-            shots->elements[i]->FUN_0049cd60(weapon_target, field_ac);
-            field_94 = (field_94 + 1) % field_8c;
-        }
-        return 0;
-    }
+    case 2:
+        return fire_after_target(this, ticks, position, angles);
     case 1:
-    case 3: {
-        BYTE facing;
-        muzzle(this, &position, &facing);
-        if (!field_bc) {
-            int distance;
-            if (values()->field_68 == 3 && target) {
-                Position middle(0, 0, 0);
-                ((MapObject *)target)->FUN_004777a0(&middle);
-                FUN_0044dc40(&position, &middle, target, &field_b4, &weapon_target, &distance, 0);
-                if (weapon_target == target)
-                    field_b4.copy(weapon_position);
-            } else {
-                FUN_0044dc40(&position, &weapon_position, target, &field_b4, &weapon_target, &distance, 0);
-            }
-            int hit = weapon_target && weapon_target == target;
-            field_bc = hit;
-            field_e4 = weapon_target != 0;
-            field_e8 = hit;
-            int range = FUN_004554c0();
-            if (distance > range) {
-                shorten(field_b4, position, range, distance);
-                field_e4 = 0;
-                field_e8 = 0;
-                field_bc = 0;
-            }
-        }
-        if (target) {
-            if (!field_e8 && (!weapon_target || !is_hostile(this, weapon_target)))
-                return 2;
-        } else if (weapon_target && !is_hostile(this, weapon_target)) {
-            return 2;
-        }
-        for (int number = 0; number < field_90; number++) {
-            Shot *shot = make_shot(this);
-            shoot(this, shot, number);
-            *ticks = shot->values()->field_70;
-            if (!shots)
-                shots = new_shots();
-            add_shot(shots, shot);
-            release_shot(shot);
-        }
-        int shielded = 0;
-        if (field_e4 && weapon_target && is_unit(weapon_target)
-            && ((MapObject *)weapon_target)->GetShield() > 0)
-            shielded = 1;
-        int i = -1;
-        while (next_shot(shots, &i, (ByDestructor *)0)) {
-            Position at(0, 0, 0);
-            muzzle_position(field_94, &at, &angles, 1);
-            shots->elements[i]->place_at(&at, (const BYTE *)&angles, 1);
-            FUN_004552f0(&at, (const BYTE *)&angles);
-            if (field_e8) {
-                if (weapon_target && is_unit(weapon_target))
-                    shots->elements[i]->set_seen_by(seen_with_it(this, weapon_target));
-                else
-                    shots->elements[i]->set_seen_by((WORD)FUN_00477df0());
-                shots->elements[i]->FUN_0049cfe0(weapon_target, &field_b4, field_ac, shielded);
-            } else if (field_e4 && is_there(weapon_target)) {
-                if (is_unit(weapon_target)) {
-                    WORD players = (WORD)((MapObject *)weapon_target)->FUN_00477df0();
-                    shots->elements[i]->set_seen_by(players | (WORD)FUN_00477df0());
-                } else
-                    shots->elements[i]->set_seen_by((WORD)FUN_00477df0());
-                Position aim(0, 0, 0);
-                BYTE part = (BYTE)((MapObject *)weapon_target)->FUN_004777d0(from, &aim);
-                shots->elements[i]->FUN_0049cfe0(weapon_target, &field_b4, part, shielded);
-            } else {
-                WORD seen = seen_by(field_b4);
-                shots->elements[i]->set_seen_by((WORD)FUN_00477df0() | seen);
-                shots->elements[i]->FUN_0049ca20(&field_b4);
-            }
-            field_94 = (field_94 + 1) % field_8c;
-        }
-        return 0;
-    }
+    case 3:
+        return fire_straight(this, from, ticks, position, angles);
     case 4:
-    case 5: {
-        BYTE facing;
-        muzzle(this, &position, &facing);
-        CountedObject *object = 0;      // what the shot meets, held
-        if (!field_bc) {
-            int distance;
-            if (target) {
-                Position middle(0, 0, 0);
-                ((MapObject *)target)->FUN_004777a0(&middle);
-                FUN_0044dc40(&position, &middle, target, &field_b4, &object, &distance, 0);
-                if (object == target)
-                    field_b4.copy(weapon_position);
-            } else {
-                FUN_0044dc40(&position, &weapon_position, 0, &field_b4, &object, &distance, 0);
-            }
-            field_bc = object == target;
-            int range = FUN_004554c0();
-            if (distance > range) {
-                field_bc = 0;
-                shorten(field_b4, position, range, distance);
-            }
-        }
-        if (target) {
-            if (!field_bc && (!object || !is_hostile(this, object))) {
-                let_go(object);
-                return 2;
-            }
-        } else if (object && !is_hostile(this, object)) {
-            let_go(object);
-            return 2;
-        }
-        Class_0072dd6c *shots = 0;
-        for (int number = 0; number < field_90; number++) {
-            Shot *shot = make_shot(this);
-            shoot(this, shot, number);
-            if (!shots)
-                shots = new_shots();
-            add_shot(shots, shot);
-            release_shot(shot);
-        }
-        int i = -1;
-        while (next_shot(shots, &i, (Inline *)0)) {
-            Position at(0, 0, 0);
-            muzzle_position(field_94, &at, &angles, 1);
-            Shot *shot = shots->elements[i];
-            if (shot)
-                shot->references++;
-            shot->FUN_004a4790(&at, (const BYTE *)&angles);
-            FUN_004552f0(&at, (const BYTE *)&angles);
-            if (field_bc && is_there(target)) {
-                if (is_unit(target))
-                    shot->set_seen_by(seen_with(this, target));
-                else
-                    shot->set_seen_by((WORD)FUN_00477df0());
-                shot->FUN_0049cd60(target, field_ac);
-            } else if (is_there(object)) {
-                if (is_unit(object))
-                    shot->set_seen_by(seen_with_it(this, object));
-                else
-                    shot->set_seen_by((WORD)FUN_00477df0());
-                shot->FUN_0049cd60(object, 0);
-            } else {
-                WORD seen = seen_by(field_b4);
-                shot->set_seen_by((WORD)FUN_00477df0() | seen);
-                shot->FUN_0049ca20(&field_b4);
-            }
-            field_94 = (field_94 + 1) % field_8c;
-            release_shot(shot);
-        }
-        if (shots)
-            shots->deleting_destructor(1);
-        let_go(object);
-        return 1;
-    }
+    case 5:
+        return fire_beam(this, position, angles);
     case 7:
     case 14:
         // None from the tunnels
@@ -1581,6 +1627,280 @@ static __forceinline int loading(Weapon *weapon)
     return ticks - weapon->unit()->FUN_00410b80(3) * ticks / 100;
 }
 
+// The target given up: it couldn't be fired at for too long
+static __forceinline void give_up_target(Weapon *weapon)
+{
+    weapon->unit()->FUN_00630160_s341(weapon, 1);
+    weapon->field_a0 = 0;
+    clear(weapon->target, DAT_0072d8d0);
+    weapon->state = 7;
+    weapon->ticks_to_look = look_again(weapon);
+}
+
+// Whether it has to turn again first: what carries it, or the target, has moved too
+// far since it was turned. Moved a little, only the distance is measured again
+static __forceinline int has_to_turn(Weapon *weapon, const Position &from, BYTE heading)
+{
+    if (weapon->field_a0) {
+        if (heading == weapon->field_c0 && is_near(from, weapon->field_c2)) {
+            if (differ(from, weapon->field_c2))
+                weapon->field_d8 = 1;
+        } else {
+            weapon->field_c0 = heading;
+            weapon->field_c2.copy(from);
+            if (weapon->weapon_flags & 0x60) {
+                weapon->field_d4 = 0;
+                weapon->state = 4;
+                weapon->ticks_to_look = 10;
+                return 1;
+            }
+            weapon->field_bc = 0;
+            weapon->field_d8 = 1;
+        }
+    } else {
+        weapon->field_ac = (BYTE)((MapObject *)weapon->target)->FUN_004777d0(&from,
+            &weapon->weapon_position);
+        if (weapon->values()->field_68 == 9) {
+            if (!is_near_enough(heading, weapon->field_c0, from, weapon->field_c2)) {
+                weapon->field_c0 = heading;
+                weapon->field_c2.copy(from);
+                weapon->field_c8.copy(weapon->weapon_position);
+                weapon->field_d4 = 0;
+                weapon->state = 4;
+                weapon->ticks_to_look = 10;
+                return 1;
+            }
+            if (differ(from, weapon->field_c2) || differ(weapon->weapon_position, weapon->field_c8))
+                weapon->field_d8 = 1;
+        } else if (heading == weapon->field_c0 && is_near(from, weapon->field_c2)
+                   && is_near(weapon->weapon_position, weapon->field_c8)) {
+            if (differ(from, weapon->field_c2) || differ(weapon->weapon_position, weapon->field_c8))
+                weapon->field_d8 = 1;
+        } else {
+            weapon->field_c0 = heading;
+            weapon->field_c2.copy(from);
+            weapon->field_c8.copy(weapon->weapon_position);
+            if (weapon->weapon_flags & 0x60) {
+                weapon->field_d4 = 0;
+                weapon->state = 4;
+                weapon->ticks_to_look = 10;
+                return 1;
+            }
+            weapon->field_bc = 0;
+            weapon->field_d8 = 1;
+        }
+    }
+    return 0;
+}
+
+// Its shots sent off, and what comes of them: the target let go if there's one's own in
+// the way, the loading, the unit told when the ammunition is low or out
+static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
+{
+    weapon->field_78 = 0;
+    BYTE fired = weapon->fire(&from, &weapon->field_78);
+    if (fired == 2) {
+        if (weapon->field_101 == 4)
+            clear(weapon->field_f0, DAT_0072d8d0);
+        weapon->unit()->FUN_00630160_s341(weapon, 1);
+        weapon->field_9c = 0;
+        clear(weapon->target, DAT_0072d8d0);
+        weapon->unit()->FUN_00630160_s341(weapon, 0);
+        stop(weapon);
+        return;
+    }
+    if (weapon->field_9c != -1)
+        weapon->field_9c--;
+    weapon->ammunition -= weapon->field_90;
+    weapon->field_84 = loading(weapon);
+    if (weapon->mesh->frames(2) > 1 && !(weapon->weapon_flags & 0x10)) {
+        weapon->field_74 = 1;
+        if (!fired)
+            weapon->field_74 = 3;
+    } else {
+        weapon->field_74 = 0;
+    }
+    weapon->set_timed_flags(1);
+    if (weapon->weapon_flags & 1) {
+        if (weapon->ammunition < weapon->field_90) {
+            weapon->unit()->FUN_005463a0_s339(weapon);
+            weapon->unit()->FUN_00414ea0(weapon);
+        } else {
+            int half = weapon->values()->field_88 / 2;
+            if (weapon->ammunition <= half && weapon->ammunition > half - weapon->field_90)
+                weapon->unit()->FUN_005463a0_s338(weapon);
+        }
+    }
+    if (!fired) {
+        weapon->field_c2.copy(from);
+        if (weapon->field_e4)
+            weapon->field_c8.copy(weapon->weapon_position);
+        else
+            weapon->field_c8.copy(weapon->field_b4);
+        weapon->state = 5;
+        return;
+    }
+    weapon->FUN_00450b40();
+}
+
+// With a target it points at: fired once it is loaded and near enough, let go when the
+// target is lost or it has waited too long; turned again when either has moved
+static __forceinline void fire_when_ready(Weapon *weapon)
+{
+    weapon->field_78++;
+    if (weapon->ticks_to_look-- > 0)
+        return;
+    weapon->ticks_to_look = 10;
+    if (weapon->field_78 > (weapon->field_70 == 1 ? 100 : 200)
+                       + higher(weapon->values()->field_7c, weapon->values()->field_84)) {
+        give_up_target(weapon);
+        return;
+    }
+    if (!weapon->field_a0 && is_lost(weapon)) {
+        weapon->unit()->FUN_00630160_s341(weapon, 0);
+        clear(weapon->target, DAT_0072d8d0);
+        stop(weapon);
+        return;
+    }
+    Position from(0, 0, 0);
+    from.copy(weapon->mounted_on->position);
+    BYTE heading = weapon->FUN_0045e660();
+    if (has_to_turn(weapon, from, heading))
+        return;
+    if (weapon->field_d8) {
+        if (weapon->weapon_position.layer() == from.layer()
+            && distance_to(weapon, weapon->weapon_position, from) <= weapon->FUN_004554c0() + 0x80)
+            weapon->field_d0 = 1;
+        else
+            weapon->field_d0 = 0;
+        weapon->field_d8 = 0;
+    }
+    if (weapon->field_d0 && weapon->field_d4 && weapon->field_84 <= 0
+        && weapon->ammunition >= weapon->field_90)
+        shoot_at_target(weapon, from);
+}
+
+// While it turns to its target; once it points there it can fire
+static __forceinline void turn_to_target(Weapon *weapon)
+{
+    weapon->field_78++;
+    if (weapon->ticks_to_look-- <= 0) {
+        weapon->ticks_to_look = 10;
+        if (weapon->field_78 > (weapon->field_70 == 1 ? 100 : 200)) {
+            give_up_target(weapon);
+            return;
+        }
+        if (!weapon->field_a0) {
+            if (is_lost(weapon)) {
+                weapon->unit()->FUN_00630160_s341(weapon, 0);
+                clear(weapon->target, DAT_0072d8d0);
+                stop(weapon);
+                return;
+            }
+            weapon->field_c2.copy(weapon->mounted_on->position);
+            weapon->field_c0 = weapon->FUN_0045e660();
+            weapon->field_ac = (BYTE)((MapObject *)weapon->target)->FUN_004777d0(&weapon->field_c2,
+                &weapon->weapon_position);
+            weapon->field_c8.copy(weapon->weapon_position);
+        }
+    }
+    if (!weapon->field_d4)
+        weapon->field_bc = 0;
+    weapon->field_d4 = weapon->aim_at(&weapon->weapon_position);
+    if (weapon->field_d4) {
+        weapon->field_d0 = 0;
+        weapon->ticks_to_look = 0;
+        weapon->state = 3;
+        weapon->field_d8 = 1;
+        return;
+    }
+}
+
+// While its shots go on: they turn as it does, and end when it can no longer reach or
+// aim at the place
+static __forceinline void keep_shots_going(Weapon *weapon)
+{
+    if (weapon->field_78-- == 0) {
+        Shots<Inline, Inline>::remove(weapon->shots);
+        weapon->field_74 = 0;
+        set_frame(weapon, 0);
+        weapon->field_84 = loading(weapon);
+        weapon->FUN_00450b40();
+        return;
+    }
+    int moved = 0;
+    int touched = 0;
+    Position from(Position::unset);
+    from.copy(weapon->mounted_on->position);
+    BYTE heading = weapon->FUN_0045e660();
+    if (heading != weapon->field_c0) {
+        weapon->field_c0 = heading;
+        weapon->field_d4 = 0;
+    }
+    if (differ(from, weapon->field_c2)) {
+        weapon->field_c2.copy(from);
+        weapon->field_d0 = 0;
+        weapon->field_d4 = 0;
+        weapon->field_bc = 0;
+        moved = 1;
+    }
+    if (!weapon->field_a0 && weapon->field_e4 && weapon->weapon_target) {
+        if (weapon->weapon_target->flags & 2 && weapon->weapon_target->flags & 4) {
+            ((MapObject *)weapon->weapon_target)->FUN_00477770(weapon->field_ac,
+                &weapon->weapon_position);
+            if (differ(weapon->weapon_position, weapon->field_c8)) {
+                weapon->field_c8.copy(weapon->weapon_position);
+                weapon->field_d0 = 0;
+                weapon->field_d4 = 0;
+                weapon->field_bc = 0;
+                moved = 1;
+                touched = 1;
+            }
+        } else {
+            weapon->field_d0 = 1;
+            weapon->field_d4 = 1;
+            weapon->field_bc = 0;
+            touched = 1;
+            weapon->field_e8 = 0;
+        }
+    }
+    if (!weapon->field_d0)
+        weapon->field_d0 = distance_to(weapon, weapon->weapon_position, from)
+                           <= weapon->FUN_004554c0() + 0x80;
+    if (touched && weapon->field_e4 && !weapon->field_e8)
+        weapon->field_d0 = 0;
+    if (!weapon->field_d4)
+        weapon->field_d4 = weapon->aim_at(&weapon->weapon_position);
+    if (weapon->field_d0 && weapon->field_d4) {
+        int first = -1;
+        if (moved && next_shot(weapon->shots, &first, (Inline *)0)) {
+            Position position(0, 0, 0);
+            Type_0044e700 angles;
+            angles.field_0 = angles.field_1 = angles.field_2 = 0;
+            int spot = (weapon->field_94 + weapon->field_90) % weapon->field_8c;
+            int i = -1;
+            while (next_shot(weapon->shots, &i, (Inline *)0)) {
+                weapon->muzzle_position(spot, &position, &angles, 1);
+                weapon->shots->elements[i]->FUN_0049d4a0(&position, (BYTE *)&angles);
+                if (weapon->field_e4)
+                    weapon->shots->elements[i]->FUN_0049d4c0();
+                spot = (spot + 1) % weapon->field_8c;
+            }
+        }
+        return;
+    }
+    int i = -1;
+    while (next_shot(weapon->shots, &i, (Inline *)0))
+        weapon->shots->elements[i]->FUN_0049e670();
+    Shots<Inline, Inline>::remove(weapon->shots);
+    weapon->field_74 = 0;
+    set_frame(weapon, 0);
+    weapon->field_84 = loading(weapon) - weapon->field_78;
+    if (weapon->field_84 < 0)
+        weapon->field_84 = 0;
+    weapon->FUN_00450b40();
+}
+
 int Weapon::FUN_0044f560(int a)
 {
     if (!FUN_0045e7d0(a))
@@ -1616,250 +1936,15 @@ int Weapon::FUN_0044f560(int a)
         }
     }
     switch (state) {
-    case 3: {
-        field_78++;
-        if (ticks_to_look-- > 0)
-            break;
-        ticks_to_look = 10;
-        if (field_78 > (field_70 == 1 ? 100 : 200)
-                           + higher(values()->field_7c, values()->field_84)) {
-            unit()->FUN_00630160_s341(this, 1);
-            field_a0 = 0;
-            clear(target, DAT_0072d8d0);
-            state = 7;
-            ticks_to_look = look_again(this);
-            return 1;
-        }
-        if (!field_a0 && is_lost(this)) {
-            unit()->FUN_00630160_s341(this, 0);
-            clear(target, DAT_0072d8d0);
-            stop(this);
-            return 1;
-        }
-        Position from(0, 0, 0);
-        from.copy(mounted_on->position);
-        BYTE heading = FUN_0045e660();
-        if (field_a0) {
-            if (heading == field_c0 && is_near(from, field_c2)) {
-                if (differ(from, field_c2))
-                    field_d8 = 1;
-            } else {
-                field_c0 = heading;
-                field_c2.copy(from);
-                if (weapon_flags & 0x60) {
-                    field_d4 = 0;
-                    state = 4;
-                    ticks_to_look = 10;
-                    return 1;
-                }
-                field_bc = 0;
-                field_d8 = 1;
-            }
-        } else {
-            field_ac = (BYTE)((MapObject *)target)->FUN_004777d0(&from, &weapon_position);
-            if (values()->field_68 == 9) {
-                if (!is_near_enough(heading, field_c0, from, field_c2)) {
-                    field_c0 = heading;
-                    field_c2.copy(from);
-                    field_c8.copy(weapon_position);
-                    field_d4 = 0;
-                    state = 4;
-                    ticks_to_look = 10;
-                    return 1;
-                }
-                if (differ(from, field_c2) || differ(weapon_position, field_c8))
-                    field_d8 = 1;
-            } else if (heading == field_c0 && is_near(from, field_c2)
-                       && is_near(weapon_position, field_c8)) {
-                if (differ(from, field_c2) || differ(weapon_position, field_c8))
-                    field_d8 = 1;
-            } else {
-                field_c0 = heading;
-                field_c2.copy(from);
-                field_c8.copy(weapon_position);
-                if (weapon_flags & 0x60) {
-                    field_d4 = 0;
-                    state = 4;
-                    ticks_to_look = 10;
-                    return 1;
-                }
-                field_bc = 0;
-                field_d8 = 1;
-            }
-        }
-        if (field_d8) {
-            if (weapon_position.layer() == from.layer()
-                && distance_to(this, weapon_position, from) <= FUN_004554c0() + 0x80)
-                field_d0 = 1;
-            else
-                field_d0 = 0;
-            field_d8 = 0;
-        }
-        if (field_d0 && field_d4 && field_84 <= 0 && ammunition >= field_90) {
-            field_78 = 0;
-            BYTE fired = fire(&from, &field_78);
-            if (fired == 2) {
-                if (field_101 == 4)
-                    clear(field_f0, DAT_0072d8d0);
-                unit()->FUN_00630160_s341(this, 1);
-                field_9c = 0;
-                clear(target, DAT_0072d8d0);
-                unit()->FUN_00630160_s341(this, 0);
-                stop(this);
-                return 1;
-            }
-            if (field_9c != -1)
-                field_9c--;
-            ammunition -= field_90;
-            field_84 = loading(this);
-            if (mesh->frames(2) > 1 && !(weapon_flags & 0x10)) {
-                field_74 = 1;
-                if (!fired)
-                    field_74 = 3;
-            } else {
-                field_74 = 0;
-            }
-            set_timed_flags(1);
-            if (weapon_flags & 1) {
-                if (ammunition < field_90) {
-                    unit()->FUN_005463a0_s339(this);
-                    unit()->FUN_00414ea0(this);
-                } else {
-                    int half = values()->field_88 / 2;
-                    if (ammunition <= half && ammunition > half - field_90)
-                        unit()->FUN_005463a0_s338(this);
-                }
-            }
-            if (!fired) {
-                field_c2.copy(from);
-                if (field_e4)
-                    field_c8.copy(weapon_position);
-                else
-                    field_c8.copy(field_b4);
-                state = 5;
-                return 1;
-            }
-            FUN_00450b40();
-            return 1;
-        }
+    case 3:
+        fire_when_ready(this);
         break;
-    }
     case 4:
-        field_78++;
-        if (ticks_to_look-- <= 0) {
-            ticks_to_look = 10;
-            if (field_78 > (field_70 == 1 ? 100 : 200)) {
-                unit()->FUN_00630160_s341(this, 1);
-                field_a0 = 0;
-                clear(target, DAT_0072d8d0);
-                state = 7;
-                ticks_to_look = look_again(this);
-                return 1;
-            }
-            if (!field_a0) {
-                if (is_lost(this)) {
-                    unit()->FUN_00630160_s341(this, 0);
-                    clear(target, DAT_0072d8d0);
-                    stop(this);
-                    return 1;
-                }
-                field_c2.copy(mounted_on->position);
-                field_c0 = FUN_0045e660();
-                field_ac = (BYTE)((MapObject *)target)->FUN_004777d0(&field_c2, &weapon_position);
-                field_c8.copy(weapon_position);
-            }
-        }
-        if (!field_d4)
-            field_bc = 0;
-        field_d4 = aim_at(&weapon_position);
-        if (field_d4) {
-            field_d0 = 0;
-            ticks_to_look = 0;
-            state = 3;
-            field_d8 = 1;
-            return 1;
-        }
+        turn_to_target(this);
         break;
-    case 5: {
-        if (field_78-- == 0) {
-            Shots<Inline, Inline>::remove(shots);
-            field_74 = 0;
-            set_frame(this, 0);
-            field_84 = loading(this);
-            FUN_00450b40();
-            return 1;
-        }
-        int moved = 0;
-        int touched = 0;
-        Position from(Position::unset);
-        from.copy(mounted_on->position);
-        BYTE heading = FUN_0045e660();
-        if (heading != field_c0) {
-            field_c0 = heading;
-            field_d4 = 0;
-        }
-        if (differ(from, field_c2)) {
-            field_c2.copy(from);
-            field_d0 = 0;
-            field_d4 = 0;
-            field_bc = 0;
-            moved = 1;
-        }
-        if (!field_a0 && field_e4 && weapon_target) {
-            if (weapon_target->flags & 2 && weapon_target->flags & 4) {
-                ((MapObject *)weapon_target)->FUN_00477770(field_ac, &weapon_position);
-                if (differ(weapon_position, field_c8)) {
-                    field_c8.copy(weapon_position);
-                    field_d0 = 0;
-                    field_d4 = 0;
-                    field_bc = 0;
-                    moved = 1;
-                    touched = 1;
-                }
-            } else {
-                field_d0 = 1;
-                field_d4 = 1;
-                field_bc = 0;
-                touched = 1;
-                field_e8 = 0;
-            }
-        }
-        if (!field_d0)
-            field_d0 = distance_to(this, weapon_position, from) <= FUN_004554c0() + 0x80;
-        if (touched && field_e4 && !field_e8)
-            field_d0 = 0;
-        if (!field_d4)
-            field_d4 = aim_at(&weapon_position);
-        if (field_d0 && field_d4) {
-            int first = -1;
-            if (moved && next_shot(shots, &first, (Inline *)0)) {
-                Position position(0, 0, 0);
-                Type_0044e700 angles;
-                angles.field_0 = angles.field_1 = angles.field_2 = 0;
-                int spot = (field_94 + field_90) % field_8c;
-                int i = -1;
-                while (next_shot(shots, &i, (Inline *)0)) {
-                    muzzle_position(spot, &position, &angles, 1);
-                    shots->elements[i]->FUN_0049d4a0(&position, (BYTE *)&angles);
-                    if (field_e4)
-                        shots->elements[i]->FUN_0049d4c0();
-                    spot = (spot + 1) % field_8c;
-                }
-            }
-            break;
-        }
-        int i = -1;
-        while (next_shot(shots, &i, (Inline *)0))
-            shots->elements[i]->FUN_0049e670();
-        Shots<Inline, Inline>::remove(shots);
-        field_74 = 0;
-        set_frame(this, 0);
-        field_84 = loading(this) - field_78;
-        if (field_84 < 0)
-            field_84 = 0;
-        FUN_00450b40();
-        return 1;
-    }
+    case 5:
+        keep_shots_going(this);
+        break;
     case 6:
         if (field_78-- <= 0)
             state = 7;

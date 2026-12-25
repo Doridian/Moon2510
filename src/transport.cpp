@@ -40,7 +40,7 @@ static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
 static __forceinline void nearest(float value, int *at)
 {
 #ifdef PORT
-    *at = (int)lrintf(value);
+    *at = moon_fistp(value);
 #else
     __asm {
         fld value
@@ -694,181 +694,238 @@ static __forceinline BYTE gone(const CountedObject *object)
     return (BYTE)~(object->flags >> 1) & 1;
 }
 
+// field_108
+enum BuildingTransportState {
+    BUILDING_TRANSPORT_LOWERS = 1,      // down to the place, with a new building or for one
+    BUILDING_TRANSPORT_THERE = 2,
+    BUILDING_TRANSPORT_LEAVES = 3       // up, with the building if it takes it away
+};
+
+// field_10c, if a building ordered it
+enum BuildingTransportOrder {
+    ORDER_REPLACE = 1,                  // brings another in its place
+    ORDER_TAKE_AWAY = 2
+};
+
+static __forceinline void drop_all_lights(BuildingTransport *transport)
+{
+    transport->drop_light(DAT_00738d78);
+    if (transport->field_118)
+        transport->field_118->drop_light(DAT_00738d78);
+    if (transport->field_11c)
+        transport->field_11c->drop_light(DAT_00738d78);
+}
+
+static __forceinline void forget_gone_helpers(BuildingTransport *transport)
+{
+    if (transport->field_118 && gone(transport->field_118))
+        clear(transport->field_118, DAT_00738d78);
+    if (transport->field_11c && gone(transport->field_11c))
+        clear(transport->field_11c, DAT_00738d78);
+}
+
+static __forceinline void level_helpers(BuildingTransport *transport)
+{
+    transport->level_with(transport->field_118);
+    transport->level_with(transport->field_11c);
+}
+
+// The building it takes away went on the way up, or one of the helpers did
+static __forceinline void give_up_leaving(BuildingTransport *transport)
+{
+    if (transport->field_10c == ORDER_TAKE_AWAY && transport->has_load())
+        transport->transported_building->LS_00435370();
+    if (transport->field_10c == ORDER_TAKE_AWAY && transport->transported_building) {
+        transport->told_taken(0);
+        clear(transport->transported_building, DAT_00738d78);
+    }
+    forget_gone_helpers(transport);
+    if (transport->field_10c == ORDER_TAKE_AWAY)
+        drop_all_lights(transport);
+}
+
+static __forceinline void rise_further(BuildingTransport *transport)
+{
+    if (transport->has_load() && transport->field_10c == ORDER_TAKE_AWAY) {
+        Building *building = transport->transported_building;
+        Position position(building->position.x, building->position.y,
+                          building->position.z + transport->field_100);
+        BYTE angles[3] = {building->heading, building->field_2b, building->field_2c};
+        transport->transported_building->FUN_0041b270(&position, angles);
+    }
+    forget_gone_helpers(transport);
+    level_helpers(transport);
+}
+
+// High enough: its player is paid for the building it took away, by what it
+// cost and the hit points it has left, and all of them go off the map
+static __forceinline void leave_with_building(BuildingTransport *transport)
+{
+    if (transport->field_10c == ORDER_TAKE_AWAY && transport->has_load()) {
+        DWORD amount = transport->transported_building->entry_values[0x10 / 4]
+            * transport->transported_building->LS_00415d20();
+        if (transport->transported_building->max_hp())
+            amount = transport->transported_building->GetHP() * amount / transport->transported_building->max_hp();
+        amount /= 100;
+        transport->transported_building->player_part()->LS_004c9a60(amount);
+        transport->told_taken(1);
+        transport->transported_building->LS_004353b0();
+        clear(transport->transported_building, DAT_00738d78);
+        drop_all_lights(transport);
+    }
+    int count = 1;
+    if (transport->field_118) {
+        count++;
+        transport->field_118->FUN_00476a20(0);
+    }
+    if (transport->field_11c) {
+        count++;
+        transport->field_11c->FUN_00476a20(0);
+    }
+    transport->player_part()->FUN_004ce310(transport, count, transport->field_100);
+    transport->FUN_00476a20(0);
+}
+
+static __forceinline void tick_leaving(BuildingTransport *transport)
+{
+    if ((transport->field_10c == ORDER_TAKE_AWAY && transport->transported_building
+         && gone(transport->transported_building))
+        || (transport->field_118 && gone(transport->field_118))
+        || (transport->field_11c && gone(transport->field_11c)))
+        give_up_leaving(transport);
+    if (transport->FUN_005543f0())
+        rise_further(transport);
+    else
+        leave_with_building(transport);
+}
+
+// The building to take away hangs under it now, in its light and the helpers'
+static __forceinline void take_building(BuildingTransport *transport)
+{
+    if (!transport->has_load())
+        return;
+    transport->transported_building->LS_00435120();
+    transport->light_on(transport->transported_building);
+    if (transport->field_118) {
+        Building *load = transport->transported_building;
+        transport->field_118->light_on(load);
+    }
+    if (transport->field_11c) {
+        Building *load = transport->transported_building;
+        transport->field_11c->light_on(load);
+    }
+}
+
+static __forceinline void put_building_down(BuildingTransport *transport)
+{
+    transport->building_to_place->FUN_0041ad80(transport->field_130, transport->field_134, transport->field_138);
+    if (transport->building_to_place->building_kind == BUILDING_LASER_WALL)
+        transport->building_to_place->FUN_0042d920(transport->field_13c, transport->field_140,
+                                                   transport->field_144, transport->field_148);
+    clear(transport->building_to_place, DAT_00738d78);
+    clear(transport->transported_building, DAT_00738d78);
+    drop_all_lights(transport);
+}
+
+// Down there: whoever ordered it is told, and it leaves again
+static __forceinline void do_work(BuildingTransport *transport)
+{
+    if (transport->building_to_place)
+        transport->told(1);
+    else if (transport->transported_building && transport->field_10c != ORDER_TAKE_AWAY)
+        transport->told_taken(1);
+    if (transport->field_10c == ORDER_REPLACE && transport->transported_building) {
+        hold(transport->building_to_place->carrier, transport->transported_building);
+        transport->transported_building->FUN_0041eae0(transport->field_130, transport->field_134);
+    }
+    if (transport->field_10c == ORDER_TAKE_AWAY)
+        take_building(transport);
+    else
+        put_building_down(transport);
+    transport->FUN_005543b0();
+    transport->field_100 = transport->field_10c == ORDER_TAKE_AWAY
+        ? transport->entry_values[0x7c / 4] : transport->entry_values[0x7c / 4] * 2;
+    transport->field_108 = BUILDING_TRANSPORT_LEAVES;
+}
+
+// One of the buildings or the helpers went on the way down: nothing comes of it
+static __forceinline void give_up_lowering(BuildingTransport *transport)
+{
+    if (transport->building_to_place && transport->building_to_place->entry_values[0x7c / 4] != 0x1b)
+        transport->told_ai();
+    if (transport->building_to_place)
+        transport->told(0);
+    else if (transport->transported_building && transport->field_10c == ORDER_TAKE_AWAY)
+        transport->told_taken(0);
+    if (transport->transported_building && transport->field_10c != ORDER_TAKE_AWAY)
+        transport->transported_building->FUN_0041eae0(transport->field_130, transport->field_134);
+    clear(transport->transported_building, DAT_00738d78);
+    if (transport->building_to_place && (transport->building_to_place->flags & 2)) {
+        transport->building_to_place->FUN_0041a7a0(transport->field_12c);
+        clear(transport->building_to_place, DAT_00738d78);
+    }
+    forget_gone_helpers(transport);
+    drop_all_lights(transport);
+    transport->go();
+}
+
+// Down with the new building under it, which it tells once that's near the ground
+static __forceinline void lower_building(BuildingTransport *transport)
+{
+    Position position(0, 0, 0);
+    BYTE angles[3] = {0, 0, 0};
+    position.copy(transport->building_to_place->position);
+    angles[0] = transport->building_to_place->heading;
+    angles[1] = transport->building_to_place->field_2b;
+    angles[2] = transport->building_to_place->field_2c;
+    int goes_down = transport->FUN_00554300();
+    if (goes_down)
+        position.z = transport->field_100 < position.z ? position.z - transport->field_100 : 0;
+    else
+        position.z = transport->field_12c > 0 ? transport->field_12c : 0;
+    transport->building_to_place->FUN_0041b270(&position, angles);
+    level_helpers(transport);
+    if (!goes_down)
+        transport->field_108 = BUILDING_TRANSPORT_THERE;
+    if (!transport->field_128 && position.z - transport->field_12c <= 30) {
+        transport->field_128 = 1;
+        transport->building_to_place->FUN_0041a7d0(transport->field_130, transport->field_134, 0,
+                                                   transport->field_138);
+    }
+}
+
+static __forceinline void tick_lowering(BuildingTransport *transport)
+{
+    if ((transport->building_to_place && gone(transport->building_to_place))
+        || (transport->transported_building && gone(transport->transported_building))
+        || (transport->field_118 && gone(transport->field_118))
+        || (transport->field_11c && gone(transport->field_11c))) {
+        give_up_lowering(transport);
+    } else if (transport->building_to_place) {
+        lower_building(transport);
+    } else {
+        int goes_down = transport->FUN_00554300();
+        level_helpers(transport);
+        if (!goes_down)
+            transport->field_108 = BUILDING_TRANSPORT_THERE;
+    }
+}
+
+// A tick, by its state; a helper's (state 4) is its leader's to do
 int BuildingTransport::FUN_00555100(int a)
 {
     if (++animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
     FUN_0040e6e0();
     switch (field_108) {
-    case 3:
-        if ((field_10c == 2 && transported_building && gone(transported_building)) || (field_118 && gone(field_118))
-            || (field_11c && gone(field_11c))) {
-            if (field_10c == 2 && has_load())
-                transported_building->LS_00435370();
-            if (field_10c == 2 && transported_building) {
-                told_taken(0);
-                clear(transported_building, DAT_00738d78);
-            }
-            if (field_118 && gone(field_118))
-                clear(field_118, DAT_00738d78);
-            if (field_11c && gone(field_11c))
-                clear(field_11c, DAT_00738d78);
-            if (field_10c == 2) {
-                drop_light(DAT_00738d78);
-                if (field_118)
-                    field_118->drop_light(DAT_00738d78);
-                if (field_11c)
-                    field_11c->drop_light(DAT_00738d78);
-            }
-        }
-        if (FUN_005543f0()) {
-            if (has_load() && field_10c == 2) {
-                Position position(transported_building->position.x, transported_building->position.y,
-                                  transported_building->position.z + field_100);
-                BYTE angles[3] = {transported_building->heading, transported_building->field_2b, transported_building->field_2c};
-                transported_building->FUN_0041b270(&position, angles);
-            }
-            if (field_118 && gone(field_118))
-                clear(field_118, DAT_00738d78);
-            if (field_11c && gone(field_11c))
-                clear(field_11c, DAT_00738d78);
-            level_with(field_118);
-            level_with(field_11c);
-        } else {
-            if (field_10c == 2 && has_load()) {
-                // What it's worth, by its hit points
-                DWORD amount = transported_building->entry_values[0x10 / 4] * transported_building->LS_00415d20();
-                if (transported_building->max_hp())
-                    amount = transported_building->GetHP() * amount / transported_building->max_hp();
-                amount /= 100;
-                transported_building->player_part()->LS_004c9a60(amount);
-                told_taken(1);
-                transported_building->LS_004353b0();
-                clear(transported_building, DAT_00738d78);
-                drop_light(DAT_00738d78);
-                if (field_118)
-                    field_118->drop_light(DAT_00738d78);
-                if (field_11c)
-                    field_11c->drop_light(DAT_00738d78);
-            }
-            int count = 1;
-            if (field_118) {
-                count++;
-                field_118->FUN_00476a20(0);
-            }
-            if (field_11c) {
-                count++;
-                field_11c->FUN_00476a20(0);
-            }
-            player_part()->FUN_004ce310(this, count, field_100);
-            FUN_00476a20(0);
-        }
+    case BUILDING_TRANSPORT_LOWERS:
+        tick_lowering(this);
         break;
-    case 2:
-        if (building_to_place)
-            told(1);
-        else if (transported_building && field_10c != 2)
-            told_taken(1);
-        if (field_10c == 1 && transported_building) {
-            hold(building_to_place->carrier, transported_building);
-            transported_building->FUN_0041eae0(field_130, field_134);
-        }
-        if (field_10c == 2) {
-            if (has_load()) {
-                transported_building->LS_00435120();
-                light_on(transported_building);
-                if (field_118) {
-                    Building *load = transported_building;
-                    field_118->light_on(load);
-                }
-                if (field_11c) {
-                    Building *load = transported_building;
-                    field_11c->light_on(load);
-                }
-            }
-        } else {
-            building_to_place->FUN_0041ad80(field_130, field_134, field_138);
-            if (building_to_place->building_kind == BUILDING_LASER_WALL)
-                building_to_place->FUN_0042d920(field_13c, field_140, field_144, field_148);
-            clear(building_to_place, DAT_00738d78);
-            clear(transported_building, DAT_00738d78);
-            drop_light(DAT_00738d78);
-            if (field_118)
-                field_118->drop_light(DAT_00738d78);
-            if (field_11c)
-                field_11c->drop_light(DAT_00738d78);
-        }
-        FUN_005543b0();
-        field_100 = field_10c == 2 ? entry_values[0x7c / 4] : entry_values[0x7c / 4] * 2;
-        field_108 = 3;
+    case BUILDING_TRANSPORT_THERE:
+        do_work(this);
         break;
-    case 1:
-        if ((!building_to_place || !gone(building_to_place)) && (!transported_building || !gone(transported_building))
-            && (!field_118 || !gone(field_118)) && (!field_11c || !gone(field_11c))) {
-            if (!building_to_place) {
-                if (FUN_00554300()) {
-                    level_with(field_118);
-                    level_with(field_11c);
-                } else {
-                    level_with(field_118);
-                    level_with(field_11c);
-                    field_108 = 2;
-                }
-                break;
-            }
-            Position position(0, 0, 0);
-            BYTE angles[3] = {0, 0, 0};
-            position.copy(building_to_place->position);
-            angles[0] = building_to_place->heading;
-            angles[1] = building_to_place->field_2b;
-            angles[2] = building_to_place->field_2c;
-            if (FUN_00554300()) {
-                if (field_100 < position.z)
-                    position.z -= field_100;
-                else
-                    position.z = 0;
-                building_to_place->FUN_0041b270(&position, angles);
-                level_with(field_118);
-                level_with(field_11c);
-            } else {
-                if (field_12c > 0)
-                    position.z = field_12c;
-                else
-                    position.z = 0;
-                building_to_place->FUN_0041b270(&position, angles);
-                level_with(field_118);
-                level_with(field_11c);
-                field_108 = 2;
-            }
-            if (!field_128 && position.z - field_12c <= 30) {
-                field_128 = 1;
-                building_to_place->FUN_0041a7d0(field_130, field_134, 0, field_138);
-            }
-            break;
-        }
-        if (building_to_place && building_to_place->entry_values[0x7c / 4] != 0x1b)
-            told_ai();
-        if (building_to_place)
-            told(0);
-        else if (transported_building && field_10c == 2)
-            told_taken(0);
-        if (transported_building && field_10c != 2)
-            transported_building->FUN_0041eae0(field_130, field_134);
-        clear(transported_building, DAT_00738d78);
-        if (building_to_place && (building_to_place->flags & 2)) {
-            building_to_place->FUN_0041a7a0(field_12c);
-            clear(building_to_place, DAT_00738d78);
-        }
-        if (field_118 && gone(field_118))
-            clear(field_118, DAT_00738d78);
-        if (field_11c && gone(field_11c))
-            clear(field_11c, DAT_00738d78);
-        drop_light(DAT_00738d78);
-        if (field_118)
-            field_118->drop_light(DAT_00738d78);
-        if (field_11c)
-            field_11c->drop_light(DAT_00738d78);
-        go();
+    case BUILDING_TRANSPORT_LEAVES:
+        tick_leaving(this);
         break;
     }
     return 1;
@@ -1300,215 +1357,326 @@ static __forceinline int is_under(int y, int x, int bit)
     return 0;
 }
 
+// transport_state
+enum TransportState {
+    TRANSPORT_AWAY = 0,                 // between two levels, for some ticks
+    TRANSPORT_LANDING = 1,
+    TRANSPORT_LEAVING = 2,              // up and away
+    TRANSPORT_LOADING = 3,              // hovers, and takes on who waits below
+    TRANSPORT_UNLOADING = 4,            // one vehicle after the other
+    TRANSPORT_EMPTIED = 5               // for some ticks, before it loads again
+};
+
+// field_120: what it's at while it loads or unloads. A vehicle goes on and off
+// by the fourth animation; what the third one shows isn't known
+enum TransportStep {
+    STEP_THIRD_ON = 0,                  // the third animation, before it loads
+    STEP_THIRD_BACK = 1,                // and back, before it leaves
+    STEP_FULL = 2,
+    STEP_LOOK_FOR_VEHICLE = 3,
+    STEP_REACH_VEHICLE = 4,
+    STEP_TAKE_VEHICLE = 5,
+    STEP_DRAW_IN = 6,
+    STEP_WAIT_FOR_ROOM = 7,             // for its tile to be free
+    STEP_LOWER_VEHICLE = 8,
+    STEP_LET_VEHICLE_GO = 9,
+    STEP_DRAW_IN_EMPTY = 10
+};
+
+// Its entry's values: how many vehicles it holds, and the frames of its fourth
+// animation, each with the one it ends at after it
+enum TransportValue {
+    TRANSPORT_CAPACITY = 0x84 / 4,
+    FRAMES_REACH = 0x8c / 4,
+    FRAMES_DRAW_IN = 0x94 / 4,
+    FRAMES_LOWER = 0x9c / 4,
+    FRAMES_DRAW_IN_EMPTY = 0xa4 / 4
+};
+
+// What it's at next, once it could take another vehicle
+static __forceinline int next_to_load(Transport *transport)
+{
+    return transport->carried_vehicles.count == (int)transport->entry_values[TRANSPORT_CAPACITY]
+        ? STEP_FULL : STEP_LOOK_FOR_VEHICLE;
+}
+
+// Its player is told that it's down; where its part's is_base is 2, the first
+// player with a main base in that level too
+static __forceinline void report_landing(Transport *transport)
+{
+    transport->player_part()->say_at(0x10, &transport->position, 0);
+    if (transport->player_part()->is_base != 2)
+        return;
+    int level = level_index(transport->player_part()->get_level());
+    for (int i = 0; i < 16; i++) {
+        if (g_players[i] && g_players[i]->part_in(level)
+            && g_players[i]->part_in(level)->is_base == 1) {
+            g_players[i]->part_in(level)->say_at(3, &transport->position, 0);
+            return;
+        }
+    }
+}
+
+static __forceinline void begin_loading(Transport *transport)
+{
+    transport->transport_state = TRANSPORT_LOADING;
+    if (transport->field_104 & 4) {
+        transport->set_frame(2, 0);
+        transport->field_120 = STEP_THIRD_ON;
+    } else {
+        transport->set_changed();
+        transport->field_120 = next_to_load(transport);
+    }
+}
+
+// High enough: off the map, until it's due in the level it goes to
+static __forceinline void leave_level(Transport *transport)
+{
+    transport->player_part()->FUN_004cf5a0(transport);
+    transport->FUN_00476a20(2);
+    transport->transport_state = TRANSPORT_AWAY;
+    transport->set_changed();
+    transport->field_114 = transport->player_part()->FUN_004cf5c0(transport->player_part(), transport->field_128);
+}
+
+static __forceinline void run_third_on(Transport *transport)
+{
+    int frame = transport->animation_frames[2] + 1;
+    if (frame < transport->mesh->frames(2)) {
+        transport->set_frame(2, frame);
+    } else {
+        transport->set_changed();
+        transport->field_120 = next_to_load(transport);
+    }
+}
+
+static __forceinline void run_third_back(Transport *transport)
+{
+    if (transport->animation_frames[2] > 0) {
+        transport->set_frame(2, transport->animation_frames[2] - 1);
+        return;
+    }
+    transport->set_changed();
+    transport->transport_state = TRANSPORT_LEAVING;
+    if (transport->field_128 && transport->field_128->FUN_004cf3d0())
+        transport->field_128->FUN_004cf3d0()->set_changed();
+}
+
+// A vehicle that waits below is held, if no other transport is under this one
+static __forceinline void look_for_vehicle(Transport *transport)
+{
+    if (!has_vehicle(transport->position.tile_x(), transport->position.tile_y()))
+        return;
+    CActive *vehicle = static_cast<CActive *>(transport->waiting_one());
+    if (!vehicle)
+        return;
+    if (is_under(transport->position.tile_y(), transport->position.tile_x(), transport->field_108 - 1)) {
+        transport->FUN_0055a720();
+        return;
+    }
+    transport->take_tile();
+    hold(transport->field_140, static_cast<MapObject *>(vehicle));
+    CActive *held = static_cast<CActive *>(transport->field_140);
+    held->FUN_005463a0_s342(transport->FUN_00558a00() + 2);
+    transport->set_timed_flags(1);
+    transport->run(FRAMES_REACH);
+    transport->field_120 = STEP_REACH_VEHICLE;
+}
+
+// The vehicle off the map and among those it carries, if it still waits there
+static __forceinline void take_vehicle(Transport *transport)
+{
+    if (has_vehicle(transport->position.tile_x(), transport->position.tile_y())) {
+        CountedObject *found = transport->waiting_one();
+        CActive *vehicle = static_cast<CActive *>(transport->field_140);
+        if (found && found == vehicle) {
+            int index = transport->carried_vehicles.count;
+            transport->carried_vehicles.FUN_0056cee0(index + 1, -1, 1);
+            hold(transport->carried_vehicles.elements[index], static_cast<CountedObject *>(vehicle));
+            if (vehicle->FUN_0040def0())
+                vehicle->set_leader(0, 1);
+            vehicle->FUN_00476a20(2);
+            transport->take_off();
+            transport->field_140->heading -= transport->heading;
+            transport->FUN_00630160_s34(transport->field_140, transport->field_140->entry_values[0x50 / 4] == 2);
+            clear(transport->field_140, DAT_007398ec);
+        }
+    }
+    transport->run(FRAMES_DRAW_IN);
+    transport->field_120 = STEP_DRAW_IN;
+}
+
+// The command that came while it was busy with a vehicle
+static __forceinline void follow_kept_command(Transport *transport)
+{
+    if (transport->field_124) {
+        transport->FUN_00558cf0(transport->field_124);
+        clear(transport->field_124, DAT_007398ec);
+    }
+}
+
+static __forceinline void end_loading_one(Transport *transport)
+{
+    transport->leave_tile();
+    transport->set_frame(3, 0);
+    if (transport->FUN_005463a0_s33(0)) {
+        static_cast<PlacedObject *>(transport->FUN_005463a0_s33(0))->field_60 = 0;
+        transport->FUN_005463a0_s35(0);
+    }
+    if (transport->FUN_005463a0_s33(1)) {
+        static_cast<PlacedObject *>(transport->FUN_005463a0_s33(1))->field_60 = 0;
+        transport->FUN_005463a0_s35(1);
+    }
+    if (transport->carried_vehicles.count == 1)     // the first: now it can unload
+        transport->set_changed();
+    transport->field_120 = next_to_load(transport);
+    follow_kept_command(transport);
+}
+
+static __forceinline void tick_loading(Transport *transport)
+{
+    switch (transport->field_120) {
+    case STEP_THIRD_ON:
+        run_third_on(transport);
+        break;
+    case STEP_THIRD_BACK:
+        run_third_back(transport);
+        break;
+    case STEP_LOOK_FOR_VEHICLE:
+        look_for_vehicle(transport);
+        break;
+    case STEP_REACH_VEHICLE:
+        if (transport->field_118 > 0)
+            transport->step();
+        else
+            transport->field_120 = STEP_TAKE_VEHICLE;
+        break;
+    case STEP_TAKE_VEHICLE:
+        take_vehicle(transport);
+        break;
+    case STEP_DRAW_IN:
+        if (transport->field_118 > 0)
+            transport->step();
+        else
+            end_loading_one(transport);
+        break;
+    }
+}
+
+// The last vehicle it took hangs under it, once its tile is free
+static __forceinline void begin_lowering(Transport *transport)
+{
+    int y = transport->position.tile_y();
+    int x = transport->position.tile_x();
+    if (g_tiles[y][x] & 0x7000)
+        return;
+    if (is_under(y, x, transport->field_108 - 1)) {
+        transport->FUN_0055a720();
+        return;
+    }
+    g_tiles[y][x] = g_tiles[y][x] & ~0x6000 | 0x1000;
+    transport->field_14c = 1;
+    transport->take_tile();
+    transport->set_timed_flags(1);
+    transport->run(FRAMES_LOWER);
+    transport->field_120 = STEP_LOWER_VEHICLE;
+    transport->take_off();
+    if (transport->carried_vehicles.count > 0) {
+        MapObject *vehicle = static_cast<MapObject *>(
+            transport->carried_vehicles.elements[transport->carried_vehicles.count - 1]);
+        vehicle->heading = transport->mesh->mesh_slots[8].field_6;
+        transport->FUN_00630160_s34(vehicle, vehicle->entry_values[0x50 / 4] == 2);
+    }
+}
+
+static __forceinline void let_vehicle_go(Transport *transport)
+{
+    int count = transport->carried_vehicles.count;
+    if (count > 0) {
+        transport->FUN_00558a20((Vehicle *)transport->carried_vehicles.elements[count - 1]);
+        List<Inline>::remove_at(&transport->carried_vehicles, transport->carried_vehicles.count - 1);
+    }
+    transport->take_off();
+    transport->run(FRAMES_DRAW_IN_EMPTY);
+    transport->field_120 = STEP_DRAW_IN_EMPTY;
+}
+
+static __forceinline void end_unloading_one(Transport *transport)
+{
+    transport->set_frame(3, 0);
+    if (transport->carried_vehicles.count == 0) {
+        transport->transport_state = TRANSPORT_EMPTIED;
+        transport->field_114 = 100;
+        transport->set_changed();
+    } else {
+        transport->field_120 = STEP_WAIT_FOR_ROOM;
+    }
+    follow_kept_command(transport);
+}
+
+static __forceinline void tick_unloading(Transport *transport)
+{
+    switch (transport->field_120) {
+    case STEP_WAIT_FOR_ROOM:
+        begin_lowering(transport);
+        break;
+    case STEP_LOWER_VEHICLE:
+        if (transport->field_118 > 0)
+            transport->step();
+        else
+            transport->field_120 = STEP_LET_VEHICLE_GO;
+        break;
+    case STEP_LET_VEHICLE_GO:
+        let_vehicle_go(transport);
+        break;
+    case STEP_DRAW_IN_EMPTY:
+        if (transport->field_118 > 0)
+            transport->step();
+        else
+            end_unloading_one(transport);
+        break;
+    }
+}
+
+// A tick, by its state: 0 while it's away and not due yet
 int Transport::FUN_00557ac0(int a)
 {
     if (++animation_frames[0] == mesh->frames(0))
         animation_frames[0] = 0;
     FUN_0040e6e0();
     switch (transport_state) {
-    case 1:
+    case TRANSPORT_LANDING:
         FUN_005545e0(-1);
-        if (FUN_0055a150())
-            break;
-        transport_state = 3;
-        if (field_104 & 4) {
-            set_frame(2, 0);
-            field_120 = 0;
-        } else {
-            set_changed();
-            if (carried_vehicles.count == (int)entry_values[0x84 / 4])
-                field_120 = 2;
-            else
-                field_120 = 3;
-        }
-        player_part()->say_at(0x10, &position, 0);
-        if (player_part()->is_base == 2) {
-            int level = level_index(player_part()->get_level());
-            for (int i = 0; i < 16; i++) {
-                if (g_players[i] && g_players[i]->part_in(level)
-                    && g_players[i]->part_in(level)->is_base == 1) {
-                    g_players[i]->part_in(level)->say_at(3, &position, 0);
-                    return 1;
-                }
-            }
+        if (!FUN_0055a150()) {
+            begin_loading(this);
+            report_landing(this);
         }
         break;
-    case 2:
+    case TRANSPORT_LEAVING:
         FUN_005545e0(1);
-        if (!FUN_0055a2b0()) {
-            player_part()->FUN_004cf5a0(this);
-            FUN_00476a20(2);
-            transport_state = 0;
-            set_changed();
-            field_114 = player_part()->FUN_004cf5c0(player_part(), field_128);
-        }
+        if (!FUN_0055a2b0())
+            leave_level(this);
         break;
-    case 0:
+    case TRANSPORT_AWAY:
         if (field_114-- > 0 || (field_128->is_base != 2 && !field_128->FUN_004cf3d0()))
             return 0;
         break;
-    case 3:
+    case TRANSPORT_LOADING:
         FUN_005545e0(1);
         fade();
-        switch (field_120) {
-        case 0: {
-            int frame = animation_frames[2] + 1;
-            if (frame < mesh->frames(2)) {
-                set_frame(2, frame);
-            } else {
-                set_changed();
-                field_120 = carried_vehicles.count == (int)entry_values[0x84 / 4] ? 2 : 3;
-            }
-            break;
-        }
-        case 1:
-            if (animation_frames[2] > 0) {
-                set_frame(2, animation_frames[2] - 1);
-            } else {
-                set_changed();
-                transport_state = 2;
-                if (field_128 && field_128->FUN_004cf3d0())
-                    field_128->FUN_004cf3d0()->set_changed();
-            }
-            break;
-        case 3:
-            if (has_vehicle(position.tile_x(), position.tile_y())) {
-                CActive *vehicle = static_cast<CActive *>(waiting_one());
-                if (vehicle) {
-                    if (is_under(position.tile_y(), position.tile_x(), field_108 - 1)) {
-                        FUN_0055a720();
-                        break;
-                    }
-                    take_tile();
-                    hold(field_140, static_cast<MapObject *>(vehicle));
-                    CActive *held = static_cast<CActive *>(field_140);
-                    held->FUN_005463a0_s342(FUN_00558a00() + 2);
-                    set_timed_flags(1);
-                    run(0x8c / 4);
-                    field_120 = 4;
-                }
-            }
-            break;
-        case 4:
-            if (field_118 > 0)
-                step();
-            else
-                field_120 = 5;
-            break;
-        case 5:
-            if (has_vehicle(position.tile_x(), position.tile_y())) {
-                CountedObject *found = waiting_one();
-                CActive *vehicle = static_cast<CActive *>(field_140);
-                if (found && found == vehicle) {
-                    int index = carried_vehicles.count;
-                    carried_vehicles.FUN_0056cee0(index + 1, -1, 1);
-                    hold(carried_vehicles.elements[index], static_cast<CountedObject *>(vehicle));
-                    if (vehicle->FUN_0040def0())
-                        vehicle->set_leader(0, 1);
-                    vehicle->FUN_00476a20(2);
-                    take_off();
-                    field_140->heading -= heading;
-                    FUN_00630160_s34(field_140, field_140->entry_values[0x50 / 4] == 2);
-                    clear(field_140, DAT_007398ec);
-                }
-            }
-            run(0x94 / 4);
-            field_120 = 6;
-            break;
-        case 6:
-            if (field_118 > 0) {
-                step();
-                break;
-            }
-            leave_tile();
-            set_frame(3, 0);
-            if (FUN_005463a0_s33(0)) {
-                static_cast<PlacedObject *>(FUN_005463a0_s33(0))->field_60 = 0;
-                FUN_005463a0_s35(0);
-            }
-            if (FUN_005463a0_s33(1)) {
-                static_cast<PlacedObject *>(FUN_005463a0_s33(1))->field_60 = 0;
-                FUN_005463a0_s35(1);
-            }
-            if (carried_vehicles.count == 1)
-                set_changed();
-            field_120 = carried_vehicles.count == (int)entry_values[0x84 / 4] ? 2 : 3;
-            if (field_124) {
-                FUN_00558cf0(field_124);
-                clear(field_124, DAT_007398ec);
-            }
-            break;
-        }
+        tick_loading(this);
         break;
-    case 4:
+    case TRANSPORT_UNLOADING:
         FUN_005545e0(1);
         fade();
-        switch (field_120) {
-        case 7: {
-            int y = position.tile_y();
-            int x = position.tile_x();
-            if (g_tiles[y][x] & 0x7000)
-                break;
-            if (is_under(y, x, field_108 - 1)) {
-                FUN_0055a720();
-                break;
-            }
-            g_tiles[y][x] = g_tiles[y][x] & ~0x6000 | 0x1000;
-            field_14c = 1;
-            take_tile();
-            set_timed_flags(1);
-            run(0x9c / 4);
-            field_120 = 8;
-            take_off();
-            if (carried_vehicles.count > 0) {
-                MapObject *vehicle =
-                    static_cast<MapObject *>(carried_vehicles.elements[carried_vehicles.count - 1]);
-                vehicle->heading = mesh->mesh_slots[8].field_6;
-                FUN_00630160_s34(vehicle, vehicle->entry_values[0x50 / 4] == 2);
-            }
-            break;
-        }
-        case 8:
-            if (field_118 > 0)
-                step();
-            else
-                field_120 = 9;
-            break;
-        case 9:
-            if (carried_vehicles.count > 0) {
-                FUN_00558a20((Vehicle *)carried_vehicles.elements[carried_vehicles.count - 1]);
-                List<Inline>::remove_at(&carried_vehicles, carried_vehicles.count - 1);
-            }
-            take_off();
-            run(0xa4 / 4);
-            field_120 = 10;
-            break;
-        case 10:
-            if (field_118 > 0) {
-                step();
-                break;
-            }
-            set_frame(3, 0);
-            if (carried_vehicles.count == 0) {
-                transport_state = 5;
-                field_114 = 100;
-                set_changed();
-            } else {
-                field_120 = 7;
-            }
-            if (field_124) {
-                FUN_00558cf0(field_124);
-                clear(field_124, DAT_007398ec);
-            }
-            break;
-        }
+        tick_unloading(this);
         break;
-    case 5:
+    case TRANSPORT_EMPTIED:
         FUN_005545e0(1);
         fade();
         if (field_114-- <= 0) {
-            transport_state = 3;
-            field_120 = 3;
+            transport_state = TRANSPORT_LOADING;
+            field_120 = STEP_LOOK_FOR_VEHICLE;
         }
         break;
     }

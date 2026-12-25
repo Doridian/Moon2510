@@ -2413,6 +2413,19 @@ comparison: 12.00.8168's `<` holds for it and Lost Souls' compiler's doesn't.
 `--numbers` makes up no such value (nor -1, whose bits are one). A function that
 disagrees and agrees with `--numbers` differs only there, or for a -1: read which.
 
+A difference is put down to such a value ("only for a value that is no
+number", an `agrees, but`) by one test only: with the same values, every x87
+comparison that came out unordered is made to come out equal, in both versions,
+and then nothing may differ. So it doesn't matter which cell held the NaN, or
+whether it was worked out (0/0), and a difference with another cause stays a
+`disagrees` though a NaN is about. The first form of the test, which took NaNs
+out of the cells, counted small negative whole numbers as such and hid planted
+mistakes; `tools/equivcheck_test.py` (`no_number`) has eleven.
+
+How many bytes an import takes off the stack comes from VC6's libraries. Where
+VC6 isn't, it comes from `import_sizes.tsv` beside the map, which any run where
+it is writes; without either, what lies past an import's arguments is compared.
+
 A disagreement is only the tool's fault once the original's code shows why.
 0x602090 was taken for a false alarm, two copies of one string, and was a
 wrong string.
@@ -2439,9 +2452,12 @@ still needed.
 `config/equivcheck.tsv`, one cell a line: the address, the cell's path as
 the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
-runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
+runs in five then use them; with `=` before the values every run does, for what
+the game never has otherwise (the one vtable whose class has the method, a
+count that is never negative): say in the note how that's known. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say); an
-import goes by its name, `SystemTimeToFileTime>arg1+0`.
+import goes by its name, `SystemTimeToFileTime>arg1+0`, a virtual one by its
+path, where `*` is any object: `[*+a8]>arg0`.
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
 callee's own lines hold too when it's run by itself to see what it reads and
 writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
@@ -2453,6 +2469,8 @@ a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
 many times as much as the longest otherwise: a loop over a picture's pixels.
 `returns`, with callees (addresses, or a virtual one's path), says that they give
 back the place they're told to make something in: each has then made it there.
+`size CALLEE argN`, with a number, says how many bytes the callee reads of what
+argument N points at, so that what lies past them isn't compared.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
@@ -2581,7 +2599,8 @@ equivcheck's made-up callees can't take far, with the game's own functions
 under them and Windows answered: the texts' coding, a line of chat, the
 start's check of the files, the crash's report, numbers and ids read from a
 line, texts put together and cut, a script's image read, linked and kept, a level's
-ground worked out.
+ground worked out, the map editor's slopes, and its panel with every page and
+control.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.
@@ -2641,6 +2660,73 @@ reaches one. And a block that's reached only where the original then stops (at a
 null pointer, in a loop of billions) counts if ours stops at the same: the calls
 and memory up to there are compared, but of what's stored after the last call
 only what both stored. The report says how many those are.
+
+### Two versions of ours
+
+An equivalent that's written better compiles to other code, and its proof
+against the original was for the code before. `tools/samecheck.py` proves the
+new version against the old one instead, which is quicker and can ask more:
+
+```
+make samecheck BASE=COMMIT FN=NAME        # none named: each function whose compiled code has changed
+tools/samecheck.py --base COMMIT -v NAME  # with the listing of what's left to read
+tools/samecheck.py --base COMMIT --keep WHO "what reading showed" NAME
+```
+
+The commit's source is compiled too, and both versions run in equivcheck's
+emulator on the inputs its search finds. Both come from one compiler and nearly
+the same source, so they have to make the same calls with the same arguments in
+the same order, store the same bytes outside the frame in the same order
+between two calls, and give the same result to the last bit. A function that's
+in line in one version and called in the other is run in both. At the end, on
+each input that came to something new, the numbers that don't change its way are
+made any number, because the search prefers small ones, and small ones hide a
+wrong mask.
+
+What no run comes to is made to run: a jump that was only ever taken one way is
+found in both versions by the values it compares, run after run. If both ask
+the same of the same values, both are turned there, and what they do then is
+compared. The jumps' reading is tested by itself (`make samecheck-test`).
+
+**The rule.** A function whose base version has its proof (its row in
+`hooks.tsv`, its unreached blocks read) keeps it if samecheck finds the two
+versions the same and
+
+- every block of both was run or made to run, or
+- the ones left, which it lists, were read beside each other by somebody.
+
+`--keep` writes that down in `config/lostsouls/same.tsv`: the hash of the new
+code, that of the code before, what was compared and what reading showed.
+`tools/hooktable.py` and `tools/blocks.py` then take a verdict, a reading or a
+row of blocks of the older code for the newer one's, and the row in `hooks.tsv`
+says so. Rows add up: a third version may rest on the second. A base without a
+proof passes none on.
+
+The verdicts: `same`; `same, read` (the same, with blocks left to read); `same,
+but` (the same except for what it names: a store in another order, or a value
+that one version keeps over a call and the other loads again, with the callees
+that would have to change it); `differs`, with the first differences.
+
+How far it gets depends on the function's size. `CarrierVehicle::tick_action`
+(208 blocks) compared with itself had every block run, `advance_repairer` (245)
+all but 13. `Vehicle::next_way_in_air` (721 blocks before its cut, 638 after),
+given 15 minutes for the runs and 15 for the jumps, showed no hard difference in
+3,289 runs, but 94 and 78 blocks were left, and some differences that only
+turned jumps or changed memory gave were unexplained. On a function this large
+it shortens the reading and doesn't replace it, so that one has no row: its
+proof is what it had against the original. A cut is best made so that VC6's code
+stays the same, or in a function small enough for the tool to close.
+
+Mistakes planted in the source of those three and compiled with VC6: 17 were
+compared (calls swapped, writes lost, comparisons turned round or off by one,
+wrong states, fields and arguments), and all 17 differed. One, a wrong mask
+(0xf0 for 0xe0), was missed until the runs with numbers of full width were
+added. Another gave the same code, and one (two counts raised in the other
+order) wasn't run to the end.
+
+What it can't tell: that the base was right (that's equivcheck's and the
+reader's), what callees do to memory beyond what's made up for them, and
+anything on a way that's listed as left.
 
 ## Probes
 

@@ -1,0 +1,63 @@
+# The game `weapons` (weapons.script, weapons.ours.con): what its buildings are
+# told. Command numbers: src/buildingorder.cpp, src/part.cpp. The ids are the
+# buildings' the console made.
+# Columns: tick	type	params (0x14 bytes, hex)	target	units
+# The centres of both sides are given launchers on each side of them (0x121): those that don't join
+# are refused. Fired (0x120) by launchers of their own, then by the centre. The weapon that shoots by
+# itself or doesn't (0x39); weapons made better (0x129, 0x165); a teleport, landing places, a space
+# station, headquarters and the weather's centre told what they can be; money for the ally (0x15e);
+# a ditch and two bridges over it.
+6300	0x121	0b460000ffffffffffffffffffffffffffffffff	-	1090:1
+6310	0x121	08490001ffffffffffffffffffffffffffffffff	-	1090:1
+6310	0x122	00ffffffffffffffffffffffffffffffffffffff	1347:0	1346:5
+6312	0x125	00ffffffffffffffffffffffffffffffffffffff	-	834:6
+6314	0x123	1e3a0000ffffffffffffffffffffffffffffffff	-	839:0
+6316	0x124	01ffffffffffffffffffffffffffffffffffffff	-	970:0
+6318	0x138	01ffffffffffffffffffffffffffffffffffffff	-	1098:1
+6320	0x121	05460002ffffffffffffffffffffffffffffffff	-	1090:1
+6322	0x13b	00ffffffffffffffffffffffffffffffffffffff	-	1354:0
+6324	0x12a	00ffffffffffffffffffffffffffffffffffffff	-	1218:1
+6326	0x127	00ffffffffffffffffffffffffffffffffffffff	-	1351:0
+6328	0x163	01ffffffffffffffffffffffffffffffffffffff	-	p0
+6330	0x121	08430003ffffffffffffffffffffffffffffffff	-	1090:1
+6330	0x164	01ffffffffffffffffffffffffffffffffffffff	-	p0
+6332	0x21	246b00247000ffffffffffffffffffffffffffff	-	1671:0
+6336	0x12f	28400000ffffffffffffffffffffffffffffffff	-	1095:0
+6338	0x130	28400000ffffffffffffffffffffffffffffffff	-	1095:0
+6340	0x121	15460000ffffffffffffffffffffffffffffffff	-	1092:2
+6342	0x133	28400000ffffffffffffffffffffffffffffffff	-	1095:0
+6344	0x15e	01ffffffffffffffbc020000ffffffffffffffff	-	p0
+6350	0x121	12490001ffffffffffffffffffffffffffffffff	-	1092:2
+6360	0x121	0f460002ffffffffffffffffffffffffffffffff	-	1092:2
+6370	0x121	12430003ffffffffffffffffffffffffffffffff	-	1092:2
+6400	0x126	00ffffffffffffffffffffffffffffffffffffff	-	1349:0
+6402	0x137	00ffffffffffffffffffffffffffffffffffffff	-	1349:0
+6404	0x126	00ffffffffffffffffffffffffffffffffffffff	-	836:6
+6406	0x137	00ffffffffffffffffffffffffffffffffffffff	-	836:6
+6408	0x136	00ffffffffffffffffffffffffffffffffffffff	-	834:6
+6420	0x15e	01ffffffffffffffbc020000ffffffffffffffff	-	p0
+6424	0x15c	000100010000ffffffffffffffffffffffffffff	-	p0
+6430	0x15e	01ffffffffffffffbc020000ffffffffffffffff	-	p0
+6440	0x12b	00ffffffffffffffffffffffffffffffffffffff	-	1221:2
+6444	0x128	00ffffffffffffffffffffffffffffffffffffff	-	1351:0
+6446	0x12b	00ffffffffffffffffffffffffffffffffffffff	-	1221:2
+6448	0x12c	00ffffffffffffffffffffffffffffffffffffff	-	1222:0
+6450	0x120	1e320000ffffffffffffffffffffffffffffffff	-	962:2
+6452	0x12a	01ffffffffffffffffffffffffffffffffffffff	-	1218:1
+6454	0x139	00ffffffffffffffffffffffffffffffffffffff	-	1098:1
+6460	0x120	22340000ffffffffffffffffffffffffffffffff	-	964:8
+6480	0x39	ffffffffffffffffffffffffffffffffffffffff	-	966:5
+6500	0x39	ffffffffffffffffffffffffffffffffffffffff	-	966:5
+6520	0x165	00ffffffffffffffffffffffffffffffffffffff	-	p0
+6530	0x131	28400000ffffffffffffffffffffffffffffffff	-	1095:0
+6540	0x129	00ffffffffffffffffffffffffffffffffffffff	-	966:5
+6550	0x132	243c0000ffffffffffffffffffffffffffffffff	-	1095:0
+6560	0x162	00ffffffffffffffffffffffffffffffffffffff	-	p0
+6580	0x154	0000000000000000ae00000000000000000000ff	-	p0
+6660	0x134	28400000ffffffffffffffffffffffffffffffff	-	1095:0
+6680	0x125	00ffffffffffffffffffffffffffffffffffffff	-	834:6
+6690	0x25	226c00266c00ffffffffffffffffffffffffffff	-	1671:0
+6700	0x120	1e360000ffffffffffffffffffffffffffffffff	-	1090:1
+6720	0x120	20360000ffffffffffffffffffffffffffffffff	-	1092:2
+6900	0x26	226f00266f00ffffffffffffffffffffffffffff	-	1671:0
+6950	0x24	1e6c001e7000ffffffffffffffffffffffffffff	-	1671:0

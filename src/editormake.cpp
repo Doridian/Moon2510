@@ -271,5 +271,6 @@ int MapEditor::make_windows(int width, int height, int random)
     DAT_00a66a2c = 0;
     marker = 0;
     single = 0;
+    file.FUN_006f5910();
     return 1;
 }

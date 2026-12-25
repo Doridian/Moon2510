@@ -210,6 +210,188 @@ static __forceinline void attack_point(Building *building, UnitCommand *command)
     }
 }
 
+// Where what enters it comes out: another teleport
+static __forceinline void set_teleport_destination(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_TELEPORT)
+        return;
+    if (!command->target_object || command->target_object == building)
+        return;
+    if (!has_kind(command->target_object, 0x10101))
+        return;
+    Building *other = (Building *)command->target_object;
+    if (other->building_kind != BUILDING_TELEPORT)
+        return;
+    if (!((Building *)command->target_object)->player_part())
+        return;
+    if (!building->shares_with((Building *)command->target_object))
+        return;
+    building->FUN_00430ba0((Building *)command->target_object);
+}
+
+// Money put by to be sent to the base, and sent if it's a load
+static __forceinline void put_money_by(Building *building)
+{
+    if (building->building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
+        && building->building_kind != BUILDING_MINE_TRANSPORT_LC)
+        return;
+    if (!building->player_part()->field_124)
+        return;
+    int amount;
+    if (building->player_part()->money < 2000) {
+        amount = building->player_part()->money;
+        if (amount < 1)
+            return;
+    } else
+        amount = 2000;
+    building->player_part()->FUN_004c9150(amount);
+    if (!building->money)
+        building->set_changed();
+    building->money += amount;
+    if (building->money_to_go + building->money < building->values()->field_108)
+        return;
+    if (!building->player_part()->field_124)
+        return;
+    building->player_part()->FUN_004ce220(building);
+}
+
+// The player's money paid into the space station, 5,000 at most at a time
+static __forceinline void pay_space_station(Building *building)
+{
+    if (building->building_kind != BUILDING_SPACE_STATION)
+        return;
+    int amount;
+    if (building->player_part()->money < 5000) {
+        amount = building->player_part()->money;
+        if (amount < 1)
+            return;
+    } else
+        amount = 5000;
+    building->player_part()->pay(amount, 14);
+    building->money_to_go += amount;
+    building->FUN_00423f50();
+}
+
+// And taken out again
+static __forceinline void take_from_space_station(Building *building)
+{
+    if (building->building_kind != BUILDING_SPACE_STATION)
+        return;
+    int amount = building->money_to_go - building->field_28c;
+    if (amount < 1)
+        return;
+    if (amount > 5000)
+        amount = 5000;
+    building->player_part()->FUN_004c90d0(amount, 14);
+    building->money_to_go -= amount;
+}
+
+// Blowing itself up in 5 seconds, begun or stopped
+static __forceinline void blow_up_or_stop(Building *building)
+{
+    if (building->building_flags & 4)
+        return;
+    if (building->building_flags & 1) {
+        building->field_122 = 0x7fff;
+        building->building_flags &= ~1;
+    } else {
+        building->building_flags |= 1;
+        building->field_122 = (WORD)g_ticks_a_second * 5;
+        building->building_flags &= ~8;
+    }
+    building->set_changed();
+}
+
+// Being sold in 5 seconds, begun or stopped
+static __forceinline void sell_or_stop(Building *building)
+{
+    if (building->building_flags & 4)
+        return;
+    if (building->building_flags & 8) {
+        building->field_122 = 0x7fff;
+        building->building_flags &= ~8;
+    } else {
+        building->building_flags |= 8;
+        building->field_122 = (WORD)g_ticks_a_second * 5;
+        building->building_flags &= ~1;
+    }
+    building->set_changed();
+}
+
+// What a weather control can do, each once it has waited long enough (state 0x25)
+// or is ready (0x26)
+static __forceinline void make_rain(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568160())
+        return;
+    if (building->state != 0x25 && building->state != 0x26)
+        return;
+    if (building->state_ticks < 9000)
+        return;
+    send_weather(building, command->parameters[0], command->parameters[1], 0);
+}
+
+static __forceinline void make_snow(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568150())
+        return;
+    if (building->state != 0x25 && building->state != 0x26)
+        return;
+    if (building->state_ticks < 9000)
+        return;
+    send_weather(building, command->parameters[0], command->parameters[1], 1);
+}
+
+static __forceinline void make_storm(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568160())
+        return;
+    if (!level_of(building)->FUN_00568160())
+        return;
+    if (building->state != 0x26)
+        return;
+    send_weather(building, command->parameters[0], command->parameters[1], 2);
+}
+
+static __forceinline void make_meteors(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_00568180())
+        return;
+    if (building->state != 0x26)
+        return;
+    send_weather(building, command->parameters[0], command->parameters[1], 3);
+}
+
+static __forceinline void make_wind(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_WEATHER_CONTROL || !level_of(building)->FUN_005681a0())
+        return;
+    if (building->state != 0x25 && building->state != 0x26)
+        return;
+    if (building->state_ticks < 9000)
+        return;
+    send_weather(building, command->parameters[0], command->parameters[1], 4);
+}
+
+// A laser wall led on to another
+static __forceinline void join_laser_wall(Building *building, UnitCommand *command)
+{
+    if (building->building_kind != BUILDING_LASER_WALL)
+        return;
+    if (!command->target_object || command->target_object == building)
+        return;
+    if (!has_kind(command->target_object, 0x10101))
+        return;
+    Building *other = (Building *)command->target_object;
+    if (other->building_kind != BUILDING_LASER_WALL)
+        return;
+    if (!building->shares_with((Building *)command->target_object))
+        return;
+    if (!(command->target_object->flags & 2))
+        return;
+    building->FUN_0042d6a0((Building *)command->target_object);
+}
+
 // Slot 377
 int Building::FUN_00424100(UnitCommand *command)
 {
@@ -241,23 +423,9 @@ int Building::FUN_00424100(UnitCommand *command)
         FUN_0041df00(command->parameters[0], command->parameters[1], command->parameters[3]);
         set_changed();
         return 1;
-    case COMMAND_SET_TELEPORT_DESTINATION: {
-        if (building_kind != BUILDING_TELEPORT)
-            return 1;
-        if (!command->target_object || command->target_object == this)
-            return 1;
-        if (!has_kind(command->target_object, 0x10101))
-            return 1;
-        Building *other = (Building *)command->target_object;
-        if (other->building_kind != BUILDING_TELEPORT)
-            return 1;
-        if (!((Building *)command->target_object)->player_part())
-            return 1;
-        if (!shares_with((Building *)command->target_object))
-            return 1;
-        FUN_00430ba0((Building *)command->target_object);
+    case COMMAND_SET_TELEPORT_DESTINATION:
+        set_teleport_destination(this, command);
         return 1;
-    }
     case COMMAND_SET_ASSEMBLY_POINT:
         set_assembly_point(this, command);
         return 1;
@@ -267,58 +435,15 @@ int Building::FUN_00424100(UnitCommand *command)
     case COMMAND_TRANSPORT_CENTER_ACTIVE:
         switch_transport_centre(this);
         return 1;
-    case COMMAND_GET_MONEY_TO_TRANSPORT_BASE: {
-        // Money put by to be sent to the base
-        if (building_kind != BUILDING_RESOURCE_TRANSPORT_BASE
-            && building_kind != BUILDING_MINE_TRANSPORT_LC)
-            return 1;
-        if (!player_part()->field_124)
-            return 1;
-        int amount;
-        if (player_part()->money < 2000) {
-            amount = player_part()->money;
-            if (amount < 1)
-                return 1;
-        } else
-            amount = 2000;
-        player_part()->FUN_004c9150(amount);
-        if (!money)
-            set_changed();
-        money += amount;
-        if (money_to_go + money < values()->field_108)
-            return 1;
-        if (!player_part()->field_124)
-            return 1;
-        player_part()->FUN_004ce220(this);
+    case COMMAND_GET_MONEY_TO_TRANSPORT_BASE:
+        put_money_by(this);
         return 1;
-    }
-    case COMMAND_GET_MONEY_TO_SPACE_STATION: {
-        if (building_kind != BUILDING_SPACE_STATION)
-            return 1;
-        int amount;
-        if (player_part()->money < 5000) {
-            amount = player_part()->money;
-            if (amount < 1)
-                return 1;
-        } else
-            amount = 5000;
-        player_part()->pay(amount, 14);
-        money_to_go += amount;
-        FUN_00423f50();
+    case COMMAND_GET_MONEY_TO_SPACE_STATION:
+        pay_space_station(this);
         return 1;
-    }
-    case COMMAND_PUT_MONEY_FROM_SPACE_STATION: {
-        if (building_kind != BUILDING_SPACE_STATION)
-            return 1;
-        int amount = money_to_go - field_28c;
-        if (amount < 1)
-            return 1;
-        if (amount > 5000)
-            amount = 5000;
-        player_part()->FUN_004c90d0(amount, 14);
-        money_to_go -= amount;
+    case COMMAND_PUT_MONEY_FROM_SPACE_STATION:
+        take_from_space_station(this);
         return 1;
-    }
     case COMMAND_UPGRADE_ALL_WEAPONS:
         FUN_004113b0();
         return 1;
@@ -326,32 +451,10 @@ int Building::FUN_00424100(UnitCommand *command)
         turn_on_or_off(this, command);
         return 1;
     case COMMAND_BUILDING_AUTODESTRUCTION:
-        // Blowing itself up, begun or stopped
-        if (building_flags & 4)
-            return 1;
-        if (building_flags & 1) {
-            field_122 = 0x7fff;
-            building_flags &= ~1;
-        } else {
-            building_flags |= 1;
-            field_122 = (WORD)g_ticks_a_second * 5;
-            building_flags &= ~8;
-        }
-        set_changed();
+        blow_up_or_stop(this);
         return 1;
     case COMMAND_SELL_BUILDING:
-        // Being sold, begun or stopped
-        if (building_flags & 4)
-            return 1;
-        if (building_flags & 8) {
-            field_122 = 0x7fff;
-            building_flags &= ~8;
-        } else {
-            building_flags |= 8;
-            field_122 = (WORD)g_ticks_a_second * 5;
-            building_flags &= ~1;
-        }
-        set_changed();
+        sell_or_stop(this);
         return 1;
     case COMMAND_SET_REPEAT_PRODUCTION_MODE:
         set_repeat_production(this, command);
@@ -362,68 +465,26 @@ int Building::FUN_00424100(UnitCommand *command)
             FUN_0042ea30(command->field_18, command->parameters[0]);
         return 1;
     case COMMAND_CREATE_RAIN:
-        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568160())
-            return 1;
-        if (state != 0x25 && state != 0x26)
-            return 1;
-        if (state_ticks < 9000)
-            return 1;
-        send_weather(this, command->parameters[0], command->parameters[1], 0);
+        make_rain(this, command);
         return 1;
     case COMMAND_CREATE_SNOW:
-        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568150())
-            return 1;
-        if (state != 0x25 && state != 0x26)
-            return 1;
-        if (state_ticks < 9000)
-            return 1;
-        send_weather(this, command->parameters[0], command->parameters[1], 1);
+        make_snow(this, command);
         return 1;
     case COMMAND_CREATE_RAIN_STORM:
-        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568160())
-            return 1;
-        if (!level_of(this)->FUN_00568160())
-            return 1;
-        if (state != 0x26)
-            return 1;
-        send_weather(this, command->parameters[0], command->parameters[1], 2);
+        make_storm(this, command);
         return 1;
     case COMMAND_CREATE_METEOR_RAIN:
-        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_00568180())
-            return 1;
-        if (state != 0x26)
-            return 1;
-        send_weather(this, command->parameters[0], command->parameters[1], 3);
+        make_meteors(this, command);
         return 1;
     case COMMAND_CREATE_WIND:
-        if (building_kind != BUILDING_WEATHER_CONTROL || !level_of(this)->FUN_005681a0())
-            return 1;
-        if (state != 0x25 && state != 0x26)
-            return 1;
-        if (state_ticks < 9000)
-            return 1;
-        send_weather(this, command->parameters[0], command->parameters[1], 4);
+        make_wind(this, command);
         return 1;
     case COMMAND_REMOVE_CLOUD:
         remove_cloud(this, command);
         return 1;
-    case 0x135: {
-        if (building_kind != BUILDING_LASER_WALL)
-            return 1;
-        if (!command->target_object || command->target_object == this)
-            return 1;
-        if (!has_kind(command->target_object, 0x10101))
-            return 1;
-        Building *other = (Building *)command->target_object;
-        if (other->building_kind != BUILDING_LASER_WALL)
-            return 1;
-        if (!shares_with((Building *)command->target_object))
-            return 1;
-        if (!(command->target_object->flags & 2))
-            return 1;
-        FUN_0042d6a0((Building *)command->target_object);
+    case 0x135:
+        join_laser_wall(this, command);
         return 1;
-    }
     case COMMAND_CALL_TRANSPORTER:
         call_transporter(this);
         return 1;

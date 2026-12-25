@@ -266,9 +266,19 @@ public:
         return false;
     }
 
-    static bool allocates(StringRef name)
+    // By what they take, not by name: the game has its own of all these, whose
+    // names change
+    static bool allocates(const FunctionDecl *callee)
     {
-        return name == "FUN_006f32e0" || name == "malloc" || name == "operator new" || name == "calloc";
+        return callee->getReturnType()->isVoidPointerType() && callee->getNumParams()
+               && callee->getParamDecl(0)->getType()->isIntegerType();
+    }
+    static bool takes_bytes(const FunctionDecl *callee)
+    {
+        for (const ParmVarDecl *parameter : callee->parameters())
+            if (parameter->getType()->isVoidPointerType())
+                return true;
+        return false;
     }
 
     // Memory asked for, and what it's for
@@ -276,7 +286,7 @@ public:
     {
         const CallExpr *call = dyn_cast<CallExpr>(cast->getSubExpr()->IgnoreParenImpCasts());
         const FunctionDecl *callee = call ? call->getDirectCallee() : 0;
-        if (!callee || !allocates(callee->getNameAsString()) || !cast->getType()->isPointerType())
+        if (!callee || !allocates(callee) || !cast->getType()->isPointerType())
             return true;
         QualType to = element(cast->getType()->getPointeeType()), of;
         if (to->isDependentType() || bytes(to))
@@ -293,9 +303,17 @@ public:
         if (!callee || call->isTypeDependent())
             return true;
         std::string name = callee->getNameAsString();
-        if (name.rfind("mem", 0) == 0 || name == "qsort" || name == "bsearch") {
+        if (takes_bytes(callee)) {
+            // One size that's right is enough: the other number is how many
+            bool right = false;
+            for (const Expr *argument : call->arguments())
+                right |= argument->getType()->isIntegerType() && wide_size(argument);
             for (unsigned i = 0; i < call->getNumArgs(); i++) {
+                if (i >= callee->getNumParams() || !callee->getParamDecl(i)->getType()->isVoidPointerType())
+                    continue;
                 QualType to = given(call->getArg(i)->IgnoreParenCasts()), of;
+                if (right && !to.isNull() && holds(to))
+                    continue;
                 if (to.isNull() || to->isDependentType() || bytes(to))
                     continue;
                 for (unsigned j = 0; j < call->getNumArgs(); j++)
@@ -305,8 +323,8 @@ public:
                         say("size", call->getBeginLoc(), of, to);
             }
         }
-        // The streams' reads and writes have only addresses for names
-        bool moved = name == "FUN_006f4590" || name == "FUN_006f4990" || StringRef(name).contains_insensitive("read")
+        // The streams' reads and writes
+        bool moved = StringRef(name).contains_insensitive("read")
                      || StringRef(name).contains_insensitive("write") || StringRef(name).contains_insensitive("serial");
         for (unsigned i = 0; moved && i < call->getNumArgs(); i++) {
             const Expr *argument = call->getArg(i);

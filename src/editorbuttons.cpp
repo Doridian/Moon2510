@@ -37,7 +37,7 @@ static __forceinline int across(int count, int &lines, int fewer)
 {
     float number = (float)count;
     float share = number / lines;
-    int most = (int)ceil(share);
+    int most = (int)(__int64)ceil(share);     // no line at all: infinite, 0 of them
     if (fewer && lines > 1 && share - count / lines < 0.5f && (int)ceil(number / (lines - 1)) == most)
         lines--;
     return most;

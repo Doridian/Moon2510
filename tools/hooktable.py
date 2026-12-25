@@ -11,13 +11,20 @@
               tree's as it starts, so the tree may change while it runs
   hooktable.py write [--notes TSV...]
               the table: every function that matches the original's, those
-              equivcheck agrees on (equiv, with the verdict; a reason first
-              where a --notes line has one: address or name, ..., equiv,
-              reason), and the fixes already in it. Left out: what
-              config/lostsouls/hooks-out.tsv names, with why, what uses a name
-              without a pair, what equivcheck reached little of, and the rest of a
-              group of config/lostsouls/hooks-together.tsv that lacks one of
-              them. Prints how many of each
+              equivcheck agrees on (equiv, with the verdict; first why its code
+              differs, by a --notes line: address or name, ..., equiv, reason,
+              or else as the table has it), and the fixes already in it. Where
+              only registers and the order of instructions differ, that isn't
+              said, by the table's head, if the instructions are the same ones;
+              the compilers' ways that come again and again have a short form
+              (reason). No reason is cut off: where one is too long, or the
+              table has it cut off, nothing is written and the functions are
+              listed: shorter words in --notes, or "see src" where src/ says
+              it. Left out: what config/lostsouls/hooks-out.tsv names, with
+              why, what uses a name without a pair, what equivcheck reached
+              little of, and the rest of a group of
+              config/lostsouls/hooks-together.tsv that lacks one of them.
+              Prints how many of each
   hooktable.py read NAME WHY
               a function equivcheck disagrees on, read by somebody who didn't
               write it, against the original block by block, and the same: what
@@ -40,15 +47,15 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import fnmatch
+import functools
 import hashlib
 import os
 import re
 import shlex
 import subprocess
 import sys
-import textwrap
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -62,9 +69,11 @@ ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
 PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
+SAME = game.CONFIG / "same.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
-NOTE = 48           # characters of a noted reason: the guard refuses a table over 512 KB
+NOTE = 92           # characters of a noted reason at most: the guard refuses a table over 512 KB
+SHORT = 48          # and of the instructions that one lists
 AGREES = ("agrees", "agrees, part", "agrees, but")
 SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of (\d+) runs ended: (.*)")
 # Agreements that say too little: with what the virtual calls pop guessed again
@@ -73,11 +82,27 @@ GUESSED, UNENDED = "agrees, guessed", "agrees, unended"
 GUESS = "what a virtual call takes off the stack, guessed again"
 
 
+HEAD = """\
+# Lost Souls' functions that src/ replaces: the first game's table (config/hooks.tsv),
+# for what has been moved to Lost Souls and checked against its code. A file of src/
+# goes in whole (tools/hook.py, sources). Written by tools/hooktable.py.
+# Columns: address	name	status	note. The names keep the first game's addresses;
+# pairs.tsv, pairs-data.tsv and pairs-hand.tsv give Lost Souls' for each.
+# An equiv's note: how its code differs, then what shows that it does the same.
+# Without the first it differs only in registers, what's kept on the stack and the
+# order: its other instructions are the original's.
+# The second is what equivcheck says (agrees; agrees, part; agrees, but), how many of
+# its runs ended and how many of the blocks they reached; or the check that
+# proven.tsv has for it, with what that covered; or, after "read:", hooks-read.tsv's.
+"""
+
+
 class Ours(NamedTuple):
     addr: int
     name: str
     match: bool
     code: str           # a hash of its code and what that uses
+    obj: Path           # the object it's in
 
 
 def compared(obj: Path) -> list[tuple[int, str, bool]]:
@@ -160,7 +185,7 @@ def all_ours() -> list[Ours]:
             for addr, name, match in rows:
                 # two of ours at one address: the one that matches
                 if addr not in out or match and not out[addr].match:
-                    out[addr] = Ours(addr, name, match, code[name])
+                    out[addr] = Ours(addr, name, match, code[name], obj)
     return [out[a] for a in sorted(out)]
 
 
@@ -178,6 +203,26 @@ def read_ones() -> dict[tuple[str, str], str]:
         return {}
     rows = (line.split("\t") for line in READ.read_text().splitlines() if line and not line.startswith("#"))
     return {(r[0], r[1]): r[2] for r in rows}
+
+
+def versions(name: str, code: str) -> list[str]:
+    """The code, and what it was before by same.tsv (tools/samecheck.py), and
+    before that: what proves any of these proves this one."""
+    out = [code]
+    for c in out:
+        out += [b for b in before().get((name, c), []) if b not in out]
+    return out
+
+
+@functools.cache
+def before() -> dict[tuple[str, str], list[str]]:
+    """{(name, code): the codes it's shown to do the same as}"""
+    out: dict[tuple[str, str], list[str]] = {}
+    for line in SAME.read_text().splitlines() if SAME.exists() else []:
+        if line and not line.startswith("#"):
+            _, name, code, was, *_ = line.split("\t")
+            out.setdefault((name, code), []).append(was)
+    return out
 
 
 def cmd_read(args: argparse.Namespace) -> int:
@@ -212,7 +257,8 @@ def shown(lines: Iterable[str]) -> Iterator[tuple[str, str, str]]:
 def cmd_check(args: argparse.Namespace) -> int:
     known = verdicts()
     todo = {o.name: o for o in all_ours()
-            if (o.name in args.function if args.function else not o.match and (o.name, o.code) not in known)}
+            if (o.name in args.function if args.function else
+                not o.match and not any((o.name, c) in known for c in versions(o.name, o.code)))}
     print(f"hooktable: {len(todo)} to check", flush=True)
     if not todo:
         return 0
@@ -254,6 +300,75 @@ def kept(lines: Iterable[str], last: list[str]) -> Iterator[str]:
         yield line
 
 
+# A part of a reason that says registers and the order of instructions, and no more
+ORDER = re.compile(
+    r"(the same (work|code|calls|operations|calls and stores|calls, constants and addresses|operations and offsets),? in )?"
+    r"(only |its |in |the )?(other |another )?(registers?|order)( and stores)?"
+    r"(,? (and|or|and in|or in|and the)( other| another| its)?( order| registers?)( of (the )?(instructions|loads|code))?)?"
+    r"( only| otherwise)?|the same work, its registers and order otherwise")
+# The instructions one side has and the other hasn't, as a comparison listed them
+LISTED = re.compile(r"the (?:same work in other instructions|compiler has the same otherwise) "
+                    r"\((?:only there: (?P<a>.*?)(?:; only ours: (?P<b>.*))?|(?:LS (?P<c>.*?))?(?:(?:^|; |(?<=\())ours (?P<d>.*))?)(?:\)|(?<!\)))")
+WAYS = (            # what a compiler does otherwise again and again, in fewer words
+    (re.compile(r"the same work, its instructions, registers or order otherwise"), "instructions or order"),
+    (re.compile(r"the same work in other instructions"), "other instructions"),
+    (re.compile(r"base and index swapped in addresses(, the rest the same)?( \(\w+\))?"), "base and index swapped"),
+)
+
+
+def parts(why: str) -> list[str]:
+    """A reason's parts, by the semicolons outside brackets."""
+    out, depth = [""], 0
+    for i, c in enumerate(why):
+        depth += (c == "(") - (c == ")")
+        if c == ";" and depth <= 0:
+            out.append("")
+        else:
+            out[-1] += c
+    return [x.strip() for x in out if x.strip()]
+
+
+def reason(why: str, by: str = "") -> str:
+    """Why a function is an equivalent, as the table has it: "" for registers
+    and order only. by: the check that proves it, which needn't be said twice."""
+    out: list[str] = []
+    why = re.sub(r";(?=\S)", "; ", why)
+    if by:
+        why = re.split(rf"(?:^|; ){re.escape(by)}(?:: |$)", why)[0]
+    for part in parts(why):
+        if ORDER.fullmatch(part):
+            continue
+        if m := LISTED.fullmatch(part):
+            there, ours = ((x or "").removesuffix("none") for x in (m["a"] or m["c"], m["b"] or m["d"]))
+            if not there and not ours:
+                continue            # the same instructions, so their order or registers
+            part = ", ".join(f"only {side} {x}" for side, x in (("there", there), ("ours", ours)) if x)
+            if len(part) > SHORT:
+                part = "other instructions"
+        for way, short in WAYS:
+            if way.fullmatch(part):
+                part = short
+        if part not in out:
+            out.append(part)
+    return "; ".join(out)
+
+
+# What write puts after the reason: equivcheck's verdict or the check instead of it
+RESULT = re.compile(r"(?:^|; )(?:(?:agrees|agrees, part|agrees, but)(?:: (?:\d+ of )?\d+ runs, \d+%| (?:\d+/)?\d+, \d+%)"
+                    r"|(?:[a-z]+-check|read by |equivcheck, \d).*)$")
+
+
+def noted(lines: Iterable[str]) -> dict[str, str]:
+    """{name: its reason} of the table as it is, without the result after it."""
+    out: dict[str, str] = {}
+    for line in lines:
+        c = line.split("\t")
+        if not line.startswith("#") and len(c) > 3 and c[2] == "equiv" and not c[3].startswith("read: "):
+            if why := RESULT.sub("", c[3]):
+                out[c[1]] = why
+    return out
+
+
 def reasons(files: list[str]) -> dict[str, str]:
     """{name: why it's an equivalent} from the notes: the name and the status
     in the first columns, whichever way round the address and the name are."""
@@ -290,10 +405,63 @@ def proven(ours: list[Ours]) -> dict[str, tuple[str, str]]:
     return out
 
 
+def result(verdict: str, ran: str) -> str:
+    """equivcheck's verdict for the table, of "936 of 939 runs, 100% of the blocks"."""
+    ended, runs, blocks = re.findall(r"\d+", ran)
+    return f"{verdict} {ended}/{runs}, {blocks}%"
+
+
+def forms(code: bytes, relocated: Callable[[int], bool]) -> Counter[str]:
+    """A function's instructions, each without which registers and stack slots
+    it takes, what an address in it is, and where a jump goes. Moves between
+    registers and the stack don't count, which go with what is kept where, nor
+    do jumps, which go with the order the blocks lie in, and the two sides of a
+    comparison are as good either way round."""
+    import capstone
+    from capstone import x86
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out: Counter[str] = Counter()
+    for ins in md.disasm(code, 0):
+        ops: list[str] = []
+        jump = ins.group(x86.X86_GRP_BRANCH_RELATIVE)
+        for op in ins.operands:
+            if op.type == x86.X86_OP_REG:
+                ops.append(f"r{op.size * 8}")
+            elif op.type == x86.X86_OP_IMM:
+                ops.append("to" if jump else "at" if ins.imm_size == 4 and relocated(ins.address + ins.imm_offset) else f"{op.imm:#x}")
+            else:
+                m = op.mem
+                stack = m.base in (x86.X86_REG_EBP, x86.X86_REG_ESP)
+                at = "stack" if stack else "at" if ins.disp_size == 4 and relocated(ins.address + ins.disp_offset) else f"{m.disp:#x}"
+                ops.append(f"{op.size * 8}:[{at}{f'+r*{m.scale}' if m.index and m.scale > 1 else ''}]")
+        if ins.mnemonic in ("cmp", "test"):
+            ops.sort()
+        if ins.bytes.hex() not in fcompare.PADDING and not (jump and ins.mnemonic != "call"):
+            out[f"{ins.mnemonic} {', '.join(ops)}".strip()] += 1
+    for kept in ("mov r32, r32", "mov r32, 32:[stack]", "mov 32:[stack], r32", "pop r32"):
+        del out[kept]
+    return out
+
+
+def same_instructions(o: Ours, exe: fcompare.Exe) -> bool:
+    """Whether the registers, what's kept on the stack and the order are all
+    that differs."""
+    coff = fcompare.Coff(o.obj)
+    f = next(f for f in coff.functions() if o.name in (fcompare.plain(f.name), f.name))
+    sec = coff.sections[f.sec - 1]
+    ours = forms(sec.data[f.start:f.end], lambda off: f.start + off in sec.relocs)
+    code = exe.read(o.addr, exe.sizes.get(o.addr) or f.end - f.start)
+    # (an address there is a number of the image's own)
+    there = forms(code, lambda off: fcompare.IMAGE[0] <= int.from_bytes(code[off:off + 4], "little") < fcompare.IMAGE[1])
+    return ours == there
+
+
 def cmd_write(args: argparse.Namespace) -> int:
     ours = all_ours()
     known = verdicts()
-    why = reasons(args.notes)
+    why = noted(hook.TABLE.read_text().splitlines()) | reasons(args.notes)
+    long: list[str] = []
     other = proven(ours)
     read = read_ones()
     out_of = {line.split("\t")[0] for line in OUT.read_text().splitlines()
@@ -317,7 +485,12 @@ def cmd_write(args: argparse.Namespace) -> int:
     lacking: Counter[str] = Counter()
     for o in ours:
         size = exe.sizes.get(o.addr, 5)
-        verdict, ran = known.get((o.name, o.code), ("not checked", ""))
+        # the newest version that was run or read against the original (same.tsv for the ones before)
+        codes = versions(o.name, o.code)
+        ran_as = next((c for c in codes if (o.name, c) in known), o.code)
+        read_as = next((c for c in codes if (o.name, c) in read), o.code)
+        verdict, ran = known.get((o.name, ran_as), ("not checked", ""))
+        carried = "" if ran_as == o.code else "; since then the same by samecheck"
         by = None if o.match else other.get(o.name)
         reached = verdict in AGREES and int(ran.split(", ")[1].split("%")[0]) >= LEAST
         if by and by[0].startswith(("read by ", "equivcheck")) and (
@@ -330,9 +503,10 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["left out: static in its file, so no hook finds it"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
-        elif not o.match and not by and verdict not in AGREES and (o.name, o.code) in read and size >= 5 \
+        elif not o.match and not by and verdict not in AGREES and (o.name, read_as) in read and size >= 5 \
                 and symbol[o.name] not in stuck and o.name not in listed:
-            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, o.code]}")
+            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, read_as]}"
+                        + ("" if read_as == o.code else "; since then the same by samecheck"))
             count["equiv, read"] += 1
             listed.add(o.name)
         elif not o.match and not by and verdict not in AGREES:
@@ -349,10 +523,19 @@ def cmd_write(args: argparse.Namespace) -> int:
         else:
             status = "match" if o.match else "equiv"
             count["equiv by proven.tsv" if by else status] += 1
-            note = "" if o.match else "\t" + "; ".join(
-                filter(None, (textwrap.shorten(why.get(o.name, ""), NOTE, placeholder=" ..."), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}")))
+            differs = "" if o.match else reason(why.get(o.name, ""), by[0] if by else "")
+            if not o.match and not differs and not same_instructions(o, exe):
+                differs = "other instructions"
+            if len(differs) > NOTE or differs.endswith("..."):
+                long.append(f"{o.addr:08x}\t{o.name}\tequiv\t{differs}")
+            note = "" if o.match else "\t" + "; ".join(filter(None, (differs, by[0] if by else result(verdict, ran) + carried)))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
+    if long:
+        print("\n".join(long))
+        print(f"hooktable: nothing written: {len(long)} reasons cut off or over {NOTE} characters: "
+              "in fewer words by --notes")
+        return 1
     for group, _ in hook.together():
         some = [r for r in rows if int(r[:8], 16) in group]
         if len(some) < len(group):
@@ -360,8 +543,7 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["left out: not all of its group (hooks-together.tsv)"] += len(some)
             for r in some:
                 count[r.split("\t")[2]] -= 1
-    head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]
-    hook.TABLE.write_text("\n".join(head + rows) + "\n")
+    hook.TABLE.write_text(HEAD + "\n".join(rows) + "\n")
     print(f"hooktable: {len(rows)} in {hook.TABLE.relative_to(ROOT)}: "
           + ", ".join(f"{n} {k}" for k, n in count.most_common()))
     if lacking:

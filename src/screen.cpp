@@ -92,15 +92,19 @@ extern "C" int FUN_00619000()
 
     set_texture(DAT_00a308cc, FUN_005ecb00(128, 128, 1, 0x80, 0));
     set_texture(DAT_00a308c4, FUN_005ecb00(128, 128, 1, 0x80, 0));
-    HeldPixels upper(DAT_00a308cc);
-    HeldPixels lower(DAT_00a308c4);
+    DAT_00a308cc->field_8++;
+    DWORD *upper = image(DAT_00a308cc, 0, 0, 0)->field_2c;
+    DAT_00a308c4->field_8++;
+    DWORD *lower = image(DAT_00a308c4, 0, 0, 0)->field_2c;
     int y;
     for (y = 0; y < 128; y++)
         for (int x = 0; x < 128; x++)
-            *upper.pixels++ = dot(bits, x, y);
+            *upper++ = dot(bits, x, y);
     for (y = 128; y < 256; y++)
         for (int x = 0; x < 128; x++)
-            *lower.pixels++ = dot(bits, x, y);
+            *lower++ = dot(bits, x, y);
+    let_go_pixels(DAT_00a308cc);
+    let_go_pixels(DAT_00a308c4);
     return 1;
 }
 

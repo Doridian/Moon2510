@@ -1013,9 +1013,9 @@ extern "C" void __stdcall choose_mission(Dialog *window, int line)
             rest.assign(g_empty_wide_text);
         if (!text.buffer->length)
             continue;
-        // About how many characters there are to a line
+        // About how many characters there are to a line (0 if they have no width)
         SIZE size = measure_text(text.chars(), 0, g_looks[2]->found_font_first(0), -1, 0);
-        int most = (int)((double)text.buffer->length * width / size.cx);
+        int most = (int)(__int64)((double)text.buffer->length * width / size.cx);
         for (unsigned start = 0; start < text.buffer->length; start = end + 1) {
             end = start + most;
             if (end < (int)text.buffer->length) {

@@ -50,6 +50,9 @@ class Class_00751cc0;
 // takes for that text
 void script_text_linked(Class_00751cc0 *code, unsigned place);
 int run_script(RunningScript *copy, Type_006ce670_f function, const int *arguments, int count);
+// How many runs of a script's have ended before their return: where the
+// original's would have faulted. That run's answer is 0
+extern int g_scripts_stopped;
 template <class... Words>
 inline int call_script(RunningScript *copy, Type_006ce670_f function, Words... words)
 {

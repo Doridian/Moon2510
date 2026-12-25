@@ -87,7 +87,7 @@ void script_text_linked(Class_00751cc0 *code, unsigned place)
     memcpy(code->elements + place, &offset, 4);
 }
 
-// Every text a native takes is the script's own: none gives one
+// Every such text a native takes is the script's own: none gives one
 const char *cell_text(const ScriptCells &cells, int cell)
 {
     unsigned offset = (unsigned)cell - TEXTS_AT;
@@ -100,6 +100,15 @@ const char *cell_text(const ScriptCells &cells, int cell)
     return cells.strings + offset;
 }
 
+// One of 16-bit characters is the script's own or what a native gave, a
+// player's name (GetName), which is an address as an object's is
+const WCHAR *cell_wide_text(const ScriptCells &cells, int cell)
+{
+    if ((unsigned)cell - TEXTS_AT < cells.strings_size)
+        return (const WCHAR *)cell_text(cells, cell);
+    return WORD_ADDRESS(const WCHAR *, cell);
+}
+
 void *cell_variable(const ScriptCells &cells, int cell)
 {
     unsigned offset = (unsigned)cell - cells.variables_at;
@@ -110,6 +119,8 @@ void *cell_variable(const ScriptCells &cells, int cell)
     }
     return (char *)cells.variables + offset;
 }
+
+int g_scripts_stopped;
 
 int run_script(RunningScript *copy, Type_006ce670_f function, const int *arguments, int count)
 {
@@ -133,7 +144,9 @@ int run_script(RunningScript *copy, Type_006ce670_f function, const int *argumen
     machine.native = call_native;
     machine.user = &cells;
     int answer = eco_run(&machine, (uint32_t)function - 1, arguments, (uint32_t)count);
-    if (machine.error)
+    if (machine.error) {
+        g_scripts_stopped++;
         complain(script, machine);
+    }
     return answer;
 }

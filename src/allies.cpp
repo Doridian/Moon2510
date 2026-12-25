@@ -1075,6 +1075,13 @@ extern "C" void __stdcall FUN_00475ac0(IdArray *ids, WideTextArray *titles,
                                        NumberArray *sorts);
 extern "C" int __stdcall FUN_00476690(MapObject *object, int sort);
 
+// Whether an object is of the part the interface shows
+static __forceinline int is_in_part(GameInterface *shown, MapObject *object)
+{
+    PlayerPart *part = object->player_part();
+    return part == shown->get_part();
+}
+
 void Class_00734fbc::FUN_005236f0()
 {
     ObjectArray **selected = &g_interface->selected_here()->array;
@@ -1099,7 +1106,7 @@ void Class_00734fbc::FUN_005236f0()
     i = -1;
     if (List<ByDestructor>::next_live(*selected, i)) {
         MapObject *first = (MapObject *)(*selected)->elements[0];
-        if (first->player_part() && first->player_part() == g_interface->get_part()) {
+        if (first->player_part() && is_in_part(g_interface, first)) {
             ListControl *list = (ListControl *)control(0x55e);
             START_ARRAY(DAT_0076d020, 4, FUN_00523fb0)
             START_ARRAY(DAT_0076d008, 8, FUN_00523f60)

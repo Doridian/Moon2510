@@ -18,7 +18,7 @@ import gc
 import re
 import os
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 import unicorn
@@ -85,15 +85,18 @@ class Hint:
     """Values a cell is to have (config/equivcheck.tsv)."""
     path: re.Pattern[str]
     values: list[str]       # numbers in hex; |BITS: with those set; @PATH: what's in another cell
+    always: bool = False    # in every run, not four of five, whatever the search tries: it never has another
 
 
 @dataclass
 class Hints:
     """What config/equivcheck.tsv says of one function."""
     cells: list[Hint] = field(default_factory=list)
-    # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
+    # by call target, an import by its name, a virtual one by its path: (argument, -1 ecx, None an address; + this; values)
     outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
     unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
+    # by call target, a virtual one by its path: {argument: how many bytes there are where it points}
+    sizes: dict[int | str, dict[int, int]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
     times: int = 0      # so many times the blocks, reads and cells a run may have at most
     # callees (addresses, or a virtual one's path) that return where they were told to write to ("hidden")
@@ -124,7 +127,11 @@ class Layout:
         self.outputs: dict[int, list[tuple[int | None, int, list[int]]]] = {}
         # of those, by call target, the ones the callee is said not to read before it writes them
         self.unread: dict[int, set[tuple[int | None, int]]] = {}
+        # both of virtual ones, by their paths: (what the path has to match, the outputs, those that aren't read)
+        self.virtual: list[tuple[re.Pattern[str], list[tuple[int | None, int, list[int]]], set[tuple[int | None, int]]]] = []
+        self.met: set[int] = set()              # the made-up targets already looked up there
         self.hinted: dict[Kind, Hint | None] = {}
+        self.steady: set[tuple[Kind, int]] = set()      # cells that calls to a target aren't to change
 
     def hint(self, kind: Kind) -> Hint | None:
         if kind not in self.hinted:
@@ -150,6 +157,18 @@ class Layout:
         """The shape of what a call to target returns (what 0) or writes
         where its argument number what - 2 points."""
         return self.shape((RETS, target * 16 + what))
+
+    def look_up(self, target: int) -> None:
+        """Before outputs and unread are asked for a virtual method: what the hints say of its path."""
+        k = (target - CODES) // 16
+        if not self.virtual or target in self.met or not 0 <= k < len(self.code_kinds):
+            return
+        self.met.add(target)
+        path = self.path(self.code_kinds[k])
+        for pattern, outputs, unread in self.virtual:
+            if pattern.fullmatch(path):
+                self.outputs.setdefault(target, []).extend(outputs)
+                self.unread.setdefault(target, set()).update(unread)
 
     def path(self, kind: Kind) -> str:
         shape, off = kind
@@ -280,6 +299,8 @@ class World:
         v = self.values.get(key)
         if v is None:
             v = self.inp.set.get(key)
+            if v is not None and self.layout.hints and (h := self.layout.hint(path)) and h.always:
+                v = None                    # not steered away from it either
             if v in self.layout.moved:
                 v = self.layout.moved[v]
             elif v is not None and STACK[0] <= v < STACK[1]:
@@ -301,7 +322,7 @@ class World:
         """v, or what a hint says instead, but for one seed in five
         (not for what's called: nothing is known of a function made up)."""
         h = self.layout.hint(path)
-        if h is None or mix(self.inp.seed, 11) % 5 == 0 \
+        if h is None or mix(self.inp.seed, 11) % 5 == 0 and not h.always \
                 and not all(v[0] not in "@|" and self.image.text[0] <= int(v, 16) < self.image.text[1] for v in h.values):
             return v
         choice = h.values[mix(self.inp.seed, 12, *key) % len(h.values)]
@@ -433,6 +454,7 @@ class Trace:
     ways: set[tuple[int, int]] = field(default_factory=set)     # from a block to the next
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
+    order: list[tuple[int, int, int, int]] = field(default_factory=list)    # outside the frame: (calls by then, dword, what, mask)
 
 
 @dataclass
@@ -464,6 +486,7 @@ class Callee:
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
     sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
+    quiet: bool = False                 # it stores nothing outside its frame: no memory changes across it
 
 
 class Side:
@@ -490,6 +513,8 @@ class Side:
         self.args_at: dict[int, int] = {}   # return address: bytes a caller takes off after it
         self.sites: dict[int, Site] = {}
         self.floats: set[int] = set()
+        self.unordered = False              # with ordered(): whether a comparison came out unordered
+        self.order_hooks: list[int] = []
         for f in flows:
             self.floats |= f.float_reads()
             self.pushes.update(f.pushed)
@@ -504,7 +529,8 @@ class Side:
         self.far = {i.addr: op for f in flows for i in f.ins.values() for op in i.ops if op.type == x86.X86_OP_MEM
                     and op.mem.base not in (0, x86.X86_REG_EBP, x86.X86_REG_ESP) and SLOT - SLOT_BASE - 0x100 <= op.mem.disp < IMAGE[0]}
         self.probe_hook: int | None = None
-        self.forced: tuple[int, bytes] | None = None        # a jump made to go one way: its own code
+        self.watching: list[int] = []
+        self.forced: list[tuple[int, bytes]] = []       # jumps made to go one way: their own code
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
         self._map()
         self.probe: x86flow.Ins | None = None
@@ -549,15 +575,15 @@ class Side:
         self.uc.mem_write(addr, code)
         self.uc.ctl_remove_cache(addr & ~0xFFF, (addr & ~0xFFF) + 0x2000)
 
-    def force(self, way: tuple[int, int] | None) -> None:
-        """Have the jump at way[0] always go to way[1], one of the two (or, by
-        a table, more) places it can go; None: as it was."""
-        if self.forced:
-            self.patch(*self.forced)
-            self.forced = None
-        if way:
+    def force(self, *ways: tuple[int, int]) -> None:
+        """Have the jump at each way's first place always go to its second, one
+        of the two (or, by a table, more) it can go to; none: as they were."""
+        for at, raw in self.forced:
+            self.patch(at, raw)
+        self.forced = []
+        for way in ways:
             ins = self.flow.ins[way[0]]
-            self.forced = ins.addr, ins.raw
+            self.forced.append((ins.addr, ins.raw))
             to = b"" if way[1] == ins.end else b"\xEB" + struct.pack("b", way[1] - ins.addr - 2) if ins.size < 5 \
                 else b"\xE9" + struct.pack("<i", way[1] - ins.addr - 5)
             self.patch(ins.addr, to.ljust(ins.size, b"\x90"))
@@ -582,7 +608,8 @@ class Side:
         call = 0
         if self.inp.change:
             for i in range(ncalls, max(at, 0), -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20:
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i) \
+                        and not self.callee(self.trace.calls[i - 1].target).quiet:
                     call = i
                     break
         if at >= 0 and not call:
@@ -601,6 +628,11 @@ class Side:
         if a < self.image.text[0]:
             raise Wild(a)
         return self._input((CELL, a, call), self.layout.kind_of(a), log)
+
+    def _steady(self, a: int, call: int) -> bool:
+        """Whether that call isn't to change what's at a."""
+        return bool(self.layout.steady) and call <= len(self.trace.calls) \
+            and (self.layout.kind_of(a), self.trace.calls[call - 1].target) in self.layout.steady
 
     def _made(self, a: int, log: bool) -> int:
         """A frame's dword the function hasn't written: what a call it gave
@@ -670,6 +702,24 @@ class Side:
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
 
+    def ordered(self, on: bool) -> None:
+        """Have each comparison with what's no number (C0, C2 and C3 all set
+        where the code asks for its result) come out equal, and note that
+        there was one; or no more."""
+        def look(uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
+            status = uc.reg_read(ux.UC_X86_REG_FPSW)
+            if status & 0x4500 == 0x4500:
+                self.unordered = True
+                uc.reg_write(ux.UC_X86_REG_FPSW, status & ~0x4500 | 0x4000)
+
+        at = [i.addr for f in self.flows for i in f.ins.values() if i.name == "fnstsw"]
+        for h in self.order_hooks:
+            self.uc.hook_del(h)
+        self.unordered = False
+        self.order_hooks = [self.uc.hook_add(unicorn.UC_HOOK_CODE, look, begin=a, end=a) for a in at] if on else []
+        for a in at:
+            self.uc.ctl_remove_cache(a & ~0xFFF, (a & ~0xFFF) + 0x2000)
+
     def _on_write(self, uc: unicorn.Uc, access: int, addr: int, size: int, value: int, _: object) -> None:
         try:
             if self.helping:
@@ -715,6 +765,7 @@ class Side:
             raise Wild(a)       # no object was made there
         if self.trace.sites is not None:
             self.trace.sites.add((self.uc.reg_read(ux.UC_X86_REG_EIP), a, mask == M32))
+        self.trace.order.append((self.ncalls, a, v & mask, mask))
         if mask != M32:
             self.trace.parts.add(a)
             v = self._dword(a, False) & ~mask & M32 | v & mask
@@ -737,7 +788,8 @@ class Side:
         first = own[0] if own else 0
         if self.inp.change and (self.image.real(a) is None):
             for i in range(segment, first, -1):
-                if mix(self.inp.seed, 5, i, a) % 100 < 20:
+                if mix(self.inp.seed, 5, i, a) % 100 < 20 and not self._steady(a, i) \
+                        and not self.callee(t.calls[i - 1].target).quiet:
                     call = i
                     break
         if own and not call:
@@ -807,6 +859,10 @@ class Side:
         hi = self._dword((a & ~3) + 4) if (a & 3) + op.size > 4 else 0
         return (lo | hi << 32) >> 8 * (a & 3) & (1 << 8 * op.size) - 1
 
+    def _operand_index(self, jump: x86flow.Ins) -> int:
+        """The number a jump by a table goes by."""
+        return self.uc.reg_read(REGISTERS[jump.ops[0].mem.index])
+
     def address(self, op: x86flow.Operand) -> int:
         a = op.mem.disp
         if op.mem.base in REGISTERS:
@@ -826,6 +882,21 @@ class Side:
         self.probe = ins
         if ins:
             self.probe_hook = self.uc.hook_add(unicorn.UC_HOOK_CODE, self._on_probe, begin=ins.addr, end=ins.addr)
+
+    def watch(self, places: Iterable[int], told: Callable[[int], None] | None = None) -> None:
+        """Have run() call told with the address of each of these instructions
+        before it's run; without it, no longer."""
+        def on(uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
+            try:
+                assert told
+                told(addr)
+            except Exception as e:
+                self._stop(e)
+
+        for h in self.watching:
+            self.uc.hook_del(h)
+        self.watching = [self.uc.hook_add(unicorn.UC_HOOK_CODE, on, begin=a, end=a) for a in places] if told else []
+        self.uc.ctl_flush_tb()
 
     def _reset(self, world: World) -> Trace:
         self.world = world
@@ -975,6 +1046,7 @@ class Side:
                         if (self.fmask.get(v + off) or v + off > TOP) and (always or mix(self.inp.seed, 3, n, off) % 10 < 6):
                             self.fmask[v + off] = 0
                             self.rewritten.add(v + off)
+        self.layout.look_up(target)
         for arg, at, values in self.layout.outputs.get(target, []):
             # a hint says what it leaves there
             to = at if arg is None else (ecx if arg < 0 else args[arg] if arg < len(args) else 0) + at & M32
@@ -1058,12 +1130,11 @@ class Side:
         """The blocks (their leaders) the last run went through; before a
         call, those it came to before that one (from 1)."""
         out: set[int] = set()
-        for f in self.flows[:1]:
-            lead = f.leaders
-            for a, size in self.sizes.items():
-                if a in f.ins and (before is None or self.since[a] < before):
-                    out.add(f.block(a))
-                    out.update(x86flow.between(lead, a, a + size))
+        f = self.flow
+        for a, size in self.sizes.items():
+            if a in f.ins and (before is None or self.since[a] < before):
+                out.add(f.block(a))
+                out.update(x86flow.between(f.leaders, a, a + size))
         return out
 
     def went(self, before: int | None = None) -> set[tuple[int, int]]:

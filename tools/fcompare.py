@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXE = game.EXE
 MAP = game.MAP / "functions.tsv"
 SIZES = game.CONFIG / "sizes.tsv"
-HOOKS = game.FIRST.config / "hooks.tsv"     # what src/ defines, by the first game's addresses
+HOOKS = game.FIRST.config / "hooks.tsv"     # what the first game had of src/, by its addresses
 IMAGE = game.THIS.image
 
 

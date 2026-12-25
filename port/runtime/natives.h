@@ -16,6 +16,7 @@ struct ScriptCells {
 };
 
 const char *cell_text(const ScriptCells &cells, int cell);
+const WCHAR *cell_wide_text(const ScriptCells &cells, int cell);
 void *cell_variable(const ScriptCells &cells, int cell);
 
 // A cell as each type of argument: a number, a text, a variable's address,
@@ -39,6 +40,10 @@ struct CellAs<int *> {
 template <>
 struct CellAs<const char *> {
     static const char *from(const ScriptCells &cells, int cell) { return cell_text(cells, cell); }
+};
+template <>
+struct CellAs<const WCHAR *> {
+    static const WCHAR *from(const ScriptCells &cells, int cell) { return cell_wide_text(cells, cell); }
 };
 #ifdef ADDRESS_HANDLES
 template <class T>

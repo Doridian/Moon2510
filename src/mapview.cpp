@@ -293,8 +293,13 @@ extern "C" int __stdcall FUN_0055b450(int bits)
     if (bits >= 0) {
         Level *level = g_current_level;
         level->field_28 = bits;
-        if (g_map_level == level && g_map_scroller && g_map_level && DAT_009d08c8 && DAT_0078a06c)
-            refresh();
+        if (g_map_level == level) {
+            Level *current = g_current_level;
+            g_current_level = g_map_level;
+            if (g_map_scroller && g_map_level && DAT_009d08c8 && DAT_0078a06c)
+                refresh();
+            g_current_level = current;
+        }
     }
     return g_current_level->field_28;
 }

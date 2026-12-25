@@ -146,6 +146,38 @@ Class_00731b44 *Class_00731b44::FUN_00498cf0(unsigned flags)
     return this;
 }
 
+// action_state: it comes down onto resources, lowers what it loads with (the
+// mesh's third animation), loads until it's full or the tile is empty, lifts it
+// again; and at a building it turns, waits for its place there, goes in and
+// unloads
+enum HarvesterState {
+    HARVESTER_IDLE = 0,
+    HARVESTER_COME_DOWN = 0xd,
+    HARVESTER_END_COMING_DOWN = 0xe,    // given up: only the move is ended
+    HARVESTER_LOWER = 0xf,
+    HARVESTER_LOAD = 0x10,
+    HARVESTER_LIFT = 0x11,
+    HARVESTER_LIFT_THEN_UNLOAD = 0x12,
+    HARVESTER_TURN = 0x13,
+    HARVESTER_END_TURN = 0x14,          // given up, too
+    HARVESTER_WAIT_FOR_PLACE = 0x15,
+    HARVESTER_GO_IN = 0x16,
+    HARVESTER_UNLOAD = 0x17,
+    HARVESTER_LEAVE = 0x18
+};
+
+// Its values: how much it carries, how long a load takes, and frames of the
+// third animation: where lowering and loading begin and end, and lifting
+enum HarvesterValue {
+    HARVESTER_LOADS = 0xc4 / 4,
+    HARVESTER_LOAD_TIME = 0xc8 / 4,
+    FRAME_LIFTED = 0xd0 / 4,
+    FRAME_LOWERED = 0xd4 / 4,
+    FRAME_LOADING = 0xd8 / 4,
+    FRAME_LOADING_END = 0xdc / 4,
+    FRAME_LIFTING = 0xe0 / 4
+};
+
 int Class_00731b44::FUN_00498d90(int entry)
 {
     if (!FUN_004a5ca0(entry))
@@ -254,7 +286,7 @@ void Class_00731b44::FUN_00499330()
 void Class_00731b44::FUN_004993d0()
 {
     CActive::FUN_00411e70();
-    if (action_state == 0x10)
+    if (action_state == HARVESTER_LOAD)
         FUN_0049ad00();
 }
 
@@ -273,164 +305,215 @@ static __forceinline void take_load(int x, int y)
         FUN_0056a730(4, x, y, 0);
 }
 
-// A tick of its action: down to the ground (0xd), loading (0xf to 0x11), to
-// its building (0x12 to 0x15), at it (0x16) and unloading (0x17). 0xe, 0x14
-// and 0x18: given up on the way.
+static __forceinline void end_action(Class_00731b44 *harvester)
+{
+    harvester->set_done(1);
+    harvester->set_action_state(HARVESTER_IDLE);
+}
+
+// The place at the building it stands or flies at, as the building counts them
+static __forceinline int place_at_building(Class_00731b44 *harvester)
+{
+    return harvester->flies() ? 2 : 1;
+}
+
+// The building is gone: nothing to unload at
+static __forceinline void forget_building(Class_00731b44 *harvester)
+{
+    clear(harvester->building, DAT_00731b40);
+    end_action(harvester);
+}
+
+static __forceinline void begin_lowering(Class_00731b44 *harvester)
+{
+    harvester->field_1a4 = 1;
+    harvester->field_1a0 = harvester->entry_values[FRAME_LOWERED] - harvester->animation_frames[2];
+    harvester->set_flags(0x20);
+    harvester->set_action_state(HARVESTER_LOWER);
+}
+
+static __forceinline void end_coming_down(Class_00731b44 *harvester)
+{
+    leave_building(harvester);
+    harvester->set_done(1);
+    if (harvester->timed_flags & 0x20)
+        harvester->clear_flags(0x20);
+    harvester->set_action_state(HARVESTER_IDLE);
+}
+
+// The loading animation from its first frame, with its two effects
+static __forceinline void begin_loading_frames(Class_00731b44 *harvester)
+{
+    show_frame(harvester, harvester->entry_values[FRAME_LOADING]);
+    harvester->FUN_0049ad00();
+    harvester->field_1a4 = 1;
+    harvester->field_1a0 = harvester->entry_values[FRAME_LOADING_END] - harvester->animation_frames[2];
+    harvester->set_action_state(HARVESTER_LOAD);
+}
+
+// A tick of a load: once it's in, the time for the next one begins if there's
+// room for it and something left here (field_19c is -1 if not)
+static __forceinline void load(Class_00731b44 *harvester)
+{
+    if (harvester->field_19c > 0) {
+        --harvester->field_19c;
+        return;
+    }
+    if (harvester->field_19c != 0)
+        return;
+    harvester->field_19c = -1;
+    int y = harvester->tile_y();
+    int x = harvester->tile_x();
+    if (g_resources[y][x] > 0) {
+        ++harvester->field_198;
+        take_load(x, y);
+    }
+    if (FUN_0049b010(harvester->position.tile_x(), harvester->position.tile_y()))
+        harvester->FUN_004107d0(0x16, &harvester->position, 0);
+    if (harvester->field_198 < harvester->entry_values[HARVESTER_LOADS]
+        && g_resources[harvester->tile_y()][harvester->tile_x()] > 0)
+        harvester->field_19c = harvester->entry_values[HARVESTER_LOAD_TIME];
+}
+
+static __forceinline void tick_loading(Class_00731b44 *harvester)
+{
+    load(harvester);
+    if (harvester->field_1a0 > 0) {
+        --harvester->field_1a0;
+        show_frame(harvester, harvester->animation_frames[2] + 1);
+    } else if (harvester->field_19c == -1) {
+        show_frame(harvester, harvester->entry_values[FRAME_LIFTING]);
+        harvester->FUN_0049af70();
+        harvester->lift();
+        harvester->set_action_state(HARVESTER_LIFT);
+    } else {
+        begin_loading_frames(harvester);
+    }
+}
+
+static __forceinline void tick_lifting(Class_00731b44 *harvester)
+{
+    if (harvester->field_1a0 > 0) {
+        --harvester->field_1a0;
+        show_frame(harvester, harvester->field_1a4 + harvester->animation_frames[2]);
+        return;
+    }
+    harvester->clear_flags(0x20);
+    show_frame(harvester, harvester->entry_values[FRAME_LIFTED]);
+    if (harvester->action_state != HARVESTER_LIFT && harvester->building) {
+        harvester->turn_in_place(harvester->field_1b6, harvester->field_1b8);
+        harvester->set_action_state(HARVESTER_TURN);
+        return;
+    }
+    end_action(harvester);
+}
+
+static __forceinline void end_turn(Class_00731b44 *harvester)
+{
+    if (harvester->flies())
+        harvester->FUN_004a9150();
+    harvester->set_done(0);
+    if (harvester->action_state == HARVESTER_TURN) {
+        harvester->set_action_state(HARVESTER_WAIT_FOR_PLACE);
+        return;
+    }
+    leave_building(harvester);
+    end_action(harvester);
+}
+
+static __forceinline void wait_for_place(Class_00731b44 *harvester)
+{
+    if (!has_building(harvester)) {
+        forget_building(harvester);
+    } else if (!harvester->building->FUN_004239b0(place_at_building(harvester))) {
+        harvester->set_action_state(HARVESTER_WAIT_FOR_PLACE);
+    } else {
+        harvester->building->FUN_004239c0(place_at_building(harvester));
+        harvester->field_1ac = 1;
+        harvester->set_action_state(HARVESTER_GO_IN);
+    }
+}
+
+static __forceinline void go_in(Class_00731b44 *harvester)
+{
+    if (!has_building(harvester)) {
+        harvester->field_1ac = 0;
+        forget_building(harvester);
+    } else if (harvester->building->FUN_00423a00(place_at_building(harvester))) {
+        harvester->field_19c = harvester->field_198 * 60;
+        harvester->set_action_state(HARVESTER_UNLOAD);
+    } else {
+        harvester->set_action_state(HARVESTER_GO_IN);
+    }
+}
+
+// 60 ticks for each load, then all of them are the building's
+static __forceinline void unload(Class_00731b44 *harvester)
+{
+    if (!has_building(harvester)) {
+        harvester->field_1ac = 0;
+        forget_building(harvester);
+    } else if (harvester->field_19c > 0) {
+        --harvester->field_19c;
+    } else {
+        harvester->building->FUN_00423850(harvester->field_198);
+        harvester->field_198 = 0;
+        harvester->building->FUN_004239f0(place_at_building(harvester));
+        harvester->field_1ac = 0;
+        end_action(harvester);
+    }
+}
+
+// A tick of its action: 0 if it has none
 int Class_00731b44::FUN_004993f0()
 {
     if (FUN_004a7ef0())
         return 1;
     switch (action_state) {
-    case 0xd:
-    case 0xe:
-        if (!FUN_004a90d0()) {
-            set_done(0);
-            if (action_state == 0xd) {
-                field_1a4 = 1;
-                field_1a0 = entry_values[0xd4 / 4] - animation_frames[2];
-                set_flags(0x20);
-                set_action_state(0xf);
-                return 1;
-            }
-            leave_building(this);
-            set_done(1);
-            if (timed_flags & 0x20)
-                clear_flags(0x20);
-            set_action_state(0);
-        }
+    case HARVESTER_COME_DOWN:
+    case HARVESTER_END_COMING_DOWN:
+        if (FUN_004a90d0())
+            return 1;
+        set_done(0);
+        if (action_state == HARVESTER_COME_DOWN)
+            begin_lowering(this);
+        else
+            end_coming_down(this);
         return 1;
-    case 0xf:
+    case HARVESTER_LOWER:
         if (field_1a0 > 0) {
             --field_1a0;
             show_frame(this, animation_frames[2] + 1);
-            return 1;
-        }
-        field_19c = entry_values[0xc8 / 4];
-        show_frame(this, entry_values[0xd8 / 4]);
-        FUN_0049ad00();
-        field_1a4 = 1;
-        field_1a0 = entry_values[0xdc / 4] - animation_frames[2];
-        set_action_state(0x10);
-        return 1;
-    case 0x10:
-        if (field_19c > 0)
-            --field_19c;
-        else if (field_19c == 0) {
-            field_19c = -1;
-            int y = tile_y();
-            int x = tile_x();
-            if (g_resources[y][x] > 0) {
-                ++field_198;
-                take_load(x, y);
-            }
-            if (FUN_0049b010(position.tile_x(), position.tile_y()))
-                FUN_004107d0(0x16, &position, 0);
-            if (field_198 < entry_values[0xc4 / 4] && g_resources[tile_y()][tile_x()] > 0)
-                field_19c = entry_values[0xc8 / 4];
-        }
-        if (field_1a0 > 0) {
-            --field_1a0;
-            show_frame(this, animation_frames[2] + 1);
-            return 1;
-        }
-        if (field_19c == -1) {
-            show_frame(this, entry_values[0xe0 / 4]);
-            FUN_0049af70();
-            lift();
-            set_action_state(0x11);
-            return 1;
-        }
-        show_frame(this, entry_values[0xd8 / 4]);
-        FUN_0049ad00();
-        field_1a4 = 1;
-        field_1a0 = entry_values[0xdc / 4] - animation_frames[2];
-        set_action_state(0x10);
-        return 1;
-    case 0x11:
-    case 0x12:
-        if (field_1a0 > 0) {
-            --field_1a0;
-            show_frame(this, field_1a4 + animation_frames[2]);
-            return 1;
-        }
-        clear_flags(0x20);
-        show_frame(this, entry_values[0xd0 / 4]);
-        if (action_state != 0x11 && building) {
-            turn_in_place(field_1b6, field_1b8);
-            set_action_state(0x13);
-            return 1;
-        }
-        set_done(1);
-        set_action_state(0);
-        return 1;
-    case 0x13:
-    case 0x14:
-        if (!FUN_004a90d0()) {
-            if (flies())
-                FUN_004a9150();
-            set_done(0);
-            if (action_state == 0x13) {
-                set_action_state(0x15);
-                return 1;
-            }
-            leave_building(this);
-            set_done(1);
-            set_action_state(0);
+        } else {
+            field_19c = entry_values[HARVESTER_LOAD_TIME];
+            begin_loading_frames(this);
         }
         return 1;
-    case 0x15:
-        if (has_building(this)) {
-            if (!building->FUN_004239b0(flies() ? 2 : 1)) {
-                set_action_state(0x15);
-                return 1;
-            }
-            building->FUN_004239c0(flies() ? 2 : 1);
-            field_1ac = 1;
-            set_action_state(0x16);
-            return 1;
-        }
-        clear(building, DAT_00731b40);
-        set_done(1);
-        set_action_state(0);
+    case HARVESTER_LOAD:
+        tick_loading(this);
         return 1;
-    case 0x16:
-        if (has_building(this)) {
-            if (building->FUN_00423a00(flies() ? 2 : 1)) {
-                field_19c = field_198 * 60;
-                set_action_state(0x17);
-                return 1;
-            }
-            set_action_state(0x16);
-            return 1;
-        }
-        field_1ac = 0;
-        clear(building, DAT_00731b40);
-        set_done(1);
-        set_action_state(0);
+    case HARVESTER_LIFT:
+    case HARVESTER_LIFT_THEN_UNLOAD:
+        tick_lifting(this);
         return 1;
-    case 0x17:
-        if (has_building(this)) {
-            if (field_19c > 0) {
-                --field_19c;
-                return 1;
-            }
-            building->FUN_00423850(field_198);
-            field_198 = 0;
-            building->FUN_004239f0(flies() ? 2 : 1);
-            field_1ac = 0;
-            set_done(1);
-            set_action_state(0);
-            return 1;
-        }
-        field_1ac = 0;
-        clear(building, DAT_00731b40);
-        set_done(1);
-        set_action_state(0);
+
+    case HARVESTER_TURN:
+    case HARVESTER_END_TURN:
+        if (!FUN_004a90d0())
+            end_turn(this);
         return 1;
-    case 0x18:
+    case HARVESTER_WAIT_FOR_PLACE:
+        wait_for_place(this);
+        return 1;
+    case HARVESTER_GO_IN:
+        go_in(this);
+        return 1;
+    case HARVESTER_UNLOAD:
+        unload(this);
+        return 1;
+    case HARVESTER_LEAVE:
         leave_building(this);
-        set_done(1);
-        set_action_state(0);
+        end_action(this);
         return 1;
     default:
         return 0;
@@ -442,13 +525,14 @@ void Class_00731b44::FUN_00499c70()
     switch (asked_action.action) {
     case 0xe:
     case 0xf:
-        if (action_state == 0 || (action_state > 0xc && action_state <= 0x18))
+        if (action_state == HARVESTER_IDLE
+            || (action_state > HARVESTER_COME_DOWN - 1 && action_state <= HARVESTER_LEAVE))
             FUN_00499cc0();
         else
             FUN_004a8980();
         break;
     default:
-        if (action_state >= 0xd && action_state <= 0x18)
+        if (action_state >= HARVESTER_COME_DOWN && action_state <= HARVESTER_LEAVE)
             FUN_0049a2a0(0);
         else
             FUN_004a8980();
@@ -459,8 +543,10 @@ void Class_00731b44::FUN_00499c70()
 // before anything else
 static __forceinline int is_down_to_load(Class_00731b44 *vehicle)
 {
-    return vehicle->action_state == 0xf || vehicle->action_state == 0x10 || vehicle->action_state == 0x11
-        || vehicle->action_state == 0x12;
+    return vehicle->action_state == HARVESTER_LOWER
+        || vehicle->action_state == HARVESTER_LOAD
+        || vehicle->action_state == HARVESTER_LIFT
+        || vehicle->action_state == HARVESTER_LIFT_THEN_UNLOAD;
 }
 
 void Class_00731b44::FUN_00499cc0()
@@ -478,22 +564,22 @@ void Class_00731b44::FUN_00499cc0()
             && field_198 < entry_values[0xc4 / 4]) {
             if (flies()) {
                 set_destination(-1, -1, 1, 0xff, 0xff, -1);
-                set_state(0xd);
+                set_state(HARVESTER_COME_DOWN);
             } else {
                 field_1a4 = 1;
                 field_1a0 = entry_values[0xd4 / 4] - animation_frames[2];
                 set_flags(0x20);
                 set_done(0);
-                set_state(0xf);
+                set_state(HARVESTER_LOWER);
             }
         } else if (!is_down_to_load(this)) {
             set_done(1);
-            set_state(0);
+            set_state(HARVESTER_IDLE);
         } else {
             FUN_0049af70();
             lift();
             set_done(0);
-            set_state(0x11);
+            set_state(HARVESTER_LIFT);
         }
         break;
     case 0xf:
@@ -505,23 +591,23 @@ void Class_00731b44::FUN_00499cc0()
                 if (!flies())
                     set_done(0);
                 turn_in_place(field_1b6, field_1b8);
-                set_state(0x13);
+                set_state(HARVESTER_TURN);
             } else {
                 set_done(0);
                 end_effect(field_1bc[0]);
                 end_effect(field_1bc[1]);
                 lift();
-                set_state(0x12);
+                set_state(HARVESTER_LIFT_THEN_UNLOAD);
             }
         } else if (!is_down_to_load(this)) {
             set_done(1);
-            set_state(0);
+            set_state(HARVESTER_IDLE);
         } else {
             end_effect(field_1bc[0]);
             end_effect(field_1bc[1]);
             lift();
             set_done(0);
-            set_state(0x11);
+            set_state(HARVESTER_LIFT);
         }
         break;
     }
@@ -532,27 +618,27 @@ void Class_00731b44::FUN_0049a2a0(int)
 {
     leave_building(this);
     switch (action_state) {
-    case 0xd:
-    case 0xe:
-        set_state(0xe);
+    case HARVESTER_COME_DOWN:
+    case HARVESTER_END_COMING_DOWN:
+        set_state(HARVESTER_END_COMING_DOWN);
         break;
-    case 0xf:
-    case 0x10:
+    case HARVESTER_LOWER:
+    case HARVESTER_LOAD:
         end_effect(field_1bc[0]);
         end_effect(field_1bc[1]);
         lift();
-        // on to 0x12
-    case 0x12:
-        set_state(0x11);
+        // falls through
+    case HARVESTER_LIFT_THEN_UNLOAD:
+        set_state(HARVESTER_LIFT);
         break;
-    case 0x13:
-    case 0x14:
-        set_state(0x14);
+    case HARVESTER_TURN:
+    case HARVESTER_END_TURN:
+        set_state(HARVESTER_END_TURN);
         break;
-    case 0x15:
-    case 0x16:
-    case 0x17:
-        set_state(0x18);
+    case HARVESTER_WAIT_FOR_PLACE:
+    case HARVESTER_GO_IN:
+    case HARVESTER_UNLOAD:
+        set_state(HARVESTER_LEAVE);
         break;
     }
     end_effect(field_1bc[0]);
@@ -586,14 +672,14 @@ int Class_00731b44::FUN_0049a530(Building *building)
             this->building->FUN_0042e850(&field_1b0, &direction, flies() ? 2 : 0);
             field_1b6 = (BYTE)direction - (BYTE)entry_values[0xcc / 4] & 0xe0;
             field_1b8 = field_1b0.z;
-            if (action_state == 0x13)
-                set_state(0x14);
-            else if (action_state == 0x15 || action_state == 0x16 || action_state == 0x17
-                     || action_state == 0x18) {
+            if (action_state == HARVESTER_TURN)
+                set_state(HARVESTER_END_TURN);
+            else if (action_state == HARVESTER_WAIT_FOR_PLACE || action_state == HARVESTER_GO_IN
+                     || action_state == HARVESTER_UNLOAD || action_state == HARVESTER_LEAVE) {
                 end_effect(field_1bc[0]);
                 end_effect(field_1bc[1]);
                 lift();
-                set_state(0x18);
+                set_state(HARVESTER_LEAVE);
             }
             release(old);
         } else {
@@ -914,15 +1000,24 @@ void Class_00731b44::FUN_0049b4b0()
 
 int Class_00731b44::FUN_0049b4e0()
 {
-    if (action_state == 0xd || action_state == 0xf || action_state == 0x10 || action_state == 0x11)
+    if (action_state == HARVESTER_COME_DOWN
+        || action_state == HARVESTER_LOWER
+        || action_state == HARVESTER_LOAD
+        || action_state == HARVESTER_LIFT)
         return 1;
     return 0;
 }
 
 int Class_00731b44::FUN_0049b530()
 {
-    if (action_state == 0x12 || action_state == 0x13 || action_state == 0x14 || action_state == 0x15
-        || action_state == 0x16 || action_state == 0x17 || action_state == 0x18)
+    if (action_state == HARVESTER_LIFT_THEN_UNLOAD
+        || action_state == HARVESTER_TURN
+        || action_state == HARVESTER_END_TURN
+        || action_state == HARVESTER_WAIT_FOR_PLACE
+
+            || action_state == HARVESTER_GO_IN
+            || action_state == HARVESTER_UNLOAD
+            || action_state == HARVESTER_LEAVE)
         return 1;
     return 0;
 }

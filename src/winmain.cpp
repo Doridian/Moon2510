@@ -527,6 +527,76 @@ static __forceinline void run_setup()
     command.destroy();
 }
 
+// The devices found of the renderer that is set
+static __forceinline void find_devices()
+{
+    switch (FUN_00600560()) {
+    case 1:
+        FUN_005f4bf0(g_hMainWindow);
+        break;
+    case 2:
+        FUN_005e4490();
+        break;
+    case 3:
+        FUN_005c14b0();
+        FUN_005c1bf0();
+        FUN_005c1540();
+        break;
+    }
+}
+
+// The films before the first game
+static __forceinline void show_intro_films()
+{
+    for (int i = 0; i < 8; i++) {
+        char name[0x104];
+        sprintf(name, DAT_00740e70, i);
+        ByteText path;
+        FUN_005c25a0(find_file_path(&path, name)->chars());
+        path.destroy();
+    }
+}
+
+// The game, from its first picture to its last
+static __forceinline void play()
+{
+    g_drawn_left = -1;
+    g_drawn_right = -2;
+    g_drawn_top = -1;
+    g_drawn_bottom = -2;
+    FUN_005f99d0();
+    FUN_0040b060();
+    g_console.run_line(DAT_00740ee0);
+    Type_0066e4c0 input;
+    input.FUN_0066e4c0();
+    FUN_0040ae50();
+    Type_0064e5f0 pictures;
+    pictures.FUN_0064e5f0();
+    FUN_0064edb0((int)DAT_009dcfc8, (int)DAT_009dcfc4, 0, 0);
+    FUN_0040a980();
+    pictures.FUN_0064e850();
+    input.FUN_0066e4d0();
+}
+
+// The film to be shown in the game's place, which starts again after it if there is one
+static __forceinline void show_movie(int &again)
+{
+    if (next_movie()->chars()) {
+        ByteText path;
+        const char *found = find_file_path(&path, next_movie()->chars())->chars();
+        path.destroy();
+        if (found)
+            again = 1;
+    }
+    FUN_0040b520();
+    ByteText path;
+    FUN_005c25a0(find_file_path(&path, next_movie()->chars())->chars());
+    path.destroy();
+    FUN_005c2570();
+    set_movie(g_empty_text);
+    FUN_0040b530();
+}
+
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
 {
     SetErrorMode(SEM_FAILCRITICALERRORS);
@@ -559,19 +629,7 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
         FUN_00619000();
         {
             Type_005f4bf0 graphics(DAT_00740ef0);
-            switch (FUN_00600560()) {
-            case 1:
-                FUN_005f4bf0(g_hMainWindow);
-                break;
-            case 2:
-                FUN_005e4490();
-                break;
-            case 3:
-                FUN_005c14b0();
-                FUN_005c1bf0();
-                FUN_005c1540();
-                break;
-            }
+            find_devices();
             int device = FUN_005fff70();
             if (device == -1) {
                 run_setup();
@@ -594,13 +652,7 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                     if (settings.read_or(DAT_00740e84, 1) && intro && !(g_turn_flags & 0x400000)) {
                         FUN_0040a910();
                         if (FUN_005c24c0()) {
-                            for (int i = 0; i < 8; i++) {
-                                char name[0x104];
-                                sprintf(name, DAT_00740e70, i);
-                                ByteText path;
-                                FUN_005c25a0(find_file_path(&path, name)->chars());
-                                path.destroy();
-                            }
+                            show_intro_films();
                             FUN_005c2570();
                             if (!first)
                                 FUN_005c1540();
@@ -623,22 +675,7 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                         FUN_0040b530();
                         if (type)
                             start_sound(frequency, type - 1, hardware, software);
-                        g_drawn_left = -1;
-                        g_drawn_right = -2;
-                        g_drawn_top = -1;
-                        g_drawn_bottom = -2;
-                        FUN_005f99d0();
-                        FUN_0040b060();
-                        g_console.run_line(DAT_00740ee0);
-                        Type_0066e4c0 input;
-                        input.FUN_0066e4c0();
-                        FUN_0040ae50();
-                        Type_0064e5f0 pictures;
-                        pictures.FUN_0064e5f0();
-                        FUN_0064edb0((int)DAT_009dcfc8, (int)DAT_009dcfc4, 0, 0);
-                        FUN_0040a980();
-                        pictures.FUN_0064e850();
-                        input.FUN_0066e4d0();
+                        play();
                     } else {
                         FUN_0040b530();
                     }
@@ -652,20 +689,7 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                 again = 0;
                 const ByteText::Buffer *movie = next_movie()->buffer;
                 if (movie && movie->length && FUN_005c24c0()) {
-                    if (next_movie()->chars()) {
-                        ByteText path;
-                        const char *found = find_file_path(&path, next_movie()->chars())->chars();
-                        path.destroy();
-                        if (found)
-                            again = 1;
-                    }
-                    FUN_0040b520();
-                    ByteText path;
-                    FUN_005c25a0(find_file_path(&path, next_movie()->chars())->chars());
-                    path.destroy();
-                    FUN_005c2570();
-                    set_movie(g_empty_text);
-                    FUN_0040b530();
+                    show_movie(again);
                 }
                 if (first)
                     FUN_005c1540();

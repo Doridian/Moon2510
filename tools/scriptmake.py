@@ -49,6 +49,7 @@ number, a variable, "bytes" or L"UTF-16". What a variable is given counts in wha
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import re
 import struct
@@ -63,6 +64,8 @@ import wd  # noqa: E402
 # Lost Souls' natives by index: the type helpers (docs/SCRIPTS.md) and what `show` calls
 HOLD, RELEASE, SERIALIZE_INT, SERIALIZE_COUNTED, SERIALIZE_PLAYER = 1344, 1345, 8, 1343, 559
 SET_MONEY, RANDOM = 557, 5
+# How many arguments a native takes where that isn't what it's registered with
+TAKES = {356: 3}    # the game's own mistake (docs/SCRIPTS.md)
 MAX_SHOWN = 0xFFFFF
 STIRRED = 13        # the sum's rest by it is how many numbers `stir` draws
 JMP, JE, JNE, JL, JLE = b"\xe9", b"\x0f\x84", b"\x0f\x85", b"\x0f\x8c", b"\x0f\x8e"
@@ -73,6 +76,21 @@ ARGUMENT = re.compile(r'\s*(L?"[^"]*"|-?0x[0-9a-fA-F]+|-?\d+|[@&]?[A-Za-z_]\w*)\
 
 class TextError(Exception):
     pass
+
+
+@functools.cache
+def registered() -> dict[int, tuple[int, int, str, str | None]]:
+    return eco.load_natives()
+
+
+def takes(native: int) -> int | None:
+    """How many arguments a native takes, the object it's called on among
+    them; None without make script-bindings. A script that gives another number
+    loses its place on the stack."""
+    if native in TAKES or native not in registered():
+        return TAKES.get(native)
+    _, alone, types, _ = registered()[native]
+    return len(types.split(",")) - bool(types) + (not alone)
 
 
 @dataclass
@@ -170,6 +188,9 @@ class Maker:
                 raise TextError(f"an argument: {m[3][at:]}")
             arguments.append(a[1])
             at = a.end()
+        given, taken = len(arguments) + bool(m[1]), takes(int(m[2]))
+        if taken is not None and given != taken:
+            raise TextError(f"native {m[2]} takes {taken} arguments, the object's among them, and is given {given}")
         for argument in reversed(arguments):
             self.push(argument)
         if m[1]:
