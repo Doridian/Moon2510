@@ -9,11 +9,11 @@
 #define SCREEN_ROWS 192
 #define SCREEN_COLUMNS 256
 
-extern "C" char DAT_00a308d0[SCREEN_ROWS][SCREEN_COLUMNS];
-extern "C" int DAT_00a3c8d0;            // where the next character goes
-extern "C" Texture *DAT_00a308cc;           // its two textures
-extern "C" Texture *DAT_00a308c4;
-static Texture *const DAT_0073b0d8 = 0;         // no texture
+extern "C" char g_console_screen[SCREEN_ROWS][SCREEN_COLUMNS];
+extern "C" int g_next_character_x;      // where the next character goes
+extern "C" Texture *g_screen_texture_1;     // its two textures
+extern "C" Texture *g_screen_texture_2;
+static Texture *const g_null_texture_screen = 0;  // no texture
 
 // Printed at the end, a new line at \n and a stop every 8 columns at \t; the
 // page moves up a row when the screen's are full (16 pixels each)

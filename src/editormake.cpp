@@ -1,4 +1,4 @@
-// The map editor begun (0x6a1f80): what there is to put on a map read from
+// The map editor begun (MapEditor::make_windows): what there is to put on a map read from
 // the game's files, and its menu and first player made.
 #include <windows.h>
 #include <ctype.h>
@@ -82,10 +82,10 @@ static __forceinline void take_word(char *word, const char *line)
 // A race's list of the four, or none
 #define ADD_BY_RACE(race, line)                                                \
     switch (race) {                                                            \
-    case 0: add_name(field_1098, line); break;                                 \
-    case 1: add_name(field_1020, line); break;                                 \
-    case 2: add_name(field_1034, line); break;                                 \
-    case 3: add_name(field_1048, line); break;                                 \
+    case 0: add_name(neutral_objects, line); break;                            \
+    case 1: add_name(race_1_buildings, line); break;                           \
+    case 2: add_name(race_2_buildings, line); break;                           \
+    case 3: add_name(race_3_buildings, line); break;                           \
     }
 
 __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int race)
@@ -109,16 +109,16 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
             race = 1;
         strcpy(field_e08[race - 1].field_0[field_f70[race - 1]++], line);
     } else if (sort & SORT_NOBODYS)
-        add_name(field_1098, line);
+        add_name(neutral_objects, line);
     else if (sort & SORT_LAID) {
         // The first place that's free from its race's on (after the last the
         // original writes over what follows, and so does this)
         if (race < 0)
             race = 0;
         for (; race < 4; race++)
-            if (!strlen(field_f98[race]))
+            if (!strlen(laid_entry_names[race]))
                 break;
-        strcpy(field_f98[race], line);
+        strcpy(laid_entry_names[race], line);
     } else if (sort & SORT_ARTEFACT)
         add_name(field_10ac, line);
 }
@@ -134,7 +134,7 @@ __forceinline void MapEditor::take_entry(const char *line)
     int kind = values_of(entry)[0].word;
     if (kind == -1)
         return;
-    int race = g_parameters.groups.elements[g_parameters.find_entry(name) >> 16].field_4;
+    int race = g_parameters.groups.elements[g_parameters.find_entry(name) >> 16].side;
     if ((kind & BUILDINGS) == BUILDINGS) {
         ADD_BY_RACE(race, line)
     } else if ((kind & UNITS) == UNITS)
@@ -142,14 +142,14 @@ __forceinline void MapEditor::take_entry(const char *line)
     else if ((kind & START_POINTS) == START_POINTS) {
         int point = values_of(g_parameters.find_entry(line))[VALUE_POINT_KIND].word;
         if (point == 0)
-            field_1100 = field_1104 = g_parameters.find_entry(line);
+            field_1100 = point_entry = g_parameters.find_entry(line);
         else if (point == 1)
-            field_1104 = g_parameters.find_entry(line);
+            point_entry = g_parameters.find_entry(line);
     } else
         switch (race) {
-        case 1: add_name(field_105c, line); break;
-        case 2: add_name(field_1070, line); break;
-        case 3: add_name(field_1084, line); break;
+        case 1: add_name(race_1_units, line); break;
+        case 2: add_name(race_2_units, line); break;
+        case 3: add_name(race_3_units, line); break;
         }
 }
 
@@ -167,10 +167,10 @@ __forceinline void MapEditor::read_entries(IndexedFile &file)
     memcpy(name.buffer->text, text, length);
     name.buffer->length = length;
     name.buffer->text[length] = 0;
-    FUN_0051b160(&path, directory.buffer->text, name.buffer->text);
+    join_path_called(&path, directory.buffer->text, name.buffer->text);
     name.release();
     directory.release();
-    file.FUN_006f5730(path.buffer->text, 0x41);
+    file.construct_opened(path.buffer->text, 0x41);
     path.release();
     while (file.good()) {
         char line[LINE_LENGTH];
@@ -192,10 +192,10 @@ static __forceinline void make_random_level(int width, int height)
     FUN_00469370(width, height);
     RECT edges = g_current_level->edges;
     WORD tiles[16];
-    int count = FUN_00562620(corners, 0, tiles, 0);
+    int count = tiles_for_corners(corners, 0, tiles, 0);
     for (int y = edges.top + 1; y <= edges.bottom - 2; y++)
         for (int x = edges.left + 1; x <= edges.right - 2; x++)
-            DAT_0091c8b8[y][x] = tiles[(int)((float)(land_random() - 1) * count * (1 / 32767.0f))];
+            g_cell_tiles[y][x] = tiles[(int)((float)(land_random() - 1) * count * (1 / 32767.0f))];
 }
 
 int MapEditor::make_windows(int width, int height, int random)
@@ -220,7 +220,7 @@ int MapEditor::make_windows(int width, int height, int random)
     field_f70[1] = 0;
     field_f70[2] = 0;
     single = 0;
-    memset(field_f98, 0, sizeof field_f98);
+    memset(laid_entry_names, 0, sizeof laid_entry_names);
     laid = 0;
     for (i = 0; i < 8; i++)
         g_paint_over_kinds[i] = 1;
@@ -247,30 +247,30 @@ int MapEditor::make_windows(int width, int height, int random)
     life = 100;
     g_editor_kinds_set = 3;
     if (menu) {
-        menu->FUN_00669b20();
+        menu->close_menu();
         menu = 0;
     }
     MenuWindow *made = (MenuWindow *)allocate_cleared(sizeof(MenuWindow));
     menu = made ? made->construct(LoadMenuA(0, MAKEINTRESOURCE(MENU_EDITOR))) : 0;
-    DAT_00a469c8.left = DAT_00a469c8.top = 1000;
-    DAT_00a469c8.right = DAT_00a469c8.bottom = 0;
+    g_flooded_area.left = g_flooded_area.top = 1000;
+    g_flooded_area.right = g_flooded_area.bottom = 0;
     FUN_00469510(0, 0, 1, 0, 0, 0, 0);
-    FUN_0047d650(g_players[0]->part_in(0));
-    DAT_00a469e8 = 0;
-    g_current_level->FUN_00560c60(0);
+    show_part(g_players[0]->part_in(0));
+    g_edited_player = 0;
+    g_current_level->work_out_tiles(0);
     tunnel_set = 0;
     tunnel_looks = 0;
     tunnel_size = 0;
-    field_f8c = 0;
+    marks_tunnels = 0;
     shows_tunnels = 0;
     is_marking = 0;
     page = 0;
     field_f94 = 0;
     resources = 0;
     field_8f8 = 0;
-    DAT_00a66a2c = 0;
+    g_editor_singleplayer = 0;
     marker = 0;
     single = 0;
-    file.FUN_006f5910();
+    file.destruct_called();
     return 1;
 }

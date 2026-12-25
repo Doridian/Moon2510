@@ -7,7 +7,7 @@
 
 // --- the ids as text --------------------------------------------------------
 
-extern "C" ByteText *__stdcall FUN_006fcb80(ByteText *out, const GUID *id)
+extern "C" ByteText *__stdcall guid_to_text(ByteText *out, const GUID *id)
 {
     ByteText text;
     text.init();
@@ -20,7 +20,7 @@ extern "C" ByteText *__stdcall FUN_006fcb80(ByteText *out, const GUID *id)
     return out;
 }
 
-extern "C" GUID __stdcall FUN_006fcc20(const char *name)
+extern "C" GUID __stdcall text_to_guid(const char *name)
 {
     DWORD data1;
     int data2, data3;
@@ -50,7 +50,7 @@ extern "C" GUID __stdcall FUN_006fcc20(const char *name)
 
 // --- the search -------------------------------------------------------------
 
-int Type_006f6940::FUN_006f8320(const char *name, const char *pattern)
+int NameIndex::matches(const char *name, const char *pattern)
 {
     int i;
     for (i = 0; i < (int)strlen(pattern); i++) {
@@ -65,20 +65,20 @@ int Type_006f6940::FUN_006f8320(const char *name, const char *pattern)
             while (pattern[j] == '*' || pattern[j] == '>')
                 j++;
             if (pattern[j - 1] == '>')
-                return FUN_006f8320(name + i, pattern + j - 1);
+                return matches(name + i, pattern + j - 1);
             for (; i < (int)strlen(name); i++) {
                 c = pattern[j];
                 if (c == '?') {
-                    if (FUN_006f8320(name + i, pattern + j))
+                    if (matches(name + i, pattern + j))
                         return 1;
                 } else if (c == '\\' || c == '/') {
-                    if ((name[i] == '\\' || name[i] == '/') && FUN_006f8320(name + i, pattern + j))
+                    if ((name[i] == '\\' || name[i] == '/') && matches(name + i, pattern + j))
                         return 1;
                 } else if (name[i] != '\\' && name[i] != '/') {
-                    if (FUN_006f8320(name + i, pattern + j))
+                    if (matches(name + i, pattern + j))
                         return 1;
                 } else {
-                    return FUN_006f8320(name + i, pattern + j);
+                    return matches(name + i, pattern + j);
                 }
             }
             return pattern[j] == 0;
@@ -92,13 +92,13 @@ int Type_006f6940::FUN_006f8320(const char *name, const char *pattern)
             for (; i < (int)strlen(name); i++) {
                 c = pattern[j];
                 if (c == '?') {
-                    if (FUN_006f8320(name + i, pattern + j))
+                    if (matches(name + i, pattern + j))
                         return 1;
                 } else if (c == '\\' || c == '/') {
-                    if ((name[i] == '\\' || name[i] == '/') && FUN_006f8320(name + i, pattern + j))
+                    if ((name[i] == '\\' || name[i] == '/') && matches(name + i, pattern + j))
                         return 1;
                 } else if (c == name[i]) {
-                    if (FUN_006f8320(name + i, pattern + j))
+                    if (matches(name + i, pattern + j))
                         return 1;
                 }
             }
@@ -113,7 +113,7 @@ int Type_006f6940::FUN_006f8320(const char *name, const char *pattern)
     return name[i] == 0;
 }
 
-void Type_006f6940::FUN_006f7e70(const char *directory, const char *pattern)
+void NameIndex::add_matching_files(const char *directory, const char *pattern)
 {
     char path[260];
     char rest[260];
@@ -154,17 +154,17 @@ void Type_006f6940::FUN_006f7e70(const char *directory, const char *pattern)
             strcpy(next, "\\>");
             strcat(next, c + 1);
             strcat(next, rest);
-            FUN_006f8120(directory, path, part, next);
+            add_matching_in_directory(directory, path, part, next);
             *c = '*';
         }
-        FUN_006f8120(directory, path, name, rest);
+        add_matching_in_directory(directory, path, name, rest);
     } else {
-        FUN_006f8570(directory, pattern);
+        add_file(directory, pattern);
     }
 }
 
-void Type_006f6940::FUN_006f8120(const char *directory, const char *prefix, const char *name,
-                                 const char *rest)
+void NameIndex::add_matching_in_directory(const char *directory, const char *prefix, const char *name,
+                                          const char *rest)
 {
     char path[260];
     WIN32_FIND_DATAA found;
@@ -183,11 +183,11 @@ void Type_006f6940::FUN_006f8120(const char *directory, const char *prefix, cons
             if (*c == '?')
                 *c = 'x';
         if (strcmp(found.cFileName, ".") && strcmp(found.cFileName, "..")
-            && FUN_006f8320(found.cFileName, name)) {
+            && matches(found.cFileName, name)) {
             strcpy(next, prefix);
             strncat(next, found.cFileName, 260);
             strncat(next, rest, 260);
-            FUN_006f7e70(directory, next);
+            add_matching_files(directory, next);
         }
     } while (FindNextFileA(find, &found));
     FindClose(find);
@@ -195,30 +195,30 @@ void Type_006f6940::FUN_006f8120(const char *directory, const char *prefix, cons
 
 // --- the lookup -------------------------------------------------------------
 
-const char *Type_006f6940::find_file(const char *name, IndexRecord *entry)
+const char *NameIndex::find_file(const char *name, IndexRecord *entry)
 {
-    if (!field_0.lookup(name, entry))
+    if (!names.lookup(name, entry))
         return 0;
-    if (entry->field_0 & ENTRY_ELSEWHERE) {
+    if (entry->entry_flags & ENTRY_ELSEWHERE) {
         // held in another archive: by its id (">" and the id), or by its
         // name
-        Type_0073d0ec file;
-        file.FUN_006f7790(&files.elements[entry->field_18]);
+        NameFile file;
+        file.copy_construct(&files.elements[entry->file_index]);
         bool by_id = file.path.own()[0] == '>';
         file.path.release();
         if (by_id) {
             ByteText path;
-            path.buffer = files.elements[entry->field_18].path.buffer;
+            path.buffer = files.elements[entry->file_index].path.buffer;
             path.buffer->references++;
-            Type_0073d0fc *named;
-            const GUID &id = FUN_006fcc20(path.buffer->text + 1);
+            IdEntry *named;
+            const GUID &id = text_to_guid(path.buffer->text + 1);
             ByteText held;
             held.init();
-            named = field_1c.find(id);
+            named = ids.find(id);
             const char *result;
             if (named) {
                 held.release();
-                held.buffer = named->field_18.buffer;
+                held.buffer = named->name.buffer;
                 held.buffer->references++;
                 result = find_file(held.buffer->text, entry);
                 held.release();
@@ -230,7 +230,7 @@ const char *Type_006f6940::find_file(const char *name, IndexRecord *entry)
             return result;
         } else {
             ByteText path;
-            path.buffer = files.elements[entry->field_18].path.buffer;
+            path.buffer = files.elements[entry->file_index].path.buffer;
             path.buffer->references++;
             const char *result = find_file(path.buffer->text, entry);
             path.release();
@@ -238,7 +238,7 @@ const char *Type_006f6940::find_file(const char *name, IndexRecord *entry)
         }
     }
     ByteText path;
-    path.buffer = files.elements[entry->field_18].path.buffer;
+    path.buffer = files.elements[entry->file_index].path.buffer;
     path.buffer->references++;
     const char *text = path.buffer->text;
     path.release();
@@ -250,7 +250,7 @@ const char *Type_006f6940::find_file(const char *name, IndexRecord *entry)
 // The game's module, its string resources' (WinMain's hInstance)
 extern "C" HINSTANCE g_instance;
 
-IndexedFile *IndexedFile::FUN_006f55b0(unsigned id)
+IndexedFile *IndexedFile::construct_by_resource(unsigned id)
 {
     char format[256];
     char text[256];
@@ -272,7 +272,7 @@ IndexedFile *IndexedFile::FUN_006f55b0(unsigned id)
     other->length = size;
     other->text[size] = 0;
     ByteText name;
-    FUN_0051b160(&name, a.buffer->text, b.buffer->text);
+    join_path_called(&name, a.buffer->text, b.buffer->text);
     b.release();
     b.buffer = 0;
     a.release();
@@ -282,16 +282,16 @@ IndexedFile *IndexedFile::FUN_006f55b0(unsigned id)
     return this;
 }
 
-IndexedFile *IndexedFile::FUN_006f5780(const GUID *id, unsigned mode)
+IndexedFile *IndexedFile::construct_by_id(const GUID *id, unsigned mode)
 {
     construct();
     ByteText held;
     held.init();
     ByteText name;
-    Type_0073d0fc *named = g_index.field_1c.find(*id);
+    IdEntry *named = g_index.ids.find(*id);
     if (named) {
         held.release();
-        name.buffer = named->field_18.buffer;
+        name.buffer = named->name.buffer;
         name.buffer->references++;
     } else {
         name.make(g_empty_text);
@@ -304,7 +304,7 @@ IndexedFile *IndexedFile::FUN_006f5780(const GUID *id, unsigned mode)
 
 // --- the index's pieces -----------------------------------------------------
 
-ArchiveId *ArchiveId::FUN_006f7220(unsigned flags)
+ArchiveId *ArchiveId::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -318,31 +318,31 @@ IndexRecord *IndexRecord::construct()
     return this;
 }
 
-IndexRecord *IndexRecord::FUN_006f67f0(const IndexRecord *other)
+IndexRecord *IndexRecord::copy_construct(const IndexRecord *other)
 {
     copy(other);
     return this;
 }
 
-Type_0073d0ec *Type_0073d0ec::FUN_006f7790(const Type_0073d0ec *other)
+NameFile *NameFile::copy_construct(const NameFile *other)
 {
     path.buffer = 0;
     path.copy(&other->path);
-    field_4 = other->field_4;
-    field_8 = other->field_8;
+    alignment = other->alignment;
+    stamp = other->stamp;
     return this;
 }
 
-IndexRecord *IndexRecord::FUN_006f6890(const IndexRecord *other)
+IndexRecord *IndexRecord::assign_called(const IndexRecord *other)
 {
-    field_0 = other->field_0;
-    field_4 = other->field_4;
-    field_8 = other->field_8;
+    entry_flags = other->entry_flags;
+    offset = other->offset;
+    size = other->size;
     entry_name.release();
     entry_name.buffer = other->entry_name.buffer;
     entry_name.buffer->references++;
-    field_10 = other->field_10;
-    field_18 = other->field_18;
+    value = other->value;
+    file_index = other->file_index;
     if (ArchiveId *id = other->archive_id) {
         ArchiveId *old = archive_id;
         archive_id = id;
@@ -350,7 +350,7 @@ IndexRecord *IndexRecord::FUN_006f6890(const IndexRecord *other)
         if (old && --old->references == 0)
             old->deleting_destructor(1);
     } else {
-        ArchiveId *none = DAT_0073d06c;
+        ArchiveId *none = g_null_archive_id;
         if (archive_id)
             archive_id->less();
         archive_id = none;
@@ -358,56 +358,56 @@ IndexRecord *IndexRecord::FUN_006f6890(const IndexRecord *other)
     return this;
 }
 
-Type_0073d0fc *Class_0073d0fc::FUN_006fe250()
+IdEntry *IdTable::new_entry()
 {
-    if (!field_10) {
-        BlockLink *block = add_pool_block(&field_14, field_18, sizeof(Type_0073d0fc));
-        Type_0073d0fc *entry = (Type_0073d0fc *)(block + 1) + field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, entry--) {
-            entry->field_0 = field_10;
-            field_10 = entry;
+    if (!free_entries) {
+        BlockLink *block = add_pool_block(&blocks, block_size, sizeof(IdEntry));
+        IdEntry *entry = (IdEntry *)(block + 1) + block_size - 1;
+        for (int i = block_size - 1; i >= 0; i--, entry--) {
+            entry->next = free_entries;
+            free_entries = entry;
         }
     }
-    Type_0073d0fc *entry = field_10;
-    field_10 = entry->field_0;
-    field_c++;
-    memset(&entry->field_8, 0, sizeof entry->field_8);
-    construct_strings(&entry->field_18, 1);
+    IdEntry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
+    memset(&entry->id, 0, sizeof entry->id);
+    construct_strings(&entry->name, 1);
     return entry;
 }
 
-NameEntry *Class_0073d10c::LS_00715420()
+NameEntry *NameTable::new_entry()
 {
-    if (!field_10) {
-        BlockLink *block = add_pool_block(&field_14, field_18, sizeof(NameEntry));
-        NameEntry *free = (NameEntry *)(block + 1) + field_18 - 1;
-        for (int i = field_18 - 1; i >= 0; i--, free--) {
-            free->field_0 = field_10;
-            field_10 = free;
+    if (!free_entries) {
+        BlockLink *block = add_pool_block(&blocks, block_size, sizeof(NameEntry));
+        NameEntry *free = (NameEntry *)(block + 1) + block_size - 1;
+        for (int i = block_size - 1; i >= 0; i--, free--) {
+            free->next = free_entries;
+            free_entries = free;
         }
     }
-    NameEntry *entry = field_10;
-    field_10 = entry->field_0;
-    field_c++;
-    construct_strings(&entry->field_8, 1);
-    memset(&entry->field_c, 0, sizeof entry->field_c);
+    NameEntry *entry = free_entries;
+    free_entries = entry->next;
+    count++;
+    construct_strings(&entry->name, 1);
+    memset(&entry->record, 0, sizeof entry->record);
     for (int n = 1; n--; )
-        entry->field_c.init();
+        entry->record.init();
     return entry;
 }
 
 // --- the builder ------------------------------------------------------------
 
-Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, const char *id,
-                                           int value, const char *key,
-                                           const char *search_value, const char *data_value)
+NameIndex *NameIndex::construct(const char *name, const char *title, const char *id,
+                                int value, const char *key,
+                                const char *search_value, const char *data_value)
 {
-    field_0.construct();
-    field_1c.construct();
+    names.construct();
+    ids.construct();
     files.construct();
-    field_4c.construct();
-    field_60.buffer = 0;
-    field_60.init();
+    searches.construct();
+    data_directory.buffer = 0;
+    data_directory.init();
     field_64.construct();
     unsigned char *data = 0;
     IndexRecord entry;
@@ -425,8 +425,8 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
     HKEY user = 0;
     HKEY machine = 0;
     DWORD type;
-    RegCreateKeyExA(DAT_00a6a254, key, 0, 0, 0, KEY_READ, 0, &machine, &type);
-    RegCreateKeyExA(DAT_00a6a250, key, 0, 0, 0, KEY_ALL_ACCESS, 0, &user, &type);
+    RegCreateKeyExA(g_registry_read_root, key, 0, 0, 0, KEY_READ, 0, &machine, &type);
+    RegCreateKeyExA(g_registry_root, key, 0, 0, 0, KEY_ALL_ACCESS, 0, &user, &type);
     // the data directory, with a "\\" after it (none there: no index)
     DWORD size = 0;
     if (RegQueryValueExA(user, data_value, 0, &type, 0, &size))
@@ -437,9 +437,9 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
         if (data && RegQueryValueExA(user, data_value, 0, &type, data, &size))
             RegQueryValueExA(machine, data_value, 0, &type, data, &size);
     }
-    field_60.assign((const char *)text);
-    if (field_60.find_last('\\', -1) != (int)field_60.buffer->length - 1)
-        field_60.append("\\");
+    data_directory.assign((const char *)text);
+    if (data_directory.find_last('\\', -1) != (int)data_directory.buffer->length - 1)
+        data_directory.append("\\");
     if (data)
         deallocate(data);
 #ifdef PORT
@@ -459,8 +459,8 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
             list = length;
         }
     }
-    field_0.init_table(503);
-    field_1c.init_table(199);
+    names.init_table(503);
+    ids.init_table(199);
     if (list && data && *data) {
         char *item = (char *)data;
         do {
@@ -479,7 +479,7 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
                         if (*slash == '/')
                             *slash = '\\';
                     if (item[1] == ':' || (item[0] == '\\' && item[1] == '\\'))
-                        FUN_006f7e70(item, item + strlen(item) + 1);
+                        add_matching_files(item, item + strlen(item) + 1);
                 }
             }
             item = following;
@@ -488,41 +488,41 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
     deallocate(data);
     // the program's own entry, held by the executable
     entry.entry_name.assign(title);
-    entry.field_10 = value;
-    entry.field_4 = 0;
-    entry.field_0 = 0;
-    entry.field_8 = -1;
-    entry.field_18 = files.count;
+    entry.value = value;
+    entry.offset = 0;
+    entry.entry_flags = 0;
+    entry.size = -1;
+    entry.file_index = files.count;
     ArchiveId *held = (ArchiveId *)allocate_cleared(sizeof(ArchiveId));
     if (held)
-        held->construct(FUN_006fcc20(id));
+        held->construct(text_to_guid(id));
     if (entry.archive_id && --entry.archive_id->references == 0 && entry.archive_id)
         entry.archive_id->deleting_destructor(1);
     entry.archive_id = held;
     IndexRecord copy;
-    copy.FUN_006f67f0(&entry);
-    field_0.set(name, &copy);
+    copy.copy_construct(&entry);
+    names.set(name, &copy);
     if (entry.archive_id)
-        field_1c.at(entry.archive_id->field_8)->assign(name);
+        ids.at(entry.archive_id->id)->assign(name);
     char *path = (char *)allocate_cleared(260);
     GetModuleFileNameA(0, path, 260);
     module.assign(path);
-    Type_0073d0ec file;
+    NameFile file;
     file.path.buffer = module.buffer;
     file.path.buffer->references++;
-    file.field_8 = 0;
+    file.stamp = 0;
     int index = files.count;
     if (index >= files.count)
-        files.LS_00715520(index + 1, -1, 1);
+        files.set_size(index + 1, -1, 1);
     files.elements[index].path.ref(&file.path);
-    files.elements[index].field_4 = file.field_4;
-    files.elements[index].field_8 = file.field_8;
+    files.elements[index].alignment = file.alignment;
+    files.elements[index].stamp = file.stamp;
     file.path.release();
     deallocate(path);
-    if (DAT_00a6a250 == user)
-        DAT_00a6a250 = 0;
-    if (DAT_00a6a254 == machine)
-        DAT_00a6a254 = 0;
+    if (g_registry_root == user)
+        g_registry_root = 0;
+    if (g_registry_read_root == machine)
+        g_registry_read_root = 0;
     if (user)
         RegCloseKey(user);
     user = 0;
@@ -540,7 +540,7 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
 // Whether two entries' ids are both there and differ
 static __forceinline bool other_ids(const IndexRecord *a, const IndexRecord *b)
 {
-    return a->archive_id && b->archive_id && memcmp(&a->archive_id->field_8, &b->archive_id->field_8,
+    return a->archive_id && b->archive_id && memcmp(&a->archive_id->id, &b->archive_id->id,
                                                     sizeof(GUID));
 }
 
@@ -550,7 +550,7 @@ static __forceinline void alias(ByteText *out, const ArchiveId *id)
     ByteText gt;
     gt.make(">");
     ByteText text;
-    FUN_006fcb80(&text, &id->field_8);
+    guid_to_text(&text, &id->id);
     join_strings(out, &gt, &text);
     text.release();
     gt.release();
@@ -577,9 +577,9 @@ static __forceinline void read_text(FileStream *stream, char *text, BYTE &length
     text[length] = 0;
 }
 
-void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
+void NameIndex::add_file(const char *directory, const char *name)
 {
-    Class_0072b690 removed;
+    ByteTextList removed;
     removed.construct();
     ByteText key;
     key.init();
@@ -587,7 +587,7 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
     header.init();
     IndexRecord old;
     old.init();
-    Type_0073d0ec file;
+    NameFile file;
     file.path.init();
     FileStream stream;
     stream.construct();
@@ -611,30 +611,30 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
     // a file the index has already: the names it held taken out first
     i = files.find(path);
     if (i < files.count) {
-        removed.FUN_004095a0(0, -1, 1);
-        NameEntry *position = field_0.field_c ? (NameEntry *)-1 : 0;
+        removed.set_size(0, -1, 1);
+        NameEntry *position = names.count ? (NameEntry *)-1 : 0;
         while (position) {
-            NameEntry *entry = field_0.next(&position);
+            NameEntry *entry = names.next(&position);
             key.release();
-            key.buffer = entry->field_8.buffer;
+            key.buffer = entry->name.buffer;
             key.buffer->references++;
-            header.FUN_006f6890(&entry->field_c);
-            if (header.field_18 == i) {
+            header.assign_called(&entry->record);
+            if (header.file_index == i) {
                 int n = removed.count;
-                removed.FUN_004095a0(n + 1, -1, 1);
+                removed.set_size(n + 1, -1, 1);
                 removed.elements[n].assign(key.buffer->text);
                 if (header.archive_id)
-                    field_1c.remove(header.archive_id->field_8);
+                    ids.remove(header.archive_id->id);
             }
         }
         for (int j = 0; j < removed.count; j++)
-            field_0.remove(removed.elements[j].buffer->text);
+            names.remove(removed.elements[j].buffer->text);
     }
 
     // opened inflating, and as it is if the tag isn't there
     {
         for (size = 0; size < 2; size++) {
-            stream.FUN_006f4c80(path, size ? MODE_READ : MODE_READ | 0x6000, 0, -1);
+            stream.open(path, size ? MODE_READ : MODE_READ | 0x6000, 0, -1);
             if (!stream.good()) {
                 if (!(stream.mode & 0x6000))
                     goto done;
@@ -649,12 +649,12 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
     }
 
     // the header, if it has one
-    header.field_8 = -1;
+    header.size = -1;
     header.entry_name.assign(g_empty_text);
-    header.field_0 = 0;
-    header.field_4 = 0;
-    header.field_10 = 0;
-    header.set_id(DAT_0073d06c);
+    header.entry_flags = 0;
+    header.offset = 0;
+    header.value = 0;
+    header.set_id(g_null_archive_id);
     if ((magic & 0xffffff) == 0xd0a1ff) {
         size = 0;
         if (magic & ENTRY_NAME << 24) {
@@ -665,7 +665,7 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
             size++;
         }
         if (magic & ENTRY_VALUE << 24) {
-            stream.read(&header.field_10, 4);
+            stream.read(&header.value, 4);
             size += 4;
         }
         if (magic & ENTRY_ID << 24) {
@@ -673,9 +673,9 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
             size += 16;
         }
         size += 4;
-        header.field_0 = (BYTE)(magic >> 24);
-        header.field_4 = size;
-        if ((header.field_0 & ENTRY_COMPRESSED) != ((stream.mode & MODE_LEVEL) != 0))
+        header.entry_flags = (BYTE)(magic >> 24);
+        header.offset = size;
+        if ((header.entry_flags & ENTRY_COMPRESSED) != ((stream.mode & MODE_LEVEL) != 0))
             goto done;
     }
     if (unsigned level = stream.mode & MODE_LEVEL) {
@@ -683,17 +683,17 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
         // is what it takes written again
         int written = 0;
         unsigned char *data = 0;
-        Class_0073d0a0 memory;
+        BufferStream memory;
         memory.construct();
-        memory.FUN_006f5320(&data, &written, level | MODE_WRITE, -1, 0);
-        memory.FUN_006f5d30(header.archive_id ? &header.archive_id->field_8 : 0,
-                            header.entry_name.buffer->text, header.field_10, 0);
-        memory.FUN_006f3f60();
+        memory.open_buffer(&data, &written, level | MODE_WRITE, -1, 0);
+        memory.write_header(header.archive_id ? &header.archive_id->id : 0,
+                            header.entry_name.buffer->text, header.value, 0);
+        memory.Stream::own_finish();
         if (data) {
             deallocate(data);
             data = 0;
         }
-        header.field_4 = written;
+        header.offset = written;
         memory.destruct();
     }
     if (!stream.good())
@@ -701,7 +701,7 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
 
     // the file that holds it: this one, or the archive it names
     added = 0;
-    if (header.field_0 & ENTRY_ELSEWHERE) {
+    if (header.entry_flags & ENTRY_ELSEWHERE) {
         read_text(&stream, text, size);
         i = files.find(text);
         if (i == files.count) {
@@ -713,24 +713,24 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
         if (i == files.count) {
             file.path.assign(path);
 add_file:
-            file.field_8 = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
+            file.stamp = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
                            | found.ftLastWriteTime.dwLowDateTime;
-            Type_0073d0ec copy = file;
+            NameFile copy = file;
             copy.path.buffer->references++;
-            Type_0073d0ec added_file;
-            added_file.FUN_006f7790(&copy);
+            NameFile added_file;
+            added_file.copy_construct(&copy);
             files.add(&added_file);
             copy.path.release();
             added = 1;
         }
     }
-    header.field_18 = i;
+    header.file_index = i;
     stream.close();
 
     // the file's own name ("Which copy wins", docs/FORMATS.md)
     strcpy(path, name);
-    if (field_0.lookup(name, &old)) {
-        if (files.elements[old.field_18].field_8 >= file.field_8) {
+    if (names.lookup(name, &old)) {
+        if (files.elements[old.file_index].stamp >= file.stamp) {
             // the copy there is at least as new: this one is kept under
             // its id if it has another, unless a copy there is as new
             if (!other_ids(&header, &old)) {
@@ -740,9 +740,9 @@ add_file:
             }
             ByteText other;
             alias(&other, header.archive_id);
-            bool there = field_0.lookup(other.buffer->text, &old);
+            bool there = names.lookup(other.buffer->text, &old);
             other.release();
-            if (there && files.elements[old.field_18].field_8 >= file.field_8) {
+            if (there && files.elements[old.file_index].stamp >= file.stamp) {
                 if (added)
                     files.remove_last();
                 goto done;
@@ -752,34 +752,34 @@ add_file:
             other.release();
             if (there) {
                 if (old.archive_id)
-                    field_1c.remove(old.archive_id->field_8);
-                field_0.remove(path);
+                    ids.remove(old.archive_id->id);
+                names.remove(path);
             }
         } else if (other_ids(&header, &old)) {
             // this one is newer: the old copy kept under its id
-            field_1c.remove(old.archive_id->field_8);
-            field_0.remove(path);
+            ids.remove(old.archive_id->id);
+            names.remove(path);
             ByteText other;
             alias(&other, old.archive_id);
             IndexRecord copy;
-            copy.FUN_006f67f0(&old);
-            field_0.set(other.buffer->text, &copy, true);
-            field_1c.at(old.archive_id->field_8)->assign(other.buffer->text);
+            copy.copy_construct(&old);
+            names.set(other.buffer->text, &copy, true);
+            ids.at(old.archive_id->id)->assign(other.buffer->text);
             other.release();
         } else {
             if (old.archive_id)
-                field_1c.remove(old.archive_id->field_8);
-            field_0.remove(path);
+                ids.remove(old.archive_id->id);
+            names.remove(path);
         }
     }
     {
         IndexRecord copy;
-        copy.FUN_006f67f0(&header);
-        field_0.set(path, &copy, true);
+        copy.copy_construct(&header);
+        names.set(path, &copy, true);
         if (header.archive_id)
-            field_1c.at(header.archive_id->field_8)->assign(path);
+            ids.at(header.archive_id->id)->assign(path);
     }
-    if (header.field_10 != VALUE_ARCHIVE)
+    if (header.value != VALUE_ARCHIVE)
         goto done;
 
     // an archive: its directory, from the trailer at its end
@@ -788,26 +788,26 @@ add_file:
         if (directory[strlen(directory) - 1] != '\\')
             strncat(path, "\\", 260);
         strncat(path, name, 260);
-        stream.FUN_006f4c80(path, MODE_READ | MODE_SEEK, 0, -1);
+        stream.open(path, MODE_READ | MODE_SEEK, 0, -1);
         if (!stream.good())
             goto forget;
-        stream.FUN_006f4660(0, 2);
+        stream.seek(0, 2);
         int end = stream.tell();
         if (!end)
             goto forget;
-        stream.FUN_006f4660(-4, 2);
+        stream.seek(-4, 2);
         int length;
         if (!stream.read(&length, 4)->good())
             goto forget;
         stream.close();
-        if (!stream.FUN_006f4c80(path, header.field_0 & ENTRY_COMPRESSED ? MODE_READ | 0x6000
+        if (!stream.open(path, header.entry_flags & ENTRY_COMPRESSED ? MODE_READ | 0x6000
                                                                          : MODE_READ,
-                                 end - length, length))
+                         end - length, length))
             goto forget;
-        int archive = header.field_18;
+        int archive = header.file_index;
         unsigned __int64 stamp;
         stream.read(&stamp, 8);
-        files.elements[archive].field_8 = stamp;
+        files.elements[archive].stamp = stamp;
         WORD count;
         stream.read(&count, 2);
 
@@ -815,46 +815,46 @@ add_file:
         // count: the original's own slip, kept
         for (i = 0; i < count; i++) {
             read_text(&stream, path, size);
-            stream.read(&header.field_0, 1);
-            stream.read(&header.field_4, 4);
-            stream.read(&header.field_8, 4);
-            stream.read(&header.field_18, 4);           // its size inflated: not kept
-            if (header.field_0 & ENTRY_NAME) {
+            stream.read(&header.entry_flags, 1);
+            stream.read(&header.offset, 4);
+            stream.read(&header.size, 4);
+            stream.read(&header.file_index, 4);         // its size inflated: not kept
+            if (header.entry_flags & ENTRY_NAME) {
                 read_text(&stream, text, size);
                 header.entry_name.assign(text);
             } else {
                 header.entry_name.assign(g_empty_text);
             }
-            if (header.field_0 & ENTRY_VALUE)
-                stream.read(&header.field_10, 4);
+            if (header.entry_flags & ENTRY_VALUE)
+                stream.read(&header.value, 4);
             else
-                header.field_10 = 0;
-            header.set_id(header.field_0 & ENTRY_ID ? read_id(&stream) : DAT_0073d06c);
+                header.value = 0;
+            header.set_id(header.entry_flags & ENTRY_ID ? read_id(&stream) : g_null_archive_id);
             added = 0;
-            if (header.field_0 & ENTRY_ELSEWHERE) {
+            if (header.entry_flags & ENTRY_ELSEWHERE) {
                 read_text(&stream, text, size);
                 i = files.find(text);
                 if (i == files.count) {
                     // a new archive, with the stamp in file as it was left
                     file.path.assign(text);
-                    Type_0073d0ec copy = file;
+                    NameFile copy = file;
                     copy.path.buffer->references++;
-                    Type_0073d0ec added_file;
-                    added_file.FUN_006f7790(&copy);
+                    NameFile added_file;
+                    added_file.copy_construct(&copy);
                     files.add(&added_file);
                     copy.path.release();
                     added = 1;
                 }
-                header.field_18 = i;
+                header.file_index = i;
             } else {
-                header.field_18 = archive;
+                header.file_index = archive;
             }
             if (!stream.good())
                 goto forget;
 
-            if (field_0.lookup(path, &old)) {
-                if (files.elements[old.field_18].field_8
-                    >= files.elements[header.field_18].field_8) {
+            if (names.lookup(path, &old)) {
+                if (files.elements[old.file_index].stamp
+                    >= files.elements[header.file_index].stamp) {
                     if (!other_ids(&header, &old)) {
                         if (added)
                             files.remove_last();
@@ -862,10 +862,10 @@ add_file:
                     }
                     ByteText other;
                     alias(&other, header.archive_id);
-                    bool there = field_0.lookup(other.buffer->text, &old);
+                    bool there = names.lookup(other.buffer->text, &old);
                     other.release();
-                    if (there && files.elements[old.field_18].field_8
-                                 >= files.elements[header.field_18].field_8) {
+                    if (there && files.elements[old.file_index].stamp
+                                 >= files.elements[header.file_index].stamp) {
                         if (added)
                             files.remove_last();
                         continue;
@@ -875,30 +875,30 @@ add_file:
                     other.release();
                     if (there) {
                         if (old.archive_id)
-                            field_1c.remove(old.archive_id->field_8);
-                        field_0.remove(path);
+                            ids.remove(old.archive_id->id);
+                        names.remove(path);
                     }
                 } else if (other_ids(&header, &old)) {
-                    field_1c.remove(old.archive_id->field_8);
-                    field_0.remove(path);
+                    ids.remove(old.archive_id->id);
+                    names.remove(path);
                     ByteText other;
                     alias(&other, old.archive_id);
                     IndexRecord copy;
-                    copy.FUN_006f67f0(&old);
-                    field_0.set(other.buffer->text, &copy);
-                    field_1c.at(old.archive_id->field_8)->assign(other.buffer->text);
+                    copy.copy_construct(&old);
+                    names.set(other.buffer->text, &copy);
+                    ids.at(old.archive_id->id)->assign(other.buffer->text);
                     other.release();
                 } else {
                     if (old.archive_id)
-                        field_1c.remove(old.archive_id->field_8);
-                    field_0.remove(path);
+                        ids.remove(old.archive_id->id);
+                    names.remove(path);
                 }
             }
             IndexRecord copy;
-            copy.FUN_006f67f0(&header);
-            field_0.set(path, &copy);
+            copy.copy_construct(&header);
+            names.set(path, &copy);
             if (header.archive_id)
-                field_1c.at(header.archive_id->field_8)->assign(path);
+                ids.at(header.archive_id->id)->assign(path);
         }
         if (!stream.good())
             remove_file(name);
@@ -931,7 +931,7 @@ extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name)
         entry.entry_name.release();
         return out;
     }
-    if (entry.field_8 != -1) {
+    if (entry.size != -1) {
         out->make(g_empty_text);
         entry.release();
         return out;
@@ -941,7 +941,7 @@ extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name)
     return out;
 }
 
-extern "C" int __stdcall FUN_006f6150(const char *name)
+extern "C" int __stdcall delete_file_called(const char *name)
 {
     IndexRecord entry;
     entry.init();
@@ -950,7 +950,7 @@ extern "C" int __stdcall FUN_006f6150(const char *name)
         entry.release();
         return 0;
     }
-    if (entry.field_8 == -1)
+    if (entry.size == -1)
         DeleteFileA(path);
     g_index.remove_file(name);
     entry.release();
@@ -970,10 +970,10 @@ extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
         entry.destruct();
         return 0;
     }
-    if (entry.field_8 == -1) {
+    if (entry.size == -1) {
         ByteText joined, directory;
-        directory.copy(&DAT_00759fb8);
-        int copied = CopyFileA(path, FUN_006ff6a0(&joined, &directory, to)->buffer->text, FALSE);
+        directory.copy(&g_data_directory);
+        int copied = CopyFileA(path, join_byte_texts(&joined, &directory, to)->buffer->text, FALSE);
         joined.release();
         joined.buffer = 0;
         directory.release();
@@ -981,26 +981,26 @@ extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
             entry.release();
             return 0;
         }
-    } else if (entry.field_0 & ENTRY_COMPRESSED ? entry.field_0 & ENTRY_DEFLATE
-                                                : !(entry.field_0 & (ENTRY_DEFLATE | ENTRY_TEXT))) {
+    } else if (entry.entry_flags & ENTRY_COMPRESSED ? entry.entry_flags & ENTRY_DEFLATE
+                                                : !(entry.entry_flags & (ENTRY_DEFLATE | ENTRY_TEXT))) {
         // as it is in the archive
         FileStream in;
-        in.FUN_006f3db0();
+        in.Stream::construct_called();
         in.file = INVALID_HANDLE_VALUE;
         set_vftable(&in, &FileStream::vftable);
-        in.FUN_006f4c80(path, MODE_READ, entry.field_4, entry.field_8);
+        in.open(path, MODE_READ, entry.offset, entry.size);
         ByteText joined, directory;
-        directory.copy(&DAT_00759fb8);
-        const char *name = FUN_006ff6a0(&joined, &directory, to)->buffer->text;
+        directory.copy(&g_data_directory);
+        const char *name = join_byte_texts(&joined, &directory, to)->buffer->text;
         FileStream out;
-        out.FUN_006f3db0();
+        out.Stream::construct_called();
         out.file = INVALID_HANDLE_VALUE;
         set_vftable(&out, &FileStream::vftable);
-        out.FUN_006f4c80(name, MODE_WRITE, 0, -1);
+        out.open(name, MODE_WRITE, 0, -1);
         joined.release();
         joined.buffer = 0;
         directory.release();
-        int left = entry.field_8;
+        int left = entry.size;
         // (never freed)
         char *block = (char *)allocate_cleared(left < COPY_BLOCK ? left : COPY_BLOCK);
         for (; left > COPY_BLOCK; left -= COPY_BLOCK) {
@@ -1011,78 +1011,78 @@ extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
         out.Stream::write(block, left);
         if (!in.good() || !out.good()) {
             set_vftable(&out, &FileStream::vftable);
-            out.FUN_006f4d80();
-            out.FUN_006f3e00();
+            out.own_finish();
+            out.Stream::destruct_called();
             set_vftable(&in, &FileStream::vftable);
-            in.FUN_006f4d80();
-            in.FUN_006f3e00();
+            in.own_finish();
+            in.Stream::destruct_called();
             entry.destruct();
             return 0;
         }
-        in.FUN_006f3f60();
+        in.Stream::own_finish();
         if (in.file)
             CloseHandle(in.file);
         in.file = 0;
-        out.FUN_006f3f60();
+        out.Stream::own_finish();
         if (out.file)
             CloseHandle(out.file);
         out.file = 0;
         ByteText where;
-        where.copy(&DAT_00759fb8);
-        g_index.FUN_006f8570(where.buffer->text, to);
+        where.copy(&g_data_directory);
+        g_index.add_file(where.buffer->text, to);
         where.release();
         set_vftable(&out, &FileStream::vftable);
-        out.FUN_006f4d80();
-        out.FUN_006f3e00();
+        out.own_finish();
+        out.Stream::destruct_called();
         set_vftable(&in, &FileStream::vftable);
-        in.FUN_006f4d80();
-        in.FUN_006f3e00();
+        in.own_finish();
+        in.Stream::destruct_called();
         entry.release();
         return 1;
     } else {
         // inflated, a byte at a time
         IndexedFile in;
-        in.FUN_006f4b70();
-        in.field_38.buffer = 0;
-        in.field_38.init();
+        in.FileStream::construct_called();
+        in.written_name.buffer = 0;
+        in.written_name.init();
         set_vftable(&in, &IndexedFile::vftable);
         in.open(from, MODE_READ);
         IndexedFile out;
-        out.FUN_006f4b70();
-        out.field_38.buffer = 0;
-        out.field_38.init();
+        out.FileStream::construct_called();
+        out.written_name.buffer = 0;
+        out.written_name.init();
         set_vftable(&out, &IndexedFile::vftable);
-        out.open(to, MODE_WRITE | (entry.field_0 & ENTRY_TEXT ? MODE_TEXT : 0)
-                                 | (entry.field_0 & ENTRY_DEFLATE ? 0x6000 : 0));
+        out.open(to, MODE_WRITE | (entry.entry_flags & ENTRY_TEXT ? MODE_TEXT : 0)
+                                 | (entry.entry_flags & ENTRY_DEFLATE ? 0x6000 : 0));
         char c;
-        if (in.FUN_006f7250())
+        if (in.can_read())
             c = in.buffer[in.buffer_position++];
         while (in.good() && out.good()) {
-            if (out.FUN_006f72b0()) {
+            if (out.can_write()) {
                 out.buffer[out.buffer_position++] = c;
                 if (out.buffer_position + out.buffer_start > out.length)
                     out.length = out.buffer_position + out.buffer_start;
             }
-            if (in.FUN_006f7250())
+            if (in.can_read())
                 c = in.buffer[in.buffer_position++];
         }
         int copied = out.good() && (in.status & STATUS_END);
         if (copied) {
-            in.FUN_006f5bf0();
-            out.FUN_006f5bf0();
+            in.own_finish();
+            out.own_finish();
         } else {
             out.status = STATUS_FAILED;         // it doesn't go into the index
         }
         set_vftable(&out, &IndexedFile::vftable);
-        out.FUN_006f5bf0();
-        out.field_38.release();
-        out.field_38.buffer = 0;
-        out.FUN_006f4c40();
+        out.own_finish();
+        out.written_name.release();
+        out.written_name.buffer = 0;
+        out.FileStream::destruct_called();
         set_vftable(&in, &IndexedFile::vftable);
-        in.FUN_006f5bf0();
-        in.field_38.release();
-        in.field_38.buffer = 0;
-        in.FUN_006f4c40();
+        in.own_finish();
+        in.written_name.release();
+        in.written_name.buffer = 0;
+        in.FileStream::destruct_called();
         if (!copied) {
             entry.destruct();
             return 0;
@@ -1091,15 +1091,15 @@ extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
         return 1;
     }
     ByteText where;
-    where.copy(&DAT_00759fb8);
-    g_index.FUN_006f8570(where.buffer->text, to);
+    where.copy(&g_data_directory);
+    g_index.add_file(where.buffer->text, to);
     where.release();
     entry.release();
     return 1;
 }
 
-extern "C" ByteText *__stdcall FUN_006f5e50(ByteText *out, const char *directory,
-                                            const char *name, va_list arguments)
+extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
+                                         const char *name, va_list arguments)
 {
     ByteText path;
     path.init();
@@ -1107,8 +1107,8 @@ extern "C" ByteText *__stdcall FUN_006f5e50(ByteText *out, const char *directory
         if (name && *name) {
             ByteText text, separated, format;
             text.make(directory);
-            ByteText *joined = FUN_006ff6a0(&format, FUN_006ff6a0(&separated, &text, "\\"),
-                                            name);
+            ByteText *joined = join_byte_texts(&format, join_byte_texts(&separated, &text, "\\"),
+                                               name);
             path.format_list(joined->buffer->text, arguments);
             format.release();
             format.buffer = 0;
@@ -1132,7 +1132,7 @@ extern "C" int __cdecl FUN_006f5980(IndexedFile *stream, const char *directory,
     va_list arguments;
     va_start(arguments, name);
     ByteText path;
-    ByteText *formatted = FUN_006f5e50(&path, directory, name, arguments);
+    ByteText *formatted = join_path(&path, directory, name, arguments);
     int result = stream->open(formatted->buffer->text, MODE_READ);
     path.release();
     return result;
@@ -1140,7 +1140,7 @@ extern "C" int __cdecl FUN_006f5980(IndexedFile *stream, const char *directory,
 
 // --- an archive's header ----------------------------------------------------
 
-Stream *Stream::FUN_006f5d30(const GUID *id, const char *name, int value, int restart)
+Stream *Stream::write_header(const GUID *id, const char *name, int value, int restart)
 {
     if (!good() || buffer_start) {
         status = STATUS_FAILED;
@@ -1166,7 +1166,7 @@ Stream *Stream::FUN_006f5d30(const GUID *id, const char *name, int value, int re
     if (id)
         write(id, sizeof *id);
     if (restart)
-        FUN_006f4a60();
+        restart_zlib();
     return this;
 }
 

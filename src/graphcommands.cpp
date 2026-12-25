@@ -10,11 +10,11 @@
 
 // The one that's let go of by the destructor out of line
 struct Registered : public ConsoleEntry {
-    __forceinline ~Registered() { FUN_004630c0(); }
+    __forceinline ~Registered() { destruct_called(); }
 };
 
 // How the console takes a function that's given an object with the text
-typedef int (__stdcall *ObjectHandler)(Type_006f1910);
+typedef int (__stdcall *ObjectHandler)(ConsoleValue);
 
 // Whether each function's were registered. Those that start with TRUE let go
 // of the first as of the others, before the next; without it it's kept to the end
@@ -31,31 +31,31 @@ extern "C" float DAT_00751090;
 extern "C" float DAT_0075108c;
 extern "C" float DAT_00751098;
 extern "C" float DAT_00751094;
-extern "C" float DAT_007510a4;
-extern "C" float DAT_007510a8;
-extern "C" float DAT_007510ac;
-extern "C" float DAT_007510b0;
-extern "C" float DAT_007510b4;
-extern "C" float DAT_007510b8;
-extern "C" int DAT_009dcd84;
-extern "C" float DAT_007510bc;
+extern "C" float g_greatest_camera_slope;
+extern "C" float g_least_camera_slope;
+extern "C" float g_greatest_camera_distance;
+extern "C" float g_least_camera_distance;
+extern "C" float g_distance_share;
+extern "C" float g_slope_share;
+extern "C" int g_distance_follows_slope;
+extern "C" float g_distance_slope_limit;
 extern "C" float DAT_007510c8;
 extern "C" int DAT_007510a0;
-extern "C" float DAT_007510c0;
+extern "C" float g_ear_distance;
 extern "C" float DAT_007510c4;
 extern "C" int DAT_009dd08c;
 extern "C" int DAT_00751234;
-extern "C" float DAT_00751250;
+extern "C" float g_node_light_share;
 extern "C" int DAT_00751254;
 extern "C" int DAT_009dd0fc;
 extern "C" float DAT_0075168c;
 extern "C" int DAT_007518b4;
 extern "C" int DAT_007518ec;
-extern "C" float DAT_00a30874;
-extern "C" float DAT_00a30878;
-extern "C" float DAT_00a3087c;
-extern "C" float DAT_00751908;
-extern "C" int DAT_007518c8;
+extern "C" float g_fog_factor;
+extern "C" float g_fog_power;
+extern "C" float g_fog_offset;
+extern "C" float g_mip_map_factor;
+extern "C" int g_fog_is_smooth;
 extern "C" int DAT_007518b8;
 extern "C" int DAT_00a308c0;
 extern "C" int DAT_00a3c8fc;
@@ -65,13 +65,13 @@ extern "C" int __stdcall FUN_005fbd60();
 extern "C" int __stdcall FUN_005fbf00();
 extern "C" int __stdcall FUN_005fc160(const char *text);
 extern "C" int __stdcall FUN_005fc390(const char *text);
-extern "C" int __stdcall FUN_005ff7e0();
+extern "C" int __stdcall save_screen_picture();
 extern "C" int __stdcall FUN_005fdc20(const char *text);
 extern "C" int __stdcall FUN_005fdc80(const char *text);
 extern "C" void __stdcall FUN_005ffa80(const char *text);
 extern "C" int __stdcall FUN_006187a0();
 extern "C" void __stdcall FUN_006198a0();
-extern "C" int __stdcall FUN_005b5bb0(Colour *color, const char *text);
+extern "C" int __stdcall read_colour(Colour *color, const char *text);
 extern "C" int __stdcall parse_colour(LightColour *color, const char *text);
 
 // The cameras'
@@ -84,14 +84,14 @@ extern "C" void FUN_005f95d0()
             && Registered().add_float("Graph.Force", DAT_0075108c)->add()
             && Registered().add_float("Graph.FrictionH", DAT_00751098)->add()
             && Registered().add_float("Graph.ForceH", DAT_00751094)->add()
-            && Registered().add_float("Graph.ViewAngle.Max", DAT_007510a4)->add()
-            && Registered().add_float("Graph.ViewAngle.Min", DAT_007510a8)->add()
-            && Registered().add_float("Graph.Zoom.Max", DAT_007510ac)->add()
-            && Registered().add_float("Graph.Zoom.Min", DAT_007510b0)->add()
-            && Registered().add_float("Graph.Zoom.A", DAT_007510b4)->add()
-            && Registered().add_float("Graph.ViewAngle.A", DAT_007510b8)->add()
-            && Registered().add_int("Graph.ViewAngle.Auto", DAT_009dcd84)->add()
-            && Registered().add_float("Graph.Limit", DAT_007510bc)->add()
+            && Registered().add_float("Graph.ViewAngle.Max", g_greatest_camera_slope)->add()
+            && Registered().add_float("Graph.ViewAngle.Min", g_least_camera_slope)->add()
+            && Registered().add_float("Graph.Zoom.Max", g_greatest_camera_distance)->add()
+            && Registered().add_float("Graph.Zoom.Min", g_least_camera_distance)->add()
+            && Registered().add_float("Graph.Zoom.A", g_distance_share)->add()
+            && Registered().add_float("Graph.ViewAngle.A", g_slope_share)->add()
+            && Registered().add_int("Graph.ViewAngle.Auto", g_distance_follows_slope)->add()
+            && Registered().add_float("Graph.Limit", g_distance_slope_limit)->add()
             && Registered().add_float("Graph.3D", DAT_007510c8)
             ->limits(0.0f, 10.0f)->add();
 }
@@ -102,10 +102,10 @@ extern "C" void FUN_005f9330()
     DAT_009dc78c = TRUE
             && Command().add_int_function("Follow", FUN_005fbd60)->add()
             && Command().add_int_function("FollowAlpha", FUN_005fbf00)->add()
-            && Command().FUN_006f1080("LookAt", FUN_005fc160)->add()
-            && Command().FUN_006f1080("DelayedLookAt", FUN_005fc390)->add()
+            && Command().set_int_text_function("LookAt", FUN_005fc160)->add()
+            && Command().set_int_text_function("DelayedLookAt", FUN_005fc390)->add()
             && Registered().add_int("Graph.Margin", DAT_007510a0)->add()
-            && Registered().add_float("Sound.Ear.Diff", DAT_007510c0)
+            && Registered().add_float("Sound.Ear.Diff", g_ear_distance)
             ->limits((float)-100.0f, 100.0f)->add()
             && Registered().add_float("Sound.Ear.Mul", DAT_007510c4)
             ->limits(0.0f, 100.0f)->add();
@@ -132,28 +132,28 @@ extern "C" void FUN_005fd310()
 extern "C" void FUN_005fd330()
 {
     DAT_009dcdd4 = Command().add_int("Graph.Katmai", DAT_009dd08c)->add()
-            && Command().add_float("Graph.X1", DAT_009dd0dc[0])->add()
-            && Command().add_float("Graph.X2", DAT_009dd0e4[0])->add()
-            && Command().add_float("Graph.S1", DAT_009dd0ec[0])->add()
-            && Command().add_float("Graph.S2", DAT_009dd0f4[0])->add()
-            && Command().add_float("Graph.X1B", DAT_009dd0dc[1])->add()
-            && Command().add_float("Graph.X2B", DAT_009dd0e4[1])->add()
-            && Command().add_float("Graph.S1B", DAT_009dd0ec[1])->add()
-            && Command().add_float("Graph.S2B", DAT_009dd0f4[1])->add()
+            && Command().add_float("Graph.X1", g_picture_edge_offset[0])->add()
+            && Command().add_float("Graph.X2", g_picture_far_edge_offset[0])->add()
+            && Command().add_float("Graph.S1", g_texture_edge_offset[0])->add()
+            && Command().add_float("Graph.S2", g_texture_far_edge_offset[0])->add()
+            && Command().add_float("Graph.X1B", g_picture_edge_offset[1])->add()
+            && Command().add_float("Graph.X2B", g_picture_far_edge_offset[1])->add()
+            && Command().add_float("Graph.S1B", g_texture_edge_offset[1])->add()
+            && Command().add_float("Graph.S2B", g_texture_far_edge_offset[1])->add()
             && Command().add_int("Graph.Lights", DAT_00751234)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Smooth.Shades", DAT_00751238)
+            && Command().add_int("Graph.Smooth.Shades", g_shade_smoothly)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Smooth.Textures", DAT_0075123c)
+            && Command().add_int("Graph.Smooth.Textures", g_filter_textures)
             ->limits(0, 1)->add()
-            && Command().add_int_function("Graph.ScreenShot", FUN_005ff7e0)->add()
-            && Command().FUN_006f1080("Graph.Ambient", FUN_005fdc20)->add()
-            && Command().FUN_006f1080("Graph.Diffuse", FUN_005fdc80)->add()
-            && Command().add_float("Graph.Mesh.Light", DAT_00751250)
+            && Command().add_int_function("Graph.ScreenShot", save_screen_picture)->add()
+            && Command().set_int_text_function("Graph.Ambient", FUN_005fdc20)->add()
+            && Command().set_int_text_function("Graph.Diffuse", FUN_005fdc80)->add()
+            && Command().add_float("Graph.Mesh.Light", g_node_light_share)
             ->limits(0.0f, 1.0f)->add()
             && Command().add_int("Graph.VSync", DAT_00751254)
             ->limits(0, 1)->add()
-            && Command().FUN_006f0b40("Graph.SetGamma", FUN_005ffa80)->add()
+            && Command().set_text_function("Graph.SetGamma", FUN_005ffa80)->add()
             && Command().add_int("Graph.Avi", DAT_009dd0fc)->add();
 }
 
@@ -177,47 +177,47 @@ extern "C" void FUN_00608780()
     DAT_00a203f0 = TRUE
             && Command().add_int("Graph.Quake", DAT_007518b4)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Rain", DAT_007518d0)
+            && Command().add_int("Graph.Rain", g_draws_rain)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Snow", DAT_007518d4)
+            && Command().add_int("Graph.Snow", g_draws_snow)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Terrain", DAT_007518d8)
+            && Command().add_int("Graph.Terrain", g_draws_terrain)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Tunnels", DAT_007518dc)
+            && Command().add_int("Graph.Tunnels", g_draws_tunnels)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Tunnels.Wall", DAT_007518e4)
+            && Command().add_int("Graph.Tunnels.Wall", g_draws_tunnel_walls)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Tunnels.Wall.Transparent", DAT_007518e8)
+            && Command().add_int("Graph.Tunnels.Wall.Transparent", g_tunnel_walls_transparent)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Tunnels.Ceiling", DAT_00a30894)
+            && Command().add_int("Graph.Tunnels.Ceiling", g_draws_tunnel_ceiling)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Tunnels.Forbidden", DAT_007518ec)
             ->limits(0, 1)->add()
             && Command().add_text_function("Graph.WaterColor",
-                                           (ObjectHandler)FUN_005b5bb0, &DAT_00a203e0)->add()
+                                           (ObjectHandler)read_colour, &g_water_colour)->add()
             && Command().add_text_function("Graph.Tunnels.Ambient",
-                                           (ObjectHandler)parse_colour, &DAT_00a30868)->add()
-            && Command().add_int("Graph.Shadows", DAT_00a30888)
+                                           (ObjectHandler)parse_colour, &g_tunnel_ambient)->add()
+            && Command().add_int("Graph.Shadows", g_draws_shadows)
             ->limits(0, 1)->add()
-            && Command().add_int("Graph.Resources", DAT_007518e0)
+            && Command().add_int("Graph.Resources", g_draws_resources)
             ->limits(0, 1)->add()
-            && Command().add_float("Graph.Rain.Length", DAT_00a20460)
+            && Command().add_float("Graph.Rain.Length", g_rain_length)
             ->limits(0.0f, 10.0f)->add()
-            && Command().add_float("Graph.Fog.a", DAT_00a30874)->add()
-            && Command().add_float("Graph.Fog.b", DAT_00a30878)->add()
-            && Command().add_float("Graph.Fog.c", DAT_00a3087c)->add()
-            && Command().FUN_006f0260("Graph.MipMap.Level", (unsigned &)DAT_00a30880)
+            && Command().add_float("Graph.Fog.a", g_fog_factor)->add()
+            && Command().add_float("Graph.Fog.b", g_fog_power)->add()
+            && Command().add_float("Graph.Fog.c", g_fog_offset)->add()
+            && Command().set_variable("Graph.MipMap.Level", (unsigned &)g_mip_map_level)
             ->limits(0, 2)->add()
-            && Command().add_float("Graph.MipMap.Factor", DAT_00751908)
+            && Command().add_float("Graph.MipMap.Factor", g_mip_map_factor)
             ->limits(0.0f, 1000.0f)->add()
             && Command().add_int_function("Graph.Tunnels.Test", FUN_006187a0)->add()
             && Command().add_int_function("Graph.Tunnels.Reload",
                                           (int (__stdcall *)())LoadTunnelsAtd)->add()
-            && Command().add_float("Graph.DrawDistance", DAT_007518bc)
+            && Command().add_float("Graph.DrawDistance", g_draw_distance)
             ->limits(0.0f, 1000.0f)->add()
-            && Command().add_int("Graph.Fog.Smooth", DAT_007518c8)
+            && Command().add_int("Graph.Fog.Smooth", g_fog_is_smooth)
             ->limits(0, 10)->add()
-            && Command().add_int("Graph.Web", DAT_00a3088c)->limits(0, 1)->add()
+            && Command().add_int("Graph.Web", g_draws_web)->limits(0, 1)->add()
             && Command().add_int("Graph.Cloud.Shadows", DAT_007518b8)
             ->limits(0, 1)->add();
 }
@@ -227,7 +227,7 @@ extern "C" void FUN_00618f00()
 {
     DAT_00a308bc = Command().add_int("Display.Show", DAT_00a308c0)
             ->limits(0, 1)->add()
-            && Command().FUN_006f0600("Display.Clear", FUN_006198a0)->add();
+            && Command().set_function("Display.Clear", FUN_006198a0)->add();
 }
 
 // The textures'
@@ -260,7 +260,7 @@ extern "C" int __stdcall parse_colour(LightColour *color, const char *text)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005b5bb0(Colour *color, const char *text)
+extern "C" int __stdcall read_colour(Colour *color, const char *text)
 {
     float red, green, blue, alpha;
     int count = sscanf(text, "%f,%f,%f,%f", &red, &green, &blue, &alpha);

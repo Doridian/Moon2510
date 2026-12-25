@@ -11,7 +11,7 @@
 #include "terrain.h"
 
 extern "C" unsigned g_world_tick;       // the game's tick
-extern "C" int DAT_009dc3d0;            // 1: no image is taken for what's drawn
+extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
 extern "C" __int64 game_clock();        // the clock
 
@@ -31,7 +31,7 @@ struct Progress {
 // How far through its ticks an effect is, one at least
 static __forceinline int ticks_done(const TimedEffect *effect)
 {
-    int done = effect->field_6c - effect->ticks_left;
+    int done = effect->all_ticks - effect->ticks_left;
     return done ? done : 1;
 }
 
@@ -39,7 +39,7 @@ static __forceinline void take_progress(const TreeMesh *tree, const TimedEffect 
                                         Progress &progress)
 {
     if (!tree->ticks_per_frame) {
-        int whole = effect->field_6c;
+        int whole = effect->all_ticks;
         int done = whole - effect->ticks_left;
         if (done == 0)
             done = 1;
@@ -86,7 +86,7 @@ static __forceinline void take_color(const TreeMesh *tree, const TimedEffect *ef
     color.parts[2] *= g_colour_scale;
     double alpha = progress.rest * tree->alpha + progress.done * tree->alpha2;
     if (tree->alpha_by_ticks) {
-        double done = (double)ticks_done(effect) / effect->field_6c;
+        double done = (double)ticks_done(effect) / effect->all_ticks;
         alpha = done * tree->alpha2 + (1.0f - done) * tree->alpha;
     }
     color.parts[3] = (float)(alpha * g_colour_scale);
@@ -105,7 +105,7 @@ static __forceinline float node_fog()
         x = g_drawn_left;
     if (y < g_drawn_top)
         y = g_drawn_top;
-    return g_cell_looks.elements[(y - g_drawn_top) * g_corner_row - g_drawn_left + x].fog;
+    return g_cell_looks.elements[(y - g_drawn_top) * g_drawn_row_length - g_drawn_left + x].fog;
 }
 
 static __forceinline void set_point(ScreenPoint &point, double x, double y, double z)
@@ -239,7 +239,7 @@ int TreeMesh::draw_laser(const TimedEffect *effect)
     }
 
     Position end(0, 0, 0);
-    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
+    ((TimedEffect *)effect)->get_far_end(&end);
     float across, down;
     take_width(this, effect->heading, across, down);
     Place from, to;
@@ -262,7 +262,7 @@ int TreeMesh::draw_laser_wall(const TimedEffect *effect)
     Position end(0, 0, 0);
     if (!effect)
         return 0;
-    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
+    ((TimedEffect *)effect)->get_far_end(&end);
     float across, down;
     take_width(this, effect->heading, across, down);
     Place from, to;
@@ -321,10 +321,10 @@ int TreeMesh::draw_lightning(const TimedEffect *effect)
 {
     put_node(effect->position.x * (1 / 256.0f), effect->position.y * (1 / 256.0f),
              height_of(effect) * (1 / 256.0f));
-    turn_node(g_camera_direction & 0xff, -effect->field_2b & 0xff, effect->field_2c);
+    turn_node(g_camera_direction & 0xff, -effect->tilt & 0xff, effect->roll);
     g_unlit_brightness = 1.0f;
     Position end(0, 0, 0);
-    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
+    ((TimedEffect *)effect)->get_far_end(&end);
     Progress progress;
     take_progress(this, effect, progress);
     Picture picture;
@@ -391,7 +391,7 @@ int TreeMesh::draw_electrical_cannon(const TimedEffect *effect)
     Position end(0, 0, 0);
     if (!effect)
         return 0;
-    ((TimedEffect *)effect)->FUN_00547ac0_s321(&end);
+    ((TimedEffect *)effect)->get_far_end(&end);
     Progress progress;
     take_progress(this, effect, progress);
     Picture picture;
@@ -475,7 +475,7 @@ void TreeMesh::draw_scaleable_object(const TimedEffect *effect)
     float alone = -1.0f;
     Progress progress;
     take_progress(this, effect, progress);
-    DAT_009dd094 = progress.frame;
+    g_texture_image_index = progress.frame;
     texture->use(progress.frame, 0x1000);
     float scale = rounded((double)progress.done * scale2 + (double)progress.rest * this->scale);
     Colour color;
@@ -485,18 +485,18 @@ void TreeMesh::draw_scaleable_object(const TimedEffect *effect)
         g_node_to_map.rows[row][1] *= scale;
         g_node_to_map.rows[row][2] *= scale;
     }
-    DAT_009dd118(0);
+    g_set_texture_repeat(0);
     g_write_depth(0);
     if (additive) {
         g_blend_adding();
         alone = 255.0f;
     }
-    DAT_009dc3d0 = 1;
-    DAT_009dd17c(&((GeometryMesh *)mesh)->field_5d8, &color, alone);
-    DAT_009dd128(texture, &((GeometryMesh *)mesh)->field_5d8.field_30, 1);
+    g_takes_no_images = 1;
+    g_project_one_colour(&((GeometryMesh *)mesh)->first_node, &color, alone);
+    g_draw_faces(texture, &((GeometryMesh *)mesh)->first_node.faces, 1);
     if (additive)
         g_blend_off();
     g_write_depth(1);
-    DAT_009dd118(1);
-    DAT_009dc3d0 = 0;
+    g_set_texture_repeat(1);
+    g_takes_no_images = 0;
 }

@@ -11,7 +11,7 @@ const int TEX = 0x584554;               // "TEX"
 
 // What Intel's library is told and tells (its JPEG_CORE_PROPERTIES, from the
 // names its documentation gives them); the rest is its own
-struct Type_0061ae50 {
+struct JpegProperties {
     int UseJPEGPROPERTIES;
     BYTE *DIBBytes;
     DWORD DIBWidth;
@@ -32,9 +32,9 @@ struct Type_0061ae50 {
 
 // The library taken in, 0 without; its functions
 extern "C" int FUN_005c2850();
-extern "C" int (__stdcall *DAT_009db26c)(Type_0061ae50 *image);             // begun
-extern "C" int (__stdcall *DAT_009db268)(Type_0061ae50 *image);             // ended
-extern "C" int (__stdcall *DAT_009db264)(Type_0061ae50 *image, int what);   // read: 1 the sizes, 3
+extern "C" int (__stdcall *DAT_009db26c)(JpegProperties *image);            // begun
+extern "C" int (__stdcall *g_end_image_library)(JpegProperties *image);     // ended
+extern "C" int (__stdcall *DAT_009db264)(JpegProperties *image, int what);  // read: 1 the sizes, 3
                                         // the pixels
 
 // MFC's for the images' array
@@ -65,60 +65,60 @@ struct Type_00619e40 {
     DWORD field_8;                      // the flags
 };
 
-extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, int *sides, int *b,
+extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides, int *b,
                                       int *c)
 {
     Type_00619e40 start;
     File file;
-    file.FUN_006f5730(name, 1);
+    file.construct_opened(name, 1);
     if (!file.good()) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     if (!file.read(&start, sizeof start)->good()) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     if (start.field_0 != TEX) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     if (start.field_4 != 1) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     *sides = 1;
     if (start.field_8 & 0x80000000 && !file.read(sides, 4)->good()) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     *c = 1;
     if (start.field_8 & 0x40000000 && !file.read(c, 4)->good()) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     *b = 1;
     if (start.field_8 & 0x10000000 && !file.read(b, 4)->good()) {
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     unsigned count = *sides * *b * *c;
     if (count <= 1) {
-        images->FUN_0061b020(1, -1, 1);
-        int result = images->elements->FUN_0061a2b0(start.field_8, &file);
-        file.FUN_006f5910();
+        images->set_size(1, -1, 1);
+        int result = images->elements->read(start.field_8, &file);
+        file.destruct_called();
         return result;
     }
     array_set_size(images, count);
     for (unsigned i = 0; i < count; i++) {
         Type_00619e40 one;
         if (!file.read(&one, sizeof one)->good() || one.field_0 != TEX || one.field_4 != 1
-            || !images->elements[i].FUN_0061a2b0(one.field_8, &file)) {
-            file.FUN_006f5910();
+            || !images->elements[i].read(one.field_8, &file)) {
+            file.destruct_called();
             return 0;
         }
     }
-    file.FUN_006f5910();
+    file.destruct_called();
     return 1;
 }
 
@@ -126,52 +126,52 @@ extern "C" int __stdcall FUN_00619e40(Class_0073ae50 *images, const char *name, 
 static __forceinline void *room(TextureImage *image, unsigned size)
 {
     DWORD *made = (DWORD *)allocate_cleared(size);
-    if (image->field_2c)
-        deallocate(image->field_2c);
-    image->field_2c = made;
+    if (image->pixels)
+        deallocate(image->pixels);
+    image->pixels = made;
     return made;
 }
 
-int TextureImage::FUN_0061a2b0(DWORD flags, Stream *stream)
+int TextureImage::read(DWORD flags, Stream *stream)
 {
     if (!(flags & 2))
         return 0;
-    field_4 = flags;
-    field_c = 1;
-    field_10 = 1;
-    if (!stream->read(&field_8, 4)->good())
+    image_flags = flags;
+    width = 1;
+    height = 1;
+    if (!stream->read(&file_format, 4)->good())
         return 0;
-    if (flags & 0x1000000 && !stream->read(&field_c, 4)->good())
+    if (flags & 0x1000000 && !stream->read(&width, 4)->good())
         return 0;
-    if (flags & 0x2000000 && !stream->read(&field_10, 4)->good())
+    if (flags & 0x2000000 && !stream->read(&height, 4)->good())
         return 0;
-    field_14 = 1;
-    if (flags & 4 && !stream->read(&field_14, 4)->good())
+    level_count = 1;
+    if (flags & 4 && !stream->read(&level_count, 4)->good())
         return 0;
-    if (flags & 0x10000 && !stream->read(&field_18[0], 4)->good())
+    if (flags & 0x10000 && !stream->read(&extra_numbers[0], 4)->good())
         return 0;
-    if (flags & 0x20000 && !stream->read(&field_18[1], 4)->good())
+    if (flags & 0x20000 && !stream->read(&extra_numbers[1], 4)->good())
         return 0;
-    if (flags & 0x40000 && !stream->read(&field_18[2], 4)->good())
+    if (flags & 0x40000 && !stream->read(&extra_numbers[2], 4)->good())
         return 0;
-    if (flags & 0x80000 && !stream->read(&field_18[3], 4)->good())
+    if (flags & 0x80000 && !stream->read(&extra_numbers[3], 4)->good())
         return 0;
-    unsigned level = field_10 * field_c;
+    unsigned level = height * width;
     unsigned pixels = level;
-    for (unsigned i = 1; i < field_14; i++) {
+    for (unsigned i = 1; i < level_count; i++) {
         level >>= 2;
         pixels += level;
     }
-    field_28 = pixels;
+    pixel_count = pixels;
     int result = 0;
-    switch (field_8) {
+    switch (file_format) {
     case 8:
         room(this, pixels);
-        result = stream->read(field_2c, pixels)->good();
+        result = stream->read(this->pixels, pixels)->good();
         break;
     case 0x8888:
         room(this, pixels * 4);
-        result = stream->read(field_2c, pixels * 4)->good();
+        result = stream->read(this->pixels, pixels * 4)->good();
         break;
     case 0x20000888: {
         int size;
@@ -181,33 +181,33 @@ int TextureImage::FUN_0061a2b0(DWORD flags, Stream *stream)
         BYTE *data = (BYTE *)allocate_cleared(size + 1);
         if (!stream->read(data, size)->good())
             return 0;
-        result = FUN_0061ae50(data, size);
+        result = read_jpeg(data, size);
         deallocate(data);
         break;
     }
     }
-    field_54 = 0;
+    detail_to_upload = 0;
     return result;
 }
 
-int TextureImage::FUN_0061ae50(BYTE *data, int size)
+int TextureImage::read_jpeg(BYTE *data, int size)
 {
-    Type_0061ae50 image;
+    JpegProperties image;
     if (!FUN_005c2850())
         return 0;
     if (DAT_009db26c(&image)) {
-        DAT_009db268(&image);
+        g_end_image_library(&image);
         return 0;
     }
     image.JPGBytes = data;
     image.JPGSizeBytes = size;
     if (DAT_009db264(&image, 1)) {
-        DAT_009db268(&image);
+        g_end_image_library(&image);
         return 0;
     }
     BYTE *pixels = (BYTE *)allocate_cleared(image.JPGWidth * image.JPGHeight * 3);
     if (!pixels) {
-        DAT_009db268(&image);
+        g_end_image_library(&image);
         return 0;
     }
     image.DIBWidth = image.JPGWidth;
@@ -229,14 +229,14 @@ int TextureImage::FUN_0061ae50(BYTE *data, int size)
         break;
     }
     if (DAT_009db264(&image, 3)) {
-        DAT_009db268(&image);
+        g_end_image_library(&image);
         return 0;
     }
-    if (DAT_009db268(&image))
+    if (g_end_image_library(&image))
         return 0;
     // The original never frees pixels
-    for (unsigned i = 0; i < field_c * field_10; i++)
-        field_2c[i] = ((pixels[i * 3 + 2] | 0xffffff00) << 8 | pixels[i * 3 + 1]) << 8
+    for (unsigned i = 0; i < width * height; i++)
+        this->pixels[i] = ((pixels[i * 3 + 2] | 0xffffff00) << 8 | pixels[i * 3 + 1]) << 8
                       | pixels[i * 3];
     return 1;
 }

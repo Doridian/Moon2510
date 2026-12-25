@@ -16,20 +16,20 @@
 #include "port.h"
 #include "objectkind.h"
 
-extern "C" BYTE DAT_007b00a0[256][256];         // by tile, below 0x40 where a tunnel is dug
-extern "C" WORD DAT_0095c8b8[2][256][256];      // the heights of what stands, by layer
-extern "C" WORD DAT_0097c8b8[256][256];         // the tunnels', 0x200 more where there's none
-extern "C" BYTE DAT_008780a0[256][256];         // the terrain's kinds, bits 0 to 2
-extern "C" BYTE DAT_008080a0[256][256];
-extern "C" WORD DAT_008880a0[GRID_WIDTH * GRID_WIDTH];
-extern "C" DWORD DAT_0091c8b8[256][256];
-extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
+extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile, below 0x40 where a tunnel is dug
+extern "C" WORD g_heights_reached[2][256][256];  // the heights of what stands, by layer
+extern "C" WORD g_tunnel_heights[256][256];     // the tunnels', 0x200 more where there's none
+extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
+extern "C" BYTE g_tiles_with_mines[256][256];
+extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];
+extern "C" DWORD g_cell_tiles[256][256];
+extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 
 // The loading window's bar moved on by a step (src/playersave.cpp)
-extern "C" void __stdcall FUN_0046a0d0(int step);
-extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer);
-extern "C" void __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall FUN_00547d50(int x, int y);    // the ground's height
+extern "C" void __stdcall show_loading_step(int step);
+extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
+extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int __stdcall ground_height_at(int x, int y);  // the ground's height
 
 enum { NAME_LND = 0x1301 };
 
@@ -41,7 +41,7 @@ static __forceinline bool open_land(ObjectStream &land, const char *name, const 
                                     unsigned &magic)
 {
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    land.FUN_006eee00(file ? file->FUN_006f5730(
+    land.construct_on(file ? file->construct_opened(
         resource_name(TEMPORARY(Name_maps()), NAME_LND, g_empty_text, name)->chars(), MODE_READ | 0x6000) : 0);
     magic = value_of(id);
     return read_magic(land, magic, MAGIC_LND_4, MAGIC_LND_3);
@@ -54,8 +54,8 @@ int Level::FUN_0055d5b0(const char *file)
     name.init();
     ObjectStream land;
     unsigned magic;
-    if (!open_land(land, file, &header.field_4, magic)) {
-        land.FUN_006eeed0();
+    if (!open_land(land, file, &header.land_id, magic)) {
+        land.destruct_called();
         name.release();
         return 0;
     }
@@ -66,9 +66,9 @@ int Level::FUN_0055d5b0(const char *file)
     for (y = top; y < height + top; y++)
         land.read(&g_ground_height[y][left], width * sizeof(WORD));
     for (y = top; y < height + top; y++)
-        land.read(&DAT_007b00a0[y][left], width);
+        land.read(&g_tunnel_tile_looks[y][left], width);
     for (y = top; y < height + top; y++)
-        land.read(&DAT_008780a0[y][left], width);
+        land.read(&g_terrain_kinds[y][left], width);
     for (y = top; y < height + top; y++)
         land.read(&g_resources[y][left], width);
     int skipped;
@@ -77,11 +77,11 @@ int Level::FUN_0055d5b0(const char *file)
         for (int x = left; x < width + left; x++)
             land.read(&g_water_height[y][x], sizeof(WORD));
     if (!land.good()) {
-        land.FUN_006eeed0();
+        land.destruct_called();
         name.release();
         return 0;
     }
-    land.FUN_006eeed0();
+    land.destruct_called();
     name.release();
     return 1;
 }
@@ -93,7 +93,7 @@ int Level::FUN_0055d9a0(Stream *stream, const char *name)
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
     if (!FUN_0055d5b0(name))
         return 0;
-    FUN_0046a0d0(2);
+    show_loading_step(2);
     int x, y;
     WORD more;
     BYTE more_byte;
@@ -101,18 +101,18 @@ int Level::FUN_0055d9a0(Stream *stream, const char *name)
         for (x = left; x < width + left; x++) {
             stream->read(&more, sizeof more);
             g_ground_height[y][x] += more;
-            DAT_0095c8b8[0][y][x] = g_ground_height[y][x];
+            g_heights_reached[0][y][x] = g_ground_height[y][x];
         }
     for (y = top; y < height + top; y++)
         for (x = left; x < width + left; x++) {
             stream->read(&more_byte, sizeof more_byte);
-            DAT_0097c8b8[y][x] = 0xa00;
-            DAT_007b00a0[y][x] += more_byte;
+            g_tunnel_heights[y][x] = 0xa00;
+            g_tunnel_tile_looks[y][x] += more_byte;
         }
     for (y = top; y < height + top; y++)
         for (x = left; x < width + left; x++) {
             stream->read(&more_byte, sizeof more_byte);
-            DAT_008780a0[y][x] += more_byte;
+            g_terrain_kinds[y][x] += more_byte;
         }
     for (y = top; y < height + top; y++)
         for (x = left; x < width + left; x++) {
@@ -121,7 +121,7 @@ int Level::FUN_0055d9a0(Stream *stream, const char *name)
         }
     for (y = top; y < height + top; y++)
         stream->read(&g_resources[y][left], width);
-    FUN_0046a0d0(3);
+    show_loading_step(3);
     return 1;
 }
 
@@ -132,8 +132,8 @@ int Level::FUN_0055e070(Stream *stream, const char *file)
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
     ObjectStream land;
     unsigned magic;
-    if (!open_land(land, file, &header.field_4, magic)) {
-        land.FUN_006eeed0();
+    if (!open_land(land, file, &header.land_id, magic)) {
+        land.destruct_called();
         return 0;
     }
     ByteText name;
@@ -151,13 +151,13 @@ int Level::FUN_0055e070(Stream *stream, const char *file)
     for (y = top; y < height + top; y++)
         for (x = left; x < width + left; x++) {
             land.read(&was_byte, sizeof was_byte);
-            was_byte = DAT_007b00a0[y][x] - was_byte;
+            was_byte = g_tunnel_tile_looks[y][x] - was_byte;
             stream->write(&was_byte, sizeof was_byte);
         }
     for (y = top; y < height + top; y++)
         for (x = left; x < width + left; x++) {
             land.read(&was_byte, sizeof was_byte);
-            was_byte = DAT_008780a0[y][x] - was_byte;
+            was_byte = g_terrain_kinds[y][x] - was_byte;
             stream->write(&was_byte, sizeof was_byte);
         }
     for (y = top; y < height + top; y++)
@@ -175,7 +175,7 @@ int Level::FUN_0055e070(Stream *stream, const char *file)
         stream->write(&g_resources[y][left], width);
     name.release();
     name.buffer = 0;
-    land.FUN_006eeed0();
+    land.destruct_called();
     return 1;
 }
 
@@ -187,8 +187,8 @@ void Level::FUN_0055e7b0()
 {
     int left = edges.left, top = edges.top;
     int width = edges.right - edges.left, height = edges.bottom - edges.top;
-    FUN_00560c60(0x80000003);
-    FUN_0046a0d0(7);
+    work_out_tiles(0x80000003);
+    show_loading_step(7);
     weather.FUN_0056dcf0();
     int x, y;
     for (y = top >> 2; y < (height + top) >> 2; y++)
@@ -198,9 +198,9 @@ void Level::FUN_0055e7b0()
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                 if (!object->parent && !IS_A(object, OBJECT_VEHICLE))
-                    object->FUN_00546bc0();
+                    object->put_from_save();
             }
-            FUN_0046a0d0(6);
+            show_loading_step(6);
         }
     for (y = top >> 2; y < (height + top) >> 2; y++)
         for (x = left >> 2; x < (width + left) >> 2; x++) {
@@ -209,33 +209,33 @@ void Level::FUN_0055e7b0()
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                 if (!object->parent && IS_A(object, OBJECT_VEHICLE))
-                    object->FUN_00546bc0();
+                    object->put_from_save();
             }
-            FUN_0046a0d0(6);
+            show_loading_step(6);
         }
-    FUN_00560c60(0);
+    work_out_tiles(0);
 }
 
 // A tile nobody can go to
 static __forceinline void wall_off(int x, int y)
 {
-    DAT_0095c8b8[0][y][x] = 0x1fff;
+    g_heights_reached[0][y][x] = 0x1fff;
     g_tiles[y][x] = 0xff;
 }
 
 // All that's by tile, by cell and by sector: bit 0, cleared first, and the
 // land's border walled off; bit 1, not worked out again; bit 31, nothing is
 // from now on, until it's called without
-int Level::FUN_00560c60(int bits)
+int Level::work_out_tiles(int bits)
 {
-    field_28 &= 0x7fffffff;
+    map_bits &= 0x7fffffff;
     int x, y;
     if (bits & 1) {
         for (y = edges.top; y < edges.bottom; y++)
             for (x = edges.left; x < edges.right; x++) {
-                if (DAT_007b00a0[y][x] < 0x40) {
+                if (g_tunnel_tile_looks[y][x] < 0x40) {
                     g_tiles[y][x] = 0x80000;
-                    DAT_0097c8b8[y][x] = 0x800;
+                    g_tunnel_heights[y][x] = 0x800;
                 } else
                     g_tiles[y][x] = 0;
             }
@@ -252,23 +252,23 @@ int Level::FUN_00560c60(int bits)
                 wall_off(x, y);
         }
         for (y = edges.top; y < edges.bottom; y++)
-            memset(&DAT_007c00a0[y][edges.left], 0,
+            memset(&g_height_halves[y][edges.left], 0,
                    (edges.right - edges.left) * sizeof(WORD));
         for (y = edges.top; y < edges.bottom; y++)
-            memset(&DAT_007e80a0[y][edges.left], 0,
+            memset(&g_heights_taken[y][edges.left], 0,
                    (edges.right - edges.left) * sizeof(WORD));
         // 128 bytes a row, but as many cleared as a row has tiles: the last
         // rows of a wide level go past its end, in the original into the
         // grid that's just been cleared
         for (y = edges.top; y < edges.bottom; y++) {
 #ifdef PORT
-            if (y * 128 + edges.right > (int)sizeof DAT_007e00a0)
+            if (y * 128 + edges.right > (int)sizeof g_tile_nibbles)
                 break;
 #endif
-            memset(&DAT_007e00a0[y][edges.left], 0, edges.right - edges.left);
+            memset(&g_tile_nibbles[y][edges.left], 0, edges.right - edges.left);
         }
         for (y = edges.top; y < edges.bottom; y++)
-            memset(&DAT_008080a0[y][edges.left], 0, edges.right - edges.left);
+            memset(&g_tiles_with_mines[y][edges.left], 0, edges.right - edges.left);
         int column = edges.left >> 2;
         int columns = ((edges.right - 1) >> 2) - column + 1;
         int first = edges.top >> 2;
@@ -276,16 +276,16 @@ int Level::FUN_00560c60(int bits)
         for (y = first; y <= last; y++)
             memset(&DAT_0088a0a0[y * GRID_WIDTH + column], 0, columns * sizeof DAT_0088a0a0[0]);
         for (y = first; y <= last; y++)
-            memset(&DAT_008880a0[y * GRID_WIDTH + column], 0, columns * sizeof(WORD));
+            memset(&g_player_stakes[y * GRID_WIDTH + column], 0, columns * sizeof(WORD));
         for (y = first; y <= last; y++)
-            memset(&DAT_0078b09c[y][column], 0, columns);
+            memset(&g_cell_darkness[y][column], 0, columns);
         for (int layer = 0; layer < 2; layer++)
             for (int kind = 0; kind < 2; kind++)
                 for (y = edges.top; y < edges.bottom; y++)
-                    memset(&DAT_0089c8a0[layer][kind][y][edges.left], 0,
+                    memset(&g_region_numbers[layer][kind][y][edges.left], 0,
                            edges.right - edges.left);
         for (y = edges.top; y < edges.bottom; y++)
-            memset(&DAT_0091c8b8[y][edges.left], 0,
+            memset(&g_cell_tiles[y][edges.left], 0,
                    (edges.right - edges.left) * sizeof(DWORD));
     }
     if (!(bits & 2)) {
@@ -295,7 +295,7 @@ int Level::FUN_00560c60(int bits)
             return 0;
     }
     if (bits < 0)
-        field_28 |= 0x80000000;
+        map_bits |= 0x80000000;
     return 1;
 }
 
@@ -303,16 +303,16 @@ int Level::FUN_00560c60(int bits)
 // their regions, the map view, and how high it's flown over them
 int Level::ground_changed(const RECT *tiles, int layer)
 {
-    if ((int)field_28 < 0)
+    if ((int)map_bits < 0)
         return 1;
-    if (FUN_006abd00(this, *tiles, layer)) {
-        FUN_0046a0d0(8);
+    if (ground_changed_in(this, *tiles, layer)) {
+        show_loading_step(8);
         FUN_00562dc0(tiles, layer);
     } else
-        FUN_0046a0d0(8);
-    FUN_0046a0d0(9);
+        show_loading_step(8);
+    show_loading_step(9);
     if (g_map_level == this)
-        FUN_0056b430(tiles->left, tiles->top, tiles->right, tiles->bottom, layer, 1);
+        redraw_map_area(tiles->left, tiles->top, tiles->right, tiles->bottom, layer, 1);
     if (layer == 0) {
         for (int y = tiles->top - 2; y < tiles->bottom + 2; y++)
             for (int x = tiles->left - 2; x < tiles->right + 2; x++) {
@@ -325,30 +325,30 @@ int Level::ground_changed(const RECT *tiles, int layer)
                     for (int across = -2; across <= 2; across++) {
                         if (down + y > edges.top && down + y < edges.bottom - 1
                             && across + x > edges.left && across + x < edges.right - 1)
-                            mean += FUN_00547d50(across + x, down + y);
+                            mean += ground_height_at(across + x, down + y);
                         else
-                            mean += FUN_00547d50(x, y);
+                            mean += ground_height_at(x, y);
                     }
                 mean /= 25;
-                if (mean < FUN_00547d50(x, y) - 0x60)
-                    mean = FUN_00547d50(x, y) - 0x60;
+                if (mean < ground_height_at(x, y) - 0x60)
+                    mean = ground_height_at(x, y) - 0x60;
                 if (y < edges.top + border || y >= edges.bottom - border
                     || x < edges.left + border || x >= edges.right - border)
-                    DAT_007c00a0[y][x] = (WORD)((mean + 0x180) >> 1) | 0xf000;
+                    g_height_halves[y][x] = (WORD)((mean + 0x180) >> 1) | 0xf000;
                 else {
                     WORD kind;
-                    if ((FUN_00547d50(x, y) - field_2c) / 64 < 0)
+                    if ((ground_height_at(x, y) - map_base_height) / 64 < 0)
                         kind = 1;
                     else
-                        kind = (mean < FUN_00547d50(x, y))
-                               + (FUN_00547d50(x, y) - field_2c) / 64 ? 3 : 1;
-                    DAT_007c00a0[y][x] = (WORD)((mean + 0x180) >> 1) | kind << 12;
+                        kind = (mean < ground_height_at(x, y))
+                               + (ground_height_at(x, y) - map_base_height) / 64 ? 3 : 1;
+                    g_height_halves[y][x] = (WORD)((mean + 0x180) >> 1) | kind << 12;
                 }
             }
-        FUN_0046a0d0(10);
+        show_loading_step(10);
     }
     int shown = FUN_00618500(tiles, layer);
     if (layer == 0)
-        FUN_0046a0d0(11);
+        show_loading_step(11);
     return shown;
 }

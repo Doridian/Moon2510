@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from names import Edit, Moved, Names, Row, aligned, old_elf, parameters, problems, wrapped  # noqa: E402
+from names import Code, Comments, Edit, Moved, Names, Ref, Row, aligned, old_elf, parameters, problems, wrapped  # noqa: E402
 
 ROWS = [
     Row("Class_00000010", "Building", "class", "00000010", "a test"),
@@ -84,6 +84,14 @@ def main() -> None:
         ("a long comment", "    f(1, 2);    // so\n", f"    f({long}, {long});    // {'so ' * 20}\n", None),
     ]:
         cases.append((what, wrapped(before, after)[0], after if want_ is None else want_))
+    text = f"    int f(int);     // {'so ' * 30}\n                    // and so on\n"
+    cases.append(("a comment that goes on", wrapped(text.replace("so ", "", 9), text)[0].splitlines()[1],
+                  "                    // so and so on"))
+    rows = [*ROWS, Row("FUN_00423470", "find_tile", "function", "-", "a test")]
+    text = ("struct Building {\n    int field_4;    // Other's field_4\n    // field_4, as 0x423470 has it (vtable 0x423470;\n"
+            "    // 0x423470 to 0x423500)\n}")
+    said = Comments(Names(rows), Code(set()), {Ref("a", text.index("field_4"), "field_4", "field", "Building", "declared", "4")})
+    cases.append(("what a comment says", [e.text for e in sorted(said.edits("a", text))], ["money", "find_tile"]))
     bad = [Row("Class_00000010", "building", "class", "-", "x"), Row("FUN_00000050", "Pay", "function", "-", "x"),
            Row("FUN_00000051", "delete", "function", "-", "x"), Row("FUN_00000052", "right", "function", "-", "")]
     cases.append(("a table's faults", len(problems(bad)), 4))

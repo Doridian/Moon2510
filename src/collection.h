@@ -11,10 +11,10 @@
 #include "string.h"
 
 // The blocks a table's entries come from (MFC's CPlex shape): each block
-// a link and a dword nothing uses, then its entries (0x6ffe20 makes room for
+// a link and a dword nothing uses, then its entries (add_pool_block makes room for
 // both, and the entries start at +8)
 struct BlockLink {
-    BlockLink *field_0;                 // the next block
+    BlockLink *next;                    // the next block
     DWORD field_4;                      // unused: the entries start at 8
 
     void free_chain();                  // the chain given back, from this block on
@@ -25,7 +25,7 @@ extern "C" BlockLink *__stdcall add_pool_block(BlockLink **chain, unsigned count
                                                unsigned size);
 
 // A GUID's hash: 33 times the hash so far plus each byte (the key by value)
-extern "C" unsigned __stdcall FUN_00700500(GUID key);
+extern "C" unsigned __stdcall hash_guid(GUID key);
 
 // A text's hash, case blind (src/strings.cpp)
 extern "C" unsigned int __stdcall hash_ignoring_case(const char *key);
@@ -48,13 +48,13 @@ static __forceinline void destruct_strings(WideText *elements, int count)
 }
 
 // Strings copied, count of them, each then sharing its buffer (CopyElements)
-extern "C" void __stdcall FUN_006ffd50(ByteText *to, const ByteText *from, int count);
+extern "C" void __stdcall copy_strings_called(ByteText *to, const ByteText *from, int count);
 
 // Moves size bytes, which may overlap (the C runtime's memmove, by its code)
-extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size);
+extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size);
 
 // Whether a string is the text, case blind (CompareElements; _stricmp)
-extern "C" BOOL __stdcall FUN_006ffdb0(const ByteText *element, const char *const *key);
+extern "C" BOOL __stdcall is_same_text(const ByteText *element, const char *const *key);
 
 // An array of strings with what the game does to one as a whole (0x14 bytes;
 // vtable 0x73d17c; its first three slots those of the other string arrays):
@@ -62,28 +62,28 @@ extern "C" BOOL __stdcall FUN_006ffdb0(const ByteText *element, const char *cons
 class __declspec(novtable) ByteTextArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_005246a0(class Stream *stream);             // read from a stream
-    virtual int FUN_0046a820(class Stream *stream);             // written to one
+    virtual int read(class Stream *stream);                     // read from a stream
+    virtual int write(class Stream *stream);                    // written to one
     virtual ByteTextArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     typedef ByteText Element;
 
-    ByteTextArray *FUN_006fff60();      // the constructor: empty (of a text's parts is
+    ByteTextArray *construct_called();  // the constructor: empty (of a text's parts is
                                         // WideTextArray's)
 
     // The text's parts between the separators put in at index; how many
-    int FUN_00700030(int index, const char *text, char separator);
-    void FUN_007003d0(int exact);       // sorted: by case too, or case blind
-    ByteTextArray *FUN_00700400(const ByteTextArray *other);    // made a copy; itself
+    int insert_parts(int index, const char *text, char separator);
+    void sort(int exact);               // sorted: by case too, or case blind
+    ByteTextArray *assign(const ByteTextArray *other);          // made a copy; itself
 
-    void FUN_00409700();                // the destructor, shared with the other string arrays
+    void destruct_called();             // the destructor, shared with the other string arrays
     __forceinline void destruct();      // the same inline (src/index.h)
 
     // The size; grow, unless -1, the step it grows by; release: all given
     // back when the size is 0 (shared with the other string arrays)
-    void FUN_004095a0(int size, int grow, int release);
+    void set_size(int size, int grow, int release);
 
     __forceinline void construct()
     {
@@ -96,7 +96,7 @@ public:
     __forceinline void add(const char *text)
     {
         int index = count;
-        FUN_004095a0(index + 1, -1, 1);
+        set_size(index + 1, -1, 1);
         elements[index].assign(text);
     }
 
@@ -104,12 +104,12 @@ public:
     __forceinline void insert_at(int index, const char *text, int count)
     {
         if (index >= this->count) {
-            FUN_004095a0(index + count, -1, 1);
+            set_size(index + count, -1, 1);
         } else {
             int size = this->count;
-            FUN_004095a0(size + count, -1, 1);
+            set_size(size + count, -1, 1);
             destruct_strings(&elements[size], count);
-            FUN_0071eb10(&elements[index + count], &elements[index], (size - index) * sizeof *elements);
+            move_bytes(&elements[index + count], &elements[index], (size - index) * sizeof *elements);
             construct_strings(&elements[index], count);
         }
         for (; count; count--)

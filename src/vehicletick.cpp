@@ -55,20 +55,20 @@ __forceinline int Vehicle::shares_air()
 __forceinline void Vehicle::drop()
 {
     flags &= ~6;
-    if (FUN_0040def0())
-        FUN_0040def0()->FUN_004c4150(this);
+    if (get_leader())
+        get_leader()->FUN_004c4150(this);
     if (player_part())
         player_part()->FUN_004cb810(this, 0);
     FUN_0054c140();
     ++references;
-    FUN_00561ad0(this, -1, -1);
+    take_from_grid(this, -1, -1);
     if (flies()) {
         if (!shares_air()) {
             if (flies() && route) {
                 if (route <= 15) {
                     int x = tile_x();
                     int y = tile_y();
-                    FUN_004b22f0(0, x, y, top_half(x, y), (int)(route & 15) - 1, 1);
+                    occupy_heights(0, x, y, top_half(x, y), (int)(route & 15) - 1, 1);
                 } else {
                     int y = tile_y();
                     int x = tile_x();
@@ -76,17 +76,17 @@ __forceinline void Vehicle::drop()
                     int shift = 0;
                     for (int bits = 8; rest; bits += 8) {
                         step(x, y, (int)((unsigned __int64)way >> shift) & 7);
-                        FUN_004b22f0(0, x, y, (int)(rest & 15) - 1,
-                                     (int)(route >> (bits + 4) & 15) - 1, 1);
+                        occupy_heights(0, x, y, (int)(rest & 15) - 1,
+                                       (int)(route >> (bits + 4) & 15) - 1, 1);
                         shift += 3;
                         rest = route >> (bits + 8);
                     }
                     route &= 0xff;
-                    FUN_004b22f0(0, tile_x(), tile_y(), (int)(route & 15) - 1,
-                                 (int)(route >> 4 & 15) - 1, 1);
+                    occupy_heights(0, tile_x(), tile_y(), (int)(route & 15) - 1,
+                                   (int)(route >> 4 & 15) - 1, 1);
                 }
             } else {
-                FUN_00547380(0, tile_x(), tile_y(), layer(), 1);
+                set_footprint_tiles(0, tile_x(), tile_y(), layer(), 1);
             }
         }
     } else {
@@ -101,16 +101,16 @@ __forceinline void Vehicle::drop()
 
 // 1 while it does something: a fault (its own data, or what it stands on
 // gone) ends the vehicle and not the game
-int Vehicle::FUN_004a7ef0()
+int Vehicle::own_carry_out_action()
 {
     __try {
         if ((BYTE)(entry_values[38] & 7) == 3 && (IsMoving() || route))
             heading += 2;
         if ((BYTE)(entry_values[38] & 7) == 2) {
-            field_179 += field_178 / 6;
+            field_179 += wheel_frame / 6;
             int frame;
             for (frame = 3; frame > 0; frame--)
-                if (field_178 > DAT_00745df4[frame - 1])
+                if (wheel_frame > DAT_00745df4[frame - 1])
                     break;
             animation_frames[1] = frame * 8;
         }
@@ -118,18 +118,18 @@ int Vehicle::FUN_004a7ef0()
             animation_frames[1] ^= 16;
         if (action_state != 2 && action_state != 3) {
             if (flies()) {
-                level_out(field_175);
+                level_out(step_roll);
                 if ((BYTE)(entry_values[38] & 7) != 3 && route > 15)
-                    field_2c = field_175;
+                    roll = step_roll;
             }
             if (entry_values[20] == 2) {
-                level_out(field_175);
-                field_2c = field_175;
+                level_out(step_roll);
+                roll = step_roll;
             }
-            if ((BYTE)(entry_values[38] & 7) == 2 && field_178 > field_16b)
-                field_178--;
+            if ((BYTE)(entry_values[38] & 7) == 2 && wheel_frame > step_end_frame)
+                wheel_frame--;
         }
-        if (ScriptedUnit::FUN_00535c00())
+        if (ScriptedUnit::carry_out_action())
             return 1;
         switch (action_state) {
         case 2:                         // moves
@@ -156,12 +156,12 @@ int Vehicle::FUN_004a7ef0()
             return 1;
         case 4:                         // turns; into a building from state 4
         case 5:
-            if (FUN_004a90d0())
+            if (tick_move())
                 return 1;
             if (flies())
                 flags &= ~0x200000;
             if (action_state == 4) {
-                field_18e = 20;
+                state_wait_ticks = 20;
                 set_action_state(6);
                 return 1;
             }
@@ -169,13 +169,13 @@ int Vehicle::FUN_004a7ef0()
             set_action_state(0);
             return 1;
         case 6:                         // waits for the building to be there
-            if (field_18e > 0) {
-                field_18e--;
+            if (state_wait_ticks > 0) {
+                state_wait_ticks--;
                 set_action_state(6);
                 return 1;
             } else {
                 CountedObject *object = 0;
-                FUN_00549010(tile_x(), tile_y(), layer(), &object);
+                first_object_on(tile_x(), tile_y(), layer(), &object);
                 if (object && IS_A(object, OBJECT_BUILDING)
                     && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
                     if (((Building *)object)->is_on) {
@@ -183,7 +183,7 @@ int Vehicle::FUN_004a7ef0()
                         set_done(1);
                         set_action_state(0);
                     } else {
-                        field_18e = 20;
+                        state_wait_ticks = 20;
                         set_action_state(6);
                     }
                 } else {

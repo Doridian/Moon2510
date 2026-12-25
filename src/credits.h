@@ -6,30 +6,30 @@
 #include "widgets.h"
 #include "window.h"
 
-extern "C" BYTE DAT_00a3c960;           // bit 0: the window behind is let go of
-extern "C" Dialog *DAT_00a3c964;            // the window
-extern "C" Dialog *DAT_00a3c968;            // the one behind it
-extern "C" int DAT_00a3c96c;            // bit 0: they're shown
-extern "C" int DAT_00a3c970;            // how far the first line is scrolled, in pixels
-extern "C" int DAT_00a3c974;            // the lines shown: where they start in the text
-extern "C" int DAT_00a3c978;            // and end
-extern "C" WideText *DAT_00a3c97c; // the text
+extern "C" BYTE g_credits_window_released;  // bit 0: the window behind is let go of
+extern "C" Dialog *g_credits_window;        // the window
+extern "C" Dialog *g_credits_background;    // the one behind it
+extern "C" int g_credits_flags;         // bit 0: they're shown
+extern "C" int g_credits_scroll;        // how far the first line is scrolled, in pixels
+extern "C" int g_credits_text_start;    // the lines shown: where they start in the text
+extern "C" int g_credits_text_end;      // and end
+extern "C" WideText *g_credits_text; // the text
 
 // The credits' text on their window
-class Class_0073b100 : public EditControl {
+class CreditsText : public EditControl {
 public:
-    Class_0073b100 *FUN_00626560(unsigned flags);   // slot 0: the deleting destructor
+    CreditsText *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
 
     static const Vftable vftable;
 };
 
 // The next line of the credits' file that says something, or 0 (src/briefing.cpp)
-extern "C" WCHAR *__stdcall FUN_00626cd0(Stream *file, WCHAR *line);
+extern "C" WCHAR *__stdcall next_credits_line(Stream *file, WCHAR *line);
 // Its text added to one, or 0 (src/credits.cpp)
-extern "C" int __stdcall FUN_00626590(WideText *text);
-extern "C" int __stdcall FUN_00626090(Dialog *dialog);          // the window's controls made
+extern "C" int __stdcall add_credits_line(WideText *text);
+extern "C" int __stdcall make_credits_controls(Dialog *dialog);  // the window's controls made
 // The windows' procedures
-extern "C" int __stdcall FUN_00625900(Dialog *dialog, unsigned message, int a, int b);
-extern "C" int __stdcall FUN_006259f0(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall credits_background_procedure(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int a, int b);
 
 #endif

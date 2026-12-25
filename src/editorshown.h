@@ -27,8 +27,8 @@ static __forceinline void show_nothing(MeshButton *view)
 {
     NineMeshes meshes;
     for (int i = 0; i < 5; i++)
-        view->FUN_0062f060(i);
-    view->FUN_0062ec80(meshes.field_0, 0, 0, 0.5f, 0, 0, 0);
+        view->remove_mesh(i);
+    view->set_meshes(meshes.meshes, 0, 0, 0.5f, 0, 0, 0);
     meshes.drop();
 }
 
@@ -70,7 +70,7 @@ static __forceinline void add_named_mesh(NineMeshes &meshes, int &count, char *n
         if (other == -1)
             return;
         const ParameterValue *values = g_parameters.values_by_id(other);
-        if (!values || !hold_mesh(meshes.field_0[count + 4], values[1].text))
+        if (!values || !hold_mesh(meshes.meshes[count + 4], values[1].text))
             return;
     }
     int entry = g_parameters.find_entry(name);
@@ -79,7 +79,7 @@ static __forceinline void add_named_mesh(NineMeshes &meshes, int &count, char *n
     const ParameterValue *values = g_parameters.values_by_id(entry);
     if (!values)
         return;
-    hold_mesh(meshes.field_0[count++], values[1].text);
+    hold_mesh(meshes.meshes[count++], values[1].text);
 }
 
 #endif

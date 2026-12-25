@@ -16,7 +16,7 @@
 #include "race.h"
 #include "objectkind.h"
 
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
 extern "C" unsigned g_world_tick;        // the game's time, in ticks
 
@@ -28,10 +28,10 @@ static __forceinline Building *building_at(ObjectArray *list, int index)
 // --- arrays a function keeps between its calls ------------------------------
 
 // The orders being carried out: 0x4c86b0's, made at its first call
-extern "C" Class_00733bb4 DAT_0076cfc0;
+extern "C" PendingOrderArray g_carried_out_orders;
 extern "C" BYTE DAT_0076cfd4;           // bit 0 once it is
 // 0x4cc940's: how many units have each name, and which numbers are taken
-extern "C" NumberArray DAT_0076cfa8;
+extern "C" NumberArray g_unit_name_numbers;
 extern "C" NumberArray DAT_0076cf90;
 extern "C" BYTE DAT_0076cfbc;           // bits 0 and 1 for the two
 // 0x4cce50's
@@ -47,7 +47,7 @@ void __cdecl FUN_004cd350();
 
 static __forceinline void destruct_words(NumberArray *array)
 {
-    set_vftable(array, &Class_0072b6b0::vftable);
+    set_vftable(array, &NumberArrayBase::vftable);
     if (array->elements) {
         deallocate(array->elements);
         array->elements = 0;
@@ -62,7 +62,7 @@ void __cdecl FUN_004ccdd0()
 
 void __cdecl FUN_004cce10()
 {
-    destruct_words(&DAT_0076cfa8);
+    destruct_words(&g_unit_name_numbers);
 }
 
 void __cdecl FUN_004cd310()
@@ -77,7 +77,7 @@ void __cdecl FUN_004cd350()
 
 // --- the tick ---------------------------------------------------------------
 
-static __forceinline void remove_all(Class_00733bb4 *orders)
+static __forceinline void remove_all(PendingOrderArray *orders)
 {
     if (orders->count > 0) {
         PendingOrder *gone = orders->elements;
@@ -87,7 +87,7 @@ static __forceinline void remove_all(Class_00733bb4 *orders)
     }
 }
 
-// 0 to 100 by the time of day, as 0x4c95d0 has it
+// 0 to 100 by the time of day, as PlayerPart::light_of_day has it
 static __forceinline int light(int time)
 {
     if (time > 0x46 && time <= 0x5f)
@@ -104,25 +104,25 @@ int PlayerPart::FUN_004c86b0(int a)
     if (!player)
         return 0;
     int i;
-    if (field_108) {
+    if (has_waiting_order) {
         if (!(DAT_0076cfd4 & 1)) {
             DAT_0076cfd4 |= 1;
-            construct_array(&DAT_0076cfc0);
-            FUN_0071e4c5(FUN_004c8f10);
+            construct_array(&g_carried_out_orders);
+            register_exit(FUN_004c8f10);
         }
-        remove_all(&DAT_0076cfc0);
-        DAT_0076cfc0.FUN_004d22b0(pending_orders.count, -1, 1);
+        remove_all(&g_carried_out_orders);
+        g_carried_out_orders.set_size(pending_orders.count, -1, 1);
         PendingOrder *from = pending_orders.elements;
-        PendingOrder *to = DAT_0076cfc0.elements;
+        PendingOrder *to = g_carried_out_orders.elements;
         for (int count = pending_orders.count; count--; )
             (to++)->FUN_004c7260(from++);
         remove_all(&pending_orders);
-        field_108 = 0;
-        int orders = DAT_0076cfc0.count;
+        has_waiting_order = 0;
+        int orders = g_carried_out_orders.count;
         for (int k = 0; k < orders; k++)
-            switch (DAT_0076cfc0.elements[k].field_0) {
+            switch (g_carried_out_orders.elements[k].kind) {
             case 0: {
-                UnitCommand *command = DAT_0076cfc0.elements[k].field_4;
+                UnitCommand *command = g_carried_out_orders.elements[k].command;
                 if (command->type >= 0x151 && command->type <= 0x167) {
                     switch (command->type) {
                     case COMMAND_CREATE_PLATOON:
@@ -130,7 +130,7 @@ int PlayerPart::FUN_004c86b0(int a)
                     case 0x15f:
                     case COMMAND_ADD_UNIT_TO_SPECIAL_TAB:
                     case COMMAND_REMOVE_UNIT_FROM_SPECIAL_TAB:
-                        FUN_004c9910(command, &DAT_0076cfc0.elements[k].field_8);
+                        FUN_004c9910(command, &g_carried_out_orders.elements[k].objects);
                         break;
                     case COMMAND_RESEARCH_ITEM:
                     case 0x153:
@@ -150,19 +150,19 @@ int PlayerPart::FUN_004c86b0(int a)
                     case 0x163:
                     case 0x164:
                     case 0x165:
-                        FUN_004c96e0(command);
+                        carry_out_player_command(command);
                         break;
                     }
                 } else {
-                    int objects = DAT_0076cfc0.elements[k].field_8.count;
+                    int objects = g_carried_out_orders.elements[k].objects.count;
                     for (int n = 0; n < objects; n++) {
                         CActive *object = (CActive *)
-                            DAT_0076cfc0.elements[k].field_8.elements[n];
+                            g_carried_out_orders.elements[k].objects.elements[n];
                         if (object->flags & 2) {
                             __try {
                                 if (object->player_part()->player->player_bit == player->player_bit)
-                                    ((CActive *)DAT_0076cfc0.elements[k].field_8.elements[n])
-                                        ->FUN_0040df70(command);
+                                    ((CActive *)g_carried_out_orders.elements[k].objects.elements[n])
+                                        ->take_command(command);
                             } __except (1) {
                             }
                         }
@@ -171,30 +171,30 @@ int PlayerPart::FUN_004c86b0(int a)
                 break;
             }
             case 1:
-                player->FUN_0046f830(&DAT_0076cfc0.elements[k].field_1c);
+                player->FUN_0046f830(&g_carried_out_orders.elements[k].record);
                 break;
             case 2:
-                player->FUN_0046f870(&DAT_0076cfc0.elements[k].field_1c);
+                player->FUN_0046f870(&g_carried_out_orders.elements[k].record);
                 break;
             }
-        if (DAT_0076cfc0.count > 0) {
-            PendingOrder *gone = DAT_0076cfc0.elements;
-            for (int count = DAT_0076cfc0.count; count; count--, gone++)
+        if (g_carried_out_orders.count > 0) {
+            PendingOrder *gone = g_carried_out_orders.elements;
+            for (int count = g_carried_out_orders.count; count; count--, gone++)
                 gone->destruct();
-            DAT_0076cfc0.count = 0;
+            g_carried_out_orders.count = 0;
         }
     }
     if (player->race == RACE_LC) {
         int time = g_world_tick >> 6 & 0xff;
-        if (time != (int)field_4c) {
-            field_4c = time;
+        if (time != (int)message_time) {
+            message_time = time;
             i = -1;
-            while (List<Inline>::next_live(field_28, i))
-                building_at(field_28, i)->FUN_00423250(time, 0);
+            while (List<Inline>::next_live(sources, i))
+                building_at(sources, i)->FUN_00423250(time, 0);
             int percent = light(time);
             i = -1;
-            while (List<Inline>::next_live(field_28, i))
-                building_at(field_28, i)->FUN_00423020(percent, 0);
+            while (List<Inline>::next_live(sources, i))
+                building_at(sources, i)->FUN_00423020(percent, 0);
         }
     }
     i = -1;
@@ -202,11 +202,11 @@ int PlayerPart::FUN_004c86b0(int a)
         UnitList *unit = unit_lists->elements[i];
         if (unit)
             ++unit->references;
-        if (!unit->FUN_004776d0(a)) {
+        if (!unit->tick(a)) {
             List<ByDeleting>::remove(unit_lists, i);
             i--;
             if (game_interface)
-                game_interface->FUN_004895c0(unit);
+                game_interface->unit_list_removed(unit);
         }
         release(unit);
     }
@@ -222,14 +222,14 @@ int PlayerPart::FUN_004c86b0(int a)
     i = -1;                                                                 \
     while (List<ByDeleting>::next_live(list, i)) {                          \
         __try {                                                             \
-            ((MapObject *)list->elements[i])->FUN_00547ac0_s15(level);      \
+            ((MapObject *)list->elements[i])->leave_level(level);           \
         } __except (1) {                                                    \
         }                                                                   \
     }
 
 static __forceinline bool has_command(const PendingOrder *order)
 {
-    return order->field_0 == 0 && order->field_4;
+    return order->kind == 0 && order->command;
 }
 
 static __forceinline PlayerPart *part_of(CountedObject *object)
@@ -243,31 +243,31 @@ void PlayerPart::FUN_004caaa0(Level *level)
 {
     int i;
     TELL_EACH(buildings)
-    TELL_EACH(field_30)
+    TELL_EACH(carried_buildings)
     TELL_EACH(field_34)
     TELL_EACH(field_280)
     TELL_EACH(unit_lists)
     TELL_EACH(vehicles)
-    int count = field_f4.count;
+    int count = objects_to_supply.count;
     int k;
     for (k = 0; k < count; )
-        if (part_of(field_f4.elements[k])->level == level) {
-            List<ByDeleting>::remove_at(&field_f4, k);
+        if (part_of(objects_to_supply.elements[k])->level == level) {
+            List<ByDeleting>::remove_at(&objects_to_supply, k);
             count--;
         } else {
             k++;
         }
     count = pending_orders.count;
     for (k = 0; k < count; )
-        if (has_command(&pending_orders.elements[k]) && pending_orders.elements[k].field_4->target_object
-            && part_of(pending_orders.elements[k].field_4->target_object)
-            && part_of(pending_orders.elements[k].field_4->target_object)->level == level) {
+        if (has_command(&pending_orders.elements[k]) && pending_orders.elements[k].command->target_object
+            && part_of(pending_orders.elements[k].command->target_object)
+            && part_of(pending_orders.elements[k].command->target_object)->level == level) {
             pending_orders.remove_at(k);
             count--;
         } else {
-            for (int n = 0; n < pending_orders.elements[k].field_8.count; )
-                if (part_of(pending_orders.elements[k].field_8.elements[n])->level == level)
-                    List<Inline>::remove_at(&pending_orders.elements[k].field_8, n);
+            for (int n = 0; n < pending_orders.elements[k].objects.count; )
+                if (part_of(pending_orders.elements[k].objects.elements[n])->level == level)
+                    List<Inline>::remove_at(&pending_orders.elements[k].objects, n);
                 else
                     n++;
             k++;
@@ -279,24 +279,24 @@ void PlayerPart::FUN_004caaa0(Level *level)
 // --- a player's things in the level shown ------------------------------------
 
 extern "C" Level *g_current_level;          // the level shown
-extern "C" void __stdcall FUN_004d0920(Level *level, int a, int x, int y, int layer,
-                                       int b);
+extern "C" void __stdcall kill_area(Level *level, int a, int x, int y, int layer,
+                                    int b);
 
 // A player's things in the level shown, over all of it and on both layers
-// (0x4d0920 is KillArea's), after its part's scripts are told
-void __stdcall FUN_004d1ab0(int player)
+// (kill_area is KillArea's), after its part's scripts are told
+void __stdcall clear_player_from_level(int player)
 {
     Level *level = g_current_level;
     if (!level || player >= 16 || !g_players[player])
         return;
     if (g_players[player]->part_in(level_index(level)))
         g_players[player]->part_in(level_index(level))->ai->FUN_005881b0();
-    FUN_004d0920(level, 1 << player,
-                 level->edges.left + (level->edges.right - level->edges.left) / 2,
-                 level->edges.top + (level->edges.bottom - level->edges.top) / 2, 0, 0xff);
-    FUN_004d0920(level, 1 << player,
-                 level->edges.left + (level->edges.right - level->edges.left) / 2,
-                 level->edges.top + (level->edges.bottom - level->edges.top) / 2, 1, 0xff);
+    kill_area(level, 1 << player,
+              level->edges.left + (level->edges.right - level->edges.left) / 2,
+              level->edges.top + (level->edges.bottom - level->edges.top) / 2, 0, 0xff);
+    kill_area(level, 1 << player,
+              level->edges.left + (level->edges.right - level->edges.left) / 2,
+              level->edges.top + (level->edges.bottom - level->edges.top) / 2, 1, 0xff);
 }
 
 // --- a unit made of several objects -----------------------------------------
@@ -307,7 +307,7 @@ static __forceinline void make_words(NumberArray *array, BYTE &made, BYTE bit,
     if (!(made & bit)) {
         made |= bit;
         construct_array(array);
-        FUN_0071e4c5(destroy);
+        register_exit(destroy);
     }
 }
 
@@ -333,33 +333,33 @@ static __forceinline int units_group(int race)
 
 void PlayerPart::FUN_004cc940(int *id, int *number)
 {
-    make_words(&DAT_0076cfa8, DAT_0076cfbc, 1, FUN_004cce10);
+    make_words(&g_unit_name_numbers, DAT_0076cfbc, 1, FUN_004cce10);
     make_words(&DAT_0076cf90, DAT_0076cfbc, 2, FUN_004ccdd0);
-    remove_all(&DAT_0076cfa8);
+    remove_all(&g_unit_name_numbers);
     remove_all(&DAT_0076cf90);
     *id = g_parameters.FUN_004ba710(units_group(player->race));
-    DAT_0076cfa8.set_size(g_parameters.groups.elements[*id >> 16].entry_count);
+    g_unit_name_numbers.set_size(g_parameters.groups.elements[*id >> 16].entry_count);
     int i;
-    for (i = 0; i < DAT_0076cfa8.count; i++)
-        DAT_0076cfa8.elements[i] = 0;
+    for (i = 0; i < g_unit_name_numbers.count; i++)
+        g_unit_name_numbers.elements[i] = 0;
     i = -1;
     while (List<ByDeleting>::next_live(unit_lists, i))
-        DAT_0076cfa8.elements[unit_lists->elements[i]->entry_id & 0xffff]++;
+        g_unit_name_numbers.elements[unit_lists->elements[i]->entry_id & 0xffff]++;
     int fewest = 0x7fffffff;
     int found = -1;
-    for (i = 0; i < DAT_0076cfa8.count; i++)
-        if (DAT_0076cfa8.elements[i] < fewest) {
-            fewest = DAT_0076cfa8.elements[i];
+    for (i = 0; i < g_unit_name_numbers.count; i++)
+        if (g_unit_name_numbers.elements[i] < fewest) {
+            fewest = g_unit_name_numbers.elements[i];
             found = i;
         }
     *id = (*id & 0xffff0000) + found;
     i = -1;
     while (List<ByDeleting>::next_live_at(unit_lists, i)) {
         UnitList *unit = unit_lists->elements[i];
-        if ((int)unit->entry_id == *id && unit->field_158 >= 0) {
-            int taken = unit->field_158;
+        if ((int)unit->entry_id == *id && unit->list_number >= 0) {
+            int taken = unit->list_number;
             if (taken >= DAT_0076cf90.count)
-                DAT_0076cf90.FUN_006c5cd0(taken + 1, -1, 1);
+                DAT_0076cf90.set_size_called(taken + 1, -1, 1);
             DAT_0076cf90.elements[taken] = 1;
         }
     }
@@ -367,7 +367,7 @@ void PlayerPart::FUN_004cc940(int *id, int *number)
         if (!DAT_0076cf90.elements[i])
             break;
     *number = i;
-    remove_all(&DAT_0076cfa8);
+    remove_all(&g_unit_name_numbers);
     remove_all(&DAT_0076cf90);
 }
 
@@ -399,10 +399,10 @@ void PlayerPart::FUN_004cce50(int *id, int *number)
     i = -1;
     while (List<ByDeleting>::next_live(unit_lists, i)) {
         UnitList *unit = unit_lists->elements[i];
-        if ((int)unit->entry_id == *id && unit->units.count > 0 && unit->field_158 >= 0) {
-            int taken = unit->field_158;
+        if ((int)unit->entry_id == *id && unit->units.count > 0 && unit->list_number >= 0) {
+            int taken = unit->list_number;
             if (taken >= DAT_0076cf60.count)
-                DAT_0076cf60.FUN_006c5cd0(taken + 1, -1, 1);
+                DAT_0076cf60.set_size_called(taken + 1, -1, 1);
             DAT_0076cf60.elements[taken] = 1;
         }
     }
@@ -466,15 +466,15 @@ void PlayerPart::FUN_004ca340(OrderArray *objects)
                 }
             }
             if (like) {
-                unit->FUN_004c1560(like->entry_id, like->field_158);
+                unit->FUN_004c1560(like->entry_id, like->list_number);
             } else {
                 FUN_004cce50(&id, &number);
-                if ((unsigned)id != unit->entry_id || number != unit->field_158)
+                if ((unsigned)id != unit->entry_id || number != unit->list_number)
                     unit->FUN_004c1560(id, number);
             }
-            unit->FUN_00547ac0(-1);
-            FUN_004cd3a0(unit);
-            UnitCommand *command = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+            unit->set_up(-1);
+            add_group(unit);
+            UnitCommand *command = (UnitCommand *)allocate_command(sizeof(UnitCommand));
             command = command ? command->construct(0x38) : 0;
             switch (kinds) {
             case 1:

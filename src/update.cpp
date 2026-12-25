@@ -18,21 +18,21 @@
 #include "objectkind.h"
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
-extern "C" int DAT_00745714;            // two settings
-extern "C" int DAT_00745718;
+extern "C" int g_interface_show_map_at_start;  // two settings
+extern "C" int g_interface_show_panel_at_start;
 extern "C" HINSTANCE g_instance;
-extern "C" const GUID DAT_00730960;     // no id
+extern "C" const GUID g_null_id;        // no id
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall FUN_00652a70(int a);
-extern "C" void __stdcall FUN_00652810(int a);
-extern "C" void __stdcall FUN_00652910(int a);
+extern "C" void __stdcall show_production_panel(int a);
+extern "C" void __stdcall show_map(int a);
+extern "C" void __stdcall show_selection_panel(int a);
 extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
+extern "C" int __stdcall show_lasting_text(const WCHAR *text, int a);  // the console's text shown
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
 extern "C" void __stdcall list_object_ids(IdArray *ids);
-extern "C" int DAT_0076cbb0;            // whether the temperature's shown,
-extern "C" int DAT_007456fc;            // and the time
+extern "C" int g_shows_temperature;     // whether the temperature's shown,
+extern "C" int g_shows_time;            // and the time
 extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file
                                         // of a player's colour read, by its name
 
@@ -67,7 +67,7 @@ extern "C" void __stdcall load_banner(ByteText *name, int colour);          // t
         return 0; \
     }
 
-PLAYERS_FILE(FUN_00494040, 0x1b04, DAT_0076bfc0, FUN_00494300, DAT_0076bfbc, FUN_004942d0,
+PLAYERS_FILE(read_player_file_names, 0x1b04, DAT_0076bfc0, FUN_00494300, DAT_0076bfbc, FUN_004942d0,
              DAT_0076bfc4)
 PLAYERS_FILE(FUN_00494330, 0x1b06, DAT_0076bfb4, FUN_004945f0, DAT_0076bfb0, FUN_004945c0,
              DAT_0076bfb8)
@@ -75,7 +75,7 @@ PLAYERS_FILE(FUN_00494330, 0x1b06, DAT_0076bfb4, FUN_004945f0, DAT_0076bfb0, FUN
 // A held id let go of, out of line, and the entry's name
 static __forceinline void drop(IndexRecord &entry)
 {
-    ((HeldReference *)&entry.archive_id)->FUN_006cde90();
+    ((HeldReference *)&entry.archive_id)->let_go_called();
     entry.entry_name.release();
     entry.entry_name.buffer = 0;
 }
@@ -96,7 +96,7 @@ static __forceinline void drop_all(IndexRecord &entry)
 // The id an entry holds, or none
 static __forceinline const GUID *id_of(const IndexRecord &entry)
 {
-    return entry.archive_id ? &entry.archive_id->field_8 : &DAT_00730960;
+    return entry.archive_id ? &entry.archive_id->id : &g_null_id;
 }
 
 // The id the index holds for a name; done: how the entry is let go of
@@ -107,7 +107,7 @@ static __forceinline const GUID *name(const char *file) \
     entry.construct();    \
     if (!g_index.find_file(file, &entry)) {         \
         drop(entry); \
-        return &DAT_00730960; \
+        return &g_null_id;    \
     } \
     const GUID *id = id_of(entry); \
     done(entry); \
@@ -137,21 +137,21 @@ static __forceinline void give_second(int player, const GUID *id)
 
 STATIC_STRING(DAT_0076cb94, FUN_0047d620)
 STATIC_STRING(DAT_0076cb90, FUN_0047d5f0)
-extern "C" BYTE DAT_0076cb98;
+extern "C" BYTE g_interface_shown_statics;
 
-void GameInterface::FUN_0047d370()
+void GameInterface::interface_shown()
 {
     if (g_production_panel) {
-        int shown = g_production_panel->FUN_004f3040();
+        int shown = g_production_panel->show_selected();
         if (shown == 1)
-            FUN_00652a70(1);
+            show_production_panel(1);
         else if (shown == 2)
-            FUN_00652a70(0);
+            show_production_panel(0);
     }
     if (!(g_turn_flags & TURNS_NETWORK)) {
-        START_STATIC(DAT_0076cb94, DAT_0076cb98, 1, FUN_0047d620)
-        START_STATIC(DAT_0076cb90, DAT_0076cb98, 2, FUN_0047d5f0)
-        if (FUN_00494040(&DAT_0076cb94)) {
+        START_STATIC(DAT_0076cb94, g_interface_shown_statics, 1, FUN_0047d620)
+        START_STATIC(DAT_0076cb90, g_interface_shown_statics, 2, FUN_0047d5f0)
+        if (read_player_file_names(&DAT_0076cb94)) {
             const GUID *id = file_id(DAT_0076cb94.buffer->text);
             give_first(part->player_number, id);
         }
@@ -160,61 +160,61 @@ void GameInterface::FUN_0047d370()
             give_second(part->player_number, id);
         }
     }
-    FUN_0048f560(is_paused(), 0);
+    show_pause(is_paused(), 0);
 }
 
 // --- the players' files sent ------------------------------------------------
 
 STATIC_STRING(DAT_0076bfcc, FUN_00493d40)
 STATIC_STRING(DAT_0076bfc8, FUN_00493d10)
-extern "C" BYTE DAT_0076bfd0;
+extern "C" BYTE g_send_player_files_statics;
 
 // This player's files, found again and sent to the other machines
-void GameInterface::FUN_004939c0()
+void GameInterface::send_player_files()
 {
     int player = part->player_number;
-    if (field_4ac[player].field_8.count > 0)
-        field_4ac[player].field_8.count = 0;
-    START_STATIC(DAT_0076bfcc, DAT_0076bfd0, 1, FUN_00493d40)
-    START_STATIC(DAT_0076bfc8, DAT_0076bfd0, 2, FUN_00493d10)
-    if (FUN_00494040(&DAT_0076bfcc))
-        field_4ac[player].field_1c = *file_id(DAT_0076bfcc.buffer->text);
+    if (files_by_player[player].file_ids.count > 0)
+        files_by_player[player].file_ids.count = 0;
+    START_STATIC(DAT_0076bfcc, g_send_player_files_statics, 1, FUN_00493d40)
+    START_STATIC(DAT_0076bfc8, g_send_player_files_statics, 2, FUN_00493d10)
+    if (read_player_file_names(&DAT_0076bfcc))
+        files_by_player[player].first_id = *file_id(DAT_0076bfcc.buffer->text);
     else
-        field_4ac[player].field_1c = g_no_guid;
+        files_by_player[player].first_id = g_no_guid;
     if (FUN_00494330(&DAT_0076bfc8))
-        field_4ac[player].field_2c = *file_id(DAT_0076bfc8.buffer->text);
+        files_by_player[player].second_id = *file_id(DAT_0076bfc8.buffer->text);
     else
-        field_4ac[player].field_2c = g_no_guid;
-    list_object_ids(&field_4ac[player].field_8);
-    int size = (field_4ac[player].field_8.count + 3) * sizeof(GUID);
-    if (size > field_3dc) {
-        if (field_3d8)
-            deallocate(field_3d8);
-        field_3dc = size;
-        field_3d8 = (BYTE *)allocate_cleared(size);
+        files_by_player[player].second_id = g_no_guid;
+    list_object_ids(&files_by_player[player].file_ids);
+    int size = (files_by_player[player].file_ids.count + 3) * sizeof(GUID);
+    if (size > waiting_size) {
+        if (waiting_bytes)
+            deallocate(waiting_bytes);
+        waiting_size = size;
+        waiting_bytes = (BYTE *)allocate_cleared(size);
     }
-    Type_004939c0 *message = (Type_004939c0 *)field_3d8;
-    message->field_0 = 3;
-    message->field_4 = size & 0xffff;
-    message->field_8 = (BYTE)part->player_number;
-    message->field_c = field_4ac[player].field_1c;
-    message->field_1c = field_4ac[player].field_2c;
-    message->field_2c = field_4ac[player].field_8.count;
-    if (message->field_2c > 0)
-        memcpy(message->field_30, field_4ac[player].field_8.elements,
-               message->field_2c * sizeof(GUID));
+    PlayerFilesMessage *message = (PlayerFilesMessage *)waiting_bytes;
+    message->kind = 3;
+    message->size = size & 0xffff;
+    message->player = (BYTE)part->player_number;
+    message->first_id = files_by_player[player].first_id;
+    message->second_id = files_by_player[player].second_id;
+    message->id_count = files_by_player[player].file_ids.count;
+    if (message->id_count > 0)
+        memcpy(message->ids, files_by_player[player].file_ids.elements,
+               message->id_count * sizeof(GUID));
     FUN_00699610((BYTE *)message, size);
 }
 
 // --- what's shown, each 15 ticks --------------------------------------------
 
-STATIC_TEXT(DAT_0076c0d4, FUN_0048ea50)
-extern "C" BYTE DAT_0076c0d8;
+STATIC_TEXT(g_temperature_format_text, destruct_temperature_format_text)
+extern "C" BYTE g_refresh_status_line_statics;
 
 // One of the panel's texts set, and to nothing
 static __forceinline void show(int id, WideText &text)
 {
-    ((Control *)child(DAT_00a3d224, id))->set_text(&text);
+    ((Control *)child(g_text_panel, id))->set_text(&text);
 }
 
 static __forceinline void show_none(int id)
@@ -235,41 +235,42 @@ static __forceinline int tens(int minute)
 
 // The temperature, the time, the wind and the level's text, each if it has
 // changed
-void GameInterface::FUN_0047e970()
+void GameInterface::refresh_status_line()
 {
     WideText text;
     text.init();
-    int temperature = part->get_level()->field_ec;
-    if (temperature != field_374) {
-        if (DAT_0076cbb0) {
-            START_STATIC(DAT_0076c0d4, DAT_0076c0d8, 1, FUN_0048ea50)
-            if (DAT_0076c0d4.buffer->length == 0)
-                look_up_text(&DAT_0076c0d4, "translateTemperatureFormat");
-            format_wide(&text, DAT_0076c0d4.buffer->text, temperature);
+    int temperature = part->get_level()->daylight;
+    if (temperature != shown_temperature) {
+        if (g_shows_temperature) {
+            START_STATIC(g_temperature_format_text, g_refresh_status_line_statics, 1,
+                         destruct_temperature_format_text)
+            if (g_temperature_format_text.buffer->length == 0)
+                look_up_text(&g_temperature_format_text, "translateTemperatureFormat");
+            format_wide(&text, g_temperature_format_text.buffer->text, temperature);
             show(0x2110, text);
-        } else if (field_374 == 0x80000000 && !DAT_007456fc)
+        } else if (shown_temperature == 0x80000000 && !g_shows_time)
             show_none(0x2110);
-        field_374 = temperature;
+        shown_temperature = temperature;
     }
     int time = (int)(g_world_tick & 0x3fff) * 1440 / 0x3fff;
     int hour = time / 60;
     int minute = time % 60;
-    if (hour != field_384 || minute / 10 != field_385 / 10) {
-        if (DAT_007456fc) {
+    if (hour != shown_hour || minute / 10 != shown_minute / 10) {
+        if (g_shows_time) {
             minute = tens(minute);
-            FUN_0048f220(hour, minute, &text);
+            format_time(hour, minute, &text);
             show(0x2110, text);
-        } else if (field_384 == 0xff && !DAT_0076cbb0)
+        } else if (shown_hour == 0xff && !g_shows_temperature)
             show_none(0x2110);
-        field_385 = (BYTE)minute;
-        field_384 = (BYTE)hour;
+        shown_minute = (BYTE)minute;
+        shown_hour = (BYTE)hour;
     }
     Level *level = part->get_level();
-    int x = level->field_f0;
-    int y = level->field_f4;
-    if (x != field_378 || y != field_37c) {
-        if (part->get_level()->field_f8 > 0)
-            FUN_0048ea80(part->get_level()->field_f8, x, y, &text);
+    int x = level->wind_x;
+    int y = level->wind_y;
+    if (x != shown_wind_x || y != shown_wind_y) {
+        if (part->get_level()->wind_strength > 0)
+            format_wind(part->get_level()->wind_strength, x, y, &text);
         else {
             WideText empty;
             empty.init();
@@ -277,13 +278,13 @@ void GameInterface::FUN_0047e970()
             empty.release();
         }
         show(0x2111, text);
-        field_378 = x;
-        field_37c = y;
+        shown_wind_x = x;
+        shown_wind_y = y;
     }
     int index = part->get_level_index();
-    if (!same(field_380, field_2cc[index].buffer->text)) {
-        share(field_380, field_2cc[index]);
-        FUN_00657c20(field_380.buffer->text, 1);
+    if (!same(shown_console_text, console_texts[index].buffer->text)) {
+        share(shown_console_text, console_texts[index]);
+        show_lasting_text(shown_console_text.buffer->text, 1);
     }
     text.release();
 }
@@ -319,15 +320,15 @@ static __forceinline int angle_to(int x, int y)
     return 0x100 - g_arc_tangents[x * 256 / y];
 }
 
-STATIC_TEXT(DAT_0076c0a8, FUN_0048f070)
-STATIC_TEXT(DAT_0076c0b0, FUN_0048f0a0)
-STATIC_TEXT(DAT_0076c0b4, FUN_0048f0d0)
-STATIC_TEXT(DAT_0076c0b8, FUN_0048f100)
-STATIC_TEXT(DAT_0076c0bc, FUN_0048f130)
-STATIC_TEXT(DAT_0076c0c0, FUN_0048f160)
-STATIC_TEXT(DAT_0076c0c4, FUN_0048f190)
-STATIC_TEXT(DAT_0076c0c8, FUN_0048f1c0)
-STATIC_TEXT(DAT_0076c0cc, FUN_0048f1f0)
+STATIC_TEXT(g_wind_direction_se_text, destruct_wind_direction_se_text)
+STATIC_TEXT(g_wind_direction_e_text, destruct_wind_direction_e_text)
+STATIC_TEXT(g_wind_direction_ne_text, destruct_wind_direction_ne_text)
+STATIC_TEXT(g_wind_direction_n_text, destruct_wind_direction_n_text)
+STATIC_TEXT(g_wind_direction_nw_text, destruct_wind_direction_nw_text)
+STATIC_TEXT(g_wind_direction_w_text, destruct_wind_direction_w_text)
+STATIC_TEXT(g_wind_direction_sw_text, destruct_wind_direction_sw_text)
+STATIC_TEXT(g_wind_direction_s_text, destruct_wind_direction_s_text)
+STATIC_TEXT(g_wind_format_text, destruct_wind_format_text)
 extern "C" BYTE DAT_0076c0ac;
 extern "C" BYTE DAT_0076c0d0;
 
@@ -339,37 +340,45 @@ extern "C" BYTE DAT_0076c0d0;
 
 // A wind as text: its strength, and where it comes from. The game's bug: the
 // north-east is only 0x90 and 0x91, and the rest of it is called east.
-void GameInterface::FUN_0048ea80(int strength, int x, int y, WideText *out)
+void GameInterface::format_wind(int strength, int x, int y, WideText *out)
 {
-    STATIC_LOOKED_UP(DAT_0076c0cc, DAT_0076c0d0, 1, FUN_0048f1f0, "translateWindFormat")
+    STATIC_LOOKED_UP(g_wind_format_text, DAT_0076c0d0, 1, destruct_wind_format_text, "translateWindFormat")
     BYTE angle = (BYTE)angle_to(x, y);
-    format_wide(out, DAT_0076c0cc.buffer->text, strength);
+    format_wide(out, g_wind_format_text.buffer->text, strength);
     WideText from;
     from.init();
     if (angle >= 0xf0 || angle < 0x10) {
-        STATIC_LOOKED_UP(DAT_0076c0c8, DAT_0076c0d0, 2, FUN_0048f1c0, "translateWindDirectionS")
-        from.ref(&DAT_0076c0c8);
+        STATIC_LOOKED_UP(g_wind_direction_s_text, DAT_0076c0d0, 2, destruct_wind_direction_s_text,
+                         "translateWindDirectionS")
+        from.ref(&g_wind_direction_s_text);
     } else if (angle < 0x30) {
-        STATIC_LOOKED_UP(DAT_0076c0c4, DAT_0076c0d0, 4, FUN_0048f190, "translateWindDirectionSW")
-        from.ref(&DAT_0076c0c4);
+        STATIC_LOOKED_UP(g_wind_direction_sw_text, DAT_0076c0d0, 4, destruct_wind_direction_sw_text,
+                         "translateWindDirectionSW")
+        from.ref(&g_wind_direction_sw_text);
     } else if (angle < 0x50) {
-        STATIC_LOOKED_UP(DAT_0076c0c0, DAT_0076c0d0, 8, FUN_0048f160, "translateWindDirectionW")
-        from.ref(&DAT_0076c0c0);
+        STATIC_LOOKED_UP(g_wind_direction_w_text, DAT_0076c0d0, 8, destruct_wind_direction_w_text,
+                         "translateWindDirectionW")
+        from.ref(&g_wind_direction_w_text);
     } else if (angle < 0x70) {
-        STATIC_LOOKED_UP(DAT_0076c0bc, DAT_0076c0d0, 0x10, FUN_0048f130, "translateWindDirectionNW")
-        from.ref(&DAT_0076c0bc);
+        STATIC_LOOKED_UP(g_wind_direction_nw_text, DAT_0076c0d0, 0x10, destruct_wind_direction_nw_text,
+                         "translateWindDirectionNW")
+        from.ref(&g_wind_direction_nw_text);
     } else if (angle < 0x90) {
-        STATIC_LOOKED_UP(DAT_0076c0b8, DAT_0076c0d0, 0x20, FUN_0048f100, "translateWindDirectionN")
-        from.ref(&DAT_0076c0b8);
+        STATIC_LOOKED_UP(g_wind_direction_n_text, DAT_0076c0d0, 0x20, destruct_wind_direction_n_text,
+                         "translateWindDirectionN")
+        from.ref(&g_wind_direction_n_text);
     } else if (angle < 0x92) {
-        STATIC_LOOKED_UP(DAT_0076c0b4, DAT_0076c0d0, 0x40, FUN_0048f0d0, "translateWindDirectionNE")
-        from.ref(&DAT_0076c0b4);
+        STATIC_LOOKED_UP(g_wind_direction_ne_text, DAT_0076c0d0, 0x40, destruct_wind_direction_ne_text,
+                         "translateWindDirectionNE")
+        from.ref(&g_wind_direction_ne_text);
     } else if (angle < 0xd0) {
-        STATIC_LOOKED_UP(DAT_0076c0b0, DAT_0076c0d0, 0x80, FUN_0048f0a0, "translateWindDirectionE")
-        from.ref(&DAT_0076c0b0);
+        STATIC_LOOKED_UP(g_wind_direction_e_text, DAT_0076c0d0, 0x80, destruct_wind_direction_e_text,
+                         "translateWindDirectionE")
+        from.ref(&g_wind_direction_e_text);
     } else {
-        STATIC_LOOKED_UP(DAT_0076c0a8, DAT_0076c0ac, 1, FUN_0048f070, "translateWindDirectionSE")
-        from.ref(&DAT_0076c0a8);
+        STATIC_LOOKED_UP(g_wind_direction_se_text, DAT_0076c0ac, 1, destruct_wind_direction_se_text,
+                         "translateWindDirectionSE")
+        from.ref(&g_wind_direction_se_text);
     }
     out->append(L" ", 1);
     out->append(from.buffer->text);
@@ -398,7 +407,7 @@ static __forceinline CActive *at(const ListSlot *slot, int i)
 // What's selected in each level rid of what's gone, hidden or in another
 // level. A building of the kind 0x1a gives its place to the vehicle on its
 // tile, if there's one.
-void GameInterface::FUN_0047efc0()
+void GameInterface::drop_gone_selected()
 {
     int changed = 0;
     for (int level = 0; level < 4; level++) {
@@ -411,20 +420,20 @@ void GameInterface::FUN_0047efc0()
                     && !(is_kind(object, OBJECT_UNIT_LIST)
                          && ((UnitList *)object)->FUN_004c2f70())
                 || !(object->flags & 4) && !is_kind(object, OBJECT_UNIT_LIST)
-                || !object->FUN_0054b6c0(bit_of(part)) && !is_kind(object, OBJECT_UNIT_LIST)
+                || !object->is_seen_by(bit_of(part)) && !is_kind(object, OBJECT_UNIT_LIST)
                 || object->player_part()->get_level_index() != level) {
-                object->FUN_00410640(0, 1);
-                selected[level].FUN_0056cbf0(i);
+                object->set_told(0, 1);
+                selected[level].let_go_at(i);
                 i--;
                 if (level == level_index)
                     changed = 1;
                 if (is_kind(object, OBJECT_BUILDING) && object->entry_values[0x7c / 4] == 0x1a
-                    && object->FUN_0054b6c0(bit_of(part))) {
+                    && object->is_seen_by(bit_of(part))) {
                     Position place(&object->position);
-                    FUN_00549010(place.x >> 8, place.y >> 8, place.z >> 13,
-                                 &instead);
+                    first_object_on(place.x >> 8, place.y >> 8, place.z >> 13,
+                                    &instead);
                     if (!instead || !is_kind(instead, OBJECT_BUILDING))
-                        clear(instead, DAT_00730f8c);
+                        clear(instead, g_null_object_game);
                 }
             }
             release(object);
@@ -438,19 +447,19 @@ void GameInterface::FUN_0047efc0()
                 array->count = 0;
             }
             add_to(&selected[level], instead);
-            ((CActive *)instead)->FUN_00410640(1, 1);
+            ((CActive *)instead)->set_told(1, 1);
             if (g_production_panel) {
-                int shown = g_production_panel->FUN_004f3350();
+                int shown = g_production_panel->show_selected_building();
                 if (shown == 1)
-                    FUN_00652a70(1);
+                    show_production_panel(1);
                 else if (shown == 2)
-                    FUN_00652a70(0);
+                    show_production_panel(0);
             }
             let_go(instead);
         }
     }
     if (changed)
-        FUN_00489f80(0, 0, 1);
+        show_selection_again(0, 0, 1);
 }
 
 // An element let go of, and the list once it's empty
@@ -458,17 +467,17 @@ static __forceinline void drop_at(ListSlot *slot, int i)
 {
     List<ByDeleting>::remove_at(slot->array, i);
     if (slot->array->count == 0)
-        FUN_0056d130(&slot->array);
+        delete_object_array(&slot->array);
 }
 
 // In the levels whose bits are set in +0x2d4, what's selected now that an
 // object may be another player's: of several, those of others are no longer;
 // one alone stays, selected again
-void GameInterface::FUN_0047fa20()
+void GameInterface::refresh_levels()
 {
     for (int level = 0; level < 4; level++) {
         ListSlot *slot = &selected[level];
-        if (field_328 & 1 << level && slot->array) {
+        if (changed_levels & 1 << level && slot->array) {
             if (slot->array->count > 1) {
                 int i = -1;
                 int told = 0;
@@ -476,31 +485,31 @@ void GameInterface::FUN_0047fa20()
                     if (bit_of(at(slot, i)->player_part()) != bit_of(part)) {
                         if (!told && level == level_index) {
                             told = 1;
-                            FUN_00489e10(0);
+                            give_up_mouse_action(0);
                         }
-                        at(slot, i)->FUN_00410640(0, 1);
+                        at(slot, i)->set_told(0, 1);
                         drop_at(slot, i);
                         i--;
                     }
                 }
                 if (level == level_index) {
                     if (!told)
-                        FUN_00489e10(0);
-                    FUN_00489f80(1, 0, 0);
+                        give_up_mouse_action(0);
+                    show_selection_again(1, 0, 0);
                 }
             } else {
                 int i = -1;
                 if (List<ByDestructor>::next_live_at(slot->array, i) && level == level_index) {
                     CActive *object;
                     start(object, at(slot, i));
-                    FUN_00489e10(0);
-                    at(slot, i)->FUN_00410640(0, 1);
+                    give_up_mouse_action(0);
+                    at(slot, i)->set_told(0, 1);
                     drop_at(slot, i);
-                    FUN_00489f80(1, 0, 0);
-                    FUN_00489e10(0);
-                    object->FUN_00410640(1, 1);
+                    show_selection_again(1, 0, 0);
+                    give_up_mouse_action(0);
+                    object->set_told(1, 1);
                     add_to(slot, object);
-                    FUN_00489f80(1, 0, 0);
+                    show_selection_again(1, 0, 0);
                     release(object);
                 }
             }
@@ -513,21 +522,21 @@ void GameInterface::FUN_0047fa20()
 // The window at +0x334 closed and what it was for let go of, inline
 __forceinline void GameInterface::close_window()
 {
-    if (field_394 > 0) {
-        field_394 = 0;
-        clear_window(field_320);
-        if (field_388 && field_388->FUN_00546c50_s3())
-            field_388->FUN_0063aa60();
-        clear_window(field_388);
+    if (building_tip_shown > 0) {
+        building_tip_shown = 0;
+        clear_window(tip_building);
+        if (building_tip && building_tip->is_window_open())
+            building_tip->close_tip();
+        clear_window(building_tip);
     }
 }
 
 // The buildings no longer live (their object's bit 1) taken out
-static __forceinline void tidy(Class_00731034 *array)
+static __forceinline void tidy(BuildingGroupsArray *array)
 {
     int count = array->count;
     for (int i = 0; i < count;) {
-        if (!(array->elements[i].field_0->flags & 2)) {
+        if (!(array->elements[i].building->flags & 2)) {
             array->remove_at_out(i);
             count--;
         } else
@@ -538,20 +547,20 @@ static __forceinline void tidy(Class_00731034 *array)
 STATIC_STRING(DAT_0076cb88, FUN_0047e940)
 STATIC_STRING(DAT_0076cb84, FUN_0047e910)
 STATIC_TEXT(DAT_0076cb80, FUN_0047e8e0)
-extern "C" BYTE DAT_0076cb8c;
+extern "C" BYTE g_update_interface_statics;
 
-int GameInterface::FUN_0047e0b0(int a)
+int GameInterface::update_interface(int a)
 {
     if (is_paused() && OPEN() && DIALOG(20))
         return 1;
     if (field_20) {
         field_20 = 0;
         if (g_turn_flags & TURNS_NETWORK)
-            FUN_004939c0();
+            send_player_files();
         else {
-            START_STATIC(DAT_0076cb88, DAT_0076cb8c, 1, FUN_0047e940)
-            START_STATIC(DAT_0076cb84, DAT_0076cb8c, 2, FUN_0047e910)
-            if (FUN_00494040(&DAT_0076cb88)) {
+            START_STATIC(DAT_0076cb88, g_update_interface_statics, 1, FUN_0047e940)
+            START_STATIC(DAT_0076cb84, g_update_interface_statics, 2, FUN_0047e910)
+            if (read_player_file_names(&DAT_0076cb88)) {
                 const GUID *id = file_id_update(DAT_0076cb88.buffer->text);
                 give_first(part->player_number, id);
             }
@@ -560,103 +569,103 @@ int GameInterface::FUN_0047e0b0(int a)
                 give_second(part->player_number, id);
             }
         }
-        if (DAT_00745714)
-            FUN_00652810(1);
+        if (g_interface_show_map_at_start)
+            show_map(1);
         else
-            FUN_00652810(0);
-        if (DAT_00745718)
-            FUN_00652910(1);
+            show_map(0);
+        if (g_interface_show_panel_at_start)
+            show_selection_panel(1);
         else
-            FUN_00652910(0);
+            show_selection_panel(0);
     }
     int begun = 0;
     if (field_338 >= 0 && field_338-- <= 0) {
         field_338 = -1;
         begun = 1;
         field_284 = 0;
-        order_marks.FUN_0053d590();
+        order_marks.forget_place();
         field_27c = 0;
     }
-    if (!(g_turn_flags & TURNS_NETWORK) || field_86c)
-        field_2a4.start();
-    field_2dc.FUN_004b89c0();
+    if (!(g_turn_flags & TURNS_NETWORK) || sends_commands)
+        later_orders.start();
+    level_music.tick_music();
     if (field_284-- <= 0) {
         field_284 = 15;
-        FUN_0048dcc0();
+        commands_changed();
     }
-    order_marks.FUN_0053d5a0();
-    if (field_324) {
-        FUN_0047fa20();
-        field_324 = 0;
-        field_328 = 0;
+    order_marks.refresh();
+    if (levels_to_refresh) {
+        refresh_levels();
+        levels_to_refresh = 0;
+        changed_levels = 0;
     }
-    if (field_32c >= 0 && field_32c-- <= 0) {
-        order_marks.FUN_0053dd60(field_330);
-        field_330 = 0;
-        field_32c = -1;
+    if (reach_ticks_left >= 0 && reach_ticks_left-- <= 0) {
+        order_marks.refresh_reaches(changed_reaches);
+        changed_reaches = 0;
+        reach_ticks_left = -1;
     }
     if (field_27c-- <= 0) {
         field_27c = 15;
-        FUN_0047efc0();
-        FUN_0047f3e0();
-        tidy(&field_e8);
-        selection_page->FUN_004e25c0();
-        if (field_348)
-            field_348->FUN_004ee000();
-        field_34c->FUN_004eec70();
-        if (field_350)
-            field_350->FUN_004efd70();
-        if (field_354)
-            field_354->FUN_004f0c90();
+        drop_gone_selected();
+        drop_gone_from_groups();
+        tidy(&building_groups);
+        selection_page->refresh();
+        if (build_page)
+            build_page->refresh();
+        buildings_page->refresh();
+        if (platoons_page)
+            platoons_page->refresh();
+        if (vehicles_page)
+            vehicles_page->refresh();
         if (g_production_panel)
-            g_production_panel->FUN_004f2c40();
+            g_production_panel->refresh();
         // An offer of an alliance shown, once no dialog is
-        if (field_280 > 0)
-            field_280--;
-        else if (part->player->field_72 && !OPEN()) {
+        if (offer_ticks_left > 0)
+            offer_ticks_left--;
+        else if (part->player->alliances_received && !OPEN()) {
             close_window();
             clear_window(dialog);
-            Class_00734bec *dialog = (Class_00734bec *)allocate_cleared(sizeof(Class_00734bec));
+            AllianceOfferDialog *dialog = (AllianceOfferDialog *)allocate_cleared(sizeof(AllianceOfferDialog));
             dialog = dialog ? dialog->construct() : 0;
-            dialog->FUN_00518df0(part->player->FUN_00470340());
+            dialog->open_offer(part->player->FUN_00470340());
             set_window(this->dialog, (Dialog *)dialog);
         }
         if (OPEN() && DIALOG(17)) {
             const Player *player = part->player;
-            if (!(player->field_72 & (1 << ((Class_00734bec *)dialog)->FUN_0062f4c0()))) {
+            if (!(player->alliances_received & (1 << ((AllianceOfferDialog *)dialog)->FUN_0062f4c0()))) {
                 dialog->close(-1);
                 clear_window(dialog);
             }
         }
         if (dialog) {
-            if (dialog->FUN_00546c50_s3()) {
+            if (dialog->is_window_open()) {
                 if (DIALOG(12))
-                    ((Class_00734818 *)dialog)->FUN_0050c860();
+                    ((ResearchesDialog *)dialog)->refresh();
                 else if (DIALOG(14))
-                    ((ResearchTree *)dialog)->FUN_00513bb0();
+                    ((ResearchTree *)dialog)->refresh();
                 else if (DIALOG(16))
-                    ((Class_00734b54 *)dialog)->FUN_00517740();
+                    ((AlliancesDialog *)dialog)->refresh();
                 else if (DIALOG(18))
-                    ((Class_00734c84 *)dialog)->FUN_00519660();
+                    ((GiftDialog *)dialog)->refresh();
                 else if (DIALOG(10))
-                    ((ConstructionDialog *)dialog)->FUN_004f9040();
+                    ((ConstructionDialog *)dialog)->refresh();
             } else
                 clear_window(dialog);
         }
-        START_STATIC(DAT_0076cb80, DAT_0076cb8c, 4, FUN_0047e8e0)
+        START_STATIC(DAT_0076cb80, g_update_interface_statics, 4, FUN_0047e8e0)
         int money = part->money;
-        if (money != field_36c) {
-            field_36c = money;
+        if (money != shown_money) {
+            shown_money = money;
             format_wide(&DAT_0076cb80, L"%d", money);
             ((Control *)child(g_top_bar, 0x2110))->set_text(&DAT_0076cb80);
         }
         money = part->FUN_004ce120();
-        if (money != field_370) {
-            field_370 = money;
+        if (money != shown_source_power) {
+            shown_source_power = money;
             format_wide(&DAT_0076cb80, L"%d", money);
             ((Control *)child(g_top_bar, 0x2111))->set_text(&DAT_0076cb80);
         }
-        FUN_0047e970();
+        refresh_status_line();
     }
     if (begun)
         pause_game(1);

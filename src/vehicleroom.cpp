@@ -14,17 +14,17 @@
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
 extern "C" WORD FUN_00567820();         // a new number for a search
 extern "C" WORD DAT_009d08be;           // the last one
-extern "C" const signed char DAT_0073a878[8];   // the ways' steps in x,
-extern "C" const signed char DAT_0073a880[8];   // and in y;
+extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
+extern "C" const signed char g_way_steps_y[8];  // and in y;
 extern "C" const BYTE g_opposite_ways[8];       // the opposite ones
 
-int Vehicle::FUN_004b38f0(int x, int y, int layer, int way, int steps,
+int Vehicle::ask_for_room(int x, int y, int layer, int way, int steps,
                           unsigned __int64 route)
 {
     Vehicle *other;
     if (way < 8 && (!flies() || flags & 0xc0000) || way == 8) {
         other = 0;
-        FUN_005499b0(x, y, layer, (CountedObject **)&other);
+        standing_vehicle_on(x, y, layer, (CountedObject **)&other);
     } else {
         other = 0;
         object_at_height(x, y, layer, (CountedObject **)&other);
@@ -38,9 +38,9 @@ int Vehicle::FUN_004b38f0(int x, int y, int layer, int way, int steps,
     if (!other->flies()) {
         int wait;
         if (other->is_free())
-            wait = -(int)other->can_start;
+            wait = -(int)other->step_ticks_left;
         else
-            wait = other->FUN_004aa490(0, 0);
+            wait = other->ticks_of_steps(0, 0);
         if (wait > 0) {
             release(other);
             return -1 - wait;
@@ -57,7 +57,7 @@ int Vehicle::FUN_004b38f0(int x, int y, int layer, int way, int steps,
         return ticks;
     }
     flags = flags & ~0x18000 | 0x4000;
-    field_15a = way | 0xf0;
+    waited_way = way | 0xf0;
     ticks = other->make_room(ticks, way);
     release(other);
     return -ticks;
@@ -79,14 +79,14 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
     if (flies()) {
         if (!is_free_in_air())
             return -1;
-        if ((!flies() || flags & 0xc0000) && player_part()->get_level()->field_f8 >= 12)
+        if ((!flies() || flags & 0xc0000) && player_part()->get_level()->wind_strength >= 12)
             return -1;
         if (((unsigned)this->route & 15) + up < 15) {
-            if (!(DAT_007e80a0[y][x] & 1 << ((this->route ? up : 0) + ((unsigned)this->route & 15) + 1))) {
+            if (!(g_heights_taken[y][x] & 1 << ((this->route ? up : 0) + ((unsigned)this->route & 15) + 1))) {
                 int ticks = (up * 5 + 5) * 2;
                 if (ticks >= 0) {
                     best = ticks;
-                    field_15a = up + 9;
+                    waited_way = up + 9;
                 }
             } else {
                 release(other);
@@ -100,7 +100,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
                                                         + (this->route ? 0 : -2) + up + 3);
                     if (ticks >= 0 && (ticks += (up * 5 + 5) * 2) >= 0) {
                         best = ticks;
-                        field_15a = up + 9;
+                        waited_way = up + 9;
                     }
                 }
             }
@@ -108,9 +108,9 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
     } else {
         int wait;
         if (is_free())
-            wait = -(int)can_start;
+            wait = -(int)step_ticks_left;
         else
-            wait = FUN_004aa490(0, 0);
+            wait = ticks_of_steps(0, 0);
         if (wait > 0) {
             release(other);
             return -wait;
@@ -136,30 +136,30 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
                 down++;
             if (!(g_tiles[down][across] & 1 << (way % 2 + (way / 4 + on * 2 + 2) * 2)))
                 continue;
-            int to_x = DAT_0073a878[way] + x;
-            int to_y = DAT_0073a880[way] + y;
+            int to_x = g_way_steps_x[way] + x;
+            int to_y = g_way_steps_y[way] + y;
             DWORD tile = g_tiles[to_y][to_x];
-            BYTE ground = DAT_00745d08[on ? (tile >> (on + 0x12) & 1 ? 0 : 15) : tile & 15];
+            BYTE ground = g_speed_by_ground[on ? (tile >> (on + 0x12) & 1 ? 0 : 15) : tile & 15];
             if (ground == 0xff || !entry_values[0x7c / 4 + ground])
                 continue;
             int there = tile >> (on * 3 + 12) & 7;
             if (there == 0) {
-                int ticks = FUN_004aa490(1, &way);
+                int ticks = ticks_of_steps(1, &way);
                 if (i == 8 ? ticks * 3 < best : ticks < best) {
                     best = ticks;
-                    field_15a = way;
+                    waited_way = way;
                 }
             } else if (there == 2 || there == 3 || there == 1) {
                 release(other);
                 other = 0;
-                FUN_005499b0(to_x, to_y, on, (CountedObject **)&other);
+                standing_vehicle_on(to_x, to_y, on, (CountedObject **)&other);
                 if (other) {
                     int ticks = other->ticks_to_make_room(steps - 1, route >> 3, up);
                     if (ticks >= 0) {
-                        ticks += FUN_004aa490(1, &way);
+                        ticks += ticks_of_steps(1, &way);
                         if (ticks >= 0 && (i == 8 ? ticks < best * 3 : ticks < best)) {
                             best = ticks;
-                            field_15a = way;
+                            waited_way = way;
                         }
                     }
                 }
@@ -177,7 +177,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
 static __forceinline void add_region(RegionArray &regions, MapRegion *region)
 {
     int index = regions.count;
-    regions.FUN_0063b4f0(index + 1, -1, 1);
+    regions.set_size(index + 1, -1, 1);
     regions.elements[index].set(region);
 }
 
@@ -187,15 +187,15 @@ static __forceinline void add_region(RegionArray &regions, MapRegion *region)
 static __forceinline void set_step(Vehicle *vehicle, int way, int x, int y, int to_x,
                                    int to_y, int on, unsigned bits)
 {
-    if (vehicle->field_11c == x && vehicle->field_11d == y
-        && (vehicle->field_11e & 2) >> 1 == on) {
-        if (!(vehicle->field_11e & 8)) {
+    if (vehicle->destination_x == x && vehicle->destination_y == y
+        && (vehicle->destination_flags & 2) >> 1 == on) {
+        if (!(vehicle->destination_flags & 8)) {
             vehicle->way = (__int64)0x14000000 << 32
                                  | (unsigned)(g_opposite_ways[way] << 3 | way);
         } else {
-            vehicle->field_11c = to_x;
-            vehicle->field_11d = to_y;
-            vehicle->field_11e = (on ? 2 : 0) | vehicle->field_11e & 1 | 0xfffc;
+            vehicle->destination_x = to_x;
+            vehicle->destination_y = to_y;
+            vehicle->destination_flags = (on ? 2 : 0) | vehicle->destination_flags & 1 | 0xfffc;
             vehicle->way = (__int64)0xc000000 << 32 | (unsigned)way;
         }
         vehicle->set_done(1);
@@ -204,8 +204,8 @@ static __forceinline void set_step(Vehicle *vehicle, int way, int x, int y, int 
     } else {
         vehicle->way = (__int64)bits << 32 | (unsigned)way;
     }
-    vehicle->field_130 = vehicle->way;
-    vehicle->route_regions.FUN_0063b4f0(0, -1, 1);
+    vehicle->kept_way = vehicle->way;
+    vehicle->route_regions.set_size(0, -1, 1);
     add_region(vehicle->route_regions, region_at(x, y, on, vehicle->entry_values[38] >> 3));
     MapRegion *next = region_at(to_x, to_y, on, vehicle->entry_values[38] >> 3);
     if (vehicle->route_regions.elements[0].region != next)
@@ -216,46 +216,46 @@ int Vehicle::make_room(int ticks, int from)
 {
     Vehicle *other = 0;
     int y = tile_y();
-    int way = field_15a;
-    field_15a = from << 4 | field_15a;
+    int way = waited_way;
+    waited_way = from << 4 | waited_way;
     int x = tile_x();
     flags &= ~0x1c000;
     int on = layer();
     if (!flies()) {
-        int to_y = DAT_0073a880[way] + y;
-        int to_x = DAT_0073a878[way] + x;
+        int to_y = g_way_steps_y[way] + y;
+        int to_x = g_way_steps_x[way] + x;
         DWORD &tile = g_tiles[to_y][to_x];
         int shift = on * 3 + 12;
         if (tile >> shift & 7) {
-            FUN_005499b0(to_x, to_y, on, (CountedObject **)&other);
+            standing_vehicle_on(to_x, to_y, on, (CountedObject **)&other);
             if (other)
                 other->make_room(ticks, way);
-            can_start = 0x7fff;
-            field_15e = 0x7fff;
-            field_15c = 20;
+            step_ticks_left = 0x7fff;
+            step_ticks = 0x7fff;
+            way_wait_ticks = 20;
             flags |= 0x4000;
             set_step(this, way, x, y, to_x, to_y, on, 0x8000000);
             IsMoving();
-            route_regions.FUN_0063b4f0(0, -1, 1);
+            route_regions.set_size(0, -1, 1);
         } else {
             flags |= 0x10000;
             set_step(this, way, x, y, to_x, to_y, on, 0xc000000);
             if (is_free_in_air())
-                can_start = 1;
+                step_ticks_left = 1;
             flags |= 0x2000;
             tile = tile & ~(7 << shift) | 1 << shift;
             IsMoving();
-            field_15c = ticks;
-            if (field_15c > 0xfff || field_15c == 0)
-                field_15c = 1;
+            way_wait_ticks = ticks;
+            if (way_wait_ticks > 0xfff || way_wait_ticks == 0)
+                way_wait_ticks = 1;
         }
-        int step = FUN_004aa490(1, &way) + 1;
+        int step = ticks_of_steps(1, &way) + 1;
         release(other);
         return step;
     }
     if (way < 9 || way > 11)
         return 1;
-    WORD &heights = DAT_007e80a0[tile_y()][tile_x()];
+    WORD &heights = g_heights_taken[tile_y()][tile_x()];
     int height = (unsigned)route & 15;
     if (heights & 1 << (height + 1 + (route ? way - 9 : 0))) {
         other = 0;
@@ -263,9 +263,9 @@ int Vehicle::make_room(int ticks, int from)
         if (other)
             ticks = other->make_room(ticks, way);
         flags |= 0x4000;
-        field_15c = 20;
-        can_start = 0x7fff;
-        field_15e = 0x7fff;
+        way_wait_ticks = 20;
+        step_ticks_left = 0x7fff;
+        step_ticks = 0x7fff;
         if (!IsMoving())
             set_action_state(2);
         release(other);
@@ -282,10 +282,10 @@ int Vehicle::make_room(int ticks, int from)
     }
     flags |= 0x12000;
     if (is_free_in_air())
-        can_start = 1;
-    field_15c = ticks;
-    if (field_15c > 0xfff || field_15c == 0)
-        field_15c = 1;
+        step_ticks_left = 1;
+    way_wait_ticks = ticks;
+    if (way_wait_ticks > 0xfff || way_wait_ticks == 0)
+        way_wait_ticks = 1;
     if (!IsMoving())
         set_action_state(2);
     release(other);
@@ -302,43 +302,43 @@ static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int
     slot = effect;
     effect->make_from_entry(kind);
     if (b)
-        ((PuffSource *)slot)->FUN_00546120();
+        ((PuffSource *)slot)->turn_with_followed();
     else
-        ((PuffSource *)slot)->FUN_00546110();
-    ((PuffSource *)slot)->set_seen_by(vehicle->FUN_00477df0());
+        ((PuffSource *)slot)->go_with_followed();
+    ((PuffSource *)slot)->set_seen_by(vehicle->players_seeing());
     if (place == 0x31) {
         ((PuffSource *)slot)->place_at(&vehicle->position, &vehicle->heading, 1);
     } else {
         Position position(point);
         ((PuffSource *)slot)->place_at(&position, &vehicle->heading, 1);
     }
-    ((PuffSource *)slot)->FUN_00545d80(vehicle);
-    ((PuffSource *)slot)->FUN_005460e0();
+    ((PuffSource *)slot)->follow(vehicle);
+    ((PuffSource *)slot)->use_second_state();
     if (!stays)
-        ((PuffSource *)slot)->FUN_005460f0();
+        ((PuffSource *)slot)->keep_puffs_in_place();
 }
 
-void Vehicle::FUN_004b34c0(CountedObject **slots, int kind, int first, int second,
-                           int stays, int b)
+void Vehicle::replace_effects(CountedObject **slots, int kind, int first, int second,
+                              int stays, int b)
 {
     Position point(0, 0, 0);
     if (slots[0]) {
-        ((PuffSource *)slots[0])->FUN_005461a0();
+        ((PuffSource *)slots[0])->end_with_last_puff();
         let_go(slots[0]);
         slots[0] = 0;
     }
-    if (kind != -1 && (first == 0x31 || mesh->FUN_005f0030(first, heading, &point))) {
+    if (kind != -1 && (first == 0x31 || mesh->position_of_slot(first, heading, &point))) {
         point.x += position.x;
         point.y += position.y;
         point.z += position.z;
         put_effect(this, slots[0], kind, first, point, stays, b);
     }
     if (slots[1]) {
-        ((PuffSource *)slots[1])->FUN_005461a0();
+        ((PuffSource *)slots[1])->end_with_last_puff();
         let_go(slots[1]);
         slots[1] = 0;
     }
-    if (kind != -1 && second < 0x31 && mesh->FUN_005f0030(second, heading, &point)) {
+    if (kind != -1 && second < 0x31 && mesh->position_of_slot(second, heading, &point)) {
         point.x += position.x;
         point.y += position.y;
         point.z += position.z;
@@ -359,7 +359,7 @@ static __forceinline void hold_found(Vehicle *&slot, Vehicle *object)
 }
 
 // Whether there's room on a tile for the vehicles that fly: the ground's
-// steepness (its number in DAT_007e00a0) and what's over it leave some
+// steepness (its number in g_tile_nibbles) and what's over it leave some
 int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
 {
     int best = 0x7fffffff;
@@ -368,7 +368,7 @@ int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
     if (left < -5)
         return 0x7fffffff;
     int bits = 0;
-    unsigned over = DAT_007e80a0[*y][*x];
+    unsigned over = g_heights_taken[*y][*x];
     for (unsigned byte = 0; byte < 4; byte++)
         bits += DAT_00a671fc[((BYTE *)&over)[byte]];
     if ((!strict || bits < 3) && top_half(*x, *y) + bits < 10)
@@ -399,9 +399,9 @@ int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
                 continue;
             way = (int)(ways & 7);
         }
-        int next_x = DAT_0073a878[way] + *x;
-        int next_y = DAT_0073a880[way] + *y;
-        if ((DAT_007c00a0[next_y][next_x] & 0xf000) == 0xf000)
+        int next_x = g_way_steps_x[way] + *x;
+        int next_y = g_way_steps_y[way] + *y;
+        if ((g_height_halves[next_y][next_x] & 0xf000) == 0xf000)
             continue;
         int steps = FUN_004b4c30(left - 1, (int)((unsigned __int64)ways >> 3), &next_x, &next_y,
                                  strict);

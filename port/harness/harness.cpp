@@ -16,7 +16,7 @@ struct Table {
     uintptr_t original;
 };
 extern "C" const Table moon_vtables[];
-extern "C" int DAT_00a66d74;            // the clock's rate, in kHz
+extern "C" int g_clock_rate;            // the clock's rate, in kHz
 
 static FILE *g_trace;
 
@@ -162,12 +162,12 @@ extern "C" void __wrap_draw_screen(int still)
 }
 
 extern "C" int probe_world_tick(unsigned flags);
-extern "C" int __real_FUN_00469610(unsigned flags);
-extern "C" int __wrap_FUN_00469610(unsigned flags)
+extern "C" int __real_tick_world(unsigned flags);
+extern "C" int __wrap_tick_world(unsigned flags)
 {
     static __thread bool inside;        // the probe calls it by the same name
     if (inside)
-        return __real_FUN_00469610(flags);
+        return __real_tick_world(flags);
     inside = true;
     int result = probe_world_tick(flags);
     inside = false;
@@ -189,5 +189,5 @@ extern "C" void moon_harness_start()
         return;
     LARGE_INTEGER rate;
     QueryPerformanceFrequency(&rate);
-    DAT_00a66d74 = (int)(rate.QuadPart / 1000 / times);
+    g_clock_rate = (int)(rate.QuadPart / 1000 / times);
 }

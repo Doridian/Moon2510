@@ -8,14 +8,15 @@
 #include "terrain.h"
 #include "view.h"
 
-extern "C" Type_005fb9b0 g_camera_record;  // the current camera's record,
-extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's, copied
+extern "C" CameraRecord g_camera_record;   // the current camera's record,
+extern "C" DrawnView g_current_view;    // the current view's, copied
 extern "C" int g_view_index;            // and which it is, below 0 for the interface's
 extern "C" Level *g_current_level;          // the current level
 
 extern "C" LightColour g_ambient_light;  // the light everywhere,
-extern "C" LightColour g_light_everywhere;  // the sun's light,
-extern "C" LightColour DAT_009dcfe8;    // and the light everywhere as the hour has it, kept while an object
+extern "C" LightColour g_sun_colour;        // the sun's light,
+extern "C" LightColour g_scene_ambient_light;  // and the light everywhere as the hour has it, kept while an
+                                               // object
                                         // changes it
 
 extern "C" DWORD DAT_009db8b4;          // the interface's tick, as frames
@@ -24,11 +25,11 @@ extern "C" int DAT_009db3f8;            // put back by the last of these
 extern "C" const float g_pi;            // pi
 extern "C" const float DAT_007501b8;    // 4: the scale of the button's camera
 
-extern "C" void __stdcall FUN_005fee20(int how);    // how the vertices are lit
+extern "C" void __stdcall choose_vertex_lighting(int how);  // how the vertices are lit
 extern "C" int FUN_005fcc00();          // whether the camera's distance and slope are kept together
-extern "C" void __stdcall FUN_005fcc10(int set);
-extern "C" void FUN_005fa4d0();         // the camera's matrix made again
-extern "C" int __stdcall FUN_005fba90(int view);
+extern "C" void __stdcall set_distance_follows_slope(int set);
+extern "C" void make_camera_matrix();   // the camera's matrix made again
+extern "C" int __stdcall use_view(int view);
 
 static __forceinline void set_light(LightColour &light, unsigned colour)
 {
@@ -38,20 +39,20 @@ static __forceinline void set_light(LightColour &light, unsigned colour)
 }
 
 // The light everywhere and the sun's, as colours, and the sun's direction
-extern "C" void __stdcall FUN_005d6380(unsigned ambient, unsigned sun, float x, float y, float z)
+extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z)
 {
     g_sun_vector.direction[0] = x;
     g_sun_vector.direction[1] = y;
     g_sun_vector.direction[2] = z;
     set_light(g_ambient_light, ambient);
-    DAT_009dcfe8 = g_ambient_light;
-    set_light(g_light_everywhere, sun);
+    g_scene_ambient_light = g_ambient_light;
+    set_light(g_sun_colour, sun);
 }
 
 // The mesh at the interface's tick, drawn: whether the mouse is on it
 static __forceinline int draw(Mesh *&mesh)
 {
-    mesh->field_18 = DAT_009db8b4;
+    mesh->animation_places = DAT_009db8b4;
     return mesh->draw(0) != 0;
 }
 
@@ -78,29 +79,29 @@ extern "C" int __stdcall FUN_005d6480(Mesh **meshes, const RECT *place, float di
 {
     if (!meshes[0])
         return 1;
-    DAT_009dcdb8 = 0;
-    DAT_009dd094 = image << 12;
+    g_kept_face_count = 0;
+    g_texture_image_index = image << 12;
     DAT_009db3fc = g_view_index;
     DAT_009db3f8 = FUN_005fcc00();
-    FUN_005fcc10(0);
-    FUN_005fee20(3);
+    set_distance_follows_slope(0);
+    choose_vertex_lighting(3);
 
-    Type_005fb9b0 camera;
-    Type_009dcd6c view;
-    camera.field_88 = -1;
-    camera.field_c8 = 1;
-    camera.FUN_005fa7b0(16.0f, 16.0f, distance, angle, slope);
-    view.FUN_005fb820(place, 0);
-    camera.field_58 = DAT_007501b8;
-    g_camera_record.FUN_005d6b70(camera);
+    CameraRecord camera;
+    DrawnView view;
+    camera.level_index = -1;
+    camera.height_at_once = 1;
+    camera.set_view(16.0f, 16.0f, distance, angle, slope);
+    view.set_place(place, 0);
+    camera.scale = DAT_007501b8;
+    g_camera_record.assign_called(camera);
     g_view_index = -1;
     g_depth_step = 1.0f / (distance * 10.0f);
-    DAT_009dcd18 = view;
-    FUN_005fa4d0();
+    g_current_view = view;
+    make_camera_matrix();
 
     // Its middle, slot 45, where the camera looks
     Position middle(0, 0, 0);
-    meshes[0]->FUN_005f0030(0x2d, 0, &middle);
+    meshes[0]->position_of_slot(0x2d, 0, &middle);
     if ((short)middle.x == -0x8000)
         middle.x = middle.y = 0;
     double cosine = cos(x), sine = sin(x);
@@ -130,9 +131,9 @@ extern "C" int __stdcall FUN_005d6480(Mesh **meshes, const RECT *place, float di
     for (int i = 0; i < 4; i++) {
         if (!meshes[1 + i])
             continue;
-        under_mouse |= draw_on(meshes[1 + i], meshes[0]->field_1c[i]);
+        under_mouse |= draw_on(meshes[1 + i], meshes[0]->points_of_slots[i]);
         if (meshes[5 + i]) {
-            under_mouse |= draw_on(meshes[5 + i], meshes[1 + i]->field_1c[0]);
+            under_mouse |= draw_on(meshes[5 + i], meshes[1 + i]->points_of_slots[0]);
             g_matrix_stack_size--;
         }
         pop_matrix();
@@ -185,12 +186,12 @@ extern "C" int __stdcall FUN_005d6d60(Mesh *mesh, float turn, float lean, float 
 extern "C" void __stdcall FUN_005d6f30(const RECT *)
 {
     g_write_depth(0);
-    DAT_009dd070(0);
+    g_draw_kept_faces(0);
     g_write_depth(1);
     Level *level = g_current_level;
     if (DAT_009db3fc >= 0)
-        FUN_005fba90(DAT_009db3fc);
+        use_view(DAT_009db3fc);
     g_current_level = level;
-    FUN_005fcc10(DAT_009db3f8);
-    FUN_005fee20(0);
+    set_distance_follows_slope(DAT_009db3f8);
+    choose_vertex_lighting(0);
 }

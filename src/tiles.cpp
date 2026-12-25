@@ -9,16 +9,16 @@
 #include "objectkind.h"
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
-extern "C" GUID DAT_0091c8a8;               // the id of the file they're from
+extern "C" GUID g_terrain_file_id;          // the id of the file they're from
 extern "C" const Vftable DAT_0072bce4;      // held objects' arrays'
-extern "C" ObjectArray DAT_00789db8;        // the vehicles 0x566150 looks through
+extern "C" ObjectArray g_transport_buildings;  // the vehicles nearest_reached_region looks through
 
-extern "C" short DAT_009d08bc;              // the regions seen by the present search have this
+extern "C" short g_region_search_number;    // the regions seen by the present search have this
 extern "C" WORD DAT_009d08be;               // and the vehicles in 0x5671d0's, plus 0 or 1
 
 extern "C" void FUN_005625f0()
 {
-    DAT_0091c8a8 = g_no_guid;
+    g_terrain_file_id = g_no_guid;
 }
 
 // The kinds of a tile's four corners (3 bits each, below bit 12) turned and
@@ -55,7 +55,7 @@ extern "C" int __stdcall FUN_00562790(WORD *corners)
 // The tiles for four corners' kinds, turned as they're to be drawn (bits 9
 // and 10, and 11 mirrored); direction is for corners all alike. How many
 // there are.
-extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tiles, int direction)
+extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD *tiles, int direction)
 {
     int first = *corners;
     int alike = 1;
@@ -69,7 +69,7 @@ extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tile
     int turned = FUN_00562790(&key);
     int mirrored = turned & 4;
     turned &= 3;
-    Class_0073a9b8 *found;
+    ShortArray *found;
     if (!g_tile_table.lookup(key, found))
         return 0;
     int i;
@@ -108,8 +108,8 @@ extern "C" MapRegion *__stdcall FUN_00566600(int x, int y, const RegionArray *re
     int least = 0x7fffffff;
     for (int i = 0; i < regions->count; i++) {
         MapRegion *region = regions->elements[i].region;
-        if (region->field_14 == (WORD)DAT_009d08bc) {
-            int away = distance(x, y, region->field_8, region->field_c);
+        if (region->last_search == (WORD)g_region_search_number) {
+            int away = distance(x, y, region->inner_x, region->inner_y);
             if (away < least) {
                 nearest = region;
                 least = away;
@@ -124,13 +124,13 @@ extern "C" void __stdcall FUN_00566690(int *x, int *y, const MapRegion *region)
 {
     int nearest_x, nearest_y;
     int least = 0x7fffffff;
-    RECT edges = region->field_18;
-    int kind = region->field_10 >> 1 & 1;
-    int layer = region->field_10 & 1;
-    int number = DAT_0089c8a0[layer][kind][region->field_c][region->field_8];
+    RECT edges = region->edges;
+    int kind = region->ground_kind >> 1 & 1;
+    int layer = region->ground_kind & 1;
+    int number = g_region_numbers[layer][kind][region->inner_y][region->inner_x];
     for (int column = edges.left; column < edges.right; column++)
         for (int row = edges.top; row < edges.bottom; row++)
-            if (DAT_0089c8a0[layer][kind][row][column] == number) {
+            if (g_region_numbers[layer][kind][row][column] == number) {
                 int away = distance(*x, *y, column, row);
                 if (away < least) {
                     nearest_x = column;
@@ -144,17 +144,17 @@ extern "C" void __stdcall FUN_00566690(int *x, int *y, const MapRegion *region)
 
 extern "C" void FUN_005677a0()
 {
-    set_vftable(&DAT_00789db8, &DAT_0072bce4);
-    if (DAT_00789db8.elements) {
-        CountedObject **object = (CountedObject **)DAT_00789db8.elements;
-        int count = DAT_00789db8.count;
+    set_vftable(&g_transport_buildings, &DAT_0072bce4);
+    if (g_transport_buildings.elements) {
+        CountedObject **object = (CountedObject **)g_transport_buildings.elements;
+        int count = g_transport_buildings.count;
         for (int i = 0; i != count; i++, object++)
             if (*object)
                 (*object)->give_up();
-        deallocate(DAT_00789db8.elements);
-        DAT_00789db8.elements = 0;
+        deallocate(g_transport_buildings.elements);
+        g_transport_buildings.elements = 0;
     }
-    set_vftable(&DAT_00789db8, &ArrayRoot::vftable);
+    set_vftable(&g_transport_buildings, &ArrayRoot::vftable);
 }
 
 // The next search among the vehicles: its number, each vehicle's cleared

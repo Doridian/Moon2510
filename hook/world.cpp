@@ -9,9 +9,9 @@
 PLACED(MapObject, position, 0x24);
 PLACED(MapObject, heading, 0x2a);
 PLACED(MapObject, parent, 0x30);
-PLACED(CActive, field_64, 0x64);
-PLACED(CActive, field_c7, 0xc7);
-PLACED(CActive, field_cc, 0xcc);
+PLACED(CActive, object_number, 0x64);
+PLACED(CActive, kept_timed_flags, 0xc7);
+PLACED(CActive, held_target, 0xcc);
 PLACED(CActive, command, 0xd4);
 PLACED(CActive, command_flags, 0xd8);
 PLACED(CActive, commands, 0xdc);
@@ -19,21 +19,21 @@ PLACED(CActive, command_index, 0xf0);
 PLACED(Building, building_kind, 0xfc);
 PLACED(Building, money, 0x21c);
 PLACED(Player, parts, 0x8);
-PLACED(Player, field_3c, 0x3c);
+PLACED(Player, allies, 0x3c);
 PLACED(Player, research, 0x58);
-PLACED(Player, field_70, 0x70);
-PLACED(Player, field_72, 0x72);
-PLACED(Player, field_74, 0x74);
+PLACED(Player, alliances_offered, 0x70);
+PLACED(Player, alliances_received, 0x72);
+PLACED(Player, alliance_offer_numbers, 0x74);
 PLACED(Player, research_queue, 0x12c);
 PLACED(Player, research_index, 0x140);
-PLACED(PlayerPart, field_22, 0x22);
+PLACED(PlayerPart, lent_view, 0x22);
 PLACED(PlayerPart, money, 0x48);
 PLACED(PlayerPart, statistics, 0x134);
 PLACED(PlayerPart, pending_orders, 0x10c);
 PLACED(Level, edges, 0x8);
 #endif
 
-extern "C" Level *g_current_level;           // the current level; after the world tick, 0x4c82b0's
+extern "C" Level *g_current_level;           // the current level; after the world tick, get_level's
 
 // A level's cells, from the tiles it covers (+8 to +0x14), or false
 static bool level_bounds(const Level *level, int &x0, int &y0, int &x1, int &y1)
@@ -136,7 +136,7 @@ static void put_dword(BYTE *b, DWORD v)
 
 UnitCommand *new_command(WORD type, const BYTE *params, GridObject *target)
 {
-    UnitCommand *c = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+    UnitCommand *c = (UnitCommand *)allocate_command(sizeof(UnitCommand));
     if (!c)
         return NULL;
     c = c->construct(type);
@@ -144,7 +144,7 @@ UnitCommand *new_command(WORD type, const BYTE *params, GridObject *target)
         c->parameters[i] = params[i];
     c->field_16[0] = params[6];
     c->field_16[1] = params[7];
-    c->field_18 = dword_at(params + 8);
+    c->parameter = dword_at(params + 8);
     c->field_1c = (int)dword_at(params + 12);
     c->field_20 = (int)dword_at(params + 16);
     hold(c->target_object, (CountedObject *)target);
@@ -157,7 +157,7 @@ void command_params(const UnitCommand *c, BYTE *params)
         params[i] = c->parameters[i];
     params[6] = c->field_16[0];
     params[7] = c->field_16[1];
-    put_dword(params + 8, c->field_18);
+    put_dword(params + 8, c->parameter);
     put_dword(params + 12, (DWORD)c->field_1c);
     put_dword(params + 16, (DWORD)c->field_20);
 }

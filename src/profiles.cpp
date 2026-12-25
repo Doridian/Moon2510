@@ -31,25 +31,25 @@ enum { KIND_UCS, KIND_ED, KIND_LC, KIND_SKIRMISH, KIND_EDITOR = -1, KIND_NONE = 
 
 const int MAGIC_PLAYER = 0xd4955;
 
-extern "C" WideText DAT_00789db4;           // the player's name,
-extern "C" ByteText DAT_00789db0;           // the looks' scheme of the player's kind,
-extern "C" ByteText DAT_00789da8;           // and two texts that are saved with them
+extern "C" WideText g_default_computer_name;  // the player's name,
+extern "C" ByteText g_look_scheme;          // the looks' scheme of the player's kind,
+extern "C" ByteText g_player_name_bytes;    // and two texts that are saved with them
 extern "C" ByteText DAT_00789da4;
-extern "C" ByteTextArray DAT_00789d28;      // a skirmish's lists of what was last chosen, the
-extern "C" ByteTextArray DAT_00789d10;      // latest first
+extern "C" ByteTextArray g_last_skirmish_choices;  // a skirmish's lists of what was last chosen, the
+extern "C" ByteTextArray g_recent_saves;    // latest first
 extern "C" ByteText DAT_00789d08;           // and its text, id and two numbers
 extern "C" GUID DAT_00789d40;
 extern "C" int LSDAT_007aaef0;
 extern "C" int LSDAT_007aaeec;
-extern "C" ProductionRecordArray DAT_00789d68[3];  // the races' production records
-extern "C" Class_007309e0 DAT_00789d50;     // the videos seen
-extern "C" Type_00752078 g_panels_shown;     // the page shown, and the race it's for
+extern "C" ProductionRecordArray g_race_production_records[3];  // the races' production records
+extern "C" ByteTextArrayInUse g_film_names;  // the videos seen
+extern "C" ScreenState g_panels_shown;       // the page shown, and the race it's for
 extern "C" HINSTANCE g_instance;
-extern "C" int DAT_00749070;                // the player's kind
-extern "C" int DAT_0075207c;                // the messages there can be,
-extern "C" int DAT_00752080;                // and the ticks each stays
-extern "C" int DAT_00789cf8;                // whether to delete a player: the answer
-extern "C" BYTE DAT_00789cfe;               // bits: the statics that are gone already
+extern "C" int g_profile_kind;              // the player's kind
+extern "C" int g_most_messages;             // the messages there can be,
+extern "C" int g_message_ticks;             // and the ticks each stays
+extern "C" int g_delete_player_answer;      // whether to delete a player: the answer
+extern "C" BYTE g_ended_profile_statics;    // bits: the statics that are gone already
 extern "C" BYTE DAT_00789cfd;
 extern "C" BYTE DAT_00789cfc;
 
@@ -59,16 +59,16 @@ extern "C" const char DAT_0074919c[];       // every file of a directory
 extern "C" const char DAT_00749194[];       // the two that aren't
 extern "C" const char DAT_00749198[];
 
-extern "C" void __stdcall FUN_00408120(Stream *stream);             // the settings written,
+extern "C" void __stdcall write_options(Stream *stream);            // the settings written,
 extern "C" void __stdcall FUN_004080b0(Stream *stream);             // and read
-extern "C" __int64 __cdecl FUN_00466910(int kind, const char *directory, const char *name);
+extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
 
 extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *name, int kind);
 extern "C" int __stdcall FUN_00551cf0(ListControl *list, int kind);
 extern "C" int __stdcall load_profile(const WCHAR *name, int kind);
 extern "C" int __stdcall create_profile(const WCHAR *name, int kind);
 extern "C" int __stdcall FUN_00553420(const char *file);
-extern "C" int FUN_00553750();
+extern "C" int write_player_file();
 
 // A string that lets go of itself, for the ones a function returns
 struct Text : public ByteText {
@@ -93,16 +93,16 @@ static __forceinline Text *text(ByteText *string)
     extern "C" void __cdecl make()                                              \
     {                                                                           \
         string.init();                                                          \
-        FUN_0071e4c5(destroy_it);                                               \
+        register_exit(destroy_it);                                              \
     }
 
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());    // the CRT's atexit
+extern "C" int __cdecl register_exit(void (__cdecl *function)());   // the CRT's atexit
 
-STATIC_STRING(DAT_00789db4, DAT_00789cfe, 1, FUN_005510a0, FUN_005510c0)
-STATIC_STRING(DAT_00789dac, DAT_00789cfe, 2, FUN_00551100, FUN_00551120)
-STATIC_STRING(DAT_00789db0, DAT_00789cfe, 4, FUN_00551160, FUN_00551180)
-STATIC_STRING(DAT_00789da8, DAT_00789cfe, 8, FUN_005511c0, FUN_005511e0)
-STATIC_STRING(DAT_00789da4, DAT_00789cfe, 0x10, FUN_00551220, FUN_00551240)
+STATIC_STRING(g_default_computer_name, g_ended_profile_statics, 1, FUN_005510a0, FUN_005510c0)
+STATIC_STRING(DAT_00789dac, g_ended_profile_statics, 2, FUN_00551100, FUN_00551120)
+STATIC_STRING(g_look_scheme, g_ended_profile_statics, 4, FUN_00551160, FUN_00551180)
+STATIC_STRING(g_player_name_bytes, g_ended_profile_statics, 8, FUN_005511c0, FUN_005511e0)
+STATIC_STRING(DAT_00789da4, g_ended_profile_statics, 0x10, FUN_00551220, FUN_00551240)
 
 static __forceinline void destroy_strings(void *array, const Vftable *table,
                                           ByteText *&elements, int count)
@@ -121,24 +121,24 @@ static __forceinline void destroy_strings(void *array, const Vftable *table,
     {                                                                           \
         if (!(gone & bit)) {                                                    \
             gone |= bit;                                                        \
-            destroy_strings(&list, &Class_0072b690::vftable, list.elements, list.count);  \
+            destroy_strings(&list, &ByteTextList::vftable, list.elements, list.count);    \
         }                                                                       \
     }                                                                           \
     extern "C" void __cdecl make()                                              \
     {                                                                           \
-        list.FUN_006fff60();                                                    \
-        FUN_0071e4c5(destroy_it);                                               \
+        list.construct_called();                                                \
+        register_exit(destroy_it);                                              \
     }
 
-STATIC_LIST(DAT_00789d28, DAT_00789cfe, 0x20, FUN_00551280, FUN_005512a0)
-STATIC_LIST(DAT_00789d10, DAT_00789cfd, 1, FUN_00551300, FUN_00551320)
+STATIC_LIST(g_last_skirmish_choices, g_ended_profile_statics, 0x20, FUN_00551280, FUN_005512a0)
+STATIC_LIST(g_recent_saves, DAT_00789cfd, 1, FUN_00551300, FUN_00551320)
 STATIC_STRING(DAT_00789d08, DAT_00789cfd, 2, FUN_00551380, FUN_005513a0)
 
 extern "C" void __cdecl FUN_00551420()
 {
     if (!(DAT_00789cfd & 4)) {
         DAT_00789cfd |= 4;
-        ProductionRecordArray *records = &DAT_00789d68[3];
+        ProductionRecordArray *records = &g_race_production_records[3];
         for (int count = 3; count; count--) {
             records--;
             set_vftable(records, &Class_00735120::vftable);
@@ -157,32 +157,32 @@ extern "C" void __cdecl FUN_00551420()
 extern "C" void __cdecl FUN_005513e0()
 {
     for (int i = 0; i < 3; i++) {
-        DAT_00789d68[i].elements = 0;
-        DAT_00789d68[i].grow_by = 0;
-        DAT_00789d68[i].room = 0;
-        DAT_00789d68[i].count = 0;
-        set_vftable(&DAT_00789d68[i], &ProductionRecordArray::vftable);
+        g_race_production_records[i].elements = 0;
+        g_race_production_records[i].grow_by = 0;
+        g_race_production_records[i].room = 0;
+        g_race_production_records[i].count = 0;
+        set_vftable(&g_race_production_records[i], &ProductionRecordArray::vftable);
     }
-    FUN_0071e4c5(FUN_00551420);
+    register_exit(FUN_00551420);
 }
 
 extern "C" void __cdecl FUN_005514d0()
 {
     if (!(DAT_00789cfc & 1)) {
         DAT_00789cfc |= 1;
-        destroy_strings(&DAT_00789d50, &Class_00730a00::vftable, DAT_00789d50.elements,
-                        DAT_00789d50.count);
+        destroy_strings(&g_film_names, &ByteTextArrayBase::vftable, g_film_names.elements,
+                        g_film_names.count);
     }
 }
 
 extern "C" void __cdecl FUN_005514a0()
 {
-    DAT_00789d50.elements = 0;
-    DAT_00789d50.grow_by = 0;
-    DAT_00789d50.room = 0;
-    DAT_00789d50.count = 0;
-    set_vftable(&DAT_00789d50, &Class_007309e0::vftable);
-    FUN_0071e4c5(FUN_005514d0);
+    g_film_names.elements = 0;
+    g_film_names.grow_by = 0;
+    g_film_names.room = 0;
+    g_film_names.count = 0;
+    set_vftable(&g_film_names, &ByteTextArrayInUse::vftable);
+    register_exit(FUN_005514d0);
 }
 
 // --- the page ----------------------------------------------------------------------
@@ -214,7 +214,7 @@ static __forceinline ListControl *players_of(Dialog *window)
 static __forceinline void read_chosen(Dialog *window, WideText &name)
 {
     int line = players_of(window)->selection();
-    players_of(window)->FUN_00635000(line, &name);
+    players_of(window)->line_text(line, &name);
 }
 
 #define LEAVE(result)                                                           \
@@ -251,12 +251,12 @@ extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, 
             if (empty)
                 LEAVE(0)
             look_up_text(&question, "translatePlayerDeletionQuestion");
-            show_message_box(question.chars(), 4, 0, &DAT_00789cf8, g_looks[0xe8 / 4], 0, 0);
+            show_message_box(question.chars(), 4, 0, &g_delete_player_answer, g_looks[0xe8 / 4], 0, 0);
             LEAVE(0)
         }
         if ((id & 0xffffff1f) < 2U)
             break;
-        if ((!param || param == CONTROL_NAME) && window->LS_006374c0(CONTROL_NAME, &name)) {
+        if ((!param || param == CONTROL_NAME) && window->get_wide_text(CONTROL_NAME, &name)) {
             if (!name.buffer->length || name.own_char(0) == '#' || name.own_char(0) == '$' ||
                 name.own_char(0) == '%' || name.own_char(0) == '@' ||
                 name.find('<', -1) >= 0) {
@@ -284,16 +284,16 @@ extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, 
             LEAVE(0)
         break;
     case 1:
-        DAT_00789cf8 = -1;
+        g_delete_player_answer = -1;
         FUN_00551cf0(players_of(window), kind_of(race));
         if (players_of(window)->texts.count > 0)
             players_of(window)->select_line(0);
         break;
     case 0x113:
-        if (DAT_00789cf8 == IDYES) {
+        if (g_delete_player_answer == IDYES) {
             read_chosen(window, name);
             int line = players_of(window)->selection();
-            players_of(window)->FUN_006331e0(line);
+            players_of(window)->remove_line(line);
             int empty;
             {
                 ByteText found;
@@ -306,7 +306,7 @@ extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, 
                 LEAVE(0)
             FUN_00553420(file.chars());
         }
-        DAT_00789cf8 = -1;
+        g_delete_player_answer = -1;
         break;
     case WM_LBUTTONDBLCLK:
         if (id == CONTROL_PLAYERS && players_of(window)->selection() >= 0) {
@@ -356,7 +356,7 @@ extern "C" int __stdcall FUN_00551cf0(ListControl *list, int kind)
     do {
         ObjectStream stream;
         IndexedFile *opened = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-        stream.FUN_006eee00(opened ? opened->FUN_006f5730(file.chars(), MODE_READ | 0x6000) : 0);
+        stream.construct_on(opened ? opened->construct_opened(file.chars(), MODE_READ | 0x6000) : 0);
         int magic;
         int its_kind;
         read(&stream, magic);
@@ -366,7 +366,7 @@ extern "C" int __stdcall FUN_00551cf0(ListControl *list, int kind)
             if (name.buffer && name.buffer->length)
                 list->add_last(name.chars());
         }
-        stream.FUN_006eeed0();
+        stream.destruct_called();
     } while (!g_index.find_next(search, &file));
     g_index.find_close(search);
     pattern.destroy();
@@ -389,7 +389,7 @@ extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *nam
         do {
             ObjectStream stream;
             IndexedFile *opened = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-            stream.FUN_006eee00(opened ? opened->FUN_006f5730(file.chars(), MODE_READ | 0x6000)
+            stream.construct_on(opened ? opened->construct_opened(file.chars(), MODE_READ | 0x6000)
                                        : 0);
             int magic;
             int its_kind;
@@ -400,13 +400,13 @@ extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *nam
                 g_index.find_close(search);
                 out->buffer = file.buffer;
                 out->buffer->references++;
-                stream.FUN_006eeed0();
+                stream.destruct_called();
                 pattern.destroy();
                 its_name.destroy();
                 file.destroy();
                 return out;
             }
-            stream.FUN_006eeed0();
+            stream.destruct_called();
         } while (!g_index.find_next(search, &file));
         g_index.find_close(search);
     }
@@ -418,7 +418,7 @@ extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *nam
 }
 
 // A string resource formatted
-extern "C" void __cdecl FUN_00552210(ByteText *out, unsigned id, ...)
+extern "C" void __cdecl format_resource(ByteText *out, unsigned id, ...)
 {
     TAKE_ARGUMENTS(id)
     char text[256];
@@ -440,7 +440,7 @@ static __forceinline int is_forbidden(ByteText &string, int i)
 
 // A new player's file: the name as far as it can be one, the kind's
 // extension, and a number if there's such a file already
-extern "C" ByteText *__stdcall FUN_005522d0(ByteText *out, const WCHAR *name, int kind)
+extern "C" ByteText *__stdcall new_player_file_name(ByteText *out, const WCHAR *name, int kind)
 {
     ByteText path;
     path.init();
@@ -477,7 +477,7 @@ extern "C" ByteText *__stdcall FUN_005522d0(ByteText *out, const WCHAR *name, in
         look_up_text(&extension, "translatePlayerNameExtensionSkirmishNetwork");
         break;
     case KIND_EDITOR:
-        FUN_00552210(&path, 0x1b05, base.chars());
+        format_resource(&path, 0x1b05, base.chars());
         g_index.stamp_of(path.chars());
         goto done;
     }
@@ -490,7 +490,7 @@ extern "C" ByteText *__stdcall FUN_005522d0(ByteText *out, const WCHAR *name, in
         its_extension.release();
         bytes.release();
     }
-    FUN_00552210(&path, 0x1b05, file.chars());
+    format_resource(&path, 0x1b05, file.chars());
     if ((unsigned __int64)g_index.stamp_of(path.chars()) > 0) {
         int number = 1;
         do {
@@ -502,7 +502,7 @@ extern "C" ByteText *__stdcall FUN_005522d0(ByteText *out, const WCHAR *name, in
             its_extension.release();
             bytes.destroy();
             number++;
-            FUN_00552210(&path, 0x1b05, file.chars());
+            format_resource(&path, 0x1b05, file.chars());
         } while ((unsigned __int64)g_index.stamp_of(path.chars()) > 0);
     }
 done:
@@ -522,21 +522,21 @@ static __forceinline void check(Stream *stream, int done)
 }
 
 // The arrays, by their vtables
-static __forceinline void write(Stream *stream, Class_007309e0 *list)
+static __forceinline void write(Stream *stream, ByteTextArrayInUse *list)
 {
-    check(stream, list->FUN_0046a820(stream));
+    check(stream, list->write(stream));
 }
-static __forceinline void load(Stream *stream, Class_007309e0 *list)
+static __forceinline void load(Stream *stream, ByteTextArrayInUse *list)
 {
-    check(stream, list->FUN_0046a720(stream));
+    check(stream, list->read(stream));
 }
 static __forceinline void load(Stream *stream, ByteTextArray *list)
 {
-    check(stream, list->FUN_005246a0(stream));
+    check(stream, list->read(stream));
 }
 static __forceinline void write(Stream *stream, ByteTextArray *list)
 {
-    check(stream, list->FUN_0046a820(stream));
+    check(stream, list->write(stream));
 }
 
 // A text nobody has set yet
@@ -548,7 +548,7 @@ static __forceinline void write_empty(Stream *stream)
     empty.release();
 }
 
-static __forceinline void remove_all(Class_007309e0 &list)
+static __forceinline void remove_all(ByteTextArrayInUse &list)
 {
     if (list.count > 0) {
         destruct_strings(list.elements, list.count);
@@ -557,7 +557,7 @@ static __forceinline void remove_all(Class_007309e0 &list)
 }
 
 // MFC's Add, of a string
-static __forceinline void add(Class_007309e0 &list, const ByteText &string)
+static __forceinline void add(ByteTextArrayInUse &list, const ByteText &string)
 {
     int index = list.count;
     if (index >= list.count)
@@ -572,19 +572,19 @@ extern "C" int __stdcall create_profile(const WCHAR *name, int kind)
     ByteText pattern;
     load(pattern, 0x1b01);
     if (kind == KIND_UCS)
-        DAT_00789db0.assign("InterfaceUCSsolid");
+        g_look_scheme.assign("InterfaceUCSsolid");
     else if (kind == KIND_ED)
-        DAT_00789db0.assign("InterfaceEDsolid");
+        g_look_scheme.assign("InterfaceEDsolid");
     else if (kind == KIND_LC)
-        DAT_00789db0.assign("InterfaceLC");
+        g_look_scheme.assign("InterfaceLC");
     else
-        DAT_00789db0.assign("InterfaceEDsolid");
+        g_look_scheme.assign("InterfaceEDsolid");
     if (kind == KIND_SKIRMISH) {
-        DAT_0075207c = 8;
-        DAT_00752080 = 20;
+        g_most_messages = 8;
+        g_message_ticks = 20;
     } else {
-        DAT_0075207c = 1;
-        DAT_00752080 = 8;
+        g_most_messages = 1;
+        g_message_ticks = 8;
     }
     {
         ByteText found;
@@ -597,29 +597,30 @@ extern "C" int __stdcall create_profile(const WCHAR *name, int kind)
     }
     ObjectStream stream;
     IndexedFile *opened = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    stream.FUN_006eee00(opened ? opened->FUN_006f5730(
-        text(FUN_005522d0(TEMPORARY(Text()), name, kind))->chars(), MODE_WRITE | 0x6000) : 0);
+    stream.construct_on(opened ? opened->construct_opened(
+        text(new_player_file_name(TEMPORARY(Text()), name, kind))->chars(), MODE_WRITE | 0x6000) : 0);
     write(&stream, MAGIC_PLAYER);
     write(&stream, kind);
     write_text(&stream, name);
     write_empty(&stream);
     write_empty(&stream);
-    for (ProductionRecordArray *records = DAT_00789d68; records < &DAT_00789d68[3]; records++)
-        check(&stream, records->FUN_00527e90(&stream));
-    remove_all(DAT_00789d50);
+    for (ProductionRecordArray *records = g_race_production_records; records < &g_race_production_records[3];
+         records++)
+        check(&stream, records->write(&stream));
+    remove_all(g_film_names);
     if (kind >= KIND_UCS && kind <= KIND_LC) {
         ADDRESS_FIELD(const char) *video = (ADDRESS_FIELD(const char) *)g_parameters.values(
             (g_parameters.FUN_004ba710(0x10) & 0xffff0000) + kind);
-        if (video && *video && FUN_00466910(0x1701, g_empty_text, *video)) {
+        if (video && *video && find_file_stamp(0x1701, g_empty_text, *video)) {
             ByteText made;
             made.make(*video);
-            add(DAT_00789d50, made);
+            add(g_film_names, made);
             made.release();
         }
     }
-    write(&stream, &DAT_00789d50);
+    write(&stream, &g_film_names);
     load_profile(g_empty_wide_text, kind);
-    FUN_00408120(&stream);
+    write_options(&stream);
     if (kind == KIND_SKIRMISH) {
         GUID none = g_no_guid;
         stream.write(&none, sizeof none);
@@ -628,17 +629,17 @@ extern "C" int __stdcall create_profile(const WCHAR *name, int kind)
         write(&stream, -1);
         {
             ByteTextArray list;
-            write(&stream, list.FUN_006fff60());
+            write(&stream, list.construct_called());
             list.destruct();
         }
         {
             ByteTextArray list;
-            write(&stream, list.FUN_006fff60());
+            write(&stream, list.construct_called());
             list.destruct();
         }
     }
     int done = stream.good();
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     pattern.release();
     return done;
 }
@@ -661,32 +662,32 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
     if (!empty) {
         ObjectStream stream;
         IndexedFile *opened = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-        stream.FUN_006eee00(opened ? opened->FUN_006f5730(file.chars(), MODE_READ | 0x6000) : 0);
+        stream.construct_on(opened ? opened->construct_opened(file.chars(), MODE_READ | 0x6000) : 0);
         int magic;
         read(&stream, magic);
-        read(&stream, DAT_00749070);
-        read_wide_string(&stream, &DAT_00789db4);
-        read_string(&stream, &DAT_00789da8);
+        read(&stream, g_profile_kind);
+        read_wide_string(&stream, &g_default_computer_name);
+        read_string(&stream, &g_player_name_bytes);
         read_string(&stream, &DAT_00789da4);
         ProductionRecordArray *records;
-        for (records = DAT_00789d68; records < &DAT_00789d68[3]; records++)
-            records->FUN_00527f10(0, -1, 1);
-        for (records = DAT_00789d68; records < &DAT_00789d68[3]; records++)
-            check(&stream, records->FUN_00527d10(&stream));
-        remove_all(DAT_00789d50);
-        load(&stream, &DAT_00789d50);
+        for (records = g_race_production_records; records < &g_race_production_records[3]; records++)
+            records->set_size(0, -1, 1);
+        for (records = g_race_production_records; records < &g_race_production_records[3]; records++)
+            check(&stream, records->read(&stream));
+        remove_all(g_film_names);
+        load(&stream, &g_film_names);
         FUN_004080b0(&stream);
         if (stream.good()) {
             if (kind == KIND_SKIRMISH) {
-                DAT_00789d28.FUN_004095a0(0, -1, 1);
-                DAT_00789d10.FUN_004095a0(0, -1, 1);
+                g_last_skirmish_choices.set_size(0, -1, 1);
+                g_recent_saves.set_size(0, -1, 1);
                 stream.read(&DAT_00789d40, sizeof DAT_00789d40);
                 if (stream.good()) {
                     read_string(&stream, &DAT_00789d08);
                     read(&stream, LSDAT_007aaef0);
                     read(&stream, LSDAT_007aaeec);
-                    load(&stream, &DAT_00789d28);
-                    load(&stream, &DAT_00789d10);
+                    load(&stream, &g_last_skirmish_choices);
+                    load(&stream, &g_recent_saves);
                 } else {
                     // a file from before there was more to a skirmish's player
                     DAT_00789d40 = g_no_guid;
@@ -698,12 +699,12 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
                     LSDAT_007aaeec = -1;
                     {
                         ByteTextArray list;
-                        DAT_00789d28.FUN_00700400(list.FUN_006fff60());
+                        g_last_skirmish_choices.assign(list.construct_called());
                         list.destruct();
                     }
                     {
                         ByteTextArray list;
-                        DAT_00789d10.FUN_00700400(list.FUN_006fff60());
+                        g_recent_saves.assign(list.construct_called());
                         list.destruct();
                     }
                 }
@@ -713,13 +714,13 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
                 DAT_00789dac.ref(file.left(&part, file.find_last('\\', -1) + 1));
                 part.release();
             }
-            if (DAT_00789db0.is("Interface") || DAT_00789db0.is(g_empty_text))
-                DAT_00789db0.assign("InterfaceEDsolid");
-            stream.FUN_006eeed0();
+            if (g_look_scheme.is("Interface") || g_look_scheme.is(g_empty_text))
+                g_look_scheme.assign("InterfaceEDsolid");
+            stream.destruct_called();
             file.release();
             return 1;
         }
-        stream.FUN_006eeed0();
+        stream.destruct_called();
     }
     file.release();
     return 0;
@@ -728,7 +729,7 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
 // The index's data directory, given by value
 static __forceinline ByteText *data_directory(ByteText *out)
 {
-    out->buffer = DAT_00759fb8.buffer;
+    out->buffer = g_data_directory.buffer;
     out->buffer->references++;
     return out;
 }
@@ -750,9 +751,9 @@ extern "C" int __stdcall FUN_00553420(const char *file)
         ByteText data;
         ByteText path;
         ByteText pattern;
-        find = FindFirstFileA(FUN_006ff6a0(&pattern, join_strings(&path, data_directory(&data),
+        find = FindFirstFileA(join_byte_texts(&pattern, join_strings(&path, data_directory(&data),
                                                                  &directory),
-                                           DAT_0074919c)->chars(), &found);
+                                              DAT_0074919c)->chars(), &found);
         failed = find == INVALID_HANDLE_VALUE;
         pattern.destroy();
         path.destroy();
@@ -768,16 +769,16 @@ extern "C" int __stdcall FUN_00553420(const char *file)
                 ByteText data;
                 ByteText path;
                 ByteText full;
-                DeleteFileA(FUN_006ff6a0(&full, join_strings(&path, data_directory(&data),
+                DeleteFileA(join_byte_texts(&full, join_strings(&path, data_directory(&data),
                                                             &directory),
-                                         found.cFileName)->chars());
+                                            found.cFileName)->chars());
                 full.destroy();
                 path.destroy();
                 data.release();
             }
             ByteText its_name;
             g_index.remove_file(
-                FUN_006ff6a0(&its_name, &directory, found.cFileName)->chars());
+                join_byte_texts(&its_name, &directory, found.cFileName)->chars());
             its_name.destroy();
         }
     } while (FindNextFileA(find, &found));
@@ -794,18 +795,18 @@ extern "C" int __stdcall FUN_00553420(const char *file)
 }
 
 // The player's file written again: 1, or 0
-extern "C" int FUN_00553750()
+extern "C" int write_player_file()
 {
     ByteText file;
     file.init();
-    if (DAT_00749070 == KIND_NONE) {
+    if (g_profile_kind == KIND_NONE) {
         file.release();
         return 0;
     }
     int empty;
     {
         ByteText found;
-        file.ref(find_profile_file(&found, DAT_00789db4.chars(), DAT_00749070));
+        file.ref(find_profile_file(&found, g_default_computer_name.chars(), g_profile_kind));
         empty = !file.buffer->length;
         found.destroy();
     }
@@ -815,26 +816,27 @@ extern "C" int FUN_00553750()
     }
     ObjectStream stream;
     IndexedFile *opened = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
-    stream.FUN_006eee00(opened ? opened->FUN_006f5730(file.chars(), MODE_WRITE | 0x6000) : 0);
+    stream.construct_on(opened ? opened->construct_opened(file.chars(), MODE_WRITE | 0x6000) : 0);
     write(&stream, MAGIC_PLAYER);
-    write(&stream, DAT_00749070);
-    write_text(&stream, DAT_00789db4.chars());
-    write_text(&stream, DAT_00789da8.chars());
+    write(&stream, g_profile_kind);
+    write_text(&stream, g_default_computer_name.chars());
+    write_text(&stream, g_player_name_bytes.chars());
     write_text(&stream, DAT_00789da4.chars());
-    for (ProductionRecordArray *records = DAT_00789d68; records < &DAT_00789d68[3]; records++)
-        check(&stream, records->FUN_00527e90(&stream));
-    write(&stream, &DAT_00789d50);
-    FUN_00408120(&stream);
-    if (DAT_00749070 == KIND_SKIRMISH) {
+    for (ProductionRecordArray *records = g_race_production_records; records < &g_race_production_records[3];
+         records++)
+        check(&stream, records->write(&stream));
+    write(&stream, &g_film_names);
+    write_options(&stream);
+    if (g_profile_kind == KIND_SKIRMISH) {
         stream.write(&DAT_00789d40, sizeof DAT_00789d40);
         write_text(&stream, DAT_00789d08.chars());
         write(&stream, LSDAT_007aaef0);
         write(&stream, LSDAT_007aaeec);
-        write(&stream, &DAT_00789d28);
-        write(&stream, &DAT_00789d10);
+        write(&stream, &g_last_skirmish_choices);
+        write(&stream, &g_recent_saves);
     }
     int done = stream.good();
-    stream.FUN_006eeed0();
+    stream.destruct_called();
     file.release();
     return done;
 }
@@ -863,26 +865,26 @@ static __forceinline int put_first(ByteTextArray &list, const char *text)
 
 extern "C" int __stdcall FUN_00553ae0(const char *text)
 {
-    return put_first(DAT_00789d28, text);
+    return put_first(g_last_skirmish_choices, text);
 }
 
 extern "C" int __stdcall FUN_00553c60(const char *text)
 {
-    return put_first(DAT_00789d10, text);
+    return put_first(g_recent_saves, text);
 }
 
 // A video's place among those seen, one not seen yet put last and the
 // player's file written
 extern "C" int __stdcall FUN_00553de0(const ByteText *name)
 {
-    int count = DAT_00789d50.count;
+    int count = g_film_names.count;
     for (int i = 0; i < count; i++)
-        if (name->is(DAT_00789d50.elements[i].chars()))
+        if (name->is(g_film_names.elements[i].chars()))
             return i;
     ByteText made;
     made.copy(name);
-    add(DAT_00789d50, made);
+    add(g_film_names, made);
     made.release();
-    FUN_00553750();
+    write_player_file();
     return count;
 }

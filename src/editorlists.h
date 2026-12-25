@@ -60,10 +60,10 @@ static __forceinline void add_markers(LIST list, Level *level, WideText &line, c
                                       WideTextArray &lines)
 {
     int line_of[MARKERS];
-    lines.LS_00718670();
+    lines.construct_empty();
     memset(line_of, -1, sizeof line_of);
     list->clear();
-    Class_0073a978::Entry *next = level->FUN_00562a70();
+    PointTable::Entry *next = level->FUN_00562a70();
     while (next) {
         unsigned number, z;
         int x, y;

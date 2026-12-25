@@ -1,4 +1,4 @@
-// What's on another object (Class_0072f50c, src/objects.h) that src/objects.cpp
+// What's on another object (Mount, src/objects.h) that src/objects.cpp
 // doesn't have: let go of, read, written, its place and angles, what it
 // leaves when it's destroyed, and how it turns towards something
 #include <windows.h>
@@ -9,133 +9,133 @@
 #include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static CountedObject *const DAT_0072f508 = 0;
+static CountedObject *const g_null_object_mounts = 0;
 
 // An object on it off it, and let go of
 static __forceinline void let_off(MapObject *&slot)
 {
     if (slot) {
         slot->parent = 0;
-        clear(slot, DAT_0072f508);
+        clear(slot, g_null_object_mounts);
     }
 }
 
-void Class_0072f50c::FUN_0045dd10()
+void Mount::update_place()
 {
-    parent->FUN_005e4480_s31(this, (Position *)&field_62);
-    parent->FUN_004c62b0(this, &field_56, &field_58);
-    if (field_58 == 0x80)
-        field_5c = 1;
+    parent->position_of_part(this, (Position *)&place_on_parent);
+    parent->place_of_part(this, &middle_heading, &turn_range);
+    if (turn_range == 0x80)
+        turns_all_round = 1;
     else
-        field_5c = 0;
+        turns_all_round = 0;
     if (!IS_A(mounted_on, OBJECT_BUILDING)
-        && abs((signed char)field_56) - field_58 <= 0)
-        field_57 = 0;
+        && abs((signed char)middle_heading) - turn_range <= 0)
+        wanted_heading = 0;
     else
-        field_57 = field_56;
+        wanted_heading = middle_heading;
 }
 
-void Class_0072f50c::FUN_0045dd90()
+void Mount::own_release_held()
 {
-    let_off(field_3c);
+    let_off(object_on_it);
     for (int i = 0; i < 4; i++)
-        let_off(field_40[i]);
-    FUN_004769e0();
+        let_off(mounts[i]);
+    MapObject::own_release_held();
 }
 
-void Class_0072f50c::FUN_0045de50()
+void Mount::own_release_all()
 {
-    if (field_3c)
-        field_3c->FUN_004a7da0_s14();
+    if (object_on_it)
+        object_on_it->release_all();
     for (int i = 0; i < 4; i++)
-        if (field_40[i])
-            field_40[i]->FUN_004a7da0_s14();
+        if (mounts[i])
+            mounts[i]->release_all();
     MapObject::FUN_004a7da0();
 }
 
-void Class_0072f50c::FUN_0045de90(Level *level)
+void Mount::own_leave_level(Level *level)
 {
     __try {
-        if (field_3c)
-            field_3c->FUN_00547ac0_s15(level);
+        if (object_on_it)
+            object_on_it->leave_level(level);
     } __except (1) {
     }
 }
 
-int Class_0072f50c::FUN_0045df00(Stream *stream)
+int Mount::own_read(Stream *stream)
 {
-    if (!FUN_00476a50(stream))
+    if (!MapObject::own_read(stream))
         return 0;
-    read_object(stream, field_3c);
+    read_object(stream, object_on_it);
     for (int i = 0; i < 4; i++)
-        read_object(stream, field_40[i]);
+        read_object(stream, mounts[i]);
     stream->read_object((CountedObject **)&mounted_on);
-    read_value(stream, field_54);
-    read_value(stream, field_55);
-    read_value(stream, field_56);
-    read_value(stream, field_57);
-    read_value(stream, field_58);
-    read_value(stream, field_5c);
-    read_value(stream, field_60);
-    read_value(stream, field_61);
-    read_position(stream, *(Position *)&field_62);
+    read_value(stream, turn_speed);
+    read_value(stream, barrel_speed);
+    read_value(stream, middle_heading);
+    read_value(stream, wanted_heading);
+    read_value(stream, turn_range);
+    read_value(stream, turns_all_round);
+    read_value(stream, highest_tilt);
+    read_value(stream, lowest_tilt);
+    read_position(stream, *(Position *)&place_on_parent);
     return 1;
 }
 
-int Class_0072f50c::FUN_0045e070(Stream *stream)
+int Mount::own_write(Stream *stream)
 {
-    if (!FUN_00476c70(stream))
+    if (!MapObject::own_write(stream))
         return 0;
-    stream->write_object(field_3c);
+    stream->write_object(object_on_it);
     for (int i = 0; i < 4; i++)
-        stream->write_object(field_40[i]);
+        stream->write_object(mounts[i]);
     stream->write_object(mounted_on);
-    write_value(stream, field_54);
-    write_value(stream, field_55);
-    write_value(stream, field_56);
-    write_value(stream, field_57);
-    write_value(stream, field_58);
-    write_value(stream, field_5c);
-    write_value(stream, field_60);
-    write_value(stream, field_61);
-    write_position(stream, *(Position *)&field_62);
+    write_value(stream, turn_speed);
+    write_value(stream, barrel_speed);
+    write_value(stream, middle_heading);
+    write_value(stream, wanted_heading);
+    write_value(stream, turn_range);
+    write_value(stream, turns_all_round);
+    write_value(stream, highest_tilt);
+    write_value(stream, lowest_tilt);
+    write_position(stream, *(Position *)&place_on_parent);
     return 1;
 }
 
-MapObject *Class_0072f50c::FUN_0045e4c0(int a, int b)
+MapObject *Mount::own_leave_remains(int a, int b)
 {
     if (entry_values[0x34 / 4] != -1) {
         Position position(0, 0, 0);
         Angles facing;
         facing.heading = 0;
-        facing.field_1 = 0;
-        facing.field_2 = 0;
-        FUN_004775d0(&position);
+        facing.tilt = 0;
+        facing.roll = 0;
+        position_on_map(&position);
         FUN_00477650(&facing.heading);
         const int *values = (const int *)entry_values;
-        PlayerPart *part = FUN_0045e630();
+        PlayerPart *part = owner_part();
         MapObject *left = make_map_object(values[0x34 / 4], part, 1);
-        ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
+        ((PlacedObject *)left)->set_seen_by(players_seeing());
         if (IS_A(left, OBJECT_SCENERY)) {
-            left->FUN_0049bd80(position.x >> 8, position.y >> 8, position.z >> 13,
-                               heading, 1);
+            left->put_at_tile(position.x >> 8, position.y >> 8, position.z >> 13,
+                              heading, 1);
         } else if ((left->class_bits() & 0x40401) == 0x40401) {
             MapObject *on = parent;
             if ((on->class_bits() & 2) != 2 && on->child(0) == this)
-                ((Class_00730438 *)left)->FUN_00462650(&position, &facing);
+                ((Debris *)left)->send_off(&position, &facing);
             else
-                ((Class_00730438 *)left)->FUN_00462650(&position, &facing);
+                ((Debris *)left)->send_off(&position, &facing);
         } else {
             left->place_at(&position, &facing.heading, 1);
         }
         left->give_up();
     }
-    if (field_3c)
-        field_3c->FUN_00477b80(0, 0);
+    if (object_on_it)
+        object_on_it->leave_remains(0, 0);
     return 0;
 }
 
-BYTE Class_0072f50c::FUN_0045e6b0()
+BYTE Mount::FUN_0045e6b0()
 {
     MapObject *on = parent;
     if (IS_A(on, OBJECT_ACTIVE))
@@ -143,69 +143,69 @@ BYTE Class_0072f50c::FUN_0045e6b0()
     return on->heading + heading;
 }
 
-void Class_0072f50c::FUN_0045e6e0(MapObject *part, Position *position)
+void Mount::own_position_of_part(MapObject *part, Position *position)
 {
     Position place(0, 0, 0);
     mesh->point_of_slot(0, 0, position);
-    parent->FUN_005e4480_s31(this, &place);
+    parent->position_of_part(this, &place);
     position->add(place);
 }
 
-void Class_0072f50c::FUN_0045e740(MapObject *part, BYTE *a, BYTE *b)
+void Mount::own_place_of_part(MapObject *part, BYTE *a, BYTE *b)
 {
-    *b = mesh->mesh_slots[0].field_7;
-    *a = mesh->mesh_slots[0].field_6;
+    *b = mesh->mesh_slots[0].angle;
+    *a = mesh->mesh_slots[0].direction;
 }
 
 // Turned a tick's worth from one heading towards another, no further from
 // the middle of its turn than it goes: 1 if it's there
-int Class_0072f50c::FUN_0045e810(Angles *from, Angles *to)
+int Mount::turn_towards(Angles *from, Angles *to)
 {
-    if (field_5c) {
+    if (turns_all_round) {
         signed char turn = from->heading - to->heading;
-        if ((BYTE)abs(turn) <= field_54) {
+        if ((BYTE)abs(turn) <= turn_speed) {
             heading += to->heading - from->heading;
             return 1;
         }
         if (turn > 0)
-            heading -= field_54;
+            heading -= turn_speed;
         else
-            heading += field_54;
+            heading += turn_speed;
         return 0;
     }
     signed char turn = from->heading - to->heading;
-    if ((BYTE)abs(turn) <= field_54) {
+    if ((BYTE)abs(turn) <= turn_speed) {
         BYTE heading = to->heading - from->heading + this->heading;
-        signed char off = heading - field_56;
-        if ((BYTE)abs(off) <= field_58)
+        signed char off = heading - middle_heading;
+        if ((BYTE)abs(off) <= turn_range)
             this->heading = heading;
         else if (off > 0)
-            this->heading = field_56 + field_58;
+            this->heading = middle_heading + turn_range;
         else
-            this->heading = field_56 - field_58;
+            this->heading = middle_heading - turn_range;
         return 1;
     }
     BYTE heading = this->heading;
-    signed char off = heading - field_56;
+    signed char off = heading - middle_heading;
     signed char after = off - from->heading + to->heading;
     if (off >= 0) {
         if (after < 0 || turn > 0)
-            heading -= field_54;
+            heading -= turn_speed;
         else
-            heading += field_54;
+            heading += turn_speed;
     } else {
         if (after < 0 && turn > 0)
-            heading -= field_54;
+            heading -= turn_speed;
         else
-            heading += field_54;
+            heading += turn_speed;
     }
-    off = heading - field_56;
-    if ((BYTE)abs(off) > field_58) {
+    off = heading - middle_heading;
+    if ((BYTE)abs(off) > turn_range) {
         if (off > 0) {
-            this->heading = field_56 + field_58;
+            this->heading = middle_heading + turn_range;
             return 0;
         }
-        heading = field_56 - field_58;
+        heading = middle_heading - turn_range;
     }
     this->heading = heading;
     return 0;

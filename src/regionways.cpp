@@ -10,11 +10,11 @@
 #include "mapfind.h"
 
 extern "C" Level *g_current_level;              // the current level
-extern "C" const signed char DAT_0073a878[8];   // the ways' steps in x,
-extern "C" const signed char DAT_0073a880[8];   // and in y
+extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
+extern "C" const signed char g_way_steps_y[8];  // and in y
 extern "C" const WORD DAT_0073a898[16];         // how long a tile takes, by its ground
-extern "C" WORD DAT_009d08bc;                   // the regions seen by the present search have this
-extern "C" ObjectArray DAT_00789db8;            // where a building's transport leads to
+extern "C" WORD g_region_search_number;         // the regions seen by the present search have this
+extern "C" ObjectArray g_transport_buildings;   // where a building's transport leads to
 
 // A search among the regions or the tiles uses one block: the regions still
 // to look from, the nearest first, or each tile's distance (0xffff: not seen
@@ -23,15 +23,15 @@ union Type_0078c0a0 {
     WORD distances[256][256];
     MapRegion *regions[256 * 256 * sizeof(WORD) / sizeof(MapRegion *)];
 };
-extern "C" Type_0078c0a0 DAT_0078c0a0;
+extern "C" Type_0078c0a0 g_searched_tiles;
 
 // The tiles still to look from: a heap, the nearest first
 struct Type_007ac0a0 {
-    BYTE field_0;                       // x
-    BYTE field_1;                       // y
-    WORD field_2;                       // its distance
+    BYTE x;                             // x
+    BYTE y;                             // y
+    WORD distance;                      // its distance
 };
-extern "C" Type_007ac0a0 DAT_007ac0a0[0x1000];
+extern "C" Type_007ac0a0 g_way_queue[0x1000];
 
 extern "C" MapRegion *__stdcall FUN_00566600(int x, int y, const RegionArray *regions);
 extern "C" void __stdcall FUN_00566690(int *x, int *y, const MapRegion *region);
@@ -48,42 +48,42 @@ static __forceinline int magnitude(int value)
 
 static __forceinline void first_tile(int x, int y)
 {
-    DAT_007ac0a0[0].field_0 = (BYTE)x;
-    DAT_007ac0a0[0].field_1 = (BYTE)y;
-    DAT_007ac0a0[0].field_2 = 0;
+    g_way_queue[0].x = (BYTE)x;
+    g_way_queue[0].y = (BYTE)y;
+    g_way_queue[0].distance = 0;
 }
 
 // The first taken out, count being how many are left
 static __forceinline void take_first(int count)
 {
-    WORD last = DAT_007ac0a0[count].field_2;
+    WORD last = g_way_queue[count].distance;
     int at = 0;
     if (count > 1) {
         do {
             int below = at * 2 + 1;
-            if (at * 2 + 2 < count && DAT_007ac0a0[below + 1].field_2 < DAT_007ac0a0[below].field_2)
+            if (at * 2 + 2 < count && g_way_queue[below + 1].distance < g_way_queue[below].distance)
                 below = at * 2 + 2;
-            if (last <= DAT_007ac0a0[below].field_2)
+            if (last <= g_way_queue[below].distance)
                 break;
-            DAT_007ac0a0[at] = DAT_007ac0a0[below];
+            g_way_queue[at] = g_way_queue[below];
             at = below;
         } while (at * 2 + 1 < count);
     }
-    DAT_007ac0a0[at] = DAT_007ac0a0[count];
+    g_way_queue[at] = g_way_queue[count];
 }
 
 static __forceinline void add_tile(int at, int x, int y, WORD distance)
 {
     while (at > 0) {
         int above = (at - 1) / 2;
-        if (distance >= DAT_007ac0a0[above].field_2)
+        if (distance >= g_way_queue[above].distance)
             break;
-        DAT_007ac0a0[at] = DAT_007ac0a0[above];
+        g_way_queue[at] = g_way_queue[above];
         at = above;
     }
-    DAT_007ac0a0[at].field_2 = distance;
-    DAT_007ac0a0[at].field_0 = (BYTE)x;
-    DAT_007ac0a0[at].field_1 = (BYTE)y;
+    g_way_queue[at].distance = distance;
+    g_way_queue[at].x = (BYTE)x;
+    g_way_queue[at].y = (BYTE)y;
 }
 
 // --- how far it is between two regions ---------------------------------------------
@@ -95,32 +95,32 @@ extern "C" WORD __stdcall FUN_00564540(int to_x, int to_y, int x, int y, int lay
                                        int to_number, int number)
 {
     first_tile(x, y);
-    DAT_0078c0a0.distances[y][x] = 0;
+    g_searched_tiles.distances[y][x] = 0;
     int to_column = to_x / 16;
     int to_row = to_y / 16;
     int from_column = x / 16;
     int from_row = y / 16;
     int count = 1;
     do {
-        int at_x = DAT_007ac0a0[0].field_0;
-        int at_y = DAT_007ac0a0[0].field_1;
+        int at_x = g_way_queue[0].x;
+        int at_y = g_way_queue[0].y;
         count--;
-        WORD distance = DAT_0078c0a0.distances[at_y][at_x];
+        WORD distance = g_searched_tiles.distances[at_y][at_x];
         take_first(count);
         for (int way = 0; way < 8; way++) {
-            int next_x = DAT_0073a878[way] + at_x;
-            int next_y = DAT_0073a880[way] + at_y;
-            if (DAT_0078c0a0.distances[next_y][next_x] == 0xffff
+            int next_x = g_way_steps_x[way] + at_x;
+            int next_y = g_way_steps_y[way] + at_y;
+            if (g_searched_tiles.distances[next_y][next_x] == 0xffff
                 && (next_x / 16 == to_column && next_y / 16 == to_row
-                        && DAT_0089c8a0[layer][kind][next_y][next_x] == to_number
+                        && g_region_numbers[layer][kind][next_y][next_x] == to_number
                     || next_x / 16 == from_column && next_y / 16 == from_row
-                        && DAT_0089c8a0[layer][kind][next_y][next_x] == number)
+                        && g_region_numbers[layer][kind][next_y][next_x] == number)
                 && is_open(at_x, at_y, layer, way)) {
                 WORD next = DAT_0073a898[ground(g_tiles[next_y][next_x], layer)] + distance;
                 add_tile(count++, next_x, next_y, next);
-                DAT_0078c0a0.distances[next_y][next_x] = next;
+                g_searched_tiles.distances[next_y][next_x] = next;
                 if (next_x == to_x && next_y == to_y)
-                    return DAT_0078c0a0.distances[to_y][to_x];
+                    return g_searched_tiles.distances[to_y][to_x];
             }
         }
     } while (count > 0);
@@ -137,25 +137,25 @@ struct Edges {
     // One tile more than a region on each side, but none the level doesn't have
     __forceinline void around(const MapRegion *region)
     {
-        left = region->field_18.left - 1;
+        left = region->edges.left - 1;
         if (left < g_current_level->edges.left)
-            left = region->field_18.left;
-        right = region->field_18.right;
+            left = region->edges.left;
+        right = region->edges.right;
         if (right >= g_current_level->edges.right)
             right--;
-        top = region->field_18.top - 1;
+        top = region->edges.top - 1;
         if (top < g_current_level->edges.top)
-            top = region->field_18.top;
-        bottom = region->field_18.bottom;
+            top = region->edges.top;
+        bottom = region->edges.bottom;
         if (bottom >= g_current_level->edges.bottom)
             bottom--;
     }
     __forceinline void of(const MapRegion *region)
     {
-        left = region->field_18.left;
-        right = region->field_18.right;
-        top = region->field_18.top;
-        bottom = region->field_18.bottom;
+        left = region->edges.left;
+        right = region->edges.right;
+        top = region->edges.top;
+        bottom = region->edges.bottom;
     }
     // Both made to hold the two
     __forceinline void join(Edges &other)
@@ -180,17 +180,17 @@ struct Edges {
 
     __forceinline void close() const    // its edge not to be gone to
     {
-        memset(&DAT_0078c0a0.distances[top][left], 0xfe, (right - left) * sizeof(WORD));
-        memset(&DAT_0078c0a0.distances[bottom][left], 0xfe, (right - left) * sizeof(WORD));
+        memset(&g_searched_tiles.distances[top][left], 0xfe, (right - left) * sizeof(WORD));
+        memset(&g_searched_tiles.distances[bottom][left], 0xfe, (right - left) * sizeof(WORD));
         for (int y = top; y <= bottom; y++) {
-            DAT_0078c0a0.distances[y][right] = 0xfefe;
-            DAT_0078c0a0.distances[y][left] = 0xfefe;
+            g_searched_tiles.distances[y][right] = 0xfefe;
+            g_searched_tiles.distances[y][left] = 0xfefe;
         }
     }
     __forceinline void clear() const    // and what's in it not seen yet
     {
         for (int y = top; y < bottom; y++)
-            memset(&DAT_0078c0a0.distances[y][left], 0xff, (right - left) * sizeof(WORD));
+            memset(&g_searched_tiles.distances[y][left], 0xff, (right - left) * sizeof(WORD));
     }
 };
 
@@ -230,9 +230,9 @@ extern "C" unsigned __stdcall FUN_005667b0(const MapRegion *first, const MapRegi
     if (!third)
         return 0xffffffff;
     one.clear();
-    int x = third->field_8;
-    int y = third->field_c;
-    return DAT_0089c8a0[third->field_10 & 1][third->field_10 >> 1 & 1][y][x]
+    int x = third->inner_x;
+    int y = third->inner_y;
+    return g_region_numbers[third->ground_kind & 1][third->ground_kind >> 1 & 1][y][x]
         | (y / 16 << 4 | x / 16) << 8;
 }
 
@@ -242,7 +242,7 @@ extern "C" unsigned __stdcall FUN_005667b0(const MapRegion *first, const MapRegi
 static __forceinline void remove_from(RegionArray *regions, int index, int count)
 {
     int move = regions->count - (index + count);
-    Type_0063b4f0 *gone = &regions->elements[index];
+    HeldRegion *gone = &regions->elements[index];
     for (int left = count; left; left--, gone++)
         if (gone->region)
             gone->region->less();
@@ -267,16 +267,16 @@ static __forceinline void end_regions(RegionArray &regions)
 // Those of a sector and of one beside it
 extern "C" void __stdcall FUN_005636f0(int column, int row, int other_column, int other_row, int layer)
 {
-    RegionArray &regions = DAT_0089a0a0[row + layer * 16][column];
-    RegionArray &others = DAT_0089a0a0[other_row + layer * 16][other_column];
+    RegionArray &regions = g_sector_regions[row + layer * 16][column];
+    RegionArray &others = g_sector_regions[other_row + layer * 16][other_column];
     for (int i = 0; i < regions.count; i++) {
         for (int j = 0; j < others.count; j++) {
             MapRegion *region = regions.elements[i].region;
             MapRegion *other = others.elements[j].region;
             FUN_005667b0(region, other, 0);
-            if (!((other->field_10 ^ region->field_10) & 6)) {
-                WORD way = FUN_00564540(region->field_8, region->field_c, other->field_8,
-                                        other->field_c, layer, region->field_10 >> 1 & 1, i + 1, j + 1);
+            if (!((other->ground_kind ^ region->ground_kind) & 6)) {
+                WORD way = FUN_00564540(region->inner_x, region->inner_y, other->inner_x,
+                                        other->inner_y, layer, region->ground_kind >> 1 & 1, i + 1, j + 1);
                 if (way) {
                     region->link(other, way & LINK_LENGTH);
                     other->link(region, way & LINK_LENGTH);
@@ -289,30 +289,30 @@ extern "C" void __stdcall FUN_005636f0(int column, int row, int other_column, in
 // Where a building's transport on a tile leads: the building it's in now, or
 // the one numbered from 1 it can go to: its length, or 0xfffe (none now) and
 // 0xffff (no more)
-extern "C" BYTE LSDAT_007aafb4;           // bit 0: DAT_00789db8 is made
+extern "C" BYTE LSDAT_007aafb4;           // bit 0: g_transport_buildings is made
 extern "C" void FUN_005677a0();         // and it's unmade
 
 static __forceinline void forget_found()
 {
-    if (DAT_00789db8.count > 0) {
-        CountedObject **object = (CountedObject **)DAT_00789db8.elements;
-        for (int count = DAT_00789db8.count; count; count--, object++)
+    if (g_transport_buildings.count > 0) {
+        CountedObject **object = (CountedObject **)g_transport_buildings.elements;
+        for (int count = g_transport_buildings.count; count; count--, object++)
             if (*object)
                 (*object)->give_up();
-        DAT_00789db8.count = 0;
+        g_transport_buildings.count = 0;
     }
 }
 
 extern "C" WORD __stdcall FUN_00567510(int number, int *x, int *y, int *layer)
 {
-    make_once(DAT_00789db8, LSDAT_007aafb4, 1, FUN_005677a0);
+    make_once(g_transport_buildings, LSDAT_007aafb4, 1, FUN_005677a0);
     Position position(0, 0, 0);
     int facing;
     forget_found();
     Building *building = (Building *)FUN_005492d0(*x, *y, *layer);
     if (building) {
         if (!number) {
-            Building *other = building->FUN_00430d00();
+            Building *other = building->get_linked_building();
             if (other) {
                 other->FUN_00410c40(&position, &facing);
                 *x = position.x >> 8;
@@ -322,9 +322,10 @@ extern "C" WORD __stdcall FUN_00567510(int number, int *x, int *y, int *layer)
                 return 0x100;
             }
         } else {
-            building->FUN_00430d10(&DAT_00789db8);
-            if (number - 1 < DAT_00789db8.count) {
-                ((ScriptedUnit *)DAT_00789db8.elements[number - 1])->FUN_00410c40(&position, &facing);
+            building->FUN_00430d10(&g_transport_buildings);
+            if (number - 1 < g_transport_buildings.count) {
+                ((ScriptedUnit *)g_transport_buildings.elements[number - 1])->FUN_00410c40(&position,
+                                                                                           &facing);
                 *x = position.x >> 8;
                 *y = position.y >> 8;
                 *layer = position.z >> 13;
@@ -387,11 +388,11 @@ extern "C" void __stdcall FUN_00563a60(int column, int row, int layer)
 extern "C" int __stdcall FUN_00565f40(int *x, int *y, const MapRegion *region,
                                       const MapRegion *other)
 {
-    int layer = region->field_10 & 1;
-    BYTE (*numbers)[256] = DAT_0089c8a0[layer][region->field_10 >> 1 & 1];
-    BYTE number = numbers[region->field_c][region->field_8];
-    int first_x = region->field_8 / 16 * 16;
-    int first_y = region->field_c / 16 * 16;
+    int layer = region->ground_kind & 1;
+    BYTE (*numbers)[256] = g_region_numbers[layer][region->ground_kind >> 1 & 1];
+    BYTE number = numbers[region->inner_y][region->inner_x];
+    int first_x = region->inner_x / 16 * 16;
+    int first_y = region->inner_y / 16 * 16;
     for (int at_x = first_x; at_x < first_x + 16; at_x++)
         for (int at_y = first_y; at_y < first_y + 16; at_y++) {
             if (numbers[at_y][at_x] != number || !(g_tiles[at_y][at_x] & STOP))
@@ -401,7 +402,7 @@ extern "C" int __stdcall FUN_00565f40(int *x, int *y, const MapRegion *region,
             int to_layer = layer;
             if (FUN_00567510(0, &to_x, &to_y, &to_layer) >= 0xfffe)
                 continue;
-            if (region_at(to_x, to_y, to_layer, region->field_10 >> 1 & 1) == other) {
+            if (region_at(to_x, to_y, to_layer, region->ground_kind >> 1 & 1) == other) {
                 *x = at_x;
                 *y = at_y;
                 return 1;
@@ -419,7 +420,7 @@ static __forceinline int place_of(WORD distance, int count)
     int high = count;
     while (low < high) {
         int middle = (low + high) / 2;
-        if (DAT_0078c0a0.regions[middle]->field_12 < distance)
+        if (g_searched_tiles.regions[middle]->way_distance < distance)
             low = middle + 1;
         else
             high = middle;
@@ -429,16 +430,16 @@ static __forceinline int place_of(WORD distance, int count)
 
 static __forceinline int place_of(const MapRegion *region, int count)
 {
-    WORD distance = region->field_12;
+    WORD distance = region->way_distance;
     int at = place_of(distance, count);
-    if (DAT_0078c0a0.regions[at] == region)
+    if (g_searched_tiles.regions[at] == region)
         return at;
     int i;
-    for (i = at - 1; i >= 0 && DAT_0078c0a0.regions[i]->field_12 == distance; i--)
-        if (DAT_0078c0a0.regions[i] == region)
+    for (i = at - 1; i >= 0 && g_searched_tiles.regions[i]->way_distance == distance; i--)
+        if (g_searched_tiles.regions[i] == region)
             break;
-    for (i = at + 1; i < count && DAT_0078c0a0.regions[i]->field_12 == distance; i++)
-        if (DAT_0078c0a0.regions[i] == region)
+    for (i = at + 1; i < count && g_searched_tiles.regions[i]->way_distance == distance; i++)
+        if (g_searched_tiles.regions[i] == region)
             return i;
     return -1;
 }
@@ -448,58 +449,58 @@ static __forceinline int place_of(const MapRegion *region, int count)
 extern "C" WORD __stdcall region_distance(MapRegion *from, MapRegion *to)
 {
     WORD best = 0xffff;
-    if (++DAT_009d08bc == 0) {
+    if (++g_region_search_number == 0) {
         for (int layer = 0; layer < 2; layer++)
             for (int row = 0; row < 16; row++)
                 for (int column = 0; column < 16; column++) {
-                    RegionArray &regions = DAT_0089a0a0[layer * 16 + row][column];
+                    RegionArray &regions = g_sector_regions[layer * 16 + row][column];
                     for (int i = 0; i < regions.count; i++)
-                        regions.elements[i].region->field_14 = 0;
+                        regions.elements[i].region->last_search = 0;
                 }
-        DAT_009d08bc = 1;
+        g_region_search_number = 1;
     }
-    from->field_12 = 0;
-    from->field_14 = DAT_009d08bc;
-    DAT_0078c0a0.regions[0] = from;
+    from->way_distance = 0;
+    from->last_search = g_region_search_number;
+    g_searched_tiles.regions[0] = from;
     int count = 1;
     do {
-        MapRegion *region = DAT_0078c0a0.regions[0];
+        MapRegion *region = g_searched_tiles.regions[0];
         count--;
-        WORD distance = region->field_12;
-        FUN_0071eb10(&DAT_0078c0a0.regions[0], &DAT_0078c0a0.regions[1],
-                count * sizeof DAT_0078c0a0.regions[0]);
+        WORD distance = region->way_distance;
+        move_bytes(&g_searched_tiles.regions[0], &g_searched_tiles.regions[1],
+                count * sizeof g_searched_tiles.regions[0]);
         if (best < distance)
             break;
-        for (int i = 0; i < region->field_28.count; i++) {
-            short way = region->field_3c.elements[i];
+        for (int i = 0; i < region->neighbours.count; i++) {
+            short way = region->neighbour_ways.elements[i];
             if (way < 0)
                 continue;
             WORD next = (way & LINK_LENGTH) + distance;
-            MapRegion *other = region->field_28.elements[i].region;
-            if (other->field_14 == DAT_009d08bc) {
-                if (other->field_12 <= next)
+            MapRegion *other = region->neighbours.elements[i].region;
+            if (other->last_search == g_region_search_number) {
+                if (other->way_distance <= next)
                     continue;
                 int was = place_of(other, count);
                 int at = place_of(next, count);
-                FUN_0071eb10(&DAT_0078c0a0.regions[at + 1], &DAT_0078c0a0.regions[at],
-                        (was - at) * sizeof DAT_0078c0a0.regions[0]);
-                DAT_0078c0a0.regions[at] = other;
+                move_bytes(&g_searched_tiles.regions[at + 1], &g_searched_tiles.regions[at],
+                        (was - at) * sizeof g_searched_tiles.regions[0]);
+                g_searched_tiles.regions[at] = other;
             } else {
                 int at = place_of(next, count);
-                FUN_0071eb10(&DAT_0078c0a0.regions[at + 1], &DAT_0078c0a0.regions[at],
-                        (count - at) * sizeof DAT_0078c0a0.regions[0]);
+                move_bytes(&g_searched_tiles.regions[at + 1], &g_searched_tiles.regions[at],
+                        (count - at) * sizeof g_searched_tiles.regions[0]);
                 count++;
-                DAT_0078c0a0.regions[at] = other;
+                g_searched_tiles.regions[at] = other;
             }
-            other->field_14 = DAT_009d08bc;
-            other->field_12 = next;
+            other->last_search = g_region_search_number;
+            other->way_distance = next;
             if (other == to)
                 best = next;
         }
     } while (count > 0);
     if (best == 0xffff)
         return 0;
-    return to->field_12;
+    return to->way_distance;
 }
 
 // MFC's InsertAt
@@ -509,10 +510,10 @@ static __forceinline void insert_first(RegionArray *regions, MapRegion *region)
     if (size <= 0)
         array_set_size(regions, 1);
     else {
-        regions->FUN_0063b4f0(size + 1, -1, 1);
+        regions->set_size(size + 1, -1, 1);
         if (regions->elements[size].region)
             regions->elements[size].region->less();
-        FUN_0071eb10(&regions->elements[1], &regions->elements[0], size * sizeof *regions->elements);
+        move_bytes(&regions->elements[1], &regions->elements[0], size * sizeof *regions->elements);
         construct_elements(&regions->elements[0], 1);
     }
     MapRegion *old = regions->elements[0].region;
@@ -529,23 +530,23 @@ static __forceinline void insert_first(RegionArray *regions, MapRegion *region)
 extern "C" void __stdcall FUN_00564af0(MapRegion *from, MapRegion *to,
                                        RegionArray *regions, unsigned *stops)
 {
-    int distance = to->field_12;
+    int distance = to->way_distance;
     int before = 0xffff;
     MapRegion *other = 0;
     *stops = 0;
     regions->add(to);
     while (to != from) {
         int i;
-        for (i = 0; i < to->field_28.count; i++) {
-            other = to->field_28.elements[i].region;
-            if (other->field_14 == DAT_009d08bc) {
-                before = other->field_12;
-                if ((to->field_3c.elements[i] & LINK_LENGTH) + before == distance)
+        for (i = 0; i < to->neighbours.count; i++) {
+            other = to->neighbours.elements[i].region;
+            if (other->last_search == g_region_search_number) {
+                before = other->way_distance;
+                if ((to->neighbour_ways.elements[i] & LINK_LENGTH) + before == distance)
                     break;
             }
         }
         *stops <<= 1;
-        if (to->field_3c.elements[i] & LINK_STOP)
+        if (to->neighbour_ways.elements[i] & LINK_STOP)
             *stops |= 1;
         insert_first(regions, other);
         distance = before;
@@ -564,20 +565,20 @@ extern "C" MapRegion *__stdcall nearest_reached_region(int x, int y, int to_x, i
     int across = to_column - column;
     int down = to_row - row;
     if (across == 0 && down == 0)
-        return FUN_00566600(to_x, to_y, &DAT_0089a0a0[layer * 16 + to_row][to_column]);
+        return FUN_00566600(to_x, to_y, &g_sector_regions[layer * 16 + to_row][to_column]);
     int i;
     if (magnitude(across) <= magnitude(down)) {
         if (to_row <= row) {
             for (i = to_row; i <= row; i++) {
                 MapRegion *region = FUN_00566600(to_x, to_y,
-                    &DAT_0089a0a0[0][(i - to_row) * across / down + (layer * 16 + i) * 16 + to_column]);
+                    &g_sector_regions[0][(i - to_row) * across / down + (layer * 16 + i) * 16 + to_column]);
                 if (region)
                     return region;
             }
         } else {
             for (i = to_row; i >= row; i--) {
                 MapRegion *region = FUN_00566600(to_x, to_y,
-                    &DAT_0089a0a0[0][(i - to_row) * across / down + (layer * 16 + i) * 16 + to_column]);
+                    &g_sector_regions[0][(i - to_row) * across / down + (layer * 16 + i) * 16 + to_column]);
                 if (region)
                     return region;
             }
@@ -585,14 +586,14 @@ extern "C" MapRegion *__stdcall nearest_reached_region(int x, int y, int to_x, i
     } else if (to_column <= column) {
         for (i = to_column; i <= column; i++) {
             MapRegion *region = FUN_00566600(to_x, to_y,
-                &DAT_0089a0a0[0][((i - to_column) * down / across + layer * 16 + to_row) * 16 + i]);
+                &g_sector_regions[0][((i - to_column) * down / across + layer * 16 + to_row) * 16 + i]);
             if (region)
                 return region;
         }
     } else {
         for (i = to_column; i >= column; i--) {
             MapRegion *region = FUN_00566600(to_x, to_y,
-                &DAT_0089a0a0[0][((i - to_column) * down / across + layer * 16 + to_row) * 16 + i]);
+                &g_sector_regions[0][((i - to_column) * down / across + layer * 16 + to_row) * 16 + i]);
             if (region)
                 return region;
         }
@@ -606,21 +607,21 @@ extern "C" MapRegion *__stdcall nearest_reached_region(int x, int y, int to_x, i
 // ground and what more it takes by what stands on a tile (0xffff: it can't);
 // 0 if there's no way. It's left in the distances, for 0x566ff0.
 extern "C" WORD __stdcall FUN_00566d40(int to_x, int to_y, int x, int y, int layer,
-                                       const Type_00564e10 *speeds, const WORD *limits)
+                                       const RouteSpeeds *speeds, const WORD *limits)
 {
     first_tile(x, y);
-    DAT_0078c0a0.distances[y][x] = 0;
+    g_searched_tiles.distances[y][x] = 0;
     int count = 1;
     do {
-        int at_x = DAT_007ac0a0[0].field_0;
-        int at_y = DAT_007ac0a0[0].field_1;
+        int at_x = g_way_queue[0].x;
+        int at_y = g_way_queue[0].y;
         count--;
-        int distance = DAT_0078c0a0.distances[at_y][at_x];
+        int distance = g_searched_tiles.distances[at_y][at_x];
         take_first(count);
         for (int way = 0; way < 8; way++) {
-            int next_x = DAT_0073a878[way] + at_x;
-            int next_y = DAT_0073a880[way] + at_y;
-            if (DAT_0078c0a0.distances[next_y][next_x] != 0xffff)
+            int next_x = g_way_steps_x[way] + at_x;
+            int next_y = g_way_steps_y[way] + at_y;
+            if (g_searched_tiles.distances[next_y][next_x] != 0xffff)
                 continue;
             DWORD cell = g_tiles[next_y][next_x];
             int stands = cell >> (layer * 3 + 12) & 7;
@@ -629,18 +630,18 @@ extern "C" WORD __stdcall FUN_00566d40(int to_x, int to_y, int x, int y, int lay
             WORD speed = (&speeds->field_0)[ground(cell, layer)];
             WORD more = limits[stands];
             if (speed == 0 || more == 0xffff) {
-                DAT_0078c0a0.distances[next_y][next_x] = 0xfffe;
+                g_searched_tiles.distances[next_y][next_x] = 0xfffe;
                 continue;
             }
             int next = more + speed + distance;
             if (next >= 0xffff) {
-                DAT_0078c0a0.distances[next_y][next_x] = 0xfffe;
+                g_searched_tiles.distances[next_y][next_x] = 0xfffe;
                 continue;
             }
             add_tile(count++, next_x, next_y, (WORD)next);
-            DAT_0078c0a0.distances[next_y][next_x] = (WORD)next;
+            g_searched_tiles.distances[next_y][next_x] = (WORD)next;
             if (next_x == to_x && next_y == to_y)
-                return DAT_0078c0a0.distances[to_y][to_x];
+                return g_searched_tiles.distances[to_y][to_x];
         }
     } while (count > 0);
     return 0;
@@ -652,8 +653,8 @@ extern "C" WORD __stdcall FUN_00566d40(int to_x, int to_y, int x, int y, int lay
 extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int kind, unsigned number,
                                                    RegionArray *regions)
 {
-    int region_kind = regions->elements[0].region->field_10 >> 1 & 1;
-    WORD distance = DAT_0078c0a0.distances[y][x];
+    int region_kind = regions->elements[0].region->ground_kind >> 1 & 1;
+    WORD distance = g_searched_tiles.distances[y][x];
     unsigned __int64 route = 0;
     int entered = 0;
     int steps = 0;
@@ -666,12 +667,12 @@ extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int 
         for (int way = 0; way < 8; way++) {
             if (!is_open(x, y, layer, way))
                 continue;
-            WORD there = DAT_0078c0a0.distances[DAT_0073a880[way] + y][DAT_0073a878[way] + x];
+            WORD there = g_searched_tiles.distances[g_way_steps_y[way] + y][g_way_steps_x[way] + x];
             if (there < distance) {
                 distance = there;
                 best = way;
-                next_x = DAT_0073a878[way] + x;
-                next_y = DAT_0073a880[way] + y;
+                next_x = g_way_steps_x[way] + x;
+                next_y = g_way_steps_y[way] + y;
             }
         }
         x = next_x;
@@ -688,7 +689,7 @@ extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int 
         }
         route |= (unsigned __int64)best << shift;
         if (distance == 0
-            || number != 0xffffffff && DAT_0089c8a0[layer][kind][y][x] == (BYTE)number
+            || number != 0xffffffff && g_region_numbers[layer][kind][y][x] == (BYTE)number
                 && x / 16 == (number >> 8 & 15) && y / 16 == (number >> 12 & 15)) {
             steps++;
             break;
@@ -707,8 +708,8 @@ extern "C" unsigned __int64 __stdcall FUN_00566ff0(int x, int y, int layer, int 
 static __forceinline int has_stop(const MapRegion *region, const MapRegion *next)
 {
     int found = 0;
-    for (int i = 0; i < region->field_28.count; i++)
-        if (region->field_28.elements[i].region == next && region->field_3c.elements[i] & LINK_STOP)
+    for (int i = 0; i < region->neighbours.count; i++)
+        if (region->neighbours.elements[i].region == next && region->neighbour_ways.elements[i] & LINK_STOP)
             found = 1;
     return found;
 }
@@ -722,21 +723,21 @@ static __forceinline MapRegion *nearest_seen(int x, int y, int layer, int kind)
     for (int across = -1; across < 2; across++)
         for (int down = -1; down < 2; down++) {
             MapRegion *region = region_at(x + across, y + down, layer, kind);
-            if (region && region->field_14 == DAT_009d08bc && region->field_12 < least) {
-                least = region->field_12;
+            if (region && region->last_search == g_region_search_number && region->way_distance < least) {
+                least = region->way_distance;
                 nearest = region;
             }
         }
     return least != 0xffff ? nearest : 0;
 }
 
-extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int to_x, int to_y,
-                                                   int to_layer, int kind,
-                                                   const Type_00564e10 *speeds, const WORD *limits,
-                                                   RegionArray *regions)
+extern "C" unsigned __int64 __stdcall find_route(int x, int y, int layer, int to_x, int to_y,
+                                                 int to_layer, int kind,
+                                                 const RouteSpeeds *speeds, const WORD *limits,
+                                                 RegionArray *regions)
 {
     if (x == to_x && y == to_y && layer == to_layer) {
-        regions->FUN_0063b4f0(0, -1, 1);
+        regions->set_size(0, -1, 1);
         return 0;
     }
     MapRegion *from = region_at(x, y, layer, kind);
@@ -756,7 +757,8 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
             if (!region_distance(from, to)) {
                 to = nearest_seen(to_x, to_y, to_layer, kind);
                 if (!to) {
-                    to = nearest_reached_region(from->field_8, from->field_c, to_x, to_y, from->field_10 & 1);
+                    to = nearest_reached_region(from->inner_x, from->inner_y, to_x, to_y, from->ground_kind
+                                                & 1);
                     if (!to)
                         return 0;
                 }
@@ -771,8 +773,8 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
             if (x == at_x && y == at_y)
                 return ROUTE_ENDS;
         } else if (regions->count > 2) {
-            at_x = regions->elements[2].region->field_8;
-            at_y = regions->elements[2].region->field_c;
+            at_x = regions->elements[2].region->inner_x;
+            at_y = regions->elements[2].region->inner_y;
         } else {
             MapRegion *last = region_at(to_x, to_y, to_layer, kind);
             i = regions->count - 1;
@@ -781,7 +783,7 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
             if (last != regions->elements[i].region) {
                 FUN_00566690(&at_x, &at_y, regions->elements[i].region);
                 if (x == at_x && y == at_y) {
-                    regions->FUN_0063b4f0(0, -1, 1);
+                    regions->set_size(0, -1, 1);
                     return 0;
                 }
             }
@@ -798,8 +800,8 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
                 return ROUTE_ENDS;
         } else if (regions->count > 2) {
             i = 2;
-            at_x = regions->elements[2].region->field_8;
-            at_y = regions->elements[2].region->field_c;
+            at_x = regions->elements[2].region->inner_x;
+            at_y = regions->elements[2].region->inner_y;
         } else {
             i = regions->count - 1;
             MapRegion *last = region_at(to_x, to_y, to_layer, kind);
@@ -808,7 +810,7 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
             if (last != regions->elements[i].region) {
                 FUN_00566690(&at_x, &at_y, regions->elements[i].region);
                 if (x == at_x && y == at_y) {
-                    regions->FUN_0063b4f0(0, -1, 1);
+                    regions->set_size(0, -1, 1);
                     return 0;
                 }
             }
@@ -825,8 +827,8 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
 // How far it is from a tile to another by the regions, or -1. What's asked
 // for by the high bits of kind: 0x80, only right to it; 0x40, only whether,
 // 0. Else the nearest the search can reach is put into the tile.
-extern "C" int __stdcall FUN_00565a50(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
-                                      unsigned kind)
+extern "C" int __stdcall distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
+                                             unsigned kind)
 {
     RegionArray regions;
     regions.start();
@@ -852,15 +854,16 @@ extern "C" int __stdcall FUN_00565a50(int x, int y, int layer, int *to_x, int *t
             }
             to = nearest_seen(*to_x, *to_y, *to_layer, kind);
             if (!to) {
-                to = nearest_reached_region(from->field_8, from->field_c, *to_x, *to_y, from->field_10 & 1);
+                to = nearest_reached_region(from->inner_x, from->inner_y, *to_x, *to_y, from->ground_kind
+                                            & 1);
                 if (!to) {
                     end_regions(regions);
                     return -1;
                 }
             }
-            *to_x = to->field_8;
-            *to_y = to->field_c;
-            *to_layer = to->field_10 & 1;
+            *to_x = to->inner_x;
+            *to_y = to->inner_y;
+            *to_layer = to->ground_kind & 1;
         }
         unsigned stops;
         FUN_00564af0(from, to, &regions, &stops);
@@ -873,10 +876,10 @@ extern "C" int __stdcall FUN_00565a50(int x, int y, int layer, int *to_x, int *t
     for (int i = 0; i < regions.count - 1; i++) {
         MapRegion *region = regions.elements[i].region;
         int j;
-        for (j = 0; j < region->field_28.count; j++)
-            if (region->field_28.elements[j].region == regions.elements[i + 1].region)
+        for (j = 0; j < region->neighbours.count; j++)
+            if (region->neighbours.elements[j].region == regions.elements[i + 1].region)
                 break;
-        length += region->field_3c.elements[j] & LINK_LENGTH;
+        length += region->neighbour_ways.elements[j] & LINK_LENGTH;
     }
     end_regions(regions);
     return length;
@@ -901,7 +904,7 @@ extern "C" unsigned __int64 __stdcall FUN_005655c0(int x, int y, int to_x, int t
             for (i = x + 1; i <= to_x; i++) {
                 int row = (i - x) * down / across + y;
                 int way = row == before ? 1 : row >= before ? 6 : 5;
-                if ((DAT_007c00a0[row][i] & 0xf000) == 0xf000)
+                if ((g_height_halves[row][i] & 0xf000) == 0xf000)
                     break;
                 route |= (__int64)way << shift;
                 shift += 3;
@@ -914,7 +917,7 @@ extern "C" unsigned __int64 __stdcall FUN_005655c0(int x, int y, int to_x, int t
             for (i = x - 1; i >= to_x; i--) {
                 int row = (i - x) * down / across + y;
                 int way = row == before ? 3 : row >= before ? 7 : 4;
-                if ((DAT_007c00a0[row][i] & 0xf000) == 0xf000)
+                if ((g_height_halves[row][i] & 0xf000) == 0xf000)
                     break;
                 route |= (__int64)way << shift;
                 shift += 3;
@@ -930,7 +933,7 @@ extern "C" unsigned __int64 __stdcall FUN_005655c0(int x, int y, int to_x, int t
             for (i = y + 1; i <= to_y; i++) {
                 int column = (i - y) * across / down + x;
                 int way = column == before ? 2 : column < before ? 7 : 6;
-                if ((DAT_007c00a0[i][column] & 0xf000) == 0xf000)
+                if ((g_height_halves[i][column] & 0xf000) == 0xf000)
                     break;
                 route |= (__int64)way << shift;
                 shift += 3;
@@ -943,7 +946,7 @@ extern "C" unsigned __int64 __stdcall FUN_005655c0(int x, int y, int to_x, int t
             for (i = y - 1; i >= to_y; i--) {
                 int column = (i - y) * across / down + x;
                 int way = column == before ? 0 : column >= before ? 5 : 4;
-                if ((DAT_007c00a0[i][column] & 0xf000) == 0xf000)
+                if ((g_height_halves[i][column] & 0xf000) == 0xf000)
                     break;
                 route |= (__int64)way << shift;
                 shift += 3;

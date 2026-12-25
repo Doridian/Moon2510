@@ -5,12 +5,12 @@
 #include "terrain.h"
 #include "view.h"
 
-extern "C" Type_005fb9b0 g_camera_record;  // the current camera's record
-extern "C" float DAT_009dd0dc[2];       // what's added to a left and a top, and to a right and a
-extern "C" float DAT_009dd0e4[2];       // bottom, by the filter (src/looks.cpp)
-extern "C" float DAT_009dd0f0;          // how much a texture's part is moved off its edges, in
-extern "C" float DAT_009dd0f8;          // 32nds of a pixel
-extern "C" int DAT_00751230;
+extern "C" CameraRecord g_camera_record;   // the current camera's record
+extern "C" float g_picture_edge_offset[2];  // what's added to a left and a top, and to a right and a
+extern "C" float g_picture_far_edge_offset[2];  // bottom, by the filter (src/looks.cpp)
+extern "C" float g_texture_edge_near;   // how much a texture's part is moved off its edges, in
+extern "C" float g_texture_edge_far;    // 32nds of a pixel
+extern "C" int g_nearer_is_smaller;
 
 struct Corner : public ScreenPoint {
     __forceinline void set(double x, double y, float z)
@@ -24,10 +24,12 @@ struct Corner : public ScreenPoint {
 // A texture's image in four corners, the upper two first
 static __forceinline void draw(const Corner *corners, const Colour &white, float first, float last)
 {
-    DAT_009dd15c(&corners[0], &white, first, first, &corners[1], &white, last, first, &corners[2],
-                 &white, first, last);
-    DAT_009dd15c(&corners[2], &white, first, last, &corners[1], &white, last, first, &corners[3],
-                 &white, last, last);
+    g_draw_opaque_fogged_triangle(&corners[0], &white, first, first, &corners[1], &white, last, first,
+                                  &corners[2],
+                                  &white, first, last);
+    g_draw_opaque_fogged_triangle(&corners[2], &white, first, last, &corners[1], &white, last, first,
+                                  &corners[3],
+                                  &white, last, last);
 }
 
 extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom, int direction,
@@ -38,10 +40,11 @@ extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom,
     double half_height = (bottom - top) * 0.5f;
     float x = (float)(left + half_width);
     // The screen's up is down under OpenGL
-    float up = DAT_009dd034 < 0 ? -DAT_009dd034 : DAT_009dd034;
-    float y = (float)((top + half_height - DAT_009dd03c) * (-DAT_009dd034 / up) + DAT_009dd03c);
-    half_height = -(DAT_009dd034 / up * half_height);
-    if (DAT_009dd034 > 0)
+    float up = g_projection_scale_y < 0 ? -g_projection_scale_y : g_projection_scale_y;
+    float y = (float)((top + half_height - g_half_screen_height) * (-g_projection_scale_y / up)
+                      + g_half_screen_height);
+    half_height = -(g_projection_scale_y / up * half_height);
+    if (g_projection_scale_y > 0)
         direction = -direction & 0xff;
     // The needle's corners from its middle, before it's laid flat, and each of them the other way
     float width_sine = rounded(g_sines[direction] * half_height);
@@ -57,13 +60,13 @@ extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom,
     float bx = rounded(sum), other_bx = rounded(-sum);
     sum = height_sine + height_cosine;
     float by = rounded(sum), other_by = rounded(-sum);
-    float z = DAT_00751230 ? 0.001f : 0.5f;
+    float z = g_nearer_is_smaller ? 0.001f : 0.5f;
     Colour white;
     white.parts[0] = white.parts[1] = white.parts[2] = g_colour_scale;
-    float last = (DAT_009dd0f8 * 0.015625f + 1.0f) * g_texture_scale;
-    float first = DAT_009dd0f0 * 0.015625f;
-    float flat = rounded(cos(g_camera_record.field_50));
-    float near_edge = DAT_009dd0dc[1], far_edge = DAT_009dd0e4[1];
+    float last = (g_texture_edge_far * 0.015625f + 1.0f) * g_texture_scale;
+    float first = g_texture_edge_near * 0.015625f;
+    float flat = rounded(cos(g_camera_record.slope));
+    float near_edge = g_picture_edge_offset[1], far_edge = g_picture_far_edge_offset[1];
     Corner corners[4];
     double height = half_height * flat;
     corners[0].set(added(near_edge, -half_width, x), added(near_edge, -height, y), z);

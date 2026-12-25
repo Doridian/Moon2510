@@ -1,6 +1,6 @@
 // The game's string (docs/HOOK.md, "The game's string"): one pointer to a
 // counted buffer, shared by copies until one is written. It has no vtable,
-// so it's named after 0x6fe590, which makes a buffer (docs/CLASSES.md).
+// so it's named after make_buffer, which makes a buffer (docs/CLASSES.md).
 #ifndef E2150_STRING_H
 #define E2150_STRING_H
 
@@ -9,11 +9,11 @@
 #include <stdarg.h>
 
 extern "C" void *allocate_cleared(unsigned int size);  // allocates, cleared (src/memory.cpp)
-extern "C" void __cdecl deallocate(void *block); // gives back what 0x6f32e0 allocated
+extern "C" void __cdecl deallocate(void *block); // gives back what allocate_cleared allocated
 
 class ByteText {
 public:
-    // 0x10 bytes and the room (0x6f32e0); the last reference frees it
+    // 0x10 bytes and the room (allocate_cleared); the last reference frees it
     struct Buffer {
         unsigned references;            // the references
         unsigned room;                  // the room, in characters
@@ -63,7 +63,7 @@ public:
     // Out of line (src/strings.cpp)
     ByteText *construct();                  // the constructor: a reference to the empty string
     ByteText *deleting_destructor(unsigned flags);  // the deleting destructor
-    ByteText *FUN_00633190(const char *text);       // the constructor of a text
+    ByteText *construct_from_text(const char *text);  // the constructor of a text
     // The characters to write to, room for length of them, of its own (the
     // string's GetBuffer); empty first if clear
     char *get_buffer(unsigned length, int clear);
@@ -88,7 +88,7 @@ public:
     }
     __forceinline void ref(const ByteText *other);          // set to share the other's buffer
     __forceinline ByteText *give(ByteText *out);            // returned by value into out
-    ByteText *FUN_00624a90(const ByteText *other);              // the copy constructor
+    ByteText *copy_construct(const ByteText *other);            // the copy constructor
     __forceinline ByteText *give_part(ByteText *out); // the same, in the parts below
 
     // The text copied in, inline wherever the game assigns one: a buffer of
@@ -187,11 +187,11 @@ __forceinline void ByteText::make(const char *text, unsigned length)
 extern "C" const char g_empty_text[];
 
 // The empty string, which new ones share
-extern "C" ByteText LSDAT_0077add0;
+extern "C" ByteText g_empty_byte_text;
 
 __forceinline void ByteText::init()
 {
-    buffer = LSDAT_0077add0.buffer;
+    buffer = g_empty_byte_text.buffer;
     buffer->references++;
 }
 
@@ -256,7 +256,7 @@ static __forceinline void assign_text(ByteText &to, const char *text, unsigned l
 // the linker kept one of it.
 class WideText {
 public:
-    // 0x10 bytes and the room (0x6f32e0); the last reference frees it
+    // 0x10 bytes and the room (allocate_cleared); the last reference frees it
     struct Buffer {
         unsigned references;            // the references
         unsigned room;                  // the room, in characters
@@ -277,7 +277,7 @@ public:
     __forceinline void release();
     __forceinline void destroy();       // its destructor: let go of, and 0
 
-    void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
+    void make_buffer(unsigned length);      // a buffer of this length: only while there's none
     __forceinline void make(const WCHAR *text);  // a string of the text, made inline (below)
 
     // Characters added at the end, inline wherever the game does it: a buffer
@@ -297,7 +297,7 @@ public:
     __forceinline void append(const WCHAR *text) { append(text, lstrlenW(text)); }
     __forceinline void append(WCHAR c) { append(&c, 1); }
     void reserve(unsigned room);           // a buffer with this room, the characters kept
-    void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
+    void make_empty_buffer(unsigned room);  // an empty buffer with this room, the old one let go
 
 
     __forceinline void make(const WCHAR *text, unsigned length); // the same of length characters
@@ -308,7 +308,7 @@ public:
     }
     __forceinline void ref(const WideText *other);            // set to share the other's buffer
     __forceinline WideText *give(WideText *out);                // returned by value into out
-    WideText *FUN_00624a90(const WideText *other);                  // the copy constructor
+    WideText *copy_construct(const WideText *other);                // the copy constructor
     __forceinline WideText *give_part(WideText *out); // the same, in the parts below
 
     // The text copied in, inline wherever the game assigns one: a buffer of
@@ -317,9 +317,9 @@ public:
     {
         unsigned length = lstrlenW(text);
         if (!buffer)
-            FUN_006fe590(length);
+            make_buffer(length);
         else if (buffer->references > 1 || buffer->room < length)
-            FUN_006fe660(buffer->length + length);
+            make_empty_buffer(buffer->length + length);
         Buffer *buffer = this->buffer;
         memcpy(buffer->text, text, length * sizeof(WCHAR));
         buffer->length = length;
@@ -330,9 +330,9 @@ public:
     __forceinline void assign(WCHAR c)
     {
         if (!buffer)
-            FUN_006fe590(1);
+            make_buffer(1);
         else if (buffer->references > 1 || buffer->room < 1)
-            FUN_006fe660(buffer->length + 1);
+            make_empty_buffer(buffer->length + 1);
         Buffer *buffer = this->buffer;
         memcpy(buffer->text, &c, sizeof(WCHAR));
         buffer->length = 1;
@@ -376,14 +376,14 @@ public:
     }
 
     // Let go of, another's text shared, a text copied in, the characters
-    void FUN_0051a310();
-    WideText *FUN_00535370(const WideText *other);
+    void release_called();
+    WideText *share_called(const WideText *other);
     int get_length() const;                 // its length
     WideText *construct();                  // the constructor: a reference to the empty string
-    WideText *FUN_005365a0(const WCHAR *text);
-    WideText *LS_00640fe0(const WCHAR *text);           // the constructor of a text
-    const WCHAR *FUN_005354d0();
-    int LS_00538100(const char *key);   // the text a key names: whether there's one
+    WideText *assign_called(const WCHAR *text);
+    WideText *construct_from_text(const WCHAR *text);   // the constructor of a text
+    const WCHAR *characters_called();
+    int look_up_key(const char *key);   // the text a key names: whether there's one
 
     // Parts of it, into out: from start on, count characters from there, the
     // first count, the last; and where a character is from start on, or -1
@@ -392,8 +392,8 @@ public:
     WideText *left(WideText *out, int count);
     WideText *right(WideText *out, int count);
     int find(WCHAR c, int start);
-    void LS_00716b00();                     // the spaces before it taken off,
-    void LS_00716b70();                     // and after it
+    void trim_right();                      // the spaces after it taken off,
+    void trim_left();                       // and before it
 
     void format_list(const WCHAR *format, va_list arguments);   // formatted (FormatV)
 
@@ -408,7 +408,7 @@ public:
 __forceinline void WideText::make(const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
-    FUN_006fe590(length);
+    make_buffer(length);
     Buffer *buffer = this->buffer;
     memcpy(buffer->text, text, length * sizeof(WCHAR));
     buffer->length = length;
@@ -417,7 +417,7 @@ __forceinline void WideText::make(const WCHAR *text)
 
 __forceinline void WideText::make(const WCHAR *text, unsigned length)
 {
-    FUN_006fe590(length);
+    make_buffer(length);
     Buffer *buffer = this->buffer;
     memcpy(buffer->text, text, length * sizeof(WCHAR));
     buffer->length = length;
@@ -428,11 +428,11 @@ __forceinline void WideText::make(const WCHAR *text, unsigned length)
 extern "C" const WCHAR g_empty_wide_text[];
 
 // The empty string, which new ones share
-extern "C" WideText LSDAT_0077ade0;
+extern "C" WideText g_empty_wide_text_kept;
 
 __forceinline void WideText::init()
 {
-    buffer = LSDAT_0077ade0.buffer;
+    buffer = g_empty_wide_text_kept.buffer;
     buffer->references++;
 }
 
@@ -499,40 +499,40 @@ static __forceinline int same(const WideText &a, const WCHAR *text)
 
 // A string's text from the language table, by its key (the pointer's
 // function, set elsewhere): 1 if it's there
-extern "C" int (__stdcall *DAT_00757544)(ByteText *out, const char *key);
+extern "C" int (__stdcall *g_look_up_function)(ByteText *out, const char *key);
 
 // A text in the code page's bytes, size of them at most
-extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
+extern "C" void __stdcall wide_to_bytes(char *out, const WCHAR *text, int size);
 
 // Lost Souls' texts are UTF-16: the function's own type changes once all its
 // callers do, and until then this has the cast for those that have
 static __forceinline int look_up_text(WideText *out, const char *key)
 {
-    return DAT_00757544((ByteText *)out, key);
+    return g_look_up_function((ByteText *)out, key);
 }
 
-// The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one
+// The function's own setting (0x6ee3e0 sets look_up_text_or_key with it), and the one
 // before: the text is the key
-extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(ByteText *out, const char *key));
+extern "C" void __stdcall set_look_up_function(int (__stdcall *function)(ByteText *out, const char *key));
 extern "C" int __stdcall FUN_006fe4d0(WideText *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
-extern "C" ByteText *__stdcall FUN_006ff6a0(ByteText *out, const ByteText *a, const char *b);
+extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *a, const char *b);
 extern "C" ByteText *__stdcall join_strings(ByteText *out, const ByteText *a,
                                             const ByteText *b);
-extern "C" WideText *__stdcall LS_00716de0(WideText *out, const WideText *a,
-                                           const WideText *b);
-extern "C" WideText *__stdcall LS_00716ea0(WideText *out, const WideText *a,
-                                           const WCHAR *b);
+extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *a,
+                                               const WideText *b);
+extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *a,
+                                                             const WCHAR *b);
 extern "C" ByteText *__stdcall FUN_006ff780(ByteText *out, const char *a,
                                                 const ByteText *b);
 extern "C" WideText *__stdcall LS_00716f50(WideText *out, const WCHAR *a,
                                            const WideText *b);
 
 // The text kept for a key (the language table's, or the key itself)
-extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
+extern "C" const WCHAR *__stdcall kept_text(const char *key);
 
-// Text to a string: the first through the language table (0x757544's
+// Text to a string: the first through the language table (g_look_up_function's
 // function), the others after it as they are, up to LAST_TEXT, a 0 as wide as they
 #define LAST_TEXT ((const WCHAR *)0)
 extern "C" void __cdecl translate(WideText *out, const char *key, ...);
@@ -543,7 +543,7 @@ extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 // The same for a string of bytes
 extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 
-// A string made of a text by the constructor out of line (0x633190), where it
+// A string made of a text by the constructor out of line (ByteText::construct_from_text), where it
 // is handed over by value: who takes it lets it go
 struct WideString : public WideText {
     __forceinline WideString(const WCHAR *text) { make(text); }

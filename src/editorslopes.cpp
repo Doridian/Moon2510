@@ -1,4 +1,4 @@
-// The map editor's slopes limited (0x6c3d80): from a point outwards every
+// The map editor's slopes limited (MapEditor::limit_slopes): from a point outwards every
 // corner of the ground is brought within a step of its neighbours, triangle
 // by triangle, as far as anything changes.
 #include <windows.h>
@@ -6,8 +6,8 @@
 #include "editor.h"
 #include "array.h"
 
-extern "C" int __stdcall FUN_006c4a80(int *heights, int corner, int step);
-extern "C" int __stdcall FUN_006abd00(Level *level, RECT tiles, int layer);
+extern "C" int __stdcall keep_near(int *heights, int corner, int step);
+extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
 extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
 
 // A cell's two triangles, by bit: the one with its north side and the one with
@@ -77,7 +77,7 @@ struct Heights {
 // Whether a cell is cut from its north-west to its south-east corner
 static __forceinline int is_turned(int x, int y)
 {
-    return DAT_008780a0[y][x] >> 7;
+    return g_terrain_kinds[y][x] >> 7;
 }
 
 static __forceinline int shape_of(const Triangle &triangle)
@@ -171,7 +171,7 @@ static __forceinline void keep_inside(RECT &tiles)
 // tile, there or in the whole level: whether any was. What stands on the
 // ground that changed is put at its height, and its water and light found
 // again
-int MapEditor::FUN_006c3d80(RECT tiles, int whole, unsigned step)
+int MapEditor::limit_slopes(RECT tiles, int whole, unsigned step)
 {
     int changed = 0, rounds = 0;
     Level *level = g_current_level;
@@ -213,7 +213,7 @@ int MapEditor::FUN_006c3d80(RECT tiles, int whole, unsigned step)
                 POINT at = corner_of(shape, corner);
                 corners[corner] = g_ground_height[y + at.y][x + at.x];
             }
-            if (FUN_006c4a80(corners, triangle.corner, step)) {
+            if (keep_near(corners, triangle.corner, step)) {
                 changed = 1;
                 any = 1;
                 heights.elements[i] = corners[triangle.corner];
@@ -259,7 +259,7 @@ int MapEditor::FUN_006c3d80(RECT tiles, int whole, unsigned step)
         settle_objects(&moved);
         keep_inside(moved);
         find_water(moved.left, moved.top, moved.right, moved.bottom);
-        FUN_006abd00(level, moved, 0);
+        ground_changed_in(level, moved, 0);
         level->FUN_00618500(&moved, 0);
     }
     if (heights.elements)

@@ -13,23 +13,23 @@
 #include "turnflags.h"
 #include "objectkind.h"
 
-static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
+static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" float g_screen_scale;        // the screen's width in 640ths
 extern "C" int g_screen_width;          // the screen's width, where the dialogs go
 extern "C" int g_screen_height;         // and its height
 extern "C" unsigned g_turn_flags;
-extern "C" int DAT_00781454;
+extern "C" int g_statistics_open;
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" int FUN_004913a0();
 extern "C" int FUN_004913e0();
 extern "C" void __stdcall pause_game(int paused);
 extern "C" void __stdcall FUN_0050a480(int shown);
-extern "C" int __stdcall FUN_004f83d0(Dialog *dialog, unsigned message, int a, int b);
+extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int a, int b);
 
 // What it changes, kept while it's open
-extern "C" MapObject *DAT_00780e0c;
-extern "C" BYTE DAT_00780c7c;
+extern "C" MapObject *g_designed_object;
+extern "C" BYTE g_show_cost_statics;
 
 // A distance, near enough: the longer side and half the shorter
 static __forceinline int distance(int x, int y)
@@ -53,18 +53,18 @@ static __forceinline void SetRect_(RECT *rect, int left, int top, int right, int
     rect->bottom = bottom;
 }
 
-int ConstructionDialog::FUN_004f8210(int made, MapObject *building)
+int ConstructionDialog::open_construction(int made, MapObject *building)
 {
     RECT place = {0, 0, 0, 0};
     if (!(g_turn_flags & TURNS_NETWORK) && !is_paused()
         && (made == 0 ? FUN_004913a0() : FUN_004913e0())) {
         pause_game(1);
-        field_98 = 1;
+        paused_game = 1;
     } else
-        field_98 = 0;
-    field_90 = made;
-    MapObject *old = DAT_00780e0c;
-    DAT_00780e0c = building;
+        paused_game = 0;
+    is_for_buildings = made;
+    MapObject *old = g_designed_object;
+    g_designed_object = building;
     if (building)
         building->references++;
     release(old);
@@ -84,79 +84,79 @@ int ConstructionDialog::FUN_004f8210(int made, MapObject *building)
     place.top += height;
     place.right -= width;
     place.bottom -= height;
-    DAT_00781454 = 1;
+    g_statistics_open = 1;
     FUN_0050a480(0);
-    FUN_00626f20(0x10000001, &place, 0);
-    set_procedure(FUN_004f83d0, 0, 1, 1);
-    FUN_004fb020();
+    make_dialog(0x10000001, &place, 0);
+    set_procedure(construction_dialog_message, 0, 1, 1);
+    make_controls();
     return 1;
 }
 
 // --- dragged ---------------------------------------------------------------------
 
-int ConstructionDialog::FUN_004f93c0(int x, int y, unsigned keys)
+int ConstructionDialog::own_mouse_moved(int x, int y, unsigned keys)
 {
-    if (is_in(&field_28c, x, y))
-        return FUN_004f94c0(x, y, keys, 1);
-    if (field_90 == 1 && is_in(&field_29c, x, y))
-        return FUN_004f94c0(x, y, keys, 0);
-    if (field_90 == 0 && kind_tabs && kind_tabs->current()) {
+    if (is_in(&parts_place, x, y))
+        return drag_scroll(x, y, keys, 1);
+    if (is_for_buildings == 1 && is_in(&models_place, x, y))
+        return drag_scroll(x, y, keys, 0);
+    if (is_for_buildings == 0 && kind_tabs && kind_tabs->current()) {
         if (is_in(TEMPORARY(kind_tabs->inner_place()), x, y))
-            return kind_tabs->current()->FUN_00667c90(x, y, keys);
+            return kind_tabs->current()->mouse_moved(x, y, keys);
     }
-    return FUN_0062a9f0(x, y, keys);
+    return Dialog::own_mouse_moved(x, y, keys);
 }
 
-int ConstructionDialog::FUN_004f94c0(int x, int y, unsigned keys, int parts)
+int ConstructionDialog::drag_scroll(int x, int y, unsigned keys, int parts)
 {
     if (keys & 2) {
-        if (!field_3fc) {
-            field_3fc = 1;
-            field_404 = x;
-            field_408 = y;
-        } else if (!field_400) {
-            if (distance(size_of(field_404 - x), size_of(field_408 - y))
+        if (!right_button_down) {
+            right_button_down = 1;
+            press_x = x;
+            press_y = y;
+        } else if (!is_dragging) {
+            if (distance(size_of(press_x - x), size_of(press_y - y))
                 >= (int)(g_screen_scale * 5.0f))
-                field_400 = 1;
+                is_dragging = 1;
         }
-        if (field_400 && size_of(x - field_404) >= field_268 / 2) {
-            if (x < field_404) {
+        if (is_dragging && size_of(x - press_x) >= part_height / 2) {
+            if (x < press_x) {
                 if (parts)
-                    FUN_004fec10(0);
+                    scroll_parts_forward(0);
                 else
-                    FUN_004fe720(0);
+                    scroll_models_forward(0);
             } else {
                 if (parts)
-                    FUN_004feb90(0);
+                    scroll_parts_back(0);
                 else
-                    FUN_004fe4f0(0);
+                    scroll_models_back(0);
             }
-            field_404 = x;
-            field_408 = y;
+            press_x = x;
+            press_y = y;
         }
         return -1;
     }
-    field_3fc = 0;
-    field_400 = 0;
+    right_button_down = 0;
+    is_dragging = 0;
     return -1;
 }
 
 // --- a unit or building changed --------------------------------------------------
 
-void ConstructionDialog::FUN_004f9c80(MapObject *object, int what)
+void ConstructionDialog::object_changed(MapObject *object, int what)
 {
-    if (object && IS_A(object, OBJECT_BUILDING) && field_90 == 1) {
+    if (object && IS_A(object, OBJECT_BUILDING) && is_for_buildings == 1) {
         if (IS_A(object, OBJECT_BUILDING)) {
-            FUN_00500970(object);
-            if (field_94 == 1) {
-                if (DAT_00780e0c == object) {
+            refresh_model(object);
+            if (shown_source == 1) {
+                if (g_designed_object == object) {
                     int model = place_of(g_models_shown, object);
                     if (model != -1) {
-                        FUN_004fe970(model);
-                        FUN_004ff070(model - first_model, 0, 1);
+                        scroll_models_to(model);
+                        press_model(model - first_model, 0, 1);
                     } else {
                         chosen_model = -1;
-                        FUN_00502ef0(object);
+                        show_unit_design(object);
                     }
                 } else {
                     int count = g_dialog_objects.count;
@@ -166,14 +166,14 @@ void ConstructionDialog::FUN_004f9c80(MapObject *object, int what)
                             break;
                     }
                     if (i < count)
-                        FUN_00508bb0(1, FUN_00509890());
+                        show_cost(1, change_cost());
                 }
             }
         }
     }
 }
 
-int ConstructionDialog::FUN_00503530(MapObject *a, MapObject *b)
+int ConstructionDialog::is_same_make(MapObject *a, MapObject *b)
 {
     if (!a || !b || a->entry_id != b->entry_id)
         return 0;
@@ -200,7 +200,7 @@ int ConstructionDialog::FUN_00503530(MapObject *a, MapObject *b)
     return 1;
 }
 
-void ConstructionDialog::FUN_005036c0(MapObject *object)
+void ConstructionDialog::mark_same_make(MapObject *object)
 {
     if (!object)
         return;
@@ -212,84 +212,84 @@ void ConstructionDialog::FUN_005036c0(MapObject *object)
     }
     for (int i = 0; i < g_models_shown.count; i++) {
         MapObject *other = (MapObject *)g_models_shown.elements[i];
-        if (other == object || !FUN_00503530(object, other))
+        if (other == object || !is_same_make(object, other))
             continue;
         CountedObject *added = g_models_shown.elements[i];
         int index = g_dialog_objects.count;
         if (index >= g_dialog_objects.count)
-            g_dialog_objects.FUN_0056cee0(index + 1, -1, 1);
+            g_dialog_objects.set_size(index + 1, -1, 1);
         CountedObject *&slot = g_dialog_objects.elements[index];
         CountedObject *old = slot;
         slot = added;
         if (added)
             added->references++;
         release(old);
-        if (i >= first_model && i < field_274 + first_model && i - first_model < field_348.count)
-            field_348.elements[i - first_model]->set_checked(1);
+        if (i >= first_model && i < models_across + first_model && i - first_model < model_button_list.count)
+            model_button_list.elements[i - first_model]->set_checked(1);
     }
 }
 
 // --- the models ------------------------------------------------------------------
 
-void ConstructionDialog::FUN_004fe4f0(int page)
+void ConstructionDialog::scroll_models_back(int page)
 {
     if (first_model) {
         if (page) {
-            if (first_model > field_274)
-                first_model -= field_274;
+            if (first_model > models_across)
+                first_model -= models_across;
             else
                 first_model = 0;
         } else
             first_model--;
-        FUN_005058d0(first_model);
+        show_models_from(first_model);
         press_models();
     }
     model_buttons();
 }
 
-void ConstructionDialog::FUN_004fe720(int page)
+void ConstructionDialog::scroll_models_forward(int page)
 {
-    if (g_models_shown.count - first_model > field_274) {
+    if (g_models_shown.count - first_model > models_across) {
         if (page) {
-            if (g_models_shown.count - first_model - field_274 <= field_274) {
-                first_model = g_models_shown.count - field_274;
+            if (g_models_shown.count - first_model - models_across <= models_across) {
+                first_model = g_models_shown.count - models_across;
                 if (first_model < 0)
                     first_model = 0;
             } else
-                first_model += field_274;
+                first_model += models_across;
         } else
             first_model++;
-        FUN_005058d0(first_model);
+        show_models_from(first_model);
         press_models();
     }
     model_buttons();
 }
 
-void ConstructionDialog::FUN_004fe970(int model)
+void ConstructionDialog::scroll_models_to(int model)
 {
     if (!model_shown(model)) {
         if (model < first_model)
-            FUN_005058d0(model);
+            show_models_from(model);
         else
-            FUN_005058d0(model - field_274 + 1);
+            show_models_from(model - models_across + 1);
         press_models();
     }
     model_buttons();
 }
 
-void ConstructionDialog::FUN_004ff070(int button, int same, int keep)
+void ConstructionDialog::press_model(int button, int same, int keep)
 {
     int model = first_model + button;
     if (chosen_model != -1 && model_shown(chosen_model))
-        field_348.elements[chosen_model - first_model]->set_checked(0);
+        model_button_list.elements[chosen_model - first_model]->set_checked(0);
     press_same(0);
     if (model_shown(model))
-        field_348.elements[model - first_model]->set_checked(1);
+        model_button_list.elements[model - first_model]->set_checked(1);
     if (model >= g_models_shown.count)
         return;
     chosen_model = model;
     if (same)
-        FUN_005036c0((MapObject *)g_models_shown.elements[model]);
+        mark_same_make((MapObject *)g_models_shown.elements[model]);
     else if (keep)
         press_same(1);
     else if (g_dialog_objects.count > 0) {
@@ -300,143 +300,143 @@ void ConstructionDialog::FUN_004ff070(int button, int same, int keep)
         }
         g_dialog_objects.count = 0;
     }
-    FUN_00502ef0((MapObject *)g_models_shown.elements[chosen_model]);
+    show_unit_design((MapObject *)g_models_shown.elements[chosen_model]);
 }
 
 // --- the parts -------------------------------------------------------------------
 
-void ConstructionDialog::FUN_004feb90(int page)
+void ConstructionDialog::scroll_parts_back(int page)
 {
-    if (field_264) {
+    if (first_part_column) {
         if (page) {
-            if (field_264 > field_278)
-                field_264 -= field_278;
+            if (first_part_column > part_columns)
+                first_part_column -= part_columns;
             else
-                field_264 = 0;
+                first_part_column = 0;
         } else
-            field_264--;
-        FUN_00505db0(field_264);
+            first_part_column--;
+        show_parts_from(first_part_column);
         press_chosen();
     }
-    FUN_00509400();
+    refresh_parts_scrolling();
 }
 
-void ConstructionDialog::FUN_004fec10(int page)
+void ConstructionDialog::scroll_parts_forward(int page)
 {
-    if (field_220.count > field_278 * 2) {
+    if (parts.count > part_columns * 2) {
         int count = columns();
-        if (count - field_264 > field_278) {
+        if (count - first_part_column > part_columns) {
             if (page) {
-                count -= field_278;
-                if (count - field_264 <= field_278) {
-                    field_264 = count;
-                    if (field_264 < 0)
-                        field_264 = 0;
+                count -= part_columns;
+                if (count - first_part_column <= part_columns) {
+                    first_part_column = count;
+                    if (first_part_column < 0)
+                        first_part_column = 0;
                 } else
-                    field_264 += field_278;
+                    first_part_column += part_columns;
             } else
-                field_264++;
-            FUN_00505db0(field_264);
+                first_part_column++;
+            show_parts_from(first_part_column);
             press_chosen();
         }
     }
-    FUN_00509400();
+    refresh_parts_scrolling();
 }
 
-void ConstructionDialog::FUN_004fecd0(int part)
+void ConstructionDialog::scroll_parts_to(int part)
 {
-    if (FUN_00506630(part) == -1) {
+    if (button_of_part(part) == -1) {
         int count = columns();
         if (part < count) {
-            if (part < field_264)
-                FUN_00505db0(part);
+            if (part < first_part_column)
+                show_parts_from(part);
             else
-                FUN_00505db0(part - field_278 + 1);
+                show_parts_from(part - part_columns + 1);
         } else {
-            if (part - count < field_264)
-                FUN_00505db0(part - count);
+            if (part - count < first_part_column)
+                show_parts_from(part - count);
             else
-                FUN_00505db0(part - field_278 - count + 1);
+                show_parts_from(part - part_columns - count + 1);
         }
         press_chosen();
     }
-    FUN_00509400();
+    refresh_parts_scrolling();
 }
 
-void ConstructionDialog::FUN_004fed70(int button, int next)
+void ConstructionDialog::press_part(int button, int next)
 {
-    if (field_198 != -1) {
-        int old = FUN_00506630(field_198);
+    if (chosen_part != -1) {
+        int old = button_of_part(chosen_part);
         if (old != -1)
-            field_2f8.elements[old]->set_checked(0);
+            part_buttons.elements[old]->set_checked(0);
     }
-    if (button >= field_2f8.count)
+    if (button >= part_buttons.count)
         return;
-    field_2f8.elements[button]->set_checked(1);
+    part_buttons.elements[button]->set_checked(1);
     int part;
-    if (field_220.count <= field_278 * 2)
+    if (parts.count <= part_columns * 2)
         part = button;
     else {
         int count = columns();
-        if (button < field_278)
-            part = field_264 + button;
+        if (button < part_columns)
+            part = first_part_column + button;
         else
-            part = field_264 - field_278 + count + button;
+            part = first_part_column - part_columns + count + button;
     }
-    if (part != field_198)
-        FUN_00501800(part);
-    if (next == 1 && chosen_part_kind != -1 && chosen_part_kind < field_2e4.count - 1
-        && chosen_part_kind < field_2e4.count) {
-        field_2e4.elements[chosen_part_kind]->set_checked(0);
-        field_2e4.elements[chosen_part_kind + 1]->set_checked(1);
+    if (part != chosen_part)
+        choose_part(part);
+    if (next == 1 && chosen_part_kind != -1 && chosen_part_kind < kind_buttons.count - 1
+        && chosen_part_kind < kind_buttons.count) {
+        kind_buttons.elements[chosen_part_kind]->set_checked(0);
+        kind_buttons.elements[chosen_part_kind + 1]->set_checked(1);
         chosen_part_kind++;
-        FUN_00505cd0();
+        show_parts();
     }
 }
 
-void ConstructionDialog::FUN_00505cd0()
+void ConstructionDialog::show_parts()
 {
-    if (field_220.count > 0)
-        field_220.count = 0;
+    if (parts.count > 0)
+        parts.count = 0;
     if (field_234.count > 0)
         field_234.count = 0;
     if (chosen_part_kind != -1) {
-        FUN_00509c50(field_19c.elements[chosen_part_kind]);
-        field_198 = FUN_0050a340(field_19c.elements[chosen_part_kind]);
-        if (field_198 != -1) {
-            field_264 = 0;
-            int button = FUN_00506630(field_198);
+        list_parts_of_kind(part_kinds.elements[chosen_part_kind]);
+        chosen_part = chosen_part_of_kind(part_kinds.elements[chosen_part_kind]);
+        if (chosen_part != -1) {
+            first_part_column = 0;
+            int button = button_of_part(chosen_part);
             if (button != -1) {
-                FUN_00505db0(0);
-                field_2f8.elements[button]->set_checked(1);
+                show_parts_from(0);
+                part_buttons.elements[button]->set_checked(1);
             } else
-                FUN_004fecd0(field_198);
-            FUN_00509400();
+                scroll_parts_to(chosen_part);
+            refresh_parts_scrolling();
             return;
         }
     } else
-        field_198 = -1;
-    FUN_00505db0(0);
-    FUN_00509400();
+        chosen_part = -1;
+    show_parts_from(0);
+    refresh_parts_scrolling();
 }
 
-int ConstructionDialog::FUN_00506630(int part)
+int ConstructionDialog::button_of_part(int part)
 {
     int button = -1;
-    if (field_220.count <= field_278 * 2)
+    if (parts.count <= part_columns * 2)
         return part;
     int count = columns();
     if (part < count) {
-        if (part >= field_264 && part < field_264 + field_278)
-            button = part - field_264;
+        if (part >= first_part_column && part < first_part_column + part_columns)
+            button = part - first_part_column;
     } else {
-        if (part >= field_264 + count && part < field_264 + field_278 + count)
-            button = field_278 - field_264 - count + part;
+        if (part >= first_part_column + count && part < first_part_column + part_columns + count)
+            button = part_columns - first_part_column - count + part;
     }
     return button;
 }
 
-void ConstructionDialog::FUN_00507950()
+void ConstructionDialog::close_part_controls()
 {
     int i;
     int count = field_320.count;
@@ -449,107 +449,107 @@ void ConstructionDialog::FUN_00507950()
         field_334.elements[i]->close();
     if (field_334.count > 0)
         field_334.count = 0;
-    count = field_30c.count;
+    count = part_tips.count;
     for (i = 0; i < count; i++) {
-        if (field_30c.elements[i] && field_30c.elements[i]->FUN_00546c50_s3())
-            field_30c.elements[i]->FUN_0063aa60();
+        if (part_tips.elements[i] && part_tips.elements[i]->is_window_open())
+            part_tips.elements[i]->close_tip();
         ControlTip *none = 0;
-        set_window(field_30c.elements[i], none);
+        set_window(part_tips.elements[i], none);
     }
-    if (field_30c.count > 0) {
-        ControlTip **tip = field_30c.elements;
-        for (int n = field_30c.count; n; n--, tip++) {
+    if (part_tips.count > 0) {
+        ControlTip **tip = part_tips.elements;
+        for (int n = part_tips.count; n; n--, tip++) {
             if (*tip)
                 (*tip)->give_up();
         }
-        field_30c.count = 0;
+        part_tips.count = 0;
     }
-    count = field_2f8.count;
+    count = part_buttons.count;
     for (i = 0; i < count; i++)
-        field_2f8.elements[i]->close();
-    if (field_2f8.count > 0)
-        field_2f8.count = 0;
+        part_buttons.elements[i]->close();
+    if (part_buttons.count > 0)
+        part_buttons.count = 0;
     set_button(0x6025, 0);
     set_button(0x6026, 0);
 }
 
 // --- the cost --------------------------------------------------------------------
 
-STATIC_TEXT(DAT_00780c78, FUN_00508d40)
-STATIC_TEXT(DAT_00780c74, FUN_00508d10)
+STATIC_TEXT(g_construction_cost_text, destruct_construction_cost_text)
+STATIC_TEXT(g_constructor_cost_text, destruct_constructor_cost_text)
 
-void ConstructionDialog::FUN_00508bb0(int shown, int cost)
+void ConstructionDialog::show_cost(int shown, int cost)
 {
     if (!shown) {
-        field_2c8->set_shown(0);
+        cost_text->set_shown(0);
         return;
     }
-    field_2c8->set_shown(5);
-    START_STATIC(DAT_00780c78, DAT_00780c7c, 1, FUN_00508d40)
-    DAT_00780c78.assign(g_empty_wide_text);
+    cost_text->set_shown(5);
+    START_STATIC(g_construction_cost_text, g_show_cost_statics, 1, destruct_construction_cost_text)
+    g_construction_cost_text.assign(g_empty_wide_text);
     if (cost != -1) {
-        START_STATIC(DAT_00780c74, DAT_00780c7c, 2, FUN_00508d10)
-        look_up(DAT_00780c74, "translateConstructorCost");
-        format_wide(&DAT_00780c78, DAT_00780c74.buffer->text, cost);
+        START_STATIC(g_constructor_cost_text, g_show_cost_statics, 2, destruct_constructor_cost_text)
+        look_up(g_constructor_cost_text, "translateConstructorCost");
+        format_wide(&g_construction_cost_text, g_constructor_cost_text.buffer->text, cost);
     }
-    field_2c8->set_text(&DAT_00780c78);
+    cost_text->set_text(&g_construction_cost_text);
 }
 
 // --- the buttons that scroll -----------------------------------------------------
 
-void ConstructionDialog::FUN_00509360(int on)
+void ConstructionDialog::enable_parts_back(int on)
 {
     set_button(0x6025, on);
 }
 
-void ConstructionDialog::FUN_005093b0(int on)
+void ConstructionDialog::enable_parts_forward(int on)
 {
     set_button(0x6026, on);
 }
 
-void ConstructionDialog::FUN_00509400()
+void ConstructionDialog::refresh_parts_scrolling()
 {
-    int parts = field_220.count;
-    if (parts <= field_278 * 2) {
+    int parts = this->parts.count;
+    if (parts <= part_columns * 2) {
         set_button(0x6025, 0);
-        FUN_005093b0(0);
+        enable_parts_forward(0);
         return;
     }
-    if (field_264 > 0)
+    if (first_part_column > 0)
         set_button(0x6025, 1);
     else
         set_button(0x6025, 0);
     int count = parts / 2;
     if (parts % 2)
         count++;
-    if (count - field_264 <= field_278)
+    if (count - first_part_column <= part_columns)
         set_button(0x6026, 0);
     else
         set_button(0x6026, 1);
 }
 
-void ConstructionDialog::FUN_00509570(int on)
+void ConstructionDialog::enable_models_back(int on)
 {
     set_button(0x6039, on);
 }
 
-void ConstructionDialog::FUN_005095c0(int on)
+void ConstructionDialog::enable_models_forward(int on)
 {
     set_button(0x603a, on);
 }
 
-void ConstructionDialog::FUN_00509610()
+void ConstructionDialog::refresh_models_scrolling()
 {
-    if (g_models_shown.count <= field_274) {
+    if (g_models_shown.count <= models_across) {
         set_button(0x6039, 0);
-        FUN_005095c0(0);
+        enable_models_forward(0);
         return;
     }
     if (first_model > 0)
         set_button(0x6039, 1);
     else
         set_button(0x6039, 0);
-    if (g_models_shown.count - first_model <= field_274)
+    if (g_models_shown.count - first_model <= models_across)
         set_button(0x603a, 0);
     else
         set_button(0x603a, 1);

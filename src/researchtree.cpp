@@ -8,11 +8,11 @@
 #include "player.h"
 #include "unitbase.h"
 
-static CountedObject *const DAT_00733cb0 = 0;   // 0, in .rdata
+static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" float g_screen_scale;        // the screen's width in 640ths
-extern "C" int DAT_0078144c;            // 1: buttons that can't scroll are hidden
-extern "C" int DAT_007466bc;            // whether the tree has tips
-extern "C" BYTE DAT_00780af8;
+extern "C" int g_hide_unusable_arrows;  // 1: buttons that can't scroll are hidden
+extern "C" int g_research_tree_tips_shown;  // whether the tree has tips
+extern "C" BYTE g_make_node_tip_statics;
 
 // A tip's text, made from a place (__stdcall)
 extern "C" void __stdcall FUN_00514cb0(ResearchNode *place, WideText *out);
@@ -42,17 +42,17 @@ static __forceinline int distance(int x, int y)
 static __forceinline int in_queue(const ResearchQueue *queue, int item)
 {
     for (int i = 0; i < queue->count; i++) {
-        if (item == queue->elements[i].field_0)
+        if (item == queue->elements[i].item_index)
             return i;
     }
     return -1;
 }
 
-Class_00734978 *Class_00734978::FUN_005110a0(unsigned flags)
+PlaceTip *PlaceTip::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00734978::vftable);
-    let_go(field_5c);
-    field_5c.buffer = 0;
+    set_vftable(this, &PlaceTip::vftable);
+    let_go(tip_text);
+    tip_text.buffer = 0;
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -61,26 +61,26 @@ Class_00734978 *Class_00734978::FUN_005110a0(unsigned flags)
 
 ResearchTree *ResearchTree::construct()
 {
-    FUN_00626d60();
-    start_empty(field_90, &ResearchNodeArray::vftable);
-    start_map(field_a4);
-    start_array(field_c0, &ResearchQueue::vftable);
-    field_e8 = 0;
-    field_ec = 0;
-    field_f0 = 0;
-    field_f4 = 0;
-    start_empty(field_124, &WordArray::vftable);
-    start_empty(field_138, &ResearchNodeArray::vftable);
-    start_empty(field_14c, &WordArray::vftable);
-    start_empty(field_160, &Class_00733d90::vftable);
-    start_empty(field_174, &WordArray::vftable);
+    Dialog::construct();
+    start_empty(root_nodes, &ResearchNodeArray::vftable);
+    start_map(nodes_by_item);
+    start_array(shown_queue, &ResearchQueue::vftable);
+    tree_left = 0;
+    tree_top = 0;
+    tree_right = 0;
+    tree_bottom = 0;
+    start_empty(node_buttons, &WordArray::vftable);
+    start_empty(shown_nodes, &ResearchNodeArray::vftable);
+    start_empty(queue_numbers, &WordArray::vftable);
+    start_empty(node_tips, &TipArray::vftable);
+    start_empty(node_lines, &WordArray::vftable);
     set_vftable(this, &ResearchTree::vftable);
-    field_e0 = 0;
-    field_10c = DAT_0078144c;
-    field_188 = 0;
-    field_18c = 0;
-    field_dc = 0;
-    field_198 = 0;
+    paused_game = 0;
+    hides_scroll_buttons = g_hide_unusable_arrows;
+    right_button_down = 0;
+    is_dragging = 0;
+    first_item = 0;
+    research_stopped = 0;
     return this;
 }
 
@@ -88,160 +88,160 @@ void ResearchTree::destruct()
 {
     int i;
     set_vftable(this, &ResearchTree::vftable);
-    for (i = 0; i < field_90.count; i++) {
-        ResearchNode *place = field_90.elements[i];
+    for (i = 0; i < root_nodes.count; i++) {
+        ResearchNode *place = root_nodes.elements[i];
         if (place) {
             place->destruct();
             deallocate(place);
-            field_90.elements[i] = 0;
+            root_nodes.elements[i] = 0;
         }
     }
-    field_90.FUN_006c5cd0(0, -1, 1);
-    for (i = 0; i < field_160.count; i++) {
-        if (field_160.elements[i]) {
-            if (field_160.elements[i]->FUN_00546c50_s3())
-                field_160.elements[i]->FUN_0063aa60();
+    root_nodes.set_size(0, -1, 1);
+    for (i = 0; i < node_tips.count; i++) {
+        if (node_tips.elements[i]) {
+            if (node_tips.elements[i]->is_window_open())
+                node_tips.elements[i]->close_tip();
             ControlTip *none = 0;
-            set_window(field_160.elements[i], none);
+            set_window(node_tips.elements[i], none);
         }
     }
-    field_160.FUN_0063b4f0(0, -1, 1);
-    destroy_array(field_174, &WordArray::vftable);
-    set_vftable(&field_160, &Class_00733d90::vftable);
-    if (field_160.elements) {
-        HeldReference *tip = (HeldReference *)field_160.elements;
-        for (int count = field_160.count; count; count--, tip++)
+    node_tips.FUN_0063b4f0(0, -1, 1);
+    destroy_array(node_lines, &WordArray::vftable);
+    set_vftable(&node_tips, &TipArray::vftable);
+    if (node_tips.elements) {
+        HeldReference *tip = (HeldReference *)node_tips.elements;
+        for (int count = node_tips.count; count; count--, tip++)
             tip->deleting_destructor(0);
-        deallocate(field_160.elements);
-        field_160.elements = 0;
+        deallocate(node_tips.elements);
+        node_tips.elements = 0;
     }
-    set_vftable(&field_160, &ArrayRoot::vftable);
-    destroy_array(field_14c, &WordArray::vftable);
-    destroy_array(field_138, &ResearchNodeArray::vftable);
-    destroy_array(field_124, &WordArray::vftable);
-    field_c0.destruct();
-    set_vftable(&field_a4, &Class_00734a9c::vftable);
-    map_empty(field_a4);
-    field_a4.field_14 = 0;
-    set_vftable(&field_a4, &ArrayRoot::vftable);
-    destroy_array(field_90, &ResearchNodeArray::vftable);
+    set_vftable(&node_tips, &ArrayRoot::vftable);
+    destroy_array(queue_numbers, &WordArray::vftable);
+    destroy_array(shown_nodes, &ResearchNodeArray::vftable);
+    destroy_array(node_buttons, &WordArray::vftable);
+    shown_queue.destruct();
+    set_vftable(&nodes_by_item, &ItemPlaceTable::vftable);
+    map_empty(nodes_by_item);
+    nodes_by_item.blocks = 0;
+    set_vftable(&nodes_by_item, &ArrayRoot::vftable);
+    destroy_array(root_nodes, &ResearchNodeArray::vftable);
     Dialog::destruct();
 }
 
-int ResearchTree::FUN_005136c0(int x, int y, unsigned keys)
+int ResearchTree::own_mouse_moved(int x, int y, unsigned keys)
 {
     if (keys & 2) {
-        if (!field_188) {
-            field_188 = 1;
-            field_190 = x;
-            field_194 = y;
-        } else if (!field_18c) {
-            if (distance(size_of(field_190 - x), size_of(field_194 - y))
+        if (!right_button_down) {
+            right_button_down = 1;
+            press_x = x;
+            press_y = y;
+        } else if (!is_dragging) {
+            if (distance(size_of(press_x - x), size_of(press_y - y))
                 >= (int)(g_screen_scale * 5.0f))
-                field_18c = 1;
+                is_dragging = 1;
         }
-        if (field_18c) {
-            if (size_of(y - field_194) >= field_100 * 4 / 3 / 2) {
-                if (y < field_194)
-                    FUN_00513b00(0);
+        if (is_dragging) {
+            if (size_of(y - press_y) >= node_size * 4 / 3 / 2) {
+                if (y < press_y)
+                    scroll_down(0);
                 else {
                     if (first_row > 0) {
                         first_row--;
                         scroll(first_column, first_row);
                     }
-                    FUN_005138f0();
+                    refresh_scroll_buttons();
                 }
-                field_194 = y;
+                press_y = y;
             }
-            if (size_of(x - field_190) >= field_100 * 5 / 4 / 2) {
-                if (x < field_190)
-                    FUN_00513a50(0);
+            if (size_of(x - press_x) >= node_size * 5 / 4 / 2) {
+                if (x < press_x)
+                    scroll_right(0);
                 else {
                     if (first_column > 0) {
                         first_column--;
                         scroll(first_column, first_row);
                     }
-                    FUN_005138f0();
+                    refresh_scroll_buttons();
                 }
-                field_190 = x;
+                press_x = x;
             }
         }
         return -1;
     }
-    field_188 = 0;
-    field_18c = 0;
+    right_button_down = 0;
+    is_dragging = 0;
     return -1;
 }
 
-void ResearchTree::FUN_005138f0()
+void ResearchTree::refresh_scroll_buttons()
 {
     if (first_column > 0) {
-        if (field_10c)
-            field_118->set_shown(5);
+        if (hides_scroll_buttons)
+            left_button->set_shown(5);
         else
-            field_118->enable(1);
+            left_button->enable(1);
     } else {
-        if (field_10c)
-            field_118->set_shown(0);
+        if (hides_scroll_buttons)
+            left_button->set_shown(0);
         else
-            field_118->enable(0);
+            left_button->enable(0);
     }
-    if (first_column + field_f8 < field_d4) {
-        if (field_10c)
-            field_114->set_shown(5);
+    if (first_column + columns_shown < columns) {
+        if (hides_scroll_buttons)
+            right_button->set_shown(5);
         else
-            field_114->enable(1);
+            right_button->enable(1);
     } else {
-        if (field_10c)
-            field_114->set_shown(0);
+        if (hides_scroll_buttons)
+            right_button->set_shown(0);
         else
-            field_114->enable(0);
+            right_button->enable(0);
     }
     if (first_row > 0) {
-        if (field_10c)
-            field_120->set_shown(5);
+        if (hides_scroll_buttons)
+            up_button->set_shown(5);
         else
-            field_120->enable(1);
+            up_button->enable(1);
     } else {
-        if (field_10c)
-            field_120->set_shown(0);
+        if (hides_scroll_buttons)
+            up_button->set_shown(0);
         else
-            field_120->enable(0);
+            up_button->enable(0);
     }
-    if (first_row + field_fc < field_d8) {
-        if (field_10c)
-            field_11c->set_shown(5);
+    if (first_row + rows_shown < rows) {
+        if (hides_scroll_buttons)
+            down_button->set_shown(5);
         else
-            field_11c->enable(1);
+            down_button->enable(1);
     } else {
-        if (field_10c)
-            field_11c->set_shown(0);
+        if (hides_scroll_buttons)
+            down_button->set_shown(0);
         else
-            field_11c->enable(0);
+            down_button->enable(0);
     }
 }
 
 STATIC_TEXT(DAT_00780af4, FUN_005144b0)
 
-void ResearchTree::FUN_00514390(ResearchNode *place, int column, int row)
+void ResearchTree::make_node_tip(ResearchNode *place, int column, int row)
 {
     Button *shown = button(column, row);
-    if (!place || !shown || !DAT_007466bc)
+    if (!place || !shown || !g_research_tree_tips_shown)
         return;
-    START_STATIC(DAT_00780af4, DAT_00780af8, 1, FUN_005144b0)
+    START_STATIC(DAT_00780af4, g_make_node_tip_statics, 1, FUN_005144b0)
     FUN_00514cb0(place, &DAT_00780af4);
-    Class_00734978 *tip = (Class_00734978 *)allocate_cleared(sizeof(Class_00734978));
+    PlaceTip *tip = (PlaceTip *)allocate_cleared(sizeof(PlaceTip));
     if (tip) {
         tip->construct();
-        set_vftable(tip, &Class_00734978::vftable);
-        tip->field_80 = place;
+        set_vftable(tip, &PlaceTip::vftable);
+        tip->node = place;
     } else
         tip = 0;
-    tip->FUN_0063a7c0(DAT_00780af4.buffer->text, shown, 0, 0, 0);
-    int index = row * field_f8 + column;
-    if (index < field_160.count) {
-        ControlTip *was = field_160.elements[index];
-        field_160.elements[index] = tip;
+    tip->make_for_control(DAT_00780af4.buffer->text, shown, 0, 0, 0);
+    int index = row * columns_shown + column;
+    if (index < node_tips.count) {
+        ControlTip *was = node_tips.elements[index];
+        node_tips.elements[index] = tip;
         if (tip)
             tip->references++;
         if (was)
@@ -249,36 +249,36 @@ void ResearchTree::FUN_00514390(ResearchNode *place, int column, int row)
     }
 }
 
-void ResearchTree::FUN_00515380()
+void ResearchTree::clear_tree()
 {
     int i;
-    for (i = 0; i < field_14c.count; i++) {
-        if (field_14c.elements[i] && field_124.elements[i]) {
-            field_14c.elements[i]->close();
-            field_14c.elements[i] = 0;
+    for (i = 0; i < queue_numbers.count; i++) {
+        if (queue_numbers.elements[i] && node_buttons.elements[i]) {
+            queue_numbers.elements[i]->close();
+            queue_numbers.elements[i] = 0;
         }
     }
-    for (i = 0; i < field_124.count; i++) {
-        if (field_124.elements[i]) {
-            field_124.elements[i]->close();
-            field_124.elements[i] = 0;
-            field_138.elements[i] = 0;
+    for (i = 0; i < node_buttons.count; i++) {
+        if (node_buttons.elements[i]) {
+            node_buttons.elements[i]->close();
+            node_buttons.elements[i] = 0;
+            shown_nodes.elements[i] = 0;
         }
     }
-    for (int n = 0; n < field_160.count; n++) {
-        if (field_160.elements[n]) {
-            if (field_160.elements[n]->FUN_00546c50_s3())
-                field_160.elements[n]->FUN_0063aa60();
+    for (int n = 0; n < node_tips.count; n++) {
+        if (node_tips.elements[n]) {
+            if (node_tips.elements[n]->is_window_open())
+                node_tips.elements[n]->close_tip();
             ControlTip *none = 0;
-            set_window(field_160.elements[n], none);
+            set_window(node_tips.elements[n], none);
         }
     }
-    for (i = 0; i < field_174.count; i++) {
-        if (field_174.elements[i])
-            field_174.elements[i]->close();
+    for (i = 0; i < node_lines.count; i++) {
+        if (node_lines.elements[i])
+            node_lines.elements[i]->close();
     }
-    if (field_174.count > 0)
-        field_174.count = 0;
+    if (node_lines.count > 0)
+        node_lines.count = 0;
 }
 
 // --- laid out ------------------------------------------------------------------
@@ -286,67 +286,67 @@ void ResearchTree::FUN_00515380()
 // What a place is known by while they're moved
 static __forceinline unsigned where(ResearchNode *place)
 {
-    return (place->field_34 << 16) + place->field_30;
+    return (place->row << 16) + place->column;
 }
 
-// 0x5167c0, inline
+// last_row_under, inline
 __forceinline int ResearchTree::last_row(ResearchNode *place)
 {
     if (!place)
         return 0;
-    int last = place->field_34;
+    int last = place->row;
     for (int i = 0; i < place->children.count; i++) {
-        int row = FUN_005167c0(place->children.elements[i]);
+        int row = last_row_under(place->children.elements[i]);
         if (row > last)
             last = row;
     }
     return last;
 }
 
-void ResearchTree::FUN_00515ea0(ResearchNode *place, Class_00734aac *taken)
+void ResearchTree::mark_places(ResearchNode *place, PlaceTable *taken)
 {
     if (!place)
         return;
-    map_at(*taken, where(place), 0)->field_c = 1;
+    map_at(*taken, where(place), 0)->value = 1;
     for (int i = 0; i < place->children.count; i++)
-        FUN_00515ea0(place->children.elements[i], taken);
+        mark_places(place->children.elements[i], taken);
 }
 
-void ResearchTree::FUN_00515fe0(ResearchNode *place, int first, Class_00734aac *taken)
+void ResearchTree::move_up_to(ResearchNode *place, int first, PlaceTable *taken)
 {
     if (!place)
         return;
-    ResearchNode *above = place->field_18;
+    ResearchNode *above = place->parent_node;
     if (!above || (above->children.count > 0 && place != above->children.elements[0])) {
         int by = 0;
-        for (int row = place->field_34 - 1; row >= first; row--) {
-            if (map_find(*taken, (row << 16) + place->field_30))
+        for (int row = place->row - 1; row >= first; row--) {
+            if (map_find(*taken, (row << 16) + place->column))
                 break;
             by++;
         }
         for (; by > 0; by--) {
-            if (FUN_005160d0(place, by, taken))
+            if (move_up(place, by, taken))
                 break;
         }
     }
     for (int i = 0; i < place->children.count; i++)
-        FUN_00515fe0(place->children.elements[i], first, taken);
+        move_up_to(place->children.elements[i], first, taken);
 }
 
-int ResearchTree::FUN_005160d0(ResearchNode *place, int by, Class_00734aac *taken)
+int ResearchTree::move_up(ResearchNode *place, int by, PlaceTable *taken)
 {
     if (!place)
         return 0;
     for (int n = by; n > 0; n--) {
-        if (map_find(*taken, ((place->field_34 - n) << 16) + place->field_30))
+        if (map_find(*taken, ((place->row - n) << 16) + place->column))
             return 0;
     }
     map_remove(*taken, where(place));
-    place->field_34 -= by;
-    map_at(*taken, where(place), 1)->field_c = 1;
+    place->row -= by;
+    map_at(*taken, where(place), 1)->value = 1;
     int i;
     for (i = 0; i < place->children.count; i++) {
-        if (!FUN_005160d0(place->children.elements[i], by, taken))
+        if (!move_up(place->children.elements[i], by, taken))
             break;
     }
     if (i < place->children.count) {
@@ -355,35 +355,35 @@ int ResearchTree::FUN_005160d0(ResearchNode *place, int by, Class_00734aac *take
             ResearchNode *under = place->children.elements[i];
             if (under) {
                 map_remove(*taken, where(under));
-                under->field_34 += by;
-                map_at(*taken, where(under), 1)->field_c = 1;
+                under->row += by;
+                map_at(*taken, where(under), 1)->value = 1;
                 for (int k = under->children.count - 1; k >= 0; k--)
-                    FUN_005165f0(under->children.elements[k], by, taken);
+                    move_down(under->children.elements[k], by, taken);
             }
         }
         map_remove(*taken, where(place));
-        place->field_34 += by;
-        map_at(*taken, where(place), 0)->field_c = 1;
+        place->row += by;
+        map_at(*taken, where(place), 0)->value = 1;
         return 0;
     }
     return 1;
 }
 
-void ResearchTree::FUN_005165f0(ResearchNode *place, int by, Class_00734aac *taken)
+void ResearchTree::move_down(ResearchNode *place, int by, PlaceTable *taken)
 {
     if (!place)
         return;
     map_remove(*taken, where(place));
-    place->field_34 += by;
-    map_at(*taken, where(place), 0)->field_c = 1;
+    place->row += by;
+    map_at(*taken, where(place), 0)->value = 1;
     for (int i = place->children.count - 1; i >= 0; i--)
-        FUN_005165f0(place->children.elements[i], by, taken);
+        move_down(place->children.elements[i], by, taken);
 }
 
-ResearchNode *ResearchTree::FUN_005158e0(ResearchNode *above, int item, PlayerPart *part,
-                                         int race, SortedNumberArray *hidden,
-                                         SortedNumberArray *items, ResearchQueue *queue,
-                                         int column, int row, int *columns, int *rows)
+ResearchNode *ResearchTree::make_node(ResearchNode *above, int item, PlayerPart *part,
+                                      int race, SortedNumberArray *hidden,
+                                      SortedNumberArray *items, ResearchQueue *queue,
+                                      int column, int row, int *columns, int *rows)
 {
     if (column >= 50)
         return 0;
@@ -393,32 +393,32 @@ ResearchNode *ResearchTree::FUN_005158e0(ResearchNode *above, int item, PlayerPa
         place->start();
     else
         place = 0;
-    map_at(field_a4, item, 1)->field_c = place;
-    place->field_0 = item;
-    place->field_4 = items->index_of(item) != -1;
-    if (!place->field_4) {
+    map_at(nodes_by_item, item, 1)->value = place;
+    place->item = item;
+    place->is_done = items->index_of(item) != -1;
+    if (!place->is_done) {
         int index = in_queue(queue, item);
         if (index != -1) {
-            place->field_10 = queue->elements[index].field_4;
-            place->field_14 = queue->elements[index].field_28;
-            place->field_8 = queue->elements[index].field_1c - queue->elements[index].field_8;
-            place->field_c = queue->elements[index].field_20;
+            place->queue_state = queue->elements[index].queue_state;
+            place->queue_place = queue->elements[index].queue_number;
+            place->money_left = queue->elements[index].cost - queue->elements[index].paid;
+            place->time_left = queue->elements[index].time_left;
         } else {
-            place->field_8 = made->FUN_00531eb0();
-            place->field_c = part->FUN_004c96c0(made->FUN_00531f20());
+            place->money_left = made->get_cost();
+            place->time_left = part->time_at_research_rate(made->get_time());
         }
-        if (above && !above->field_4) {
-            place->field_8 += above->field_8;
-            place->field_c += above->field_c;
+        if (above && !above->is_done) {
+            place->money_left += above->money_left;
+            place->time_left += above->time_left;
         }
     }
-    place->field_18 = above;
-    place->field_30 = column;
-    place->field_34 = row;
+    place->parent_node = above;
+    place->column = column;
+    place->row = row;
     if (row > *rows)
         *rows = row;
-    if (place->field_30 > *columns)
-        *columns = place->field_30;
+    if (place->column > *columns)
+        *columns = place->column;
     // Those that need it, by their kind
     int count = g_parameters.items.count;
     for (int kind = 0; kind < 4; kind++) {
@@ -426,16 +426,16 @@ ResearchNode *ResearchTree::FUN_005158e0(ResearchNode *above, int item, PlayerPa
             if (n == item)
                 continue;
             ResearchItem *other = &g_parameters.items.elements[n];
-            if ((other->field_8 != race && other->field_8) || other->field_24 != kind
-                || other->field_30 <= 0)
+            if ((other->race != race && other->race) || other->research_kind != kind
+                || other->needed_item_count <= 0)
                 continue;
-            if (other->field_30 == 1 ? other->field_34[0] != item
+            if (other->needed_item_count == 1 ? other->needed_items[0] != item
                                      : !LS_00517300(other, item, items))
                 continue;
             if (hidden->index_of(n) != -1)
                 continue;
-            ResearchNode *under = FUN_005158e0(place, n, part, race, hidden, items, queue,
-                                               column + 1, row, columns, rows);
+            ResearchNode *under = make_node(place, n, part, race, hidden, items, queue,
+                                            column + 1, row, columns, rows);
             if (under) {
                 int size = place->children.count;
                 array_set_size(&place->children, size + 1);
@@ -447,141 +447,141 @@ ResearchNode *ResearchTree::FUN_005158e0(ResearchNode *above, int item, PlayerPa
     return place;
 }
 
-void ResearchTree::FUN_005154e0()
+void ResearchTree::lay_out_tree()
 {
-    SortedNumberArray *hidden = &g_interface->get_part()->player->research->field_54;
-    SortedNumberArray *items = &g_interface->get_part()->player->research->field_c;
-    ResearchQueue *queue = g_interface->get_part()->FUN_004c96b0();
+    SortedNumberArray *hidden = &g_interface->get_part()->player->research->held_back_items;
+    SortedNumberArray *items = &g_interface->get_part()->player->research->researched_items;
+    ResearchQueue *queue = g_interface->get_part()->get_research_queue();
     int race = g_interface->get_part()->player->race;
     int count = g_parameters.items.count;
     int columns = 0, rows = 0, row = 0;
     for (int kind = 0; kind < 4; kind++) {
         for (int n = 0; n < count; n++) {
             ResearchItem *item = &g_parameters.items.elements[n];
-            if ((item->field_8 == race || !item->field_8) && item->field_24 == kind
+            if ((item->race == race || !item->race) && item->research_kind == kind
                 && LS_00516cf0(item, items) && hidden->index_of(n) == -1) {
                 rows = row;
                 ResearchNode *place =
-                    FUN_005158e0(0, n, g_interface->get_part(), race, hidden, items, queue,
-                                 0, row, &columns, &rows);
+                    make_node(0, n, g_interface->get_part(), race, hidden, items, queue,
+                              0, row, &columns, &rows);
                 if (place) {
-                    int size = field_90.count;
-                    field_90.FUN_006c5cd0(size + 1, -1, 1);
-                    field_90.elements[size] = place;
+                    int size = root_nodes.count;
+                    root_nodes.set_size(size + 1, -1, 1);
+                    root_nodes.elements[size] = place;
                     row = rows + 1;
                 }
             }
         }
     }
-    field_d4 = columns + 1;
-    field_d8 = rows + 1;
-    Class_00734aac taken;
+    this->columns = columns + 1;
+    this->rows = rows + 1;
+    PlaceTable taken;
     start_map(taken);
     int i;
-    for (i = 0; i < field_90.count; i++) {
-        ResearchNode *place = field_90.elements[i];
+    for (i = 0; i < root_nodes.count; i++) {
+        ResearchNode *place = root_nodes.elements[i];
         if (place) {
-            map_at(taken, where(place), 1)->field_c = 1;
+            map_at(taken, where(place), 1)->value = 1;
             for (int k = 0; k < place->children.count; k++)
-                FUN_00515ea0(place->children.elements[k], &taken);
+                mark_places(place->children.elements[k], &taken);
         }
     }
     int first = 0;
-    for (i = 0; i < field_90.count; i++) {
-        FUN_00515fe0(field_90.elements[i], first, &taken);
-        first = last_row(field_90.elements[i]) + 1;
+    for (i = 0; i < root_nodes.count; i++) {
+        move_up_to(root_nodes.elements[i], first, &taken);
+        first = last_row(root_nodes.elements[i]) + 1;
     }
-    field_d8 = first;
-    field_c0.copy(g_interface->get_part()->FUN_004c96b0());
-    set_vftable(&taken, &Class_00734aac::vftable);
-    if (taken.field_4) {
-        for (unsigned n = 0; n < taken.field_8; n++) {
-            for (Class_00734aac::Entry *entry = taken.field_4[n]; entry; entry = entry->next)
+    this->rows = first;
+    shown_queue.copy(g_interface->get_part()->get_research_queue());
+    set_vftable(&taken, &PlaceTable::vftable);
+    if (taken.buckets) {
+        for (unsigned n = 0; n < taken.bucket_count; n++) {
+            for (PlaceTable::Entry *entry = taken.buckets[n]; entry; entry = entry->next)
                 ;
         }
-        deallocate(taken.field_4);
+        deallocate(taken.buckets);
     }
-    taken.field_4 = 0;
-    taken.field_c = 0;
-    taken.field_10 = 0;
-    taken.field_14->free_chain();
+    taken.buckets = 0;
+    taken.count = 0;
+    taken.free_entries = 0;
+    taken.blocks->free_chain();
 }
 
 // --- the queue ------------------------------------------------------------------
 
-void ResearchTree::FUN_005168a0()
+void ResearchTree::refresh_queue_called()
 {
-    FUN_005168b0();
+    refresh_queue();
 }
 
-void ResearchTree::FUN_005168b0()
+void ResearchTree::refresh_queue()
 {
-    ResearchQueue *queue = g_interface->get_part()->FUN_004c96b0();
-    if (queue->count != field_c0.count) {
-        SortedNumberArray *items = &g_interface->get_part()->player->research->field_c;
-        ResearchQueue *now = g_interface->get_part()->FUN_004c96b0();
-        for (int i = 0; i < field_90.count; i++) {
-            ResearchNode *&place = field_90.elements[i];
-            FUN_00516ab0(place, g_interface->get_part(), items, now);
+    ResearchQueue *queue = g_interface->get_part()->get_research_queue();
+    if (queue->count != shown_queue.count) {
+        SortedNumberArray *items = &g_interface->get_part()->player->research->researched_items;
+        ResearchQueue *now = g_interface->get_part()->get_research_queue();
+        for (int i = 0; i < root_nodes.count; i++) {
+            ResearchNode *&place = root_nodes.elements[i];
+            refresh_node(place, g_interface->get_part(), items, now);
         }
-        field_c0.copy(queue);
-    } else if (queue->elements && field_c0.elements
-               && memcmp(queue->elements, field_c0.elements,
-                         field_c0.count * sizeof(ResearchQueueEntry)))
-        FUN_005169c0(queue);
+        shown_queue.copy(queue);
+    } else if (queue->elements && shown_queue.elements
+               && memcmp(queue->elements, shown_queue.elements,
+                         shown_queue.count * sizeof(ResearchQueueEntry)))
+        mark_queue_changes(queue);
 }
 
-void ResearchTree::FUN_005169c0(ResearchQueue *queue)
+void ResearchTree::mark_queue_changes(ResearchQueue *queue)
 {
     int count = queue->count;
     for (int i = 0; i < count; i++) {
-        ResearchQueueEntry *was = &field_c0.elements[i];
+        ResearchQueueEntry *was = &shown_queue.elements[i];
         ResearchQueueEntry *now = &queue->elements[i];
-        if (now->field_4 != was->field_4 || now->field_8 != was->field_8
-            || now->field_20 != was->field_20 || now->field_28 != was->field_28) {
+        if (now->queue_state != was->queue_state || now->paid != was->paid
+            || now->time_left != was->time_left || now->queue_number != was->queue_number) {
             *was = *now;
-            Class_00734a9c::Entry *entry = map_find(field_a4, field_c0.elements[i].field_0);
+            ItemPlaceTable::Entry *entry = map_find(nodes_by_item, shown_queue.elements[i].item_index);
             if (entry) {
-                ResearchNode *place = entry->field_c;
+                ResearchNode *place = entry->value;
                 if (place) {
                     SortedNumberArray *items =
-                        &g_interface->get_part()->player->research->field_c;
-                    FUN_00516ab0(place, g_interface->get_part(), items, queue);
+                        &g_interface->get_part()->player->research->researched_items;
+                    refresh_node(place, g_interface->get_part(), items, queue);
                 }
             }
         }
     }
 }
 
-void ResearchTree::FUN_00516ab0(ResearchNode *place, PlayerPart *part,
+void ResearchTree::refresh_node(ResearchNode *place, PlayerPart *part,
                                 SortedNumberArray *items, ResearchQueue *queue)
 {
     if (!place)
         return;
-    int done = items->index_of(place->field_0) != -1;
-    if (done != place->field_4) {
-        place->field_4 = done;
-        place->field_40 = 1;
+    int done = items->index_of(place->item) != -1;
+    if (done != place->is_done) {
+        place->is_done = done;
+        place->needs_drawing = 1;
     }
     int cost, time, state, number;
-    if (!place->field_4) {
-        int index = in_queue(queue, place->field_0);
+    if (!place->is_done) {
+        int index = in_queue(queue, place->item);
         if (index != -1) {
             ResearchQueueEntry *entry = &queue->elements[index];
-            state = entry->field_4;
-            cost = entry->field_1c - entry->field_8;
-            number = entry->field_28;
-            time = entry->field_20;
+            state = entry->queue_state;
+            cost = entry->cost - entry->paid;
+            number = entry->queue_number;
+            time = entry->time_left;
         } else {
             state = number = -1;
-            ResearchItem *item = &g_parameters.items.elements[place->field_0];
-            cost = item->FUN_00531eb0();
-            time = part->FUN_004c96c0(item->FUN_00531f20());
+            ResearchItem *item = &g_parameters.items.elements[place->item];
+            cost = item->get_cost();
+            time = part->time_at_research_rate(item->get_time());
         }
-        ResearchNode *above = place->field_18;
-        if (above && !above->field_4) {
-            cost += above->field_8;
-            time += above->field_c;
+        ResearchNode *above = place->parent_node;
+        if (above && !above->is_done) {
+            cost += above->money_left;
+            time += above->time_left;
         }
     } else {
         cost = 0;
@@ -589,36 +589,36 @@ void ResearchTree::FUN_00516ab0(ResearchNode *place, PlayerPart *part,
         number = -1;
         state = -1;
     }
-    if (time != place->field_c) {
-        place->field_c = time;
-        place->field_40 = 1;
+    if (time != place->time_left) {
+        place->time_left = time;
+        place->needs_drawing = 1;
     }
-    if (cost != place->field_8) {
-        place->field_8 = cost;
-        place->field_40 = 1;
+    if (cost != place->money_left) {
+        place->money_left = cost;
+        place->needs_drawing = 1;
     }
-    if (state != place->field_10) {
-        place->field_10 = state;
-        place->field_40 = 1;
+    if (state != place->queue_state) {
+        place->queue_state = state;
+        place->needs_drawing = 1;
     }
-    if (number != place->field_14) {
-        place->field_14 = number;
-        place->field_40 = 1;
-        if (place->field_38 != -1) {
-            int index = place->field_3c * field_f8 + place->field_38;
-            if (index < field_14c.count && field_14c.elements[index]) {
+    if (number != place->queue_place) {
+        place->queue_place = number;
+        place->needs_drawing = 1;
+        if (place->shown_column != -1) {
+            int index = place->shown_row * columns_shown + place->shown_column;
+            if (index < queue_numbers.count && queue_numbers.elements[index]) {
                 WideText text;
                 text.init();
-                if (place->field_14 != -1)
-                    format_wide(&text, L"%d", place->field_14);
-                field_14c.elements[place->field_3c * field_f8 + place->field_38]
+                if (place->queue_place != -1)
+                    format_wide(&text, L"%d", place->queue_place);
+                queue_numbers.elements[place->shown_row * columns_shown + place->shown_column]
                     ->set_text(&text);
                 drop_text(text);
             }
         }
     }
     for (int i = 0; i < place->children.count; i++)
-        FUN_00516ab0(place->children.elements[i], part, items, queue);
+        refresh_node(place->children.elements[i], part, items, queue);
 }
 
 // --- the times --------------------------------------------------------------------
@@ -626,26 +626,29 @@ void ResearchTree::FUN_00516ab0(ResearchNode *place, PlayerPart *part,
 extern "C" int g_ticks_a_second;        // ticks to a second of the times shown
 extern "C" BYTE DAT_00780adc;
 
-STATIC_TEXT(DAT_00780ad8, FUN_00515350)
-STATIC_TEXT(DAT_00780ad4, FUN_00515320)
-STATIC_TEXT(DAT_00780ad0, FUN_005152f0)
+STATIC_TEXT(g_research_tree_time_format_sec_text, destruct_research_tree_time_format_sec_text)
+STATIC_TEXT(g_research_tree_time_format_min_sec_text, destruct_research_tree_time_format_min_sec_text)
+STATIC_TEXT(g_research_tree_time_format_min_text, destruct_research_tree_time_format_min_text)
 
 // A time, in minutes and seconds; it returns the seconds
 extern "C" int __stdcall FUN_00515150(int time, WideText *out)
 {
     time /= g_ticks_a_second;
     if (time < 60) {
-        START_STATIC(DAT_00780ad8, DAT_00780adc, 1, FUN_00515350)
-        look_up(DAT_00780ad8, "translateResearchTreeTimeFormatSec");
-        format_wide(out, DAT_00780ad8.buffer->text, time);
+        START_STATIC(g_research_tree_time_format_sec_text, DAT_00780adc, 1,
+                     destruct_research_tree_time_format_sec_text)
+        look_up(g_research_tree_time_format_sec_text, "translateResearchTreeTimeFormatSec");
+        format_wide(out, g_research_tree_time_format_sec_text.buffer->text, time);
     } else if (time % 60) {
-        START_STATIC(DAT_00780ad4, DAT_00780adc, 2, FUN_00515320)
-        look_up(DAT_00780ad4, "translateResearchTreeTimeFormatMinSec");
-        format_wide(out, DAT_00780ad4.buffer->text, time / 60, time % 60);
+        START_STATIC(g_research_tree_time_format_min_sec_text, DAT_00780adc, 2,
+                     destruct_research_tree_time_format_min_sec_text)
+        look_up(g_research_tree_time_format_min_sec_text, "translateResearchTreeTimeFormatMinSec");
+        format_wide(out, g_research_tree_time_format_min_sec_text.buffer->text, time / 60, time % 60);
     } else {
-        START_STATIC(DAT_00780ad0, DAT_00780adc, 4, FUN_005152f0)
-        look_up(DAT_00780ad0, "translateResearchTreeTimeFormatMin");
-        format_wide(out, DAT_00780ad0.buffer->text, time / 60);
+        START_STATIC(g_research_tree_time_format_min_text, DAT_00780adc, 4,
+                     destruct_research_tree_time_format_min_text)
+        look_up(g_research_tree_time_format_min_text, "translateResearchTreeTimeFormatMin");
+        format_wide(out, g_research_tree_time_format_min_text.buffer->text, time / 60);
     }
     return time;
 }

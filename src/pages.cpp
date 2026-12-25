@@ -18,7 +18,7 @@
 #include "objectkind.h"
 
 // The null object this file's slots are set to: 0, in .rdata
-static CountedObject *const DAT_00733cb0 = 0;
+static CountedObject *const g_null_object_pages = 0;
 // The object the first page shows, held
 extern "C" CountedObject *g_selected_object;
 // Which panels are shown: bit 4 the game's pages, 5 the labs' and factories'
@@ -26,7 +26,7 @@ extern "C" unsigned g_panels_shown;
 extern "C" int g_game_state;            // the game's state (src/natives_player.cpp)
 extern "C" float g_screen_scale;        // the interface's scale
 class CommandType;
-extern "C" CommandType *__stdcall FUN_00458a60(int type);       // a command's type, or 0
+extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 
 // A tip, or a mesh, let go of and its slot set to nothing
 #define NO_TIP ((ControlTip *)0)
@@ -62,8 +62,8 @@ static __forceinline void close_tips(Tips &tips)
 {
     int count = tips.count;
     for (int i = 0; i < count; i++) {
-        if (tips.elements[i] && tips.elements[i]->FUN_00546c50_s3())
-            tips.elements[i]->FUN_0063aa60();
+        if (tips.elements[i] && tips.elements[i]->is_window_open())
+            tips.elements[i]->close_tip();
         set_window(tips.elements[i], NO_TIP);
     }
     empty_tips(tips);
@@ -91,7 +91,7 @@ static __forceinline void empty_tips_called(Tips &tips)
 // The array's destructor
 static __forceinline void destroy_tips(Tips &tips)
 {
-    set_vftable(&tips, &Class_00733d90::vftable);
+    set_vftable(&tips, &TipArray::vftable);
     if (tips.elements) {
         destruct_tips_called(tips.elements, tips.count);
         deallocate(tips.elements);
@@ -112,23 +112,23 @@ static __forceinline void set_vehicle2(CountedObject *&slot, CountedObject *vehi
 // An object held by a function, set to one after another
 template <class T>
 struct Reference {
-    __forceinline Reference() : field_0(0) {}
+    __forceinline Reference() : object(0) {}
     __forceinline ~Reference()
     {
-        if (field_0)
-            field_0->give_up();
+        if (object)
+            object->give_up();
     }
     __forceinline void operator=(T *const &object)
     {
-        T *old = field_0;
-        field_0 = object;
-        if (field_0)
-            field_0->references++;
+        T *old = this->object;
+        this->object = object;
+        if (this->object)
+            this->object->references++;
         if (old)
             old->give_up();
     }
 
-    T *field_0;
+    T *object;
 };
 
 // --- the pages' texts -------------------------------------------------------
@@ -167,7 +167,7 @@ static __forceinline void name_of(int id, WideText &name)
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
         key.make("translate");
-        key.append(g_parameters.groups.elements[id >> 16].entries[id & 0xffff].field_4);
+        key.append(g_parameters.groups.elements[id >> 16].entries[id & 0xffff].name);
         const char *text = key.buffer->text;
         if (!look_up_text(&name, text))
             empty_text(name);
@@ -180,22 +180,22 @@ static __forceinline void name_of(int id, WideText &name)
 
 extern "C" void __stdcall FUN_004d3330(int value)
 {
-    DAT_007465b4 = value;
+    g_right_button_switches_tab = value;
 }
 
 extern "C" void __stdcall FUN_004d3340(int value)
 {
-    DAT_007466b4 = value;
+    g_research_tips_shown = value;
 }
 
 extern "C" void __stdcall FUN_004d3350(int value)
 {
-    DAT_007466b8 = value;
+    g_research_numbers_shown = value;
 }
 
 // --- the page of what's selected --------------------------------------------
 
-SelectionPage *SelectionPage::FUN_004d3550(unsigned flags)
+SelectionPage *SelectionPage::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -203,116 +203,116 @@ SelectionPage *SelectionPage::FUN_004d3550(unsigned flags)
     return this;
 }
 
-void SelectionPage::FUN_004d95a0(int a, int most, int b, int most_b)
+void SelectionPage::set_bars(int a, int most, int b, int most_b)
 {
-    if (field_c4 && most > 0)
-        field_c4->set_value(a * 100 / most);
-    if (field_c8 && most > 0)
-        field_c8->set_value(a * 100 / most);
+    if (hit_point_bar && most > 0)
+        hit_point_bar->set_value(a * 100 / most);
+    if (short_hit_point_bar && most > 0)
+        short_hit_point_bar->set_value(a * 100 / most);
     // The first bar alone, or its other one beside the second
-    if (field_cc) {
+    if (shield_bar) {
         if (most_b > 0) {
-            if (!field_cc->visible()) {
-                field_cc->set_shown(5);
-                if (field_c4)
-                    field_c4->set_shown(0);
-                if (field_c8)
-                    field_c8->set_shown(5);
+            if (!shield_bar->visible()) {
+                shield_bar->set_shown(5);
+                if (hit_point_bar)
+                    hit_point_bar->set_shown(0);
+                if (short_hit_point_bar)
+                    short_hit_point_bar->set_shown(5);
             }
-            field_cc->set_value(b * 100 / most_b);
-        } else if (field_cc->visible()) {
-            field_cc->set_shown(0);
-            if (field_c4)
-                field_c4->set_shown(5);
-            if (field_c8)
-                field_c8->set_shown(0);
+            shield_bar->set_value(b * 100 / most_b);
+        } else if (shield_bar->visible()) {
+            shield_bar->set_shown(0);
+            if (hit_point_bar)
+                hit_point_bar->set_shown(5);
+            if (short_hit_point_bar)
+                short_hit_point_bar->set_shown(0);
         }
     }
 }
 
-// How the pictures are looked at when DAT_0078143c is set, and how they turn
-extern "C" float DAT_0074655c;
-extern "C" float DAT_00746554;
-extern "C" float DAT_00746558;
-extern "C" float DAT_00781440;
-extern "C" float DAT_00746560;
-extern "C" float DAT_00746564;
-extern "C" float DAT_00781444;
-extern "C" float DAT_00781448;
+// How the pictures are looked at when g_animbutton_useconsole is set, and how they turn
+extern "C" float g_animbutton_z;
+extern "C" float g_animbutton_x;
+extern "C" float g_animbutton_y;
+extern "C" float g_animbutton_alpha;
+extern "C" float g_animbutton_beta;
+extern "C" float g_animbutton_speed_alpha;
+extern "C" float g_animbutton_speed_beta;
+extern "C" float g_animbutton_speed_phi;
 
 // A kind 0x1a's picture is what's in it
-void SelectionPage::FUN_004d9ad0(CountedObject *object)
+void SelectionPage::show_picture(CountedObject *object)
 {
     Building *shown = (Building *)object;
     Mesh *meshes[9];
     memset(meshes, 0, sizeof meshes);
-    const Type_004e4970 *look = 0;
-    if (DAT_00746570) {
+    const MeshPose *look = 0;
+    if (g_picture_replaces_texts) {
         if (IS_A(shown, OBJECT_UNIT_LIST))
-            look = FUN_004e4970(shown, meshes, 1);
+            look = object_meshes(shown, meshes, 1);
         else if (IS_A(shown, OBJECT_BUILDING)
             && shown->building_kind == BUILDING_COPULA) {
-            if (shown->field_238 && shown->field_238->entry_id != -1)
-                look = FUN_004e4bd0(shown->field_238->entry_id, meshes, 1);
+            if (shown->raised_building && shown->raised_building->entry_id != -1)
+                look = entry_meshes(shown->raised_building->entry_id, meshes, 1);
             else
-                look = FUN_004e4970(shown, meshes, 1);
+                look = object_meshes(shown, meshes, 1);
         } else
-            look = FUN_004e4970(shown, meshes, 1);
+            look = object_meshes(shown, meshes, 1);
     }
-    if (DAT_0078143c)
-        field_94->FUN_0062ec80(meshes, shown->FUN_0049bd90_s81(), DAT_0074655c, DAT_00746554,
-                               DAT_00746558, DAT_00781440, DAT_00746560);
+    if (g_animbutton_useconsole)
+        picture->set_meshes(meshes, shown->get_player_number(), g_animbutton_z, g_animbutton_x,
+                            g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
     else if (look)
-        field_94->FUN_0062ec80(meshes, shown->FUN_0049bd90_s81(), look->field_0[2],
-                               look->field_0[0], look->field_0[1], look->field_0[3],
-                               look->field_0[4]);
+        picture->set_meshes(meshes, shown->get_player_number(), look->numbers[2],
+                            look->numbers[0], look->numbers[1], look->numbers[3],
+                            look->numbers[4]);
     else
-        field_94->FUN_0062ec80(meshes, shown->FUN_0049bd90_s81(), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    if (DAT_0078143c)
-        field_94->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
+        picture->set_meshes(meshes, shown->get_player_number(), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    if (g_animbutton_useconsole)
+        picture->set_turning(g_animbutton_speed_alpha, g_animbutton_speed_beta, g_animbutton_speed_phi);
     else
-        field_94->FUN_0062ed00(IS_A(shown, OBJECT_UNIT_LIST)
-            ? DAT_00733cb8 : DAT_00733cb4, 0.0f, 0.0f);
+        picture->set_turning(IS_A(shown, OBJECT_UNIT_LIST)
+            ? g_building_turning_speed : g_vehicle_turning_speed, 0.0f, 0.0f);
     Mesh **mesh = &meshes[9];
     for (int i = 9; i; i--)
         if (*--mesh)
             (*mesh)->release_reference();
 }
 
-void SelectionPage::FUN_004da730(MapObject *object, BYTE what)
+void SelectionPage::object_changed(MapObject *object, BYTE what)
 {
     if (object && g_selected_object == object && (what == 1 || what == 2) &&
         (shown_kind == 1 || shown_kind == 3 || shown_kind == 4)) {
-        FUN_004d9ad0(g_selected_object);
-        FUN_004d7990(g_selected_object);
+        show_picture(g_selected_object);
+        show_object_texts(g_selected_object);
     }
 }
 
-void SelectionPage::FUN_004e2a90()
+void SelectionPage::forget_selection()
 {
     shown_kind = 0;
-    clear(g_selected_object, DAT_00733cb0);
+    clear(g_selected_object, g_null_object_pages);
 }
 
-void SelectionPage::FUN_004e2ae0(int set)
+void SelectionPage::check_record_button(int set)
 {
-    if (DAT_00746574) {
-        field_114->set_checked(set);
+    if (g_orders_shown) {
+        record_button->set_checked(set);
         if (set)
-            field_118->set_checked(0);
+            quick_record_button->set_checked(0);
     }
 }
 
-void SelectionPage::FUN_004e2b20(int set)
+void SelectionPage::check_quick_record_button(int set)
 {
-    if (DAT_00746574) {
-        field_118->set_checked(set);
+    if (g_orders_shown) {
+        quick_record_button->set_checked(set);
         if (set)
-            field_114->set_checked(0);
+            record_button->set_checked(0);
     }
 }
 
-void SelectionPage::FUN_004e3240(int leaving, int entering)
+void SelectionPage::tab_changed(int leaving, int entering)
 {
     if (leaving) {
         if (!entering) {
@@ -327,79 +327,79 @@ void SelectionPage::FUN_004e3240(int leaving, int entering)
     }
 }
 
-void SelectionPage::FUN_004e3320(int on)
+void SelectionPage::turn_command_tips(int on)
 {
     turn_tips(on);
 }
 
-void SelectionPage::FUN_004e3360(int command)
+void SelectionPage::press_command(int command)
 {
-    if (field_1f0 && command < field_1f0->count) {
-        MenuCommand *given = &field_1f0->elements[command];
-        if (FUN_00458a60(given->command_type))
-            g_interface->FUN_0048c900(given, command);
+    if (commands && command < commands->count) {
+        MenuCommand *given = &commands->elements[command];
+        if (command_type_of(given->command_type))
+            g_interface->press_menu_command(given, command);
     }
 }
 
-void SelectionPage::FUN_004e33b0()
+void SelectionPage::close_command_buttons()
 {
-    int count = field_134.count;
+    int count = command_buttons.count;
     for (int i = 0; i < count; i++)
-        field_134.elements[i]->close();
-    field_134.clear();
-    close_tips(field_14c);
+        command_buttons.elements[i]->close();
+    command_buttons.clear();
+    close_tips(command_tips);
     field_160.clear();
-    field_174.empty();
-    field_188.clear();
+    command_tip_texts.empty();
+    command_indices.clear();
 }
 
-void SelectionPage::FUN_004e3500(int on)
+void SelectionPage::turn_picture_tip_called(int on)
 {
     turn_picture_tip(on);
 }
 
-void SelectionPage::FUN_004e3910(int on)
+void SelectionPage::turn_bar_tips_called(int on)
 {
     turn_bars_tips(on);
 }
 
-void SelectionPage::FUN_004e3c90()
+void SelectionPage::scroll_commands_back()
 {
-    if (field_1f8) {
-        if (field_19c) {
-            field_1f8 -= field_200;
-            if (field_1f8 < 0)
-                field_1f8 = 0;
+    if (first_command) {
+        if (is_wide) {
+            first_command -= commands_at_once;
+            if (first_command < 0)
+                first_command = 0;
         } else
-            field_1f8--;
-        FUN_004d9e10(field_1f8);
+            first_command--;
+        show_commands_from(first_command);
     }
     enable_arrows();
 }
 
-void SelectionPage::FUN_004e3d80()
+void SelectionPage::scroll_commands_forward()
 {
-    if (field_1fc < field_1f4 - 1) {
-        if (field_19c)
-            field_1f8 += field_200;
+    if (last_command < command_count - 1) {
+        if (is_wide)
+            first_command += commands_at_once;
         else
-            field_1f8++;
-        FUN_004d9e10(field_1f8);
+            first_command++;
+        show_commands_from(first_command);
     }
     enable_arrows();
 }
 
-void SelectionPage::FUN_004e3e70(int on)
+void SelectionPage::enable_back_called(int on)
 {
     enable_back(on);
 }
 
-void SelectionPage::FUN_004e3eb0(int on)
+void SelectionPage::enable_forward_called(int on)
 {
     enable_forward(on);
 }
 
-void SelectionPage::FUN_004e3ef0()
+void SelectionPage::refresh_arrows()
 {
     enable_arrows();
 }
@@ -413,8 +413,8 @@ static __forceinline ParameterValue *values_of(int id)
 }
 // How a picture is looked at: an entry of one of two groups, by its number
 #define look_of(number, page)                                                 \
-    ((const Type_004e4970 *)values_of(page ? (DAT_00746568 & 0xffff0000) + (number)    \
-                                           : (DAT_0074656c & 0xffff0000) + (number)))
+    ((const MeshPose *)values_of(page ? (g_page_poses & 0xffff0000) + (number)         \
+                                           : (g_dialog_poses & 0xffff0000) + (number)))
 
 // A mesh a slot shares with an object
 static __forceinline void share_mesh(Mesh *&slot, Mesh *mesh)
@@ -429,19 +429,19 @@ static __forceinline void share_mesh(Mesh *&slot, Mesh *mesh)
 
 // An object's meshes: its own, and for each of its four places the mesh of
 // what's in it and of what that holds
-extern "C" const Type_004e4970 *__stdcall FUN_004e4970(MapObject *object,
+extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
                                                         Mesh **meshes, int page)
 {
-    const Type_004e4970 *look = look_of(object->entry_values[3], page);
+    const MeshPose *look = look_of(object->entry_values[3], page);
     share_mesh(meshes[0], object->mesh);
     if (IS_A(object, OBJECT_ACTIVE)) {
         for (int i = 0; i < 4; i++) {
             MapObject *part = (MapObject *)object->child(i);
             if (part) {
                 if ((part->class_bits() & 0x1002) == 0x1002) {
-                    Class_0073832c *mount = (Class_0073832c *)part;
-                    int first = mount->FUN_00550f10();
-                    int second = mount->FUN_00550f50();
+                    WeaponChange *mount = (WeaponChange *)part;
+                    int first = mount->first_entry();
+                    int second = mount->second_entry();
                     if (first != -1)
                         set_mesh(meshes[1 + i], load_mesh(values_of(first)[1].text));
                     else
@@ -470,12 +470,12 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4970(MapObject *object,
 }
 
 // A production record's meshes: what it makes, and the equipment
-extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const ProductionRecord *record,
+extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
                                                         Mesh **meshes, int page)
 {
     if (record->product != -1) {
         ParameterValue *values = values_of(record->product);
-        const Type_004e4970 *look = look_of(values[3].word, page);
+        const MeshPose *look = look_of(values[3].word, page);
         Mesh *mesh = load_mesh(values[1].text);
         if (!mesh)
             return look;
@@ -506,16 +506,16 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const ProductionRecord *r
 // What the player builds now in an entry's place, or the entry itself
 static __forceinline int newest(int id)
 {
-    int now = g_interface->get_part()->player->research->FUN_0052c0d0(id);
+    int now = g_interface->get_part()->player->research->best_part(id);
     return now != -1 ? now : id;
 }
 
 // An entry's: a building's four more by its values 35, 37, 39 and 41
-extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Mesh **meshes, int page)
+extern "C" const MeshPose *__stdcall entry_meshes(int id, Mesh **meshes, int page)
 {
     Mesh *part;
     ParameterValue *values = values_of(id);
-    const Type_004e4970 *look = look_of(values[3].word, page);
+    const MeshPose *look = look_of(values[3].word, page);
     Mesh *mesh = load_mesh(values[1].text);
     if (!mesh)
         return look;
@@ -559,10 +559,10 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Mesh **meshes, in
 }
 
 // An entry's whose mesh is its value 3, or none
-extern "C" const Type_004e4970 *__stdcall FUN_004e4e50(int id, Mesh **meshes, int page)
+extern "C" const MeshPose *__stdcall icon_meshes(int id, Mesh **meshes, int page)
 {
     ParameterValue *values = values_of(id);
-    const Type_004e4970 *look = look_of(values[4].word, page);
+    const MeshPose *look = look_of(values[4].word, page);
     if (values[3].text) {
         Mesh *mesh = load_mesh(values[3].text);
         if (!mesh)
@@ -576,11 +576,11 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4e50(int id, Mesh **meshes, in
 }
 
 // A picture's by its number
-extern "C" const Type_004e4970 *__stdcall FUN_004e4f30(int number, Mesh **meshes,
+extern "C" const MeshPose *__stdcall FUN_004e4f30(int number, Mesh **meshes,
                                                         int page)
 {
     ParameterValue *values = g_parameters.FUN_004ba750(number);
-    const Type_004e4970 *look = look_of(values[1].word, page);
+    const MeshPose *look = look_of(values[1].word, page);
     Mesh *mesh = load_mesh(values[0].text);
     if (!mesh)
         return look;
@@ -596,7 +596,7 @@ static __forceinline int length_of(int x, int y)
 }
 
 // An object's
-extern "C" const Type_004e4970 *__stdcall FUN_004e4970(MapObject *object,
+extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
                                                         Mesh **meshes, int page);
 
 // How fast the pages' meshes turn
@@ -605,7 +605,7 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4970(MapObject *object,
 extern "C" BYTE DAT_00a3d43d;           // control,
 extern "C" BYTE DAT_00a3d4bd;           // the right one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
-extern "C" int DAT_00a3d534;
+extern "C" int g_mouse_position_y;
 extern "C" BYTE DAT_00a3d458;           // and alt
 extern "C" BYTE DAT_00a3d4d8;
 
@@ -628,7 +628,7 @@ static __forceinline void construct_words(PageArray<int, NumberArray> &words)
 }
 static __forceinline void destroy_words(PageArray<int, NumberArray> &words)
 {
-    set_vftable(&words, &Class_0072b6b0::vftable);
+    set_vftable(&words, &NumberArrayBase::vftable);
     if (words.elements) {
         words.destruct(words.elements, words.count);
         deallocate(words.elements);
@@ -646,9 +646,9 @@ static __forceinline void destruct_objects(CountedObject **objects, int count)
 static __forceinline void empty_objects_called(ObjectArray &objects)
 {
     if (objects.count > 0) {
-        Type_00404820 *gone = (Type_00404820 *)objects.elements;
+        ArrayElement *gone = (ArrayElement *)objects.elements;
         for (int count = objects.count; count; count--, gone++)
-            gone->FUN_00404820(0);
+            gone->deleting_destructor(0);
         objects.count = 0;
     }
 }
@@ -661,15 +661,15 @@ static __forceinline void empty_objects(ObjectArray &objects)
 }
 
 // How many of a building the player has ordered in the level: the vehicles'
-// orders (Class_00730a68) hold them too
+// orders (OrderedVehicleArray) hold them too
 static __forceinline int ordered(int id)
 {
     int count = 0;
     PlayerPart *part = g_interface->get_part();
-    Class_00730a68 *orders = &part->player->ordered_vehicles;
+    OrderedVehicleArray *orders = &part->player->ordered_vehicles;
     for (int i = 0; i < orders->count; i++)
         if (orders->elements[i].command && orders->elements[i].command->field_1c == id
-            && orders->elements[i].field_8 == part)
+            && orders->elements[i].paying_part == part)
             count++;
     return count;
 }
@@ -678,38 +678,38 @@ static __forceinline int ordered(int id)
 
 ItemPage *ItemPage::construct()
 {
-    FUN_0063a450();
+    construct_called();
     items_place.left = 0;
     items_place.top = 0;
     items_place.right = 0;
     items_place.bottom = 0;
-    field_c0.construct();
-    field_d4.construct();
-    field_e8.construct();
-    field_fc.construct();
-    field_110.construct();
-    field_124.construct();
-    field_138.construct();
-    field_158.construct();
-    field_16c.construct();
-    field_180.construct();
+    names.construct();
+    own_tip_texts.construct();
+    second_texts.construct();
+    third_texts.construct();
+    pressed_marks.construct();
+    first_bar_values.construct();
+    second_bar_values.construct();
+    item_meshes.construct();
+    item_poses.construct();
+    meshes_loaded.construct();
     item_buttons.construct();
     item_names.construct();
-    field_1bc.construct();
-    field_1d0.construct();
+    second_text_controls.construct();
+    third_text_controls.construct();
     item_tips.construct();
-    field_1f8.construct();
-    field_20c.construct();
+    first_bars.construct();
+    second_bars.construct();
     set_vftable(this, &vftable);
-    field_14c = -1;
-    field_220 = 0;
-    field_224 = -1;
-    field_98 = 0;
-    field_9c = 0;
-    field_244 = DAT_0078144c;
-    field_248 = g_items_have_tips;
-    field_250 = 0;
-    field_24c = 0;
+    progress_item = -1;
+    progress_bar = 0;
+    progress_place = -1;
+    is_in_game_panel = 0;
+    is_in_production_panel = 0;
+    had_hidden_arrows = g_hide_unusable_arrows;
+    had_tips = g_items_have_tips;
+    is_dragging = 0;
+    right_button_down = 0;
     return this;
 }
 
@@ -719,32 +719,32 @@ void ItemPage::destruct()
     Tips *tips = &item_tips;
     int count = tips->count;
     for (int i = 0; i < count; i++) {
-        if (item_tips.elements[i] && item_tips.elements[i]->FUN_00546c50_s3())
-            item_tips.elements[i]->FUN_0063aa60();
+        if (item_tips.elements[i] && item_tips.elements[i]->is_window_open())
+            item_tips.elements[i]->close_tip();
         set_window_called(item_tips.elements[i], NO_TIP);
     }
     empty_tips_called(item_tips);
-    field_20c.destroy();
-    field_1f8.destroy();
+    second_bars.destroy();
+    first_bars.destroy();
     destroy_tips(item_tips);
-    field_1d0.destroy();
-    field_1bc.destroy();
+    third_text_controls.destroy();
+    second_text_controls.destroy();
     item_names.destroy();
     item_buttons.destroy();
-    field_180.destroy();
-    field_16c.FUN_00524cf0();
-    field_158.FUN_00524c30();
-    field_138.FUN_00438a50();
-    field_124.FUN_00438a50();
-    field_110.FUN_00438a50();
-    field_fc.LS_005265f0();
-    field_e8.LS_005265f0();
-    field_d4.LS_005265f0();
-    field_c0.LS_005265f0();
+    meshes_loaded.destroy();
+    item_poses.destruct_poses();
+    item_meshes.destruct_meshes();
+    second_bar_values.destruct_words();
+    first_bar_values.destruct_words();
+    pressed_marks.destruct_words();
+    third_texts.destruct_strings();
+    second_texts.destruct_strings();
+    own_tip_texts.destruct_strings();
+    names.destruct_strings();
     Dialog::destruct();
 }
 
-ItemPage *ItemPage::FUN_004e5270(unsigned flags)
+ItemPage *ItemPage::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -752,47 +752,47 @@ ItemPage *ItemPage::FUN_004e5270(unsigned flags)
     return this;
 }
 
-int ItemPage::FUN_004e6000(int x, int y, unsigned keys)
+int ItemPage::own_mouse_moved(int x, int y, unsigned keys)
 {
     if (keys & MK_RBUTTON) {
-        if (!field_24c) {
-            field_24c = 1;
-            field_254 = x;
-            field_258 = y;
-        } else if (!field_250) {
-            int down = size_of(field_258 - y);
-            int across = size_of(field_254 - x);
+        if (!right_button_down) {
+            right_button_down = 1;
+            press_x = x;
+            press_y = y;
+        } else if (!is_dragging) {
+            int down = size_of(press_y - y);
+            int across = size_of(press_x - x);
             if (length_of(across, down) >= (int)(g_screen_scale * 5.0f))
-                field_250 = 1;
+                is_dragging = 1;
         }
-        if (field_250) {
+        if (is_dragging) {
             int moved;
-            if (field_94) {
-                moved = x - field_254;
-                if (size_of(moved) < field_230 / 2)
+            if (is_across) {
+                moved = x - press_x;
+                if (size_of(moved) < item_height / 2)
                     moved = 0;
             } else {
-                moved = y - field_258;
-                if (size_of(moved) < field_22c / 2)
+                moved = y - press_y;
+                if (size_of(moved) < item_width / 2)
                     moved = 0;
             }
             if (moved) {
-                field_254 = x;
-                field_258 = y;
+                press_x = x;
+                press_y = y;
                 if (moved < 0)
-                    FUN_004e6a60(0);
+                    scroll_forward(0);
                 else
                     back(0);
             }
         }
         return -1;
     }
-    field_24c = 0;
-    field_250 = 0;
+    right_button_down = 0;
+    is_dragging = 0;
     return -1;
 }
 
-void ItemPage::FUN_004e6260(int leaving, int entering)
+void ItemPage::keep_tips_shown(int leaving, int entering)
 {
     if (g_items_have_tips) {
         if (leaving) {
@@ -803,29 +803,29 @@ void ItemPage::FUN_004e6260(int leaving, int entering)
     }
 }
 
-void ItemPage::FUN_004e62e0()
+void ItemPage::refresh_tips()
 {
     if (g_items_have_tips) {
-        if (field_98) {
+        if (is_in_game_panel) {
             if (g_panels_shown & 0x10)
-                FUN_004ed490();
+                make_tips();
             else {
                 int count = item_tips.count;
                 for (int i = 0; i < count; i++) {
-                    if (item_tips.elements[i] && item_tips.elements[i]->FUN_00546c50_s3())
-                        item_tips.elements[i]->FUN_0063aa60();
+                    if (item_tips.elements[i] && item_tips.elements[i]->is_window_open())
+                        item_tips.elements[i]->close_tip();
                     set_window(item_tips.elements[i], NO_TIP);
                 }
                 empty_tips(item_tips);
             }
-        } else if (field_9c) {
+        } else if (is_in_production_panel) {
             if (g_panels_shown & 0x20)
-                FUN_004ed490();
+                make_tips();
             else {
                 int count = item_tips.count;
                 for (int i = 0; i < count; i++) {
-                    if (item_tips.elements[i] && item_tips.elements[i]->FUN_00546c50_s3())
-                        item_tips.elements[i]->FUN_0063aa60();
+                    if (item_tips.elements[i] && item_tips.elements[i]->is_window_open())
+                        item_tips.elements[i]->close_tip();
                     set_window(item_tips.elements[i], NO_TIP);
                 }
                 empty_tips(item_tips);
@@ -834,7 +834,7 @@ void ItemPage::FUN_004e62e0()
     }
 }
 
-void ItemPage::FUN_004e64d0()
+void ItemPage::show_next_tab()
 {
     int next;
     int index = tabs()->page_index;
@@ -850,52 +850,52 @@ void ItemPage::FUN_004e64d0()
         if (tabs()->current()->class_bits() == 1)
             ((SelectionPage *)tabs()->current())->turn_all_tips(0);
         else
-            ((ItemPage *)tabs()->current())->FUN_004e6260(1, 0);
+            ((ItemPage *)tabs()->current())->keep_tips_shown(1, 0);
         if (tabs()->page(next)) {
             if (tabs()->page(next)->class_bits() == 1) {
                 SelectionPage *page = (SelectionPage *)tabs()->page(next);
-                page->FUN_004e3320(1);
-                page->FUN_004e3500(1);
-                page->FUN_004e3910(1);
+                page->turn_command_tips(1);
+                page->turn_picture_tip_called(1);
+                page->turn_bar_tips_called(1);
             } else
-                ((ItemPage *)tabs()->page(next))->FUN_004e6260(0, 1);
+                ((ItemPage *)tabs()->page(next))->keep_tips_shown(0, 1);
         }
     }
-    ((TabControl *)parent())->FUN_00639e80(next);
+    ((TabControl *)parent())->show_page(next);
 }
 
-void ItemPage::FUN_004e66a0(int on)
+void ItemPage::enable_back_called(int on)
 {
     enable_back(on);
 }
 
-void ItemPage::FUN_004e66e0(int on)
+void ItemPage::enable_forward_called(int on)
 {
     enable_forward(on);
 }
 
-void ItemPage::FUN_004e6720()
+void ItemPage::refresh_arrows()
 {
     enable_arrows();
 }
 
-void ItemPage::FUN_004e6810()
+void ItemPage::refresh_arrow_hiding()
 {
-    field_a0->enable(1);
-    field_a4->enable(1);
-    if (!DAT_0078144c) {
-        field_a0->set_shown(5);
-        field_a4->set_shown(5);
+    back_button->enable(1);
+    forward_button->enable(1);
+    if (!g_hide_unusable_arrows) {
+        back_button->set_shown(5);
+        forward_button->set_shown(5);
     }
     enable_arrows();
 }
 
-void ItemPage::FUN_004e6930(int page)
+void ItemPage::scroll_back(int page)
 {
     back(page);
 }
 
-void ItemPage::FUN_004e6a60(int page)
+void ItemPage::scroll_forward(int page)
 {
     if (item_count - first_item > items_shown) {
         if (page) {
@@ -907,12 +907,12 @@ void ItemPage::FUN_004e6a60(int page)
                 first_item += items_shown;
         } else
             first_item++;
-        FUN_004e6bb0();
+        show_from_first();
     }
     enable_arrows();
 }
 
-void ItemPage::FUN_004e8560(int first)
+void ItemPage::scroll_to_item(int first)
 {
     if (item_count - first <= items_shown) {
         first_item = item_count - items_shown;
@@ -921,44 +921,44 @@ void ItemPage::FUN_004e8560(int first)
     } else
         first_item = first;
     if (item_count > items_shown)
-        FUN_004e6bb0();
+        show_from_first();
     enable_arrows();
 }
 
-void ItemPage::FUN_004e86a0()
+void ItemPage::begin_filling()
 {
-    field_110.clear();
-    field_c0.empty();
-    if (FUN_0071f1df_s65())
-        field_d4.empty();
-    if (FUN_0071f1df_s42())
-        field_e8.empty();
-    if (FUN_0071f1df_s45())
-        field_fc.empty();
-    if (FUN_0071f1df_s58() || FUN_0071f1df_s60())
-        field_124.clear();
-    if (FUN_0071f1df_s59() || FUN_0071f1df_s61())
-        field_138.clear();
-    if (field_158.count > 0) {
-        destruct_meshes(field_158.elements, field_158.count);
-        field_158.count = 0;
+    pressed_marks.clear();
+    names.empty();
+    if (has_own_tips())
+        own_tip_texts.empty();
+    if (has_second_text())
+        second_texts.empty();
+    if (has_third_text())
+        third_texts.empty();
+    if (has_first_bar_now() || has_first_bar())
+        first_bar_values.clear();
+    if (has_second_bar_now() || has_second_bar())
+        second_bar_values.clear();
+    if (item_meshes.count > 0) {
+        destruct_meshes(item_meshes.elements, item_meshes.count);
+        item_meshes.count = 0;
     }
-    field_16c.clear();
-    field_180.clear();
+    item_poses.clear();
+    meshes_loaded.clear();
     item_names.close_all();
-    if (FUN_0071f1df_s42())
-        field_1bc.close_all();
-    if (FUN_0071f1df_s45())
-        field_1d0.close_all();
-    if (FUN_0071f1df_s58() || FUN_0071f1df_s60())
-        field_1f8.close_all();
-    if (FUN_0071f1df_s59() || FUN_0071f1df_s61())
-        field_20c.close_all();
-    close_tips(item_tips);
-    if (field_220) {
-        field_220->close();
-        field_220 = 0;
-        field_224 = -1;
+    if (has_second_text())
+        second_text_controls.close_all();
+    if (has_third_text())
+        third_text_controls.close_all();
+    if (has_first_bar_now() || has_first_bar())
+        first_bars.close_all();
+    if (has_second_bar_now() || has_second_bar())
+        second_bars.close_all();
+    ::close_tips(item_tips);
+    if (progress_bar) {
+        progress_bar->close();
+        progress_bar = 0;
+        progress_place = -1;
     }
     int count = item_buttons.count;
     for (int i = 0; i < count; i++)
@@ -970,187 +970,187 @@ void ItemPage::FUN_004e86a0()
 
 // --- what can be built ------------------------------------------------------
 
-STATIC_TEXT(DAT_00781090, FUN_004edfd0)
-STATIC_TEXT(DAT_0078108c, FUN_004edfa0)
-STATIC_TEXT(DAT_00781084, FUN_004ee600)
-STATIC_TEXT(DAT_00781080, FUN_004ee5d0)
-STATIC_TEXT(DAT_0078107c, FUN_004ee5a0)
-STATIC_TEXT(DAT_00781074, FUN_004ee850)
-extern "C" BYTE DAT_00781088;
-extern "C" BYTE DAT_00781094;
-extern "C" BYTE DAT_00781078;
+STATIC_TEXT(g_tab_build_long_text, destruct_tab_build_long_text)
+STATIC_TEXT(g_tab_build_short_text, destruct_tab_build_short_text)
+STATIC_TEXT(g_build_cost_text, destruct_build_cost_text)
+STATIC_TEXT(g_build_asked_text, destruct_build_asked_text)
+STATIC_TEXT(g_build_name_text, destruct_build_name_text)
+STATIC_TEXT(g_build_count_text, destruct_build_count_text)
+extern "C" BYTE g_refill_statics_2;
+extern "C" BYTE g_make_build_page_statics;
+extern "C" BYTE g_refresh_counts_statics;
 
-void ItemPage::FUN_004ed3c0()
+void ItemPage::close_tips()
 {
     Tips *tips = &item_tips;
     int count = tips->count;
     for (int i = 0; i < count; i++) {
-        if (item_tips.elements[i] && item_tips.elements[i]->FUN_00546c50_s3())
-            item_tips.elements[i]->FUN_0063aa60();
+        if (item_tips.elements[i] && item_tips.elements[i]->is_window_open())
+            item_tips.elements[i]->close_tip();
         set_window(item_tips.elements[i], NO_TIP);
     }
     empty_tips(item_tips);
 }
 
-void ItemPage::FUN_004edcb0(int index, int value)
+void ItemPage::set_first_bar(int index, int value)
 {
-    if (index < field_124.count) {
-        field_124.elements[index] = value;
+    if (index < first_bar_values.count) {
+        first_bar_values.elements[index] = value;
         if (index >= first_item && index < items_shown + first_item &&
-            index - first_item < field_1f8.count) {
+            index - first_item < first_bars.count) {
             if (value < 0)
-                field_1f8.elements[index - first_item]->set_shown(0);
+                first_bars.elements[index - first_item]->set_shown(0);
             else {
-                if (!field_1f8.elements[index - first_item]->visible())
-                    field_1f8.elements[index - first_item]->set_shown(5);
-                field_1f8.elements[index - first_item]->set_value(value);
+                if (!first_bars.elements[index - first_item]->visible())
+                    first_bars.elements[index - first_item]->set_shown(5);
+                first_bars.elements[index - first_item]->set_value(value);
             }
         }
     }
 }
 
-void ItemPage::FUN_004edd50(int index, int value)
+void ItemPage::set_second_bar(int index, int value)
 {
-    if (index < field_138.count) {
-        field_138.elements[index] = value;
+    if (index < second_bar_values.count) {
+        second_bar_values.elements[index] = value;
         if (index >= first_item && index < items_shown + first_item &&
-            index - first_item < field_20c.count) {
+            index - first_item < second_bars.count) {
             if (value < 0)
-                field_20c.elements[index - first_item]->set_shown(0);
+                second_bars.elements[index - first_item]->set_shown(0);
             else {
-                if (!field_20c.elements[index - first_item]->visible())
-                    field_20c.elements[index - first_item]->set_shown(5);
-                field_20c.elements[index - first_item]->set_value(value);
+                if (!second_bars.elements[index - first_item]->visible())
+                    second_bars.elements[index - first_item]->set_shown(5);
+                second_bars.elements[index - first_item]->set_value(value);
             }
         }
     }
 }
 
-Class_00733ed4 *Class_00733ed4::construct()
+BuildPage *BuildPage::construct()
 {
     ItemPage::construct();
-    construct_words(field_25c);
-    construct_words(field_270);
+    construct_words(building_ids);
+    construct_words(ordered_counts);
     set_vftable(this, &vftable);
     return this;
 }
 
-Class_00733ed4 *Class_00733ed4::FUN_004ede50(unsigned flags)
+BuildPage *BuildPage::own_deleting_destructor(unsigned flags)
 {
     *(const Vftable *volatile *)this = &vftable;
-    destroy_words(field_270);
-    destroy_words(field_25c);
+    destroy_words(ordered_counts);
+    destroy_words(building_ids);
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int Class_00733ed4::FUN_004edee0(TabControl *tabs, int index)
+int BuildPage::make_build_page(TabControl *tabs, int index)
 {
-    START_STATIC(DAT_00781090, DAT_00781094, 1, FUN_004edfd0)
-    START_STATIC(DAT_0078108c, DAT_00781094, 2, FUN_004edfa0)
-    if (!DAT_00781090.buffer->length) {
-        look_up_text(&DAT_00781090, "translateTabBuildLong");
-        look_up_text(&DAT_0078108c, "translateTabBuildShort");
+    START_STATIC(g_tab_build_long_text, g_make_build_page_statics, 1, destruct_tab_build_long_text)
+    START_STATIC(g_tab_build_short_text, g_make_build_page_statics, 2, destruct_tab_build_short_text)
+    if (!g_tab_build_long_text.buffer->length) {
+        look_up_text(&g_tab_build_long_text, "translateTabBuildLong");
+        look_up_text(&g_tab_build_short_text, "translateTabBuildShort");
     }
-    int made = FUN_004e5550(tabs, index, &DAT_00781090, &DAT_0078108c);
-    FUN_004ee0f0();
+    int made = make_item_page(tabs, index, &g_tab_build_long_text, &g_tab_build_short_text);
+    refill();
     return made;
 }
 
-void Class_00733ed4::FUN_004ee000()
+void BuildPage::refresh()
 {
-    if (field_244 != DAT_0078144c) {
-        field_244 = DAT_0078144c;
+    if (had_hidden_arrows != g_hide_unusable_arrows) {
+        had_hidden_arrows = g_hide_unusable_arrows;
         redraw_arrows();
     }
-    if (field_248 != g_items_have_tips) {
-        field_248 = g_items_have_tips;
-        FUN_004e8a80();
+    if (had_tips != g_items_have_tips) {
+        had_tips = g_items_have_tips;
+        make_item_controls();
     }
-    FUN_004ee710();
+    refresh_counts();
 }
 
-void __stdcall Class_00733ed4::FUN_004ee630(WideText *text, WideText *line)
+void __stdcall BuildPage::own_get_tip_line(WideText *text, WideText *line)
 {
     line->release();
     line->buffer = text->buffer;
     line->buffer->references++;
 }
 
-int Class_00733ed4::FUN_004ee660(int index, int twice)
+int BuildPage::own_item_pressed(int index, int twice)
 {
-    g_interface->FUN_0048c410(field_25c.elements[index]);
+    g_interface->choose_building(building_ids.elements[index]);
     return 1;
 }
 
-int Class_00733ed4::FUN_004ee690(int index)
+int BuildPage::own_item_right_pressed(int index)
 {
-    if (field_270.elements[index] > 0) {
-        g_interface->FUN_0048e1a0(field_25c.elements[index]);
+    if (ordered_counts.elements[index] > 0) {
+        g_interface->FUN_0048e1a0(building_ids.elements[index]);
         return 1;
     }
     return 0;
 }
 
-float Class_00733ed4::FUN_004ee6d0(int)
+float BuildPage::own_turning_speed(int)
 {
     return DAT_00733cc8;
 }
 
-const Type_004e4970 *Class_00733ed4::FUN_004ee6e0(int index, Mesh **meshes)
+const MeshPose *BuildPage::own_get_item_meshes(int index, Mesh **meshes)
 {
-    if (index < field_25c.count)
-        return FUN_004e4bd0(field_25c.elements[index], meshes, 1);
+    if (index < building_ids.count)
+        return entry_meshes(building_ids.elements[index], meshes, 1);
     return 0;
 }
 
 // Each with its cost (value 4; for the kind 0x19, with the other's of the
 // group's first two entries) and how many are being built
-void Class_00733ed4::FUN_004ee0f0()
+void BuildPage::refill()
 {
-    field_25c.clear();
-    field_25c.copy(g_interface->get_part()->FUN_004cf900());
-    field_270.clear();
-    START_STATIC(DAT_00781084, DAT_00781088, 1, FUN_004ee600)
-    START_STATIC(DAT_00781080, DAT_00781088, 2, FUN_004ee5d0)
-    START_STATIC(DAT_0078107c, DAT_00781088, 4, FUN_004ee5a0)
-    field_23c = first_item;
-    FUN_004e86a0();
-    int count = field_25c.count;
+    building_ids.clear();
+    building_ids.copy(g_interface->get_part()->researched_items());
+    ordered_counts.clear();
+    START_STATIC(g_build_cost_text, g_refill_statics_2, 1, destruct_build_cost_text)
+    START_STATIC(g_build_asked_text, g_refill_statics_2, 2, destruct_build_asked_text)
+    START_STATIC(g_build_name_text, g_refill_statics_2, 4, destruct_build_name_text)
+    first_after_filling = first_item;
+    begin_filling();
+    int count = building_ids.count;
     for (int i = 0; i < count; i++) {
-        int id = field_25c.elements[i];
+        int id = building_ids.elements[i];
         ParameterValue *values = values_of(id);
         int cost = values[4].word;
         if (values[31].word == 0x19)
             cost += values_of((id & 0xffff0000) + ((id & 0xffff) == 0))[4].word;
-        format_wide(&DAT_00781084, L"%d", cost);
-        int asked = ordered(field_25c.elements[i]);
-        field_270.add(asked);
+        format_wide(&g_build_cost_text, L"%d", cost);
+        int asked = ordered(building_ids.elements[i]);
+        ordered_counts.add(asked);
         if (asked > 0)
-            format_wide(&DAT_00781080, L"%d", asked);
+            format_wide(&g_build_asked_text, L"%d", asked);
         else
-            empty_text(DAT_00781080);
-        name_of(field_25c.elements[i], DAT_0078107c);
-        FUN_004ea200(&DAT_0078107c, &DAT_00781084, &DAT_00781080, TEMPORARY(Text()), -1, -1);
+            empty_text(g_build_asked_text);
+        name_of(building_ids.elements[i], g_build_name_text);
+        add_item(&g_build_name_text, &g_build_cost_text, &g_build_asked_text, TEMPORARY(Text()), -1, -1);
     }
-    FUN_004e7800();
+    finish_filling();
 }
 
-void Class_00733ed4::FUN_004ee710()
+void BuildPage::refresh_counts()
 {
-    START_STATIC(DAT_00781074, DAT_00781078, 1, FUN_004ee850)
-    int count = field_25c.count;
+    START_STATIC(g_build_count_text, g_refresh_counts_statics, 1, destruct_build_count_text)
+    int count = building_ids.count;
     for (int i = 0; i < count; i++) {
-        int asked = ordered(field_25c.elements[i]);
-        if (asked != field_270.elements[i]) {
-            field_270.elements[i] = asked;
+        int asked = ordered(building_ids.elements[i]);
+        if (asked != ordered_counts.elements[i]) {
+            ordered_counts.elements[i] = asked;
             if (asked > 0)
-                format_wide(&DAT_00781074, L"%d", asked);
+                format_wide(&g_build_count_text, L"%d", asked);
             else
-                empty_text(DAT_00781074);
-            FUN_004ec680(i, &DAT_00781074);
+                empty_text(g_build_count_text);
+            set_third_text(i, &g_build_count_text);
         }
     }
 }
@@ -1158,101 +1158,103 @@ void Class_00733ed4::FUN_004ee710()
 // --- the buildings ----------------------------------------------------------
 
 // The buildings, held, by item
-extern "C" ObjectArray DAT_00781060;
-STATIC_TEXT(DAT_00781058, FUN_004eeba0)
-STATIC_TEXT(DAT_00781054, FUN_004eeb70)
-extern "C" BYTE DAT_0078105c;
-STATIC_TEXT(DAT_0078104c, FUN_004ef860)
-STATIC_TEXT(DAT_00781048, FUN_004ef830)
-STATIC_TEXT(DAT_00781044, FUN_004ef800)
-extern "C" BYTE DAT_00781050;
+extern "C" ObjectArray g_page_buildings;
+STATIC_TEXT(g_tab_buildings_long_text, destruct_tab_buildings_long_text)
+STATIC_TEXT(g_tab_buildings_short_text, destruct_tab_buildings_short_text)
+extern "C" BYTE g_make_buildings_page_statics;
+STATIC_TEXT(g_interface_our_base_prefix_in_pages_text, destruct_interface_our_base_prefix_in_pages_text)
+STATIC_TEXT(g_buildings_page_number_text, destruct_buildings_page_number_text)
+STATIC_TEXT(g_buildings_page_name_text, destruct_buildings_page_name_text)
+extern "C" BYTE g_refill_statics_3;
 extern "C" int DAT_00746590;            // the buildings are numbered
 // The player's buildings, by their entries' ids, into an array
-extern "C" void __stdcall FUN_004ef920(ObjectArray *buildings);
+extern "C" void __stdcall find_unit_makers(ObjectArray *buildings);
 
 static __forceinline Building *building_of(int index)
 {
-    return (Building *)DAT_00781060.elements[index];
+    return (Building *)g_page_buildings.elements[index];
 }
 
-Class_00733fdc *Class_00733fdc::construct()
+BuildingsPage *BuildingsPage::construct()
 {
     ItemPage::construct();
-    construct_words(field_25c);
-    construct_words(field_270);
+    construct_words(shown_hit_points);
+    construct_words(shown_shields);
     set_vftable(this, &vftable);
-    empty_objects(DAT_00781060);
-    field_284 = DAT_00746588;
-    field_288 = DAT_0074658c;
+    empty_objects(g_page_buildings);
+    had_hit_point_bars = g_hit_point_bars_shown;
+    had_shield_bars = g_shield_bars_shown;
     return this;
 }
 
-Class_00733fdc *Class_00733fdc::FUN_004eea20(unsigned flags)
+BuildingsPage *BuildingsPage::own_deleting_destructor(unsigned flags)
 {
     *(const Vftable *volatile *)this = &vftable;
-    destroy_words(field_270);
-    destroy_words(field_25c);
+    destroy_words(shown_shields);
+    destroy_words(shown_hit_points);
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int Class_00733fdc::FUN_004eeab0(TabControl *tabs, int index)
+int BuildingsPage::make_buildings_page(TabControl *tabs, int index)
 {
-    START_STATIC(DAT_00781058, DAT_0078105c, 1, FUN_004eeba0)
-    START_STATIC(DAT_00781054, DAT_0078105c, 2, FUN_004eeb70)
-    if (!DAT_00781058.buffer->length) {
-        look_up_text(&DAT_00781058, "translateTabBuildingsLong");
-        look_up_text(&DAT_00781054, "translateTabBuildingsShort");
+    START_STATIC(g_tab_buildings_long_text, g_make_buildings_page_statics, 1,
+                 destruct_tab_buildings_long_text)
+    START_STATIC(g_tab_buildings_short_text, g_make_buildings_page_statics, 2,
+                 destruct_tab_buildings_short_text)
+    if (!g_tab_buildings_long_text.buffer->length) {
+        look_up_text(&g_tab_buildings_long_text, "translateTabBuildingsLong");
+        look_up_text(&g_tab_buildings_short_text, "translateTabBuildingsShort");
     }
-    int made = FUN_004e5550(tabs, index, &DAT_00781058, &DAT_00781054);
-    FUN_004eefd0();
+    int made = make_item_page(tabs, index, &g_tab_buildings_long_text, &g_tab_buildings_short_text);
+    refill();
     return made;
 }
 
-int Class_00733fdc::FUN_004eebd0(unsigned message, unsigned id, unsigned position)
+int BuildingsPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
     case 2:
-        empty_objects(DAT_00781060);
-        field_25c.clear();
-        field_270.clear();
+        empty_objects(g_page_buildings);
+        shown_hit_points.clear();
+        shown_shields.clear();
         break;
     }
-    return ItemPage::FUN_004e5c90(message, id, position);
+    return ItemPage::page_message(message, id, position);
 }
 
-void Class_00733fdc::FUN_004eec70()
+void BuildingsPage::refresh()
 {
-    if (field_284 != DAT_00746588 || field_288 != DAT_0074658c) {
-        field_284 = DAT_00746588;
-        field_288 = DAT_0074658c;
-        FUN_004eefd0();
+    if (had_hit_point_bars != g_hit_point_bars_shown || had_shield_bars != g_shield_bars_shown) {
+        had_hit_point_bars = g_hit_point_bars_shown;
+        had_shield_bars = g_shield_bars_shown;
+        refill();
     }
-    if (field_244 != DAT_0078144c) {
-        field_244 = DAT_0078144c;
-        FUN_004e6810();
+    if (had_hidden_arrows != g_hide_unusable_arrows) {
+        had_hidden_arrows = g_hide_unusable_arrows;
+        refresh_arrow_hiding();
     }
-    if (field_248 != g_items_have_tips) {
-        field_248 = g_items_have_tips;
-        FUN_004e8a80();
+    if (had_tips != g_items_have_tips) {
+        had_tips = g_items_have_tips;
+        make_item_controls();
     }
-    if (DAT_00746588 || DAT_0074658c) {
-        for (int i = 0, count = DAT_00781060.count; i < count; i++) {
-            if (DAT_00746588) {
+    if (g_hit_point_bars_shown || g_shield_bars_shown) {
+        for (int i = 0, count = g_page_buildings.count; i < count; i++) {
+            if (g_hit_point_bars_shown) {
                 int points = building_of(i)->GetHP();
-                if (points != field_25c.elements[i]) {
-                    field_25c.elements[i] = points;
-                    FUN_004edcb0(i, points * 100 / building_of(i)->max_hp());
+                if (points != shown_hit_points.elements[i]) {
+                    shown_hit_points.elements[i] = points;
+                    set_first_bar(i, points * 100 / building_of(i)->max_hp());
                 }
             }
-            if (DAT_0074658c) {
+            if (g_shield_bars_shown) {
                 int shield = building_of(i)->GetShield();
-                if (shield != field_270.elements[i]) {
-                    field_270.elements[i] = shield;
-                    FUN_004edd50(i, building_of(i)->FUN_005463b0_s51() > 0
-                                        ? shield * 100 / building_of(i)->FUN_005463b0_s51()
+                if (shield != shown_shields.elements[i]) {
+                    shown_shields.elements[i] = shield;
+                    set_second_bar(i, building_of(i)->get_max_shield() > 0
+                                        ? shield * 100 / building_of(i)->get_max_shield()
                                         : -1);
                 }
             }
@@ -1260,124 +1262,127 @@ void Class_00733fdc::FUN_004eec70()
     }
 }
 
-void Class_00733fdc::FUN_004eee10()
+void BuildingsPage::press_selected()
 {
-    for (int i = 0, count = DAT_00781060.count; i < count; i++)
-        press(i, building_of(i)->FUN_0049bd90_s295());
+    for (int i = 0, count = g_page_buildings.count; i < count; i++)
+        press(i, building_of(i)->is_selected());
 }
 
-void Class_00733fdc::FUN_004eee90()
+void BuildingsPage::empty_page()
 {
-    DAT_00781060.FUN_0056cee0(0, -1, 1);
-    field_25c.FUN_006c5cd0(0, -1, 1);
-    field_270.FUN_006c5cd0(0, -1, 1);
+    g_page_buildings.set_size(0, -1, 1);
+    shown_hit_points.set_size_called(0, -1, 1);
+    shown_shields.set_size_called(0, -1, 1);
     forget_meshes();
 }
 
-int Class_00733fdc::FUN_004eef30()
+int BuildingsPage::own_class_bits()
 {
     return 3;
 }
 
-int Class_00733fdc::FUN_004eef40(int index, int twice)
+int BuildingsPage::own_item_pressed(int index, int twice)
 {
     if (twice) {
-        if (index < DAT_00781060.count)
-            g_interface->FUN_0048ba50();
-    } else if (index < DAT_00781060.count)
-        g_interface->FUN_0048bc80(DAT_00781060.elements[index], 0, 0, 0, 0);
+        if (index < g_page_buildings.count)
+            g_interface->show_first_tab();
+    } else if (index < g_page_buildings.count)
+        g_interface->press_page_object(g_page_buildings.elements[index], 0, 0, 0, 0);
     return 1;
 }
 
-int Class_00733fdc::FUN_004eefa0(int index)
+int BuildingsPage::own_item_right_pressed(int index)
 {
-    if (index < DAT_00781060.count)
-        g_interface->FUN_0048bea0(DAT_00781060.elements[index], 0);
+    if (index < g_page_buildings.count)
+        g_interface->look_at_object(g_page_buildings.elements[index], 0);
     return 1;
 }
 
-void Class_00733fdc::FUN_004eefd0()
+void BuildingsPage::refill()
 {
-    START_STATIC(DAT_0078104c, DAT_00781050, 1, FUN_004ef860)
-    START_STATIC(DAT_00781048, DAT_00781050, 2, FUN_004ef830)
-    START_STATIC(DAT_00781044, DAT_00781050, 4, FUN_004ef800)
-    empty_objects_called(DAT_00781060);
-    field_25c.clear();
-    field_270.clear();
-    FUN_004ef920(&DAT_00781060);
-    int count = DAT_00781060.count;
-    field_25c.set_size(count);
-    field_270.set_size(count);
+    START_STATIC(g_interface_our_base_prefix_in_pages_text, g_refill_statics_3, 1,
+                 destruct_interface_our_base_prefix_in_pages_text)
+    START_STATIC(g_buildings_page_number_text, g_refill_statics_3, 2, destruct_buildings_page_number_text)
+    START_STATIC(g_buildings_page_name_text, g_refill_statics_3, 4, destruct_buildings_page_name_text)
+    empty_objects_called(g_page_buildings);
+    shown_hit_points.clear();
+    shown_shields.clear();
+    find_unit_makers(&g_page_buildings);
+    int count = g_page_buildings.count;
+    shown_hit_points.set_size(count);
+    shown_shields.set_size(count);
     int i;
     for (i = 0; i < count; i++) {
-        field_25c.at(i) = building_of(i)->GetHP();
-        field_270.at(i) = building_of(i)->GetShield();
+        shown_hit_points.at(i) = building_of(i)->GetHP();
+        shown_shields.at(i) = building_of(i)->GetShield();
     }
-    if (!DAT_0078104c.buffer->length)
-        look_up_text(&DAT_0078104c, "translateInterfaceOurBasePrefix");
-    field_23c = first_item;
-    FUN_004e86a0();
+    if (!g_interface_our_base_prefix_in_pages_text.buffer->length)
+        look_up_text(&g_interface_our_base_prefix_in_pages_text, "translateInterfaceOurBasePrefix");
+    first_after_filling = first_item;
+    begin_filling();
     for (i = 0; i < count; i++) {
         if (building_of(i)->number != -1 && DAT_00746590) {
             if (g_interface->get_part()->is_base == 1)
-                format_wide(&DAT_00781048, L"%s%d", DAT_0078104c.buffer->text,
+                format_wide(&g_buildings_page_number_text, L"%s%d",
+                            g_interface_our_base_prefix_in_pages_text.buffer->text,
                              building_of(i)->number);
             else
-                format_wide(&DAT_00781048, L"%d", building_of(i)->number);
+                format_wide(&g_buildings_page_number_text, L"%d", building_of(i)->number);
         } else
-            empty_text(DAT_00781048);
-        name_of(building_of(i)->entry_id, DAT_00781044);
-        int item = FUN_004ea200(&DAT_00781044, TEMPORARY(Text()), &DAT_00781048, TEMPORARY(Text()),
-                                field_25c.at(i) * 100 / building_of(i)->max_hp(),
-                                building_of(i)->FUN_005463b0_s51() > 0
-                                    ? field_270.at(i) * 100 / building_of(i)->FUN_005463b0_s51()
+            empty_text(g_buildings_page_number_text);
+        name_of(building_of(i)->entry_id, g_buildings_page_name_text);
+        int item = add_item(&g_buildings_page_name_text, TEMPORARY(Text()), &g_buildings_page_number_text,
+                            TEMPORARY(Text()),
+                            shown_hit_points.at(i) * 100 / building_of(i)->max_hp(),
+                            building_of(i)->get_max_shield() > 0
+                                    ? shown_shields.at(i) * 100 / building_of(i)->get_max_shield()
                                     : -1);
-        if (building_of(i)->FUN_0049bd90_s295())
+        if (building_of(i)->is_selected())
             press_item(item);
     }
-    FUN_004e7800();
+    finish_filling();
 }
 
-float Class_00733fdc::FUN_004ef890(int)
+float BuildingsPage::own_turning_speed(int)
 {
     return DAT_00733cc4;
 }
 
-const Type_004e4970 *Class_00733fdc::FUN_004ef8a0(int index, Mesh **meshes)
+const MeshPose *BuildingsPage::own_get_item_meshes(int index, Mesh **meshes)
 {
-    if (index < DAT_00781060.count)
-        return FUN_004e4970(building_of(index), meshes, 1);
+    if (index < g_page_buildings.count)
+        return object_meshes(building_of(index), meshes, 1);
     return 0;
 }
 
-int Class_00733fdc::FUN_004ef8d0(int index)
+int BuildingsPage::own_item_colour(int index)
 {
-    if (index < DAT_00781060.count)
-        return building_of(index)->FUN_0049bd90_s81();
+    if (index < g_page_buildings.count)
+        return building_of(index)->get_player_number();
     return g_interface->get_part()->player->colour;
 }
 
-int Class_00733fdc::FUN_004ef910()
+int BuildingsPage::own_has_first_bar_now()
 {
-    return DAT_00746588;
+    return g_hit_point_bars_shown;
 }
 
 // --- the units with lists ---------------------------------------------------
 
-STATIC_TEXT(DAT_0078103c, FUN_004efd40)
-STATIC_TEXT(DAT_00781038, FUN_004efd10)
-extern "C" BYTE DAT_00781040;
-STATIC_TEXT(DAT_00781030, FUN_004f0360)
-extern "C" BYTE DAT_00781034;
+STATIC_TEXT(g_tab_platoons_long_text, destruct_tab_platoons_long_text)
+STATIC_TEXT(g_tab_platoons_short_text, destruct_tab_platoons_short_text)
+extern "C" BYTE g_make_platoons_page_statics;
+STATIC_TEXT(g_platoons_page_name_text, destruct_platoons_page_name_text)
+extern "C" BYTE g_refill_statics_4;
 
-Class_007340e4 *Class_007340e4::construct()
+PlatoonsPage *PlatoonsPage::construct()
 {
     ItemPage::construct();
     set_vftable(this, &vftable);
     return this;
 }
 
-Class_007340e4 *Class_007340e4::FUN_004efc20(unsigned flags)
+PlatoonsPage *PlatoonsPage::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -1386,94 +1391,94 @@ Class_007340e4 *Class_007340e4::FUN_004efc20(unsigned flags)
     return this;
 }
 
-int Class_007340e4::FUN_004efc50(TabControl *tabs, int index)
+int PlatoonsPage::make_platoons_page(TabControl *tabs, int index)
 {
-    START_STATIC(DAT_0078103c, DAT_00781040, 1, FUN_004efd40)
-    START_STATIC(DAT_00781038, DAT_00781040, 2, FUN_004efd10)
-    if (!DAT_0078103c.buffer->length) {
-        look_up_text(&DAT_0078103c, "translateTabPlatoonsLong");
-        look_up_text(&DAT_00781038, "translateTabPlatoonsShort");
+    START_STATIC(g_tab_platoons_long_text, g_make_platoons_page_statics, 1, destruct_tab_platoons_long_text)
+    START_STATIC(g_tab_platoons_short_text, g_make_platoons_page_statics, 2, destruct_tab_platoons_short_text)
+    if (!g_tab_platoons_long_text.buffer->length) {
+        look_up_text(&g_tab_platoons_long_text, "translateTabPlatoonsLong");
+        look_up_text(&g_tab_platoons_short_text, "translateTabPlatoonsShort");
     }
-    int made = FUN_004e5550(tabs, index, &DAT_0078103c, &DAT_00781038);
-    FUN_004f00c0();
+    int made = make_item_page(tabs, index, &g_tab_platoons_long_text, &g_tab_platoons_short_text);
+    refill();
     return made;
 }
 
-void Class_007340e4::FUN_004efd70()
+void PlatoonsPage::refresh()
 {
-    if (field_244 != DAT_0078144c) {
-        field_244 = DAT_0078144c;
+    if (had_hidden_arrows != g_hide_unusable_arrows) {
+        had_hidden_arrows = g_hide_unusable_arrows;
         redraw_arrows();
     }
-    if (field_248 != g_items_have_tips) {
-        field_248 = g_items_have_tips;
-        FUN_004e8a80();
+    if (had_tips != g_items_have_tips) {
+        had_tips = g_items_have_tips;
+        make_item_controls();
     }
 }
 
-void Class_007340e4::FUN_004effd0()
+void PlatoonsPage::FUN_004effd0()
 {
     forget_meshes();
 }
 
-void Class_007340e4::FUN_004efe60()
+void PlatoonsPage::press_selected()
 {
-    UnitListArray **units = g_interface->get_part()->FUN_004cc930();
+    UnitListArray **units = g_interface->get_part()->groups_slot();
     int item = 0;
     int i = -1;
     while (List<Inline>::next_live(*units, i)) {
-        press(item, ((*units)->elements[i])->FUN_0049bd90_s295());
+        press(item, ((*units)->elements[i])->is_selected());
         item++;
     }
 }
 
-int Class_007340e4::FUN_004f0030()
+int PlatoonsPage::own_class_bits()
 {
     return 4;
 }
 
-int Class_007340e4::FUN_004f0040(int index, int twice)
+int PlatoonsPage::own_item_pressed(int index, int twice)
 {
     if (twice)
-        g_interface->FUN_0048ba50();
+        g_interface->show_first_tab();
     else
-        g_interface->FUN_0048c030(index, 0, control_down());
+        g_interface->press_unit_list(index, 0, control_down());
     return 1;
 }
 
-int Class_007340e4::FUN_004f00a0(int index)
+int PlatoonsPage::own_item_right_pressed(int index)
 {
-    g_interface->FUN_0048c1b0(index);
+    g_interface->look_at_unit_list(index);
     return 1;
 }
 
-void Class_007340e4::FUN_004f00c0()
+void PlatoonsPage::refill()
 {
-    UnitListArray **units = g_interface->get_part()->FUN_004cc930();
+    UnitListArray **units = g_interface->get_part()->groups_slot();
     int i = -1;
     Reference<UnitList> unit;
-    START_STATIC(DAT_00781030, DAT_00781034, 1, FUN_004f0360)
-    field_23c = first_item;
-    FUN_004e86a0();
+    START_STATIC(g_platoons_page_name_text, g_refill_statics_4, 1, destruct_platoons_page_name_text)
+    first_after_filling = first_item;
+    begin_filling();
     while (List<ByDestructor>::next_live(*units, i)) {
         UnitList *held = (*units)->elements[i];
         unit = held;
-        name_of_object(held, &DAT_00781030);
-        int item = FUN_004ea200(&DAT_00781030, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
-        if (held->FUN_0049bd90_s295())
+        name_of_object(held, &g_platoons_page_name_text);
+        int item = add_item(&g_platoons_page_name_text, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
+        if (held->is_selected())
             press_item(item);
     }
-    FUN_004e7800();
+    finish_filling();
 }
 
-float Class_007340e4::FUN_004f0390(int)
+float PlatoonsPage::own_turning_speed(int)
 {
     return DAT_00733cc0;
 }
 
-const Type_004e4970 *Class_007340e4::FUN_004f03a0(int index, Mesh **meshes)
+const MeshPose *PlatoonsPage::own_get_item_meshes(int index, Mesh **meshes)
 {
-    UnitListArray **units = g_interface->get_part()->FUN_004cc930();
+    UnitListArray **units = g_interface->get_part()->groups_slot();
     int i = -1;
     int item = 0;
     while (List<Inline>::next_live(*units, i)) {
@@ -1481,7 +1486,7 @@ const Type_004e4970 *Class_007340e4::FUN_004f03a0(int index, Mesh **meshes)
             UnitList *unit = (*units)->elements[i];
             if (unit)
                 unit->references++;
-            const Type_004e4970 *look = FUN_004e4970(unit, meshes, 1);
+            const MeshPose *look = object_meshes(unit, meshes, 1);
             release(unit);
             return look;
         }
@@ -1490,7 +1495,7 @@ const Type_004e4970 *Class_007340e4::FUN_004f03a0(int index, Mesh **meshes)
     return 0;
 }
 
-int Class_007340e4::FUN_004f04f0(int index)
+int PlatoonsPage::own_item_colour(int index)
 {
     return g_interface->get_part()->player->colour;
 }
@@ -1516,24 +1521,24 @@ static __forceinline int height_of(const RECT &rect)
 // The vehicles, held, by their sort; the sorts' names, and their keys in the
 // language table
 extern "C" VehicleArray g_vehicles_by_sort[14];
-extern "C" WideText DAT_00781000[14];
+extern "C" WideText g_vehicle_sort_names[14];
 extern "C" const char *DAT_007465b8[14];
-STATIC_TEXT(DAT_00780f08, FUN_004f09d0)
-STATIC_TEXT(DAT_00780f04, FUN_004f09a0)
-STATIC_TEXT(DAT_00780ef4, FUN_004f22d0)
-extern "C" BYTE DAT_00780ef8;
-STATIC_TEXT(DAT_00780efc, FUN_004f1380)
-extern "C" BYTE DAT_00780f00;
+STATIC_TEXT(g_tab_selection_long_text, destruct_tab_selection_long_text)
+STATIC_TEXT(g_tab_selection_short_text, destruct_tab_selection_short_text)
+STATIC_TEXT(g_vehicles_page_name_text, destruct_vehicles_page_name_text)
+extern "C" BYTE g_refill_statics_5;
+STATIC_TEXT(g_shown_vehicle_name_text, destruct_shown_vehicle_name_text)
+extern "C" BYTE g_refill_sorts_statics;
 // The sorts each race can have, a bit each
 extern "C" const unsigned DAT_00746674[4];
-extern "C" BYTE DAT_00780f0c;
+extern "C" BYTE g_make_vehicles_page_statics;
 
 // A page's arrays of words, twelve of them, as the compiler constructs and
 // destroys an array of them
 static __forceinline void construct_twelve(PageArray<int, NumberArray> *words)
 {
     for (int i = 14; i; i--, words++) {
-        set_vftable(words, &Class_0072b6b0::vftable);
+        set_vftable(words, &NumberArrayBase::vftable);
         words->elements = 0;
         words->count = words->room = words->grow_by = 0;
         set_vftable(words, &NumberArray::vftable);
@@ -1566,7 +1571,7 @@ static __forceinline void set_vehicle(CountedObject *&slot, CountedObject *vehic
 static __forceinline void grow_vehicle(VehicleArray &vehicles, int index, CountedObject *vehicle)
 {
     if (index >= vehicles.count)
-        vehicles.FUN_0056cee0(index + 1, -1, 1);
+        vehicles.set_size(index + 1, -1, 1);
     set_vehicle(vehicles.elements[index], vehicle);
 }
 static __forceinline void add_vehicle(VehicleArray &vehicles, CountedObject *vehicle)
@@ -1593,98 +1598,99 @@ static __forceinline CActive *vehicle_at(int sort, int index)
 // Whether a vehicle is selected, and the player's own
 static __forceinline int own_selected(CActive *vehicle)
 {
-    return vehicle->FUN_0049bd90_s295() && vehicle->player_part() == g_interface->get_part();
+    return vehicle->is_selected() && vehicle->player_part() == g_interface->get_part();
 }
 
-Class_007341ec *Class_007341ec::construct()
+VehiclesPage *VehiclesPage::construct()
 {
     ItemPage::construct();
-    field_25c.left = 0;
-    field_25c.top = 0;
-    field_25c.right = 0;
-    field_25c.bottom = 0;
-    construct_words(field_288);
-    construct_twelve(field_29c);
-    construct_twelve(field_3b4);
+    vehicles_room.left = 0;
+    vehicles_room.top = 0;
+    vehicles_room.right = 0;
+    vehicles_room.bottom = 0;
+    construct_words(listed_sorts);
+    construct_twelve(shown_hit_points);
+    construct_twelve(shown_shields);
     set_vftable(this, &vftable);
-    field_278 = 0;
-    field_27c = 0;
-    field_280 = 0;
+    needs_filling = 0;
+    possible_sorts = 0;
+    present_sorts = 0;
     if (g_interface)
-        field_284 = g_interface->field_294;
+        chosen_sort = g_interface->vehicles_sort;
     else
-        field_284 = -1;
+        chosen_sort = -1;
     for (int i = 0; i < 14; i++)
         empty_vehicles(g_vehicles_by_sort[i]);
-    field_4cc = DAT_00746588;
-    field_4d0 = DAT_0074658c;
+    had_hit_point_bars = g_hit_point_bars_shown;
+    had_shield_bars = g_shield_bars_shown;
     return this;
 }
 
-Class_007341ec *Class_007341ec::FUN_004f07f0(unsigned flags)
+VehiclesPage *VehiclesPage::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    destroy_twelve(field_3b4);
-    destroy_twelve(field_29c);
-    destroy_words(field_288);
+    destroy_twelve(shown_shields);
+    destroy_twelve(shown_hit_points);
+    destroy_words(listed_sorts);
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int Class_007341ec::FUN_004f08d0(TabControl *tabs, int index)
+int VehiclesPage::make_vehicles_page(TabControl *tabs, int index)
 {
-    START_STATIC(DAT_00780f08, DAT_00780f0c, 1, FUN_004f09d0)
-    START_STATIC(DAT_00780f04, DAT_00780f0c, 2, FUN_004f09a0)
-    if (!DAT_00780f08.buffer->length) {
-        look_up_text(&DAT_00780f08, "translateTabSelectionLong");
-        look_up_text(&DAT_00780f04, "translateTabSelectionShort");
+    START_STATIC(g_tab_selection_long_text, g_make_vehicles_page_statics, 1, destruct_tab_selection_long_text)
+    START_STATIC(g_tab_selection_short_text, g_make_vehicles_page_statics, 2,
+                 destruct_tab_selection_short_text)
+    if (!g_tab_selection_long_text.buffer->length) {
+        look_up_text(&g_tab_selection_long_text, "translateTabSelectionLong");
+        look_up_text(&g_tab_selection_short_text, "translateTabSelectionShort");
     }
-    int made = FUN_004e5550(tabs, index, &DAT_00780f08, &DAT_00780f04);
-    FUN_004f1460();
-    field_23c = first_item;
-    FUN_004e7800();
+    int made = make_item_page(tabs, index, &g_tab_selection_long_text, &g_tab_selection_short_text);
+    make_sort_list();
+    first_after_filling = first_item;
+    finish_filling();
     return made;
 }
 
-int Class_007341ec::FUN_004f0a00(unsigned message, unsigned id, unsigned position)
+int VehiclesPage::own_page_message(unsigned message, unsigned id, unsigned position)
 {
     switch (message) {
     case 0x11: {
-        int line = field_274->selection();
-        int old = field_284;
-        if (line != -1 && line < field_288.count) {
-            field_284 = field_288.elements[line];
+        int line = sort_list->selection();
+        int old = chosen_sort;
+        if (line != -1 && line < listed_sorts.count) {
+            chosen_sort = listed_sorts.elements[line];
             if (g_interface)
-                g_interface->field_294 = field_284;
+                g_interface->vehicles_sort = chosen_sort;
         } else {
-            field_284 = -1;
+            chosen_sort = -1;
             if (g_interface)
-                g_interface->field_294 = -1;
+                g_interface->vehicles_sort = -1;
         }
-        if (field_284 != old)
-            FUN_004f1ff0();
+        if (chosen_sort != old)
+            refill();
         return 1;
     }
     case 2:
         if (g_interface)
-            g_interface->field_294 = field_284;
+            g_interface->vehicles_sort = chosen_sort;
         for (int i = 0; i < 14; i++) {
             empty_vehicles(g_vehicles_by_sort[i]);
-            field_29c[i].clear();
-            field_3b4[i].clear();
+            shown_hit_points[i].clear();
+            shown_shields[i].clear();
         }
         break;
     }
-    return ItemPage::FUN_004e5c90(message, id, position);
+    return ItemPage::page_message(message, id, position);
 }
 
-void Class_007341ec::FUN_004f0b80(int leaving, int entering)
+void VehiclesPage::own_keep_tips_shown(int leaving, int entering)
 {
-    if (!leaving && entering && field_278) {
-        FUN_004f1ff0();
-        field_278 = 0;
+    if (!leaving && entering && needs_filling) {
+        refill();
+        needs_filling = 0;
     }
     if (g_items_have_tips) {
         if (leaving) {
@@ -1695,63 +1701,63 @@ void Class_007341ec::FUN_004f0b80(int leaving, int entering)
     }
 }
 
-int Class_007341ec::FUN_004f0c20(int x, int y, unsigned keys)
+int VehiclesPage::own_mouse_moved(int x, int y, unsigned keys)
 {
-    if (keys & MK_RBUTTON && field_274) {
-        if (is_in(field_274->inner_place(), x, y)) {
-            FUN_0062a9f0(x, y, keys);
+    if (keys & MK_RBUTTON && sort_list) {
+        if (is_in(sort_list->inner_place(), x, y)) {
+            Dialog::own_mouse_moved(x, y, keys);
             return -1;
         }
     }
-    return ItemPage::FUN_004e6000(x, y, keys);
+    return ItemPage::own_mouse_moved(x, y, keys);
 }
 
-__forceinline void Class_007341ec::choose_first()
+__forceinline void VehiclesPage::choose_first()
 {
-    field_284 = field_288.elements[0];
-    field_274->select_line(0);
-    field_274->scroll_to_line(0);
+    chosen_sort = listed_sorts.elements[0];
+    sort_list->select_line(0);
+    sort_list->scroll_to_line(0);
 }
 
-void Class_007341ec::FUN_004f0c90()
+void VehiclesPage::refresh()
 {
-    if (field_4cc != DAT_00746588 || field_4d0 != DAT_0074658c) {
-        field_4cc = DAT_00746588;
-        field_4d0 = DAT_0074658c;
-        FUN_004f1ff0();
+    if (had_hit_point_bars != g_hit_point_bars_shown || had_shield_bars != g_shield_bars_shown) {
+        had_hit_point_bars = g_hit_point_bars_shown;
+        had_shield_bars = g_shield_bars_shown;
+        refill();
     }
-    if (field_244 != DAT_0078144c) {
-        field_244 = DAT_0078144c;
-        FUN_004e6810();
+    if (had_hidden_arrows != g_hide_unusable_arrows) {
+        had_hidden_arrows = g_hide_unusable_arrows;
+        refresh_arrow_hiding();
     }
-    if (field_248 != g_items_have_tips) {
-        field_248 = g_items_have_tips;
-        FUN_004e8a80();
+    if (had_tips != g_items_have_tips) {
+        had_tips = g_items_have_tips;
+        make_item_controls();
     }
-    if ((DAT_00746588 || DAT_0074658c) && field_284 != -1 && !field_278) {
-        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++) {
-            if (DAT_00746588) {
-                int points = vehicle_at(field_284, i)->GetHP();
-                if (points != field_29c[field_284].elements[i]) {
-                    field_29c[field_284].elements[i] = points;
-                    FUN_004edcb0(i, vehicle_at(field_284, i)->max_hp()
-                                        ? points * 100 / vehicle_at(field_284, i)->max_hp()
+    if ((g_hit_point_bars_shown || g_shield_bars_shown) && chosen_sort != -1 && !needs_filling) {
+        for (int i = 0, count = g_vehicles_by_sort[chosen_sort].count; i < count; i++) {
+            if (g_hit_point_bars_shown) {
+                int points = vehicle_at(chosen_sort, i)->GetHP();
+                if (points != shown_hit_points[chosen_sort].elements[i]) {
+                    shown_hit_points[chosen_sort].elements[i] = points;
+                    set_first_bar(i, vehicle_at(chosen_sort, i)->max_hp()
+                                        ? points * 100 / vehicle_at(chosen_sort, i)->max_hp()
                                         : -1);
                 }
             }
-            if (DAT_0074658c) {
-                int shield = vehicle_at(field_284, i)->GetShield();
-                if (shield != field_3b4[field_284].elements[i]) {
-                    field_3b4[field_284].elements[i] = shield;
-                    FUN_004edd50(i, vehicle_at(field_284, i)->FUN_005463b0_s51() > 0
-                                        ? shield * 100 / vehicle_at(field_284, i)->FUN_005463b0_s51()
+            if (g_shield_bars_shown) {
+                int shield = vehicle_at(chosen_sort, i)->GetShield();
+                if (shield != shown_shields[chosen_sort].elements[i]) {
+                    shown_shields[chosen_sort].elements[i] = shield;
+                    set_second_bar(i, vehicle_at(chosen_sort, i)->get_max_shield() > 0
+                                        ? shield * 100 / vehicle_at(chosen_sort, i)->get_max_shield()
                                         : -1);
                 }
             }
         }
     }
     // The last sort: its player's own objects, taken anew when they change
-    if (field_27c & 0x2000) {
+    if (possible_sorts & 0x2000) {
         Player *owner = g_interface->get_part()->player;
         int gone = 0;
         int changed = 0;
@@ -1760,60 +1766,60 @@ void Class_007341ec::FUN_004f0c90()
                 gone = 1;
                 break;
             }
-        if (owner->field_29c.count != g_vehicles_by_sort[13].count || gone) {
-            g_vehicles_by_sort[13].FUN_0056cee0(owner->field_29c.count, -1, 1);
+        if (owner->special_tab_units.count != g_vehicles_by_sort[13].count || gone) {
+            g_vehicles_by_sort[13].set_size(owner->special_tab_units.count, -1, 1);
             CountedObject **to = g_vehicles_by_sort[13].elements;
-            int count = owner->field_29c.count;
+            int count = owner->special_tab_units.count;
             if (count)
-                for (CountedObject **from = (CountedObject **)owner->field_29c.elements; count;
+                for (CountedObject **from = (CountedObject **)owner->special_tab_units.elements; count;
                      count--, from++, to++)
                     set_vehicle(*to, *from);
-            field_29c[13].set_size(owner->field_29c.count);
-            field_3b4[13].set_size(owner->field_29c.count);
-            for (int k = 0; k < owner->field_29c.count; k++) {
-                field_29c[13].at(k) = ((CActive *)owner->field_29c.elements[k])->GetHP();
-                field_3b4[13].at(k) = ((CActive *)owner->field_29c.elements[k])->GetShield();
+            shown_hit_points[13].set_size(owner->special_tab_units.count);
+            shown_shields[13].set_size(owner->special_tab_units.count);
+            for (int k = 0; k < owner->special_tab_units.count; k++) {
+                shown_hit_points[13].at(k) = ((CActive *)owner->special_tab_units.elements[k])->GetHP();
+                shown_shields[13].at(k) = ((CActive *)owner->special_tab_units.elements[k])->GetShield();
             }
-            if (owner->field_29c.count > 0 && !(field_280 & 0x2000)) {
-                field_280 |= 0x2000;
-                FUN_004f1580(0);
-                if (field_284 == -1 && field_288.count > 0)
+            if (owner->special_tab_units.count > 0 && !(present_sorts & 0x2000)) {
+                present_sorts |= 0x2000;
+                fill_sort_list(0);
+                if (chosen_sort == -1 && listed_sorts.count > 0)
                     choose_first();
-            } else if (owner->field_29c.count == 0 && field_280 & 0x2000) {
-                field_280 &= ~0x2000;
-                FUN_004f1580(0);
+            } else if (owner->special_tab_units.count == 0 && present_sorts & 0x2000) {
+                present_sorts &= ~0x2000;
+                fill_sort_list(0);
                 changed = 1;
             }
-            if (field_284 == 13) {
+            if (chosen_sort == 13) {
                 if (changed) {
-                    if (field_288.count > 0)
+                    if (listed_sorts.count > 0)
                         choose_first();
                     else
-                        field_284 = -1;
+                        chosen_sort = -1;
                 }
-                if (!(tabs()->current() && tabs()->current() == this) && field_284 != -1)
-                    field_278 = 1;
+                if (!(tabs()->current() && tabs()->current() == this) && chosen_sort != -1)
+                    needs_filling = 1;
                 else
-                    FUN_004f1ff0();
+                    refill();
             }
         }
     }
 }
 
-void Class_007341ec::FUN_004f13b0()
+void VehiclesPage::press_selected()
 {
-    if (!field_278 && field_284 != -1)
-        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++) {
+    if (!needs_filling && chosen_sort != -1)
+        for (int i = 0, count = g_vehicles_by_sort[chosen_sort].count; i < count; i++) {
             BOOL pressed = FALSE;
-            if (vehicle_at(field_284, i)->FUN_0049bd90_s295()) {
+            if (vehicle_at(chosen_sort, i)->is_selected()) {
                 GameInterface *shown = g_interface;
-                pressed = vehicle_at(field_284, i)->player_part() == shown->get_part();
+                pressed = vehicle_at(chosen_sort, i)->player_part() == shown->get_part();
             }
             press(i, pressed);
         }
 }
 
-void Class_007341ec::FUN_004f1460()
+void VehiclesPage::make_sort_list()
 {
     RECT inside = {0, 0, 0, 0};
     RECT rect = {0, 0, 0, 0};
@@ -1821,243 +1827,244 @@ void Class_007341ec::FUN_004f1460()
         parent()->place_inside_frame(&inside);
     else
         place_inside_frame(&inside);
-    rect.left = field_26c + inside.left;
-    rect.top = field_270 + inside.top;
-    if (width_of(field_25c) > height_of(field_25c)) {
-        rect.right = rect.left + height_of(field_25c) * 3 / 2;
-        rect.bottom = rect.top + height_of(field_25c);
+    rect.left = room_left + inside.left;
+    rect.top = room_top + inside.top;
+    if (width_of(vehicles_room) > height_of(vehicles_room)) {
+        rect.right = rect.left + height_of(vehicles_room) * 3 / 2;
+        rect.bottom = rect.top + height_of(vehicles_room);
     } else {
-        rect.right = rect.left + width_of(field_25c);
-        rect.bottom = rect.top + width_of(field_25c);
+        rect.right = rect.left + width_of(vehicles_room);
+        rect.bottom = rect.top + width_of(vehicles_room);
     }
     ListControl *list = (ListControl *)allocate_cleared(sizeof *list);
-    field_274 = list ? list->construct() : 0;
-    field_274->FUN_006323a0(0x90000400, &rect, this, 0x6013, 0);
-    FUN_004f0ea0();
+    sort_list = list ? list->construct() : 0;
+    sort_list->make_list(0x90000400, &rect, this, 0x6013, 0);
+    refill_sorts();
 }
 
-void Class_007341ec::FUN_004f1580(int choose)
+void VehiclesPage::fill_sort_list(int choose)
 {
     int chosen = -1;
-    field_274->clear();
-    field_288.clear();
+    sort_list->clear();
+    listed_sorts.clear();
     for (int sort = 0, line = 0; sort < 14; sort++)
-        if (field_280 & 1 << sort) {
-            if (!DAT_00781000[sort].buffer->length)
-                look_up_text(&DAT_00781000[sort], DAT_007465b8[sort]);
-            field_274->append(DAT_00781000[sort].buffer->text, 0);
-            int index = field_288.count;
-            field_288.FUN_006c5cd0(index + 1, -1, 1);
-            field_288.elements[index] = sort;
-            if (sort == field_284)
+        if (present_sorts & 1 << sort) {
+            if (!g_vehicle_sort_names[sort].buffer->length)
+                look_up_text(&g_vehicle_sort_names[sort], DAT_007465b8[sort]);
+            sort_list->append(g_vehicle_sort_names[sort].buffer->text, 0);
+            int index = listed_sorts.count;
+            listed_sorts.set_size_called(index + 1, -1, 1);
+            listed_sorts.elements[index] = sort;
+            if (sort == chosen_sort)
                 chosen = line;
             line++;
         }
     if (chosen != -1) {
-        field_274->select_line(chosen);
-        field_274->scroll_to_line(chosen);
+        sort_list->select_line(chosen);
+        sort_list->scroll_to_line(chosen);
     } else if (choose) {
-        if (field_288.count > 0) {
-            field_284 = field_288.elements[0];
-            field_274->select_line(0);
-            field_274->scroll_to_line(0);
+        if (listed_sorts.count > 0) {
+            chosen_sort = listed_sorts.elements[0];
+            sort_list->select_line(0);
+            sort_list->scroll_to_line(0);
             if (tabs()->current() && tabs()->current() == this)
-                FUN_004f1ff0();
+                refill();
             else
-                field_278 = 1;
+                needs_filling = 1;
         } else {
-            field_284 = -1;
+            chosen_sort = -1;
             if (g_interface)
-                g_interface->field_294 = -1;
+                g_interface->vehicles_sort = -1;
         }
     }
 }
 
-void Class_007341ec::FUN_004f1d60()
+void VehiclesPage::empty_page()
 {
     for (int i = 0; i < 14; i++) {
-        g_vehicles_by_sort[i].FUN_0056cee0(0, -1, 1);
-        field_29c[i].FUN_006c5cd0(0, -1, 1);
-        field_3b4[i].FUN_006c5cd0(0, -1, 1);
+        g_vehicles_by_sort[i].set_size(0, -1, 1);
+        shown_hit_points[i].set_size_called(0, -1, 1);
+        shown_shields[i].set_size_called(0, -1, 1);
     }
     forget_meshes();
 }
 
-int Class_007341ec::FUN_004f1e00()
+int VehiclesPage::own_class_bits()
 {
     return 5;
 }
 
-void Class_007341ec::FUN_004f1e10(RECT *rect)
+void VehiclesPage::own_take_item_room(RECT *rect)
 {
     RECT inside = {0, 0, 0, 0};
-    field_25c = *rect;
+    vehicles_room = *rect;
     if (parent())
         parent()->place_inside_frame(&inside);
     else
         place_inside_frame(&inside);
-    field_26c = field_25c.left - inside.left;
-    field_270 = field_25c.top - inside.top;
+    room_left = vehicles_room.left - inside.left;
+    room_top = vehicles_room.top - inside.top;
     if (rect->right - rect->left > rect->bottom - rect->top)
         rect->left += (rect->bottom - rect->top) * 3 / 2 - (int)(g_screen_scale * -5.0f);
     else
         rect->top += rect->right - rect->left - (int)(g_screen_scale * -5.0f);
 }
 
-int Class_007341ec::FUN_004f1f00(int index, int twice)
+int VehiclesPage::own_item_pressed(int index, int twice)
 {
     if (twice) {
-        if (field_284 >= 0 && index < g_vehicles_by_sort[field_284].count)
-            g_interface->FUN_0048ba50();
-    } else if (field_284 >= 0 && index < g_vehicles_by_sort[field_284].count)
-        g_interface->FUN_0048bc80(g_vehicles_by_sort[field_284].elements[index], 0, control_down(),
-                                  alt_down(), field_284 == 13);
+        if (chosen_sort >= 0 && index < g_vehicles_by_sort[chosen_sort].count)
+            g_interface->show_first_tab();
+    } else if (chosen_sort >= 0 && index < g_vehicles_by_sort[chosen_sort].count)
+        g_interface->press_page_object(g_vehicles_by_sort[chosen_sort].elements[index], 0, control_down(),
+                                       alt_down(), chosen_sort == 13);
     return 1;
 }
 
-int Class_007341ec::FUN_004f1fb0(int index)
+int VehiclesPage::own_item_right_pressed(int index)
 {
-    if (field_284 >= 0 && index < g_vehicles_by_sort[field_284].count)
-        g_interface->FUN_0048bea0(g_vehicles_by_sort[field_284].elements[index], field_284 == 13);
+    if (chosen_sort >= 0 && index < g_vehicles_by_sort[chosen_sort].count)
+        g_interface->look_at_object(g_vehicles_by_sort[chosen_sort].elements[index], chosen_sort == 13);
     return 1;
 }
 
-void Class_007341ec::FUN_004f1ff0()
+void VehiclesPage::refill()
 {
-    START_STATIC(DAT_00780ef4, DAT_00780ef8, 1, FUN_004f22d0)
-    field_23c = first_item;
-    FUN_004e86a0();
-    if (field_284 != -1)
-        for (int i = 0, count = g_vehicles_by_sort[field_284].count; i < count; i++) {
-            name_of_object(vehicle_at(field_284, i), &DAT_00780ef4);
-            field_29c[field_284].at(i) = vehicle_at(field_284, i)->GetHP();
-            field_3b4[field_284].at(i) = vehicle_at(field_284, i)->GetShield();
-            int item = FUN_004ea200(&DAT_00780ef4, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()),
-                                    vehicle_at(field_284, i)->max_hp()
-                                        ? field_29c[field_284].at(i) * 100 /
-                                              vehicle_at(field_284, i)->max_hp()
+    START_STATIC(g_vehicles_page_name_text, g_refill_statics_5, 1, destruct_vehicles_page_name_text)
+    first_after_filling = first_item;
+    begin_filling();
+    if (chosen_sort != -1)
+        for (int i = 0, count = g_vehicles_by_sort[chosen_sort].count; i < count; i++) {
+            name_of_object(vehicle_at(chosen_sort, i), &g_vehicles_page_name_text);
+            shown_hit_points[chosen_sort].at(i) = vehicle_at(chosen_sort, i)->GetHP();
+            shown_shields[chosen_sort].at(i) = vehicle_at(chosen_sort, i)->GetShield();
+            int item = add_item(&g_vehicles_page_name_text, TEMPORARY(Text()), TEMPORARY(Text()),
+                                TEMPORARY(Text()),
+                                vehicle_at(chosen_sort, i)->max_hp()
+                                        ? shown_hit_points[chosen_sort].at(i) * 100 /
+                                              vehicle_at(chosen_sort, i)->max_hp()
                                         : -1,
-                                    vehicle_at(field_284, i)->FUN_005463b0_s51() > 0
-                                        ? field_3b4[field_284].at(i) * 100 /
-                                              vehicle_at(field_284, i)->FUN_005463b0_s51()
+                                vehicle_at(chosen_sort, i)->get_max_shield() > 0
+                                        ? shown_shields[chosen_sort].at(i) * 100 /
+                                              vehicle_at(chosen_sort, i)->get_max_shield()
                                         : -1);
             // own_selected(), with the vehicle looked up again for its part
-            if (vehicle_at(field_284, i)->FUN_0049bd90_s295()
-                && vehicle_at(field_284, i)->player_part() == g_interface->get_part())
+            if (vehicle_at(chosen_sort, i)->is_selected()
+                && vehicle_at(chosen_sort, i)->player_part() == g_interface->get_part())
                 press_item(item);
         }
-    FUN_004e7800();
-    field_278 = 0;
+    finish_filling();
+    needs_filling = 0;
 }
 
-float Class_007341ec::FUN_004f2300(int item)
+float VehiclesPage::own_turning_speed(int item)
 {
     // Those of the last sort that are lists, not vehicles
-    if (field_284 == 13 && item < g_vehicles_by_sort[13].count) {
+    if (chosen_sort == 13 && item < g_vehicles_by_sort[13].count) {
         CountedObject *object = g_vehicles_by_sort[13].elements[item];
         if (object && IS_A(object, OBJECT_UNIT_LIST))
-            return DAT_00733cb8;
+            return g_building_turning_speed;
     }
-    return DAT_00733cb4;
+    return g_vehicle_turning_speed;
 }
 
-const Type_004e4970 *Class_007341ec::FUN_004f2310(int index, Mesh **meshes)
+const MeshPose *VehiclesPage::own_get_item_meshes(int index, Mesh **meshes)
 {
-    if (field_284 >= 0 && index < g_vehicles_by_sort[field_284].count) {
-        CActive *vehicle = vehicle_at(field_284, index);
-        return FUN_004e4970(vehicle, meshes, 1);
+    if (chosen_sort >= 0 && index < g_vehicles_by_sort[chosen_sort].count) {
+        CActive *vehicle = vehicle_at(chosen_sort, index);
+        return object_meshes(vehicle, meshes, 1);
     }
     return 0;
 }
 
-int Class_007341ec::FUN_004f2350(int index)
+int VehiclesPage::own_item_colour(int index)
 {
-    if (field_284 >= 0 && index < g_vehicles_by_sort[field_284].count)
-        return vehicle_at(field_284, index)->FUN_0049bd90_s81();
+    if (chosen_sort >= 0 && index < g_vehicles_by_sort[chosen_sort].count)
+        return vehicle_at(chosen_sort, index)->get_player_number();
     return g_interface->get_part()->player->colour;
 }
 
-int Class_007341ec::FUN_004f23a0()
+int VehiclesPage::own_has_second_bar_now()
 {
-    return DAT_0074658c;
+    return g_shield_bars_shown;
 }
 
-Look *Class_007341ec::FUN_004f23b0()
+Look *VehiclesPage::own_first_bar_look()
 {
     return g_looks[0x45];
 }
 
-Look *Class_007341ec::FUN_004f23c0()
+Look *VehiclesPage::own_second_bar_look()
 {
     return g_looks[0x44];
 }
 
 // A vehicle's item on the page, pressed if it's chosen
-__forceinline void Class_007341ec::show_vehicle(CActive *vehicle)
+__forceinline void VehiclesPage::show_vehicle(CActive *vehicle)
 {
-    name_of_object(vehicle, &DAT_00780efc);
-    int item = FUN_004ea200(&DAT_00780efc, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()),
-                            vehicle->max_hp()
+    name_of_object(vehicle, &g_shown_vehicle_name_text);
+    int item = add_item(&g_shown_vehicle_name_text, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()),
+                        vehicle->max_hp()
                                 ? vehicle->GetHP() * 100 / vehicle->max_hp()
                                 : -1,
-                            vehicle->FUN_005463b0_s51()
-                                ? vehicle->GetShield() * 100 / vehicle->FUN_005463b0_s51()
+                        vehicle->get_max_shield()
+                                ? vehicle->GetShield() * 100 / vehicle->get_max_shield()
                                 : -1);
     if (own_selected(vehicle))
         press_item(item);
 }
 
-void Class_007341ec::FUN_004f0ea0()
+void VehiclesPage::refill_sorts()
 {
     Reference<CActive> vehicle;
     int i = -1;
-    START_STATIC(DAT_00780efc, DAT_00780f00, 1, FUN_004f1380)
-    if (field_284 == 13)
-        field_23c = first_item;
+    START_STATIC(g_shown_vehicle_name_text, g_refill_sorts_statics, 1, destruct_shown_vehicle_name_text)
+    if (chosen_sort == 13)
+        first_after_filling = first_item;
     for (int sort = 0; sort < 14; sort++) {
-        g_vehicles_by_sort[sort].FUN_0056cee0(0, -1, 1);
-        field_29c[sort].FUN_006c5cd0(0, -1, 1);
-        field_3b4[sort].FUN_006c5cd0(0, -1, 1);
+        g_vehicles_by_sort[sort].set_size(0, -1, 1);
+        shown_hit_points[sort].set_size_called(0, -1, 1);
+        shown_shields[sort].set_size_called(0, -1, 1);
     }
-    FUN_004e86a0();
-    unsigned chosen = field_284 >= 0 ? 1 << field_284 : 0;
-    field_27c = DAT_00746674[g_interface->get_part()->player->race];
-    field_280 = 0;
-    VehicleArray **vehicles = g_interface->get_part()->FUN_004cd390();
+    begin_filling();
+    unsigned chosen = chosen_sort >= 0 ? 1 << chosen_sort : 0;
+    possible_sorts = DAT_00746674[g_interface->get_part()->player->race];
+    present_sorts = 0;
+    VehicleArray **vehicles = g_interface->get_part()->vehicles_slot();
     while (List<ByDeleting>::next_live(*vehicles, i)) {
         CActive *next = (CActive *)(*vehicles)->elements[i];
         vehicle = next;
-        unsigned sorts = FUN_004f1730(vehicle.field_0);
-        if (sorts & field_27c) {
-            field_280 |= sorts & field_27c;
+        unsigned sorts = sorts_of(vehicle.object);
+        if (sorts & possible_sorts) {
+            present_sorts |= sorts & possible_sorts;
             for (int sort = 0; sort < 14; sort++)
                 if (sorts & 1 << sort) {
-                    add_vehicle(g_vehicles_by_sort[sort], vehicle.field_0);
-                    field_29c[sort].add(vehicle.field_0->GetHP());
-                    field_3b4[sort].add(vehicle.field_0->GetShield());
+                    add_vehicle(g_vehicles_by_sort[sort], vehicle.object);
+                    shown_hit_points[sort].add(vehicle.object->GetHP());
+                    shown_shields[sort].add(vehicle.object->GetShield());
                 }
             if (chosen & sorts) {
-                show_vehicle(vehicle.field_0);
+                show_vehicle(vehicle.object);
             }
         }
     }
     // The last sort is of its player's own objects
-    if (field_27c & 0x2000) {
-        OrderArray *own = &g_interface->get_part()->player->field_29c;
+    if (possible_sorts & 0x2000) {
+        OrderArray *own = &g_interface->get_part()->player->special_tab_units;
         for (int k = 0; k < own->count; k++) {
             vehicle = (CActive *)own->elements[k];
-            field_280 |= 0x2000;
-            add_vehicle(g_vehicles_by_sort[13], vehicle.field_0);
-            field_29c[13].add(vehicle.field_0->GetHP());
-            field_3b4[13].add(vehicle.field_0->GetShield());
-            if (field_284 == 13)
-                show_vehicle(vehicle.field_0);
+            present_sorts |= 0x2000;
+            add_vehicle(g_vehicles_by_sort[13], vehicle.object);
+            shown_hit_points[13].add(vehicle.object->GetHP());
+            shown_shields[13].add(vehicle.object->GetShield());
+            if (chosen_sort == 13)
+                show_vehicle(vehicle.object);
         }
     }
-    if (field_284 != 13)
-        field_23c = first_item;
-    FUN_004e7800();
-    FUN_004f1580(1);
+    if (chosen_sort != 13)
+        first_after_filling = first_item;
+    finish_filling();
+    fill_sort_list(1);
 }
 
 // The sorts a vehicle is of: one by its kind, and one for each thing its
@@ -2065,12 +2072,12 @@ void Class_007341ec::FUN_004f0ea0()
 static __forceinline void look_at(MapObject *mount, unsigned &abilities, unsigned &sorts)
 {
     if ((mount->class_bits() & 0x802) == 0x802)
-        abilities |= ((Class_0073118c *)mount)->field_6c;
+        abilities |= ((EquipmentMount *)mount)->equipment_kinds;
     else if (IS_A(mount, OBJECT_WEAPON) &&
-             ((Weapon *)mount)->FUN_00455670() == 7)
+             ((Weapon *)mount)->firing_kind() == 7)
         sorts |= 0x1000;
 }
-unsigned Class_007341ec::FUN_004f1730(MapObject *vehicle)
+unsigned VehiclesPage::sorts_of(MapObject *vehicle)
 {
     unsigned sorts = 0;
     unsigned abilities = 0;
@@ -2114,76 +2121,76 @@ unsigned Class_007341ec::FUN_004f1730(MapObject *vehicle)
 }
 
 // A vehicle added to the sorts it's of, among those the page has
-void Class_007341ec::FUN_004f18e0(CActive *vehicle)
+void VehiclesPage::vehicle_added(CActive *vehicle)
 {
-    unsigned sorts = FUN_004f1730(vehicle);
-    if (sorts & field_27c && !(sorts & field_280)) {
-        field_280 |= sorts & field_27c;
-        FUN_004f1580(0);
+    unsigned sorts = sorts_of(vehicle);
+    if (sorts & possible_sorts && !(sorts & present_sorts)) {
+        present_sorts |= sorts & possible_sorts;
+        fill_sort_list(0);
     }
-    if (field_27c & sorts) {
+    if (possible_sorts & sorts) {
         for (int i = 0; i < 14; i++)
             if (sorts & 1 << i) {
                 add_vehicle(g_vehicles_by_sort[i], vehicle);
-                field_29c[i].add(vehicle->GetHP());
-                field_3b4[i].add(vehicle->GetShield());
+                shown_hit_points[i].add(vehicle->GetHP());
+                shown_shields[i].add(vehicle->GetShield());
             }
-        if (field_284 == -1 && field_288.count > 0) {
-            field_284 = field_288.elements[0];
-            field_274->select_line(0);
-            field_274->scroll_to_line(0);
+        if (chosen_sort == -1 && listed_sorts.count > 0) {
+            chosen_sort = listed_sorts.elements[0];
+            sort_list->select_line(0);
+            sort_list->scroll_to_line(0);
         }
     }
-    if (field_284 >= 0 && sorts & 1 << field_284) {
+    if (chosen_sort >= 0 && sorts & 1 << chosen_sort) {
         if (tabs()->current() && tabs()->current() == this)
-            FUN_004f1ff0();
+            refill();
         else
-            field_278 = 1;
+            needs_filling = 1;
     }
 }
 
 // And removed. A sort with none left goes from the list
-void Class_007341ec::FUN_004f1ae0(CActive *vehicle)
+void VehiclesPage::vehicle_removed(CActive *vehicle)
 {
     int gone = 0;
-    unsigned sorts = FUN_004f1730(vehicle);
-    if (sorts & field_27c) {
+    unsigned sorts = sorts_of(vehicle);
+    if (sorts & possible_sorts) {
         for (int i = 0; i < 14; i++)
             if (sorts & 1 << i) {
                 for (int j = 0; j < g_vehicles_by_sort[i].count; j++)
                     if (g_vehicles_by_sort[i].elements[j] == vehicle) {
                         remove_vehicle(g_vehicles_by_sort[i], j);
-                        field_29c[i].remove_at(j);
-                        field_3b4[i].remove_at(j);
+                        shown_hit_points[i].remove_at(j);
+                        shown_shields[i].remove_at(j);
                         break;
                     }
                 if (!g_vehicles_by_sort[i].count) {
-                    field_280 &= ~(1 << i);
+                    present_sorts &= ~(1 << i);
                     gone = 1;
                 }
             }
         if (gone)
-            FUN_004f1580(0);
+            fill_sort_list(0);
     }
-    if (field_284 >= 0 && sorts & 1 << field_284) {
-        if (!g_vehicles_by_sort[field_284].count) {
-            if (field_288.count > 0) {
-                field_284 = field_288.elements[0];
-                field_274->select_line(0);
-                field_274->scroll_to_line(0);
+    if (chosen_sort >= 0 && sorts & 1 << chosen_sort) {
+        if (!g_vehicles_by_sort[chosen_sort].count) {
+            if (listed_sorts.count > 0) {
+                chosen_sort = listed_sorts.elements[0];
+                sort_list->select_line(0);
+                sort_list->scroll_to_line(0);
             } else
-                field_284 = -1;
+                chosen_sort = -1;
         }
-        if (!(tabs()->current() && tabs()->current() == this) && field_284 != -1)
-            field_278 = 1;
+        if (!(tabs()->current() && tabs()->current() == this) && chosen_sort != -1)
+            needs_filling = 1;
         else
-            FUN_004f1ff0();
+            refill();
     }
 }
 
 // --- the panel of the game's pages ------------------------------------------
 
-Class_007342f8 *Class_007342f8::FUN_004f23d0(unsigned flags)
+SelectionPanel *SelectionPanel::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     destruct();
@@ -2192,31 +2199,31 @@ Class_007342f8 *Class_007342f8::FUN_004f23d0(unsigned flags)
     return this;
 }
 
-Class_007342f8 *Class_007342f8::construct(unsigned style, const RECT *where,
+SelectionPanel *SelectionPanel::construct(unsigned style, const RECT *where,
                                           Look *look)
 {
-    FUN_00626e10(style, where, look);
+    construct_made(style, where, look);
     set_vftable(this, &vftable);
-    field_90 = 0;
+    tabs = 0;
     return this;
 }
 
-int Class_007342f8::FUN_004f2430()
+int SelectionPanel::own_class_bits()
 {
     return 6;
 }
 
-int Class_007342f8::FUN_004f2440(int x, int y, unsigned keys)
+int SelectionPanel::own_mouse_moved(int x, int y, unsigned keys)
 {
-    if (!field_90)
-        field_90 = (TabControl *)control(0x210d);
-    if (field_90 && field_90->current()) {
-        if (field_90->current()->class_bits() == 1) {
-            FUN_0062a9f0(x, y, keys);
+    if (!tabs)
+        tabs = (TabControl *)control(0x210d);
+    if (tabs && tabs->current()) {
+        if (tabs->current()->class_bits() == 1) {
+            Dialog::own_mouse_moved(x, y, keys);
             return -1;
         }
-        if (!field_90->current()->FUN_00667c90(x, y, keys))
-            FUN_0062a9f0(x, y, keys);
+        if (!tabs->current()->mouse_moved(x, y, keys))
+            Dialog::own_mouse_moved(x, y, keys);
     }
     return -1;
 }
@@ -2226,10 +2233,10 @@ int Class_007342f8::FUN_004f2440(int x, int y, unsigned keys)
 // The building whose production it shows, or the object whose buildings it
 // does, held; and where it was for the ones before
 extern "C" Building *g_production_building;
-extern "C" CountedObject *DAT_00780ecc;
-extern "C" PageArray<Type_00780ee4, Class_00734390> DAT_00780ee0;
+extern "C" CountedObject *g_page_builder;
+extern "C" PageArray<PagePlace, PagePlaceArray> g_page_places;
 
-static __forceinline void destruct_places(Type_00780ee4 *places, int count)
+static __forceinline void destruct_places(PagePlace *places, int count)
 {
     for (; count; count--, places++)
         places->destroy();
@@ -2237,109 +2244,109 @@ static __forceinline void destruct_places(Type_00780ee4 *places, int count)
 
 ProductionPanel *ProductionPanel::construct()
 {
-    FUN_00626d60();
-    field_98.construct();
+    Dialog::construct();
+    tab_tips.construct();
     set_vftable(this, &vftable);
     page_tabs = 0;
-    clear(g_production_building, DAT_00733cb0);
-    clear(DAT_00780ecc, DAT_00733cb0);
+    clear(g_production_building, g_null_object_pages);
+    clear(g_page_builder, g_null_object_pages);
     return this;
 }
 
-ProductionPanel *ProductionPanel::FUN_004f27a0(unsigned flags)
+ProductionPanel *ProductionPanel::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    Tips *tips = &field_98;
+    Tips *tips = &tab_tips;
     int count = tips->count;
     for (int i = 0; i < count; i++) {
-        if (field_98.elements[i] && field_98.elements[i]->FUN_00546c50_s3())
-            field_98.elements[i]->FUN_0063aa60();
-        set_window(field_98.elements[i], NO_TIP);
+        if (tab_tips.elements[i] && tab_tips.elements[i]->is_window_open())
+            tab_tips.elements[i]->close_tip();
+        set_window(tab_tips.elements[i], NO_TIP);
     }
-    empty_tips(field_98);
-    set_vftable(&field_98, &Class_00733d90::vftable);
-    if (field_98.elements) {
-        destruct_tips(field_98.elements, field_98.count);
-        deallocate(field_98.elements);
-        field_98.elements = 0;
+    empty_tips(tab_tips);
+    set_vftable(&tab_tips, &TipArray::vftable);
+    if (tab_tips.elements) {
+        destruct_tips(tab_tips.elements, tab_tips.count);
+        deallocate(tab_tips.elements);
+        tab_tips.elements = 0;
     }
-    set_vftable(&field_98, &ArrayRoot::vftable);
+    set_vftable(&tab_tips, &ArrayRoot::vftable);
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int ProductionPanel::FUN_004f2b90(int x, int y, unsigned keys)
+int ProductionPanel::own_mouse_moved(int x, int y, unsigned keys)
 {
     if (page_tabs && page_tabs->current()) {
         if (page_tabs->current()->class_bits() == 1) {
-            FUN_0062a9f0(x, y, keys);
+            Dialog::own_mouse_moved(x, y, keys);
             return -1;
         }
-        if (!page_tabs->current()->FUN_00667c90(x, y, keys))
-            FUN_0062a9f0(x, y, keys);
+        if (!page_tabs->current()->mouse_moved(x, y, keys))
+            Dialog::own_mouse_moved(x, y, keys);
     }
     return -1;
 }
 
-int ProductionPanel::FUN_004f2c30()
+int ProductionPanel::own_class_bits()
 {
     return 7;
 }
 
-void ProductionPanel::FUN_004f2c40()
+void ProductionPanel::refresh()
 {
     ItemPage *page;
     Dialog *&slot = (Dialog *&)page;
-    if (field_ac != DAT_0074657c) {
-        field_ac = DAT_0074657c;
+    if (had_tab_tips != g_tab_tips_shown) {
+        had_tab_tips = g_tab_tips_shown;
         make_page_tips();
     }
     // The places of the objects gone are forgotten
-    for (int i = 0, count = DAT_00780ee0.count; i < count;) {
-        if (!(DAT_00780ee0.elements[i].field_0->flags & 2)) {
-            int move = DAT_00780ee0.count - (i + 1);
-            destruct_places(&DAT_00780ee0.elements[i], 1);
+    for (int i = 0, count = g_page_places.count; i < count;) {
+        if (!(g_page_places.elements[i].object->flags & 2)) {
+            int move = g_page_places.count - (i + 1);
+            destruct_places(&g_page_places.elements[i], 1);
             if (move)
-                memcpy(&DAT_00780ee0.elements[i], &DAT_00780ee0.elements[i + 1],
-                       move * sizeof *DAT_00780ee0.elements);
-            DAT_00780ee0.count--;
+                memcpy(&g_page_places.elements[i], &g_page_places.elements[i + 1],
+                       move * sizeof *g_page_places.elements);
+            g_page_places.count--;
             count--;
         } else
             i++;
     }
-    if (page_tabs && field_90)
+    if (page_tabs && shown_kind)
         for (int i = 0; slot = page_tabs->page(i), page; i++) {
             if (page->class_bits() == 8)
-                ((Class_00734448 *)page)->FUN_004f5480();
+                ((ProductionPage *)page)->refresh();
             else if (page->class_bits() == 9) {
-                if (page->field_244 != DAT_0078144c) {
-                    page->field_244 = DAT_0078144c;
+                if (page->had_hidden_arrows != g_hide_unusable_arrows) {
+                    page->had_hidden_arrows = g_hide_unusable_arrows;
                     page->redraw_arrows();
                 }
-                if (page->field_248 != g_items_have_tips) {
-                    page->field_248 = g_items_have_tips;
-                    page->FUN_004e8a80();
+                if (page->had_tips != g_items_have_tips) {
+                    page->had_tips = g_items_have_tips;
+                    page->make_item_controls();
                 }
             }
         }
 }
 
-void ProductionPanel::FUN_004f2e90()
+void ProductionPanel::empty_panel()
 {
     ItemPage *page;
     Dialog *&slot = (Dialog *&)page;
-    clear(g_production_building, DAT_00733cb0);
-    clear(DAT_00780ecc, DAT_00733cb0);
-    if (DAT_00780ee0.count > 0) {
-        destruct_places(DAT_00780ee0.elements, DAT_00780ee0.count);
-        DAT_00780ee0.count = 0;
+    clear(g_production_building, g_null_object_pages);
+    clear(g_page_builder, g_null_object_pages);
+    if (g_page_places.count > 0) {
+        destruct_places(g_page_places.elements, g_page_places.count);
+        g_page_places.count = 0;
     }
     if (page_tabs)
         for (int i = 0; slot = page_tabs->page(i), page; i++) {
             if (page->class_bits() == 8)
-                page->field_158.FUN_005259a0(0, -1, 1);
+                page->item_meshes.set_mesh_count(0, -1, 1);
             else if (page->class_bits() == 9)
                 page->forget_meshes();
         }
@@ -2367,7 +2374,7 @@ static __forceinline int shown_for(MapObject *&object)
             return 1;
         }
         if (IS_A(object, OBJECT_BUILDING) &&
-            ((Building *)object)->FUN_0042ea00() && own(object)) {
+            ((Building *)object)->get_makes_units() && own(object)) {
             return 2;
         }
     }
@@ -2375,7 +2382,7 @@ static __forceinline int shown_for(MapObject *&object)
 }
 // Shows what's selected. What it returns tells whether the panel is to be
 // opened (1) or closed (2)
-int ProductionPanel::FUN_004f3040()
+int ProductionPanel::show_selected()
 {
     MapObject *object = 0;
     int change;
@@ -2388,36 +2395,36 @@ int ProductionPanel::FUN_004f3040()
         change = g_panels_shown & 0x20 ? 0 : 1;
     else
         change = g_panels_shown & 0x20 ? 2 : 0;
-    if (field_90 == 1)
-        FUN_004f35f0(DAT_00780ecc);
-    else if (field_90 == 2)
-        FUN_004f35f0(g_production_building);
-    field_90 = shows;
+    if (shown_kind == 1)
+        keep_place(g_page_builder);
+    else if (shown_kind == 2)
+        keep_place(g_production_building);
+    shown_kind = shows;
     if (!shows) {
-        clear(g_production_building, DAT_00733cb0);
-        clear(DAT_00780ecc, DAT_00733cb0);
+        clear(g_production_building, g_null_object_pages);
+        clear(g_page_builder, g_null_object_pages);
     } else if (shows == 2) {
-        clear(DAT_00780ecc, DAT_00733cb0);
-        FUN_004f3a70(object);
+        clear(g_page_builder, g_null_object_pages);
+        show_building(object);
     } else {
-        clear(g_production_building, DAT_00733cb0);
-        FUN_004f4040(object);
+        clear(g_production_building, g_null_object_pages);
+        show_builder(object);
     }
     return change;
 }
 
-int ProductionPanel::FUN_004f3350()
+int ProductionPanel::show_selected_building()
 {
-    if (field_90 != 2) {
+    if (shown_kind != 2) {
         ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
         int i = -1;
         while (List<Inline>::next_live(*selected, i)) {
             Building *building = (Building *)(*selected)->elements[i];
             if (IS_A(building, OBJECT_BUILDING)
-                && building->FUN_0042ea00() && building->player_part()) {
+                && building->get_makes_units() && building->player_part()) {
                 WORD bit = g_interface->get_part()->player->player_bit;
                 if (bit == building->player_part()->player->player_bit)
-                    return FUN_004f3040();
+                    return show_selected();
             }
         }
     }
@@ -2427,55 +2434,55 @@ int ProductionPanel::FUN_004f3350()
 // The labs' and the factories' pages filled again. A page is set through a
 // reference, as the game's code has it: it tests the inline's 0 again
 #define FILL_PRODUCTION()                                                     \
-    Class_00734448 *page;                                                     \
+    ProductionPage *page;                                                     \
     Dialog *&slot = (Dialog *&)page;                                          \
-    if (field_90 == 2 && page_tabs)                                           \
+    if (shown_kind == 2 && page_tabs)                                         \
         for (int i = 0; slot = page_tabs->page(i), page; i++)                 \
             if (page->class_bits() == 8)                                      \
-                page->FUN_004f58d0();
+                page->refill();
 
-void ProductionPanel::FUN_004f34c0(int id, int other, BYTE change)
+void ProductionPanel::record_changed(int id, int other, BYTE change)
 {
     FILL_PRODUCTION()
 }
 
-void ProductionPanel::FUN_004f3510(int id)
+void ProductionPanel::record_added(int id)
 {
     FILL_PRODUCTION()
 }
 
-void ProductionPanel::FUN_004f3560(int item)
+void ProductionPanel::research_done(int item)
 {
-    FUN_004f3580();
+    refill_pages();
 }
 
-void ProductionPanel::FUN_004f3570(int entry, int enabled)
+void ProductionPanel::building_enabled(int entry, int enabled)
 {
-    FUN_004f3580();
+    refill_pages();
 }
 
-void ProductionPanel::FUN_004f3580()
+void ProductionPanel::refill_pages()
 {
     ItemPage *page;
     Dialog *&slot = (Dialog *&)page;
-    if ((field_90 == 1 || field_90 == 2) && page_tabs && field_90)
+    if ((shown_kind == 1 || shown_kind == 2) && page_tabs && shown_kind)
         for (int i = 0; slot = page_tabs->page(i), page; i++) {
             if (page->class_bits() == 8)
-                ((Class_00734448 *)page)->FUN_004f58d0();
+                ((ProductionPage *)page)->refill();
             else if (page->class_bits() == 9)
-                ((Class_00734550 *)page)->FUN_004f6c50();
+                ((BuilderPage *)page)->refill();
         }
 }
 
 static __forceinline int place_of(CountedObject *object)
 {
-    for (int i = 0, count = DAT_00780ee0.count; i < count; i++)
-        if (DAT_00780ee0.elements[i].field_0 == object)
+    for (int i = 0, count = g_page_places.count; i < count; i++)
+        if (g_page_places.elements[i].object == object)
             return i;
     return -1;
 }
 
-void ProductionPanel::FUN_004f3900(CountedObject *object)
+void ProductionPanel::show_kept_place(CountedObject *object)
 {
     int place = place_of(object);
     if (page_tabs && page_tabs->labels.count) {
@@ -2483,10 +2490,10 @@ void ProductionPanel::FUN_004f3900(CountedObject *object)
         if (place == -1)
             shown = 0;
         else {
-            shown = DAT_00780ee0.elements[place].field_4;
+            shown = g_page_places.elements[place].page;
             if (shown >= page_tabs->labels.count)
                 shown = 0;
-            int count = DAT_00780ee0.elements[place].field_8.count;
+            int count = g_page_places.elements[place].first_items.count;
             if (count > page_tabs->labels.count)
                 count = page_tabs->labels.count;
             ItemPage *page;
@@ -2494,15 +2501,15 @@ void ProductionPanel::FUN_004f3900(CountedObject *object)
             for (int i = 0; i < count; i++) {
                 slot = page_tabs->page(i);
                 if (page)
-                    page->show_from(DAT_00780ee0.elements[place].field_8.elements[i]);
+                    page->show_from(g_page_places.elements[place].first_items.elements[i]);
             }
         }
         if (page_tabs->page_index != -1 && page_tabs->page_index != shown) {
-            ((ItemPage *)page_tabs->current())->FUN_004e6260(1, 0);
+            ((ItemPage *)page_tabs->current())->keep_tips_shown(1, 0);
             if (page_tabs->page(shown))
-                ((ItemPage *)page_tabs->page(shown))->FUN_004e6260(0, 1);
+                ((ItemPage *)page_tabs->page(shown))->keep_tips_shown(0, 1);
         }
-        page_tabs->FUN_00639e80(shown);
+        page_tabs->show_page(shown);
     }
 }
 
@@ -2512,77 +2519,77 @@ void ProductionPanel::FUN_004f3900(CountedObject *object)
 extern "C" int __stdcall LS_004f40d0(CActive *object, int kind)
 {
     if (kind == 2 && object
-        && (object->LS_00478fe0_s396(0x27) || object->LS_00478fe0_s396(0x28)
-            || object->LS_00478fe0_s396(0x26) || object->LS_00478fe0_s396(0x25)
-            || object->LS_00478fe0_s396(0x23) || object->LS_00478fe0_s396(0x22)
-            || object->LS_00478fe0_s396(0x21)))
+        && (object->has_command(0x27) || object->has_command(0x28)
+            || object->has_command(0x26) || object->has_command(0x25)
+            || object->has_command(0x23) || object->has_command(0x22)
+            || object->has_command(0x21)))
         return 1;
     PlayerPart *part = g_interface->get_part();
     int race = part->player->race;
     for (int i = 0; i < g_parameters.groups.count; i++) {
         int id = i << 16;
-        if (g_parameters.groups.elements[id >> 16].field_8 == 4
-            && g_parameters.groups.elements[id >> 16].field_4 == race
+        if (g_parameters.groups.elements[id >> 16].entry_type == 4
+            && g_parameters.groups.elements[id >> 16].side == race
             && (int)values_of(id)[33].word == kind)
             return 1;
     }
     return 0;
 }
 
-void ProductionPanel::FUN_004f4040(CountedObject *object)
+void ProductionPanel::show_builder(CountedObject *object)
 {
     if (page_tabs) {
         page_tabs->close();
         page_tabs = 0;
     }
-    FUN_004f4af0();
+    close_page_tips();
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     page_tabs = tabs ? tabs->construct() : 0;
-    page_tabs->FUN_00639560(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
-    set_vehicle(DAT_00780ecc, object);
+    page_tabs->make_tabs(0x90000000, TEMPORARY(inner_place()), this, 0x6014, 0);
+    set_vehicle(g_page_builder, object);
     for (int i = 0, tab = 0; i < 4; i++) {
-        if (!LS_004f40d0((CActive *)DAT_00780ecc, i))
+        if (!LS_004f40d0((CActive *)g_page_builder, i))
             continue;
-        Class_00734550 *memory = (Class_00734550 *)allocate_cleared(sizeof *memory);
-        Class_00734550 *page = memory ? memory->construct() : 0;
-        page->FUN_004f6600(page_tabs, tab++, i, i == 2);
+        BuilderPage *memory = (BuilderPage *)allocate_cleared(sizeof *memory);
+        BuilderPage *page = memory ? memory->construct() : 0;
+        page->make_builder_page(page_tabs, tab++, i, i == 2);
         if (page)
             page->give_up();
     }
-    FUN_004f3900(DAT_00780ecc);
+    show_kept_place(g_page_builder);
     make_page_tips();
 }
 
-void ProductionPanel::FUN_004f4190()
+void ProductionPanel::object_gone()
 {
     if (page_tabs) {
         page_tabs->close();
         page_tabs = 0;
     }
-    close_tips(field_98);
+    close_tips(tab_tips);
 }
 
-void ProductionPanel::FUN_004f4af0()
+void ProductionPanel::close_page_tips()
 {
-    Tips *tips = &field_98;
+    Tips *tips = &tab_tips;
     int count = tips->count;
     for (int i = 0; i < count; i++) {
-        if (field_98.elements[i] && field_98.elements[i]->FUN_00546c50_s3())
-            field_98.elements[i]->FUN_0063aa60();
-        set_window(field_98.elements[i], NO_TIP);
+        if (tab_tips.elements[i] && tab_tips.elements[i]->is_window_open())
+            tab_tips.elements[i]->close_tip();
+        set_window(tab_tips.elements[i], NO_TIP);
     }
-    empty_tips(field_98);
+    empty_tips(tab_tips);
 }
 
-Class_0073c5d0 *ProductionPanel::FUN_004f4bb0(int *id, int *index)
+InnerDialog *ProductionPanel::record_under_mouse(int *id, int *index)
 {
-    if (page_tabs && field_90 && page_tabs->current() &&
+    if (page_tabs && shown_kind && page_tabs->current() &&
         page_tabs->current()->class_bits() == 8) {
-        int y = DAT_00a3d534 / 8;
+        int y = g_mouse_position_y / 8;
         int x = g_mouse_position / 8;
         if (is_in(inner_place(), x, y)) {
-            ((Class_00734448 *)page_tabs->current())->FUN_004f6220(id, index);
-            return (Class_0073c5d0 *)page_tabs->current();
+            ((ProductionPage *)page_tabs->current())->record_under_mouse(id, index);
+            return (InnerDialog *)page_tabs->current();
         }
     }
     *id = -1;
@@ -2592,47 +2599,47 @@ Class_0073c5d0 *ProductionPanel::FUN_004f4bb0(int *id, int *index)
 
 // --- the page of what a building makes --------------------------------------
 
-Class_00734448 *Class_00734448::FUN_004f4ca0(unsigned flags)
+ProductionPage *ProductionPage::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    destroy_words(field_288);
-    destroy_words(field_274);
-    destroy_words(field_260);
+    destroy_words(queued_counts);
+    destroy_words(next_counts);
+    destroy_words(record_ids);
     destruct();
     if (flags & 1)
         deallocate(this);
     return this;
 }
 
-int Class_00734448::FUN_004f5470()
+int ProductionPage::own_class_bits()
 {
     return 8;
 }
 
-STATIC_TEXT(DAT_00780e8c, FUN_004f58a0)
-extern "C" BYTE DAT_00780e90;
+STATIC_TEXT(g_production_refreshed_count_text, destruct_production_refreshed_count_text)
+extern "C" BYTE g_refresh_statics_5;
 
 // How many of a record are asked for, as text: with the queue made over and
 // over, those next in it and those in all of it
-__forceinline void Class_00734448::count_text(WideText &text, int next, int all)
+__forceinline void ProductionPage::count_text(WideText &text, int next, int all)
 {
-    if (next <= 0 && (!field_29c || all <= 0))
+    if (next <= 0 && (!is_repeating || all <= 0))
         empty_text(text);
-    else if (field_29c)
+    else if (is_repeating)
         format_wide(&text, L"%d/%d", next, all);
     else
         format_wide(&text, L"%d", next);
 }
 
-void Class_00734448::FUN_004f5480()
+void ProductionPage::refresh()
 {
-    if (field_244 != DAT_0078144c) {
-        field_244 = DAT_0078144c;
-        FUN_004e6810();
+    if (had_hidden_arrows != g_hide_unusable_arrows) {
+        had_hidden_arrows = g_hide_unusable_arrows;
+        refresh_arrow_hiding();
     }
-    if (field_248 != g_items_have_tips) {
-        field_248 = g_items_have_tips;
-        FUN_004e8a80();
+    if (had_tips != g_items_have_tips) {
+        had_tips = g_items_have_tips;
+        make_item_controls();
     }
     Text limit;
     if (!limit.buffer->length)
@@ -2641,102 +2648,103 @@ void Class_00734448::FUN_004f5480()
         return;
     int made = g_production_building->FUN_0042ee30();
     int state = g_production_building->state;
-    if (state != 1 || field_2a0 != made) {
-        if (field_14c != -1 && field_2ac) {
-            field_2ac = 0;
-            FUN_004ec280(field_14c, TEMPORARY(Text()));
+    if (state != 1 || record_being_made != made) {
+        if (progress_item != -1 && is_held_by_limit) {
+            is_held_by_limit = 0;
+            set_own_tip_text(progress_item, TEMPORARY(Text()));
         }
-        FUN_004ed0d0();
+        hide_progress_bar();
     }
-    field_2a0 = made;
+    record_being_made = made;
     if (state == 1 && made != -1) {
-        if (field_14c == -1) {
-            int index = field_260.index_of(made);
+        if (progress_item == -1) {
+            int index = record_ids.index_of(made);
             if (index != -1) {
-                field_2a4 = g_production_building->FUN_0042ee40();
-                field_2a8 = g_production_building->FUN_0042ee60();
-                FUN_004eccd0(index, field_2a4, field_2a4 - field_2a8);
-                field_2ac = g_production_building->FUN_0042ee80();
-                if (field_2ac)
-                    FUN_004ec280(index, &limit);
+                ticks_whole = g_production_building->FUN_0042ee40();
+                ticks_done = g_production_building->FUN_0042ee60();
+                show_progress_bar(index, ticks_whole, ticks_whole - ticks_done);
+                is_held_by_limit = g_production_building->FUN_0042ee80();
+                if (is_held_by_limit)
+                    set_own_tip_text(index, &limit);
             }
         } else {
             int done = g_production_building->FUN_0042ee60();
             int all = g_production_building->FUN_0042ee40();
-            if (done != field_2a8 || all != field_2a4) {
-                field_2a8 = done;
-                if (all != field_2a4) {
-                    field_2a4 = all;
-                    field_150 = all;
-                    field_154 = all - done;
-                    if (field_220) {
-                        field_220->set_range(0, all);
-                        field_220->set_value(field_154);
+            if (done != ticks_done || all != ticks_whole) {
+                ticks_done = done;
+                if (all != ticks_whole) {
+                    ticks_whole = all;
+                    progress_whole = all;
+                    progress_left = all - done;
+                    if (progress_bar) {
+                        progress_bar->set_range(0, all);
+                        progress_bar->set_value(progress_left);
                     }
                 } else {
-                    field_154 = field_2a4 - done;
-                    if (field_220)
-                        field_220->set_value(field_154);
+                    progress_left = ticks_whole - done;
+                    if (progress_bar)
+                        progress_bar->set_value(progress_left);
                 }
             }
             int held = g_production_building->FUN_0042ee80();
-            if (held != field_2ac) {
-                field_2ac = held;
-                if (field_14c != -1)
-                    FUN_004ec280(field_14c, held ? &limit : TEMPORARY(Text()));
+            if (held != is_held_by_limit) {
+                is_held_by_limit = held;
+                if (progress_item != -1)
+                    set_own_tip_text(progress_item, held ? &limit : TEMPORARY(Text()));
             }
         }
     }
-    int was = field_29c;
-    field_29c = g_production_building->FUN_0042ed10();
+    int was = is_repeating;
+    is_repeating = g_production_building->FUN_0042ed10();
     int changed = 0;
-    if (field_29c != was)
+    if (is_repeating != was)
         changed = 1;
-    for (int i = 0, count = field_260.count; i < count; i++) {
-        int next = g_production_building->FUN_0042edb0(field_260.elements[i]);
-        int all = g_production_building->FUN_0042ee00(field_260.elements[i]);
-        if (next != field_274.elements[i] || field_29c && all != field_288.elements[i] ||
+    for (int i = 0, count = record_ids.count; i < count; i++) {
+        int next = g_production_building->FUN_0042edb0(record_ids.elements[i]);
+        int all = g_production_building->FUN_0042ee00(record_ids.elements[i]);
+        if (next != next_counts.elements[i] || is_repeating && all != queued_counts.elements[i] ||
             changed) {
-            START_STATIC(DAT_00780e8c, DAT_00780e90, 1, FUN_004f58a0)
-            field_274.elements[i] = next;
-            field_288.elements[i] = all;
-            count_text(DAT_00780e8c, next, all);
-            FUN_004ec680(i, &DAT_00780e8c);
+            START_STATIC(g_production_refreshed_count_text, g_refresh_statics_5, 1,
+                         destruct_production_refreshed_count_text)
+            next_counts.elements[i] = next;
+            queued_counts.elements[i] = all;
+            count_text(g_production_refreshed_count_text, next, all);
+            set_third_text(i, &g_production_refreshed_count_text);
         }
     }
 }
 
-STATIC_TEXT(DAT_00780e84, FUN_004f60f0)
-STATIC_TEXT(DAT_00780e80, FUN_004f60c0)
-STATIC_TEXT(DAT_00780e7c, FUN_004f6090)
-STATIC_TEXT(DAT_00780e78, FUN_004f6060)
-STATIC_TEXT(DAT_00780e74, FUN_004f6030)
-STATIC_TEXT(DAT_00780e70, FUN_004f6000)
-STATIC_TEXT(DAT_00780e6c, FUN_004f5fd0)
-extern "C" BYTE DAT_00780e88;
+STATIC_TEXT(g_production_name_text, destruct_production_name_text)
+STATIC_TEXT(g_production_number_text, destruct_production_number_text)
+STATIC_TEXT(g_production_count_text, destruct_production_count_text)
+STATIC_TEXT(g_production_limit_text, destruct_production_limit_text)
+STATIC_TEXT(g_unit_limit_reached_text, destruct_unit_limit_reached_text)
+STATIC_TEXT(g_new_unit_group_format_in_pages_text, destruct_new_unit_group_format_in_pages_text)
+STATIC_TEXT(g_production_group_text, destruct_production_group_text)
+extern "C" BYTE g_refill_statics_6;
 
 // The records the building makes: of the first kind and the second in one
 // of kind 0x21, of the third in one of kind 7, the first in one of kind 6
-void Class_00734448::FUN_004f58d0()
+void ProductionPage::refill()
 {
-    START_STATIC(DAT_00780e84, DAT_00780e88, 1, FUN_004f60f0)
-    START_STATIC(DAT_00780e80, DAT_00780e88, 2, FUN_004f60c0)
-    START_STATIC(DAT_00780e7c, DAT_00780e88, 4, FUN_004f6090)
-    START_STATIC(DAT_00780e78, DAT_00780e88, 8, FUN_004f6060)
-    START_STATIC(DAT_00780e74, DAT_00780e88, 0x10, FUN_004f6030)
-    Class_00731034 *groups = g_interface->FUN_00490ce0();
-    if (!DAT_00780e74.buffer->length)
-        look_up_text(&DAT_00780e74, "translateUnitLimitReached");
-    field_23c = first_item;
-    FUN_004e86a0();
-    field_260.clear();
-    field_274.clear();
-    field_288.clear();
-    field_2a0 = -1;
-    field_2ac = 0;
+    START_STATIC(g_production_name_text, g_refill_statics_6, 1, destruct_production_name_text)
+    START_STATIC(g_production_number_text, g_refill_statics_6, 2, destruct_production_number_text)
+    START_STATIC(g_production_count_text, g_refill_statics_6, 4, destruct_production_count_text)
+    START_STATIC(g_production_limit_text, g_refill_statics_6, 8, destruct_production_limit_text)
+    START_STATIC(g_unit_limit_reached_text, g_refill_statics_6, 0x10, destruct_unit_limit_reached_text)
+    BuildingGroupsArray *groups = g_interface->get_building_groups();
+    if (!g_unit_limit_reached_text.buffer->length)
+        look_up_text(&g_unit_limit_reached_text, "translateUnitLimitReached");
+    first_after_filling = first_item;
+    begin_filling();
+    record_ids.clear();
+    next_counts.clear();
+    queued_counts.clear();
+    record_being_made = -1;
+    is_held_by_limit = 0;
     if (!g_production_building)
         return;
-    int place = g_interface->FUN_00490cf0(g_production_building);
+    int place = g_interface->index_in_building_groups(g_production_building);
     ProductionRecordArray *own;
     ProductionRecordArray *more;
     unsigned kind = g_production_building->entry_values[31];
@@ -2752,7 +2760,7 @@ void Class_00734448::FUN_004f58d0()
             own = &g_interface->get_part()->player->research->records[1];
         more = 0;
     }
-    field_29c = g_production_building->FUN_0042ed10();
+    is_repeating = g_production_building->FUN_0042ed10();
     int first = 0;
     int last = 0;
     do {
@@ -2767,92 +2775,95 @@ void Class_00734448::FUN_004f58d0()
             last = 1;
         }
         for (int i = 0, count = records->count; i < count; i++) {
-            if (!(field_25c & records->elements[i].field_c))
+            if (!(record_kinds & records->elements[i].kind_flags))
                 continue;
             int id = records->elements[i].record_id;
             int next = g_production_building->FUN_0042edb0(id);
             int all = g_production_building->FUN_0042ee00(id);
-            field_260.add(id);
-            field_274.add(next);
-            field_288.add(all);
-            share_text(DAT_00780e84, records->elements[i].record_name);
+            record_ids.add(id);
+            next_counts.add(next);
+            queued_counts.add(all);
+            share_text(g_production_name_text, records->elements[i].record_name);
             if (place != -1) {
-                int group = g_interface->FUN_00490d20(id, &groups->elements[place]);
+                int group = g_interface->index_of_group_button(id, &groups->elements[place]);
                 if (group != -1) {
-                    START_STATIC(DAT_00780e70, DAT_00780e88, 0x20, FUN_004f6000)
-                    START_STATIC(DAT_00780e6c, DAT_00780e88, 0x40, FUN_004f5fd0)
-                    if (!DAT_00780e70.buffer->length)
-                        look_up_text(&DAT_00780e70, "translateNewUnitGroupFormat");
-                    format_wide(&DAT_00780e6c, DAT_00780e70.buffer->text,
-                                 groups->elements[place].field_4.elements[group].field_4 + 1);
-                    WideText &name = DAT_00780e84;
+                    START_STATIC(g_new_unit_group_format_in_pages_text, g_refill_statics_6, 0x20,
+                                 destruct_new_unit_group_format_in_pages_text)
+                    START_STATIC(g_production_group_text, g_refill_statics_6, 0x40,
+                                 destruct_production_group_text)
+                    if (!g_new_unit_group_format_in_pages_text.buffer->length)
+                        look_up_text(&g_new_unit_group_format_in_pages_text, "translateNewUnitGroupFormat");
+                    format_wide(&g_production_group_text, g_new_unit_group_format_in_pages_text.buffer->text,
+                                 groups->elements[place].group_buttons.elements[group].field_4 + 1);
+                    WideText &name = g_production_name_text;
                     name.append('\n');
-                    name.append(DAT_00780e6c.buffer->text);
+                    name.append(g_production_group_text.buffer->text);
                 }
             }
-            format_wide(&DAT_00780e80, L"%d", records->elements[i].field_14);
-            count_text(DAT_00780e7c, next, all);
+            format_wide(&g_production_number_text, L"%d", records->elements[i].cost);
+            count_text(g_production_count_text, next, all);
             int making = g_production_building->FUN_0042ee30() == id && g_production_building->state == 1;
             if (making && g_production_building->FUN_0042ee80()) {
-                field_2ac = 1;
-                share_text(DAT_00780e78, DAT_00780e74);
+                is_held_by_limit = 1;
+                share_text(g_production_limit_text, g_unit_limit_reached_text);
             } else
-                empty_text(DAT_00780e78);
-            FUN_004ea200(&DAT_00780e84, &DAT_00780e80, &DAT_00780e7c, &DAT_00780e78, -1, -1);
+                empty_text(g_production_limit_text);
+            add_item(&g_production_name_text, &g_production_number_text, &g_production_count_text,
+                     &g_production_limit_text, -1, -1);
             if (making) {
-                field_2a0 = id;
-                field_2a4 = g_production_building->FUN_0042ee40();
-                field_2a8 = g_production_building->FUN_0042ee60();
-                FUN_004eccd0(field_260.count - 1, field_2a4, field_2a4 - field_2a8);
+                record_being_made = id;
+                ticks_whole = g_production_building->FUN_0042ee40();
+                ticks_done = g_production_building->FUN_0042ee60();
+                show_progress_bar(record_ids.count - 1, ticks_whole, ticks_whole - ticks_done);
             }
         }
     } while (!last);
-    FUN_004e7800();
+    finish_filling();
 }
 
-int Class_00734448::FUN_004f6120(int index, int twice)
+int ProductionPage::own_item_pressed(int index, int twice)
 {
-    if (!twice && index < field_260.count)
-        g_interface->FUN_0048d450(field_260.elements[index], 1);
+    if (!twice && index < record_ids.count)
+        g_interface->FUN_0048d450(record_ids.elements[index], 1);
     return 1;
 }
 
-int Class_00734448::FUN_004f6160(int index)
+int ProductionPage::own_item_right_pressed(int index)
 {
-    if (index < field_260.count) {
-        g_interface->FUN_0048d450(field_260.elements[index], 0);
-        if (field_274.elements[index] > 0 ||
-            field_29c && index < field_288.count && field_288.elements[index] > 0)
+    if (index < record_ids.count) {
+        g_interface->FUN_0048d450(record_ids.elements[index], 0);
+        if (next_counts.elements[index] > 0 ||
+            is_repeating && index < queued_counts.count && queued_counts.elements[index] > 0)
             return 1;
     }
     return 0;
 }
 
-float Class_00734448::FUN_004f61d0(int)
+float ProductionPage::own_turning_speed(int)
 {
-    return DAT_00733cbc;
+    return g_production_turning_speed;
 }
 
-const Type_004e4970 *Class_00734448::FUN_004f61e0(int index, Mesh **meshes)
+const MeshPose *ProductionPage::own_get_item_meshes(int index, Mesh **meshes)
 {
     if (g_production_building) {
-        ProductionRecord *record = g_production_building->FUN_0042ec60(field_260.elements[index]);
+        ProductionRecord *record = g_production_building->record_in_production(record_ids.elements[index]);
         if (record)
             return FUN_004e47c0(record, meshes, 1);
     }
     return 0;
 }
 
-int Class_00734448::FUN_004f6220(int *id, int *index)
+int ProductionPage::record_under_mouse(int *id, int *index)
 {
     int x = g_mouse_position / 8;
-    int y = DAT_00a3d534 / 8;
+    int y = g_mouse_position_y / 8;
     for (int i = 0; i < item_buttons.count; i++) {
         const RECT *where = &item_buttons.elements[i]->screen_place;
         POINT mouse = {x, y};
         if (PtInRect(where, mouse)) {
-            if (first_item + i < field_260.count) {
-                *id = field_260.elements[first_item + i];
+            if (first_item + i < record_ids.count) {
+                *id = record_ids.elements[first_item + i];
                 *index = first_item + i;
                 return *id;
             }
@@ -2868,10 +2879,10 @@ int Class_00734448::FUN_004f6220(int *id, int *index)
 
 // --- the pages of what an object can build ----------------------------------
 
-Class_00734550 *Class_00734550::FUN_004f65a0(unsigned flags)
+BuilderPage *BuilderPage::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    destroy_words(field_260);
+    destroy_words(building_ids);
     destruct();
     if (flags & 1)
         deallocate(this);
@@ -2879,36 +2890,36 @@ Class_00734550 *Class_00734550::FUN_004f65a0(unsigned flags)
 }
 
 // The commands a unit can be given that build: the ones after the buildings
-extern "C" WORD DAT_00746684[8];
+extern "C" WORD g_later_commands[8];
 
 // The pages' names, long and short
-STATIC_TEXT(DAT_00780e54, FUN_004f6c10)
-STATIC_TEXT(DAT_00780e50, FUN_004f6be0)
-STATIC_TEXT(DAT_00780e4c, FUN_004f6bb0)
-STATIC_TEXT(DAT_00780e48, FUN_004f6b80)
-STATIC_TEXT(DAT_00780e44, FUN_004f6b50)
-STATIC_TEXT(DAT_00780e40, FUN_004f6b20)
-STATIC_TEXT(DAT_00780e3c, FUN_004f6af0)
-STATIC_TEXT(DAT_00780e38, FUN_004f6ac0)
-extern "C" BYTE DAT_00780e58;
+STATIC_TEXT(g_tab_buildings_production_long_text, destruct_tab_buildings_production_long_text)
+STATIC_TEXT(g_tab_buildings_production_short_text, destruct_tab_buildings_production_short_text)
+STATIC_TEXT(g_tab_buildings_economy_long_text, destruct_tab_buildings_economy_long_text)
+STATIC_TEXT(g_tab_buildings_economy_short_text, destruct_tab_buildings_economy_short_text)
+STATIC_TEXT(g_tab_buildings_defense_long_text, destruct_tab_buildings_defense_long_text)
+STATIC_TEXT(g_tab_buildings_defense_short_text, destruct_tab_buildings_defense_short_text)
+STATIC_TEXT(g_tab_buildings_other_long_text, destruct_tab_buildings_other_long_text)
+STATIC_TEXT(g_tab_buildings_other_short_text, destruct_tab_buildings_other_short_text)
+extern "C" BYTE g_make_builder_page_statics;
 
 // Which of the eight the commands of what's selected have, and how many
-__forceinline void Class_00734550::count_commands()
+__forceinline void BuilderPage::count_commands()
 {
-    SelectionCommandArray *commands = g_interface->FUN_0048de70();
-    field_278 = 0;
+    SelectionCommandArray *commands = g_interface->get_commands();
+    extra_commands = 0;
     int found = 0;
     for (int i = 0, count = commands->count; i < count; i++)
         for (int j = 0; j < 8; j++)
-            if (commands->elements[i].command_type == DAT_00746684[j]) {
+            if (commands->elements[i].command_type == g_later_commands[j]) {
                 found++;
-                field_278 |= 1 << j;
+                extra_commands |= 1 << j;
                 break;
             }
-    field_274 = found;
+    extra_command_count = found;
 }
 
-int Class_00734550::FUN_004f6600(TabControl *tabs, int index, int sort, int counted)
+int BuilderPage::make_builder_page(TabControl *tabs, int index, int sort, int counted)
 {
     WideText name;
     WideText name_short;
@@ -2916,86 +2927,94 @@ int Class_00734550::FUN_004f6600(TabControl *tabs, int index, int sort, int coun
     name_short.init();
     switch (sort) {
     case 0:
-        START_STATIC(DAT_00780e54, DAT_00780e58, 1, FUN_004f6c10)
-        START_STATIC(DAT_00780e50, DAT_00780e58, 2, FUN_004f6be0)
-        if (!DAT_00780e54.buffer->length) {
-            look_up_text(&DAT_00780e54, "translateTabBuildingsProductionLong");
-            look_up_text(&DAT_00780e50, "translateTabBuildingsProductionShort");
+        START_STATIC(g_tab_buildings_production_long_text, g_make_builder_page_statics, 1,
+                     destruct_tab_buildings_production_long_text)
+        START_STATIC(g_tab_buildings_production_short_text, g_make_builder_page_statics, 2,
+                     destruct_tab_buildings_production_short_text)
+        if (!g_tab_buildings_production_long_text.buffer->length) {
+            look_up_text(&g_tab_buildings_production_long_text, "translateTabBuildingsProductionLong");
+            look_up_text(&g_tab_buildings_production_short_text, "translateTabBuildingsProductionShort");
         }
-        share_text(name, DAT_00780e54);
-        share_text(name_short, DAT_00780e50);
+        share_text(name, g_tab_buildings_production_long_text);
+        share_text(name_short, g_tab_buildings_production_short_text);
         break;
     case 1:
-        START_STATIC(DAT_00780e4c, DAT_00780e58, 4, FUN_004f6bb0)
-        START_STATIC(DAT_00780e48, DAT_00780e58, 8, FUN_004f6b80)
-        if (!DAT_00780e4c.buffer->length) {
-            look_up_text(&DAT_00780e4c, "translateTabBuildingsEconomyLong");
-            look_up_text(&DAT_00780e48, "translateTabBuildingsEconomyShort");
+        START_STATIC(g_tab_buildings_economy_long_text, g_make_builder_page_statics, 4,
+                     destruct_tab_buildings_economy_long_text)
+        START_STATIC(g_tab_buildings_economy_short_text, g_make_builder_page_statics, 8,
+                     destruct_tab_buildings_economy_short_text)
+        if (!g_tab_buildings_economy_long_text.buffer->length) {
+            look_up_text(&g_tab_buildings_economy_long_text, "translateTabBuildingsEconomyLong");
+            look_up_text(&g_tab_buildings_economy_short_text, "translateTabBuildingsEconomyShort");
         }
-        share_text(name, DAT_00780e4c);
-        share_text(name_short, DAT_00780e48);
+        share_text(name, g_tab_buildings_economy_long_text);
+        share_text(name_short, g_tab_buildings_economy_short_text);
         break;
     case 2:
-        START_STATIC(DAT_00780e44, DAT_00780e58, 0x10, FUN_004f6b50)
-        START_STATIC(DAT_00780e40, DAT_00780e58, 0x20, FUN_004f6b20)
-        if (!DAT_00780e44.buffer->length) {
-            look_up_text(&DAT_00780e44, "translateTabBuildingsDefenseLong");
-            look_up_text(&DAT_00780e40, "translateTabBuildingsDefenseShort");
+        START_STATIC(g_tab_buildings_defense_long_text, g_make_builder_page_statics, 0x10,
+                     destruct_tab_buildings_defense_long_text)
+        START_STATIC(g_tab_buildings_defense_short_text, g_make_builder_page_statics, 0x20,
+                     destruct_tab_buildings_defense_short_text)
+        if (!g_tab_buildings_defense_long_text.buffer->length) {
+            look_up_text(&g_tab_buildings_defense_long_text, "translateTabBuildingsDefenseLong");
+            look_up_text(&g_tab_buildings_defense_short_text, "translateTabBuildingsDefenseShort");
         }
-        share_text(name, DAT_00780e44);
-        share_text(name_short, DAT_00780e40);
+        share_text(name, g_tab_buildings_defense_long_text);
+        share_text(name_short, g_tab_buildings_defense_short_text);
         break;
     case 3:
-        START_STATIC(DAT_00780e3c, DAT_00780e58, 0x40, FUN_004f6af0)
-        START_STATIC(DAT_00780e38, DAT_00780e58, 0x80, FUN_004f6ac0)
-        if (!DAT_00780e3c.buffer->length) {
-            look_up_text(&DAT_00780e3c, "translateTabBuildingsOtherLong");
-            look_up_text(&DAT_00780e38, "translateTabBuildingsOtherShort");
+        START_STATIC(g_tab_buildings_other_long_text, g_make_builder_page_statics, 0x40,
+                     destruct_tab_buildings_other_long_text)
+        START_STATIC(g_tab_buildings_other_short_text, g_make_builder_page_statics, 0x80,
+                     destruct_tab_buildings_other_short_text)
+        if (!g_tab_buildings_other_long_text.buffer->length) {
+            look_up_text(&g_tab_buildings_other_long_text, "translateTabBuildingsOtherLong");
+            look_up_text(&g_tab_buildings_other_short_text, "translateTabBuildingsOtherShort");
         }
-        share_text(name, DAT_00780e3c);
-        share_text(name_short, DAT_00780e38);
+        share_text(name, g_tab_buildings_other_long_text);
+        share_text(name_short, g_tab_buildings_other_short_text);
         break;
     }
     if (counted)
         count_commands();
     else
-        field_274 = 0;
-    int made = FUN_004e5550(tabs, index, &name, &name_short);
-    field_25c = sort;
-    FUN_004f6c50();
+        extra_command_count = 0;
+    int made = make_item_page(tabs, index, &name, &name_short);
+    building_group = sort;
+    refill();
     name_short.release();
     name_short.buffer = 0;
     name.release();
     return made;
 }
 
-int Class_00734550::FUN_004f6c40()
+int BuilderPage::own_class_bits()
 {
     return 9;
 }
 
-STATIC_TEXT(DAT_00780e30, FUN_004f7140)
-STATIC_TEXT(DAT_00780e2c, FUN_004f7110)
-extern "C" BYTE DAT_00780e34;
+STATIC_TEXT(g_builder_building_name_text, destruct_builder_building_name_text)
+STATIC_TEXT(g_builder_building_cost_text, destruct_builder_building_cost_text)
+extern "C" BYTE g_refill_statics_7;
 
-int Class_00734550::FUN_004f7170(int index, int twice)
+int BuilderPage::own_item_pressed(int index, int twice)
 {
-    if (index < field_260.count)
-        g_interface->FUN_0048c550(field_260.elements[index]);
-    else if (index < field_274 + field_260.count) {
+    if (index < building_ids.count)
+        g_interface->choose_builder_building(building_ids.elements[index]);
+    else if (index < extra_command_count + building_ids.count) {
         int item;
         int n = -1;
         for (item = 0; item < 8; item++) {
-            if (field_278 & 1 << item)
+            if (extra_commands & 1 << item)
                 n++;
-            if (n == index - field_260.count)
+            if (n == index - building_ids.count)
                 break;
         }
         if (item < 8) {
-            SelectionCommandArray *commands = g_interface->FUN_0048de70();
-            int command = commands->FUN_00477e00(DAT_00746684[item]);
+            SelectionCommandArray *commands = g_interface->get_commands();
+            int command = commands->index_of(g_later_commands[item]);
             if (command != -1)
-                g_interface->FUN_0048c900(&commands->elements[command], command);
+                g_interface->press_menu_command(&commands->elements[command], command);
         }
     }
     return 1;
@@ -3005,65 +3024,67 @@ int Class_00734550::FUN_004f7170(int index, int twice)
 static __forceinline int level_kind_is_one()
 {
     if (g_interface)
-        return g_interface->get_part()->get_level()->header.field_14 == 1;
+        return g_interface->get_part()->get_level()->header.liquid == 1;
     return 0;
 }
 
-void Class_00734550::FUN_004f6c50()
+void BuilderPage::refill()
 {
-    START_STATIC(DAT_00780e30, DAT_00780e34, 1, FUN_004f7140)
-    START_STATIC(DAT_00780e2c, DAT_00780e34, 2, FUN_004f7110)
-    field_23c = first_item;
-    FUN_004e86a0();
-    field_260.clear();
-    SortedNumberArray *buildings = g_interface->get_part()->FUN_004cf900();
+    START_STATIC(g_builder_building_name_text, g_refill_statics_7, 1, destruct_builder_building_name_text)
+    START_STATIC(g_builder_building_cost_text, g_refill_statics_7, 2, destruct_builder_building_cost_text)
+    first_after_filling = first_item;
+    begin_filling();
+    building_ids.clear();
+    SortedNumberArray *buildings = g_interface->get_part()->researched_items();
     int count = buildings->count;
     for (int i = 0; i < count; i++) {
         ParameterValue *values = values_of(buildings->elements[i]);
-        if ((int)values[33].word == field_25c &&
+        if ((int)values[33].word == building_group &&
             (values[31].word != 7 ||
              level_kind_is_one())) {
-            field_260.add(buildings->elements[i]);
+            building_ids.add(buildings->elements[i]);
             int cost = values[4].word;
             if (values[31].word == 0x19) {
                 int id = buildings->elements[i];
                 cost += values_of((id & 0xffff0000) + ((id & 0xffff) == 0))[4].word;
             }
-            format_wide(&DAT_00780e2c, L"%d", cost);
-            name_of(buildings->elements[i], DAT_00780e30);
-            FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
+            format_wide(&g_builder_building_cost_text, L"%d", cost);
+            name_of(buildings->elements[i], g_builder_building_name_text);
+            add_item(&g_builder_building_name_text, &g_builder_building_cost_text, TEMPORARY(Text()),
+                     TEMPORARY(Text()), -1, -1);
         }
     }
-    for (int j = 0; j < field_274; j++) {
-        FUN_004f72a0(j, &DAT_00780e30, &DAT_00780e2c);
-        FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
+    for (int j = 0; j < extra_command_count; j++) {
+        command_texts(j, &g_builder_building_name_text, &g_builder_building_cost_text);
+        add_item(&g_builder_building_name_text, &g_builder_building_cost_text, TEMPORARY(Text()),
+                 TEMPORARY(Text()), -1, -1);
     }
-    FUN_004e7800();
+    finish_filling();
 }
 
-float Class_00734550::FUN_004f7230(int)
+float BuilderPage::own_turning_speed(int)
 {
     return DAT_00733cc8;
 }
 
-const Type_004e4970 *Class_00734550::FUN_004f7240(int index, Mesh **meshes)
+const MeshPose *BuilderPage::own_get_item_meshes(int index, Mesh **meshes)
 {
-    if (index < field_260.count)
-        return FUN_004e4bd0(field_260.elements[index], meshes, 1);
-    if (index < field_274 + field_260.count) {
-        const Type_004e4970 *look = 0;
-        FUN_004f74e0(index - field_260.count, meshes, &look);
+    if (index < building_ids.count)
+        return entry_meshes(building_ids.elements[index], meshes, 1);
+    if (index < extra_command_count + building_ids.count) {
+        const MeshPose *look = 0;
+        command_meshes(index - building_ids.count, meshes, &look);
         return look;
     }
     return 0;
 }
 
-void Class_00734550::FUN_004f74e0(int index, Mesh **meshes, const Type_004e4970 **look)
+void BuilderPage::command_meshes(int index, Mesh **meshes, const MeshPose **look)
 {
     int n = -1;
     int i;
     for (i = 0; i < 8; i++) {
-        if (field_278 & 1 << i)
+        if (extra_commands & 1 << i)
             n++;
         if (n == index)
             break;
@@ -3074,8 +3095,8 @@ void Class_00734550::FUN_004f74e0(int index, Mesh **meshes, const Type_004e4970 
             set_mesh(meshes[0], load_mesh(values[i].text));
         for (int j = 0; j < 8; j++)
             clear_mesh(meshes[1 + j]);
-        *look = (const Type_004e4970 *)values_of((DAT_00746568 & 0xffff0000) +
-                                                 values[8 + i].word);
+        *look = (const MeshPose *)values_of((g_page_poses & 0xffff0000) +
+                                            values[8 + i].word);
     } else {
         *look = 0;
         for (int j = 0; j < 9; j++)

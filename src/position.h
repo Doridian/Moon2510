@@ -74,26 +74,26 @@ public:
 };
 
 // Three words read by a function of their own: at a building's +0x84 and
-// +0x90 (0x416cf0), at +0x2a8 of what the AI has in a level (0x57a710), which
+// +0x90 (BuildingBeam::own_read), at +0x2a8 of what the AI has in a level (PartAi::own_read), which
 // writes them as Position, and in another class
 class Type_006ff990 {
 public:
-    Type_006ff990() : field_0(0), field_2(0), field_4(0) {}
+    Type_006ff990() : x(0), y(0), z(0) {}
 
     int FUN_006ff990(Stream *stream);           // read from a stream; 1
     __forceinline void copy(const Type_006ff990 &other)
     {
-        field_0 = other.field_0;
-        field_2 = other.field_2;
-        field_4 = other.field_4;
+        x = other.x;
+        y = other.y;
+        z = other.z;
     }
 
-    short field_0;
-    short field_2;
-    short field_4;
+    short x;
+    short y;
+    short z;
 };
 
-// Three bytes: a unit's at +0x2e, after its position (0x476a50)
+// Three bytes: a unit's at +0x2e, after its position (MapObject::own_read)
 class Angles {
 public:
     int read(Stream *stream);                   // read from a stream; 1
@@ -101,8 +101,8 @@ public:
     void LS_005593f0(const Angles *from);           // made another's
 
     BYTE heading;
-    BYTE field_1;
-    BYTE field_2;
+    BYTE tilt;
+    BYTE roll;
 };
 
 // A RECT that saves itself: a level's edges (0x55d340)
@@ -115,20 +115,20 @@ public:
 // A position handed over by value: the copy constructor, which VC6 calls where
 // it's pushed, is 0x42cb30 (Position's here), whose address its name gives
 // to tools/hook.py
-struct Type_0042cb30 {
+struct PositionArgument {
 #ifdef PORT
-    Type_0042cb30(const Type_0042cb30 &other)
-        : field_0(other.field_0), field_2(other.field_2), field_4(other.field_4) {}
+    PositionArgument(const PositionArgument &other)
+        : x(other.x), y(other.y), z(other.z) {}
 #else
-    Type_0042cb30(const Type_0042cb30 &other);
+    PositionArgument(const PositionArgument &other);
 #endif
     const Position *position() const { return (const Position *)this; }
 
-    WORD field_0;
-    WORD field_2;
-    WORD field_4;
+    WORD x;
+    WORD y;
+    WORD z;
 };
 // (a macro: VC6 doesn't inline a function in such an argument)
-#define by_value(position) (*(const Type_0042cb30 *)&(position))
+#define by_value(position) (*(const PositionArgument *)&(position))
 
 #endif

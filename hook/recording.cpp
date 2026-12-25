@@ -10,7 +10,7 @@
 //   0x4c9d00). The part's tick empties it (0x4c86b0), so what's in it before a
 //   tick is what was put in since the last;
 // - the campaign's numbers that the globe and the mission's end leave for its
-//   next tick (0x572320, 0x572310);
+//   next tick (start_chosen_mission, 0x572310);
 // - the lines typed into the console.
 //
 // A recording starts from a saved game, the only start that's whole: loading
@@ -36,25 +36,25 @@
 #include "../src/widgets.h"
 #include "../src/window.h"
 
-extern "C" int __stdcall FUN_00464da0(const char *file, int a);         // a saved game loaded
+extern "C" int __stdcall load_game_called(const char *file, int a);     // a saved game loaded
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *missing);         // whether it can
 extern "C" int __stdcall FUN_00463580(const char *name);                // a campaign started
-class Type_0046a2b0;
-extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings);   // a game started
+class GameStart;
+extern "C" int __stdcall FUN_00464530(const GameStart *settings);       // a game started
 extern "C" void __stdcall draw_screen(int a);                           // a frame drawn
 extern "C" int __stdcall create_profile(const char *name, int a);       // a player's settings written,
 extern "C" int __stdcall load_profile(const char *name, int a);         // and read
 extern "C" void __stdcall pause_game(int paused);
 extern "C" int g_random_state;          // the random generators' states
-extern "C" int DAT_00757138;
+extern "C" int g_second_random_state;
 extern "C" int g_land_random_state;
-extern "C" int DAT_007497ec;            // the campaign's numbers (src/script.cpp)
-extern "C" int DAT_009d0914;
+extern "C" int g_ai_start_mission;      // the campaign's numbers (src/script.cpp)
+extern "C" int g_can_choose_mission;
 extern "C" int DAT_009d08d8;
 extern "C" int DAT_009d08dc;
-extern "C" Class_0073b254 DAT_00a3d2b0; // the windows on the screen
+extern "C" WindowArrayInUse g_shown_windows; // the windows on the screen
 
-static int *const GLOBALS[] = { &DAT_007497ec, &DAT_009d0914, &DAT_009d08d8, &DAT_009d08dc };
+static int *const GLOBALS[] = { &g_ai_start_mission, &g_can_choose_mission, &DAT_009d08d8, &DAT_009d08dc };
 const int GLOBAL_COUNT = sizeof GLOBALS / sizeof *GLOBALS;
 
 const DWORD MENU_FRAMES = 60;           // the menu's first frames, before a game is loaded
@@ -108,7 +108,7 @@ static void end_recording()
 static int load(const char *file, int a)
 {
     if (g_out == INVALID_HANDLE_VALUE)
-        return FUN_00464da0(file, a);
+        return load_game_called(file, a);
     char from[MAX_PATH], to[MAX_PATH + 16];
     end_recording();
     // the names are in the game's output directory (tools/run.py)
@@ -117,14 +117,14 @@ static int load(const char *file, int a)
     bool kept = CopyFileA(from, to, FALSE) != 0;
     if (!kept)
         note("recording: no copy of saved game %lu (error %lu)\r\n", g_number, GetLastError());
-    int loaded = FUN_00464da0(file, a);
+    int loaded = load_game_called(file, a);
     g_on = g_starting = loaded && kept;
     if (g_on)
         note("recording: game %lu\r\n", g_number);
     return loaded;
 }
 
-// 0x462e29, 0x465939, 0x52224b: the calls of 0x464da0
+// 0x462e29, 0x465939, 0x52224b: the calls of load_game_called
 extern "C" int __stdcall probe_load(const char *file, int a)
 {
     g_reload = false;
@@ -140,7 +140,7 @@ extern "C" int __stdcall probe_campaign(const char *name)
     return started;
 }
 
-extern "C" int __stdcall probe_game(const Type_0046a2b0 *settings)
+extern "C" int __stdcall probe_game(const GameStart *settings)
 {
     end_recording();
     int started = FUN_00464530(settings);
@@ -166,7 +166,7 @@ static void write_order(BYTE player, BYTE level, const PendingOrder &order)
 {
     static UnitRef refs[UNITS];
     OrderedUnits o;
-    const UnitCommand *command = order.field_4;
+    const UnitCommand *command = order.command;
     o.type = command->type;
     o.units = 0;
     command_params(command, o.params);
@@ -175,8 +175,8 @@ static void write_order(BYTE player, BYTE level, const PendingOrder &order)
     o.target[1] = target.rank;
     if (command->target_object && target.cell == NO_CELL)
         note("recording: tick %lu: order %#lx's target has no place\r\n", g_world_tick, o.type);
-    for (int i = 0; i < order.field_8.count && o.units < UNITS; i++) {
-        const CountedObject *unit = order.field_8.elements[i];
+    for (int i = 0; i < order.objects.count && o.units < UNITS; i++) {
+        const CountedObject *unit = order.objects.elements[i];
         if (!unit || !(unit->flags & 1))
             continue;                   // gone since
         refs[o.units] = place_of(unit);
@@ -190,14 +190,14 @@ static void write_order(BYTE player, BYTE level, const PendingOrder &order)
 
 static void write_design(BYTE player, BYTE level, const PendingOrder &order)
 {
-    const ProductionRecord &r = order.field_1c;
+    const ProductionRecord &r = order.record;
     Design d;
-    d.what = order.field_0;
+    d.what = order.kind;
     d.fields[0] = r.record_id;
     d.fields[1] = r.product;
-    d.fields[2] = (int)r.field_c;
-    d.fields[3] = r.field_10;
-    d.fields[4] = r.field_14;
+    d.fields[2] = (int)r.kind_flags;
+    d.fields[3] = r.build_ticks;
+    d.fields[4] = r.cost;
     d.fields[5] = r.shield;
     *(GUID *)d.id = r.script_id;
     for (int i = 0; i < 4; i++) {
@@ -212,7 +212,8 @@ static void record()
 {
     int i;
     if (g_starting) {
-        StartedGame s = { g_number, g_traced, { g_random_state, DAT_00757138, g_land_random_state } };
+        StartedGame s = { g_number, g_traced,
+                         { g_random_state, g_second_random_state, g_land_random_state } };
         write(EVENT_START, 0, 0, &s, sizeof s);
         for (i = 0; i < GLOBAL_COUNT; i++)
             g_globals[i] = *GLOBALS[i];
@@ -228,9 +229,9 @@ static void record()
             const PlayerPart *part = g_players[n]->parts[level];
             for (i = 0; part && i < part->pending_orders.count; i++) {
                 const PendingOrder &order = part->pending_orders.elements[i];
-                if (order.field_0)
+                if (order.kind)
                     write_design(n, level, order);
-                else if (order.field_4)
+                else if (order.command)
                     write_order(n, level, order);
             }
         }
@@ -247,7 +248,7 @@ extern "C" int __fastcall probe_console(Console *console, int, const char *line)
 // Lost Souls: a movie opened. Its films are AVIs, and Wine's quartz reads
 // through a null pointer as it looks for what decodes one (11.23): not opened
 // at all they're passed over, as when there's no DirectShow.
-extern "C" int __fastcall probe_film(Type_00677620 *player, int, const char *file)
+extern "C" int __fastcall probe_film(MoviePlayer *player, int, const char *file)
 {
     DWORD head[3] = { 0, 0, 0 };
     DWORD n;
@@ -260,7 +261,7 @@ extern "C" int __fastcall probe_film(Type_00677620 *player, int, const char *fil
         say("recording: a film passed over\r\n");
         return 0;
     }
-    return player->FUN_00677800(file);
+    return player->open(file);
 }
 
 // --- playing -------------------------------------------------------------------
@@ -287,7 +288,7 @@ static void give_order(const RecordedEvent &e, const OrderedUnits &o)
     ListSlot none = { NULL };
     part->FUN_004c9fb0(command, &none);
     release(command);
-    OrderArray &units = part->pending_orders.elements[part->pending_orders.count - 1].field_8;
+    OrderArray &units = part->pending_orders.elements[part->pending_orders.count - 1].objects;
     const UnitRef *refs = (const UnitRef *)(&o + 1);
     for (WORD i = 0; i < o.units; i++) {
         GridObject *unit = refs[i].cell == NO_CELL ? NULL : grid_at(refs[i].cell, refs[i].rank);
@@ -296,7 +297,7 @@ static void give_order(const RecordedEvent &e, const OrderedUnits &o)
             continue;
         }
         int at = units.count;
-        units.FUN_0056cee0(at + 1, -1, 1);
+        units.set_size(at + 1, -1, 1);
         InterlockedIncrement((LONG *)&unit->references);
         units.elements[at] = unit;
     }
@@ -311,9 +312,9 @@ static void give_design(const RecordedEvent &e, const Design &d)
     record.construct();
     record.record_id = d.fields[0];
     record.product = d.fields[1];
-    record.field_c = d.fields[2];
-    record.field_10 = d.fields[3];
-    record.field_14 = d.fields[4];
+    record.kind_flags = d.fields[2];
+    record.build_ticks = d.fields[3];
+    record.cost = d.fields[4];
     record.shield = d.fields[5];
     record.script_id = *(const GUID *)d.id;
     for (int i = 0; i < 4; i++) {
@@ -321,7 +322,7 @@ static void give_design(const RecordedEvent &e, const Design &d)
         record.places[i].entry_in_equipment = d.places[2 * i + 1];
     }
     int length = (e.size - sizeof d) / sizeof(WCHAR);
-    record.record_name.FUN_006fe660(length);    // no CRT here: not assign's memcpy
+    record.record_name.make_empty_buffer(length);  // no CRT here: not assign's memcpy
     for (int k = 0; k < length; k++)
         record.record_name.buffer->text[k] = ((const WCHAR *)(&d + 1))[k];
     record.record_name.buffer->length = length;
@@ -330,7 +331,7 @@ static void give_design(const RecordedEvent &e, const Design &d)
         part->FUN_004c99a0(&record);
     else
         part->FUN_004c9d00(&record);
-    record.FUN_004b9460();
+    record.destruct_called();
 }
 
 static void play()
@@ -350,7 +351,7 @@ static void play()
         case EVENT_START: {
             const StartedGame &s = *(const StartedGame *)data;
             g_random_state = s.random[0];
-            DAT_00757138 = s.random[1];
+            g_second_random_state = s.random[1];
             g_land_random_state = s.random[2];
             break;
         }
@@ -410,13 +411,13 @@ void recording_frame()
         g_reload = false;
         ByteText name;
         name.init();
-        FUN_00467760(&name, 999999);
+        saved_game_path(&name, 999999);
         load(name.buffer->text, 0);
         name.release();
     }
     if (!g_in)
         return;
-    if (!g_loaded && DAT_00a3d2b0.count > 0 && ++g_frames > MENU_FRAMES) {
+    if (!g_loaded && g_shown_windows.count > 0 && ++g_frames > MENU_FRAMES) {
         g_loaded = true;
         g_on = true;                    // its first tick may come before the load returns
         // a player's settings, made and read as the editor's start does
@@ -424,9 +425,9 @@ void recording_frame()
         create_profile(PLAYER, -1);
         load_profile(PLAYER, -1);
         // the index has the files that were there as it was made, but not this
-        // directory's: the game puts in what it writes itself (0x6f5bf0)
-        g_index.FUN_006f8570(g_index.field_60.buffer->text, PLAYED);
-        g_on = FUN_00464da0(PLAYED, 0) != 0;
+        // directory's: the game puts in what it writes itself (IndexedFile::own_finish)
+        g_index.add_file(g_index.data_directory.buffer->text, PLAYED);
+        g_on = load_game_called(PLAYED, 0) != 0;
         if (g_on) {
             say("recording: loaded\r\n");
         } else {
@@ -439,7 +440,7 @@ void recording_frame()
             missing.release();
         }
     }
-    if (g_on && WaitForSingleObject(DAT_00759f24.field_0, 0) != WAIT_OBJECT_0)
+    if (g_on && WaitForSingleObject(g_not_paused_event.handle, 0) != WAIT_OBJECT_0)
         pause_game(0);
 }
 

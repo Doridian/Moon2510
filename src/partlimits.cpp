@@ -38,38 +38,38 @@ int PlayerPart::LS_004d0f60(int type)
 void PlayerPart::LS_004d0ff0(int type, BYTE percent)
 {
     if (type == -1)
-        memset(field_2a0, percent, sizeof field_2a0);
-    else if (type >= 0 && type < (int)sizeof field_2a0)
-        field_2a0[type] = percent;
+        memset(building_recycle_percents, percent, sizeof building_recycle_percents);
+    else if (type >= 0 && type < (int)sizeof building_recycle_percents)
+        building_recycle_percents[type] = percent;
 }
 
 // GetBuildingTypeRecyclePercent's
 int PlayerPart::LS_004d1040(int type)
 {
-    if (type >= 0 && type < (int)sizeof field_2a0)
-        return field_2a0[type];
+    if (type >= 0 && type < (int)sizeof building_recycle_percents)
+        return building_recycle_percents[type];
     return 0;
 }
 
 // SetDefaultUnitsRecyclePercent's
 void PlayerPart::LS_004d1070(BYTE percent)
 {
-    field_2c5 = percent;
+    unit_recycle_percent = percent;
 }
 
 // GetDefaultUnitsRecyclePercent's
 int PlayerPart::LS_004d1080()
 {
-    return field_2c5;
+    return unit_recycle_percent;
 }
 
 // Whether a tile is within +0x2c8 tiles of the starting place of the player
 // or of a friend with a part here (of the last with one, for a friend
 // without; of the tile itself before any); always, for a player whose +0x4c
 // is 0x10
-int PlayerPart::LS_004d1090(int x, int y, int)
+int PlayerPart::is_near_starting_place(int x, int y, int)
 {
-    if (player->field_4c == 0x10)
+    if (player->control == 0x10)
         return 1;
     int start_x = x, start_y = x;       // the original's: y isn't used before there's a start
     int i;
@@ -80,13 +80,13 @@ int PlayerPart::LS_004d1090(int x, int y, int)
         if (part && (part == this || is_friend(part))) {
             const MissionHeader::Start *starts = level->header.starting_points;
             int number = part->player_number;
-            if (starts[number].field_4 & 1) {
-                start_x = starts[number].field_0 + level->edges.left;
-                start_y = starts[number].field_1 + level->edges.top;
+            if (starts[number].start_flags & 1) {
+                start_x = starts[number].x + level->edges.left;
+                start_y = starts[number].y + level->edges.top;
             }
             int across = start_x - x, down = start_y - y;
             if ((unsigned)(down * down + across * across) <=
-                (unsigned)(part->field_2c8 * part->field_2c8))
+                (unsigned)(part->starting_place_distance * part->starting_place_distance))
                 break;
         }
     }

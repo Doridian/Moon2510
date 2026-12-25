@@ -1,4 +1,4 @@
-// The marks left on the ground (GroundMark and Class_0072fed8,
+// The marks left on the ground (GroundMark and HeldGroundMark,
 // src/objects.h) that src/objects.cpp doesn't have: their ticks, and the one
 // that stays with an object
 #include <windows.h>
@@ -11,13 +11,13 @@
 #include "objectkind.h"
 
 // The null object this file's functions store in a slot they clear: 0
-static CountedObject *const DAT_0072fed4 = 0;
+static CountedObject *const g_null_object_ground_marks = 0;
 
 // The marks, by cell: a bit for each layer (0 to 1), and bit 2
-extern "C" BYTE DAT_008080a0[256][256];
+extern "C" BYTE g_tiles_with_mines[256][256];
 
 // The random numbers of the simulation's second generator
-extern "C" int DAT_00757138;
+extern "C" int g_second_random_state;
 
 // Whether a cell has a mark (src/objects.cpp)
 extern "C" int __stdcall FUN_0045f550(const Position *position);
@@ -28,7 +28,7 @@ extern "C" const float g_sines[256];
 
 static __forceinline BYTE &cell(const Position &position)
 {
-    return DAT_008080a0[high_byte(position.y)][high_byte(position.x)];
+    return g_tiles_with_mines[high_byte(position.y)][high_byte(position.x)];
 }
 
 static __forceinline void mark(MapObject *object)
@@ -56,8 +56,8 @@ static __forceinline int choose(int &entry)
     ParameterGroup *group = &g_parameters.groups.elements[entry >> 16];
     int once = group->entries[entry & 0xffff].values[22].word & 0x10;
     if (once) {
-        DAT_00757138 = DAT_00757138 * 0x343fd + 0x269ec3;
-        entry = ((DAT_00757138 >> 16) & 0x7fff) % group->entry_count + (entry & 0xffff0000);
+        g_second_random_state = g_second_random_state * 0x343fd + 0x269ec3;
+        entry = ((g_second_random_state >> 16) & 0x7fff) % group->entry_count + (entry & 0xffff0000);
     }
     return once;
 }
@@ -65,7 +65,7 @@ static __forceinline int choose(int &entry)
 // A mark made where another object is, seen by the same players
 static __forceinline void leave(GroundMark *from, int entry)
 {
-    GroundMark *made = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
+    GroundMark *made = (GroundMark *)allocate_flash(sizeof(GroundMark));
     if (made) {
         made->TimedEffect::construct();
         set_vftable(made, &GroundMark::vftable);
@@ -74,7 +74,7 @@ static __forceinline void leave(GroundMark *from, int entry)
         made = 0;
     }
     made->make_from_entry(entry);
-    made->set_seen_by(from->FUN_00477df0());
+    made->set_seen_by(from->players_seeing());
     made->place_at(&from->position, &from->heading, 1);
     mark(made);
     made->give_up();
@@ -90,31 +90,31 @@ __forceinline int GroundMark::end()
         if (!(cell(position) & (BYTE)(1 << (position.z >> 13))) || !once)
             leave(this, entry);
     }
-    FUN_00476a20(0);
+    leave_map(0);
     return 0;
 }
 
-int GroundMark::FUN_0045ed20(int a)
+int GroundMark::own_tick(int a)
 {
     if (ticks_left > 0) {
-        if (ticks_left == field_6c) {
+        if (ticks_left == all_ticks) {
             set_timed_flags(1);
             if (entry_values[0x24 / 4] != -1) {
                 PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
                 effect = effect ? effect->construct() : 0;
                 effect->make_from_entry(entry_values[0x24 / 4]);
-                effect->set_seen_by(FUN_00477df0());
+                effect->set_seen_by(players_seeing());
                 effect->place_at(&position, &heading, 1);
                 effect->give_up();
             }
             if (entry_values[0x34 / 4] != -1) {
                 MapObject *left = make_map_object(entry_values[0x34 / 4], player_part(), 1);
-                ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
+                ((PlacedObject *)left)->set_seen_by(players_seeing());
                 if ((left->class_bits() & 0x40401) == 0x40401)
-                    ((Class_00730438 *)left)->FUN_00462650(&position, (Angles *)&heading);
+                    ((Debris *)left)->send_off(&position, (Angles *)&heading);
                 else if (IS_A(left, OBJECT_SCENERY))
-                    left->FUN_0049bd80(high_byte(position.x), high_byte(position.y),
-                                       position.z >> 13, heading, 1);
+                    left->put_at_tile(high_byte(position.x), high_byte(position.y),
+                                      position.z >> 13, heading, 1);
                 else
                     left->place_at(&position, &heading, 1);
                 left->give_up();
@@ -127,7 +127,7 @@ int GroundMark::FUN_0045ed20(int a)
             }
         }
         if (--ticks_left) {
-            if (field_70 >= 0 && ticks_left <= field_6c) {
+            if (field_70 >= 0 && ticks_left <= all_ticks) {
                 if (field_70 >= mesh->frames(2)) {
                     field_70 = -1;
                     return 1;
@@ -145,12 +145,12 @@ int GroundMark::FUN_0045ed20(int a)
 
 // --- on an object -------------------------------------------------------------
 
-int Class_0072fed8::FUN_0045f630(Stream *stream)
+int HeldGroundMark::own_read(Stream *stream)
 {
-    if (!FUN_0045ec30(stream))
+    if (!GroundMark::own_read(stream))
         return 0;
-    read_object(stream, field_74);
-    read_position(stream, field_78);
+    read_object(stream, marked_object);
+    read_position(stream, last_position);
     read_value(stream, field_80);
     read_value(stream, field_84);
     read_value(stream, field_85);
@@ -159,12 +159,12 @@ int Class_0072fed8::FUN_0045f630(Stream *stream)
     return 1;
 }
 
-int Class_0072fed8::FUN_0045f710(Stream *stream)
+int HeldGroundMark::own_write(Stream *stream)
 {
-    if (!FUN_0045ec70(stream))
+    if (!GroundMark::own_write(stream))
         return 0;
-    stream->write_object(field_74);
-    write_position(stream, field_78);
+    stream->write_object(marked_object);
+    write_position(stream, last_position);
     write_value(stream, field_80);
     write_value(stream, field_84);
     write_value(stream, field_85);
@@ -173,35 +173,35 @@ int Class_0072fed8::FUN_0045f710(Stream *stream)
     return 1;
 }
 
-void Class_0072fed8::FUN_0045f830(MapObject *object, int a)
+void HeldGroundMark::FUN_0045f830(MapObject *object, int a)
 {
-    hold(field_74, object);
-    field_78.copy(field_74->position);
+    hold(marked_object, object);
+    last_position.copy(marked_object->position);
     field_80 = a;
     if (a) {
-        field_84 = field_74->heading;
-        field_85 = angle_of(position.x - field_78.x, position.y - field_78.y)
+        field_84 = marked_object->heading;
+        field_85 = angle_of(position.x - last_position.x, position.y - last_position.y)
                    - field_84;
-        int y = abs(field_78.y - position.y);
-        int x = abs(field_78.x - position.x);
+        int y = abs(last_position.y - position.y);
+        int x = abs(last_position.x - position.x);
         field_86 = x >= y ? y / 2 + x : x / 2 + y;
-        field_88 = position.z - field_78.z;
+        field_88 = position.z - last_position.z;
     }
 }
 
-int Class_0072fed8::FUN_0045fa60(int a)
+int HeldGroundMark::own_tick(int a)
 {
-    if (!FUN_0045ed20(a))
+    if (!GroundMark::own_tick(a))
         return 0;
-    if (!(field_74->flags & 2)) {
-        FUN_00476a20(0);
+    if (!(marked_object->flags & 2)) {
+        leave_map(0);
         return 0;
     }
-    Position now(&field_74->position);
+    Position now(&marked_object->position);
     if (field_80) {
-        BYTE heading = field_74->heading;
-        if (now.x != field_78.x || now.y != field_78.y
-            || now.z != field_78.z || heading != field_84) {
+        BYTE heading = marked_object->heading;
+        if (now.x != last_position.x || now.y != last_position.y
+            || now.z != last_position.z || heading != field_84) {
             BYTE angle = heading + field_85;
             int x;
             int y;
@@ -210,19 +210,19 @@ int Class_0072fed8::FUN_0045fa60(int a)
             Position position(now.x + x, now.y - y, now.z + field_88);
             Angles facing;
             facing.heading = heading;
-            facing.field_1 = field_2b;
-            facing.field_2 = 0;
+            facing.tilt = tilt;
+            facing.roll = 0;
             place_at(&position, &facing.heading, 3);
             field_84 = heading;
-            field_78.copy(now);
+            last_position.copy(now);
         }
-    } else if (now.x != field_78.x || now.y != field_78.y
-               || now.z != field_78.z) {
-        Position position(this->position.x - field_78.x + now.x,
-                          this->position.y - field_78.y + now.y,
-                          this->position.z - field_78.z + now.z);
+    } else if (now.x != last_position.x || now.y != last_position.y
+               || now.z != last_position.z) {
+        Position position(this->position.x - last_position.x + now.x,
+                          this->position.y - last_position.y + now.y,
+                          this->position.z - last_position.z + now.z);
         place_at(&position, &heading, 3);
-        field_78.copy(now);
+        last_position.copy(now);
     }
     return 1;
 }

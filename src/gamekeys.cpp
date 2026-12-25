@@ -1,5 +1,5 @@
 // What the keys of a game do (GameInterface, src/game.h): each command, by
-// its number (0x483e00); the dialogs opened; where the view goes; the groups;
+// its number (GameInterface::do_interface_command); the dialogs opened; where the view goes; the groups;
 // and what's forgotten of a level.
 #include <windows.h>
 #include <string.h>
@@ -36,25 +36,25 @@
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_game_state;            // 3 and up: no game is shown
 extern "C" unsigned g_panels_shown;     // bits: the panels shown
-extern "C" int DAT_00745720;            // while the question to start again is shown: what's to
+extern "C" int g_restart_answer_action;  // while the question to start again is shown: what's to
                                         // be done as it closes
-extern "C" int DAT_0078145c;            // the research shown last: 1 as the tree, 0 as lists
+extern "C" int g_research_tree_first;   // the research shown last: 1 as the tree, 0 as lists
 
-extern "C" CommandType *__stdcall FUN_00458a60(int type);       // a command's type, or 0
+extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 extern "C" int __stdcall FUN_004876f0(NumberArray *entries, int kind, int second);
-extern "C" int FUN_004679e0();          // the game saved quickly
+extern "C" int save_quick_game();       // the game saved quickly
 extern "C" int FUN_00465910();          // the game begun again
-extern "C" void __stdcall FUN_005fc100(int camera, CountedObject *object);
+extern "C" void __stdcall follow_with_camera(int camera, CountedObject *object);
 extern "C" void __stdcall LS_006072c0(float *x, float *y, float *distance, float *angle,
                                       float *slope, int view);
-extern "C" int __stdcall FUN_00404130(int view);    // whether a view shows the surface
+extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
 extern "C" int __stdcall FUN_00484b70(int a, int view, int b);
 extern "C" int __stdcall LS_00485b40(int level, int view, int a);
-extern "C" void __stdcall FUN_00652810(int shown);
-extern "C" void __stdcall FUN_00652910(int shown);
-extern "C" void __stdcall FUN_00652b50(int shown);
+extern "C" void __stdcall show_map(int shown);
+extern "C" void __stdcall show_selection_panel(int shown);
+extern "C" void __stdcall show_other_views(int shown);
 extern "C" void FUN_00654250();
-extern "C" int __stdcall FUN_005729d0();            // the levels there are, a bit each
+extern "C" int __stdcall open_level_bits();         // the levels there are, a bit each
 extern "C" void FUN_00487250();
 extern "C" void FUN_004873d0();
 extern "C" void LS_00488190();
@@ -76,19 +76,19 @@ static __forceinline void let_go_shown(T *&slot)
 // The tip closed and let go of
 static __forceinline void close_tip(GameInterface *game)
 {
-    if (game->field_394 > 0) {
-        game->field_394 = 0;
-        let_go_shown(game->field_320);
-        if (game->field_388 && game->field_388->FUN_00546c50_s3())
-            game->field_388->FUN_0063aa60();
-        let_go_shown(game->field_388);
+    if (game->building_tip_shown > 0) {
+        game->building_tip_shown = 0;
+        let_go_shown(game->tip_building);
+        if (game->building_tip && game->building_tip->is_window_open())
+            game->building_tip->close_tip();
+        let_go_shown(game->building_tip);
     }
 }
 
 // Whether a dialog is open
 static __forceinline int dialog_open(GameInterface *game)
 {
-    return game->dialog && game->dialog->FUN_00546c50_s3();
+    return game->dialog && game->dialog->is_window_open();
 }
 
 // A dialog of a class made
@@ -136,7 +136,7 @@ static __forceinline int view_surface()
 {
     View *view = current_view();
     if (view)
-        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_84 == 0;
+        return g_camera_records.elements[view->cameras[view->camera_index]->record_index].layer == 0;
     return 0;
 }
 
@@ -152,11 +152,11 @@ static __forceinline void show_tile(int x, int y, int layer)
     if (layer != !view_surface()) {
         int surface = view_surface();
         if (current_view())
-            FUN_006544c0(!surface, current_view(), 0);
+            show_surface_or_tunnels(!surface, current_view(), 0);
     }
     View *view = current_view();
     if (view && view->cameras[view->camera_index])
-        view->cameras[view->camera_index]->FUN_0065b060(x, y, 1);
+        view->cameras[view->camera_index]->look_at(x, y, 1);
 }
 
 // And to an object, or the one that holds the unit
@@ -206,46 +206,46 @@ static __forceinline void empty_text(WideText &to)
 static __forceinline void forget_selected(ListSlot *list)
 {
     if (list->array) {
-        list->array->FUN_0056cee0(0, -1, 1);
+        list->array->set_size(0, -1, 1);
         if (list->array)
             list->array->deleting_destructor(1);
         list->array = 0;
     }
 }
 
-void GameInterface::FUN_004834d0(int index, int pages)
+void GameInterface::forget_level(int index, int pages)
 {
     int i;
     if (pages) {
-        order_marks.FUN_00538a60();
+        order_marks.let_go();
         if (selection_page)
-            selection_page->FUN_004e2a90();
-        if (field_348)
-            field_348->LS_004ed8e0();
-        if (field_34c)
-            field_34c->FUN_004eee90();
-        if (field_350)
-            field_350->LS_004ed8e0();
-        if (field_354)
-            field_354->FUN_004f1d60();
+            selection_page->forget_selection();
+        if (build_page)
+            build_page->forget_meshes_called();
+        if (buildings_page)
+            buildings_page->empty_page();
+        if (platoons_page)
+            platoons_page->forget_meshes_called();
+        if (vehicles_page)
+            vehicles_page->empty_page();
         if (g_production_panel)
-            g_production_panel->FUN_004f2e90();
+            g_production_panel->empty_panel();
     }
     if (index == -1) {
         for (i = 0; i < LEVELS; i++) {
             forget_selected(&selected[i]);
-            empty_text(field_2cc[i]);
+            empty_text(console_texts[i]);
         }
-        empty_text(field_380);
+        empty_text(shown_console_text);
     } else {
         forget_selected(&selected[index]);
-        empty_text(field_2cc[index]);
-        empty_text(field_380);
+        empty_text(console_texts[index]);
+        empty_text(shown_console_text);
     }
 
     int left = groups.count;
     for (i = 0; i < left; )
-        if (index == -1 || groups.elements[i].field_0 == index) {
+        if (index == -1 || groups.elements[i].level_index == index) {
             OrderArray *group = &groups.elements[i].objects;
             if (group->count > 0) {
                 CountedObject **gone = group->elements;
@@ -254,18 +254,18 @@ void GameInterface::FUN_004834d0(int index, int pages)
                 group->count = 0;
             }
             left--;
-            groups.elements[i].field_0 = -1;
+            groups.elements[i].level_index = -1;
         } else
             i++;
 
     if (index == -1)
-        field_e8.FUN_00496850(0, -1, 1);
+        building_groups.set_size(0, -1, 1);
     else {
-        left = field_e8.count;
+        left = building_groups.count;
         for (i = 0; i < left; )
-            if (((MapObject *)field_e8.elements[i].field_0)->player_part()->get_level_index()
+            if (((MapObject *)building_groups.elements[i].building)->player_part()->get_level_index()
                 == index) {
-                field_e8.remove_at(i);
+                building_groups.remove_at(i);
                 left--;
             } else
                 i++;
@@ -276,13 +276,13 @@ void GameInterface::FUN_004834d0(int index, int pages)
 // --- the dialogs ------------------------------------------------------------------------
 
 // The construction dialog, for what's to be built
-void GameInterface::FUN_00484c40()
+void GameInterface::switch_construction_dialog()
 {
-    if (g_turn_flags & TURNS_NETWORK && !field_86c)
+    if (g_turn_flags & TURNS_NETWORK && !sends_commands)
         return;
     if (dialog_open(this)
         && ((dialog->class_bits() == 10
-             && ((ConstructionDialog *)dialog)->FUN_004f83c0())
+             && ((ConstructionDialog *)dialog)->changes_buildings())
             || dialog->class_bits() == 12 || dialog->class_bits() == 14))
         close_dialog(this);
     if (dialog_open(this))
@@ -290,56 +290,56 @@ void GameInterface::FUN_00484c40()
     close_tip(this);
     let_go_shown(dialog);
     ConstructionDialog *dialog = make(&ConstructionDialog::construct);
-    dialog->FUN_004f8210(0, 0);
+    dialog->open_construction(0, 0);
     take_dialog(this, dialog);
 }
 
 // The research, as the tree or as lists, whichever was shown last; with one of
 // them open, the other
-void GameInterface::FUN_00484e20(int item)
+void GameInterface::switch_research_dialog(int item)
 {
     if (dialog_open(this) && dialog->class_bits() == 10)
         close_dialog(this);
     if (!dialog_open(this)) {
-        BOOL no_tree = DAT_0078145c == 0;
+        BOOL no_tree = g_research_tree_first == 0;
         close_tip(this);
         let_go_shown(dialog);
         if (no_tree) {
-            Class_00734818 *lists = make(&Class_00734818::construct);
-            lists->FUN_0050b580(0, 0, item);
+            ResearchesDialog *lists = make(&ResearchesDialog::construct);
+            lists->open_researches(0, 0, item);
             take_dialog(this, lists);
         } else {
             ResearchTree *tree = make(&ResearchTree::construct);
-            tree->FUN_00511940(0, 0, item);
+            tree->open_tree(0, 0, item);
             take_dialog(this, tree);
         }
     } else if (dialog->class_bits() == 12) {
-        if (((Class_00734818 *)dialog)->FUN_0050c7c0())
+        if (((ResearchesDialog *)dialog)->take_first_item())
             return;
         close_tip(this);
-        int page = ((Class_00734818 *)dialog)->FUN_0050c7b0();
+        int page = ((ResearchesDialog *)dialog)->take_paused();
         close_dialog(this);
         ResearchTree *tree = make(&ResearchTree::construct);
-        tree->FUN_00511940(1, page, 0);
+        tree->open_tree(1, page, 0);
         take_dialog(this, tree);
     } else if (dialog->class_bits() == 14) {
-        if (((ResearchTree *)dialog)->FUN_00513dd0())
+        if (((ResearchTree *)dialog)->take_first_item())
             return;
         close_tip(this);
-        int page = ((ResearchTree *)dialog)->FUN_00513db0();
+        int page = ((ResearchTree *)dialog)->take_paused();
         close_dialog(this);
-        Class_00734818 *lists = make(&Class_00734818::construct);
-        lists->FUN_0050b580(1, page, 0);
+        ResearchesDialog *lists = make(&ResearchesDialog::construct);
+        lists->open_researches(1, page, 0);
         take_dialog(this, lists);
     }
 }
 
 // The construction dialog, for what's built already: the building selected first
-void GameInterface::FUN_00485360()
+void GameInterface::switch_upgrade_dialog()
 {
     if (dialog_open(this)
         && ((dialog->class_bits() == 10
-             && ((ConstructionDialog *)dialog)->FUN_004f83b0())
+             && ((ConstructionDialog *)dialog)->makes_records())
             || dialog->class_bits() == 12 || dialog->class_bits() == 14))
         close_dialog(this);
     if (dialog_open(this))
@@ -351,11 +351,11 @@ void GameInterface::FUN_00485360()
     close_tip(this);
     let_go_shown(dialog);
     ConstructionDialog *dialog = make(&ConstructionDialog::construct);
-    dialog->FUN_004f8210(1, building);
+    dialog->open_construction(1, building);
     take_dialog(this, dialog);
 }
 
-void GameInterface::FUN_004855d0()
+void GameInterface::switch_alliances_dialog()
 {
     if (levels_open() >= 2 || other_levels())
         return;
@@ -363,49 +363,49 @@ void GameInterface::FUN_004855d0()
         return;
     close_tip(this);
     let_go_shown(dialog);
-    Class_00734b54 *dialog = make(&Class_00734b54::construct);
-    dialog->FUN_00517370();
+    AlliancesDialog *dialog = make(&AlliancesDialog::construct);
+    dialog->open_alliances();
     take_dialog(this, dialog);
 }
 
-void GameInterface::FUN_00485740()
+void GameInterface::give_money_to_owner_allies()
 {
     if (dialog_open(this))
         return;
-    if (part->player->field_28c && part->FUN_004c9000() && FUN_0047f640()) {
+    if (part->player->field_28c && part->FUN_004c9000() && can_order_selected()) {
         close_tip(this);
         let_go_shown(dialog);
-        Class_00734c84 *dialog = make(&Class_00734c84::construct);
-        dialog->FUN_00519310(0);
+        GiftDialog *dialog = make(&GiftDialog::construct);
+        dialog->open_gift(0);
         take_dialog(this, dialog);
     }
 }
 
-void GameInterface::FUN_004858a0()
+void GameInterface::show_give_money()
 {
     if (part->FUN_004c9000() && levels_open() < 2 && !dialog_open(this)
         && part->player->field_290) {
         close_tip(this);
         let_go_shown(dialog);
-        Class_00734c84 *dialog = make(&Class_00734c84::construct);
-        dialog->FUN_00519310(1);
+        GiftDialog *dialog = make(&GiftDialog::construct);
+        dialog->open_gift(1);
         take_dialog(this, dialog);
     }
 }
 
 // --- where the view goes ----------------------------------------------------------------
 
-void GameInterface::FUN_00485a20()
+void GameInterface::look_at_production_target()
 {
     Building *building = (Building *)only_selected(this);
     if (building && is_kind(building, OBJECT_BUILDING) && is_own(this, building)
-        && (building->FUN_0042ea00() || building->building_kind == BUILDING_SUPPLY_CENTER
+        && (building->get_makes_units() || building->building_kind == BUILDING_SUPPLY_CENTER
         || building->building_kind == BUILDING_TRANSPORT_CENTER
         || building->building_kind == BUILDING_TELEPORT
         || building->building_kind == BUILDING_TUNNEL_ENTRANCE)) {
         Position place(0, 0, 0);
-        building->FUN_004346e0(&place);
-        show_tile(place.x, place.y, place.z);
+        building->get_exit_target(&place);
+        ::show_tile(place.x, place.y, place.z);
     }
 }
 
@@ -415,54 +415,54 @@ static __forceinline int before(int index)
     return index > 0 ? index - 1 : 2;
 }
 
-void GameInterface::FUN_00485c70()
+void GameInterface::look_at_last_event()
 {
     PlayerPart *part = this->part;
-    int last = before(part->player->field_198);
-    if (part->player->field_178[last].z == 0xffff)
+    int last = before(part->player->next_event_position);
+    if (part->player->event_positions[last].z == 0xffff)
         return;
-    Position place(part->player->field_178[last].x,
-                   part->player->field_178[last].y,
-                   part->player->field_178[last].z);
-    if (place.x == field_298.x && place.y == field_298.y
-        && place.z == field_298.z) {
+    Position place(part->player->event_positions[last].x,
+                   part->player->event_positions[last].y,
+                   part->player->event_positions[last].z);
+    if (place.x == last_event_place.x && place.y == last_event_place.y
+        && place.z == last_event_place.z) {
         // the last one again: the one before the one shown
-        if (field_2a0 < 0)
-            field_2a0 = before(part->player->field_198);
+        if (last_event < 0)
+            last_event = before(part->player->next_event_position);
         else
-            field_2a0 = before(field_2a0);
-        if (part->player->field_178[field_2a0].z != 0xffff)
-            place.copy(part->player->field_178[field_2a0]);
+            last_event = before(last_event);
+        if (part->player->event_positions[last_event].z != 0xffff)
+            place.copy(part->player->event_positions[last_event]);
         else
             for (int i = 0; i < 3; i++) {
-                field_2a0 = before(field_2a0);
-                if (part->player->field_178[field_2a0].z != 0xffff) {
-                    place.copy(part->player->field_178[field_2a0]);
+                last_event = before(last_event);
+                if (part->player->event_positions[last_event].z != 0xffff) {
+                    place.copy(part->player->event_positions[last_event]);
                     break;
                 }
             }
     } else {
-        field_2a0 = before(part->player->field_198);
-        field_298.copy(place);
+        last_event = before(part->player->next_event_position);
+        last_event_place.copy(place);
     }
     if (place.z == 0xffff)
         return;
     int x = place.x >> 8;
     int y = place.y >> 8;
-    Level *level = FUN_00469320(x, y);
+    Level *level = level_at_tile(x, y);
     if (!level)
         return;
     if (level != this->part->get_level() && current_view())
         bring_view_to(level, current_view(), 0);
-    show_tile(x, y, place.z >> 13);
+    ::show_tile(x, y, place.z >> 13);
 }
 
-void GameInterface::FUN_00485f70()
+void GameInterface::switch_following()
 {
     View *view = current_view();
-    if (g_camera_records.elements[view->cameras[view->camera_index]->record_index].field_c0) {
+    if (g_camera_records.elements[view->cameras[view->camera_index]->record_index].followed) {
         view = current_view();
-        FUN_005fc100(view->cameras[view->camera_index]->record_index, 0);
+        follow_with_camera(view->cameras[view->camera_index]->record_index, 0);
         return;
     }
     int index = -1;
@@ -470,109 +470,109 @@ void GameInterface::FUN_00485f70()
         CountedObject *object = selected[level_index].array->elements[0];
         if (!is_kind(object, OBJECT_BUILDING) && !is_kind(object, OBJECT_TRANSPORT)) {
             view = current_view();
-            FUN_005fc100(view->cameras[view->camera_index]->record_index, object);
+            follow_with_camera(view->cameras[view->camera_index]->record_index, object);
         }
     }
 }
 
-void GameInterface::FUN_0048b330(CountedObject *object)
+void GameInterface::show_object_called(CountedObject *object)
 {
     show_object(object);
 }
 
-void GameInterface::FUN_0048b4b0(int x, int y, int layer)
+void GameInterface::show_tile(int x, int y, int layer)
 {
-    show_tile(x, y, layer);
+    ::show_tile(x, y, layer);
 }
 
-static __forceinline void construct_elements(LSType_00488a20 *elements, int count)
+static __forceinline void construct_elements(KeptView *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
-        ::new ((void *)elements) LSType_00488a20;
+        ::new ((void *)elements) KeptView;
 }
 
-void GameInterface::LS_00488a20(int number)
+void GameInterface::keep_view(int number)
 {
     float x, y, distance, angle, slope;
     LS_006072c0(&x, &y, &distance, &angle, &slope, -1);
     WORD left = (WORD)x;
     WORD top = (WORD)y;
     Position place(left, top, !view_surface());
-    if (number >= field_258.count)
-        array_set_size(&field_258, number + 1);
-    LSType_00488a20 *to = &field_258.elements[number];
-    to->field_0 = 1;
-    to->field_4.copy(place);
-    to->field_c = distance;
-    to->field_10 = angle;
-    to->field_14 = slope;
+    if (number >= kept_views.count)
+        array_set_size(&kept_views, number + 1);
+    KeptView *to = &kept_views.elements[number];
+    to->is_kept = 1;
+    to->tile.copy(place);
+    to->distance = distance;
+    to->angle = angle;
+    to->slope = slope;
 }
 
-void GameInterface::LS_00488d00(int number)
+void GameInterface::go_back_to_view(int number)
 {
-    if (number < 0 || number >= field_258.count)
+    if (number < 0 || number >= kept_views.count)
         return;
-    LSType_00488a20 *kept = &field_258.elements[number];
-    if (!kept->field_0)
+    KeptView *kept = &kept_views.elements[number];
+    if (!kept->is_kept)
         return;
-    Level *level = FUN_00469320(kept->field_4.x, kept->field_4.y);
+    Level *level = level_at_tile(kept->tile.x, kept->tile.y);
     if (!level)
         return;
     if (level != part->get_level() && current_view())
         bring_view_to(level, current_view(), 0);
-    if (field_258.elements[number].field_4.z != !view_surface()) {
+    if (kept_views.elements[number].tile.z != !view_surface()) {
         int surface = view_surface();
         if (current_view())
-            FUN_006544c0(!surface, current_view(), 0);
+            show_surface_or_tunnels(!surface, current_view(), 0);
     }
-    kept = &field_258.elements[number];
-    FUN_005fc1e0(kept->field_4.x, kept->field_4.y, kept->field_c, kept->field_10,
-                 kept->field_14, -1);
+    kept = &kept_views.elements[number];
+    put_camera(kept->tile.x, kept->tile.y, kept->distance, kept->angle,
+               kept->slope, -1);
 }
 
-void GameInterface::LS_00488e90()
+void GameInterface::select_next_unit()
 {
-    VehicleArray **units = part->FUN_004cd390();
-    if (!List<Inline>::next_live(*units, field_26c[level_index])) {
-        field_26c[level_index] = -1;
-        if (!List<Inline>::next_live(*units, field_26c[level_index]))
+    VehicleArray **units = part->vehicles_slot();
+    if (!List<Inline>::next_live(*units, next_unit_indices[level_index])) {
+        next_unit_indices[level_index] = -1;
+        if (!List<Inline>::next_live(*units, next_unit_indices[level_index]))
             return;
     }
-    CountedObject *unit = (*units)->elements[field_26c[level_index]];
+    CountedObject *unit = (*units)->elements[next_unit_indices[level_index]];
     if (unit && unit->flags & 2
         && ((MapObject *)unit)->player_part()->get_level() == part->get_level())
         show_object(unit);
 }
 
-void GameInterface::LS_004891d0()
+void GameInterface::look_at_transport_source()
 {
     int index = -1;
     while (List<Inline>::next_live(selected[level_index].array, index)) {
         CountedObject *object = selected[level_index].array->elements[index];
         if (is_kind(object, OBJECT_TRANSPORTER)) {
             Transporter *transporter = (Transporter *)object;
-            if (transporter->LS_005522c0()) {
+            if (transporter->has_source_tile()) {
                 Position place(0, 0, 0);
-                transporter->LS_005522d0(&place);
-                show_tile(place.x, place.y, place.z);
+                transporter->get_source_tile(&place);
+                ::show_tile(place.x, place.y, place.z);
                 return;
             }
         }
     }
 }
 
-void GameInterface::LS_00489400()
+void GameInterface::look_at_transport_target()
 {
     int index = -1;
     while (List<Inline>::next_live(selected[level_index].array, index)) {
         CountedObject *object = selected[level_index].array->elements[index];
         if (is_kind(object, OBJECT_TRANSPORTER)) {
             Transporter *transporter = (Transporter *)object;
-            if (transporter->LS_00552300()) {
+            if (transporter->has_target_tile()) {
                 Position place(0, 0, 0);
-                transporter->LS_00552310(&place);
-                show_tile(place.x, place.y, place.z);
+                transporter->get_target_tile(&place);
+                ::show_tile(place.x, place.y, place.z);
                 return;
             }
         }
@@ -581,25 +581,25 @@ void GameInterface::LS_00489400()
 
 // --- the groups ---------------------------------------------------------------------------
 
-static __forceinline void construct_elements(Type_004957c0 *elements, int count)
+static __forceinline void construct_elements(UnitGroup *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements) {
-            elements->objects.FUN_00486b20();
-            elements->field_0 = -1;
+            elements->objects.construct_called();
+            elements->level_index = -1;
         }
 }
 
-static __forceinline void destruct_elements(Type_004957c0 *elements, int count)
+static __forceinline void destruct_elements(UnitGroup *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
-void GameInterface::FUN_00486720(int group)
+void GameInterface::make_group(int group)
 {
-    if (FUN_00490300(group))
+    if (set_group_for_made(group))
         return;
     selected[level_index].FUN_00495e80();
     if (!selected[level_index].array)
@@ -611,11 +611,11 @@ void GameInterface::FUN_00486720(int group)
         return;
     if (group >= groups.count)
         array_set_size(&groups, group + 1);
-    groups.elements[group].field_0 = level_index;
+    groups.elements[group].level_index = level_index;
     OrderArray *selected = (OrderArray *)this->selected[level_index].array;
     if (selected) {
         OrderArray *to = &groups.elements[group].objects;
-        to->FUN_0056cee0(selected->count, -1, 1);
+        to->set_size(selected->count, -1, 1);
         CountedObject **slot = to->elements;
         CountedObject **from = selected->elements;
         for (int count = selected->count; count; count--, slot++, from++) {
@@ -635,65 +635,65 @@ void GameInterface::FUN_00486720(int group)
             to->count = 0;
         }
     }
-    field_38 = group - 0x10000;
+    chosen_group = group - 0x10000;
 }
 
-void GameInterface::FUN_00486b40(int group)
+void GameInterface::select_group(int group)
 {
     if (group >= groups.count)
         return;
-    if (groups.elements[group].field_0 == -1 || groups.elements[group].objects.count == 0)
+    if (groups.elements[group].level_index == -1 || groups.elements[group].objects.count == 0)
         return;
     // a flying one alone may have gone to another level
     if (is_kind(groups.elements[group].objects.elements[0], OBJECT_TRANSPORT)) {
         MapObject *first = (MapObject *)groups.elements[group].objects.elements[0];
         if (!(first->flags & 4))
             return;
-        if (first->player_part()->get_level_index() != groups.elements[group].field_0)
-            groups.elements[group].field_0
+        if (first->player_part()->get_level_index() != groups.elements[group].level_index)
+            groups.elements[group].level_index
                 = ((MapObject *)groups.elements[group].objects.elements[0])
                       ->player_part()->get_level_index();
     }
     int elsewhere = 0;
-    if (groups.elements[group].field_0 != level_index) {
-        Level *level = g_levels[groups.elements[group].field_0];
+    if (groups.elements[group].level_index != level_index) {
+        Level *level = g_levels[groups.elements[group].level_index];
         if (!level || !current_view() || !bring_view_to(level, current_view(), 0))
             return;
         elsewhere = 1;
     }
-    if ((field_38 & 0xffff) != group) {
+    if ((chosen_group & 0xffff) != group) {
         int count = groups.elements[group].objects.count;
-        FUN_00489e10(0);
-        FUN_00480330(0);
+        give_up_mouse_action(0);
+        unselect(0);
         for (int i = 0; i < count; i++)
             if (((MapObject *)groups.elements[group].objects.elements[i])->player_part()
                 == part)
-                FUN_0047fed0((CActive *)groups.elements[group].objects.elements[i], 1,
-                             level_index);
-        FUN_00489f80(1, 0, 0);
+                select((CActive *)groups.elements[group].objects.elements[i], 1,
+                       level_index);
+        show_selection_again(1, 0, 0);
         if (!elsewhere) {
-            field_38 = group - 0x10000;
+            chosen_group = group - 0x10000;
             return;
         }
     }
     show_object(groups.elements[group].objects.elements[0]);
-    field_38 = group - 0x10000;
+    chosen_group = group - 0x10000;
 }
 
 // --- a building chosen to be put somewhere ----------------------------------------------------
 
-void GameInterface::FUN_00487550(int kind, int second)
+void GameInterface::choose_building_of_kind(int kind, int second)
 {
     if (part->player->race == RACE_LC) {
-        if (field_348) {
-            NumberArray *entries = (NumberArray *)&field_348->field_25c;
+        if (build_page) {
+            NumberArray *entries = (NumberArray *)&build_page->building_ids;
             int index = FUN_004876f0(entries, kind, second);
             if (index != -1)
-                FUN_0048c410(field_348->field_25c.elements[index]);
+                choose_building(build_page->building_ids.elements[index]);
         }
         return;
     }
-    if (!g_production_panel || g_production_panel->field_90 != 1 || !g_production_panel->page_tabs)
+    if (!g_production_panel || g_production_panel->shown_kind != 1 || !g_production_panel->page_tabs)
         return;
     TabControl *tabs = g_production_panel->page_tabs;
     for (int i = 0;; i++) {
@@ -702,27 +702,27 @@ void GameInterface::FUN_00487550(int kind, int second)
             return;
         if (page->class_bits() != 9)
             continue;
-        Class_00734550 *buildings = (Class_00734550 *)page;
-        int index = FUN_004876f0((NumberArray *)&buildings->field_260, kind, second);
+        BuilderPage *buildings = (BuilderPage *)page;
+        int index = FUN_004876f0((NumberArray *)&buildings->building_ids, kind, second);
         if (index != -1) {
-            int entry = buildings->field_260.elements[index];
+            int entry = buildings->building_ids.elements[index];
             field_218 = 0;
-            field_21c = 0;
+            has_building_to_order = 0;
             if (mouse_state == 1) {
-                field_224 = -1;
-                field_228 = -1;
-                order_marks.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+                pressed_x = -1;
+                pressed_y = -1;
+                order_marks.draw_drag_rectangle(0, &drag_from, &drag_to, drag_camera_direction, drag_keys);
             } else if (mouse_state == 4)
-                order_marks.FUN_0053b500();
-            const CommandType *type = FUN_00458a60(COMMAND_BUILD);
-            order_marks.FUN_00539510(entry, type ? type->field_5 : 3);
+                order_marks.hide_place();
+            const CommandType *type = command_type_of(COMMAND_BUILD);
+            order_marks.begin_building(entry, type ? type->layers : 3);
             mouse_state = 4;
-            field_210 = 7;
+            click_place_kind = 7;
             click_command = COMMAND_BUILD;
-            field_208 = 0x15;
-            field_20c = 0;
-            FUN_004891f0(0);
-            FUN_004834c0();
+            usual_cursor = 0x15;
+            order_cursor_shown = 0;
+            choose_order_cursor(0);
+            give_up_level();
             return;
         }
     }
@@ -737,14 +737,14 @@ extern "C" int __stdcall FUN_004877d0(Dialog *window, unsigned message, int id, 
 {
     switch (message) {
     case 0:
-        DAT_00745720 = id;
+        g_restart_answer_action = id;
         break;
     case 1:
-        DAT_00745720 = 7;
+        g_restart_answer_action = 7;
         break;
     case 2:
-        if (DAT_00745720 == 6) {
-            DAT_00745720 = 7;
+        if (g_restart_answer_action == 6) {
+            g_restart_answer_action = 7;
             if (g_interface)
                 FUN_00465910();
         }
@@ -753,35 +753,38 @@ extern "C" int __stdcall FUN_004877d0(Dialog *window, unsigned message, int id, 
     return FUN_006299b0(window, message, id, param);
 }
 
-extern "C" WideText DAT_0076c124;
-extern "C" WideText DAT_0076c128;
-extern "C" WideText DAT_0076c12c;
-extern "C" BYTE DAT_0076c130;
-extern "C" void FUN_00487a30();
-extern "C" void FUN_00487a60();
-extern "C" void FUN_00487a90();
+extern "C" WideText g_restart_base_message_text;
+extern "C" WideText g_restart_mission_message_text;
+extern "C" WideText g_restart_game_single_message_text;
+extern "C" BYTE g_restart_game_statics;
+extern "C" void destruct_restart_base_message_text();
+extern "C" void destruct_restart_mission_message_text();
+extern "C" void destruct_restart_game_single_message_text();
 
-extern "C" void FUN_00487870()
+extern "C" void restart_game()
 {
     if (g_turn_flags & TURNS_NETWORK)
         return;
     WideText text;
     text.init();
     if (g_game_state == 1 || (g_game_state == GAME_CAMPAIGN && levels_open() == 1)) {
-        START_STATIC(DAT_0076c12c, DAT_0076c130, 1, FUN_00487a90)
-        if (DAT_0076c12c.buffer->length == 0)
-            look_up_text(&DAT_0076c12c, "translateRestartGameSingleMessage");
-        share(text, DAT_0076c12c);
+        START_STATIC(g_restart_game_single_message_text, g_restart_game_statics, 1,
+                     destruct_restart_game_single_message_text)
+        if (g_restart_game_single_message_text.buffer->length == 0)
+            look_up_text(&g_restart_game_single_message_text, "translateRestartGameSingleMessage");
+        share(text, g_restart_game_single_message_text);
     } else if (!g_levels[0]) {
-        START_STATIC(DAT_0076c124, DAT_0076c130, 4, FUN_00487a30)
-        if (DAT_0076c124.buffer->length == 0)
-            look_up_text(&DAT_0076c124, "translateRestartBaseMessage");
-        share(text, DAT_0076c124);
+        START_STATIC(g_restart_base_message_text, g_restart_game_statics, 4,
+                     destruct_restart_base_message_text)
+        if (g_restart_base_message_text.buffer->length == 0)
+            look_up_text(&g_restart_base_message_text, "translateRestartBaseMessage");
+        share(text, g_restart_base_message_text);
     } else {
-        START_STATIC(DAT_0076c128, DAT_0076c130, 2, FUN_00487a60)
-        if (DAT_0076c128.buffer->length == 0)
-            look_up_text(&DAT_0076c128, "translateRestartMissionMessage");
-        share(text, DAT_0076c128);
+        START_STATIC(g_restart_mission_message_text, g_restart_game_statics, 2,
+                     destruct_restart_mission_message_text)
+        if (g_restart_mission_message_text.buffer->length == 0)
+            look_up_text(&g_restart_mission_message_text, "translateRestartMissionMessage");
+        share(text, g_restart_mission_message_text);
     }
     show_message_box(text.buffer->text, 0x1004, FUN_004877d0, 0, 0, 0, 0);
     text.release();
@@ -789,9 +792,9 @@ extern "C" void FUN_00487870()
 
 // --- a command, by its number ----------------------------------------------------------------------
 
-extern "C" WideText DAT_0076c154;
-extern "C" BYTE DAT_0076c158;
-extern "C" void FUN_00484c10();
+extern "C" WideText g_console_quick_save_message_text;
+extern "C" BYTE g_do_interface_command_statics;
+extern "C" void destruct_console_quick_save_message_text();
 
 // DirectInput's keys, by g_keyboard's place
 const int KEY_CONTROL = 0x1d;
@@ -817,9 +820,9 @@ static __forceinline BYTE keys_down()
 static __forceinline void select_all(GameInterface *game, BYTE by)
 {
     BYTE how = keys_down();
-    game->FUN_00489e10(0);
-    game->FUN_004814f0(by, how, 0);
-    game->FUN_00489f80(1, 0, 0);
+    game->give_up_mouse_action(0);
+    game->select_like(by, how, 0);
+    game->show_selection_again(1, 0, 0);
 }
 
 // The first level whose part is of a kind, or as many as there's room for
@@ -835,7 +838,7 @@ static __forceinline int level_of_kind(GameInterface *game, int kind)
 
 static __forceinline void show_level(int level)
 {
-    if (level < LEVELS && g_levels[level] && FUN_005729d0() & 1 << level)
+    if (level < LEVELS && g_levels[level] && open_level_bits() & 1 << level)
         LS_00485b40(level, -1, 0);
 }
 
@@ -857,22 +860,22 @@ static __forceinline void show_dialog(GameInterface *game, Dialog *dialog)
 static __forceinline void open_dialog_0x87(GameInterface *game)
 {
     if (!dialog_open(game) && game->FUN_0048d520()) {
-        game->FUN_00483400();
+        game->close_building_tip();
         drop_dialog(game);
-        Class_00734abc *dialog = make(&Class_00734abc::construct);
-        dialog->FUN_00516d90();
+        PlayerChoiceDialog *dialog = make(&PlayerChoiceDialog::construct);
+        dialog->open_player_choice();
         show_dialog(game, dialog);
     }
 }
 
 static __forceinline void open_units_script(GameInterface *game)
 {
-    if ((!(g_turn_flags & TURNS_NETWORK) || game->field_86c) && !dialog_open(game)
-        && game->FUN_0047f640()) {
-        game->FUN_00483400();
+    if ((!(g_turn_flags & TURNS_NETWORK) || game->sends_commands) && !dialog_open(game)
+        && game->can_order_selected()) {
+        game->close_building_tip();
         drop_dialog(game);
-        Class_00734fbc *dialog = make(&Class_00734fbc::construct);
-        dialog->FUN_00523550();
+        ScriptChoiceDialog *dialog = make(&ScriptChoiceDialog::construct);
+        dialog->open_script_choice();
         show_dialog(game, dialog);
     }
 }
@@ -880,29 +883,30 @@ static __forceinline void open_units_script(GameInterface *game)
 static __forceinline void open_save_dialog(GameInterface *game, int loads)
 {
     if (!(g_turn_flags & TURNS_NETWORK) && !dialog_open(game)) {
-        game->FUN_00483400();
-        show_dialog(game, FUN_00520950(loads, -1, 0));
+        game->close_building_tip();
+        show_dialog(game, open_files_dialog(loads, -1, 0));
     }
 }
 
 static __forceinline void save_quickly()
 {
-    if (!(g_turn_flags & TURNS_NETWORK) && FUN_004679e0()) {
-        START_STATIC(DAT_0076c154, DAT_0076c158, 1, FUN_00484c10)
-        if (DAT_0076c154.buffer->length == 0)
-            look_up_text(&DAT_0076c154, "translateConsoleQuickSaveMessage");
-        show_message(DAT_0076c154.buffer->text);
+    if (!(g_turn_flags & TURNS_NETWORK) && save_quick_game()) {
+        START_STATIC(g_console_quick_save_message_text, g_do_interface_command_statics, 1,
+                     destruct_console_quick_save_message_text)
+        if (g_console_quick_save_message_text.buffer->length == 0)
+            look_up_text(&g_console_quick_save_message_text, "translateConsoleQuickSaveMessage");
+        show_message(g_console_quick_save_message_text.buffer->text);
     }
 }
 
 // The view to where the selected teleport leads
 static __forceinline void show_teleport_destination(GameInterface *game)
 {
-    Building *building = (Building *)game->FUN_0047edd0();
+    Building *building = (Building *)game->single_selected_vehicle();
     if (building && is_kind(building, OBJECT_BUILDING)
-        && building->building_kind == BUILDING_TELEPORT && building->FUN_00430d00()) {
+        && building->building_kind == BUILDING_TELEPORT && building->get_linked_building()) {
         Position place(0, 0, 0);
-        Building *other = building->FUN_00430d00();
+        Building *other = building->get_linked_building();
         if (other) {
             Position tile(0, 0, 0);
             Position found(0, 0, 0);
@@ -912,7 +916,7 @@ static __forceinline void show_teleport_destination(GameInterface *game)
             tile.y = tile.y >> 8;
             found.FUN_0042cb30(&tile);
             place.assign(&found);
-            game->FUN_0048b4b0(place.x, place.y, place.z);
+            game->show_tile(place.x, place.y, place.z);
         }
     }
 }
@@ -921,7 +925,7 @@ static __forceinline void show_selected_unit(GameInterface *game)
 {
     int index = -1;
     if (game->selected[game->level_index].next(&index))
-        game->FUN_0048b330(game->selected[game->level_index].array->elements[index]);
+        game->show_object_called(game->selected[game->level_index].array->elements[index]);
 }
 
 // What's told to the units recorded, to be done again: whether it is, in
@@ -929,32 +933,32 @@ static __forceinline void show_selected_unit(GameInterface *game)
 static __forceinline void show_recording(GameInterface *game, int on)
 {
     if (game->selection_page)
-        game->selection_page->FUN_004e2ae0(on);
+        game->selection_page->check_record_button(on);
 }
 
 static __forceinline void show_quick_recording(GameInterface *game, int on)
 {
     if (game->selection_page)
-        game->selection_page->FUN_004e2b20(on);
+        game->selection_page->check_quick_record_button(on);
 }
 
 static __forceinline void show_no_recording(GameInterface *game)
 {
     if (game->selection_page) {
-        game->selection_page->FUN_004e2b20(0);
-        game->selection_page->FUN_004e2ae0(0);
+        game->selection_page->check_quick_record_button(0);
+        game->selection_page->check_record_button(0);
     }
 }
 
 static __forceinline void record(GameInterface *game)
 {
-    if (game->field_28c) {
-        game->FUN_00489c30();
-        game->field_28c = 0;
+    if (game->recording_state) {
+        game->give_record_end_command();
+        game->recording_state = 0;
         show_recording(game, 0);
-    } else if (game->FUN_0047f640()) {
-        game->FUN_00489bd0();
-        game->field_28c = 1;
+    } else if (game->can_order_selected()) {
+        game->give_record_command();
+        game->recording_state = 1;
         show_recording(game, 1);
     }
 }
@@ -962,42 +966,42 @@ static __forceinline void record(GameInterface *game)
 static __forceinline void record_quickly(GameInterface *game, int pressed)
 {
     if (!pressed) {
-        if (game->field_28c) {
-            game->FUN_00489cf0();
-            game->field_28c = 0;
+        if (game->recording_state) {
+            game->give_quick_record_end_command();
+            game->recording_state = 0;
             show_quick_recording(game, 0);
         }
-    } else if (game->FUN_0047f640()) {
-        game->FUN_00489c90();
-        game->field_28c = 2;
+    } else if (game->can_order_selected()) {
+        game->give_quick_record_command();
+        game->recording_state = 2;
         show_quick_recording(game, 1);
     }
 }
 
 static __forceinline void repeat_recorded(GameInterface *game)
 {
-    if (game->field_28c) {
-        game->FUN_00489d50();
+    if (game->recording_state) {
+        game->give_repeat_command();
         show_no_recording(game);
-        game->field_28c = 0;
+        game->recording_state = 0;
     }
 }
 
 static __forceinline void carry_out_recorded(GameInterface *game)
 {
-    game->FUN_00489db0();
+    game->give_carry_out_command();
     show_no_recording(game);
-    game->field_28c = 0;
+    game->recording_state = 0;
 }
 
 // The platoon of a number selected, and shown once it's asked for again
 static __forceinline void select_platoon(GameInterface *game, int index)
 {
-    if ((short)(game->field_38 >> 16) == index)
-        game->FUN_0048c1b0(index);
+    if ((short)(game->chosen_group >> 16) == index)
+        game->look_at_unit_list(index);
     else
-        game->FUN_0048c030(index, 0, 0);
-    game->field_38 = (index << 16) + 0xffff;
+        game->press_unit_list(index, 0, 0);
+    game->chosen_group = (index << 16) + 0xffff;
 }
 
 static __forceinline void show_second_base(GameInterface *game)
@@ -1019,115 +1023,115 @@ static __forceinline void show_second_base(GameInterface *game)
     case first: case first + 1: case first + 2: case first + 3: case first + 4: \
     case first + 5: case first + 6: case first + 7: case first + 8: case first + 9
 
-void GameInterface::FUN_00483e00(int command, int pressed, int a)
+void GameInterface::do_interface_command(int command, int pressed, int a)
 {
     switch (command) {
-    case COMMAND_ROTATE_BUILDING: order_marks.FUN_0053b390(); return;
+    case COMMAND_ROTATE_BUILDING: order_marks.turn_building(); return;
     case 0x87: open_dialog_0x87(this); return;
     case COMMAND_CHANGE_UNITS_SCRIPT: open_units_script(this); return;
-    case COMMAND_TRANSPORTER_SHOW_GET_POINT: LS_004891d0(); return;
-    case COMMAND_TRANSPORTER_SHOW_PUT_POINT: LS_00489400(); return;
+    case COMMAND_TRANSPORTER_SHOW_GET_POINT: look_at_transport_source(); return;
+    case COMMAND_TRANSPORTER_SHOW_PUT_POINT: look_at_transport_target(); return;
     case COMMAND_SAVE:
     case COMMAND_LOAD: open_save_dialog(this, command == COMMAND_LOAD); return;
     case COMMAND_QUICK_SAVE: save_quickly(); return;
     case COMMAND_CONSTRUCTION:
-        if (!(LSDAT_009f1b1c & 2))
-            FUN_00484c40();
+        if (!(g_forbidden_commands & 2))
+            switch_construction_dialog();
         return;
     case COMMAND_RESEARCH:
-        if (!(LSDAT_009f1b1c & 1))
-            FUN_00484e20(a);
+        if (!(g_forbidden_commands & 1))
+            switch_research_dialog(a);
         return;
     case COMMAND_CHANGE_WEAPON:
-        if (!(LSDAT_009f1b1c & 4))
-            FUN_00485360();
+        if (!(g_forbidden_commands & 4))
+            switch_upgrade_dialog();
         return;
-    case COMMAND_ALLIANCES: FUN_004855d0(); return;
-    case 0x9c: FUN_00485740(); return;
-    case COMMAND_GIVE_MONEY: FUN_004858a0(); return;
-    case COMMAND_SHOW_ASSEMBLY_POINT: FUN_00485a20(); return;
+    case COMMAND_ALLIANCES: switch_alliances_dialog(); return;
+    case 0x9c: give_money_to_owner_allies(); return;
+    case COMMAND_GIVE_MONEY: show_give_money(); return;
+    case COMMAND_SHOW_ASSEMBLY_POINT: look_at_production_target(); return;
     case COMMAND_SHOW_TELEPORT_DESTINATION: show_teleport_destination(this); return;
-    case COMMAND_POWER_NETWORK: order_marks.FUN_0053dc90(); return;
-    case COMMAND_COMMAND_SELECTION: order_marks.FUN_0053e6f0(); return;
-    case COMMAND_EXTENDED_COMMAND_SELECTION: order_marks.FUN_0053e7d0(); return;
-    case COMMAND_TUNNEL_SELECTION: order_marks.FUN_0053e480(); return;
-    case COMMAND_SHOW_LAST_TALK_EVENT: FUN_00485c70(); return;
-    case COMMAND_FOLLOW: FUN_00485f70(); return;
+    case COMMAND_POWER_NETWORK: order_marks.show_reaches(); return;
+    case COMMAND_COMMAND_SELECTION: order_marks.switch_orders(); return;
+    case COMMAND_EXTENDED_COMMAND_SELECTION: order_marks.switch_all_orders(); return;
+    case COMMAND_TUNNEL_SELECTION: order_marks.toggle_ground_marks(); return;
+    case COMMAND_SHOW_LAST_TALK_EVENT: look_at_last_event(); return;
+    case COMMAND_FOLLOW: switch_following(); return;
     case COMMAND_SHOW_SELECTED_UNIT: show_selected_unit(this); return;
-    case COMMAND_SHOW_NORTH: FUN_005fc1e0(-1, -1, -1, 0, -1, -1); return;
-    case COMMAND_PAUSE: FUN_00486110(); return;
-    case COMMAND_INCREASE_SPEED: FUN_004862a0(); return;
-    case COMMAND_DECREASE_SPEED: FUN_004863b0(); return;
-    case COMMAND_DEFAULT_SPEED: FUN_004864c0(); return;
+    case COMMAND_SHOW_NORTH: put_camera(-1, -1, -1, 0, -1, -1); return;
+    case COMMAND_PAUSE: switch_pause(); return;
+    case COMMAND_INCREASE_SPEED: make_game_faster(); return;
+    case COMMAND_DECREASE_SPEED: make_game_slower(); return;
+    case COMMAND_DEFAULT_SPEED: make_game_normal_speed(); return;
     case COMMAND_RECORD: record(this); return;
     case COMMAND_QUICK_RECORD: record_quickly(this, pressed); return;
     case COMMAND_REPEAT: repeat_recorded(this); return;
     case COMMAND_EXECUTE: carry_out_recorded(this); return;
-    TEN(COMMAND_CREATE_GROUP_1): FUN_00486720(command - COMMAND_CREATE_GROUP_1); return;
-    TEN(COMMAND_SELECT_GROUP_1): FUN_00486b40(command - COMMAND_SELECT_GROUP_1); return;
+    TEN(COMMAND_CREATE_GROUP_1): make_group(command - COMMAND_CREATE_GROUP_1); return;
+    TEN(COMMAND_SELECT_GROUP_1): select_group(command - COMMAND_SELECT_GROUP_1); return;
     TEN(COMMAND_SELECT_PLATOON_1): select_platoon(this, command - COMMAND_SELECT_PLATOON_1); return;
     case COMMAND_SELECT_VISIBLE: select_all(this, 0); return;
     case COMMAND_SELECT_AIR_VISIBLE: select_all(this, 2); return;
     case COMMAND_SELECT_GROUND_VISIBLE: select_all(this, 1); return;
     case COMMAND_SELECT_MILITARY_VISIBLE: select_all(this, 3); return;
     case COMMAND_SELECT_CIVIL_VISIBLE: select_all(this, 4); return;
-    case COMMAND_TOGGLE_MAP: FUN_00652810(~g_panels_shown >> 6 & 1); return;
-    case COMMAND_TOGGLE_PANEL: FUN_00652910(~g_panels_shown >> 4 & 1); return;
-    case COMMAND_TOGGLE_TUNNELS: FUN_00484b70(!FUN_00404130(-1), -1, 0); return;
+    case COMMAND_TOGGLE_MAP: show_map(~g_panels_shown >> 6 & 1); return;
+    case COMMAND_TOGGLE_PANEL: show_selection_panel(~g_panels_shown >> 4 & 1); return;
+    case COMMAND_TOGGLE_TUNNELS: FUN_00484b70(!is_camera_on_surface(-1), -1, 0); return;
     case COMMAND_NEXT_WORLD: FUN_00654250(); return;
     case COMMAND_GO_TO_MISSION: show_level(level_of_kind(this, 0)); return;
     case COMMAND_GO_TO_MAIN_BASE: show_level(level_of_kind(this, 1)); return;
     case COMMAND_GO_TO_BASE_1: show_level(level_of_kind(this, 2)); return;
     case COMMAND_GO_TO_BASE_2: show_second_base(this); return;
-    case COMMAND_VIEW_MODE: FUN_00652b50(~g_panels_shown >> 7 & 1); return;
+    case COMMAND_VIEW_MODE: show_other_views(~g_panels_shown >> 7 & 1); return;
     case COMMAND_SELECT_SELECTED_TAB:
         if (selection_page && g_panels_shown & 0x10)
-            FUN_0048ba70(field_358[0]);
+            show_tab(page_tabs[0]);
         return;
     case COMMAND_SELECT_BUILD_TAB:
-        if (field_348 && g_panels_shown & 0x10)
-            FUN_0048ba70(field_358[1]);
+        if (build_page && g_panels_shown & 0x10)
+            show_tab(page_tabs[1]);
         return;
-    case COMMAND_SELECT_BUILDINGS_TAB: LS_00487cb0(); return;
-    case COMMAND_SELECT_PLATOONS_TAB: LS_00487cd0(); return;
-    case COMMAND_SELECT_UNITS_TAB: LS_00487cf0(); return;
-    case COMMAND_NEXT_PANEL_TAB: FUN_00486e40(); return;
-    case COMMAND_NEXT_BUILDER_TAB: FUN_00486f30(); return;
+    case COMMAND_SELECT_BUILDINGS_TAB: show_buildings_tab(); return;
+    case COMMAND_SELECT_PLATOONS_TAB: show_platoons_tab(); return;
+    case COMMAND_SELECT_UNITS_TAB: show_vehicles_tab(); return;
+    case COMMAND_NEXT_PANEL_TAB: show_next_tab(); return;
+    case COMMAND_NEXT_BUILDER_TAB: show_next_production_tab(); return;
     case COMMAND_SCROLL_HORZ_PREV: FUN_00487250(); return;
     case COMMAND_SCROLL_HORZ_NEXT: FUN_004873d0(); return;
     case COMMAND_SCROLL_VERT_PREV: LS_00488190(); return;
     case COMMAND_SCROLL_VERT_NEXT: LS_00488330(); return;
-    case COMMAND_GO_TO_NEXT_UNIT: LS_00488e90(); return;
-    TEN(COMMAND_CREATE_MARKER_1): LS_00488a20(command - COMMAND_CREATE_MARKER_1); return;
-    TEN(COMMAND_SELECT_MARKER_1): LS_00488d00(command - COMMAND_SELECT_MARKER_1); return;
+    case COMMAND_GO_TO_NEXT_UNIT: select_next_unit(); return;
+    TEN(COMMAND_CREATE_MARKER_1): keep_view(command - COMMAND_CREATE_MARKER_1); return;
+    TEN(COMMAND_SELECT_MARKER_1): go_back_to_view(command - COMMAND_SELECT_MARKER_1); return;
     // a building by its kind
-    case COMMAND_BUILD_POWER_PLANT: FUN_00487550(BUILDING_POWER_PLANT, 0); return;
-    case COMMAND_BUILD_ENERGY_TRANSMITTER: FUN_00487550(BUILDING_ENERGY_TRANSMITTER, 0); return;
-    case COMMAND_BUILD_ENERGY_BATTERY: FUN_00487550(BUILDING_ENERGY_BATTERY, 0); return;
-    case COMMAND_BUILD_BASE: FUN_00487550(BUILDING_BASE, 0); return;
-    case COMMAND_BUILD_FACTORY: FUN_00487550(BUILDING_FACTORY, 0); return;
-    case COMMAND_BUILD_WATER_BASE: FUN_00487550(BUILDING_WATER_BASE, 0); return;
-    case COMMAND_BUILD_SUPPLY_CENTER: FUN_00487550(BUILDING_SUPPLY_CENTER, 0); return;
-    case COMMAND_BUILD_MINE: FUN_00487550(BUILDING_MINE, 0); return;
-    case COMMAND_BUILD_REFINERY: FUN_00487550(BUILDING_REFINERY, 0); return;
+    case COMMAND_BUILD_POWER_PLANT: choose_building_of_kind(BUILDING_POWER_PLANT, 0); return;
+    case COMMAND_BUILD_ENERGY_TRANSMITTER: choose_building_of_kind(BUILDING_ENERGY_TRANSMITTER, 0); return;
+    case COMMAND_BUILD_ENERGY_BATTERY: choose_building_of_kind(BUILDING_ENERGY_BATTERY, 0); return;
+    case COMMAND_BUILD_BASE: choose_building_of_kind(BUILDING_BASE, 0); return;
+    case COMMAND_BUILD_FACTORY: choose_building_of_kind(BUILDING_FACTORY, 0); return;
+    case COMMAND_BUILD_WATER_BASE: choose_building_of_kind(BUILDING_WATER_BASE, 0); return;
+    case COMMAND_BUILD_SUPPLY_CENTER: choose_building_of_kind(BUILDING_SUPPLY_CENTER, 0); return;
+    case COMMAND_BUILD_MINE: choose_building_of_kind(BUILDING_MINE, 0); return;
+    case COMMAND_BUILD_REFINERY: choose_building_of_kind(BUILDING_REFINERY, 0); return;
     case COMMAND_BUILD_RESOURCE_TRANSPORT_BASE:
-        FUN_00487550(BUILDING_RESOURCE_TRANSPORT_BASE, 0);
+        choose_building_of_kind(BUILDING_RESOURCE_TRANSPORT_BASE, 0);
         return;
-    case COMMAND_BUILD_RESEARCH_CENTER: FUN_00487550(BUILDING_RESEARCH_CENTER, 0); return;
-    case COMMAND_BUILD_HEADQUARTERS: FUN_00487550(BUILDING_HEADQUARTERS, 0); return;
-    case COMMAND_BUILD_BALLISTIC_CONTROL: FUN_00487550(BUILDING_BALLISTIC_CONTROL, 0); return;
-    case COMMAND_BUILD_PLASMA_CONTROL: FUN_00487550(BUILDING_PLASMA_CONTROL, 0); return;
-    case COMMAND_BUILD_TELEPORT: FUN_00487550(BUILDING_TELEPORT, 0); return;
-    case COMMAND_BUILD_SDI_DEFENCE: FUN_00487550(BUILDING_SDI_DEFENCE, 0); return;
-    case COMMAND_BUILD_SHADOW_TOWER: FUN_00487550(BUILDING_SHADOW_TOWER, 0); return;
-    case COMMAND_BUILD_RADAR: FUN_00487550(BUILDING_RADAR, 0); return;
-    case COMMAND_BUILD_WEATHER_CONTROL: FUN_00487550(BUILDING_WEATHER_CONTROL, 0); return;
-    case COMMAND_BUILD_TUNNEL_ENTRANCE: FUN_00487550(BUILDING_TUNNEL_ENTRANCE, 0); return;
-    case COMMAND_BUILD_TRANSPORT_CENTER: FUN_00487550(BUILDING_TRANSPORT_CENTER, 0); return;
-    case COMMAND_BUILD_RECYCLE_CENTER: FUN_00487550(BUILDING_RECYCLE_CENTER, 0); return;
-    case COMMAND_BUILD_SMALL_TOWER: FUN_00487550(BUILDING_DEFENCE, 0); return;
-    case COMMAND_BUILD_MEDIUM_TOWER: FUN_00487550(BUILDING_DEFENCE, 1); return;
-    case COMMAND_BUILD_BIG_TOWER: FUN_00487550(BUILDING_DEFENCE, 2); return;
-    case COMMAND_BUILD_LASER_WALL: FUN_00487550(BUILDING_LASER_WALL, 0); return;
+    case COMMAND_BUILD_RESEARCH_CENTER: choose_building_of_kind(BUILDING_RESEARCH_CENTER, 0); return;
+    case COMMAND_BUILD_HEADQUARTERS: choose_building_of_kind(BUILDING_HEADQUARTERS, 0); return;
+    case COMMAND_BUILD_BALLISTIC_CONTROL: choose_building_of_kind(BUILDING_BALLISTIC_CONTROL, 0); return;
+    case COMMAND_BUILD_PLASMA_CONTROL: choose_building_of_kind(BUILDING_PLASMA_CONTROL, 0); return;
+    case COMMAND_BUILD_TELEPORT: choose_building_of_kind(BUILDING_TELEPORT, 0); return;
+    case COMMAND_BUILD_SDI_DEFENCE: choose_building_of_kind(BUILDING_SDI_DEFENCE, 0); return;
+    case COMMAND_BUILD_SHADOW_TOWER: choose_building_of_kind(BUILDING_SHADOW_TOWER, 0); return;
+    case COMMAND_BUILD_RADAR: choose_building_of_kind(BUILDING_RADAR, 0); return;
+    case COMMAND_BUILD_WEATHER_CONTROL: choose_building_of_kind(BUILDING_WEATHER_CONTROL, 0); return;
+    case COMMAND_BUILD_TUNNEL_ENTRANCE: choose_building_of_kind(BUILDING_TUNNEL_ENTRANCE, 0); return;
+    case COMMAND_BUILD_TRANSPORT_CENTER: choose_building_of_kind(BUILDING_TRANSPORT_CENTER, 0); return;
+    case COMMAND_BUILD_RECYCLE_CENTER: choose_building_of_kind(BUILDING_RECYCLE_CENTER, 0); return;
+    case COMMAND_BUILD_SMALL_TOWER: choose_building_of_kind(BUILDING_DEFENCE, 0); return;
+    case COMMAND_BUILD_MEDIUM_TOWER: choose_building_of_kind(BUILDING_DEFENCE, 1); return;
+    case COMMAND_BUILD_BIG_TOWER: choose_building_of_kind(BUILDING_DEFENCE, 2); return;
+    case COMMAND_BUILD_LASER_WALL: choose_building_of_kind(BUILDING_LASER_WALL, 0); return;
     }
 }

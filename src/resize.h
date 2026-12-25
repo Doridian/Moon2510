@@ -16,10 +16,10 @@ static __forceinline void destruct_elements(EmptySlot *elements, int count)
 }
 
 // The same by the element's deleting destructor
-static __forceinline void destruct_elements(Type_00404820 *elements, int count)
+static __forceinline void destruct_elements(ArrayElement *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_00404820(0);
+        elements->deleting_destructor(0);
 }
 
 static __forceinline void destruct_elements(Counted **elements, int count)
@@ -118,30 +118,30 @@ static __forceinline void destruct_array(A *array, const Vftable *base, T *)
 
 // MFC's CMap::RemoveAll, inline in the destructor: every entry's object let
 // go of, then the buckets and the blocks
-static __forceinline void let_go_of(Class_0073a978::Entry *) {}
+static __forceinline void let_go_of(PointTable::Entry *) {}
 
 static __forceinline void let_go_of(TileTable::Entry *entry)
 {
-    if (entry->field_c)
-        entry->field_c->deleting_destructor(1);
+    if (entry->numbers)
+        entry->numbers->deleting_destructor(1);
 }
 
 template <class M, class E>
 static __forceinline void destruct_map(M *map, const Vftable *base, E *)
 {
     set_vftable(map, base);
-    if (map->field_4) {
-        for (unsigned i = 0; i < map->field_8; i++)
-            for (E *entry = map->field_4[i]; entry; entry = entry->next)
+    if (map->buckets) {
+        for (unsigned i = 0; i < map->bucket_count; i++)
+            for (E *entry = map->buckets[i]; entry; entry = entry->next)
                 let_go_of(entry);
     }
-    if (map->field_4)
-        deallocate(map->field_4);
-    map->field_4 = 0;
-    map->field_c = 0;
-    map->field_10 = 0;
-    map->field_14->free_chain();
-    map->field_14 = 0;
+    if (map->buckets)
+        deallocate(map->buckets);
+    map->buckets = 0;
+    map->count = 0;
+    map->free_entries = 0;
+    map->blocks->free_chain();
+    map->blocks = 0;
     set_vftable(map, &ArrayRoot::vftable);
 }
 

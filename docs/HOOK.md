@@ -136,7 +136,7 @@ of the original's messages on the game's console (`print_console`), and
 they're `__stdcall`. `ReportScriptError_X2` is given three more arguments
 than its message prints and passes them on, which matching keeps. All 16
 match byte for byte. The replay check doesn't run them: with a watchpoint
-on the console's write position (`DAT_00a3c8d0`), the only write in 1200
+on the console's write position (`g_next_character_x`), the only write in 1200
 ticks was the console's reset.
 
 `src/natives_player.cpp`: 22 natives for players (`AddMoney`, `GetMoney`,
@@ -148,14 +148,14 @@ game's classes (`src/player.h`):
 - `Player` is a player for the whole game (0x22c bytes). Its slot
   6 (0x46ce50) sets its number, race and name and makes, for each of the
   four levels, a `PlayerPart`. `GetName` gives its name's characters
-  (`FUN_0046de30`: +0x18's text, from +0xc) and `SetName` sets it
+  (`name_characters`: +0x18's text, from +0xc) and `SetName` sets it
   (`FUN_0046ddc0`) to the string table's copy of the script's text
   (0x6eda90, which adds a text it doesn't hold yet).
 - `PlayerPart` is a player's part in one level (0x288 bytes), the
-  object the player natives get. `FUN_004c8150` gives it its player (+8)
+  object the player natives get. `set_player` gives it its player (+8)
   and the player's number (+0x1c, `GetNumber`'s); `AddMoney`'s method
   (0x4c9220) sits among its constructor and vtable slots.
-  `FUN_004c8270` gives it its level (+0xc) and that level's index
+  `set_level` gives it its level (+0xc) and that level's index
   (+0x10).
 - `Level` is a level (0x1c0 bytes; 0x468bf0 makes one with
   `FUN_0055bae0` and 0x469000 puts it in `g_levels`). Its +8 and +0xc
@@ -168,7 +168,7 @@ game's classes (`src/player.h`):
 - `SetEnemy` and `SetNeutral` make a command (`UnitCommand`,
   `src/command.h`: from the commands' pool, 0x4614b0, constructed by
   0x455b50 with its type, 0x11d or 0x11e) holding the two players'
-  numbers, have the player's part carry it out (`FUN_004c96e0`, which
+  numbers, have the player's part carry it out (`carry_out_player_command`, which
   dispatches on the type), and release it. The command derives from the
   game's counted base, `CountedObject` (`src/counted.h`: its bits at +4,
   its references at +8), whose release the game has inline everywhere:
@@ -177,7 +177,7 @@ game's classes (`src/player.h`):
   since its own functions in the base's slots are called through the
   base's names.
 - `AIEnableFeatures` sets or clears bits of +0x1c4 of the AI object
-  (`PartAi`), all but bits 0, 2 and 3, while `DAT_00749874` is
+  (`PartAi`), all but bits 0, 2 and 3, while `g_ai_natives_work` is
   set.
 
 `src/natives_mission.cpp`: 14 natives on what a level's script gets as its
@@ -300,7 +300,7 @@ Four more named ones, each with what it settles:
 - `Snow`: hands its seven integers to its level's 0x567f10.
 - `IsPointLocated_450`: hands the level's +8 to `PtInRect`, so the
   level's edges (+8 to +0x14) are a `RECT`. It then tests a cell of a
-  per-cell table of players' bits, `DAT_00767f70`, in one of two layers
+  per-cell table of players' bits, `g_unseen_cells`, in one of two layers
   (0 or 1).
 - `CreateArtefact`: takes a layer, 0 or 1, as well, and hands its
   arguments to 0x4165d0.
@@ -332,7 +332,7 @@ Four more named ones, each with what it settles:
 - `Defeat`: works once per player, through the AI's bit 0 at +0x1c4. For
   the part the game object gives, it clears its mission's +0x78 (the
   level's +0x1c is its mission, made by 0x590300) and shows a text from the
-  language table (the function pointer `DAT_00757544`). For other players
+  language table (the function pointer `g_look_up_function`). For other players
   it shows a text with the player's name. Each branch has its own string;
   VC6 merges their releases, as in the original.
 - `Victory`: as `Defeat`, for the part the game object gives only. It sets
@@ -364,13 +364,13 @@ script's object (0x5718c0 with the last three or four fixed at -1, 0x469510
 and 0x571f70 behind range checks), and one of the unit's that calls slot 76
 with its argument and slot 39's value.
 
-- The goals are an array class of the game's, `Class_0073ac34`, embedded
+- The goals are an array class of the game's, `GoalArray`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
   and the step it grows by (+0x10); `FUN_005b5870` sizes it (133
   callers). An element is 12 bytes: a counted string, then the goal's
   state and whether it's enabled. Each goal native grows the array to the
   goal and clears the new elements' words inline.
-- The points are in the level's table at +0x178. `FUN_00562890` finds one
+- The points are in the level's table at +0x178. `numbered_point` finds one
   by number and unpacks its x and y (from the level's edges), its bit 16
   (`GetPointZ`) and its bits from 17. Without the point, `GetPointX` and
   `Y` give the level's middle, which needs the level's right and bottom
@@ -414,7 +414,7 @@ a buffer of its own first if this one is shared or too small. The game
 has the assignment inline wherever it assigns. 0x6fe590, 0x6fe5c0 and
 0x6fe660 make the buffers, and 0x71e2bc frees the last reference's. A
 string made in a function starts as a reference to the empty one at
-`DAT_0075a028` (`init`) and is let go at the end (`release`). These are
+`g_shared_empty_text` (`init`) and is let go at the end (`release`). These are
 explicit calls, not a constructor and destructor, because a goal (an
 element of an unnamed struct) holds one.
 
@@ -459,13 +459,13 @@ All 252 match.
 - Each view has four cameras (`Camera`) and the index of its
   current one. A camera is a counted handle (`Counted`, a root
   with its references at +4) on a record in the array at `g_camera_records`.
-  The record (`Type_005fb9b0`, 0xcc bytes) holds the camera's level.
+  The record (`CameraRecord`, 0xcc bytes) holds the camera's level.
 
 The natives on them, in `src/natives_view.cpp` and
 `src/natives_briefing.cpp`:
 - `CallCamera` brings the current view to the mission's level (0x654380).
 - `AddBriefing_733` takes a key. It adds the key's text to the mission's
-  briefings (`Class_00734fac`, an array of game strings at +0x64). Unless
+  briefings (`FileNameArray`, an array of game strings at +0x64). Unless
   the current view's camera already looks at the mission's level, it
   brings the view there.
 - The other 126 `AddBriefing` overloads format their text as the console
@@ -543,11 +543,11 @@ ours run there too.
 
 The game reads its clock only through `game_clock` (`rdtsc; ret`, three
 bytes and padding) and measures the clock's rate, in kHz, in
-`FUN_006f3070`. The rate goes in `DAT_00a66d74`, and the CPU's TSC flag
+`measure_clock_rate`. The rate goes in `g_clock_rate`, and the CPU's TSC flag
 (CPUID 1, EDX bit 4, read by 0x6f2f30) decides whether it's measured at
 all. The tick thread (0x40ab40) runs the simulation at
 `g_ticks_a_second` = 20 ticks a second, one tick every
-`DAT_00a66d74 * 1000 / 20` counts. That product is computed in 32 bits. With
+`g_clock_rate * 1000 / 20` counts. That product is computed in 32 bits. With
 a TSC at 4.295 GHz or more it wraps: at 4.29997 GHz (a Ryzen 9 9950X3D) it
 comes to 5.0 MHz, the interval is 860 times too short, and the simulation
 runs as fast as the machine can. In a skirmish the in-game day passed in
@@ -590,7 +590,7 @@ the one that has slot 365 take the action up while the unit is idle
 class's slots 77, 78 and 80 (`Wait`'s, `IsWaiting`'s, and whether no
 action is asked for). The replays call 0x535e10, 0x535ef0 and the
 getters; the rest match but no replay reaches them. The +0x110 object
-is a `Type_00537590`, whose assignment (0x537590) is still the original's.
+is a `HeldCounted`, whose assignment (0x537590) is still the original's.
 
 ### The streams
 
@@ -627,9 +627,9 @@ slip: after a block it looks at the byte past the last one read for a
 `src/index.h`, `src/index.cpp`, `src/collection.h`: the index of names
 every file is opened through (docs/FORMATS.md, "The index"), 13
 functions, 5 matching and 8 equivalent. The object at `g_index`
-(`Type_006f6940`, 0x78 bytes) is its builder's (0x6f6940): the names
-(+0, `Class_0073d10c`), the ids (+0x1c, `Class_0073d0fc`), the files
-that hold them (+0x38, `Class_0073d0ec`), two arrays nothing fills
+(`NameIndex`, 0x78 bytes) is its builder's (0x6f6940): the names
+(+0, `NameTable`), the ids (+0x1c, `IdTable`), the files
+that hold them (+0x38, `NameFileArray`), two arrays nothing fills
 (+0x4c, +0x64) and the data directory (+0x60). The maps and arrays are
 MFC's `CMap` and `CArray`, inline wherever the game uses them (their
 `Lookup`, `RemoveKey`, `GetNextAssoc`, `operator[]`, `RemoveAt` are the
@@ -662,7 +662,7 @@ releases its buffer twice when the search list is empty.
 `src/research.cpp`: a player's research queue (`Player` +0x114,
 the shape of MFC's `CArray`, its entries `ResearchQueueEntry`), and its
 research of a tick: 14 functions, 12 matching and two equivalent. The player's commands 0x116 to 0x118
-(`FUN_004c96e0`) queue an item after what it needs (0x46e880), take one
+(`carry_out_player_command`) queue an item after what it needs (0x46e880), take one
 out with what each of the player's parts paid for it given back and the
 queued items that need it after it (0x46ea90, 0x46ee30), and hold one or
 let it go on (0x46ec50); `AddResearch` takes the item researched out
@@ -699,7 +699,7 @@ comparison, `__stdcall` (0x4389c0, `ret 8`).
 ### Diplomacy
 
 `src/diplomacy.cpp`: the players' commands 0x11d to 0x120
-(`FUN_004c96e0` carries them out) and what they change, 8 functions, five
+(`carry_out_player_command` carries them out) and what they change, 8 functions, five
 matching and three equivalent. A player (`Player`) keeps the
 others by their bits (+0x30): its allies (+0x3c), its friends (+0x3e,
 itself and its allies, copied into each of its parts at +0x24), the rest
@@ -723,7 +723,7 @@ the other player's pointer in another register than the original.
 `src/player.cpp`: 35 of the player's small functions (0x46c620 to
 0x4735b0), 31 matching and four equivalent: its name, the production
 records' changes passed on to each of its parts (0x46f830 to 0x46f910),
-the map's cells it sees (`DAT_00767f70`, by its bit), the military units
+the map's cells it sees (`g_unseen_cells`, by its bit), the military units
 limit and how much of it is used (+0x64, +0x68), and the scripts' units
 (`GetScriptUnit_467` and `_468`, +0x1d4). A part's +0x26 says whether it
 is the base's (1) or the mission's (0): the transport's own code
@@ -732,7 +732,7 @@ is the base's (1) or the mission's (0): the transport's own code
 with the command 0x112, whose first byte is the level.
 
 A slot holding a counted object and cleared to the null object
-(`DAT_00730a14`, 0) reads the null before it lets the old one go.
+(`g_null_object_player`, 0) reads the null before it lets the old one go.
 
 ### The buildings
 
@@ -898,8 +898,8 @@ What everything else calls, 112 functions, 91 matching.
   taking parts, and a string read from a stream. `src/string.h` has the
   same steps inline, as the game does.
 - `src/counted.cpp` (24): the counted bases (`CountedObject`,
-  `SavedObject`, `Counted`, `Class_0073d16c`), the list of the
-  classes a stream can make by their kind (`DAT_0075a030`; 0x6ffe70 writes
+  `SavedObject`, `Counted`, `CountedRoot`), the list of the
+  classes a stream can make by their kind (`g_object_kinds`; 0x6ffe70 writes
   an object with its kind first, 0x6ffee0 makes one of the kind read), and
   the small structures that save themselves: positions, `RECT`s.
 - `src/collection.cpp` (15): what the inline code of the arrays and maps
@@ -984,13 +984,13 @@ the queue, so those three hold whatever the stack did.
 101 functions of the computer player's two classes (`src/ai.h`,
 `src/ai.cpp`), 87 matching and 14 equivalents.
 
-- `Class_0073aa64`, a player's (+0x58) for the whole game, 0x573000 to
+- `ResearchAi`, a player's (+0x58) for the whole game, 0x573000 to
   0x577800. It keeps seven arrays of what its player could research: an
-  entry's id, how long it would take, and the values it's compared by. `FUN_00575620`
-  fills them again, and `FUN_00573ed0`, while the research queue is
+  entry's id, how long it would take, and the values it's compared by. `list_entries_to_research`
+  fills them again, and `research_the_best`, while the research queue is
   empty, chooses from each and queues the first entry the choice
   needs (0x5749d0). It also keeps 14 production records by role (+0x10):
-  `FUN_005759f0` chooses one again and gives its id. Its arrays' streams,
+  `record_for_role` chooses one again and gives its id. Its arrays' streams,
   destructors and `SetSize` are in too.
 - `PartAi`, a player's part's in a level (+0x12c), 0x577800 to
   0x586000. Its layout is whole: what's been ordered (+0x8, +0x1c,
@@ -1111,9 +1111,9 @@ the global at 0x767a68), 138 matching and 5 equivalents.
 
 - `src/orders.cpp`: the commands it gives. Each is made with its type and
   handed to `give_command`, which gives it to what's selected or, with several
-  machines, packs it into a message (`FUN_00491f80`) for the game's network
+  machines, packs it into a message (`encode_command`) for the game's network
   side; the lists of the objects' numbers go with it, their high words once
-  each (0x4915c0). `FUN_00487ac0` gives up what the mouse is doing.
+  each (0x4915c0). `cancel_mouse_action` gives up what the mouse is doing.
 - `src/interface.cpp`: what the part shown tells it (0x4892c0 to 0x489ba0),
   passed on to the panels' pages and to the dialog open, by its kind; the
   console's text by level (0x48e460 to 0x48e990), the pause in its place
@@ -1158,16 +1158,16 @@ production records' messages (0x492230, 0x491e60, 0x491ef0), which need
   states with times in its entry, then waits for its last puff to be gone.
   A save has the puffs' links as addresses, which only say whether another
   puff follows.
-- `Class_00737df8` looks every 11 ticks for an object on its tile, or one
+- `WatchingScenery` looks every 11 ticks for an object on its tile, or one
   within 0xc0 of it if that has a footprint of one tile, tells its slot 327
   and is destroyed. Its base `Scenery` (0x4bdae0) isn't decompiled.
-- `Class_0073832c` stands in for a weapon while it's changed into another.
+- `WeaponChange` stands in for a weapon while it's changed into another.
   Its tick (0x550920) runs the change and hands the new weapon over.
-- `Class_00736cf8` is a unit shown at its tile as 0x50.
+- `MarkedUnit` is a unit shown at its tile as 0x50.
 
-`src/transport.h`: the base `Class_007387c8` keeps bit 15 of `DAT_007e80a0`
+`src/transport.h`: the base `FlyingTransport` keeps bit 15 of `g_heights_taken`
 on the tile it's over, and has the way up and down, to 0x1f00 at most.
-- `Class_0073933c` goes between buildings with money or an object, by the
+- `MoneyTransport` goes between buildings with money or an object, by the
   kind in its entry (+0x84): 0x556690 is its whole tick.
 - `BuildingTransport` comes with a building to put up, up to two more with it.
   Destroyed, it has the building ordered again and sends the others off.
@@ -1205,16 +1205,16 @@ The hierarchy, from the constructors and the vtables:
 Counted                  counted, its references at +4
   Window                the root: a rectangle at +0x20
     Dialog              a window with children; slot 34 gives its kind
-      Class_0073c5d0            a page of tabs; slot 6 its tabs
+      InnerDialog            a page of tabs; slot 6 its tabs
         SelectionPage          1, what's selected: picture, bars, commands, orders
         ItemPage          the base of the pages of items (66 slots)
-          Class_00733ed4        2, the buildings that can be placed
-          Class_00733fdc        3, the buildings
-          Class_007340e4        4, the units with lists
-          Class_007341ec        5, the vehicles, by one of twelve sorts
-          Class_00734448        8, what a lab or a factory makes
-          Class_00734550        9, what an object can build
-      Class_007342f8            6, the panel of the game's pages
+          BuildPage        2, the buildings that can be placed
+          BuildingsPage        3, the buildings
+          PlatoonsPage        4, the units with lists
+          VehiclesPage        5, the vehicles, by one of twelve sorts
+          ProductionPage        8, what a lab or a factory makes
+          BuilderPage        9, what an object can build
+      SelectionPanel            6, the panel of the game's pages
       ProductionPanel            7, the panel of what's made (pages 8 or 9)
       the dialogs               10 to 24
     Control              the controls: label, button (and the one that
@@ -1363,14 +1363,14 @@ The equivalents:
 - `src/levelsave.cpp`: a level without its grid: read (0x55dc00), written
   (0x55e520) and destroyed (0x55bdd0).
 - `src/steps.cpp`: what is made by up to eight steps at a place
-  (Class_00732c88), each with its time, direction and distance, from an
+  (TimedSteps), each with its time, direction and distance, from an
   entry of kind 0x10004.
 - `src/tiles.cpp`: the tiles for four corners' kinds, turned (0x562620,
   0x562790), and the regions a way is found through (0x566600, 0x566690).
 - `src/mapview.cpp`: the view read and written, the scale that fits the
-  level in it (0x569de0), and what the info type `DAT_009d08b8` shows of a
+  level in it (0x569de0), and what the info type `g_private_info_type` shows of a
   tile (0x56c310).
-- `src/objects.cpp`: what runs between two objects (Class_0073a350), seen
+- `src/objects.cpp`: what runs between two objects (LinkBeam), seen
   while both are.
 - `src/levelstatics.cpp`: the constructors and destructors of those files'
   globals.
@@ -1393,11 +1393,11 @@ it was reading into once the stream has failed.
 `src/vehiclemove.cpp`: 13 functions of the vehicles' own class, 6
 matching. A vehicle is made, let go of and put on a tile; a tick of the
 step it's in (0x4a9330 on the ground, 0x4b1e30 for the kind 0x28) moves it along
-a line or along one of the curves of `DAT_00745e04`, 47 points each,
+a line or along one of the curves of `g_curve_points`, 47 points each,
 turned and mirrored by three bits of +0x168; and its speed on a kind of
 ground (0x4b50c0) comes from its parameters, the world's ticks and two of
 the level's values. A tile has 15 heights a flying one can take, a bit each
-(`DAT_007e80a0`): 0x4b22f0 takes them, 0x4b23e0, 0x4b25c0 and 0x4b26f0
+(`g_heights_taken`): 0x4b22f0 takes them, 0x4b23e0, 0x4b25c0 and 0x4b26f0
 work out those it can go to.
 
 `src/minelayer.cpp`: the vehicles that lay their ammunition on the ground
@@ -1523,7 +1523,7 @@ What it showed about the code:
   original's 16-bit compares and its blocks' order; an inline function with the
   same test has neither.
 - VC6 doesn't inline a copy constructor for an argument handed over by value.
-  The game's own is 0x42cb30: `Type_0042cb30` in `src/position.h` declares one,
+  The game's own is 0x42cb30: `PositionArgument` in `src/position.h` declares one,
   and its name gives the address, so such a call can match.
 
 The equivalents:
@@ -1626,12 +1626,12 @@ them (`translateConstructor*`, `translateResearches*`,
 | kind | class | what it is | where |
 | --- | --- | --- | --- |
 | 10, 11 | `ConstructionDialog`, its pages `ProductionItemPage` | the construction and the production | 0x4f8210 to 0x50b490 |
-| 12, 13 | `Class_00734818`, `LabPage` | the researches, a page for each kind | 0x50b520 to 0x510be0 |
+| 12, 13 | `ResearchesDialog`, `LabPage` | the researches, a page for each kind | 0x50b520 to 0x510be0 |
 | 14 | `ResearchTree` | the research tree | 0x511020 to 0x516ab0 |
-| 15 to 18 | `Class_00734abc` and on | the players: one to choose, the alliances, an offer of one, the money given | 0x516d10 to 0x519940 |
-| 19 to 21 | `BackgroundWindow`, `Class_00734db4`, `StatisticsPage` | a picture behind, the statistics, their pages | 0x519df0 to 0x5206d0 |
-| 22 | `Class_00734f14` | a game saved or loaded | 0x520750 to 0x5231e0 |
-| 23 | `Class_00734fbc` | the scripts to choose from | 0x5234d0 to 0x5236f0 |
+| 15 to 18 | `PlayerChoiceDialog` and on | the players: one to choose, the alliances, an offer of one, the money given | 0x516d10 to 0x519940 |
+| 19 to 21 | `BackgroundWindow`, `StatisticsDialog`, `StatisticsPage` | a picture behind, the statistics, their pages | 0x519df0 to 0x5206d0 |
+| 22 | `FilesDialog` | a game saved or loaded | 0x520750 to 0x5231e0 |
+| 23 | `ScriptChoiceDialog` | the scripts to choose from | 0x5234d0 to 0x5236f0 |
 
 243 of its functions are ours, 197 of them matching. A dialog is made from
 a resource (0x627070) or a rectangle (0x626f20) and has a procedure like
@@ -1660,7 +1660,7 @@ looked up the first time through and let go of at exit
   ones under it and a button while it's among those shown.
 
 - `src/researchpages.cpp` (34): a page for each kind of items: two columns
-  of lines (`Class_00734964`), each with its item's buttons (research, give
+  of lines (`LabLine`), each with its item's buttons (research, give
   up, hold), its time and its place in the queue. 0x50dd40 brings it up to
   date: all of it when the items have changed, else the queue's lines
   (0x50e360). Dragged with the right button it scrolls.
@@ -1724,7 +1724,7 @@ to be shown. Both are the game's: they stay in `build/` or `scratch/`.
 The tick thread deletes textures too (`glDeleteTextures`), where no GL context
 is current, so nothing is deleted. The recorder leaves such calls out.
 
-What draws and what ticks exclude each other (the semaphore `DAT_00759f28`), so
+What draws and what ticks exclude each other (the semaphore `g_tick_mutex`), so
 a frame always shows a whole tick. Two runs still differ, in:
 
 - the cursor's animation, which goes by the frame counter `g_frame_count`,
@@ -1733,7 +1733,7 @@ a frame always shows a whole tick. Two runs still differ, in:
   an explosion, 30 ticks after it (by 1 in 255, over 2% of the screen): the time,
   as pinning the clock stops both, though the code that does it isn't traced;
 - how far it draws: after a frame that took over 1/12 s, 0x5d7010 takes a
-  quarter of a tile off the draw distance (`DAT_007518bc`), and puts it back
+  quarter of a tile off the draw distance (`g_draw_distance`), and puts it back
   after quicker ones, up to what 0x60a630 and 0x617cc0 allow. The ground is dark
   beyond it. On a machine with too much to do, two runs of the original
   differed in 74% of the pixels this way.
@@ -1742,7 +1742,7 @@ a frame always shows a whole tick. Two runs still differ, in:
 clock (`game_clock`) stand still but for the world ticks, each moving it by a
 tick's time, from the same start in every run, and where it doesn't hold,
 nothing is recorded. `pace` draws one frame for every
-tick, through the game's own setting (`DAT_00759ee8` at 0, which it uses while
+tick, through the game's own setting (`g_longest_frame_interval` at 0, which it uses while
 it saves its frames, 0x5ff700), sets the frame counter by the tick, and starts
 the draw distance at the farthest allowed. The C
 runtime's `rand()` needs nothing more: the drawing seeds it from the clock in
@@ -1869,7 +1869,7 @@ The rest of the easier functions around the units' base class
 - `src/unitarrays.cpp`: the arrays of commands and of units found
   (0x75e160), with the quicksort (0x415e30) that 0x413fb0 has inline once,
   and the building of a kind that's next in turn (0x413240).
-- `src/artefact.cpp`: `Class_0072bcf8`, 0x4163d0 to 0x416a70.
+- `src/artefact.cpp`: `Artefact`, 0x4163d0 to 0x416a70.
 - `src/objectmap.cpp`: the live objects by their number (0x789cd0), which
   only a multiplayer game fills.
 - `src/mapfind.cpp`: the object on a tile of a layer, by kind.
@@ -1951,7 +1951,7 @@ What the original does that a port should know:
   `scanf`, not `sscanf`. Its version number is the window's size instead,
   so the code for OpenGL 1.0 (0x5f1190) never runs.
 - y goes up from the bottom for vertices under OpenGL and down from the
-  top under the others (`DAT_009dd034`'s sign); a rectangle's always goes
+  top under the others (`g_projection_scale_y`'s sign); a rectangle's always goes
   down.
 
 The sums of floats are in the original's order, and rounded where it rounds
@@ -2158,13 +2158,13 @@ DirectPlay after it (from 0x67b000).
 |---|---|---|
 | 0x658430-0x6589cf | a frame's views and windows drawn (0x658430); what's under the mouse, a view or a window, and the cursor for it (0x658490, 0x658780) | calls 0x5d9620 and 0x667f40; callers 0x5d7010, 0x5d88a0 |
 | 0x6589d0-0x6595af | a level given its cameras and views, and taken from them (0x6589d0, 0x658c30); the screen's state set (0x658e90) | `g_views`, `g_levels`; callers in `src/levels.cpp` |
-| 0x6595b0-0x65a85f | a message wrapped into lines and shown as labels in the panel `DAT_00a3d224` (0x6595b0, 0x6596e0, 0x6598d0), the marks in its text found (0x65a750) | the labels' constructor 0x62bdb0 |
+| 0x6595b0-0x65a85f | a message wrapped into lines and shown as labels in the panel `g_text_panel` (0x6595b0, 0x6596e0, 0x6598d0), the marks in its text found (0x65a750) | the labels' constructor 0x62bdb0 |
 | 0x65a860-0x65ad50 | the game's speed, the window with the level's map (`MapScroller`) | `src/views.cpp` |
 | 0x65adb0-0x65b96f | cameras (`Camera`), views (`View`), and their arrays | vtables, `src/view.h` |
 | 0x65b970-0x65cf80 | the statics of the looks, fonts, sounds, textures and windows; a look read (0x65c130) and the file of them (0x65c660) | the arrays from 0xa3d268 to 0xa3d330 |
 | 0x65cf90-0x65edf0 | fonts: their files found and kept by name (0x65cf90 to 0x65da50), one read or drawn by GDI (0x65de70), a character's rectangle | CreateFontA, DrawTextA, GetDIBits, the registry |
 | 0x65ee00-0x66763f | a window's images (`WindowLook`): the look's pieces (0x65fa40, 14,964 bytes), the text laid out (0x663830 to 0x665ed0), the caret, a picture | vtables; slot 4 of the windows' root |
-| 0x667640-0x668e7f | the root window's own slots, and the stack of windows: drawn, ticked, given the mouse and the keys, removed, reordered | `Window`'s vtable, `DAT_00a3d2b0` |
+| 0x667640-0x668e7f | the root window's own slots, and the stack of windows: drawn, ticked, given the mouse and the keys, removed, reordered | `Window`'s vtable, `g_shown_windows` |
 | 0x668e80-0x66998f | those arrays' and maps' SetSize and destructors | vtables |
 | 0x669990-0x66b6ef | menus from the program's resources (`MenuItem` an item, `MenuWindow` a menu) | GetMenuItemCount, GetMenuItemInfoA |
 | 0x66b6f0-0x66dfff | the window a mission is chosen in, with the turning globe | the ids of its meshes, from `MissionDialog\EarthZ` on, and of its texts, `translateChooseMission` and others |
@@ -2771,7 +2771,7 @@ file (`run.py start --hook --trace FILE`), the DLL points those calls at
 the probes and opens the trace; without it, nothing changes.
 
 The first probe is on the tick thread's call of the world tick
-(0x40ac5e, `FUN_00469610`, a `__stdcall`): after each tick it writes a
+(0x40ac5e, `tick_world`, a `__stdcall`): after each tick it writes a
 record of the tick counters, the game's state, the three random
 generators' states and the game's setup (each player's race, by number:
 `g_players`, the race at +0x2c of `Player`, `src/player.h`; the
@@ -2876,7 +2876,7 @@ and stops if it isn't the one intended.
 The check's fourteen runs (seven games, ours and the original's) play side by
 side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
 and at four times the game's speed (`--speed`, default 4): the DLL sets
-the clock's rate (`DAT_00a66d74`, in kHz) four times too low before the
+the clock's rate (`g_clock_rate`, in kHz) four times too low before the
 game measures it, and every reader measures it only while it's 0, so every
 interval the game times is four times shorter, the tick thread's among
 them. The traces compare tick by tick and a paused game runs no ticks, so
@@ -2940,7 +2940,7 @@ in every attempt and only in the run with ours.
 What the traces have shown so far:
 
 - The simulation's random numbers are three LCGs (MSVC's constants,
-  inlined at 92 sites), in `g_random_state`, `DAT_00757138` and
+  inlined at 92 sites), in `g_random_state`, `g_second_random_state` and
   `g_land_random_state`. 0x63cc90 sets all three to 1 when a game starts, so a
   game's random numbers depend only on what happens in it.
 - In a skirmish, every write to the first comes from the tick thread
@@ -2967,7 +2967,7 @@ encoding names units by an ID (+0x6c) that's -1 in a single-player game.
 
 So the harness gives orders its own way (`hook/orders.cpp`), at a tick
 boundary, on the tick thread, as a script native does (`CommandMove`,
-0x5897f0): a new command (`FUN_004614b0`'s pool, `construct(type)`)
+0x5897f0): a new command (`allocate_command`'s pool, `construct(type)`)
 for each unit, given through the unit's slot 346 (`src/unit.h`), then
 released.
 Units are named by their place in the grid at that boundary, their cell
@@ -3014,7 +3014,7 @@ objects by their entries' names, and so which object in the trace is
 which.
 
 Some commands are a player's, not a unit's: the types 0x116 to 0x126
-that the player's part carries out at once (`FUN_004c96e0`), as the
+that the player's part carries out at once (`carry_out_player_command`), as the
 diplomacy natives give theirs. An order for `pN` is given that way, to
 player N's part in the current level (`hook/orders.h`, `PLAYER_CELL`).
 0x116, which the research dialog makes (0x48d330), puts a research item,
@@ -3464,7 +3464,7 @@ the panel made again when the screen's size changes (0x6c58d0).
 tiles, at 0x538180 to 0x544000: `OrderMarks`, the game's +0x3c (vtable
 0x736788). What it is comes from the code. A mark is 5 bits of a tile's word
 (`g_tiles`), from 22 for the surface and 27 for the tunnels.
-0x53d720 fills `DAT_00a30474`, which picks each mark's picture, and the one
+0x53d720 fills `g_mark_pictures`, which picks each mark's picture, and the one
 name in the code is the console variable that 0x538180 makes,
 `interface.DrawWaterBasePlaces`. It has:
 
@@ -3490,7 +3490,7 @@ name in the code is the console variable that 0x538180 makes,
 - **36 of 59 match.** The other 23 have their reasons in the table, most of
   them registers and stack slots of the same loops.
 - Running the three that test a tile's ground (0x53bad0, 0x53be70, 0x53c430)
-  beside the original showed `DAT_008780a0` to be a byte a tile, not a word
+  beside the original showed `g_terrain_kinds` to be a byte a tile, not a word
   of 32 bits.
 - Not done: the cursor over a tile (0x539a20, 5 KB) and its near copy
   0x53ae20, a building's shape (0x53ca20), another by its

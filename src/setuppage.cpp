@@ -12,11 +12,11 @@
 #include "progress.h"
 #include "turnflags.h"
 
-extern "C" int DAT_0074119c;            // the resources are shown in steps of the first,
-extern "C" int DAT_007411a0;            // as the second each
-extern "C" const WCHAR LSDAT_00770e30[];   // and written like this
-extern "C" int __stdcall FUN_005602e0(const GUID *id, Type_00568f70 *header, unsigned version);
-extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings);
+extern "C" int g_resource_load;         // the resources are shown in steps of the first,
+extern "C" int g_money_per_load;        // as the second each
+extern "C" const WCHAR g_guest_number_format[];  // and written like this
+extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" int __stdcall FUN_00464530(const GameStart *settings);
 
 // Whether the players' races are given by the map: the box is on and the
 // script of the game's kind lets it
@@ -26,42 +26,42 @@ static __forceinline int by_map(GameSetup &setup, Dialog *page)
            && !call_script_event(setup.game_script, EVENT_RACES);
 }
 
-static __forceinline void drop_header(Type_00568f70 &header)
+static __forceinline void drop_header(FullMissionHeader &header)
 {
-    header.field_b8.release();
-    header.field_b8.buffer = 0;
-    header.field_a4.release();
-    header.field_a4.buffer = 0;
-    header.header.field_0.release();
-    header.header.field_0.buffer = 0;
+    header.tile_set_file.release();
+    header.tile_set_file.buffer = 0;
+    header.land_name.release();
+    header.land_name.buffer = 0;
+    header.header.mission_name.release();
+    header.header.mission_name.buffer = 0;
 }
 
 // A map's header by its id, made if there's none (MFC's operator [])
-__forceinline Type_0064db00 *Class_0073c724::at(const GUID *id)
+__forceinline MapHeaderEntry *MapHeaderTable::at(const GUID *id)
 {
-    unsigned hash = FUN_00700500(*id) % field_8;
+    unsigned hash = hash_guid(*id) % bucket_count;
     if (buckets)
-        for (Entry *entry = buckets[hash]; entry; entry = entry->field_0)
-            if (!memcmp(&entry->field_8, id, sizeof *id))
-                return &entry->field_18;
+        for (Entry *entry = buckets[hash]; entry; entry = entry->next)
+            if (!memcmp(&entry->map_id, id, sizeof *id))
+                return &entry->header;
     if (!buckets) {
-        unsigned buckets = field_8;
+        unsigned buckets = bucket_count;
         this->buckets = (Entry **)allocate_cleared(buckets * sizeof *this->buckets);
         memset(this->buckets, 0, buckets * sizeof *this->buckets);
-        field_8 = buckets;
+        bucket_count = buckets;
     }
-    Entry *entry = LS_0065da80();
-    entry->field_4 = hash;
-    entry->field_8 = *id;
-    entry->field_0 = buckets[hash];
+    Entry *entry = new_entry();
+    entry->hash = hash;
+    entry->map_id = *id;
+    entry->next = buckets[hash];
     buckets[hash] = entry;
-    return &entry->field_18;
+    return &entry->header;
 }
 
 // Whether a map has a player's starting point
 static __forceinline int has_start(const MissionHeader &map, int player)
 {
-    return (map.starting_points[player].field_4 & 1 ? map.starting_points[player].field_0 : -1) >= 0;
+    return (map.starting_points[player].start_flags & 1 ? map.starting_points[player].x : -1) >= 0;
 }
 
 // The boxes of the races: the map's own in them, where they aren't the
@@ -75,7 +75,7 @@ __forceinline void GameSetup::show_races(Dialog *page)
         int id = RACES_ID;
         for (int i = 0; i < PLACES; i++) {
             if (has_start(chosen_map.header, i)) {
-                box(page, id)->select_line((int)chosen_map.header.starting_points[i].field_4 >> 2 & 3);
+                box(page, id)->select_line((int)chosen_map.header.starting_points[i].start_flags >> 2 & 3);
                 box(page, id)->enable(0);
                 id++;
             }
@@ -86,55 +86,55 @@ __forceinline void GameSetup::show_races(Dialog *page)
 // What the map has to mine
 __forceinline void GameSetup::show_resources(Dialog *page, WideText *text)
 {
-    int steps = chosen_map.header.field_18 / DAT_0074119c;
-    if (chosen_map.header.field_18 % DAT_0074119c)
+    int steps = chosen_map.header.resources_left / g_resource_load;
+    if (chosen_map.header.resources_left % g_resource_load)
         steps++;
-    format_wide(text, LSDAT_00770e30, steps * DAT_007411a0);
-    page->FUN_0062afc0(RESOURCES_ID, text);
+    format_wide(text, g_guest_number_format, steps * g_money_per_load);
+    page->set_wide_text(RESOURCES_ID, text);
 }
 
 __forceinline void GameSetup::drop_script()
 {
     if (game_script) {
-        game_script->FUN_006ce200();
+        game_script->end();
         deallocate(game_script);
     }
-    field_e0.take(0);
+    kind_script.take(0);
 }
 
-void GameSetup::FUN_0063f480(Dialog *page, int index)
+void GameSetup::choose_map(Dialog *page, int index)
 {
     Text text;
-    Type_0064db00 *known = field_4.find(&field_e8.elements[index]);
-    Type_0064db00 *map = (Type_0064db00 *)&chosen_map;
+    MapHeaderEntry *known = map_headers.find(&map_ids.elements[index]);
+    MapHeaderEntry *map = (MapHeaderEntry *)&chosen_map;
     if (known) {
-        map->FUN_0064c730(known->field_0);
+        map->assign(known->header);
     } else {
-        FUN_005602e0(&field_e8.elements[index], &chosen_map, 0);
-        Type_00568f70 copy;
-        copy.header.FUN_0063f860(&chosen_map.header);
-        copy.field_a4.copy(&chosen_map.field_a4);
-        copy.field_a8 = chosen_map.field_a8;
-        copy.field_b8.copy(&chosen_map.field_b8);
-        copy.field_bc = chosen_map.field_bc;
-        field_4.at(field_e8.FUN_00458ea0(index))->FUN_0064c730(copy);
+        read_map_header(&map_ids.elements[index], &chosen_map, 0);
+        FullMissionHeader copy;
+        copy.header.copy_construct(&chosen_map.header);
+        copy.land_name.copy(&chosen_map.land_name);
+        copy.tile_set_id = chosen_map.tile_set_id;
+        copy.tile_set_file.copy(&chosen_map.tile_set_file);
+        copy.tile_set_first_byte = chosen_map.tile_set_first_byte;
+        map_headers.at(map_ids.FUN_00458ea0(index))->assign(copy);
         drop_header(copy);
     }
-    look_up_text(&text, chosen_map.field_b8.buffer->text);
-    page->FUN_0062afc0(TILES_ID, &text);
+    look_up_text(&text, chosen_map.tile_set_file.buffer->text);
+    page->set_wide_text(TILES_ID, &text);
     const char *size;
-    if (chosen_map.header.field_1c <= 0x60)
+    if (chosen_map.header.land_width <= 0x60)
         size = "translateEditorNewSmall";
-    else if (chosen_map.header.field_1c <= 0xa0)
+    else if (chosen_map.header.land_width <= 0xa0)
         size = "translateEditorNewMedium";
-    else if (chosen_map.header.field_1c <= 0xc0)
+    else if (chosen_map.header.land_width <= 0xc0)
         size = "translateEditorNewLarge";
     else
         size = "translateEditorNewExtraLarge";
     look_up_text(&text, size);
-    page->FUN_0062afc0(SIZE_ID, &text);
+    page->set_wide_text(SIZE_ID, &text);
     show_resources(page, &text);
-    int places = chosen_map.header.FUN_00568b50();
+    int places = chosen_map.header.count_starts();
     int i;
     for (i = 0; i < places; i++) {
         box(page, RACES_ID + i)->select_line(0);
@@ -151,20 +151,20 @@ void GameSetup::FUN_0063f480(Dialog *page, int index)
     show_races(page);
 }
 
-void GameSetup::FUN_0063f8d0(Dialog *page, int kind)
+void GameSetup::choose_kind(Dialog *page, int kind)
 {
     Text text;
     drop_script();
     {
         ByteText path;
-        g_index.name_of_id(&path, &field_fc.elements[kind]);
-        field_e0.take(load_script_by_path(path.buffer->text));
+        g_index.name_of_id(&path, &kind_ids.elements[kind]);
+        kind_script.take(load_script_by_path(path.buffer->text));
         path.release();
     }
-    if (field_e0.field_0) {
-        Type_006ce670_0 nobody;
+    if (kind_script.script) {
+        ScriptOwner nobody;
         nobody.player = 0;
-        game_script = start_script_copy(field_e0.field_0, nobody);
+        game_script = start_script_copy(kind_script.script, nobody);
     }
     call_script_handler(game_script, 2);
     int shown = 0;
@@ -176,7 +176,7 @@ void GameSetup::FUN_0063f8d0(Dialog *page, int kind)
         box(page, CHOICES_ID + shown)->set_shown(5);
         ComboBox *choices = box(page, CHOICES_ID + shown);
         choices->list->clear();
-        choices->field_68->FUN_0062b8a0(g_empty_wide_text);
+        choices->edit->set_text_called(g_empty_wide_text);
         show_choice(page, game_script, slot, shown);
         shown++;
     }
@@ -184,15 +184,15 @@ void GameSetup::FUN_0063f8d0(Dialog *page, int kind)
         box(page, CHOICES_ID + shown)->set_shown(0);
         box(page, CHOICE_TITLES_ID + shown)->set_shown(0);
     }
-    Class_0073c3d4 *maps = (Class_0073c3d4 *)page->control(MAPS_ID);
+    ComboList *maps = (ComboList *)page->control(MAPS_ID);
     if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0)
         show_races(page);
 }
 
-void GameSetup::FUN_0063fd60(Dialog *page, int which, int state)
+void GameSetup::choose_option(Dialog *page, int which, int state)
 {
     FUN_006ce280(game_script, which + FIRST_CHOICE, state);
-    Class_0073c3d4 *maps = (Class_0073c3d4 *)page->control(MAPS_ID);
+    ComboList *maps = (ComboList *)page->control(MAPS_ID);
     if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0) {
         show_races(page);
         Text text;
@@ -210,13 +210,13 @@ void GameSetup::FUN_0063fd60(Dialog *page, int which, int state)
 
 __forceinline void GameSetup::leave_script()
 {
-    if (field_e0.field_0)
-        field_e0.field_0->release_reference();
+    if (kind_script.script)
+        kind_script.script->release_reference();
     RunningScript *copy = game_script;
-    field_e0.field_0 = 0;
+    kind_script.script = 0;
     flags = 0;
     if (copy) {
-        copy->FUN_006ce200();
+        copy->end();
         deallocate(copy);
         game_script = 0;
     }
@@ -225,19 +225,19 @@ __forceinline void GameSetup::leave_script()
 // Everything that was listed for the page let go of
 __forceinline void GameSetup::empty()
 {
-    field_4.empty();
-    field_fc.FUN_004741c0(0, -1, 1);
-    field_110.FUN_004741c0(0, -1, 1);
-    field_e8.FUN_004741c0(0, -1, 1);
-    field_224.set_size(0, -1, 1);
-    field_138.FUN_004741c0(0, -1, 1);
-    transfers.FUN_0064d4c0(0, -1, 1);
-    player_files.FUN_0064d630(0, -1, 1);
+    map_headers.empty();
+    kind_ids.set_size(0, -1, 1);
+    listed_ids.set_size(0, -1, 1);
+    map_ids.set_size(0, -1, 1);
+    player_box_lines.set_size(0, -1, 1);
+    computer_scripts.set_size(0, -1, 1);
+    transfers.set_size(0, -1, 1);
+    player_files.set_size(0, -1, 1);
 }
 
 extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned id, int param)
 {
-    GameSetup &setup = DAT_00a3ce10;
+    GameSetup &setup = g_game_setup;
     switch (message) {
     case 0:
         switch (id) {
@@ -245,7 +245,7 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
             setup.leave_script();
             break;
         case 0x109:
-            setup.LS_00655e30(page);
+            setup.start_alone(page);
             return 0;
         case BY_MAP_ID: {
             int show = by_map(setup, page) ? 0 : 5;
@@ -261,18 +261,18 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
         break;
     case 1:
         setup.flags = 0;
-        if (!setup.FUN_0063d070(page, 0)) {
+        if (!setup.fill_setup_page(page, 0)) {
             setup.flags = 0x200;
         } else {
-            ((Class_0073c3d4 *)page->control(MAPS_ID))->select_line(0);
-            setup.FUN_00645350(page, 0);
+            ((ComboList *)page->control(MAPS_ID))->select_line(0);
+            setup.choose_map_alone(page, 0);
         }
         break;
     case 2:
         if (setup.flags) {
             setup.flags = 0;
             setup.game_script = 0;
-            FUN_00464530(&setup.field_14c);
+            FUN_00464530(&setup.game_start);
         }
         setup.empty();
         break;
@@ -280,16 +280,16 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
         int line = box(page, id)->list->selection();
         if (id >= GameSetup::PLAYERS_ID
             && id < GameSetup::PLAYERS_ID + GameSetup::PLACES)
-            setup.FUN_00645440(page, id - GameSetup::PLAYERS_ID, line);
+            setup.choose_place_owner(page, id - GameSetup::PLAYERS_ID, line);
         else if (id >= CHOICES_ID && id < CHOICES_ID + CHOICES)
-            setup.FUN_0063fd60(page, id - CHOICES_ID, line);
+            setup.choose_option(page, id - CHOICES_ID, line);
         else if (id == KINDS_ID)
-            setup.FUN_0063f8d0(page, line);
+            setup.choose_kind(page, line);
         break;
     }
     case 0x11:
         if (id == MAPS_ID)
-            setup.FUN_00645350(page, param);
+            setup.choose_map_alone(page, param);
         break;
     case 0x113:
         if (setup.flags & 0x200) {
@@ -305,12 +305,12 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
 
 extern "C" int g_turn_flags;            // bits: 0-3 the machine is 4 the host or 5 a guest;
                                         // 20 the player's name is of bytes
-extern "C" ByteText DAT_00789da8;       // that name, of bytes
-extern "C" WideText DAT_00789db4;           // and of UTF-16
+extern "C" ByteText g_player_name_bytes;  // that name, of bytes
+extern "C" WideText g_default_computer_name;  // and of UTF-16
 extern "C" const char g_empty_text[];   // an empty text
 extern "C" const WCHAR DAT_007454d0[];  // between who says it and what's said
 // A line said to the players given by their bits, or to one
-extern "C" int __stdcall FUN_00698450(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" void __stdcall FUN_00685330(const char *command);    // a line with a / before it
 extern "C" void FUN_00680bb0();         // the connection's messages taken
 
@@ -327,8 +327,8 @@ static __forceinline void say(Dialog *page)
 {
     Text line;
     Text typed;
-    page->LS_006374c0(LINE_ID, &typed);
-    page->LS_00637590(LINE_ID, g_empty_text);
+    page->get_wide_text(LINE_ID, &typed);
+    page->set_byte_characters(LINE_ID, g_empty_text);
     if (!typed.buffer->length)
         return;
     if (g_turn_flags & TURNS_LOBBY && typed.own_char(0) == '/' && g_turn_flags & TURNS_NETWORK) {
@@ -347,16 +347,16 @@ static __forceinline void say(Dialog *page)
         WideText own;
         own.buffer = 0;
         if (g_turn_flags & TURNS_LOBBY) {
-            bytes.copy(&DAT_00789da8);
+            bytes.copy(&g_player_name_bytes);
         } else {
-            own.copy(&DAT_00789db4);
+            own.copy(&g_default_computer_name);
             own.to_bytes(&bytes);
         }
         WideText name;
         bytes.to_wide(&name);
         WideText both;
         WideText whole;
-        line.ref(LS_00716de0(&whole, LS_00716ea0(&both, &name, DAT_007454d0), &typed));
+        line.ref(join_wide_texts(&whole, join_wide_text_and_characters(&both, &name, DAT_007454d0), &typed));
         whole.release();
         whole.buffer = 0;
         both.release();
@@ -367,56 +367,56 @@ static __forceinline void say(Dialog *page)
         bytes.buffer = 0;
         own.release();
     }
-    FUN_00698450(line.buffer->text, 0, 0xffff);
+    send_line_to_players(line.buffer->text, 0, 0xffff);
 }
 
 extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned id, int param)
 {
-    GameSetup &setup = DAT_00a3ce10;
+    GameSetup &setup = g_game_setup;
     switch (message) {
     case 0:
         switch (id) {
         case 0x85:
-            if (!setup.FUN_006473b0(page))
+            if (!setup.leave_session(page))
                 return 0;
             return ~g_turn_flags >> 20 & 1;
         case 0x108:
             if (!(setup.flags & 0x100) && !(setup.flags & 0x40))
-                setup.FUN_00646fb0(page);
+                setup.begin_countdown(page);
             return 0;
         case BY_MAP_ID:
-            setup.FUN_00647800(page);
+            setup.switch_races_box(page);
             break;
         case TRANSFER_ID:
             if (setup.flags & 6
                 && !((Button *)page->control(TRANSFER_ID))->is_checked()) {
                 ((Control *)page->control(TRANSFER_TEXT_ID))->set_shown(0);
-                if (!setup.FUN_00647900(page, 1))
+                if (!setup.stop_receiving_files(page, 1))
                     return 0;
             }
             break;
         }
         break;
     case 1:
-        setup.field_330 = 7;
-        setup.field_310 = (BYTE *)allocate_cleared(0x104);
-        if (!setup.field_310) {
+        setup.end_reason = 7;
+        setup.message_buffer = (BYTE *)allocate_cleared(0x104);
+        if (!setup.message_buffer) {
             setup.flags = 0x200;
             break;
         }
-        setup.field_314 = 0x104;
+        setup.message_size = 0x104;
         if (page->control(LINE_ID))
-            ((EditControl *)page->control(LINE_ID))->FUN_00635b90(1);
+            ((EditControl *)page->control(LINE_ID))->set_wrapped(1);
         if (page->control(LINES_ID))
             ((ListControl *)page->control(LINES_ID))->clear();
-        setup.field_344 = page;
+        setup.session_page = page;
         if ((g_turn_flags & MACHINE) == MACHINE_HOST)
-            setup.FUN_006456c0(page);
+            setup.make_session_page(page);
         else if ((g_turn_flags & MACHINE) == MACHINE_GUEST)
-            setup.FUN_00645940(page);
+            setup.show_joined_session(page);
         break;
     case 2:
-        setup.FUN_00647a20(page);
+        setup.leave_page(page);
         break;
     case 5: {
         if (setup.flags & 0x100)
@@ -424,13 +424,13 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         int line = box(page, id)->list->selection();
         if ((g_turn_flags & MACHINE) == MACHINE_HOST) {
             if (id == KINDS_ID)
-                setup.FUN_00646770(page, line);
+                setup.host_script_changed(page, line);
             else if (id >= CHOICES_ID && id <= CHOICES_ID + CHOICES)
-                setup.FUN_00646850(page, id - CHOICES_ID, line);
+                setup.change_races(page, id - CHOICES_ID, line);
             else if (id >= GameSetup::PLAYERS_ID
                      && id < GameSetup::PLAYERS_ID + GameSetup::PLACES)
-                setup.FUN_006469f0(page, id - GameSetup::PLAYERS_ID, line);
-            setup.field_320 = 0;
+                setup.choose_place_box(page, id - GameSetup::PLAYERS_ID, line);
+            setup.last_sent = 0;
         } else if ((g_turn_flags & MACHINE) == MACHINE_GUEST) {
             if (id < GameSetup::RACES_ID
                 || id >= GameSetup::RACES_ID + GameSetup::PLACES)
@@ -440,7 +440,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
             chosen[1] = (BYTE)line;
             if (!setup.send_to_others(1, page, chosen))
                 return 0;
-            box(page, id)->select_line(setup.field_30c);
+            box(page, id)->select_line(setup.guest_race);
             SYSTEMTIME system;
             union {
                 FILETIME file;
@@ -448,26 +448,26 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
             } time;
             GetSystemTime(&system);
             SystemTimeToFileTime(&system, &time.file);
-            setup.field_320 = time.value;
+            setup.last_sent = time.value;
         }
         break;
     }
     case 0x11:
         if (id == MAPS_ID)
-            setup.FUN_00646570(page, param);
+            setup.host_map_changed(page, param);
         break;
     case 0x14:
         FUN_00680bb0();
-        setup.FUN_00645dc0(page);
+        setup.tell_session_opened(page);
         break;
     case 0x113:
-        if (!setup.FUN_006461c0(page))
+        if (!setup.show_received_lines(page))
             break;
         if ((g_turn_flags & MACHINE) == MACHINE_GUEST) {
-            if (!setup.FUN_00646310(page))
+            if (!setup.guest_tick(page))
                 return 0;
         } else if ((g_turn_flags & MACHINE) == MACHINE_HOST) {
-            setup.FUN_00646460(page);
+            setup.host_tick(page);
         }
         break;
     case 0x210:
@@ -478,7 +478,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         if (id < GameSetup::PLAYERS_ID
             || id >= GameSetup::PLAYERS_ID + GameSetup::PLACES)
             break;
-        if (!setup.FUN_00646eb0(page, id - GameSetup::PLAYERS_ID))
+        if (!setup.ask_for_place(page, id - GameSetup::PLAYERS_ID))
             return 0;
         break;
     case 0x501:
@@ -493,11 +493,11 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
 
 extern "C" void FUN_0063bc20()
 {
-    DAT_00a3ce10.destruct();
+    g_game_setup.destruct();
 }
 
 extern "C" void FUN_0063bc00()
 {
-    DAT_00a3ce10.construct();
+    g_game_setup.construct();
     atexit(FUN_0063bc20);
 }

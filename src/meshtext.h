@@ -9,36 +9,36 @@ extern "C" char *g_mesh_line;           // the line read last, from its first ch
 extern "C" int __stdcall read_mesh_line(Stream *stream);        // reads the next
 
 // A pair of texture coordinates, v up from the bottom
-struct Type_0073b010 {
-    float u() const { return field_0[0]; }
-    float v() const { return field_0[1]; }
+struct TextCoordinates {
+    float u() const { return numbers[0]; }
+    float v() const { return numbers[1]; }
     void set(float u, float v)
     {
-        field_0[0] = u;
-        field_0[1] = v;
+        numbers[0] = u;
+        numbers[1] = v;
     }
 
-    float field_0[2];
+    float numbers[2];
 };
 
-class __declspec(novtable) Class_0073b010 {
+class __declspec(novtable) TextCoordinatesArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b010 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual TextCoordinatesArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     void destruct();                    // the destructor
 
-    typedef Type_0073b010 Element;
+    typedef TextCoordinates Element;
     void set_size(int size)
     {
         array_set_size(this, size);
     }
 
-    Type_0073b010 *elements;
+    TextCoordinates *elements;
     int count;
     int room;
     int grow_by;
@@ -46,31 +46,31 @@ public:
 
 // A face: its three positions, texture coordinates and normals, by their
 // numbers, and its texture's (0x28 bytes)
-struct Type_0073b000 {
-    int field_0[3];
-    int field_c[3];                     // -1: none
-    int field_18[3];
-    int field_24;
+struct TextFace {
+    int positions[3];
+    int coordinates[3];                 // -1: none
+    int normals[3];
+    int texture_index;
 };
 
-class __declspec(novtable) Class_0073b000 {
+class __declspec(novtable) TextFaceArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b000 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual TextFaceArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
 
     void destruct();                    // the destructor
 
-    typedef Type_0073b000 Element;
+    typedef TextFace Element;
     void set_size(int size)
     {
         array_set_size(this, size);
     }
 
-    Type_0073b000 *elements;
+    TextFace *elements;
     int count;
     int room;
     int grow_by;
@@ -78,55 +78,55 @@ public:
 
 // A node's vertex: the position, texture coordinates and normal it's made
 // of, and its own number (0x10 bytes)
-struct Type_0073afe8 {
+struct TextVertex {
     void set(int position, int coordinate, int normal, int number)
     {
-        field_0 = position;
+        position_index = position;
         field_4 = coordinate;
         field_8 = normal;
         field_c = number;
     }
 
-    int field_0;
+    int position_index;
     int field_4;
     int field_8;
     int field_c;
 };
 
-class __declspec(novtable) Class_0073afe8 {
+class __declspec(novtable) TextVertexArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073afe8 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual TextVertexArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     void destruct();                    // the destructor
 
-    typedef Type_0073afe8 Element;
-    void FUN_004741c0(int size, int step, int free);    // the size
+    typedef TextVertex Element;
+    void set_size(int size, int step, int free);        // the size
 
-    Type_0073afe8 *elements;
+    TextVertex *elements;
     int count;
     int room;
     int grow_by;
 };
 
-// The heights of the levels above a node, while 0x6041c0 looks for the
+// The heights of the levels above a node, while GeometryMesh::top_height looks for the
 // mesh's top
-class __declspec(novtable) Class_0073b030 {
+class __declspec(novtable) HeightArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073b030 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int a);
+    virtual int write(int a);
+    virtual HeightArray *deleting_destructor(unsigned flags);     // the deleting destructor
 
     static const Vftable vftable;
 
     typedef float Element;
     // The size (MFC's SetSize), out of line
-    void FUN_006c5cd0(int size, int step, int free);
+    void set_size_called(int size, int step, int free);
 
     float *elements;
     int count;
@@ -136,23 +136,23 @@ public:
 
 // A block of them, from its first line (the count) to its closing brace: 0
 // if it isn't as it should be. y is the other way round in the file.
-extern "C" int __stdcall FUN_006015f0(Stream *stream, Class_0073afb4 *positions);
-extern "C" int __stdcall FUN_00601830(Stream *stream, Class_0073b010 *coordinates);
-extern "C" int __stdcall FUN_00601a50(Stream *stream, Class_0073afb4 *normals);
+extern "C" int __stdcall read_positions(Stream *stream, MeshVectorArray *positions);
+extern "C" int __stdcall read_coordinates(Stream *stream, TextCoordinatesArray *coordinates);
+extern "C" int __stdcall read_normals(Stream *stream, MeshVectorArray *normals);
 
-extern "C" int __stdcall FUN_00601c90(Stream *stream, Class_0073b000 *faces);
+extern "C" int __stdcall read_faces(Stream *stream, TextFaceArray *faces);
 
 // A kind of slot, by the two letters a Line has for it
-struct Type_00751538 {
-    const char *field_0;
-    int field_4;                        // how many a mesh can have
-    int field_8;                        // the first one's number, less 1
-    int field_c;                        // kept as floats too (field_1c)
-    int field_10;                       // the spot lights' points: their node is marked
+struct SlotKind {
+    const char *letters;
+    int most;                           // how many a mesh can have
+    int first_slot;                     // the first one's number, less 1
+    int has_floats;                     // kept as floats too (field_1c)
+    int is_spot_light;                  // the spot lights' points: their node is marked
 };
-extern "C" const Type_00751538 DAT_00751538[17];
+extern "C" const SlotKind g_slot_kinds[17];
 
 // Orders the faces by texture, for qsort
-extern "C" int __cdecl FUN_006012a0(const Type_0073b000 *a, const Type_0073b000 *b);
+extern "C" int __cdecl compare_faces(const TextFace *a, const TextFace *b);
 
 #endif

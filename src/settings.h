@@ -6,51 +6,51 @@
 #include "globals.h"
 
 // A key of the settings, the player's and the machine's
-struct Type_005f4bf0 {
+struct SettingsKey {
     // The names of the keys under both, each once, into names (src/versiontext.cpp)
-    int FUN_007005c0(class Class_0072b690 *names);
+    int FUN_007005c0(class ByteTextList *names);
 
-    __forceinline Type_005f4bf0(const char *name, DWORD *disposition)
+    __forceinline SettingsKey(const char *name, DWORD *disposition)
     {
-        field_0 = 0;
-        field_4 = 0;
-        RegCreateKeyExA(DAT_00a6a254, name, 0, 0, 0, KEY_READ, 0, &field_4, disposition);
-        RegCreateKeyExA(DAT_00a6a250, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, disposition);
+        player_key = 0;
+        machine_key = 0;
+        RegCreateKeyExA(g_registry_read_root, name, 0, 0, 0, KEY_READ, 0, &machine_key, disposition);
+        RegCreateKeyExA(g_registry_root, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &player_key, disposition);
     }
 
     // The same, not asking whether they were made
-    __forceinline Type_005f4bf0(const char *name)
+    __forceinline SettingsKey(const char *name)
     {
         DWORD disposition;
-        field_0 = 0;
-        field_4 = 0;
-        RegCreateKeyExA(DAT_00a6a254, name, 0, 0, 0, KEY_READ, 0, &field_4, &disposition);
-        RegCreateKeyExA(DAT_00a6a250, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, &disposition);
+        player_key = 0;
+        machine_key = 0;
+        RegCreateKeyExA(g_registry_read_root, name, 0, 0, 0, KEY_READ, 0, &machine_key, &disposition);
+        RegCreateKeyExA(g_registry_root, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &player_key, &disposition);
     }
 
     // A key in another
-    __forceinline Type_005f4bf0(const Type_005f4bf0 &in, const char *name)
+    __forceinline SettingsKey(const SettingsKey &in, const char *name)
     {
         DWORD disposition;
-        field_0 = 0;
-        field_4 = 0;
-        RegCreateKeyExA(in.field_4, name, 0, 0, 0, KEY_READ, 0, &field_4, &disposition);
-        RegCreateKeyExA(in.field_0, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, &disposition);
+        player_key = 0;
+        machine_key = 0;
+        RegCreateKeyExA(in.machine_key, name, 0, 0, 0, KEY_READ, 0, &machine_key, &disposition);
+        RegCreateKeyExA(in.player_key, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &player_key, &disposition);
     }
 
     // (a root that is one of them is forgotten)
-    __forceinline ~Type_005f4bf0()
+    __forceinline ~SettingsKey()
     {
-        if (DAT_00a6a250 == field_0)
-            DAT_00a6a250 = 0;
-        if (DAT_00a6a254 == field_4)
-            DAT_00a6a254 = 0;
-        if (field_0)
-            RegCloseKey(field_0);
-        field_0 = 0;
-        if (field_4)
-            RegCloseKey(field_4);
-        field_4 = 0;
+        if (g_registry_root == player_key)
+            g_registry_root = 0;
+        if (g_registry_read_root == machine_key)
+            g_registry_read_root = 0;
+        if (player_key)
+            RegCloseKey(player_key);
+        player_key = 0;
+        if (machine_key)
+            RegCloseKey(machine_key);
+        machine_key = 0;
     }
 
     // Whether either has the value, the player's before the machine's
@@ -58,8 +58,8 @@ struct Type_005f4bf0 {
     {
         DWORD type;
         DWORD size = sizeof(*value);
-        return !RegQueryValueExA(field_0, name, 0, &type, (BYTE *)value, &size)
-            || !RegQueryValueExA(field_4, name, 0, &type, (BYTE *)value, &size);
+        return !RegQueryValueExA(player_key, name, 0, &type, (BYTE *)value, &size)
+            || !RegQueryValueExA(machine_key, name, 0, &type, (BYTE *)value, &size);
     }
 
     // The value; with none, the one given, written for the player
@@ -68,12 +68,12 @@ struct Type_005f4bf0 {
         DWORD type;
         DWORD value;
         DWORD size = sizeof(value);
-        if (!RegQueryValueExA(field_0, name, 0, &type, (BYTE *)&value, &size))
+        if (!RegQueryValueExA(player_key, name, 0, &type, (BYTE *)&value, &size))
             return value;
-        if (!RegQueryValueExA(field_4, name, 0, &type, (BYTE *)&value, &size))
+        if (!RegQueryValueExA(machine_key, name, 0, &type, (BYTE *)&value, &size))
             return value;
         DWORD given = otherwise;
-        RegSetValueExA(field_0, name, 0, REG_DWORD, (const BYTE *)&given, sizeof(given));
+        RegSetValueExA(player_key, name, 0, REG_DWORD, (const BYTE *)&given, sizeof(given));
         return otherwise;
     }
 
@@ -83,8 +83,8 @@ struct Type_005f4bf0 {
         for (int i = 0;; i++) {
             char value[0x104];
             DWORD size = sizeof(value);
-            if (RegEnumValueA(field_0, i, value, &size, 0, 0, 0, 0)
-                && RegEnumValueA(field_4, i, value, &size, 0, 0, 0, 0))
+            if (RegEnumValueA(player_key, i, value, &size, 0, 0, 0, 0)
+                && RegEnumValueA(machine_key, i, value, &size, 0, 0, 0, 0))
                 return FALSE;
             if (!_stricmp(value, name))
                 return TRUE;
@@ -95,13 +95,13 @@ struct Type_005f4bf0 {
     __forceinline void read(const char *name, char *value, DWORD size) const
     {
         DWORD type;
-        if (RegQueryValueExA(field_0, name, 0, &type, (BYTE *)value, &size))
-            RegQueryValueExA(field_4, name, 0, &type, (BYTE *)value, &size);
+        if (RegQueryValueExA(player_key, name, 0, &type, (BYTE *)value, &size))
+            RegQueryValueExA(machine_key, name, 0, &type, (BYTE *)value, &size);
         value[size] = 0;
     }
 
-    HKEY field_0;                       // the player's
-    HKEY field_4;                       // the machine's
+    HKEY player_key;                    // the player's
+    HKEY machine_key;                   // the machine's
 };
 
 #endif

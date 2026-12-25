@@ -4,9 +4,9 @@
 #include "array.h"
 #include "collection.h"
 
-__forceinline void destruct(LSClass_00759cf0 *array)
+__forceinline void destruct(ListTextArray *array)
 {
-    set_vftable(array, &LSClass_00759cf0::vftable);
+    set_vftable(array, &ListTextArray::vftable);
     if (array->elements) {
         destruct_strings(array->elements, array->count);
         deallocate(array->elements);
@@ -15,7 +15,7 @@ __forceinline void destruct(LSClass_00759cf0 *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_00759cf0 *LSClass_00759cf0::deleting_destructor(unsigned flags)
+ListTextArray *ListTextArray::deleting_destructor(unsigned flags)
 {
     destruct(this);
     if (flags & 1)
@@ -23,7 +23,7 @@ LSClass_00759cf0 *LSClass_00759cf0::deleting_destructor(unsigned flags)
     return this;
 }
 
-LSClass_00759ce0 *LSClass_00759ce0::LS_0064a9a0(unsigned flags)
+TextSizeArray *TextSizeArray::LS_0064a9a0(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
@@ -31,13 +31,13 @@ LSClass_00759ce0 *LSClass_00759ce0::LS_0064a9a0(unsigned flags)
     return this;
 }
 
-Class_0073b96c *Class_0073b96c::deleting_destructor(unsigned flags)
+ListLineArray *ListLineArray::deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (elements) {
-        Class_0073c320 **line = elements;
+        ListLine **line = elements;
         for (int count = this->count; count; count--, line++) {
-            Class_0073c320 *gone = *line;
+            ListLine *gone = *line;
             if (gone)
                 gone->give_up();
         }
@@ -50,27 +50,27 @@ Class_0073b96c *Class_0073b96c::deleting_destructor(unsigned flags)
     return this;
 }
 
-ListControl *ListControl::FUN_00632250(unsigned flags)
+ListControl *ListControl::own_deleting_destructor(unsigned flags)
 {
-    set_vftable(&shown_lines, &Class_0073b96c::vftable);
+    set_vftable(&shown_lines, &ListLineArray::vftable);
     if (shown_lines.elements) {
         HeldReference *line = (HeldReference *)shown_lines.elements;
         for (int count = shown_lines.count; count; count--, line++)
-            line->FUN_006cde90();
+            line->let_go_called();
         deallocate(shown_lines.elements);
         shown_lines.elements = 0;
     }
     set_vftable(&shown_lines, &ArrayRoot::vftable);
     array_destruct(&field_b4);
-    array_destruct(&field_a0);
-    array_destruct(&field_8c);
+    array_destruct(&selected_marks);
+    array_destruct(&text_sizes);
     ::destruct(&texts);
     // The scrolled control's, inline
     set_vftable(this, &ScrollControl::vftable);
     if (focus)
         focus->release_reference();
-    if (field_70)
-        field_70->release_reference();
+    if (corner)
+        corner->release_reference();
     if (bar_upright)
         bar_upright->release_reference();
     if (bar_across)

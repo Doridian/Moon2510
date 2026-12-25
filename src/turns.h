@@ -21,7 +21,7 @@ struct Type_0068fbf0 {
     int field_8;                    // whether it's to be asked for its data
     int field_c;
     unsigned __int64 field_10;      // when it came, or last told something
-    BYTE field_18;                  // and the game's number for it
+    BYTE machine_number;            // and the game's number for it
     int field_1c[3];                // with 0x18's, 0x28 bytes
 };
 

@@ -14,16 +14,16 @@
 // A tip closed, let go of and its slot emptied, inline and by calls
 static __forceinline void close_tip(ControlTip *&tip)
 {
-    if (tip && tip->FUN_00546c50_s3())
-        tip->FUN_0063aa60();
+    if (tip && tip->is_window_open())
+        tip->close_tip();
     if (tip)
         tip->give_up();
     tip = 0;
 }
 static __forceinline void close_tip_called(ControlTip *&tip)
 {
-    if (tip && tip->FUN_00546c50_s3())
-        tip->FUN_0063aa60();
+    if (tip && tip->is_window_open())
+        tip->close_tip();
     if (tip)
         tip->release_reference();
     tip = 0;
@@ -44,8 +44,8 @@ static __forceinline void let_go(ControlTip *&tip)
     {                                                                          \
         int count = tips.count;                                                \
         for (int i = 0; i < count; i++) {                                      \
-            if (tips.elements[i] && tips.elements[i]->FUN_00546c50_s3())       \
-                tips.elements[i]->FUN_0063aa60();                              \
+            if (tips.elements[i] && tips.elements[i]->is_window_open())        \
+                tips.elements[i]->close_tip();                                 \
             set_window(tips.elements[i], (ControlTip *)0);                     \
         }                                                                      \
         if (tips.count > 0) {                                                  \
@@ -63,8 +63,8 @@ static __forceinline void let_go(ControlTip *&tip)
     {                                                                          \
         int count = tips.count;                                                \
         for (int i = 0; i < count; i++) {                                      \
-            if (tips.elements[i] && tips.elements[i]->FUN_00546c50_s3())       \
-                tips.elements[i]->FUN_0063aa60();                              \
+            if (tips.elements[i] && tips.elements[i]->is_window_open())        \
+                tips.elements[i]->close_tip();                                 \
             HeldReference *tip = (HeldReference *)&tips.elements[i];           \
             if (tip->held)                                                     \
                 tip->held->release_reference();                                \
@@ -109,7 +109,7 @@ static __forceinline TextControl *new_label()
 }
 
 // The keys of a command added to its tip's text
-extern "C" void __stdcall FUN_00408990(int place, int key, int shift, WideText *out, int a);
+extern "C" void __stdcall format_command_keys(int place, int key, int shift, WideText *out, int a);
 
 // A text shared with a new empty one
 static __forceinline void empty_text(WideText &text)
@@ -127,7 +127,7 @@ static __forceinline void name_of(int id, WideText &name)
     if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
         key.make("translate");
-        key.append(g_parameters.groups.elements[id >> 16].entries[id & 0xffff].field_4);
+        key.append(g_parameters.groups.elements[id >> 16].entries[id & 0xffff].name);
         const char *text = key.buffer->text;
         if (!look_up_text(&name, text))
             empty_text(name);
@@ -177,7 +177,7 @@ static __forceinline int own(MapObject *object)
     }
 // the same in a method of the page's
 #define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
-    LONG_OR_SHORT_OF(field_19c, name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2,     \
+    LONG_OR_SHORT_OF(is_wide, name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2,       \
                      key_2, guard)
 
 #endif

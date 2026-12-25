@@ -7,7 +7,7 @@
 #include "position.h"
 #include "spans.h"
 
-extern "C" PositionArray DAT_0076c168;      // the points of a side
+extern "C" PositionArray g_side_points;     // the points of a side
 extern "C" BYTE DAT_0076c17c;
 extern "C" void __cdecl FUN_004812b0();
 
@@ -31,8 +31,8 @@ static __forceinline void to_tile(Position &position)
     position.y = position.y >> 8;
 }
 
-extern "C" void __stdcall FUN_00480ce0(const RECT *edges, short x1, short y1, short x2, short y2,
-                                       int camera, Type_004812f0 *rows)
+extern "C" void __stdcall rows_of_rectangle(const RECT *edges, short x1, short y1, short x2, short y2,
+                                            int camera, Span *rows)
 {
     Position first(0, 0, 0);
     Position second(0, 0, 0);
@@ -40,11 +40,11 @@ extern "C" void __stdcall FUN_00480ce0(const RECT *edges, short x1, short y1, sh
     Position fourth(0, 0, 0);
     if (!(DAT_0076c17c & 1)) {
         DAT_0076c17c |= 1;
-        construct_array(&DAT_0076c168);
+        construct_array(&g_side_points);
         atexit(FUN_004812b0);
     }
-    if (DAT_0076c168.count > 0)
-        DAT_0076c168.count = 0;
+    if (g_side_points.count > 0)
+        g_side_points.count = 0;
     memset(rows, 0xff, 256 * sizeof *rows);
 
     first.x = (x1 << 8) + 0x80;
@@ -77,34 +77,34 @@ extern "C" void __stdcall FUN_00480ce0(const RECT *edges, short x1, short y1, sh
     keep_within(fourth, edges);
 
     for (int side = 0; side < 4; side++) {
-        if (DAT_0076c168.count > 0)
-            DAT_0076c168.count = 0;
+        if (g_side_points.count > 0)
+            g_side_points.count = 0;
         switch (side) {
         case 0:
-            line_tiles(by_value(first), by_value(second), 1, &DAT_0076c168);
+            line_tiles(by_value(first), by_value(second), 1, &g_side_points);
             break;
         case 1:
-            line_tiles(by_value(second), by_value(last), 1, &DAT_0076c168);
+            line_tiles(by_value(second), by_value(last), 1, &g_side_points);
             break;
         case 2:
-            line_tiles(by_value(last), by_value(fourth), 1, &DAT_0076c168);
+            line_tiles(by_value(last), by_value(fourth), 1, &g_side_points);
             break;
         case 3:
-            line_tiles(by_value(fourth), by_value(first), 1, &DAT_0076c168);
+            line_tiles(by_value(fourth), by_value(first), 1, &g_side_points);
             break;
         }
-        for (int i = 0; i < DAT_0076c168.count; i++) {
-            Type_004812f0 *row = &rows[DAT_0076c168.elements[i].y];
-            if (row->field_0 == -1) {
-                row->field_0 = DAT_0076c168.elements[i].x;
-                rows[DAT_0076c168.elements[i].y].field_4 = DAT_0076c168.elements[i].x;
-            } else if (DAT_0076c168.elements[i].x < row->field_0) {
-                row->field_0 = DAT_0076c168.elements[i].x;
-            } else if (DAT_0076c168.elements[i].x > row->field_4) {
-                row->field_4 = DAT_0076c168.elements[i].x;
+        for (int i = 0; i < g_side_points.count; i++) {
+            Span *row = &rows[g_side_points.elements[i].y];
+            if (row->first == -1) {
+                row->first = g_side_points.elements[i].x;
+                rows[g_side_points.elements[i].y].last = g_side_points.elements[i].x;
+            } else if (g_side_points.elements[i].x < row->first) {
+                row->first = g_side_points.elements[i].x;
+            } else if (g_side_points.elements[i].x > row->last) {
+                row->last = g_side_points.elements[i].x;
             }
         }
     }
-    if (DAT_0076c168.count > 0)
-        DAT_0076c168.count = 0;
+    if (g_side_points.count > 0)
+        g_side_points.count = 0;
 }

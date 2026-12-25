@@ -84,7 +84,7 @@ holds and who sets and reads it. They say what has been read, not what's
 supposed. What isn't understood yet keeps its address name: a wrong name is
 worse than none. The address stays findable from the name. Renaming changes
 no compiled byte, so every object is compared before and after. They're in
-`config/lostsouls/names.tsv`; docs/NAMING.md has the table, its tool
+`config/lostsouls/names*.tsv`; docs/NAMING.md has the table, its tool
 (`tools/names.py`) and the style.
 
 Two ways to add names of the developers':
@@ -107,7 +107,7 @@ of an i386 COFF object (what `cl /c` writes) with the original's:
 - both disassembled (capstone), every operand that's an address replaced
   by what it names: our relocation's symbol, or the original target's
   name from `symbols.tsv` and the map. Unnamed data is `DAT_xxxxxxxx`, so
-  our C can declare `extern int DAT_00767b28;` and still compare equal.
+  our C can declare `extern int g_is_one_level_file;` and still compare equal.
   The executable's import slots are named `_imp__F`, as VC6's
   `__imp__F@N` is;
 - `match` (same bytes, jumps and names), `reloc` (same bytes, but not the

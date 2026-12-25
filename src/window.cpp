@@ -7,15 +7,15 @@
 #include "turnflags.h"
 
 // An interval in the clock's counts, by how many there are a second
-extern "C" int FUN_006f3070();        // the clock's rate measured
+extern "C" int measure_clock_rate();  // the clock's rate measured
 #define MAKE_INTERVAL(interval, rate)                                           \
     {                                                                           \
-        if (!DAT_00a66d74)                                                      \
-            FUN_006f3070();                                                     \
-        interval = (unsigned)DAT_00a66d74 * 1000 / (rate);                      \
+        if (!g_clock_rate)                                                      \
+            measure_clock_rate();                                               \
+        interval = (unsigned)g_clock_rate * 1000 / (rate);                      \
     }
 
-extern "C" HANDLE DAT_00759f24;         // set while the game goes on
+extern "C" HANDLE g_not_paused_event;   // set while the game goes on
 extern "C" int g_game_state;            // 2: a game over the network
 extern "C" DWORD g_turn_flags;
 
@@ -24,14 +24,14 @@ extern "C" int is_paused()
 {
     if (g_game_state == 2)
         return g_turn_flags & (TURNS_PAUSE_ASKED | TURNS_PAUSED);
-    return WaitForSingleObject(DAT_00759f24, 0) != WAIT_OBJECT_0;
+    return WaitForSingleObject(g_not_paused_event, 0) != WAIT_OBJECT_0;
 }
 
-extern "C" int DAT_00759f54;            // while 1 the mouse's messages are ignored
-extern "C" void (__cdecl *DAT_00a66eac)();      // called as the window is made active,
+extern "C" int g_mouse_is_ignored;      // while 1 the mouse's messages are ignored
+extern "C" void (__cdecl *g_window_activated)();  // called as the window is made active,
 extern "C" void (__cdecl *DAT_00a66eb0)();      // and as it no longer is
 
-extern "C" void __stdcall FUN_0066ea40(int active);
+extern "C" void __stdcall take_input(int active);
 extern "C" void __stdcall FUN_00681360(int request, int done, int first);
 extern "C" void __stdcall FUN_006816e0(int socket, int event, int done);
 
@@ -48,15 +48,15 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
     case WM_ACTIVATE:
         if (LOWORD(a) == WA_INACTIVE && SetForegroundWindow(window))
             return 0;
-        FUN_0066ea40(LOWORD(a) != WA_INACTIVE);
+        take_input(LOWORD(a) != WA_INACTIVE);
         switch ((int)a) {
         case WA_ACTIVE:
-            if (DAT_00a66eac)
-                DAT_00a66eac();
+            if (g_window_activated)
+                g_window_activated();
             break;
         case WA_CLICKACTIVE:
-            if (DAT_00a66eac)
-                DAT_00a66eac();
+            if (g_window_activated)
+                g_window_activated();
             break;
         case WA_INACTIVE:
             if (DAT_00a66eb0)
@@ -80,7 +80,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
     case WM_MBUTTONDOWN:
     case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK:
-        if (DAT_00759f54)
+        if (g_mouse_is_ignored)
             return 0;
         break;
     case WM_POWERBROADCAST:
@@ -88,7 +88,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
             return BROADCAST_QUERY_DENY;
         break;
     case WM_DEVICECHANGE:
-        g_index.FUN_00488420(a, b);
+        g_index.device_changed(a, b);
         break;
     case WM_HOST_FIRST:
     case WM_HOST_SECOND:
@@ -101,80 +101,80 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
     return DefWindowProcA(window, message, a, b);
 }
 
-extern "C" int DAT_00740f18;            // frames a second
+extern "C" int g_greatest_frame_rate;   // frames a second
 extern "C" int DAT_00740f1c;            // and the second rate
 extern "C" int g_ticks_a_second;        // ticks a second
-extern "C" volatile __int64 DAT_00759ef0;        // their intervals
-extern "C" volatile __int64 DAT_00759ee8;
-extern "C" volatile __int64 DAT_00759f10;
-extern "C" int DAT_00759f20;
+extern "C" volatile __int64 g_shortest_frame_interval;  // their intervals
+extern "C" volatile __int64 g_longest_frame_interval;
+extern "C" volatile __int64 g_tick_length;
+extern "C" int g_ticks_start_now;
 
-extern "C" void __stdcall FUN_0069edd0(__int64 interval);
+extern "C" void __stdcall set_turn_length(__int64 interval);
 
 // The ticks a second set
 extern "C" void __stdcall set_tick_rate(int rate)
 {
     g_ticks_a_second = rate;
-    MAKE_INTERVAL(DAT_00759f10, rate)
-    DAT_00759f20 = 1;
-    FUN_0069edd0(DAT_00759f10);
+    MAKE_INTERVAL(g_tick_length, rate)
+    g_ticks_start_now = 1;
+    set_turn_length(g_tick_length);
 }
 
-extern "C" void __stdcall FUN_0040b2c0(int rate, int second)
+extern "C" void __stdcall set_frame_rates(int rate, int second)
 {
-    DAT_00740f18 = rate;
+    g_greatest_frame_rate = rate;
     DAT_00740f1c = second;
-    MAKE_INTERVAL(DAT_00759ef0, rate)
-    MAKE_INTERVAL(DAT_00759ee8, second)
+    MAKE_INTERVAL(g_shortest_frame_interval, rate)
+    MAKE_INTERVAL(g_longest_frame_interval, second)
 }
 
 // The second interval none, or as its rate has it
 extern "C" void __stdcall FUN_0040b340(int none)
 {
     if (none)
-        DAT_00759ee8 = 0;
+        g_longest_frame_interval = 0;
     else
-        MAKE_INTERVAL(DAT_00759ee8, DAT_00740f1c)
+        MAKE_INTERVAL(g_longest_frame_interval, DAT_00740f1c)
 }
 
 // The tick's interval made longer by thousandths, kept within so many
 // thousandths of what the rate has; the interval
 extern "C" __int64 __stdcall FUN_0040b3a0(int change, int limit)
 {
-    if (!DAT_00a66d74)
-        FUN_006f3070();
-    unsigned __int64 most = (unsigned __int64)(unsigned)DAT_00a66d74 * 1000000
+    if (!g_clock_rate)
+        measure_clock_rate();
+    unsigned __int64 most = (unsigned __int64)(unsigned)g_clock_rate * 1000000
         / (unsigned)((1000 - limit) * g_ticks_a_second);
-    if (!DAT_00a66d74)
-        FUN_006f3070();
-    unsigned __int64 least = (unsigned __int64)(unsigned)DAT_00a66d74 * 1000000
+    if (!g_clock_rate)
+        measure_clock_rate();
+    unsigned __int64 least = (unsigned __int64)(unsigned)g_clock_rate * 1000000
         / (unsigned)((limit + 1000) * g_ticks_a_second);
-    unsigned __int64 interval = DAT_00759f10 + DAT_00759f10 * change / 1000;
+    unsigned __int64 interval = g_tick_length + g_tick_length * change / 1000;
     if (interval < least)
-        DAT_00759f10 = least;
+        g_tick_length = least;
     else if (interval > most)
-        DAT_00759f10 = most;
+        g_tick_length = most;
     else
-        DAT_00759f10 = interval;
-    return DAT_00759f10;
+        g_tick_length = interval;
+    return g_tick_length;
 }
 
 extern "C" int DAT_00759f4c;            // where the window is
 extern "C" int DAT_00759f50;
 
-extern "C" void __stdcall FUN_0040b4e0(int x, int y)
+extern "C" void __stdcall move_window_called(int x, int y)
 {
     DAT_00759f4c = x;
     DAT_00759f50 = y;
     MoveWindow(g_hMainWindow, x, y, 640, 480, FALSE);
 }
 
-extern "C" void FUN_0040b520()
+extern "C" void ignore_mouse()
 {
-    DAT_00759f54 = 1;
+    g_mouse_is_ignored = 1;
 }
 
-extern "C" void FUN_0040b530()
+extern "C" void heed_mouse()
 {
-    DAT_00759f54 = 0;
+    g_mouse_is_ignored = 0;
 }

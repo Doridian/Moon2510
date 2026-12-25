@@ -17,11 +17,11 @@ extern "C" unsigned __int64 game_clock()
     return now.QuadPart;
 }
 
-extern "C" int FUN_006f3070()
+extern "C" int measure_clock_rate()
 {
     LARGE_INTEGER rate;
     QueryPerformanceFrequency(&rate);
     // a few MHz in practice; the game keeps the rate in kHz, in 32 bits
-    DAT_00a66d74 = (int)(rate.LowPart / 1000);
-    return DAT_00a66d74;
+    g_clock_rate = (int)(rate.LowPart / 1000);
+    return g_clock_rate;
 }

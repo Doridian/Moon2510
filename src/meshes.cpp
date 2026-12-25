@@ -1,5 +1,5 @@
-// The meshes, kept by their names: DAT_009dc510 finds each, let go of with
-// its last reference; DAT_009dc4e0 holds the ones loaded in a level. Their
+// The meshes, kept by their names: g_mesh_table finds each, let go of with
+// its last reference; g_level_meshes holds the ones loaded in a level. Their
 // base: its header, its slots' places; and a rotation turned.
 #include <windows.h>
 #include <math.h>
@@ -18,19 +18,19 @@
 #pragma inline_depth(255)
 
 // The meshes by name (0x1c bytes)
-class Class_0073ae84 : public NameMap<Class_0073ae84, Mesh> {
+class MeshTable : public NameMap<MeshTable, Mesh> {
 public:
-    Class_0073ae84 *FUN_005f0220(unsigned flags);   // slot 3: the deleting destructor
+    MeshTable *FUN_005f0220(unsigned flags);        // slot 3: the deleting destructor
     void FUN_005f02b0(Entry *entry);    // MFC's FreeAssoc
     __forceinline Entry *new_entry() { return make_entry(); }
 
     // MFC's FreeAssoc, inline
     __forceinline void free_entry(Entry *entry)
     {
-        destruct_strings(&entry->field_8, 1);
-        entry->field_0 = field_10;
-        field_10 = entry;
-        if (--field_c == 0)
+        destruct_strings(&entry->name, 1);
+        entry->next = free_entries;
+        free_entries = entry;
+        if (--count == 0)
             remove_all();
     }
     // MFC's RemoveKey
@@ -38,59 +38,59 @@ public:
     {
         if (!buckets)
             return;
-        Entry **previous = &buckets[hash_ignoring_case(name) % field_8];
-        for (Entry *entry = *previous; entry; entry = entry->field_0) {
-            if (FUN_006ffdb0(&entry->field_8, &name)) {
-                *previous = entry->field_0;
+        Entry **previous = &buckets[hash_ignoring_case(name) % bucket_count];
+        for (Entry *entry = *previous; entry; entry = entry->next) {
+            if (is_same_text(&entry->name, &name)) {
+                *previous = entry->next;
                 free_entry(entry);
                 return;
             }
-            previous = &entry->field_0;
+            previous = &entry->next;
         }
     }
 
     static const Vftable vftable;
 };
 
-extern "C" Class_0073ae84 DAT_009dc510;
-extern "C" Meshes DAT_009dc4e0;         // those of this level, held till it ends
-extern "C" BYTE DAT_009dc508;           // a bit for each of the statics let go of
-extern "C" Texture *DAT_009dc4f8;           // the snow (src/meshdraw.cpp)
-extern "C" Texture *DAT_009dc4fc;
-extern "C" Texture *DAT_009dc500;
-extern "C" Texture *DAT_009dc504;
-extern "C" Texture *DAT_009dc50c;
-extern "C" char DAT_009dc3d8[256];      // a text source's line
+extern "C" MeshTable g_mesh_table;
+extern "C" Meshes g_level_meshes;       // those of this level, held till it ends
+extern "C" BYTE g_ended_mesh_statics;   // a bit for each of the statics let go of
+extern "C" Texture *g_mesh_snow_texture;    // the snow (src/meshdraw.cpp)
+extern "C" Texture *g_white_flare_texture;
+extern "C" Texture *g_light_flare_texture;
+extern "C" Texture *g_beam_texture;
+extern "C" Texture *g_mesh_colour_texture;
+extern "C" char g_mesh_text_line[256];  // a text source's line
 
 extern "C" int DAT_009dc4f4;            // whether the variables below were added
-extern "C" int DAT_00750e44;            // snow,
-extern "C" float DAT_00750e48;          // the lights' distance,
-extern "C" float DAT_00750e4c;          // how bright they are,
-extern "C" float DAT_00750e50;          // the spots,
-extern "C" float DAT_00750e54;          // the omnis,
-extern "C" float DAT_00750e58;          // the flares,
-extern "C" int DAT_00750e5c;            // and whether a level's meshes are held
-extern "C" const char DAT_00750e60[];   // their names
-extern "C" const char DAT_00750e74[];
-extern "C" const char DAT_00750e90[];
-extern "C" const char DAT_00750ea4[];
-extern "C" const char DAT_00750eb8[];
-extern "C" const char DAT_00750ed0[];
-extern "C" const char DAT_00750eec[];
+extern "C" int g_graph_mesh_snow;       // snow,
+extern "C" float g_graph_mesh_light_distance;  // the lights' distance,
+extern "C" float g_graph_mesh_light_mul;  // how bright they are,
+extern "C" float g_graph_mesh_spot_mul;  // the spots,
+extern "C" float g_graph_mesh_omni_mul;  // the omnis,
+extern "C" float g_graph_mesh_spot_flare_mul;  // the flares,
+extern "C" int g_graph_mesh_cache;      // and whether a level's meshes are held
+extern "C" const char g_graph_mesh_cache_name[];  // their names
+extern "C" const char g_graph_mesh_spot_flare_mul_name[];
+extern "C" const char g_graph_mesh_omni_mul_name[];
+extern "C" const char g_graph_mesh_spot_mul_name[];
+extern "C" const char g_graph_mesh_light_mul_name[];
+extern "C" const char g_graph_mesh_light_distance_name[];
+extern "C" const char g_graph_mesh_snow_name[];
 extern "C" const char DAT_00750efc[];   // the textures' names
 extern "C" const char DAT_00750f10[];
 extern "C" const char DAT_00750f24[];
 extern "C" const char DAT_00750f38[];
 extern "C" const char DAT_00750f54[];
 extern "C" const char DAT_00750f6c[];   // the mesh for those that aren't there
-extern "C" const char DAT_00750fd8[];
-extern "C" const char DAT_0074f5f4[];   // a tree's first line
+extern "C" const char g_open_gl_show_info_name[];
+extern "C" const char g_dynamic_name[];  // a tree's first line
 extern "C" int DAT_009dc55c;            // whether the command below was added
 extern "C" void __stdcall FUN_005f6f20();
 
 // The console's commands, destroyed by a call
 struct Registered : public ConsoleEntry {
-    __forceinline ~Registered() { FUN_004630c0(); }
+    __forceinline ~Registered() { destruct_called(); }
 };
 
 // --- a rotation turned -------------------------------------------------------
@@ -117,9 +117,9 @@ static __forceinline void turn(float &a, float &b, double c, First &first, volat
         turn(rows[from][3], rows[to][3], c, s, s);                                          \
     }
 
-TURNED(FUN_005ede80, 2, 1, whole)
-TURNED(FUN_005edf20, 0, 2, s)
-TURNED(FUN_005edfc0, 1, 0, whole)
+TURNED(turn_around_x, 2, 1, whole)
+TURNED(turn_around_y, 0, 2, s)
+TURNED(turn_around_z, 1, 0, whole)
 
 void Matrix::multiply(const Matrix *other)
 {
@@ -144,9 +144,9 @@ void Matrix::multiply(const Matrix *other)
 #define TEXTURE_SLOT(made, destroyed, slot, bit)                                            \
     extern "C" void __cdecl destroyed()                                                     \
     {                                                                                       \
-        if (DAT_009dc508 & bit)                                                             \
+        if (g_ended_mesh_statics & bit)                                                     \
             return;                                                                         \
-        DAT_009dc508 |= bit;                                                                \
+        g_ended_mesh_statics |= bit;                                                        \
         if (slot)                                                                           \
             slot->release_reference();                                                      \
     }                                                                                       \
@@ -156,50 +156,50 @@ void Matrix::multiply(const Matrix *other)
         atexit(destroyed);                                                                  \
     }
 
-TEXTURE_SLOT(FUN_005ee1c0, FUN_005ee1e0, DAT_009dc50c, 1)
-TEXTURE_SLOT(FUN_005ee210, FUN_005ee230, DAT_009dc504, 2)
-TEXTURE_SLOT(FUN_005ee260, FUN_005ee280, DAT_009dc500, 4)
-TEXTURE_SLOT(FUN_005ee2b0, FUN_005ee2d0, DAT_009dc4fc, 8)
-TEXTURE_SLOT(FUN_005ee300, FUN_005ee320, DAT_009dc4f8, 0x10)
+TEXTURE_SLOT(FUN_005ee1c0, FUN_005ee1e0, g_mesh_colour_texture, 1)
+TEXTURE_SLOT(FUN_005ee210, FUN_005ee230, g_beam_texture, 2)
+TEXTURE_SLOT(FUN_005ee260, FUN_005ee280, g_light_flare_texture, 4)
+TEXTURE_SLOT(FUN_005ee2b0, FUN_005ee2d0, g_white_flare_texture, 8)
+TEXTURE_SLOT(FUN_005ee300, FUN_005ee320, g_mesh_snow_texture, 0x10)
 
 extern "C" void FUN_005ee350()
 {
     DAT_009dc4f4 = TRUE
-        && Command().add_int(DAT_00750eec, DAT_00750e44)
+        && Command().add_int(g_graph_mesh_snow_name, g_graph_mesh_snow)
             ->limits(0, 1)->add()
-        && Registered().add_float(DAT_00750ed0, DAT_00750e48)
+        && Registered().add_float(g_graph_mesh_light_distance_name, g_graph_mesh_light_distance)
             ->limits(0.0f, 1.0f)->add()
-        && Registered().add_float(DAT_00750eb8, DAT_00750e4c)
+        && Registered().add_float(g_graph_mesh_light_mul_name, g_graph_mesh_light_mul)
             ->limits(0.0f, 10.0f)->add()
-        && Registered().add_float(DAT_00750ea4, DAT_00750e50)
+        && Registered().add_float(g_graph_mesh_spot_mul_name, g_graph_mesh_spot_mul)
             ->limits(0.0f, 1.0f)->add()
-        && Registered().add_float(DAT_00750e90, DAT_00750e54)
+        && Registered().add_float(g_graph_mesh_omni_mul_name, g_graph_mesh_omni_mul)
             ->limits(0.0f, 10.0f)->add()
-        && Registered().add_float(DAT_00750e74, DAT_00750e58)
+        && Registered().add_float(g_graph_mesh_spot_flare_mul_name, g_graph_mesh_spot_flare_mul)
             ->limits(0.0f, 1.0f)->add()
-        && Registered().add_int(DAT_00750e60, DAT_00750e5c)
+        && Registered().add_int(g_graph_mesh_cache_name, g_graph_mesh_cache)
             ->limits(0, 1)->add();
 }
 
 extern "C" void __cdecl FUN_005ee620()
 {
-    if (DAT_009dc508 & 0x20)
+    if (g_ended_mesh_statics & 0x20)
         return;
-    DAT_009dc508 |= 0x20;
-    set_vftable(&DAT_009dc510, &Class_0073ae84::vftable);
-    DAT_009dc510.remove_all();
-    set_vftable(&DAT_009dc510, &ArrayRoot::vftable);
+    g_ended_mesh_statics |= 0x20;
+    set_vftable(&g_mesh_table, &MeshTable::vftable);
+    g_mesh_table.remove_all();
+    set_vftable(&g_mesh_table, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005ee5e0()
 {
-    set_vftable(&DAT_009dc510, &Class_0073ae84::vftable);
-    DAT_009dc510.buckets = 0;
-    DAT_009dc510.field_8 = 17;
-    DAT_009dc510.field_c = 0;
-    DAT_009dc510.field_10 = 0;
-    DAT_009dc510.field_14 = 0;
-    DAT_009dc510.field_18 = 10;
+    set_vftable(&g_mesh_table, &MeshTable::vftable);
+    g_mesh_table.buckets = 0;
+    g_mesh_table.bucket_count = 17;
+    g_mesh_table.count = 0;
+    g_mesh_table.free_entries = 0;
+    g_mesh_table.blocks = 0;
+    g_mesh_table.block_size = 10;
     atexit(FUN_005ee620);
 }
 
@@ -208,7 +208,7 @@ static __forceinline int give_up(Mesh *mesh)
 {
     int left = --mesh->references;
     if (left == 0) {
-        DAT_009dc510.remove(mesh->name.buffer->text);
+        g_mesh_table.remove(mesh->name.buffer->text);
         mesh->deleting_destructor(1);
         left = 0;
     }
@@ -217,55 +217,56 @@ static __forceinline int give_up(Mesh *mesh)
 
 extern "C" void __cdecl FUN_005ee700()
 {
-    if (DAT_009dc508 & 0x40)
+    if (g_ended_mesh_statics & 0x40)
         return;
-    DAT_009dc508 |= 0x40;
-    set_vftable(&DAT_009dc4e0, &Class_00733ec0::vftable);
-    if (DAT_009dc4e0.elements) {
-        Mesh **mesh = DAT_009dc4e0.elements;
-        for (int count = DAT_009dc4e0.count; count; count--, mesh++)
+    g_ended_mesh_statics |= 0x40;
+    set_vftable(&g_level_meshes, &Class_00733ec0::vftable);
+    if (g_level_meshes.elements) {
+        Mesh **mesh = g_level_meshes.elements;
+        for (int count = g_level_meshes.count; count; count--, mesh++)
             if (*mesh)
                 give_up(*mesh);
-        deallocate(DAT_009dc4e0.elements);
-        DAT_009dc4e0.elements = 0;
+        deallocate(g_level_meshes.elements);
+        g_level_meshes.elements = 0;
     }
-    set_vftable(&DAT_009dc4e0, &ArrayRoot::vftable);
+    set_vftable(&g_level_meshes, &ArrayRoot::vftable);
 }
 
 extern "C" void FUN_005ee6d0()
 {
-    DAT_009dc4e0.construct();
+    g_level_meshes.construct();
     atexit(FUN_005ee700);
 }
 
 extern "C" void FUN_005f0350()
 {
-    DAT_009dc55c = Command().FUN_006f0600(DAT_00750fd8, FUN_005f6f20)->add();
+    DAT_009dc55c = Command().set_function(g_open_gl_show_info_name, FUN_005f6f20)->add();
 }
 
 // --- the textures the lights and the snow are drawn with ----------------------
 
 extern "C" int FUN_005eea20()
 {
-    set_texture(DAT_009dc50c, FUN_005ece90(DAT_00750f54));
-    set_texture(DAT_009dc504, FUN_005ece90(DAT_00750f38));
-    set_texture(DAT_009dc500, FUN_005ece90(DAT_00750f24));
-    set_texture(DAT_009dc4fc, FUN_005ece90(DAT_00750f10));
-    set_texture(DAT_009dc4f8, FUN_005ece90(DAT_00750efc));
-    for (int i = 0; i < DAT_009dc504->texture_images.count; i++)
-        DAT_009dc504->texture_images.elements[i].field_4 |= 0x40;
-    if (!DAT_009dc50c || !DAT_009dc504 || !DAT_009dc500 || !DAT_009dc4fc || !DAT_009dc4f8)
+    set_texture(g_mesh_colour_texture, find_texture(DAT_00750f54));
+    set_texture(g_beam_texture, find_texture(DAT_00750f38));
+    set_texture(g_light_flare_texture, find_texture(DAT_00750f24));
+    set_texture(g_white_flare_texture, find_texture(DAT_00750f10));
+    set_texture(g_mesh_snow_texture, find_texture(DAT_00750efc));
+    for (int i = 0; i < g_beam_texture->texture_images.count; i++)
+        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;
+    if (!g_mesh_colour_texture || !g_beam_texture || !g_light_flare_texture || !g_white_flare_texture
+        || !g_mesh_snow_texture)
         return 0;
     return 1;
 }
 
 extern "C" void FUN_005eeb40()
 {
-    set_texture(DAT_009dc50c, 0);
-    set_texture(DAT_009dc504, 0);
-    set_texture(DAT_009dc500, 0);
-    set_texture(DAT_009dc4fc, 0);
-    set_texture(DAT_009dc4f8, 0);
+    set_texture(g_mesh_colour_texture, 0);
+    set_texture(g_beam_texture, 0);
+    set_texture(g_light_flare_texture, 0);
+    set_texture(g_white_flare_texture, 0);
+    set_texture(g_mesh_snow_texture, 0);
 }
 
 // --- the base ----------------------------------------------------------------
@@ -281,22 +282,22 @@ Mesh *Mesh::construct()
         mesh_slots[i].point[1] = 0;
         mesh_slots[i].point[2] = 0;
     }
-    mesh_kind = field_10 = field_14 = field_18 = 0;
+    mesh_kind = footprint = animation_lengths = animation_places = 0;
     set_vftable(this, &vftable);
     references = 1;
-    memset(field_1c, 0, sizeof field_1c);
-    memset(field_4c, 0, sizeof field_4c);
-    memset(field_10c, 0, sizeof field_10c);
+    memset(points_of_slots, 0, sizeof points_of_slots);
+    memset(spot_lights, 0, sizeof spot_lights);
+    memset(omni_lights, 0, sizeof omni_lights);
     memset(footprint_heights, 0, sizeof footprint_heights);
-    memset(field_19c, 0, sizeof field_19c);
+    memset(cell_flags, 0, sizeof cell_flags);
     memset(turned_footprints, 0, sizeof turned_footprints);
-    memset(field_1c0, 0, sizeof field_1c0);
+    memset(turned_cell_flags, 0, sizeof turned_cell_flags);
     for (i = 0; i < 49; i++) {
         mesh_slots[i].point[0] = -0x8000;
         mesh_slots[i].point[1] = -0x8000;
         mesh_slots[i].point[2] = -0x8000;
     }
-    memset(field_368, 0, sizeof field_368);
+    memset(top_extent, 0, sizeof top_extent);
     return this;
 }
 
@@ -323,29 +324,29 @@ Mesh *Mesh::deleting_destructor(unsigned flags)
     if (!good_at_once(stream->write(data, size)))                                           \
         return 0
 
-int Mesh::FUN_005efdc0(Stream *stream)
+int Mesh::write_mesh(Stream *stream)
 {
     DWORD magic = 0x4853454d;           // "MESH"
     WRITTEN(&magic, sizeof magic);
     DWORD version = 1;
     WRITTEN(&version, sizeof version);
     WRITTEN(&mesh_kind, sizeof mesh_kind);
-    WRITTEN(&field_10, sizeof field_10);
-    WRITTEN(&field_14, sizeof field_14);
-    WRITTEN(&field_18, sizeof field_18);
-    WRITTEN(field_1c, sizeof field_1c);
-    WRITTEN(field_4c, sizeof field_4c);
-    WRITTEN(field_10c, sizeof field_10c);
+    WRITTEN(&footprint, sizeof footprint);
+    WRITTEN(&animation_lengths, sizeof animation_lengths);
+    WRITTEN(&animation_places, sizeof animation_places);
+    WRITTEN(points_of_slots, sizeof points_of_slots);
+    WRITTEN(spot_lights, sizeof spot_lights);
+    WRITTEN(omni_lights, sizeof omni_lights);
     WRITTEN(footprint_heights, sizeof footprint_heights);
-    WRITTEN(field_19c, sizeof field_19c);
+    WRITTEN(cell_flags, sizeof cell_flags);
     WRITTEN(turned_footprints, sizeof turned_footprints);
-    WRITTEN(field_1c0, sizeof field_1c0);
+    WRITTEN(turned_cell_flags, sizeof turned_cell_flags);
     WRITTEN(mesh_slots, sizeof mesh_slots);
-    WRITTEN(field_368, sizeof field_368);
+    WRITTEN(top_extent, sizeof top_extent);
     return 1;
 }
 
-int Mesh::FUN_005f0030(int slot, int direction, Position *point)
+int Mesh::position_of_slot(int slot, int direction, Position *point)
 {
     if (mesh_slots[slot].point[0] == -0x8000) {
         point->x = mesh_slots[slot].point[0];
@@ -390,13 +391,13 @@ int Mesh::point_of_slot(int slot, int direction, Position *point)
 
 static __forceinline void read_line(Stream *stream)
 {
-    memset(DAT_009dc3d8, 0, sizeof DAT_009dc3d8);
-    stream->read_line(DAT_009dc3d8, sizeof DAT_009dc3d8, '\n');
-    for (g_mesh_line = DAT_009dc3d8; *g_mesh_line == ' ' || *g_mesh_line == '\t'; g_mesh_line++)
+    memset(g_mesh_text_line, 0, sizeof g_mesh_text_line);
+    stream->read_line(g_mesh_text_line, sizeof g_mesh_text_line, '\n');
+    for (g_mesh_line = g_mesh_text_line; *g_mesh_line == ' ' || *g_mesh_line == '\t'; g_mesh_line++)
         ;
-    for (int i = strlen(DAT_009dc3d8); i && DAT_009dc3d8[i - 1] < ' ' && DAT_009dc3d8[i - 1] > 0;
+    for (int i = strlen(g_mesh_text_line); i && g_mesh_text_line[i - 1] < ' ' && g_mesh_text_line[i - 1] > 0;
          i--)
-        DAT_009dc3d8[i - 1] = 0;
+        g_mesh_text_line[i - 1] = 0;
 }
 
 extern "C" int __stdcall read_mesh_line(Stream *stream)
@@ -417,7 +418,7 @@ int Mesh::release_reference()
     return give_up(this);
 }
 
-Class_0073ae84 *Class_0073ae84::FUN_005f0220(unsigned flags)
+MeshTable *MeshTable::FUN_005f0220(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all();
@@ -427,19 +428,19 @@ Class_0073ae84 *Class_0073ae84::FUN_005f0220(unsigned flags)
     return this;
 }
 
-void Class_0073ae84::FUN_005f02b0(Entry *entry)
+void MeshTable::FUN_005f02b0(Entry *entry)
 {
     free_entry(entry);
 }
 
-extern "C" void FUN_005f01c0()
+extern "C" void free_level_meshes()
 {
-    if (DAT_009dc4e0.elements) {
-        destruct_meshes(DAT_009dc4e0.elements, DAT_009dc4e0.count);
-        deallocate(DAT_009dc4e0.elements);
-        DAT_009dc4e0.elements = 0;
+    if (g_level_meshes.elements) {
+        destruct_meshes(g_level_meshes.elements, g_level_meshes.count);
+        deallocate(g_level_meshes.elements);
+        g_level_meshes.elements = 0;
     }
-    DAT_009dc4e0.count = DAT_009dc4e0.room = 0;
+    g_level_meshes.count = g_level_meshes.room = 0;
 }
 
 static __forceinline void destruct_elements(Mesh **meshes, int count)
@@ -450,17 +451,17 @@ static __forceinline void destruct_elements(Mesh **meshes, int count)
 // Held till the level ends, if they're to be
 static __forceinline void keep(Mesh *mesh, bool grow_inline)
 {
-    if (!DAT_00750e5c)
+    if (!g_graph_mesh_cache)
         return;
-    int index = DAT_009dc4e0.count;
-    if (index >= DAT_009dc4e0.count) {
+    int index = g_level_meshes.count;
+    if (index >= g_level_meshes.count) {
         if (grow_inline)
-            DAT_009dc4e0.set_size(index + 1);
+            g_level_meshes.set_size(index + 1);
         else
-            DAT_009dc4e0.FUN_005259a0(index + 1, -1, 1);
+            g_level_meshes.set_mesh_count(index + 1, -1, 1);
     }
-    Mesh *old = DAT_009dc4e0.elements[index];
-    DAT_009dc4e0.elements[index] = mesh;
+    Mesh *old = g_level_meshes.elements[index];
+    g_level_meshes.elements[index] = mesh;
     mesh->references++;
     if (old)
         give_up(old);
@@ -498,7 +499,7 @@ static __forceinline int kind_of(const char *name)
         IndexRecord entry;
         entry.construct();
         if (g_index.find_file(path.buffer->text, &entry))
-            kind = entry.field_10;
+            kind = entry.value;
         if (entry.archive_id)
             entry.archive_id->less();
         entry.entry_name.release();
@@ -512,54 +513,54 @@ extern "C" Mesh *__stdcall FUN_005eebd0(const char *name)
 {
     int is_text = 0;
     IndexedFile file;
-    file.FUN_006f54f0();
+    file.construct_called();
     if (!open_mesh(file, 0x1201, name, 1)) {
-        file.FUN_006f5bf0();
+        file.own_finish();
         open_mesh(file, 0x1202, name, 0x41);
         is_text = 1;
     }
     if (!file.good()) {
-        file.FUN_006f5bf0();
+        file.own_finish();
         if (!open_mesh(file, 0x1201, DAT_00750f6c, 1)) {
-            file.FUN_006f5bf0();
+            file.own_finish();
             open_mesh(file, 0x1202, DAT_00750f6c, 0x41);
         }
     }
     if (is_text) {
         read_line(&file);
-        if (!_stricmp(g_mesh_line, DAT_0074f5f4)) {
+        if (!_stricmp(g_mesh_line, g_dynamic_name)) {
             TreeMesh *tree = new_tree();
             tree->name.assign(name);
-            tree->field_10 = 0;
+            tree->footprint = 0;
             memset(tree->footprint_heights, 0, sizeof tree->footprint_heights);
-            if (!tree->FUN_005c8610(&file)) {
+            if (!tree->read_text(&file)) {
                 tree->deleting_destructor(1);
-                file.FUN_006f5910();
+                file.destruct_called();
                 return 0;
             }
             keep(tree, false);
-            file.FUN_006f5910();
+            file.destruct_called();
             return tree;
         }
         GeometryMesh *geometry = new_geometry();
-        geometry->field_10 = 0;
+        geometry->footprint = 0;
         memset(geometry->footprint_heights, 0, sizeof geometry->footprint_heights);
         geometry->name.assign(name);
-        if (!geometry->FUN_00600c60(&file)) {
+        if (!geometry->read_text(&file)) {
             geometry->deleting_destructor(1);
-            file.FUN_006f5910();
+            file.destruct_called();
             return 0;
         }
-        if (!geometry->field_10) {
-            geometry->field_10 = 0x8000;
-            geometry->footprint_heights[0] = (short)(int)(geometry->FUN_006041c0() * 256.0f);
-            geometry->field_19c[0] = 0;
+        if (!geometry->footprint) {
+            geometry->footprint = 0x8000;
+            geometry->footprint_heights[0] = (short)(int)(geometry->top_height() * 256.0f);
+            geometry->cell_flags[0] = 0;
         } else
-            geometry->FUN_00604010();
+            geometry->centre_origin();
         geometry->FUN_004a7da0();
-        geometry->FUN_00607220();
+        geometry->turn_footprint();
         keep(geometry, false);
-        file.FUN_006f5910();
+        file.destruct_called();
         return geometry;
     }
     Mesh *mesh;
@@ -570,25 +571,25 @@ extern "C" Mesh *__stdcall FUN_005eebd0(const char *name)
     mesh->name.assign(name);
     if (!mesh->ReadMeshHeader(&file)) {
         mesh->deleting_destructor(1);
-        file.FUN_006f5910();
+        file.destruct_called();
         return 0;
     }
     keep(mesh, true);
-    file.FUN_006f5910();
+    file.destruct_called();
     return mesh;
 }
 
 extern "C" Mesh *__stdcall load_mesh(const char *name)
 {
-    Class_0073ae84::Entry *found = DAT_009dc510.entry(name, hash_ignoring_case(name) % DAT_009dc510.field_8);
+    MeshTable::Entry *found = g_mesh_table.entry(name, hash_ignoring_case(name) % g_mesh_table.bucket_count);
     if (found) {
-        Mesh *mesh = found->field_c;
+        Mesh *mesh = found->value;
         mesh->references++;
         return mesh;
     }
     Mesh *mesh = FUN_005eebd0(name);
     if (!mesh)
         return 0;
-    DAT_009dc510.at(name) = mesh;
+    g_mesh_table.at(name) = mesh;
     return mesh;
 }

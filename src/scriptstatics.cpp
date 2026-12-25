@@ -16,19 +16,19 @@ extern "C" void FUN_006ce810()
     if (DAT_00a66cb0 & 1)
         return;
     DAT_00a66cb0 |= 1;
-    set_vftable(&DAT_00a66cb8, &Class_0073cedc::vftable);
-    DAT_00a66cb8.remove_all();
-    set_vftable(&DAT_00a66cb8, &ArrayRoot::vftable);
+    set_vftable(&g_loaded_scripts, &Class_0073cedc::vftable);
+    g_loaded_scripts.remove_all();
+    set_vftable(&g_loaded_scripts, &ArrayRoot::vftable);
 }
 extern "C" void FUN_006ce7d0()
 {
-    set_vftable(&DAT_00a66cb8, &Class_0073cedc::vftable);
-    DAT_00a66cb8.field_4 = 0;
-    DAT_00a66cb8.field_8 = 17;
-    DAT_00a66cb8.field_c = 0;
-    DAT_00a66cb8.field_10 = 0;
-    DAT_00a66cb8.field_14 = 0;
-    DAT_00a66cb8.field_18 = 10;
+    set_vftable(&g_loaded_scripts, &Class_0073cedc::vftable);
+    g_loaded_scripts.buckets = 0;
+    g_loaded_scripts.bucket_count = 17;
+    g_loaded_scripts.field_c = 0;
+    g_loaded_scripts.free_entries = 0;
+    g_loaded_scripts.field_14 = 0;
+    g_loaded_scripts.field_18 = 10;
     atexit(FUN_006ce810);
 }
 
@@ -55,15 +55,15 @@ extern "C" void FUN_006d1360()
     if (DAT_00a66cd8 & 1)
         return;
     DAT_00a66cd8 |= 1;
-    destroy(&DAT_00a66ce0);
+    destroy(&g_natives);
 }
 extern "C" void FUN_006d1330()
 {
-    set_vftable(&DAT_00a66ce0, &LSClass_0075a9e4::vftable);
-    DAT_00a66ce0.elements = 0;
-    DAT_00a66ce0.grow_by = 0;
-    DAT_00a66ce0.room = 0;
-    DAT_00a66ce0.count = 0;
+    set_vftable(&g_natives, &LSClass_0075a9e4::vftable);
+    g_natives.elements = 0;
+    g_natives.grow_by = 0;
+    g_natives.room = 0;
+    g_natives.count = 0;
     atexit(FUN_006d1360);
 }
 
@@ -101,8 +101,8 @@ LSClass_0075aa00 *LSClass_0075aa00::deleting_destructor(unsigned flags)
     }
 
 typedef HeldObjects<ScriptType, LSClass_00770c30> HeldTypes;
-ARRAY_DELETED(LSClass_00770c10, LSClass_00770c10, FUN_0061b400)
-ARRAY_DELETED(LSClass_00770c20, LSClass_00770c20, FUN_0061b440)
+ARRAY_DELETED(LSClass_00770c10, LSClass_00770c10, own_deleting)
+ARRAY_DELETED(LSClass_00770c20, LSClass_00770c20, own_deleting)
 ARRAY_DELETED(LSClass_00770c30, HeldTypes, deleting_destructor)
 
 // A type that's kept, 0 at first
@@ -130,14 +130,14 @@ extern "C" void FUN_006d1a90()
     if (DAT_00a66d14 & 8)
         return;
     DAT_00a66d14 |= 8;
-    destroy_held_array(&DAT_00a66cf8, &LSClass_00770c30::vftable);
+    destroy_held_array(&g_script_types, &LSClass_00770c30::vftable);
 }
 extern "C" void FUN_006d1a60()
 {
-    set_vftable(&DAT_00a66cf8, &LSClass_00770c30::vftable);
-    DAT_00a66cf8.elements = 0;
-    DAT_00a66cf8.grow_by = 0;
-    DAT_00a66cf8.room = 0;
-    DAT_00a66cf8.count = 0;
+    set_vftable(&g_script_types, &LSClass_00770c30::vftable);
+    g_script_types.elements = 0;
+    g_script_types.grow_by = 0;
+    g_script_types.room = 0;
+    g_script_types.count = 0;
     atexit(FUN_006d1a90);
 }

@@ -5,36 +5,36 @@
 #include "command.h"
 #include "commandnumbers.h"
 
-extern "C" UnitCommandArray DAT_0075e3b0;
+extern "C" UnitCommandArray g_command_types;
 extern "C" void __stdcall FUN_00455f50(UnitCommandArray *array, const CommandType *element);
 extern "C" void FUN_00458a90();         // the keys' codes by character
 extern "C" void FUN_00458ad0();         // the places in the table of names by command
 
 // One, by its fields +0, +4, +6 and +5; and with +8 or +8 and +0xc set too
-#define TYPE(type, a, b, c)                                                                       \
+#define TYPE(type_, a, b, c)                                                                      \
     made.FUN_00458a40();                                                                          \
-    made.field_0 = type;                                                                          \
+    made.type = type_;                                                                            \
     made.field_4 = a;                                                                             \
-    made.field_6 = b;                                                                             \
-    made.field_5 = c;                                                                             \
-    FUN_00455f50(&DAT_0075e3b0, &made);
-#define TYPE_8(type, a, b, c, d)                                                                  \
+    made.target_kind = b;                                                                         \
+    made.layers = c;                                                                              \
+    FUN_00455f50(&g_command_types, &made);
+#define TYPE_8(type_, a, b, c, d)                                                                 \
     made.FUN_00458a40();                                                                          \
-    made.field_0 = type;                                                                          \
+    made.type = type_;                                                                            \
     made.field_4 = a;                                                                             \
-    made.field_6 = b;                                                                             \
-    made.field_5 = c;                                                                             \
+    made.target_kind = b;                                                                         \
+    made.layers = c;                                                                              \
     made.field_8 = d;                                                                             \
-    FUN_00455f50(&DAT_0075e3b0, &made);
-#define TYPE_C(type, a, b, c, d, e)                                                               \
+    FUN_00455f50(&g_command_types, &made);
+#define TYPE_C(type_, a, b, c, d, e)                                                              \
     made.FUN_00458a40();                                                                          \
-    made.field_0 = type;                                                                          \
+    made.type = type_;                                                                            \
     made.field_4 = a;                                                                             \
-    made.field_6 = b;                                                                             \
-    made.field_5 = c;                                                                             \
+    made.target_kind = b;                                                                         \
+    made.layers = c;                                                                              \
     made.field_c = e;                                                                             \
     made.field_8 = d;                                                                             \
-    FUN_00455f50(&DAT_0075e3b0, &made);
+    FUN_00455f50(&g_command_types, &made);
 
 extern "C" void FUN_00456050()
 {
@@ -42,7 +42,7 @@ extern "C" void FUN_00456050()
     made.construct();
     FUN_00458a90();
     FUN_00458ad0();
-    DAT_0075e3b0.FUN_00458e90();
+    g_command_types.FUN_00458e90();
     TYPE(COMMAND_STOP, 0, 0, 3) TYPE(COMMAND_LAND, 0, 0, 3) TYPE_8(COMMAND_MOVE, 2, 4, 3, 0x8)
     TYPE_8(COMMAND_ATTACK, 2, 3, 3, 0x10) TYPE_8(COMMAND_ATTACK_ON_POINT, 2, 4, 3, 0x10)
     TYPE_8(COMMAND_ESCORT, 1, 3, 3, 0x3) TYPE(COMMAND_HOLD_POSITION, 0, 0, 3)

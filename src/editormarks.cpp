@@ -1,4 +1,4 @@
-// The tiles under the map editor's brush marked (0x6aa750), and whether what's
+// The tiles under the map editor's brush marked (MapEditor::move_marks), and whether what's
 // held may be put there.
 #include <windows.h>
 #include "editor.h"
@@ -43,18 +43,18 @@ static __forceinline int inside(const RECT &edges, int x, int y)
 __forceinline void MapEditor::remove_marks()
 {
     int x, y;
-    if (g_editor_bits & MODE_KINDS && DAT_00a66a28)
-        set_mark(field_1128.left, field_1128.top, MARK_NONE);
+    if (g_editor_bits & MODE_KINDS && g_brush_is_corner)
+        set_mark(marked_tiles.left, marked_tiles.top, MARK_NONE);
     else if (g_editor_bits & MODE_TUNNELS) {
-        for (y = field_1128.top; y < field_1128.bottom; y++)
-            for (x = field_1128.left; x < field_1128.right; x++)
-                if (field_f8c && shown_surface() && g_tiles[y][x] & TUNNEL)
+        for (y = marked_tiles.top; y < marked_tiles.bottom; y++)
+            for (x = marked_tiles.left; x < marked_tiles.right; x++)
+                if (marks_tunnels && shown_surface() && g_tiles[y][x] & TUNNEL)
                     set_mark(x, y, MARK_TUNNEL);
                 else
                     g_tiles[y][x] &= (1 << MARK_SHIFT) - 1;
     } else
-        for (y = field_1128.top; y < field_1128.bottom; y++)
-            for (x = field_1128.left; x < field_1128.right; x++)
+        for (y = marked_tiles.top; y < marked_tiles.bottom; y++)
+            for (x = marked_tiles.left; x < marked_tiles.right; x++)
                 set_mark(x, y, MARK_NONE);
 }
 
@@ -116,7 +116,7 @@ __forceinline void MapEditor::place_footprint(RECT &tiles)
                 can_put = 1;
         } else if (chosen && is_kind(chosen, 0x10101)) {
             Position at(tiles.left, tiles.top, shown_layer());
-            can_put = ((Building *)chosen)->FUN_00428600(&at, facing, 0);
+            can_put = ((Building *)chosen)->can_stand_at(&at, facing, 0);
         } else
             can_put = is_free(tiles, footprint);
     } else {
@@ -152,36 +152,36 @@ __forceinline void MapEditor::mark_footprint(const RECT &tiles)
 
 // The marks moved to some tiles: the brush's, or those of what's held to put,
 // which has its middle there
-void MapEditor::FUN_006aa750(RECT tiles)
+void MapEditor::move_marks(RECT tiles)
 {
     RECT edges = g_current_level->edges;
     int skipped_x = 0, skipped_y = 0;   // of the brush's shape, outside the level
     remove_marks();
     if (!(g_editor_bits & MODE_ALL))
         return;
-    order_marks.FUN_0053d5a0();
-    if (DAT_00a66a24)
+    order_marks.refresh();
+    if (g_editor_mouse_is_off_map)
         return;
     if (g_editor_bits & MODE_HEIGHTS) {
         tiles.right--;
         tiles.bottom--;
-        field_1128.left = tiles.left;
+        marked_tiles.left = tiles.left;
         if (tiles.left < edges.left) {
             skipped_x = edges.left - tiles.left;
-            field_1128.left += skipped_x;
+            marked_tiles.left += skipped_x;
         }
-        field_1128.top = tiles.top;
+        marked_tiles.top = tiles.top;
         if (tiles.top < edges.top) {
             skipped_y = edges.top - tiles.top;
-            field_1128.top += skipped_y;
+            marked_tiles.top += skipped_y;
         }
     } else if (g_editor_bits & (MODE_KINDS | MODE_LAID | MODE_WATER | MODE_GROUP_A | MODE_GROUP_B | 0x20000
                                 | MODE_RESOURCES | MODE_TUNNELS)) {
-        field_1128.left = max(edges.left, tiles.left);
-        field_1128.top = max(edges.top, tiles.top);
+        marked_tiles.left = max(edges.left, tiles.left);
+        marked_tiles.top = max(edges.top, tiles.top);
     } else {
         if (g_editor_bits & MODE_OBJECTS && race > 0 && (!chosen || is_kind(chosen, 0x10101))) {
-            field_1128.left = field_1128.right = field_1128.top = field_1128.bottom = 0;
+            marked_tiles.left = marked_tiles.right = marked_tiles.top = marked_tiles.bottom = 0;
             return;
         }
         if (g_editor_bits & (MODE_OBJECTS | MODE_UNITS | MODE_SINGLE)) {
@@ -189,30 +189,30 @@ void MapEditor::FUN_006aa750(RECT tiles)
             tiles.top += brush_tiles >> 1;
             if (field_870 && footprint)
                 place_footprint(tiles);
-            field_1128.left = max(tiles.left, edges.left);
-            field_1128.top = max(tiles.top, edges.top);
-            field_1128.right = min(tiles.right, edges.right - 1);
-            field_1128.bottom = min(tiles.bottom, edges.bottom - 1);
+            marked_tiles.left = max(tiles.left, edges.left);
+            marked_tiles.top = max(tiles.top, edges.top);
+            marked_tiles.right = min(tiles.right, edges.right - 1);
+            marked_tiles.bottom = min(tiles.bottom, edges.bottom - 1);
             mark_footprint(tiles);
             return;
         }
     }
-    field_1128.right = min(tiles.right, edges.right - 1);
-    field_1128.bottom = min(tiles.bottom, edges.bottom - 1);
+    marked_tiles.right = min(tiles.right, edges.right - 1);
+    marked_tiles.bottom = min(tiles.bottom, edges.bottom - 1);
 
     int x, y;
     if (g_editor_bits & MODE_HEIGHTS) {
-        for (y = field_1128.top; y < field_1128.bottom; y++)
-            for (x = field_1128.left; x < field_1128.right; x++) {
-                const BYTE *corner = &brush_shape[y - field_1128.top + skipped_y][x - field_1128.left + skipped_x];
+        for (y = marked_tiles.top; y < marked_tiles.bottom; y++)
+            for (x = marked_tiles.left; x < marked_tiles.right; x++) {
+                const BYTE *corner = &brush_shape[y - marked_tiles.top + skipped_y][x - marked_tiles.left + skipped_x];
                 if (corner[0] && corner[1] && corner[sizeof *brush_shape] && corner[sizeof *brush_shape + 1])
                     set_mark(x, y, MARK_FREE);
             }
-    } else if (g_editor_bits & MODE_KINDS && DAT_00a66a28)
-        set_mark(field_1128.left, field_1128.top, MARK_FREE);
+    } else if (g_editor_bits & MODE_KINDS && g_brush_is_corner)
+        set_mark(marked_tiles.left, marked_tiles.top, MARK_FREE);
     else
-        for (y = field_1128.top; y < field_1128.bottom; y++)
-            for (x = field_1128.left; x < field_1128.right; x++)
+        for (y = marked_tiles.top; y < marked_tiles.bottom; y++)
+            for (x = marked_tiles.left; x < marked_tiles.right; x++)
                 if (inside(g_current_level->edges, x, y))
                     set_mark(x, y, can_put ? MARK_FREE : MARK_TAKEN);
 }

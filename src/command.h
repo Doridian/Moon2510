@@ -8,7 +8,7 @@
 #include "array.h"
 #include "string.h"
 
-// A command (0x28 bytes, from the pool FUN_004614b0 allocates from;
+// A command (0x28 bytes, from the pool allocate_command allocates from;
 // constructed by construct, given its type)
 class UnitCommand : public CountedObject {
 public:
@@ -17,16 +17,16 @@ public:
     UnitCommand *construct(int type);          // the constructor: the parameters cleared
     UnitCommand *FUN_00455a60();                // the same with type 2
     UnitCommand *FUN_00455be0(const UnitCommand *from);         // a copy, its target held too
-    UnitCommand *FUN_00455af0(unsigned flags);      // slot 3, the deleting destructor
-    int FUN_00455c80(Stream *stream);           // slot 1: read
-    int FUN_00455da0(Stream *stream);           // slot 2: written
+    UnitCommand *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
+    int own_read(Stream *stream);               // slot 1: read
+    int own_write(Stream *stream);              // slot 2: written
 
     CountedObject *FUN_006ffbe0();              // the base's constructor
     void destruct();                            // the base's destructor
 
     CountedObject *target()
     {
-        return ((Type_00537590 *)&target_object)->get();
+        return ((HeldCounted *)&target_object)->get();
     }
 
     WORD type;                          // the type: 7 a move, 0x11d SetEnemy's, ...
@@ -34,7 +34,7 @@ public:
     BYTE parameters[6];                 // the parameters, as the type has them: a move's x, y
                                         // and z; the diplomacy natives' two players' numbers
     BYTE field_16[2];                   // not set by the constructor
-    DWORD field_18;                     // one more parameter, as the type has it: a research item, a
+    DWORD parameter;                    // one more parameter, as the type has it: a research item, a
                                         // shield, a player's number; 0 at first
     int field_1c;                       // -1 at first
     int field_20;                       // -1 at first
@@ -43,7 +43,7 @@ public:
 };
 
 // What the game knows of a command's type, by number: an element of the
-// sorted array at DAT_0075e3b0 (constructor 0x4589d0)
+// sorted array at g_command_types (constructor 0x4589d0)
 class CommandType {
 public:
     CommandType *construct();                   // the constructor
@@ -51,10 +51,10 @@ public:
     int FUN_004589f0(const CommandType *other) const;       // whether its type is less
     CommandType *FUN_00458a10(const CommandType *from); // an assignment
 
-    int field_0;                        // the type
+    int type;                           // the type
     BYTE field_4;                       // 0 at first
-    BYTE field_5;                       // 3 at first
-    BYTE field_6;                       // 4 at first
+    BYTE layers;                        // 3 at first
+    BYTE target_kind;                   // 4 at first
     int field_8;                        // 0 at first
     BYTE field_c;                       // 0 at first
 };
@@ -62,7 +62,7 @@ public:
 // An array of them (vtable 0x72ddf0; the shape of MFC's CArray), and the
 // sorted ones built on it, each with a vtable of its own: 0x72dde0 (read
 // and written), 0x72ddd0 (with a comparison), 0x72ddc0 (by type) and
-// 0x72ddb0 (looked up by type)
+// UnitCommandArray (looked up by type)
 class UnitCommandArray {
 public:
     virtual unsigned class_bits();
@@ -90,12 +90,12 @@ public:
     void FUN_00456030();
     void FUN_00456040();
 
-    int FUN_00455ec0(int type);         // the index of a type, or -1
-    int FUN_00536cf0();                 // how many
-    CommandType *FUN_00458ea0(int index);       // an element
+    int index_of_type(int type);        // the index of a type, or -1
+    int get_count();                    // how many
+    CommandType *at(int index);                 // an element
     void FUN_00458e90();                // emptied
     int FUN_00458f00(const CommandType *element);       // one put in its place: its index
-    void FUN_00458d30(int size, int grow, int a);       // MFC's SetSize
+    void set_size(int size, int grow, int a);           // MFC's SetSize
     void FUN_00459110(int index, const CommandType *element, int count);    // InsertAt
     int FUN_004590f0(const CommandType *element);       // Add
     void FUN_00459220(int index, const CommandType *element);       // SetAtGrow
@@ -104,7 +104,7 @@ public:
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    int (__stdcall *field_14)(const CommandType *a, const CommandType *b);      // whether a
+    int (__stdcall *is_before)(const CommandType *a, const CommandType *b);     // whether a
                                         // is before b
 };
 
@@ -127,7 +127,7 @@ public:
 
     // The size (0x56cee0, which the counted arrays share); grow, unless -1,
     // the step; release: the elements let go of
-    void FUN_0056cee0(int size, int grow, int release);
+    void set_size(int size, int grow, int release);
 
     UnitCommand **FUN_004961d0(int index);      // an element
 
@@ -153,7 +153,7 @@ public:
     static __forceinline void destruct_elements(UnitCommand **elements, int count)
     {
         for (; count; count--, elements++)
-            ((Type_00404820 *)elements)->FUN_00404820(0);
+            ((ArrayElement *)elements)->deleting_destructor(0);
     }
 
     // MFC's RemoveAll and RemoveAt, inline
@@ -188,7 +188,7 @@ public:
 };
 
 // A counted reference stored: the new one held, the old one released, as
-// the game has it inline (0x455b50, the Command* natives with a target).
+// the game has it inline (UnitCommand::construct, the Command* natives with a target).
 inline void hold(CountedObject *&slot, CountedObject *object)
 {
     CountedObject *old = slot;
@@ -209,65 +209,65 @@ inline void hold(T *&slot, T *object)
     release(old);
 }
 
-// A block from the commands' pool (0x4614b0; __stdcall, ret 4)
-extern "C" void *__stdcall FUN_004614b0(unsigned size);
+// A block from the commands' pool (allocate_command; __stdcall, ret 4)
+extern "C" void *__stdcall allocate_command(unsigned size);
 
 // A new command of the type, as the game makes one inline
 inline UnitCommand *make_command(int type)
 {
-    UnitCommand *command = (UnitCommand *)FUN_004614b0(sizeof(UnitCommand));
+    UnitCommand *command = (UnitCommand *)allocate_command(sizeof(UnitCommand));
     return command ? command->construct(type) : 0;
 }
 
 // The key a command has in the interface, by its number
-extern "C" WORD DAT_0075e91c[];
+extern "C" WORD g_characters_by_key[];
 
 // A command in a menu (0x28 bytes; destructor 0x47ae00, inline where one is
 // made)
 struct MenuCommand {
     int command_type;                   // the command
-    int field_4;
+    int has_second_name;
     int field_8;
     int field_c;                        // these three 0
     int field_10;                       // 1
     WideText command_name;              // its name
-    int field_18;                       // its parameter: a level's number, for one
-    WideText field_1c;                  // empty
-    int field_20;                       // its key
-    WideText field_24;                  // what it does, if there's a text for it
+    int parameter;                      // its parameter: a level's number, for one
+    WideText second_name;               // empty
+    int key;                            // its key
+    WideText description;               // what it does, if there's a text for it
 
     void destruct();                    // the destructor
     MenuCommand *FUN_0047ad60(const MenuCommand *other);        // its operator =
     __forceinline MenuCommand()         // its texts empty, the rest not set
     {
         command_name.init();
-        field_1c.init();
-        field_24.init();
+        second_name.init();
+        description.init();
     }
     __forceinline MenuCommand(int command, const char *name, const char *description,
                               int parameter)
     {
         command_name.init();
-        field_1c.init();
-        field_24.init();
+        second_name.init();
+        this->description.init();
         command_type = command;
-        field_4 = 0;
+        has_second_name = 0;
         field_8 = 0;
         field_c = 0;
         field_10 = 1;
         look_up_text(&command_name, name);
-        field_18 = parameter;
-        field_20 = DAT_0075e91c[command_type];
+        this->parameter = parameter;
+        key = g_characters_by_key[command_type];
         if (description)
-            look_up_text(&field_24, description);
+            look_up_text(&this->description, description);
     }
     // One by its texts, FUN_005363b0's code inline
     __forceinline MenuCommand(int command, int parameter, int key, const WCHAR *name,
                               const WCHAR *second, const WCHAR *description, int c, int d)
     {
         command_name.init();
-        field_1c.init();
-        field_24.init();
+        second_name.init();
+        this->description.init();
         set(command, parameter, key, name, second, description, c, d);
     }
     // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
@@ -279,27 +279,27 @@ struct MenuCommand {
     {
         command_type = command;
         if (second)
-            field_4 = 1;
+            has_second_name = 1;
         else
-            field_4 = 0;
+            has_second_name = 0;
         field_8 = 0;
         field_c = c;
         field_10 = d;
         if (name)
             command_name.assign(name);
-        field_18 = parameter;
+        this->parameter = parameter;
         if (second)
-            field_1c.assign(second);
-        field_20 = key;
+            second_name.assign(second);
+        this->key = key;
         if (description)
-            field_24.assign(description);
+            this->description.assign(description);
         return this;
     }
     MenuCommand *deleting_destructor(unsigned flags);  // the deleting destructor
     __forceinline ~MenuCommand()
     {
-        field_24.destroy();
-        field_1c.destroy();
+        description.destroy();
+        second_name.destroy();
         command_name.destroy();
     }
 };
