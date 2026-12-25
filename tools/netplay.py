@@ -4,7 +4,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
 
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
-             [--shot DIR] [--compare]
+             [--boxes ID:LINE,...]
+             [--orders] [--cheat N] [--shot DIR] [--under N:COMMAND] [--compare]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -14,7 +15,12 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     messages are lost; --delay and --jitter: how long each takes,
                     and up to how much more, by which unsure ones pass each other;
                     all by --seed. --map: the map, by its line in the host's list.
-                    --shot: the screens at the end. --compare: only the traces
+                    --boxes: lines chosen in the boxes of its page
+                    (port/harness/netgame.cpp). --orders: each program gives its units
+                    orders by chance, which go through the turns. --cheat: program N
+                    gives an order the others don't get, so the traces must differ:
+                    whether this check can fail. --shot: the screens at the end. --under: one program run
+                    under a debugger, 1:'gdb -batch -x SCRIPT --args'. --compare: only the traces
                     there are, build/<game>/port/net/N.trace
 
 What's compared is all that's traced of the world (tools/trace.py). Not the
@@ -31,6 +37,7 @@ import heapq
 import itertools
 import os
 import random
+import shlex
 import shutil
 import signal
 import socket
@@ -40,6 +47,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -97,6 +105,7 @@ class Hub:
         self.given = 0
         self.description = b""
         self.order = itertools.count()
+        self.began = time.monotonic()
         self.counts = {"sure": 0, "unsure": 0, "lost": 0, "bytes": 0, "largest": 0}
         self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.socket.bind(path)
@@ -112,6 +121,9 @@ class Hub:
             member = Member(connection)
             threading.Thread(target=self.read, args=(member,), daemon=True).start()
             threading.Thread(target=self.write, args=(member,), daemon=True).start()
+
+    def say(self, text: str) -> None:
+        print(f"netplay: {time.monotonic() - self.began:7.2f} s: {text}", flush=True)
 
     # --- to a program ----------------------------------------------------------------
 
@@ -198,6 +210,7 @@ class Hub:
                     self.put(other, frame(EVENT, CHAT, member.number, 0, data=body[4:]))
         elif kind == TO_DESCRIBE and member.number == self.host:
             self.description = body
+            self.say(f"the description is {body!r}")
             for other in self.members.values():
                 if other is not member:
                     self.put(other, frame(DESCRIPTION, data=body))
@@ -216,13 +229,15 @@ class Hub:
             member.number, member.name = self.given, name
             self.host = self.host or member.number
             self.put(member, frame(WELCOME, member.number, self.host))
-            self.put(member, frame(DESCRIPTION, data=self.description))
+            if member.number != self.host:
+                self.put(member, frame(DESCRIPTION, data=self.description))
             for other in self.members.values():
                 self.put(member, frame(EVENT, CAME, other.number, 0, data=other.name))
                 if other.data:
                     self.put(member, frame(EVENT, DATA, other.number, 0, data=other.data))
             self.tell(CAME, member.number, data=name)
             self.members[member.number] = member
+            self.say(f"player {member.number} came")
             return
         self.put(member, frame(REFUSED, data=why))
         member.over = True
@@ -254,6 +269,8 @@ class Hub:
             self.done(counted)
         if why != PUT_OUT:
             member.waiting.clear()
+        self.say(f"player {member.number} is gone: " + {LEFT: "it left", PUT_OUT: "the host put it out",
+                                                        CUT: "its connection ended"}[why])
         self.tell(GONE, member.number, why)
         if member.number == self.host:
             self.host = min(self.members, default=0)
@@ -282,7 +299,8 @@ class Failed(Exception):
 class Program:
     """A native program in the game."""
 
-    def __init__(self, index: int, bits: int, speed: int, arguments: list[str], extra: dict[str, str]) -> None:
+    def __init__(self, index: int, bits: int, speed: int, arguments: list[str], extra: dict[str, str],
+                 under: list[str]) -> None:
         self.index = index
         self.directory = which.THIS.build / f"run-net{index}"
         self.trace = OUT / f"{index}.trace"
@@ -305,9 +323,9 @@ class Program:
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness")
         with open(self.directory / "log.txt", "wb") as log:
-            self.process = subprocess.Popen(["nice", "-n", "10", str(path), "--install", str(which.THIS.orig),
+            self.process = subprocess.Popen(["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig),
                                              "--size", "1024x768", "--window", "--name", f"player{index + 1}",
-                                             *arguments], env=e, stdout=log, stderr=log)
+                                             *arguments], env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
         self.counter = trace.Counter(self.trace)
 
     def ticks(self) -> int:
@@ -359,8 +377,7 @@ def compare(paths: list[Path], ticks: int) -> int:
     return bad
 
 
-def wait(programs: list[Program], what: str, done: "threading.Event | None", ready, limit: float) -> None:
-    del done
+def wait(programs: list[Program], what: str, ready: Callable[[], object], limit: float) -> None:
     deadline = time.monotonic() + limit
     while not ready():
         for program in programs:
@@ -379,15 +396,31 @@ def play(args: argparse.Namespace) -> int:
         path = f"{directory}/hub"
         hub = Hub(path, args.seed, args.loss, args.delay, args.jitter)
         try:
+            which_one, _, command = args.under.partition(":")
+            under = {int(which_one): shlex.split(command)} if command else {}
             extra = {"MOON_NET_START": str(args.players)}
             if args.map is not None:
                 extra["MOON_NET_MAP"] = str(args.map)
-            programs.append(Program(0, bits[0], args.speed, ["--host", path], extra))
-            wait(programs, "the host at the hub", None, lambda: hub.host, 60)
+            if args.boxes:
+                extra["MOON_NET_BOXES"] = args.boxes
+            own = [{"MOON_NET_ORDERS": str(args.seed * 100 + i + 1)} if args.orders else {}
+                   for i in range(args.players)]
+            if args.cheat is not None:
+                own[args.cheat]["MOON_NET_CHEAT"] = "1"
+            extra.update(own[0])
+            programs.append(Program(0, bits[0], args.speed, ["--host", path], extra, under.get(0, [])))
+            wait(programs, "the host at the hub", lambda: hub.host, 60)
             for i in range(1, args.players):
-                programs.append(Program(i, bits[i], args.speed, ["--join", f"test:{path}"], {}))
-            wait(programs, "all at the hub", None, lambda: len(hub.members) == args.players, 60)
-            wait(programs, "the game", None, lambda: all(p.ticks() for p in programs), 180)
+                programs.append(Program(i, bits[i], args.speed, ["--join", f"test:{path}"], own[i],
+                                        under.get(i, [])))
+            wait(programs, "all at the hub", lambda: len(hub.members) == args.players, 60)
+
+            def begun() -> bool:
+                if len(hub.members) < args.players:
+                    raise Failed("a program left before the game")
+                return all(p.ticks() for p in programs)
+
+            wait(programs, "the game", begun, 180)
             print(f"netplay: {args.players} programs play")
             last, since = [0], time.monotonic()
             while min(now := [p.ticks() for p in programs]) < args.ticks:
@@ -402,6 +435,7 @@ def play(args: argparse.Namespace) -> int:
         except (Failed, KeyboardInterrupt) as e:
             print(f"netplay: {e}")
             failed = 1
+            time.sleep(2)               # what the programs still say of it
         finally:
             for program in programs:
                 if args.shot:
@@ -426,7 +460,11 @@ def main() -> int:
     ap.add_argument("--delay", type=float, default=0)
     ap.add_argument("--jitter", type=float, default=0)
     ap.add_argument("--map", type=int)
+    ap.add_argument("--boxes")
+    ap.add_argument("--orders", action="store_true")
+    ap.add_argument("--cheat", type=int)
     ap.add_argument("--shot")
+    ap.add_argument("--under", default="")
     ap.add_argument("--compare", action="store_true")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the programs are stopped
