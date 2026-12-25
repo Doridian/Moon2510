@@ -77,6 +77,20 @@ void hold_mouse(bool held);
 void show_cursor(bool shown);
 void keep_awake(bool awake);            // no screen saver, no sleep
 
+// The window as the system has it, for a renderer that draws on it by itself
+// (port/render/): X's display and window, or Wayland's display and surface.
+// Nothing: there is none
+struct NativeWindow {
+    enum System { Nothing, X11, Wayland } system;
+    void *display;
+    uintptr_t window;
+};
+NativeWindow native_window();
+// Such a renderer draws on the window, and it's shown without a context; false:
+// it's for OpenGL again. It may be another window after that, of the same size
+bool draw_natively(bool on);
+WindowSize window_inside();             // how large the window is now, whatever the picture's size
+
 // OpenGL's compatibility context, for the original's renderer: made current
 bool make_context(int depth_bits, int stencil_bits);
 void end_context();

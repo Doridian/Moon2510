@@ -37,6 +37,7 @@ MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import re
 import subprocess
@@ -51,6 +52,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
 import names  # noqa: E402
 import port_layout  # noqa: E402
+import shaders  # noqa: E402
+import vulkan_headers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "port"
@@ -85,13 +88,23 @@ def flags(cxx: str, bits: int) -> list[str]:
 
 
 def own_flags(source: Path) -> list[str]:
-    """What a file outside src/ takes more: where FreeType's headers are, and
-    for the hook DLL's the rest of Windows' that it uses."""
+    """What a file outside src/ takes more: where FreeType's headers are, or
+    Vulkan's, and for the hook DLL's the rest of Windows' that it uses."""
     if source.parent == ROOT / "src":
         return []
+    if source.parent.name == "vulkan":
+        return [f"-isystem{vulkan()}"]
     asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
     more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "hook" else []
     return [*asked.stdout.split(), *more]
+
+
+@functools.cache
+def vulkan() -> Path | None:
+    """Where Vulkan's headers are, fetched if need be; None: the port is built
+    without. The renderer's shaders are compiled again if they were changed."""
+    shaders.ensure()
+    return vulkan_headers.include()
 
 
 def replaced() -> set[str]:
@@ -141,7 +154,8 @@ def sources(side: str = "headless", harness: bool = False) -> list[Path]:
     of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
                for pattern in SIDES[side][0]]
     more = HARNESS if harness else []
-    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
+    render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
+    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *render, *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
 
