@@ -159,7 +159,7 @@ public:
     static const Vftable vftable;
 };
 
-// Where they go on (vtable 0x73cc5c)
+// Where those go on that are played again and again (vtable 0x73cc5c)
 class __declspec(novtable) SoundLoopMap : public NameMap<SoundLoop> {
 public:
     virtual SoundLoopMap *deleting_destructor(unsigned flags);    // the deleting destructor

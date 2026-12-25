@@ -146,10 +146,10 @@ extern "C" void __stdcall FUN_0040a950(int show)
 extern "C" void __stdcall FUN_00657ec0(int ticks);      // the mouse and the keys move the views,
 extern "C" void FUN_005f9de0();                         // pushed cameras move on,
 extern "C" void __stdcall draw_screen(int a);           // and the screen is drawn
-extern "C" int __stdcall play_frame_sounds(int a);      // the sounds heard: in each tick, or in a
+extern "C" int __stdcall play_frame_sounds(int start);  // the sounds heard: in each tick, or in a
                                                         // frame while there are none
 // What a tick does
-extern "C" int __stdcall FUN_00699a20(int a);           // the network's turns (src/turns.cpp),
+extern "C" int __stdcall FUN_00699a20(int);             // the network's turns (src/turns.cpp),
 extern "C" void LS_00604e50();                          // cameras on their way,
 extern "C" int __stdcall tick_world(unsigned bits);     // and the world
 extern "C" void __stdcall set_turn_length(__int64 interval);

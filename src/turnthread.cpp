@@ -3,7 +3,7 @@
 // other. The console's Network.Info, which shows the queue, is here too.
 #include <windows.h>
 #include <string.h>
-#include "turns.h"
+#include "turnstate.h"
 #include "state.h"
 #include "game.h"
 #include "player.h"
@@ -14,38 +14,16 @@
 #include "../port/runtime/worldsum.h"
 #endif
 
-extern "C" int g_turn_flags;            // TURNS_* (src/turnflags.h)
-extern "C" DWORD g_own_player;          // DirectPlay's number of this machine,
-extern "C" DWORD g_deciding_player;     // and of the one that decides
-extern "C" WORD g_places_without_machine;  // a bit for each number no machine has
-extern "C" Class_0068fbf0 g_session_players;
-extern "C" HANDLE g_turns_mutex;        // held while the turns are looked at
-extern "C" HANDLE g_lines_mutex;        // and the lines
-extern "C" WideTextArray g_others_lines;
-extern "C" HANDLE g_sender_end_event;   // set to end the thread
-extern "C" HANDLE DAT_00a3e9a8;         // and to wake it
-extern "C" unsigned __int64 DAT_00a3e7b8;   // when it began: nothing reads it
-extern "C" unsigned __int64 game_clock();
-extern "C" int g_ticks_a_turn;          // a turn's length in ticks
-extern "C" int g_ticks_to_next_message;  // the ticks until the next message
-extern "C" int g_ticks_between_messages;  // and at first
 extern "C" int DAT_00a3e79c;            // how many may wait to go before one that needn't arrive isn't sent
 extern "C" DWORD DAT_00a3e7ac;          // how long such a one may wait to go, in ms
-extern "C" unsigned __int64 g_others_heard_at;  // the others were last heard of
-extern "C" unsigned __int64 DAT_00a3e830;   // a message that must arrive was last sent
-extern "C" unsigned __int64 g_last_message_time;  // any message was last sent
-extern "C" unsigned __int64 DAT_00a3e9c8;   // the most between any two
 // What to do, by whether this machine decides (src/turnqueue.cpp has both of
 // each). The first puts out who has been silent for too long (0xff), or a machine
 // that's gone; where another machine decides it only looks whether that's there
 extern "C" int (__stdcall *DAT_00a3e90c)(BYTE machine);
-// The next message written; whether it must arrive
-extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *room);
 // One that came read: another machine's, and DirectPlay's own
 extern "C" int (__stdcall *DAT_00a3e920)(const BYTE *message, int size, DWORD from);
 extern "C" int (__stdcall *DAT_00a3e924)(const BYTE *message, int size);
 extern "C" int __stdcall FUN_00697c20();    // src/transfers.cpp
-extern "C" void __stdcall send_to_player(DWORD to, BYTE *message, int size, int sure);
 
 static __forceinline bool is_set(HANDLE event) { return WaitForSingleObject(event, 0) == WAIT_OBJECT_0; }
 
@@ -204,7 +182,6 @@ extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *sh
     return good;
 }
 
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, unsigned what);
 extern "C" WideText *__stdcall LS_006b0230(WideText *out, const WCHAR *text, unsigned what);
 extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
 extern "C" ByteText g_player_name_bytes;    // the player's name: the lobby's, of bytes
@@ -263,12 +240,6 @@ extern "C" WideText *__stdcall FUN_006985e0(WideText *out, const WCHAR *text, in
 // --- the queue shown (the console's Network.Info) --------------------------
 
 extern "C" void print_console_at(int column, int row, const char *format, ...);
-extern "C" int g_next_order_number;         // the next order's number,
-extern "C" int g_turn_number;               // the number of the turn being carried out
-extern "C" int g_next_turn;                 // and the next to carry out
-extern "C" int g_next_order_numbers[16];    // the next order's of each machine
-extern "C" TurnOrdersArray g_orders_without_turn;  // the orders in no turn yet
-extern "C" TurnOrdersArray g_turns;          // the turns
 extern "C" const char DAT_00753b38[];       // the lines' formats: the numbers,
 extern "C" const char DAT_00753b28[];       // the turns,
 extern "C" const char DAT_00753b1c[];       // the orders
