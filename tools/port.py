@@ -135,6 +135,10 @@ HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "
                                                              "saves", "scene", "recording", "input", "frames"))]
 PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
 
+# Methods that port/harness/netgame.cpp wraps: where a player's orders and designs arrive
+ARRIVALS = ["_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot", "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord",
+            "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
+
 
 # What stands behind port/net/link.h (link --net): the hub's library, which the
 # program opens when it needs it (tools/hub.py); nothing; or the tests' Unix socket,
@@ -457,7 +461,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in map(names.shown, PROBED)] if args.harness else []
+    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS]] if args.harness else []
     try:
         linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)

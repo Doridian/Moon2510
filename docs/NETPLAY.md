@@ -377,6 +377,65 @@ full session), then two programs of 32 and 64 bits in all four pairings by link.
 control words, signals and handlers looked at before and after every call, faults
 that must reach the program's own report.
 
+## The port's connection
+
+`port/net/link.h` is what the port's game asks of a connection: a C interface
+that is only asked and never calls, with each function's and event's meaning
+beside it. Behind it goes one library, chosen with `tools/port.py link --net`:
+`none` (`port/net/nolink.cpp`: there's never a session, and it says so) or
+`test` (`port/net/testlink.cpp`: a Unix socket to a hub on this machine, for
+the check below), which the harness's programs have.
+
+`port/net/session.cpp` answers the game's side of the seam above with it:
+
+- A thread asks `link_next`, and puts what came in a queue that the game's
+  receiving thread empties through `TurnTransport::Receive`. News become
+  DirectPlay's messages from player 0 (`src/turnmessages.h`) there.
+- A message's first byte tells a turn queue's from one of the setup. A guest's
+  setup messages go to the host only and are read one by one; of the host's
+  state the last one counts, and it can be read again, as DirectPlay's data of
+  a player could.
+- A guest's page takes a session without a state for lost. So it's shown when
+  the first state is there and the host has said that the session is open.
+- Whoever comes when the game has started or starts is put out by the host.
+- When the hub goes with the host's program, the others are told that the host
+  has left, and the game ends once that's read.
+
+A program begins a session by itself with `--host ADDRESS` or `--join INVITE`,
+and `--name NAME`. The menu has no pages for it yet.
+
+## Playing it here
+
+`tools/netplay.py` plays one game among native programs on this machine, each
+its own process on a hidden display, and compares their traces with each other
+tick for tick as they're written:
+
+```
+export MOON_GAME=lostsouls
+tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
+make net-check                                          # what's to hold, a few minutes
+tools/netplay.py --players 4 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
+    --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
+```
+
+The hub is in the tool. It loses, delays and swaps the unsure messages by a
+seed. `--orders` has each program give its own units orders by chance, through
+`GameInterface::give_command` as a click does, so they reach all through the
+turns. Chance goes by the frames, so no two runs are the same; what's to be
+the same are the programs of one run. `--map` and `--boxes` choose on the
+host's page: the lines above give bases, money and two computer players.
+
+What's compared is everything traced of the world but `g_second_random_state`,
+which is for looks. The hash is told apart, as it has what a program's own
+harness read back. At the first difference the game stops, and the last
+hundred ticks of each stay in `build/<game>/port/net/N.last` for
+`tools/trace.py diff`. The tool also says every 2000 ticks how many objects are
+gone and hit points lost: a game where nothing happens shows nothing.
+
+**Whether it can fail** is a check of its own: `--cheat N` has program N give its
+orders to its own world only. The traces must differ, and do, at the first tick
+after the first such order.
+
 ## What the port should do otherwise
 
 Our C++ does what the original does, these included. They were seen in games
@@ -417,3 +476,29 @@ And of its own:
 - The new host agreed on, as DirectPlay did: the hub does it, by the lowest number.
 - A version of the protocol and of the port in place of the executable's id,
   and the ids of the game's own data.
+
+## Several maps in one game
+
+The engine has room for four levels, and the campaigns use them. A network game
+of several maps isn't built. One turn queue would serve all levels. What
+stands in its way, read in the code and not tried:
+
+- **A command doesn't name its level.** `GameInterface::command_received` gives it
+  to the player's part in level 0 (`part_in(0)`), whatever level its units are
+  in. The message has room for it: the bytes between its fields.
+- **The session's state names one map.** `SessionSettings` has the ids of the
+  kind, the map and the map's terrain at places 0, 1 and 2 of its list. A
+  description, an invite and a start of the port's own give the maps as a
+  list with a count.
+- **The level shown isn't the same on all machines.** `g_current_level` is the
+  level being worked on. `tick_world` sets it for each level in turn, but
+  leaves it at the one shown (`current_view_level`) at its end, and the next
+  tick calls `FUN_005715a0`, `FUN_004b55c0`, each player's `FUN_0046df20` and
+  `FUN_00571440` before it sets it again. What these read by `g_current_level`
+  would differ between machines. With one level it can't.
+- The world's code compares `g_map_level`, the level on the small map, with
+  `g_current_level` in `src/bridgework.cpp`, `src/levelground.cpp` and
+  `src/scenery.cpp`, but only to draw that map again: harmless.
+- `src/console_commands.cpp` changes the world for the part shown
+  (`g_interface->get_part()`), on this machine only. Whether a network game keeps
+  those commands out isn't looked at yet.

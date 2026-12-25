@@ -7,6 +7,8 @@
 //   MOON_NET_BOXES=ID:LINE,...  lines chosen in the page's boxes, by their numbers
 //                      (src/setuppage.h, src/gamesetup.h), after the map
 //
+//   MOON_NET_INVITE=FILE  the invite, for the other programs; only the user may read it
+//
 // And in the game, a player of chance:
 //
 //   MOON_NET_ORDERS=SEED  every second or so an order to some of the player's own
@@ -14,16 +16,34 @@
 //                      so it goes to all through the turns. The orders are chance's
 //                      and the frames', so no two runs are the same: what's to be the
 //                      same are the programs of one run
+//   MOON_NET_DRAWN=MS  a level's picture is drawn once in so many milliseconds only:
+//                      without a graphics card it's what takes the time
+//   MOON_NET_LEAVE=TICKS  the game is left after so many ticks, as with a yes to the
+//                      question whether to
 //   MOON_NET_CHEAT=1   its moves are given in this program only, not through the
 //                      turns: the traces must differ then
+//   MOON_NET_KINDS=FILE  instead of a game played: an order of each kind there can be, with
+//                      parameters by chance, and designs. FILE gets what this player gives
+//                      and what arrives from each; none is carried out, as most parameters
+//                      make no sense. In a single player's game what's given goes to the
+//                      same three functions that it arrives at (PlayerPart's, wrapped here)
 #include <windows.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
+#include "../net/link.h"
+#include "../net/session.h"
 #include "../../src/setuppage.h"
 #include "../../src/network.h"
 #include "../../src/turnflags.h"
+#include "../../src/turnorders.h"
 #include "../../src/command.h"
 #include "../../src/commandnumbers.h"
 #include "../../src/game.h"
+#include "../../src/objectkind.h"
+#include "../../src/research.h"
 #include "../../src/state.h"
 #include "../../hook/trace.h"
 #include "../../hook/world.h"
@@ -31,6 +51,10 @@
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
+extern "C" int g_turn_number, g_next_turn, g_ticks_left_in_turn, g_ticks_to_next_message, g_next_order_number;
+extern "C" int g_next_order_numbers[16];
+extern "C" TurnOrdersArray g_orders_without_turn, g_turns;
+extern "C" int __stdcall FUN_00657b80(const WCHAR *text);  // the game ended, after a text if there's one
 extern "C" int g_view_layout;           // 4 and up: no level is shown
 
 static int number(const char *name, int none)
@@ -49,13 +73,208 @@ static int chance(int count)
     return (int)((g_chance >> 16) % (unsigned)count);
 }
 
-const int ALL_UNITS = 4096, ORDERED = 8, ORDER_TICKS = 20;
+static bool is_kind_of(CountedObject *object, unsigned kind)
+{
+    return (object->class_bits() & kind) == kind;
+}
+
+// Units, by where they are in the grid
+struct Units {
+    enum { MOST = 4096 };
+    CActive *units[MOST];
+    int count;
+
+    void add(CActive *unit)
+    {
+        if (count < MOST)
+            units[count++] = unit;
+    }
+    CActive *any() { return units[chance(count)]; }
+};
+
+// What a building can make: one of the player's records of the kind it makes
+// (as PartAi chooses the building for a record), or -1
+static const int RECORDS = 2000;
+
+static int some_record(const Building *building)
+{
+    PlayerResearch *research = g_interface->part->player->research;
+    int found = -1, count = 0;
+    for (int id = 0; id < RECORDS; id++) {
+        ProductionRecord *record = research->record_by_id(id);
+        if (!record)
+            continue;
+        int kind = record->kind_flags & 0x20 ? 5 : record->kind_flags & 2 ? 7 : 6;
+        if ((building->building_kind == kind || (kind != 7 && building->building_kind == 0x21))
+            && chance(++count) == 0)
+            found = id;
+    }
+    return found;
+}
+
+// --- each kind of order --------------------------------------------------------------
+
+static FILE *kinds_file()
+{
+    static FILE *file = getenv("MOON_NET_KINDS") ? fopen(getenv("MOON_NET_KINDS"), "w") : 0;
+    return file;
+}
+
+static int number_of(CountedObject *object)
+{
+    return object && (object->class_bits() & 1) == 1 ? ((PlacedObject *)object)->LS_0054c0a0() : 0;
+}
+
+static void write_order(const char *what, PlayerPart *part, UnitCommand *command, const ObjectArray *objects)
+{
+    FILE *file = kinds_file();
+    fprintf(file, "%s %d order %#x", what, part->player_number, command->type);
+    const DWORD *places = (const DWORD *)command->parameters;
+    if (command->type == 0x15f)
+        fprintf(file, " %x %x %x %x", places[0], places[1], places[2], places[3]);
+    else {
+        for (BYTE parameter : command->parameters)
+            fprintf(file, " %02x", parameter);
+        fprintf(file, " %x %x %x", command->parameter, command->field_1c, command->field_20);
+    }
+    fprintf(file, " at %x for", number_of(command->target_object));
+    for (int i = 0; objects && i < objects->count; i++)
+        fprintf(file, " %x", number_of(objects->elements[i]));
+    fputs("\n", file);
+    fflush(file);
+}
+
+static void write_design(const char *what, PlayerPart *part, const ProductionRecord *record)
+{
+    FILE *file = kinds_file();
+    fprintf(file, "%s %d design %x %x %x %x %x %x %x", what, part->player_number, record->record_id, record->product,
+            record->kind_flags, record->build_ticks, record->cost, record->shield, record->script_id.Data1);
+    for (int i = 0; i < 4; i++)
+        fprintf(file, " %x:%x", record->places[i].equipment, record->places[i].entry_in_equipment);
+    for (int i = 0; i < record->record_name.buffer->length; i++)
+        fprintf(file, " %04x", record->record_name.buffer->text[i]);
+    fputs("\n", file);
+    fflush(file);
+}
+
+#define WRAPPED(name) "__wrap_" name
+#define REAL(name) "__real_" name
+#define ORDER_ARRIVES "_ZN10PlayerPart12FUN_004c9fb0EP11UnitCommandP8ListSlot"
+#define DESIGN_ARRIVES "_ZN10PlayerPart12FUN_004c99a0EPK16ProductionRecord"
+#define DESIGN_CHANGES "_ZN10PlayerPart12FUN_004c9d00EPK16ProductionRecord"
+void order_goes_on(PlayerPart *, UnitCommand *, ListSlot *) asm(REAL(ORDER_ARRIVES));
+void design_goes_on(PlayerPart *, const ProductionRecord *) asm(REAL(DESIGN_ARRIVES));
+void change_goes_on(PlayerPart *, const ProductionRecord *) asm(REAL(DESIGN_CHANGES));
+
+void order_arrives(PlayerPart *part, UnitCommand *command, ListSlot *objects) asm(WRAPPED(ORDER_ARRIVES));
+void order_arrives(PlayerPart *part, UnitCommand *command, ListSlot *objects)
+{
+    if (!kinds_file())
+        return order_goes_on(part, command, objects);
+    write_order("arrived", part, command, objects->array);
+}
+void design_arrives(PlayerPart *part, const ProductionRecord *record) asm(WRAPPED(DESIGN_ARRIVES));
+void design_arrives(PlayerPart *part, const ProductionRecord *record)
+{
+    if (!kinds_file())
+        return design_goes_on(part, record);
+    write_design("arrived", part, record);
+}
+void design_changes(PlayerPart *part, const ProductionRecord *record) asm(WRAPPED(DESIGN_CHANGES));
+void design_changes(PlayerPart *part, const ProductionRecord *record)
+{
+    if (!kinds_file())
+        return change_goes_on(part, record);
+    write_design("arrived", part, record);
+}
+
+// Whether an order makes sense is looked at before it's carried out: not what's asked here
+#define ORDER_LOOKED_AT "_Z18moon_order_is_goodPKhii"
+bool order_is_really_good(const BYTE *order, int size, int player) asm(REAL(ORDER_LOOKED_AT));
+bool order_is_good(const BYTE *order, int size, int player) asm(WRAPPED(ORDER_LOOKED_AT));
+bool order_is_good(const BYTE *order, int size, int player)
+{
+    return kinds_file() || order_is_really_good(order, size, player);
+}
+
+// All numbers the interface's commands have, but those that GameInterface::carry_out_command
+// does itself: the pause, the speed, how often there are messages, a player gone
+static const int LAST_ORDER = 0x167;
+
+static bool goes_to_a_part(int type) { return type < COMMAND_PAUSE || type > 0xae; }
+
+static int some_entry()
+{
+    int group = chance(g_parameters.groups.count + 1);
+    if (group == g_parameters.groups.count || !g_parameters.groups.elements[group].entry_count)
+        return -1;
+    return group << 16 | chance(g_parameters.groups.elements[group].entry_count);
+}
+
+// The selection as it was, or with one more, one less, another, or none
+static void select_otherwise(Units &own)
+{
+    ObjectArray *selected = g_interface->selected[g_interface->level_index].array;
+    int how = chance(5);
+    if (how == 1 && selected && selected->count > 1)
+        g_interface->unselect((CActive *)selected->elements[chance(selected->count)]);
+    else if (how == 2)
+        g_interface->select(own.any(), 0, g_interface->level_index);
+    else if (how == 3)
+        g_interface->select_only(own.any(), 0);
+    else if (how == 4 && chance(4) == 0)
+        g_interface->unselect(0);
+}
+
+static void give_each_kind(Units &own)
+{
+    static int type = COMMAND_STOP - 1, rounds;
+    static const int ROUNDS = 3;
+    if (rounds == ROUNDS)
+        return;
+    select_otherwise(own);
+    if (chance(20) == 0) {
+        int id = chance(RECORDS);
+        ProductionRecord *record = g_interface->part->player->research->record_by_id(id);
+        if (record) {
+            write_design("given", g_interface->part, record);
+            if (chance(2))
+                g_interface->send_record_added(record);
+            else
+                g_interface->send_record_changed(record);
+        }
+    }
+    do
+        type++;
+    while (!goes_to_a_part(type));
+    if (type > LAST_ORDER) {
+        type = COMMAND_STOP - 1;
+        if (++rounds == ROUNDS) {
+            fputs("all given\n", kinds_file());
+            fflush(kinds_file());
+        }
+        return;
+    }
+    UnitCommand *command = make_command(type);
+    for (BYTE &parameter : command->parameters)
+        parameter = (BYTE)chance(256);
+    command->parameter = chance(0x10000) << 16 | chance(0x10000);
+    command->field_1c = some_entry();
+    command->field_20 = some_entry();
+    if (chance(2))
+        hold(command->target_object, (CountedObject *)own.any());
+    write_order("given", g_interface->part, command, g_interface->selected[g_interface->level_index].array);
+    g_interface->give_command(command, 0);
+    release(command);
+}
+
+const int ORDERED = 8, ORDER_TICKS = 20;
 
 static void give_some_order()
 {
     static WORD cells[GRID_WIDTH * GRID_WIDTH];
-    static CActive *own[ALL_UNITS], *others[ALL_UNITS];
-    int own_count = 0, others_count = 0;
+    static Units vehicles, buildings, others;
+    vehicles.count = buildings.count = others.count = 0;
     for (int c = grid_cells(cells); c-- > 0;) {
         const CellArray *cell = grid_cell(cells[c]);
         for (int i = 0; cell && i < cell->count; i++) {
@@ -63,32 +282,69 @@ static void give_some_order()
             if (!object || !(object->flags & 1) || !is_unit(object))
                 continue;
             CActive *unit = static_cast<CActive *>(static_cast<CountedObject *>(object));
-            if (unit->player_part() == g_interface->part && own_count < ALL_UNITS)
-                own[own_count++] = unit;
-            else if (unit->player_part() != g_interface->part && others_count < ALL_UNITS)
-                others[others_count++] = unit;
+            if (unit->player_part() != g_interface->part)
+                others.add(unit);
+            else if (is_kind_of(unit, OBJECT_VEHICLE))
+                vehicles.add(unit);
+            else if (is_kind_of(unit, OBJECT_BUILDING))
+                buildings.add(unit);
         }
     }
-    int x0, y0, x1, y1;
-    if (!own_count || !grid_bounds(x0, y0, x1, y1))
+    if (kinds_file()) {
+        for (int i = 0; i < buildings.count; i++)
+            vehicles.add(buildings.units[i]);
+        if (vehicles.count)
+            give_each_kind(vehicles);
         return;
-    CActive *first = own[chance(own_count)];
+    }
+    int x0, y0, x1, y1;
+    if (!grid_bounds(x0, y0, x1, y1))
+        return;
+    static int orders;
+    if (orders++ % 100 == 0) {
+        char said[400];
+        int length = sprintf(said, "tick %u: %d vehicles, %d buildings, %d of others; of kind:record", g_world_tick,
+                             vehicles.count, buildings.count, others.count);
+        for (int i = 0; i < buildings.count && length < 340; i++) {
+            const Building *building = static_cast<Building *>(buildings.units[i]);
+            length += sprintf(said + length, " %#x:%d(%d,%d)", building->building_kind, some_record(building),
+                              building->production_queue.count, building->state);
+        }
+        strcpy(said + length, "\n");
+        say(said);
+    }
+    if (buildings.count && chance(4) == 0) {
+        Building *building = static_cast<Building *>(buildings.any());
+        int record = some_record(building);
+        if (record < 0)
+            return;
+        g_interface->select_only(building, 0);
+        g_interface->FUN_0048d450(record, 1);
+        return;
+    }
+    if (!vehicles.count)
+        return;
+    CActive *first = vehicles.any();
     g_interface->select_only(first, 0);
     for (int more = chance(ORDERED); more > 0; more--)
-        g_interface->select(own[chance(own_count)], 0, g_interface->level_index);
+        g_interface->select(vehicles.any(), 0, g_interface->level_index);
     int what = chance(10);
-    UnitCommand *command = make_command(what < 6 || !others_count ? COMMAND_MOVE
+    bool cheats = number("MOON_NET_CHEAT", 0) != 0;
+    UnitCommand *command = make_command(cheats || what < 5 || !others.count ? COMMAND_MOVE
                                         : what < 9 ? COMMAND_ATTACK : COMMAND_STOP);
     if (command->type == COMMAND_MOVE) {
         // (a cell is four tiles wide)
         command->parameters[0] = (BYTE)((x0 + chance(x1 - x0)) * 4 + chance(4));
         command->parameters[1] = (BYTE)((y0 + chance(y1 - y0)) * 4 + chance(4));
     } else if (command->type == COMMAND_ATTACK) {
-        hold(command->target_object, (CountedObject *)others[chance(others_count)]);
+        hold(command->target_object, (CountedObject *)others.any());
     }
-    if (number("MOON_NET_CHEAT", 0) && command->type == COMMAND_MOVE) {
+    if (cheats) {
+        char said[100];
+        sprintf(said, "tick %u: an order given here only, for %d,%d\n", g_world_tick,
+                command->parameters[0], command->parameters[1]);
+        say(said);
         first->give_command(command);
-        say("an order given here only\n");
     } else {
         g_interface->give_command(command, 0);
     }
@@ -106,10 +362,88 @@ static void play_by_chance()
         g_chance = seed;
     else
         give_some_order();
-    next = g_world_tick + ORDER_TICKS;
+    next = g_world_tick + (kinds_file() ? 2 : ORDER_TICKS);
+}
+
+// What the turns wait for, written while no tick comes; and frames that take long
+static void watch_the_turns()
+{
+    static unsigned tick;
+    static DWORD came, frame, told;
+    DWORD now = GetTickCount();
+    char said[600];
+    if (!(g_turn_flags & TURNS_RUNNING) || g_view_layout >= 4)
+        return;
+    if (frame && now - frame > 2000) {
+        sprintf(said, "at %u.%03u, tick %u: a frame took %u ms\n", now / 1000, now % 1000, g_world_tick, now - frame);
+        say(said);
+    }
+    frame = now;
+    if (tick != g_world_tick || !came) {
+        tick = g_world_tick;
+        came = told = now;
+        return;
+    }
+    if (now - told < 5000)
+        return;
+    told = now;
+    WaitForSingleObject(g_turns_mutex, INFINITE);
+    int length = sprintf(said, "at %u.%03u, tick %u: none for %u ms; flags %#x, turn %d (%d ticks left, message in %d),"
+                         " %d messages wait; order %d, next of each",
+                         now / 1000, now % 1000, g_world_tick, now - came, g_turn_flags, g_turn_number, g_ticks_left_in_turn,
+                         g_ticks_to_next_message, link_waiting(), g_next_order_number);
+    for (int i = 0; i < 4; i++)
+        length += sprintf(said + length, " %d", g_next_order_numbers[i]);
+    length += sprintf(said + length, "; %d orders without a turn; %d turns, at %d:", g_orders_without_turn.count,
+                      g_turns.count, g_next_turn);
+    for (int i = 0; i < g_turns.count && i < 6; i++)
+        length += sprintf(said + length, " %d(%x)", g_turns.elements[i].turn, g_turns.elements[i].reached);
+    ReleaseSemaphore(g_turns_mutex, 1, 0);
+    strcpy(said + length, "\n");
+    say(said);
+}
+
+static void leave_in_time()
+{
+    static const int ticks = number("MOON_NET_LEAVE", 0);
+    static unsigned first;
+    static bool left;
+    if (!ticks || left || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING))
+        return;
+    if (!first)
+        first = g_world_tick;
+    if (g_world_tick - first < (unsigned)ticks)
+        return;
+    left = true;
+    say("the game is left\n");
+    FUN_00657b80(0);
+}
+
+bool net_game_draws()
+{
+    static const DWORD between = number("MOON_NET_DRAWN", 0);
+    static DWORD drawn;
+    if (!between || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING))
+        return true;
+    DWORD now = GetTickCount();
+    if (now - drawn < between)
+        return false;
+    drawn = now;
+    return true;
 }
 
 // --- the page ----------------------------------------------------------------------------
+
+static void write_invite(const char *invite)
+{
+    int file = open(getenv("MOON_NET_INVITE"), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (file < 0 || dprintf(file, "%s\n", invite) < 0)
+        say("the invite can't be written\n");
+    if (file >= 0)
+        close(file);
+}
+
+static const bool g_invite_written = getenv("MOON_NET_INVITE") && (moon_invite_to = write_invite);
 
 static void choose_boxes(Dialog *page)
 {
@@ -122,6 +456,10 @@ static void choose_boxes(Dialog *page)
             say("MOON_NET_BOXES has a box that isn't there\n");
             return;
         }
+        char said[100];
+        sprintf(said, "box %#x: line %d of %d, it had %d\n", id, line, box->list->texts.count,
+                box->list->selection());
+        say(said);
         box->select_line(line);
         page->message(5, id, line);
         at = *end == ',' ? end + 1 : "";
@@ -131,7 +469,9 @@ static void choose_boxes(Dialog *page)
 // Each frame, on the main thread
 void net_game_frame()
 {
+    watch_the_turns();
     play_by_chance();
+    leave_in_time();
     static const int wanted = number("MOON_NET_START", 0);
     static const int map = number("MOON_NET_MAP", -1);
     static bool chosen, started;

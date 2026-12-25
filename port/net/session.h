@@ -11,13 +11,16 @@
 int moon_session_host(const char *listen);
 int moon_session_join(const char *invite);
 // What the others need to join, as the host has it; "" without a session
+// (as good as a key to the session: for the player's eyes, never for the log)
 const char *moon_session_invite();
 const char *moon_session_error();
 
 // Each frame, on the main thread: a session asked for on the command's line begun
 // once there's a menu, and a player told why a session has ended
 void moon_net_frame();
-// What's asked for on the command's line
+// What's asked for on the command's line, and where the invite of a session made so
+// is shown
+extern void (*moon_invite_to)(const char *invite);
 void moon_session_ask(const char *listen, const char *invite, const char *name);
 
 #endif
