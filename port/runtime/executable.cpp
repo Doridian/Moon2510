@@ -2,6 +2,7 @@
 // player's executable as it's loaded (data.cpp), and its version.
 #include <windows.h>
 #include "runtime.h"
+#include "../net/pages.h"
 
 // --- the resources --------------------------------------------------------------
 
@@ -88,8 +89,11 @@ static const unsigned char *resource(LPCSTR type, LPCSTR name, uint32_t *size)
 
 HRSRC FindResourceA(HMODULE, LPCSTR name, LPCSTR type)
 {
-    uint32_t size;
-    return (HRSRC)resource(type, name, &size);
+    uint32_t size = 0;
+    const void *found = resource(type, name, &size);
+    if (found && type == RT_DIALOG)
+        found = moon_page_template(name, found, size);
+    return (HRSRC)found;
 }
 
 HGLOBAL LoadResource(HMODULE, HRSRC found) { return (HGLOBAL)found; }

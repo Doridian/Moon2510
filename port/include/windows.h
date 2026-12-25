@@ -207,6 +207,7 @@ struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; 
 #define MB_YESNO 4
 #define MB_RETRYCANCEL 5
 #define MB_ICONERROR 0x10
+#define MB_DEFBUTTON2 0x100
 #define REG_SZ 1
 #define MB_TYPEMASK 0xf
 #define IDOK 1

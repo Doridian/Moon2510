@@ -2077,6 +2077,17 @@ int EditControl::own_key_pressed(int key, int keys)
         }
         if (key == VK_INSERT && keys & 4 && this->caret >= 0)
             paste();
+#ifdef PORT
+        // What's usual today, beside the original's Shift and Insert
+        if (key == 'V' && keys & 8 && this->caret >= 0)
+            paste();
+        if (key == 'C' && keys & 8 && selection_start < selection_end)
+            copy_selection();
+        if (key == 'A' && keys & 8 && this->caret >= 0) {
+            selection_start = 0;
+            selection_end = this->caret = this->text.buffer->length;
+        }
+#endif
         if (key == VK_BACK && this->caret > 0) {
             if (selection_start < selection_end) {  // what's selected goes, else one before the caret
                 delete_selection();

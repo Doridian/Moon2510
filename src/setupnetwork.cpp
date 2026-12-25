@@ -13,7 +13,15 @@
 #include "views.h"
 #include "game.h"
 #include "turnflags.h"
+#ifdef PORT
+#include "../port/runtime/received.h"
+#include "../port/runtime/samegame.h"
+#endif
 
+#ifdef PORT
+void moon_left_because(const char *why);
+void moon_host_has_left();              // the page for sessions says so (port/net/pages.cpp)
+#endif
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" int DAT_00a3d158;            // how often the host told the others of the state
@@ -300,6 +308,15 @@ static __forceinline void give_up(GameSetup *setup, DWORD kinds)
         setup->flags = setup->flags & ~8 | 0x10;
 }
 
+#ifdef PORT
+// Who was ready was so for another game: the original's host can start before they've looked at this one
+static void ask_again_who_is_ready()
+{
+    for (int i = 1; i < g_session_players.count; i++)
+        g_session_players.elements[i].player_flags &= ~2;
+}
+#endif
+
 BYTE GameSetup::host_map_changed(Dialog *page, int a)
 {
     int races[PLACES + 1];
@@ -313,6 +330,9 @@ BYTE GameSetup::host_map_changed(Dialog *page, int a)
     }
     choose_map(page, a);
     give_up(this, 6);
+#ifdef PORT
+    ask_again_who_is_ready();
+#endif
     memset(place_numbers, 0, sizeof place_numbers);
     for (i = 0; i < g_session_players.count && place_owners[i] != -1; i++) {
         place_owners[i] = 0x100;
@@ -327,6 +347,9 @@ BYTE GameSetup::host_script_changed(Dialog *page, int a)
 {
     choose_kind(page, a);
     give_up(this, 1);
+#ifdef PORT
+    ask_again_who_is_ready();
+#endif
     return 1;
 }
 
@@ -1138,6 +1161,10 @@ __forceinline int GameSetup::receive()
         message_size = size;
         message_buffer = (BYTE *)allocate_cleared(size);
     }
+#ifdef PORT                                 // (as if the session were lost)
+    if (size && !moon_host_state_is_good(message_buffer, size, flags & 1 ? -1 : computer_scripts.count))
+        return 0;
+#endif
     return size;
 }
 
@@ -1187,6 +1214,10 @@ void GameSetup::fill_session_game(SessionSettings *game, Dialog *page)
     for (i = 0; i < computer_scripts.count; i++)
         add_id(&game->file_ids, computer_scripts.elements[i]);
     // And the files the players have that the host has now too
+#ifdef PORT                                 // (nobody gets them, so nobody lacks them)
+    if (!moon_sends_files)
+        return;
+#endif
     for (i = 0; i < player_files.count; i++) {
         if (!player_files.elements[i].field_4)
             continue;
@@ -1431,6 +1462,10 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
     name.copy(&g_shared_empty_text);
     say_transfers(this, stream, name);
     for (i = 0; i < g_session_players.count; i++) {
+#ifdef PORT
+        if (!moon_sends_files)
+            g_session_players.elements[i].player_flags |= 1;    // as if it had told
+#endif
         if (!(g_session_players.elements[i].player_flags & 1)) {
             write_number(&stream, g_session_players.elements[i].number);
             write_number(&stream, SAY_FILES);
@@ -1469,6 +1504,10 @@ int GameSetup::read_host_messages(Dialog *page)
         if (!g_session_players.elements[i].field_8)
             continue;
         size = FUN_006969b0(i, message, sizeof message);
+#ifdef PORT
+        if (size && !moon_guest_message_is_good(message, size, g_session_players.elements[i].number))
+            size = 0;
+#endif
         if (!size) {
             changed = 1;
             g_session_players.elements[i].field_8 = 0;
@@ -1493,6 +1532,12 @@ int GameSetup::read_host_messages(Dialog *page)
             DWORD bits;
             stream.read(&id, sizeof id);
             stream.read(&bits, 4);
+#ifdef PORT
+            if (!moon_sends_files) {
+                moon_refused("player %d asks for a file: none is sent", sender);
+                break;
+            }
+#endif
             if (!(flags & 0x100) && memcmp(&id, &g_no_guid, sizeof id)) {
                 send_file(page, sender, i, &id, bits);
                 changed = 1;
@@ -1511,6 +1556,12 @@ int GameSetup::read_host_messages(Dialog *page)
         case SETUP_NUMBER_10: {
             int transfer;
             stream.read(&transfer, 4);
+#ifdef PORT
+            if (!moon_sends_files) {
+                moon_refused("player %d sends a file: none is taken", sender);
+                break;
+            }
+#endif
             file_coming(sender, transfer);
             changed = 1;
             break;
@@ -1607,6 +1658,11 @@ int GameSetup::start_hosted_game(Dialog *page)
     for (i = 1; i < g_session_players.count; i++)
         if (since < (unsigned __int64)(g_session_players.elements[i].last_heard - start_asked))
             g_session_players.elements[i].last_heard = 0;
+#ifdef PORT                                 // one that has found out since that it lacks something is put out, too
+    for (i = g_session_players.count - 1; i > 0; i--)
+        if (!(g_session_players.elements[i].player_flags & 2))
+            put_player_out(i);
+#endif
     send_state(page, SEND_NO_NEW | 1, 0);
     int players = 0;
     for (i = 0; i < PLACES; i++)
@@ -1740,6 +1796,9 @@ int GameSetup::read_guest_messages(Dialog *page)
             flags = 0;
             g_players_changed = 0;
             end_reason = 6;
+#ifdef PORT
+            moon_host_has_left();
+#endif
             page->message(0, 0x85, 0);
             close_transfer();
             return 0;
@@ -1781,6 +1840,9 @@ int GameSetup::begin_as_guest(const SessionSettings *game)
     flags &= ~1;
     transfers.set_size(0, -1, 1);
     missing_kind = 0;
+#ifdef PORT                                 // the original has nothing to miss, and is ready, before it has looked
+    missing_kind = NOT_KNOWN_YET;
+#endif
     GUID own = file_id("LostSouls.exe", false);
     if (memcmp(&g_program_id, &own, sizeof own))
         return 0;
@@ -1822,6 +1884,14 @@ int GameSetup::FUN_00649500(Dialog *page, const SessionSettings *game, int *miss
         place_owners[i] = game->players_values[i];
     GUID id;
     *missing = missing_kind = find_missing_file(game, changed, &id);
+#ifdef PORT                                 // the original looks at the ids alone, not at what the files have in them
+    *missing = missing_kind = moon_what_is_missing(game, missing_kind);
+    if (missing_kind & LEAVES) {
+        lose(6);
+        page->message(0, 0x85, 0);
+        return 0;
+    }
+#endif
     id = game->file_ids.elements[0];
     if (memcmp(&host_kind_id, &id, sizeof id)) {
         *changed |= 1;
@@ -1837,6 +1907,10 @@ int GameSetup::FUN_00649500(Dialog *page, const SessionSettings *game, int *miss
         *changed |= 2;
         host_land_id = game->file_ids.elements[2];
     }
+#ifdef PORT                                 // the host waits for it
+    if (*changed & 3 && !send_to_others(SETUP_ALIVE, page, &missing_kind))
+        return 0;
+#endif
     if (*changed & 3) {
         // A file that comes isn't of the game any more
         for (i = 0; i < transfers.count; i++) {
@@ -1917,7 +1991,17 @@ void GameSetup::prepare_session_game(Dialog *page, const SessionSettings *game)
     flags &= ~0xc;
     unsigned found;                     // (not cleared: only its bits set are looked at)
     GUID id;
+#ifdef PORT                                 // told to the host too, or it would wait for this player in the game
+    missing_kind = moon_what_is_missing(game, find_missing_file(game, &found, &id));
+    if (missing_kind) {
+        send_to_others(SETUP_ALIVE, page, &missing_kind);
+        if (!(missing_kind & LEAVES))
+            moon_left_because(moon_what_was_missing());
+    }
+    if (!missing_kind) {
+#else
     if (!find_missing_file(game, &found, &id)) {
+#endif
         flags = 0x100;
         send_to_others(SETUP_ALIVE, page, &missing_kind);
         return;
@@ -2019,6 +2103,12 @@ int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
             stream->read(&asked.file_id, sizeof(GUID));
             if (player != g_own_player)
                 break;
+#ifdef PORT
+            if (!moon_sends_files) {
+                moon_refused("the host asks for a file: none is sent");
+                break;
+            }
+#endif
             if (transfers.count == 0) {
                 asked.transfer_flags = TRANSFER_SENT | 0x10;
                 asked.transfer_number = send_file_to_player(&asked.file_id, 0);
@@ -2069,6 +2159,12 @@ int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
             read_string(stream, &name);
             if (player != g_own_player)
                 break;
+#ifdef PORT
+            if (!moon_sends_files) {
+                moon_refused("the host sends a file: none is taken");
+                break;
+            }
+#endif
             if (transfers.count == 0) {
                 again.transfer_number = 0;
                 again.times_stopped = 0;
@@ -2096,6 +2192,10 @@ int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
             break;
         }
         case SAY_FILES:
+#ifdef PORT
+            if (!moon_sends_files)
+                break;                  // (nobody needs to know what there is)
+#endif
             if (player == g_own_player)
                 good = send_to_others(SETUP_FILES, page, 0);
             break;
@@ -2237,8 +2337,18 @@ BYTE GameSetup::show_joined_session(Dialog *page)
     }
     memset(place_owners, -1, sizeof place_owners);
     flags = 1;
+#ifdef PORT
+    missing_kind = NOT_KNOWN_YET;
+#endif
     read_ids(0x1406);
     ((Button *)page->control(DOWNLOAD_ID))->set_checked(1);
+#ifdef PORT
+    if (!moon_sends_files) {
+        ((Button *)page->control(DOWNLOAD_ID))->set_checked(0);
+        ((Control *)page->control(DOWNLOAD_ID))->set_shown(0);
+        ((Control *)page->control(MISSING_ID))->set_shown(0);
+    }
+#endif
     DAT_00a3e9e0 = now();
     unused.release();
     text.release();
@@ -2286,6 +2396,9 @@ BYTE GameSetup::tell_session_opened(Dialog *page)
         flags |= 0x10;
         if (g_turn_flags & TURNS_LOBBY)
             tell_session(DAT_00751f3c);
+#ifdef PORT                                 // what this machine lacks is there by now, and the page was cleared before
+        return 1;
+#endif
     }
     ((ListControl *)page->control(LINES_ID))->clear();
     return 1;
