@@ -139,7 +139,7 @@ def sanitizing() -> list[str]:
 SIDES = {
     "headless": (["headless/*.cpp"], []),
     "sdl": (["sdl/*.cpp"], ["-lSDL3"]),
-    "x11": (["x11/window.cpp", "x11/sound.cpp", "headless/ask.cpp"], ["-lX11", "-ldl"]),
+    "x11": (["x11/window.cpp", "x11/clipboard.cpp", "x11/sound.cpp", "headless/ask.cpp"], ["-lX11", "-ldl"]),
 }
 
 

@@ -60,6 +60,15 @@ def package(name: str) -> tuple[list[str], list[str]] | None:
     return found[0], found[1]
 
 
+def x11(cxx: str, bits: int, out: Path) -> bool:
+    """The clipboard between programs, on a display of its own."""
+    if not shutil.which("xvfb-run"):
+        print("x11      not run: no xvfb-run here")
+        return True
+    sources = [LAYER / "x11" / "clipboard.cpp", LAYER / "clock.cpp", LAYER / "tests" / "x11" / "clipboard.cpp"]
+    return build(cxx, bits, sources, [], ["-lX11"], out / "x11") and run(["xvfb-run", "-a", out / "x11"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0] if __doc__ else None)
     parser.add_argument("--cxx", default="clang++")
@@ -80,6 +89,7 @@ def main() -> int:
                     port.PORT / "runtime" / "executable.cpp"]
         good = (build(arguments.cxx, bits, headless, *freetype, out / "tests")
                 and run([out / "tests", out])) and good
+        good = x11(arguments.cxx, bits, out) and good
         sdl = package("sdl3") if bits == 64 else None
         if sdl is None:
             print("sdl      not built" + (": no SDL3 here" if bits == 64 else " at 32 bits"))
