@@ -293,7 +293,7 @@ may, seldom, cut short a wait of the game's thread that has just been in the lib
 
 **Host and hub.** A program that makes the session has the hub in it, and the session
 ends with it: the others are told so at once, or find out by the silence if it
-crashed. `moon2510-hub` runs without a game; there the first to join is the host, and
+crashed. Somebody put out just before is still told that. `moon2510-hub` runs without a game; there the first to join is the host, and
 when it goes, the lowest number still there is.
 
 ### What goes over the network

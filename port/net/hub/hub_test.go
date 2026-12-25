@@ -426,6 +426,25 @@ func TestHostLeaves(t *testing.T) {
 	}
 }
 
+// A player that's put out is told so, also if the host ends the session right after: here
+// while the network is away for a moment.
+func TestPutOutThenEnd(t *testing.T) {
+	s, a := hosted(t)
+	n := newBadNetwork(t, addressOf(s), 1, 0, 0, 0)
+	b := joined(t, through(s, n), "b")
+	b.expect(text(Came, 1, 0, "host"))
+	a.expect(text(Came, 2, 0, "b"))
+	n.set(true)
+	if err := a.PutOut(2); err != nil {
+		t.Fatal(err)
+	}
+	a.expect(text(Gone, 2, GonePutOut, ""))
+	time.AfterFunc(200*time.Millisecond, func() { n.set(false) })
+	a.Close()
+	s.End()
+	b.expect(text(Lost, 0, LostPutOut, ""))
+}
+
 // The host's own description stands: nothing the hub sent before it wipes it out.
 func TestHostsDescription(t *testing.T) {
 	s := listen(t)
