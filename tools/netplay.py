@@ -60,7 +60,7 @@ own interface shows, nor the second random state, which is for the marks and
 looks of a program's own. An order that's refused, which no program of these
 should give, fails too, but with --garbage.
 
-The program is tools/port.py link --window x11 --harness. It needs Xvfb and the
+The program is tools/port.py link --harness. It needs Xvfb and the
 OpenGL of Mesa.
 """
 from __future__ import annotations
@@ -531,9 +531,9 @@ class Program:
         if RENDERER == "vulkan":
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-harness{own}"
         if not path.exists():
-            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
+            raise Failed(f"no {path}: tools/port.py link --bits {bits} --harness"
                          + (" --net hub" if OWN_HUB else ""))
         command = ["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig), "--size", SIZE,
                    "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]

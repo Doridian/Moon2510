@@ -13,11 +13,11 @@ end give them again.
 - **Built by gcc for i386 it plays the original's games tick for tick**: a
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
-- It's drawn by the original's OpenGL backend, on a window of X11's, with the
+- It's drawn by the original's OpenGL backend, on a window of SDL3's, with the
   same calls and the same picture as the original's ("The pictures"), or by
   Vulkan ("Vulkan"). What isn't written is a stub that says its name.
 - **It can be played** ("Playing it"), in a window or on the whole screen. Not
-  yet: films and JPEG pictures. A 32-bit SDL3 wasn't there to build with.
+  yet: films and JPEG pictures.
 - **Games of several over a network** work, hosted and joined from the menu
   (docs/NETPLAY.md, "The port's connection").
 - **Built by gcc for x86-64** it plays all of them tick for tick too ("64 bits").
@@ -97,15 +97,15 @@ original really keeps an address in a word there's a handle ("Addresses in
 
 ## Playing it
 
-A 64-bit Linux build, with gcc, the libraries of X11, OpenGL, zlib and FreeType,
+A 64-bit Linux build, with gcc, the libraries SDL3, OpenGL, zlib and FreeType,
 and the player's own Lost Souls (`make import`):
 
 ```
-make port-play          # builds it (make port-x11) and starts it, in a window; BITS=32 for the other width
+make port-play          # builds it (make port) and starts it, in a window; BITS=32 for the other width
 ```
 
 With Nix, NixOS included, `nix develop` first: `flake.nix` has the compiler and
-the libraries of both widths, and SDL3 at 64 bits. The linker's lines "skipping
+the libraries of both widths. The linker's lines "skipping
 incompatible" are it passing over the other width's. Its nixpkgs is unstable
 because the system's OpenGL and Vulkan drivers are loaded into the program, and
 need a glibc no older than their own: `nix flake update` if a newer system's
@@ -113,16 +113,10 @@ don't load (`GLIBC_... not found`).
 
 Players at 32 and at 64 bits can play together, if both built the same sources.
 
-The program is `build/lostsouls/port/g++-64/moon2510-x11`; `--install DIR`
-names the install (`orig-lostsouls` with `make port-play`). It's X11's alone:
-under Wayland it goes through XWayland. For a window of Wayland's own there's
-the build with SDL3, `moon2510-sdl` beside it, at 64 bits only:
-
-```
-.env/bin/python tools/port.py link --bits 64 --window sdl --again
-```
-
-`moon2510` without either, which `make port` builds, has no window at all.
+The program is `build/lostsouls/port/g++-64/moon2510`; `--install DIR`
+names the install (`orig-lostsouls` with `make port-play`). Its window is SDL3's:
+Wayland's own or X11's, as the desktop is (`SDL_VIDEO_DRIVER=x11` or `wayland`
+says which).
 
 - Settings (`moon2510.ini`), players, saved games and the log
   (`moon2510.log`, the one before it `moon2510.log.old`) go to
@@ -146,9 +140,8 @@ the build with SDL3, `moon2510-sdl` beside it, at 64 bits only:
   turns a view), and two between each two of them that only show the cameras
   and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
   without those.
-- Sound goes to ALSA's default device, which PipeWire and PulseAudio answer
-  where their ALSA plugins are (of the program's width); `MOON_SOUND` names another. Without
-  ALSA's library or a device the game is silent.
+- Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
+  to it). Without a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
@@ -157,13 +150,7 @@ the build with SDL3, `moon2510-sdl` beside it, at 64 bits only:
   the terminal (SIGQUIT) writes where each thread is, and ends it.
 - For tests: `MOON_PACE=10` says the frames and ticks a second every ten
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
-  says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device,
-  `MOON_NO_XINPUT=1` does without XInput 2.
-
-Three libraries are looked for as it runs and done without: ALSA's
-(`libasound.so.2`: sound), XRandR's (`libXrandr.so.2`: which monitor is the
-first, else the whole display) and XInput's (`libXi.so.6`: the mouse's own
-movements, else the pointer's, which is put back into the middle).
+  says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
 
 ## Linking
 
@@ -557,23 +544,17 @@ neither SDL nor Windows in them:
 | `error.h` | message boxes, the log |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 
-The program is built from `port/platform/*.cpp` and one of three directories
+The program is built from `port/platform/*.cpp` and one of two directories
 (`tools/port.py link --window`):
 
 - `headless/`, at any width, without a library: no window, events only by
   `push_event`, and as many samples made each frame as the clock has gone on.
-- `sdl/`, with SDL3. So far only at 64 bits, for want of a 32-bit SDL3
-  where it was written. `make platform-check` tries it with SDL's drivers
-  that show and play nothing. Under Xvfb its window, a compatibility context,
-  the keys and the mouse worked; full screen and a real sound device are
-  untried. Under Wayland (Weston, drawn in software) it comes to the main menu
-  with OpenGL; Vulkan showed nothing there, and why isn't known. A window there
-  only gets the keyboard once it has a picture, and the game only draws with
-  the keyboard, so until it first has it `window_focused()` says it does.
-
-- `x11/`, with Xlib and GLX, what `make port-play` uses, and for the 32-bit build where there's no SDL3 of that
-  width: one window, a compatibility context, the keys and the mouse, sound by
-  ALSA. No full screen.
+- `sdl/`, with SDL3, which is the default. `make platform-check` tries it with
+  SDL's drivers that show and play nothing. The picture keeps its size and is
+  drawn as large as fits (`scaled.cpp`). A window of Wayland's only gets the
+  keyboard once it has a picture, and the game only draws with the keyboard, so
+  until it first has it `window_focused()` says it does. The harness has this
+  window with `headless/`'s sound and message boxes.
 
 A player's first settings, which the original's own setup program leaves, are
 written at the first start (`port/runtime/main.cpp`): 1024 by 768, OpenGL.
@@ -661,7 +642,7 @@ The speed of each trace is in a file beside it (`G.original.trace.speed`), and
 the native build plays at the original's. A trace without that file, or of
 another speed, is refused.
 
-The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
+The program is `tools/port.py link --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.
 The linker sends the world tick's call to the probe. `E2150_TRACE`,
 `E2150_ORDERS_IN` and `E2150_SPEED` are the hook DLL's. `tools/port_replay.py`
@@ -902,7 +883,7 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
-make port-x11        # the native game with a window, to play ("Playing it")
+make port-play       # the native game built and started ("Playing it")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port            # the program for x86-64 (BITS=32: i386)
