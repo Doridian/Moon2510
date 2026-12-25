@@ -180,17 +180,15 @@ public:
     void FUN_00538cf0(Level *level);     // (not among what's decompiled)
 
     // An order's place begun: layers, the layers it can be in; command, its
-    // type. By kind, 0 to 9: 3 and 4 a bridge two tiles wide and one
-    // (can_begin_wide_bridge, can_begin_narrow_bridge), 5 and 6 a tunnel likewise, 7 from one tile to another, 8 a building's, 9 a
-    // builder's
+    // type. One for each kind there is (src/orderplace.h):
     void begin_tile(BYTE layers, int shown, int command);
-    void begin_area(BYTE layers, int command);
-    void begin_second_area(BYTE layers, int command);
+    void begin_area(BYTE layers, int command);          // a line, a tile wide
+    void begin_second_area(BYTE layers, int command);   // or two
     void begin_wide_bridge(BYTE layers);
     void begin_narrow_bridge(BYTE layers);
     void FUN_00539450(BYTE layers);     // a tunnel two tiles wide,
     void FUN_00539490(BYTE layers);     // and one
-    void begin_line(BYTE layers, int command);
+    void begin_line(BYTE layers, int command);          // a rectangle
     void begin_building(int entry, BYTE layers);
     void begin_builder_building(MapObject *builder, BYTE layers);
     // A command's marks and which builders it's for
@@ -296,15 +294,17 @@ public:
     __forceinline void clear_found();
 
     int calls_to_refresh;               // how many calls of refresh before it does its work
-    BYTE place_kind;                    // the order's place's kind, 0 to 9 (begin_tile on)
+    BYTE place_kind;                    // the order's place's kind, from PLACE_TILE on
+                                        // (src/orderplace.h)
     BYTE place_layers;                  // the layers it can be in: 1, 2 or 3 for both
-    int place_shown;                    // whether 0's is shown
+    int place_shown;                    // whether PLACE_TILE's is shown
     int is_area;
     BYTE ground_kinds;
     int mark_possible;                  // the mark, where it can be
     int mark_impossible;                // and where it can't
     PlayerPart *marked_part;            // the part shown
-    BYTE order_step;                    // how far the order's come: 0 none
+    BYTE order_step;                    // how far the order's come, from STEP_NONE on
+                                        // (src/orderplace.h)
     PositionArray tiles;                // the tiles; each one's third word how it is
     Position marked_tile;               // the tile, and its layer
     Position other_end;                 // the other end's
@@ -313,7 +313,7 @@ public:
     int field_50;                       // saved, and not seen used
     MapObject *object;                  // one of it, held
     int building_direction;             // its direction, 0 to 3
-    MapObject *builder;                 // 9's builder, held
+    MapObject *builder;                 // PLACE_CARRIED_BUILDING's builder, held
     SavedRect shown_tiles;                     // the tiles the camera shows
     int reaches_shown;                  // whether the buildings' reach is shown
     BuildingReachArray reaches;

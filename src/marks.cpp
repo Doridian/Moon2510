@@ -21,6 +21,7 @@
 #include "spans.h"
 #include "arrays.h"
 #include "marks.h"
+#include "orderplace.h"
 #include "mesh.h"
 #include "points.h"
 #include "serial.h"
@@ -205,7 +206,7 @@ __forceinline void OrderMarks::mark_building(int on)
     mark_footprint(edges, building, &marked_tile, building_direction, tile_states, on);
 }
 
-// Kind 7's place, from one tile to another
+// PLACE_RECTANGLE's place, from one tile to another
 __forceinline void OrderMarks::mark_between(int on)
 {
     int border = marked_part->get_level()->border;
@@ -237,12 +238,13 @@ static __forceinline int fits(int layers, int layer)
 // Whether a bridge's first tile is still to be given
 __forceinline int OrderMarks::waits() const
 {
-    return place_kind == 3 && order_step == 4 || place_kind == 4 && order_step == 6;
+    return place_kind == PLACE_WIDE_BRIDGE && order_step == STEP_WIDE_BRIDGE_START
+        || place_kind == PLACE_NARROW_BRIDGE && order_step == STEP_NARROW_BRIDGE_START;
 }
 
 // The building held is of kind 7, and its places are drawn
 #define DRAWS_WATER                                                             \
-    (g_draws_water_base_places && place_kind == 8 && object &&                  \
+    (g_draws_water_base_places && place_kind == PLACE_BUILDING && object &&                  \
      ((BuildingValues *)object->entry_values)->kind == 7)
 
 // The places found forgotten
@@ -295,7 +297,7 @@ OrderMarks *OrderMarks::construct()
     set_vftable(this, &Class_00736788::vftable);
     calls_to_refresh = 0;
     building_entry = -1;
-    order_step = 0;
+    order_step = STEP_NONE;
     building_direction = 0;
     place_layers = 0;
     marked_part = 0;
@@ -382,9 +384,9 @@ void OrderMarks::begin_tile(BYTE layers, int shown, int command)
 {
     place_layers = layers;
     place_shown = shown;
-    place_kind = 0;
+    place_kind = PLACE_TILE;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 1;
+    order_step = STEP_ONLY_PLACE;
     mark_orders(0);
     mark_all(1);
 }
@@ -392,25 +394,25 @@ void OrderMarks::begin_tile(BYTE layers, int shown, int command)
 void OrderMarks::begin_area(BYTE layers, int command)
 {
     place_layers = layers;
-    place_kind = 1;
+    place_kind = PLACE_NARROW_LINE;
     find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 2;
+    order_step = STEP_FIRST_END;
 }
 
 void OrderMarks::begin_second_area(BYTE layers, int command)
 {
     place_layers = layers;
-    place_kind = 2;
+    place_kind = PLACE_WIDE_LINE;
     find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 2;
+    order_step = STEP_FIRST_END;
 }
 
 void OrderMarks::begin_wide_bridge(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 3;
+    place_kind = PLACE_WIDE_BRIDGE;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 4;
+    order_step = STEP_WIDE_BRIDGE_START;
     marked_tile.z = !view_surface();
     g_interface->get_shown_tiles(&shown_tiles);
     mark_bridge_starts(1);
@@ -419,9 +421,9 @@ void OrderMarks::begin_wide_bridge(BYTE layers)
 void OrderMarks::begin_narrow_bridge(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 4;
+    place_kind = PLACE_NARROW_BRIDGE;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 6;
+    order_step = STEP_NARROW_BRIDGE_START;
     marked_tile.z = !view_surface();
     g_interface->get_shown_tiles(&shown_tiles);
     mark_bridge_starts(1);
@@ -430,33 +432,33 @@ void OrderMarks::begin_narrow_bridge(BYTE layers)
 void OrderMarks::FUN_00539450(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 5;
+    place_kind = PLACE_WIDE_TUNNEL;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 8;
+    order_step = STEP_WIDE_TUNNEL_START;
 }
 
 void OrderMarks::FUN_00539490(BYTE layers)
 {
     place_layers = layers;
-    place_kind = 6;
+    place_kind = PLACE_NARROW_TUNNEL;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 10;
+    order_step = STEP_NARROW_TUNNEL_START;
 }
 
 void OrderMarks::begin_line(BYTE layers, int command)
 {
     place_layers = layers;
-    place_kind = 7;
+    place_kind = PLACE_RECTANGLE;
     find_command_marks(command, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 2;
+    order_step = STEP_FIRST_END;
 }
 
 void OrderMarks::begin_building(int entry, BYTE layers)
 {
     place_layers = layers;
-    place_kind = 8;
+    place_kind = PLACE_BUILDING;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 1;
+    order_step = STEP_ONLY_PLACE;
     building_entry = entry;
     clear(object, make_map_object(entry, marked_part, 1));
     marked_tile.x = 0;
@@ -471,9 +473,9 @@ void OrderMarks::begin_building(int entry, BYTE layers)
 void OrderMarks::begin_builder_building(MapObject *builder, BYTE layers)
 {
     place_layers = layers;
-    place_kind = 9;
+    place_kind = PLACE_CARRIED_BUILDING;
     find_command_marks(2, &is_area, &ground_kinds, &mark_possible, &mark_impossible, 0);
-    order_step = 1;
+    order_step = STEP_ONLY_PLACE;
     hold(this->builder, builder);
     building_entry = ((BuildingValues *)this->builder->entry_values)->carried_building_entry;
     clear(object, make_map_object(building_entry, marked_part, 1));
@@ -586,7 +588,7 @@ void OrderMarks::find_command_marks(int command, int *is_area, BYTE *kinds, int 
 
 void OrderMarks::turn_building()
 {
-    if (place_kind != 8 || order_step != 1 || !object)
+    if (place_kind != PLACE_BUILDING || order_step != STEP_ONLY_PLACE || !object)
         return;
     if (DRAWS_WATER)
         mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
@@ -605,27 +607,27 @@ void OrderMarks::hide_place()
         return;
     }
     switch (place_kind) {
-    case 0:
-        order_step = 0;
+    case PLACE_TILE:
+        order_step = STEP_NONE;
         if (place_shown) {
             set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
             show();
         }
         break;
-    case 1:
-    case 2:
-        if (order_step == 3) {
+    case PLACE_NARROW_LINE:
+    case PLACE_WIDE_LINE:
+        if (order_step == STEP_OTHER_END) {
             mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
             show();
         }
         break;
-    case 7:
-        if (order_step == 3) {
+    case PLACE_RECTANGLE:
+        if (order_step == STEP_OTHER_END) {
             mark_between(0);
             show();
         }
         break;
-    case 8:
+    case PLACE_BUILDING:
         if (DRAWS_WATER)
             mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
         mark_building(0);
@@ -633,42 +635,42 @@ void OrderMarks::hide_place()
         clear(object, g_null_object_marks);
         clear(builder, g_null_object_marks);
         break;
-    case 9:
+    case PLACE_CARRIED_BUILDING:
         mark_tile(&marked_tile, tile_states, 0);
         show();
         clear(object, g_null_object_marks);
         clear(builder, g_null_object_marks);
         break;
-    case 3:
-        if (order_step == 4)
+    case PLACE_WIDE_BRIDGE:
+        if (order_step == STEP_WIDE_BRIDGE_START)
             mark_bridge_starts(0);
-        else if (order_step == 5) {
+        else if (order_step == STEP_WIDE_BRIDGE_END) {
             mark_bridge_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
-    case 4:
-        if (order_step == 6)
+    case PLACE_NARROW_BRIDGE:
+        if (order_step == STEP_NARROW_BRIDGE_START)
             mark_bridge_starts(0);
-        else if (order_step == 7) {
+        else if (order_step == STEP_NARROW_BRIDGE_END) {
             mark_bridge_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
-    case 5:
-        if (order_step == 9) {
+    case PLACE_WIDE_TUNNEL:
+        if (order_step == STEP_WIDE_TUNNEL_END) {
             mark_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
-    case 6:
-        if (order_step == 11) {
+    case PLACE_NARROW_TUNNEL:
+        if (order_step == STEP_NARROW_TUNNEL_END) {
             mark_tiles(&tiles, marked_tile.z, 0);
             show();
         }
         break;
     }
-    order_step = 0;
+    order_step = STEP_NONE;
 }
 
 void OrderMarks::get_tile(Position *tile)
@@ -680,7 +682,7 @@ void OrderMarks::get_building_place(int *entry, Position *tile, int *direction)
 {
     *entry = building_entry;
     tile->copy(marked_tile);
-    if (place_kind == 8)
+    if (place_kind == PLACE_BUILDING)
         *direction = building_direction;
     else
         *direction = 0;
@@ -936,7 +938,7 @@ void OrderMarks::mark_target(MapObject *object, Position *tile, int mark, int on
 void OrderMarks::mark_bridge_starts(int on)
 {
     int (__stdcall *can)(int, int, int) = can_begin_wide_bridge;
-    if (place_kind != 3)
+    if (place_kind != PLACE_WIDE_BRIDGE)
         can = can_begin_narrow_bridge;
     if (on) {
         for (int y = shown_tiles.top; y <= shown_tiles.bottom; y++)
@@ -968,24 +970,24 @@ int OrderMarks::has_place()
     if (!order_step)
         return 0;
     switch (place_kind) {
-    case 0:
+    case PLACE_TILE:
         return 1;
-    case 1:
-    case 2:
-        return order_step != 2;
-    case 7:
-        return order_step != 2;
-    case 3:
-        return order_step != 4;
-    case 4:
-        return order_step != 6;
-    case 5:
-        return order_step != 8;
-    case 6:
-        return order_step != 10;
-    case 8:
+    case PLACE_NARROW_LINE:
+    case PLACE_WIDE_LINE:
+        return order_step != STEP_FIRST_END;
+    case PLACE_RECTANGLE:
+        return order_step != STEP_FIRST_END;
+    case PLACE_WIDE_BRIDGE:
+        return order_step != STEP_WIDE_BRIDGE_START;
+    case PLACE_NARROW_BRIDGE:
+        return order_step != STEP_NARROW_BRIDGE_START;
+    case PLACE_WIDE_TUNNEL:
+        return order_step != STEP_WIDE_TUNNEL_START;
+    case PLACE_NARROW_TUNNEL:
+        return order_step != STEP_NARROW_TUNNEL_START;
+    case PLACE_BUILDING:
         return 1;
-    case 9:
+    case PLACE_CARRIED_BUILDING:
         return 1;
     }
     return 0;
@@ -1760,7 +1762,7 @@ void OrderMarks::show_mark(OrderMark *mark, int on)
         }
         break;
     case 8: {
-        int placing = place_kind == 0 && order_step == 1;
+        int placing = place_kind == PLACE_TILE && order_step == STEP_ONLY_PLACE;
         int shown;
         if (on) {
             if (placing)
@@ -2144,11 +2146,11 @@ void OrderMarks::let_go_of_level(Level *level)
 {
     if (object && is_in(object, level)) {
         clear(object, 0);
-        order_step = 0;
+        order_step = STEP_NONE;
     }
     if (builder && is_in(builder, level)) {
         clear(builder, 0);
-        order_step = 0;
+        order_step = STEP_NONE;
     }
     int count = units.count;
     for (int i = 0; i < count; ) {
@@ -2192,63 +2194,43 @@ void OrderMarks::let_go_of_level(Level *level)
 
 // --- the footprint of a building --------------------------------------------
 
-void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
-                                const Position *tile, int direction, int how, int on)
+// The mark of a building's tiles, by how it can stand there
+static __forceinline int footprint_mark(int how)
 {
-    if (!building)
-        return;
-    DWORD print = building->mesh->turned_footprints[direction];
-    int cells = print & 0xffff;
-    int corner_x = print >> 30;
-    int corner_y = print >> 28 & 3;
-    int left, right, top, bottom;
-    if (tile->x - edges->left < corner_x)
-        left = edges->left - tile->x + corner_x;
-    else
-        left = 0;
-    if (tile->x - corner_x + 4 > edges->right)
-        right = edges->right - tile->x + corner_x;
-    else
-        right = 4;
-    if (tile->y - edges->top < corner_y)
-        top = edges->top - tile->y + corner_y;
-    else
-        top = 0;
-    if (tile->y - corner_y + 4 > edges->bottom)
-        bottom = edges->bottom - tile->y + corner_y;
-    else
-        bottom = 4;
-    int mark;
-    if (on) {
-        if (how == 0)
-            mark = 6;
-        else if (how == 1)
-            mark = 7;
-        else if (how == 2)
-            mark = 8;
-        else
-            mark = how == 3 ? 9 : 6;
-    } else
-        mark = 0;
+    if (how == 0)
+        return 6;
+    if (how == 1)
+        return 7;
+    if (how == 2)
+        return 8;
+    return how == 3 ? 9 : 6;
+}
+
+// A tile further from a building's front
+static __forceinline void step_ahead(int direction, int &x, int &y)
+{
+    switch (direction) {
+    case 0:
+        y--;
+        break;
+    case 1:
+        x++;
+        break;
+    case 2:
+        y++;
+        break;
+    case 3:
+        x--;
+        break;
+    }
+}
+
+// The tile before the middle of a footprint's front, in it, and the mark of an
+// arrow that way
+static __forceinline void find_front(int cells, int direction, int left, int right, int top, int bottom,
+                                     int &mark, int &x, int &y)
+{
     int row, column;
-    for (row = top; row < bottom; row++)
-        for (column = left; column < right; column++)
-            if (cells & 1 << (15 - row * 4 - column))
-                set_mark(tile->x - corner_x + column, tile->y - corner_y + row,
-                         tile->z, mark);
-    // The two tiles Building::door_points gives
-    int first_x, first_y, second_x, second_y;
-    ((Building *)building)->door_points(tile->x, tile->y, direction << 6,
-                                        &first_x, &first_y, &second_x, &second_y);
-    int way = on ? 10 : 0;
-    if (first_x != -1 && first_x >= edges->left && first_x < edges->right && first_y >= edges->top
-        && first_y < edges->bottom)
-        set_mark(first_x, first_y, tile->z, way);
-    if (second_x != -1 && second_x >= edges->left && second_x < edges->right
-        && second_y >= edges->top && second_y < edges->bottom)
-        set_mark(second_x, second_y, tile->z, way);
-    // An arrow before the middle of its front
-    int x = 0, y = 0;
     int any = 0;
     int low = 5;
     int high = -1;
@@ -2362,24 +2344,64 @@ void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
         y = 0;
         break;
     }
+}
+
+void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
+                                const Position *tile, int direction, int how, int on)
+{
+    if (!building)
+        return;
+    DWORD print = building->mesh->turned_footprints[direction];
+    int cells = print & 0xffff;
+    int corner_x = print >> 30;
+    int corner_y = print >> 28 & 3;
+    int left, right, top, bottom;
+    if (tile->x - edges->left < corner_x)
+        left = edges->left - tile->x + corner_x;
+    else
+        left = 0;
+    if (tile->x - corner_x + 4 > edges->right)
+        right = edges->right - tile->x + corner_x;
+    else
+        right = 4;
+    if (tile->y - edges->top < corner_y)
+        top = edges->top - tile->y + corner_y;
+    else
+        top = 0;
+    if (tile->y - corner_y + 4 > edges->bottom)
+        bottom = edges->bottom - tile->y + corner_y;
+    else
+        bottom = 4;
+    int mark;
+    if (on) {
+        mark = footprint_mark(how);
+    } else
+        mark = 0;
+    int row, column;
+    for (row = top; row < bottom; row++)
+        for (column = left; column < right; column++)
+            if (cells & 1 << (15 - row * 4 - column))
+                set_mark(tile->x - corner_x + column, tile->y - corner_y + row,
+                         tile->z, mark);
+    // The two tiles Building::door_points gives
+    int first_x, first_y, second_x, second_y;
+    ((Building *)building)->door_points(tile->x, tile->y, direction << 6,
+                                        &first_x, &first_y, &second_x, &second_y);
+    int way = on ? 10 : 0;
+    if (first_x != -1 && first_x >= edges->left && first_x < edges->right && first_y >= edges->top
+        && first_y < edges->bottom)
+        set_mark(first_x, first_y, tile->z, way);
+    if (second_x != -1 && second_x >= edges->left && second_x < edges->right
+        && second_y >= edges->top && second_y < edges->bottom)
+        set_mark(second_x, second_y, tile->z, way);
+    // An arrow before the middle of its front
+    int x = 0, y = 0;
+    find_front(cells, direction, left, right, top, bottom, mark, x, y);
     x += tile->x - corner_x;
     y += tile->y - corner_y;
     if (first_x != -1 && x == first_x && y == first_y
         || second_x != -1 && x == second_x && y == second_y) {
-        switch (direction) {
-        case 0:
-            y--;
-            break;
-        case 1:
-            x++;
-            break;
-        case 2:
-            y++;
-            break;
-        case 3:
-            x--;
-            break;
-        }
+        step_ahead(direction, x, y);
     }
     if (x >= edges->left && x < edges->right && y >= edges->top && y < edges->bottom)
         set_mark(x, y, tile->z, on ? mark : 0);
@@ -2475,21 +2497,21 @@ static __forceinline int is_tile(const Position &tile, int x, int y, int layer)
 int OrderMarks::give_place(int x, int y, int layer)
 {
     switch (order_step) {
-    case 1:
+    case STEP_ONLY_PLACE:
         switch (place_kind) {
-        case 0:
+        case PLACE_TILE:
             if (place_shown) {
                 set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
                 mark_all(1);
             }
             break;
-        case 8:
-        case 9:
+        case PLACE_BUILDING:
+        case PLACE_CARRIED_BUILDING:
             if (DRAWS_WATER)
                 mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 0);
             if (!tile_states)
                 return 0;
-            if (place_kind == 8) {
+            if (place_kind == PLACE_BUILDING) {
                 mark_building(0);
                 mark_all(1);
             } else {
@@ -2502,63 +2524,63 @@ int OrderMarks::give_place(int x, int y, int layer)
         default:
             return 1;
         }
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 2:
+    case STEP_FIRST_END:
         put_tile(marked_tile, x, y, layer);
-        order_step = 3;
+        order_step = STEP_OTHER_END;
         return 0;
-    case 3:
+    case STEP_OTHER_END:
         switch (place_kind) {
-        case 1:
-        case 2:
+        case PLACE_NARROW_LINE:
+        case PLACE_WIDE_LINE:
             mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
             mark_all(1);
             break;
-        case 7:
+        case PLACE_RECTANGLE:
             mark_between(0);
             show();
             break;
         }
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 4:
+    case STEP_WIDE_BRIDGE_START:
         mark_bridge_starts(0);
         put_tile(marked_tile, x, y, layer);
-        order_step = 5;
+        order_step = STEP_WIDE_BRIDGE_END;
         return 0;
-    case 5:
+    case STEP_WIDE_BRIDGE_END:
         mark_bridge_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 6:
+    case STEP_NARROW_BRIDGE_START:
         mark_bridge_starts(0);
         put_tile(marked_tile, x, y, layer);
-        order_step = 7;
+        order_step = STEP_NARROW_BRIDGE_END;
         return 0;
-    case 7:
+    case STEP_NARROW_BRIDGE_END:
         mark_bridge_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 8:
+    case STEP_WIDE_TUNNEL_START:
         put_tile(marked_tile, x, y, layer);
-        order_step = 9;
+        order_step = STEP_WIDE_TUNNEL_END;
         return 0;
-    case 9:
+    case STEP_WIDE_TUNNEL_END:
         mark_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
-    case 10:
+    case STEP_NARROW_TUNNEL_START:
         put_tile(marked_tile, x, y, layer);
-        order_step = 11;
+        order_step = STEP_NARROW_TUNNEL_END;
         return 0;
-    case 11:
+    case STEP_NARROW_TUNNEL_END:
         mark_tiles(&tiles, marked_tile.z, 0);
         show();
-        order_step = 0;
+        order_step = STEP_NONE;
         return 1;
     }
     return 1;
@@ -2589,27 +2611,27 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
 {
     if (!always) {
         switch (order_step) {
-        case 0:
-        case 1:
-        case 2:
+        case STEP_NONE:
+        case STEP_ONLY_PLACE:
+        case STEP_FIRST_END:
             if (is_tile(marked_tile, x, y, layer))
                 return tile_states;
             break;
-        case 3:
+        case STEP_OTHER_END:
             if (is_tile(other_end, x, y, layer))
                 return tile_states;
             break;
-        case 4:
-        case 6:
-        case 8:
-        case 10:
+        case STEP_WIDE_BRIDGE_START:
+        case STEP_NARROW_BRIDGE_START:
+        case STEP_WIDE_TUNNEL_START:
+        case STEP_NARROW_TUNNEL_START:
             if (is_tile(marked_tile, x, y, layer))
                 return tile_states;
             break;
-        case 5:
-        case 7:
-        case 9:
-        case 11:
+        case STEP_WIDE_BRIDGE_END:
+        case STEP_NARROW_BRIDGE_END:
+        case STEP_WIDE_TUNNEL_END:
+        case STEP_NARROW_TUNNEL_END:
             if (is_tile(other_end, x, y, layer))
                 return tile_states;
             break;
@@ -2618,7 +2640,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
         }
     }
     switch (place_kind) {
-    case 0:
+    case PLACE_TILE:
         if (place_shown) {
             set_mark(marked_tile.x, marked_tile.y, marked_tile.z, 0);
             show();
@@ -2631,9 +2653,9 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
         else
             tile_states = 1;
         return tile_states;
-    case 1:
-    case 2:
-        if (order_step == 2) {
+    case PLACE_NARROW_LINE:
+    case PLACE_WIDE_LINE:
+        if (order_step == STEP_FIRST_END) {
             put_tile(marked_tile, x, y, layer);
             if (!UNSEEN_TILE(marked_tile) && fits(place_layers, layer)
                 && (!(ground_kinds & 0x20)
@@ -2646,7 +2668,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
         mark_tiles_by_sight(&tiles, marked_tile.z, mark_possible, mark_impossible, 0);
         show();
         put_tile(other_end, x, y, layer);
-        line_tiles(by_value(marked_tile), by_value(other_end), place_kind == 1 ? 1 : 2, &tiles);
+        line_tiles(by_value(marked_tile), by_value(other_end),
+                   place_kind == PLACE_NARROW_LINE ? 1 : 2, &tiles);
         {
             int border = marked_part->get_level()->border;
             const RECT *edges = &marked_part->get_level()->edges;
@@ -2662,8 +2685,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
         else
             tile_states = 1;
         return tile_states;
-    case 3:
-        if (order_step == 4) {
+    case PLACE_WIDE_BRIDGE:
+        if (order_step == STEP_WIDE_BRIDGE_START) {
             SHOW_AGAIN
             put_tile(marked_tile, x, y, layer);
             if (UNSEEN_TILE(marked_tile))
@@ -2684,8 +2707,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
             mark_bridge_tiles(&tiles, marked_tile.z, 1);
             return tile_states;
         }
-    case 4:
-        if (order_step == 6) {
+    case PLACE_NARROW_BRIDGE:
+        if (order_step == STEP_NARROW_BRIDGE_START) {
             SHOW_AGAIN
             put_tile(marked_tile, x, y, layer);
             if (UNSEEN_TILE(marked_tile))
@@ -2706,8 +2729,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
             mark_bridge_tiles(&tiles, marked_tile.z, 1);
             return tile_states;
         }
-    case 5:
-        if (order_step == 8) {
+    case PLACE_WIDE_TUNNEL:
+        if (order_step == STEP_WIDE_TUNNEL_START) {
             put_tile(marked_tile, x, y, layer);
             tile_states = can_be_tunnel(marked_tile.x, marked_tile.y, marked_tile.z);
             if (tile_states && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
@@ -2725,8 +2748,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
             return 0;
         mark_tiles(&tiles, marked_tile.z, 1);
         return tile_states;
-    case 6:
-        if (order_step == 10) {
+    case PLACE_NARROW_TUNNEL:
+        if (order_step == STEP_NARROW_TUNNEL_START) {
             put_tile(marked_tile, x, y, layer);
             tile_states = can_be_tunnel(marked_tile.x, marked_tile.y, marked_tile.z);
             if (tile_states && UNSEEN(marked_tile.x, marked_tile.y, marked_tile.z)
@@ -2744,8 +2767,8 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
             return 0;
         mark_tiles(&tiles, marked_tile.z, 1);
         return tile_states;
-    case 7:
-        if (order_step == 2) {
+    case PLACE_RECTANGLE:
+        if (order_step == STEP_FIRST_END) {
             put_tile(marked_tile, x, y, layer);
             if (!UNSEEN_TILE(marked_tile) && fits(place_layers, layer))
                 tile_states = 1;
@@ -2766,7 +2789,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
         else
             tile_states = 1;
         return tile_states;
-    case 8:
+    case PLACE_BUILDING:
         if (!object)
             return 0;
         mark_building(0);
@@ -2825,7 +2848,7 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, i
             return 0;
         mark_building(1);
         return tile_states != 0;
-    case 9:
+    case PLACE_CARRIED_BUILDING:
         if (!builder || !object)
             return 0;
         mark_tile(&marked_tile, tile_states, 0);

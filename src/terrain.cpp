@@ -964,6 +964,32 @@ __forceinline float clamp(const float &value, const float &least, const float &m
     return value;
 }
 
+// Lava glows, on the cells beside it as well
+static __forceinline void add_glow(int cell, unsigned x, unsigned y)
+{
+    int row = cell - x;
+    LightColour *&colors = g_cell_lights.elements;
+    colors[cell].parts[0] += 0.3f;
+    if (y > (unsigned)g_drawn_top)
+        colors[row - g_drawn_row_length + x].parts[0] += 0.1f;
+    if (y < (unsigned)g_drawn_bottom)
+        colors[row + g_drawn_row_length + x].parts[0] += 0.1f;
+    if (x > (unsigned)g_drawn_left) {
+        colors[cell - 1].parts[0] += 0.1f;
+        if (y > (unsigned)g_drawn_top)
+            colors[row - g_drawn_row_length + x - 1].parts[0] += 0.1f;
+        if (y < (unsigned)g_drawn_bottom)
+            colors[row + g_drawn_row_length + x - 1].parts[0] += 0.1f;
+    }
+    if (x < (unsigned)g_drawn_right) {
+        colors[cell + 1].parts[0] += 0.1f;
+        if (y > (unsigned)g_drawn_top)
+            colors[row - g_drawn_row_length + x + 1].parts[0] += 0.1f;
+        if (y < (unsigned)g_drawn_bottom)
+            colors[row + g_drawn_row_length + x + 1].parts[0] += 0.1f;
+    }
+}
+
 extern "C" int prepare_seen_cells()
 {
     if (!g_has_terrain)
@@ -1191,30 +1217,8 @@ extern "C" int prepare_seen_cells()
                     + deep_ambient.parts[1] * depth + g_ambient_light.green();
                 color->parts[2] = (deep_sun.parts[2] * depth + g_sun_colour.blue()) * light
                     + deep_ambient.parts[2] * depth + g_ambient_light.blue();
-                if (g_current_level->header.liquid == LAVA) {
-                    // Lava glows, on the cells beside it as well
-                    int row = cell - x;
-                    LightColour *&colors = g_cell_lights.elements;
-                    colors[cell].parts[0] += 0.3f;
-                    if (y > (unsigned)g_drawn_top)
-                        colors[row - g_drawn_row_length + x].parts[0] += 0.1f;
-                    if (y < (unsigned)g_drawn_bottom)
-                        colors[row + g_drawn_row_length + x].parts[0] += 0.1f;
-                    if (x > (unsigned)g_drawn_left) {
-                        colors[cell - 1].parts[0] += 0.1f;
-                        if (y > (unsigned)g_drawn_top)
-                            colors[row - g_drawn_row_length + x - 1].parts[0] += 0.1f;
-                        if (y < (unsigned)g_drawn_bottom)
-                            colors[row + g_drawn_row_length + x - 1].parts[0] += 0.1f;
-                    }
-                    if (x < (unsigned)g_drawn_right) {
-                        colors[cell + 1].parts[0] += 0.1f;
-                        if (y > (unsigned)g_drawn_top)
-                            colors[row - g_drawn_row_length + x + 1].parts[0] += 0.1f;
-                        if (y < (unsigned)g_drawn_bottom)
-                            colors[row + g_drawn_row_length + x + 1].parts[0] += 0.1f;
-                    }
-                }
+                if (g_current_level->header.liquid == LAVA)
+                    add_glow(cell, x, y);
             } else {
                 color->parts[0] = g_sun_colour.red() * light + g_ambient_light.red();
                 color->parts[1] = g_sun_colour.green() * light + g_ambient_light.green();
@@ -2482,6 +2486,81 @@ extern "C" DWORD g_cell_tiles[256][256];    // bit 15: a cell's triangles meet t
 // Whether a cell has water
 #define WET(x, y) (g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff))
 
+// Which of the water's pictures a cell with a shore has, and how it's turned,
+// by which of its corners are under water: 1 the left top, 2 the right top, 4
+// the left bottom, 8 the right bottom. 0 for one without
+static __forceinline void choose_water_picture(int wet, int across, int &turn, int &picture)
+{
+    switch (wet) {
+    case 1:
+        turn = 1;
+        picture = 12;
+        break;
+    case 2:
+        turn = 2;
+        picture = 12;
+        break;
+    case 3:
+        turn = 0;
+        picture = 4;
+        break;
+    case 4:
+        turn = 0;
+        picture = 12;
+        break;
+    case 5:
+        turn = 3;
+        picture = 4;
+        break;
+    case 6:
+        if (across) {
+            turn = 1;
+            picture = 20;
+        } else {
+            turn = 0;
+            picture = 16;
+        }
+        break;
+    case 7:
+        turn = 3;
+        picture = 8;
+        break;
+    case 8:
+        turn = 3;
+        picture = 12;
+        break;
+    case 9:
+        if (!across) {
+            turn = 0;
+            picture = 20;
+        } else {
+            turn = 1;
+            picture = 16;
+        }
+        break;
+    case 10:
+        turn = 1;
+        picture = 4;
+        break;
+    case 11:
+        turn = 0;
+        picture = 8;
+        break;
+    case 12:
+        turn = 2;
+        picture = 4;
+        break;
+    case 13:
+        turn = 2;
+        picture = 8;
+        break;
+    case 14:
+        turn = 1;
+        picture = 8;
+        break;
+    }
+}
+
 // The water, or ice, drawn: the cells with a corner under it. Pictures of the
 // texture's rows, four frames each: 0 all water, then the shores, by which of
 // the corners are wet, turned as the shore goes.
@@ -2585,74 +2664,7 @@ extern "C" void FUN_00612f30()
                 wet |= 8;
             int across = g_cell_tiles[y][x] & 0x8000;
             int turn = 0, picture = 0;
-            switch (wet) {
-            case 1:
-                turn = 1;
-                picture = 12;
-                break;
-            case 2:
-                turn = 2;
-                picture = 12;
-                break;
-            case 3:
-                turn = 0;
-                picture = 4;
-                break;
-            case 4:
-                turn = 0;
-                picture = 12;
-                break;
-            case 5:
-                turn = 3;
-                picture = 4;
-                break;
-            case 6:
-                if (across) {
-                    turn = 1;
-                    picture = 20;
-                } else {
-                    turn = 0;
-                    picture = 16;
-                }
-                break;
-            case 7:
-                turn = 3;
-                picture = 8;
-                break;
-            case 8:
-                turn = 3;
-                picture = 12;
-                break;
-            case 9:
-                if (!across) {
-                    turn = 0;
-                    picture = 20;
-                } else {
-                    turn = 1;
-                    picture = 16;
-                }
-                break;
-            case 10:
-                turn = 1;
-                picture = 4;
-                break;
-            case 11:
-                turn = 0;
-                picture = 8;
-                break;
-            case 12:
-                turn = 2;
-                picture = 4;
-                break;
-            case 13:
-                turn = 2;
-                picture = 8;
-                break;
-            case 14:
-                turn = 1;
-                picture = 8;
-                break;
-            }
+            choose_water_picture(wet, across, turn, picture);
             if (picture)
                 picture += tick / 4 % 4;
             else
