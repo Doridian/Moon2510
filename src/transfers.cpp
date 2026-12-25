@@ -24,7 +24,7 @@ extern "C" const char g_temporary_prefix[];  // the temporary files' names begin
 #include "turnparts.h"
 
 #ifdef PORT
-enum { PARTS_MOST = 0x100000 };     // that a file may have
+enum { PARTS_MOST = 0x4000 };       // that a file may have: 128 MB
 #endif
 // A part of a file as it's sent
 struct FilePart {
@@ -287,7 +287,8 @@ extern "C" int __stdcall FUN_006978a0(FileSending *file, const BYTE *part, int s
 {
 #ifdef PORT                                 // the original takes any part, and as much as there comes
     const int *counts = (const int *)part;      // the parts before this one, and with it, or -1
-    if (size < 8 || size - 8 > DAT_00a3e780 + 1 || counts[0] != file->parts_done || counts[0] < 0
+    // (a stream's buffer more than a part's most, as FUN_006976e0 makes them)
+    if (size < 8 || size - 8 > DAT_00a3e780 + 0x400 || counts[0] != file->parts_done || counts[0] < 0
         || counts[0] >= PARTS_MOST || counts[1] != -1 && counts[1] != counts[0] + 1)
         return 0;
 #endif

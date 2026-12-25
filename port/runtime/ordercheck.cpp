@@ -41,6 +41,9 @@ bool makes(int id, int kind) { return (kind_of_entry(id) & kind) == kind; }
 bool makes_building(int id) { return makes(id, OBJECT_BUILDING); }
 // What goes on another object: a weapon or other equipment
 bool makes_equipment(int id) { return makes(id, 2); }       // Mount's bit, a weapon's too
+// Added to the first of its group that an entry names (PlayerResearch::add_up_costs): NONE, or an entry's
+// place in it, of which that function sees that there is one
+bool is_shield(int place) { return place >= NONE && place <= 0xffff; }
 bool is_player(int number) { return number < PLAYERS && g_players[number]; }
 
 // The commands that a player carries out, not a unit (PlayerPart::carry_out_player_command
@@ -59,7 +62,7 @@ bool player_command_is_good(const CommandMessage &command, int player)
                && (command.field_18 == NONE || makes_equipment(command.field_18))
                && (command.field_1c == NONE || makes_equipment(command.field_1c));
     case 0x158:                         // its shield: checked by the unit, but for its group
-        return command.field_14 >= NONE && command.field_14 <= 0xffff;
+        return is_shield(command.field_14);
     case 0x159:                         // diplomacy: the player's own
     case 0x15a:
     case 0x15b:
@@ -120,7 +123,7 @@ bool record_is_good(const BYTE *bytes, int size)
         return false;
     memcpy(&record, bytes, head);
     if (record.name_length < 0 || record.name_length > NAME_MOST || size - head < record.name_length * 2
-        || !makes(record.field_10, OBJECT_ACTIVE))
+        || !makes(record.field_10, OBJECT_ACTIVE) || !is_shield(record.field_20))
         return false;
     for (const RecordMessage::Place &place : record.places)
         if (place.equipment != NONE && !makes_equipment(place.equipment)
