@@ -8,6 +8,7 @@
 #include "game.h"
 #include "player.h"
 #include "stream.h"
+#include "camera.h"
 #include "cellmarks.h"
 #include "terrain.h"
 #include "port.h"
@@ -851,8 +852,6 @@ extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds' shadows
 extern "C" Level *g_current_level;          // the current level
 extern "C" float g_camera_point_x;      // the point the camera looks at
 extern "C" float g_camera_point_y;
-extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
-extern "C" void make_camera_matrix();   // the camera's matrix made again
 
 // The lights of the hour, beside the direction to the sun: its colour, the
 // ambient light; and, for a ground under water, the colours it goes to
@@ -1646,8 +1645,6 @@ extern "C" void FUN_00615020()
 extern "C" CellLightArray g_lava_lights;    // the lava's colour at each cell
 extern "C" BYTE g_random_bytes[256];        // random numbers
 extern "C" unsigned g_world_tick;           // the tick
-extern "C" DWORD g_tiles[256][256];         // what each cell is, a tunnel's ways among it
-extern "C" int g_mark_pictures[63];         // the marks' pictures (src/marks.h)
 
 // Whether a unit gets from a cell one of the ways, by the bits the cells
 // keep: up, right, down, left, then up left, up right, down right, down

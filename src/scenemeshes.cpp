@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "building.h"
+#include "camera.h"
 #include "game.h"
 #include "globals.h"
 #include "level.h"
@@ -12,8 +13,6 @@
 #include "scene.h"
 #include "spans.h"
 #include "objectkind.h"
-
-extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn

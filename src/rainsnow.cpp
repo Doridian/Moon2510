@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
+#include "camera.h"
 #include "game.h"
 #include "level.h"
 #include "player.h"
@@ -40,7 +41,6 @@ extern "C" Matrix g_map_to_camera;      // from the map to the camera
 extern "C" float g_tile_pixels;         // pixels to a tile at a depth of 1
 extern "C" float g_screen_middle_x;     // the middle of the screen
 extern "C" float g_screen_middle_y;
-extern "C" void __stdcall camera_place(float *x, float *y, float *z);   // where the camera is
 
 // The rain's colours, at a drop's lower end and its upper
 extern "C" Colour g_rain_low_colour;

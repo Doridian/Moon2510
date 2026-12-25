@@ -6,25 +6,12 @@
 #include "collection.h"
 #include "controls.h"
 #include "mesh.h"
+#include "meshpicture.h"
 #include "names.h"
 #include "renderer.h"
 
-// The scene's (src/meshpicture.cpp): its light, everywhere and the sun's, with
-// the sun's direction; a design's nine meshes drawn at a place on the screen,
-// and one more from there, turned and moved: whether the mouse is on it; the
-// last ends it
-extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z);
-extern "C" int __stdcall FUN_005d6480(Mesh **meshes, const RECT *place, float distance,
-                                      float angle, float slope, float x, float y, float z,
-                                      float right, float down, int image);
-extern "C" int __stdcall FUN_005d6d60(Mesh *mesh, float turn, float lean, float roll,
-                                      float x, float y, float z);
-extern "C" void __stdcall FUN_005d6f30(const RECT *place);
-
 extern "C" int g_nearer_is_smaller;
 extern "C" int g_view_index;           // the current view, below 0 for the interface's
-extern "C" float g_picture_edge_offset[2];  // what's added to a left and a top, and to a right and a
-extern "C" float g_picture_far_edge_offset[2];  // bottom, by the filter (src/looks.cpp)
 extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" DWORD g_frame_count;         // the interface's
 extern "C" const float g_pi;            // pi

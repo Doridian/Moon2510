@@ -143,8 +143,6 @@ extern "C" void FUN_005f9de0()
 
 // --- the frames counted ------------------------------------------------------------------
 
-extern "C" int g_triangles_asked;       // the triangles asked for,
-extern "C" int g_triangles_drawn;       // and drawn
 extern "C" int g_drawn_image_pixels;    // the pixels of the images drawn this frame
 extern "C" float g_frames_a_second;     // how many frames a second
 extern "C" float DAT_009dd090;          // the longest of them, in seconds

@@ -42,10 +42,6 @@ extern "C" DWORD g_water_base_checked[0x800];
 extern "C" DWORD g_water_base_possible[0x800];
 extern "C" DWORD g_marked_tiles[2 * 0x800];
 
-// Whether a bridge can begin at a tile, two wide or one
-extern "C" int __stdcall can_begin_wide_bridge(int x, int y, int layer);
-extern "C" int __stdcall can_begin_narrow_bridge(int x, int y, int layer);
-
 // Whether a work can be done at a point (src/builder.cpp)
 extern "C" int __stdcall can_do_work_at(int work, int x, int y, int layer,
                                         const Position *position, const RECT *edges, int own,
@@ -2056,9 +2052,6 @@ extern "C" Stream *__stdcall read_order_mark(Stream *stream, OrderMark *mark)
     read_object(stream, mark->target);
     return stream;
 }
-
-extern "C" void __stdcall read_entry_id(Stream *stream, int *id);
-extern "C" void __stdcall write_entry_id(Stream *stream, int id);
 
 extern "C" Stream *__stdcall write_order_marks(Stream *stream, OrderMarks *marks)
 {

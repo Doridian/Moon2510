@@ -18,7 +18,6 @@ extern "C" DWORD g_way_back_steps[0x19cc];    // the way a search has come, ten 
 
 extern "C" int __stdcall corners_kind(const int *corners);
 extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);
-extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD *tiles, int direction);
 extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer);
 extern "C" int __stdcall FUN_0054ba20(const RECT *area, int layer);
 

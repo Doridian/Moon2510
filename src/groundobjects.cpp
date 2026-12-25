@@ -27,7 +27,6 @@ extern "C" int __stdcall FUN_004773e0(Stream *stream, PlayerPart *part);
 
 // By tile, a bit for each layer that has one of the kind 0x801: 8 and on
 extern "C" BYTE g_tiles_with_mines[256][256];
-extern "C" WORD g_ground_height[256][256];  // the ground's height
 
 // --- the kind 0x802 --------------------------------------------------------------
 

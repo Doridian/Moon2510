@@ -28,8 +28,6 @@ typedef BOOL (WINAPI *Enumerate)(HDC context, const RECT *clip, EachMonitor each
 extern "C" GetInfo g_get_monitor_info;
 extern "C" Enumerate g_enumerate_monitors;
 
-extern "C" MonitorArray g_monitors;
-
 // Each added to the array
 extern "C" BOOL CALLBACK add_monitor(int monitor, HDC context, RECT *place, LPARAM data)
 {

@@ -2175,8 +2175,6 @@ extern "C" ScreenCorner *g_screen_corners;
 // The map's cells, by row and then column: 0x8000 the cell is cut from its
 // other corner
 extern "C" DWORD g_cell_tiles[256][256];
-// The images of what's marked on the terrain (Textures\Symbolic.tex's)
-extern "C" int g_mark_pictures[63];
 
 // The first 0x28 bytes of a vertex
 struct CellVertex {
@@ -2327,8 +2325,6 @@ extern "C" void __stdcall FUN_005f8480(CellVertex *corners, int x, int y, int cu
     }
 }
 
-// Whether two of the cells in sight have the same light
-extern "C" int __stdcall are_lit_alike(const CellLook *a, const CellLook *b);
 // Whether a point is in a cell of the terrain on the screen and nearer than
 // what was found, which it sets: the corners' x, y and depth
 extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
@@ -2336,7 +2332,6 @@ extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0
                                       float x3, float y3, float z3, int glide);
 // The image of Terrains.tex for a cell
 extern "C" int __stdcall tile_debug_image(int x, int y, int layer);
-extern "C" int g_shown_corner_count;    // the corners in sight, all the rows
 extern "C" const float g_mip_map_factor;  // 15: what a cell's field_18 is divided by for its detail
 extern "C" Level *g_current_level;          // the current level
 

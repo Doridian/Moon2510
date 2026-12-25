@@ -63,7 +63,6 @@ extern "C" Texture *g_mesh_colour_texture;
 extern "C" char g_mesh_text_line[256];  // a text source's line
 
 extern "C" int DAT_009dc4f4;            // whether the variables below were added
-extern "C" int g_graph_mesh_snow;       // snow,
 extern "C" float g_graph_mesh_light_distance;  // the lights' distance,
 extern "C" float g_graph_mesh_light_mul;  // how bright they are,
 extern "C" float g_graph_mesh_spot_mul;  // the spots,
