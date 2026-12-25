@@ -7795,7 +7795,7 @@
 006c9620	Class_0073cd9c::FUN_006b27e0	equiv	agrees, part: 1392 of 1424 runs, 77%
 006c9a70	Class_0073cd9c::FUN_006b2c40	equiv	agrees 1915/2268, 100%
 006ca0e0	FUN_006b32f0	equiv	agrees: 1176 of 1296 runs, 90%
-006ca600	FUN_006b37e0	equiv	read by editor3: whole, beside the original; played natively
+006ca600	FUN_006b37e0	equiv	read by editor3: whole, beside the original; played natively; agrees, but 2478/2848, 97%
 006cb9b0	FUN_006b4a10	match
 006cba00	FUN_006b4a60	match
 006cba50	FUN_006b4ab0	equiv	agrees: 1527 of 1632 runs, 96%
@@ -7810,7 +7810,7 @@
 006cd350	FUN_006b6280	equiv	other instructions; agrees 320/328, 100%
 006cd4b0	FUN_006b63e0	equiv	read: read (editor3): fourier_transform reads two sizes (dimensions is 2), what differs lies behind them
 006cdaa0	FUN_006b69d0	equiv	agrees: 918 of 1120 runs, 100%
-006cdd80	Class_0073cd9c::FUN_006b6ca0	equiv	other instructions; agrees, but 69/83, 58%
+006cdd80	Class_0073cd9c::FUN_006b6ca0	equiv	other instructions; agrees, but 69/83, 58%; since then the same by samecheck
 006cfce0	Class_0073cd9c::FUN_006b8bf0	equiv	read: read (editor3): ceil takes two words, the third is what lay on the stack; the rest is where a made-up callee writes over its arguments; hand-check panel: the same controls
 006d0530	Class_0073cd9c::FUN_006b9480	equiv	agrees: 1392 of 1520 runs, 97%
 006d0a80	FUN_006b99b0	match
