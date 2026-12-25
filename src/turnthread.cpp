@@ -246,8 +246,8 @@ extern "C" int DAT_00a3e848;                // the next order's number,
 extern "C" int DAT_00a3e84c;                // the number of the turn being carried out
 extern "C" int DAT_00a3e850;                // and the next to carry out
 extern "C" int DAT_00a3e854[16];            // the next order's of each machine
-extern "C" Class_0064d910 g_sent_orders;    // the orders in no turn yet
-extern "C" Class_0064d910 g_turns;          // the turns
+extern "C" TurnOrdersArray g_sent_orders;    // the orders in no turn yet
+extern "C" TurnOrdersArray g_turns;          // the turns
 extern "C" const char DAT_00753b38[];       // the lines' formats: the numbers,
 extern "C" const char DAT_00753b28[];       // the turns,
 extern "C" const char DAT_00753b1c[];       // the orders
@@ -259,18 +259,18 @@ extern "C" int __stdcall FUN_0069f440(int on)
                      DAT_00a3e854[1], DAT_00a3e854[2], DAT_00a3e854[3], DAT_00a3e854[4]);
     if (on == 1) {
         print_console_at(0, 6, DAT_00753b28, g_turns.count,
-                         g_turns.count ? g_turns.elements[0].field_0 : -1);
+                         g_turns.count ? g_turns.elements[0].turn : -1);
         print_console_at(0, 7, DAT_00753b1c, g_sent_orders.count);
         for (int machine = 0; machine < 16; machine++) {
             int number = DAT_00a3e854[machine];
             int column = 0;
             for (int i = 0; i < g_sent_orders.count; i++) {
-                if (g_sent_orders.elements[i].field_8 == machine) {
-                    for (; number < g_sent_orders.elements[i].field_0; number++) {
+                if (g_sent_orders.elements[i].machine == machine) {
+                    for (; number < g_sent_orders.elements[i].turn; number++) {
                         print_console_at(column * 7, machine + 7, DAT_00753b14, number);
                         column++;
                     }
-                    number = g_sent_orders.elements[i].field_0 + 1;
+                    number = g_sent_orders.elements[i].turn + 1;
                 }
             }
         }

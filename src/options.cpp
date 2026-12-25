@@ -943,6 +943,321 @@ static __forceinline void wait_for_key(Dialog *window, int id)
     }
 }
 
+// What was set kept and made to count: the options of each page read
+static __forceinline void take_over_options(Dialog *window)
+{
+    DAT_00759ecc = 1;
+    TabControl *tabs = (TabControl *)window->control(0x4ee);
+    Dialog *page = tabs->page(0);
+    take_graphics_page(window, page);
+    if (DAT_009dd0d8) {
+        g_options->field_4 = slider(window, 0x4fc)->field_98 * 0.04f;
+        g_options->field_8 = slider(window, 0x495)->field_98 * 0.04f;
+        g_options->field_c = slider(window, 0x496)->field_98 * 0.04f;
+    }
+
+    int index = 2;
+    page = tabs->page(1);
+    DWORD before = g_options->interface_bits;
+    g_options->interface_bits = 0;
+    if (button(page, 0x2407)->is_checked())
+        g_options->interface_bits |= 0x10;
+    if (button(page, 0x2405)->is_checked())
+        g_options->interface_bits |= 0x20;
+    if ((before ^ g_options->interface_bits) & 0x30)
+        g_options->interface_bits |= 0x40;
+    int place = g_options->field_24;
+    if (button(page, 0x2401)->is_checked())
+        g_options->field_24 = 0;
+    else if (button(page, 0x2402)->is_checked())
+        g_options->field_24 = 1;
+    else if (button(page, 0x2403)->is_checked())
+        g_options->field_24 = 2;
+    else
+        g_options->field_24 = 3;
+    if (place != g_options->field_24)
+        g_options->interface_bits |= 0x40;
+    if (button(page, 0x241e)->is_checked())
+        g_options->interface_bits |= 4;
+    if (button(page, 0x241c)->is_checked())
+        g_options->interface_bits |= 1;
+    if (button(page, 0x241d)->is_checked())
+        g_options->interface_bits |= 2;
+    g_options->field_28 = slider(page, 0x4ec)->field_98;
+    g_options->field_2c = slider(page, 0x4ea)->field_98;
+    take_scheme(page);
+
+    if (g_game_state != GAME_EDITOR) {
+        page = tabs->page(index++);
+        g_options->shown_in_game = 0;
+        if (button(page, 0x240c)->is_checked())
+            g_options->shown_in_game |= 1;
+        if (button(page, 0x240d)->is_checked())
+            g_options->shown_in_game |= 2;
+        if (button(page, 0x240f)->is_checked())
+            g_options->shown_in_game |= 4;
+        if (button(page, 0x2410)->is_checked())
+            g_options->shown_in_game |= 8;
+        if (button(page, 0x2411)->is_checked())
+            g_options->shown_in_game |= 0x10;
+        if (button(page, 0x240e)->is_checked())
+            g_options->shown_in_game |= 0x20;
+        if (button(page, 0x2413)->is_checked())
+            g_options->shown_in_game |= 0x40;
+        if (button(page, 0x59a)->is_checked())
+            g_options->shown_in_game |= 0x800000;
+        if (button(page, 0x2415)->is_checked())
+            g_options->shown_in_game |= 0x100;
+        if (button(page, 0x2414)->is_checked())
+            g_options->shown_in_game |= 0x200;
+        if (button(page, 0x2416)->is_checked())
+            g_options->shown_in_game |= 0x400;
+        if (button(page, 0x2417)->is_checked())
+            g_options->shown_in_game |= 0x800;
+        if (button(page, 0x2418)->is_checked())
+            g_options->shown_in_game |= 0x1000;
+        if (button(page, 0x241f)->is_checked())
+            g_options->interface_bits |= 0x80;
+        if (button(page, 0x570)->is_checked())
+            g_options->shown_in_game |= 0x40000;
+        else if (button(page, 0x56f)->is_checked())
+            g_options->shown_in_game |= 0x20000;
+        else
+            g_options->shown_in_game &= ~0x60000;
+        if (button(page, 0x56d)->is_checked())
+            g_options->shown_in_game |= 0x4000;
+        if (button(page, 0x419)->is_checked())
+            g_options->shown_in_game |= 0x8000;
+        if (button(page, 0x41a)->is_checked())
+            g_options->shown_in_game |= 0x10000;
+        if (button(page, 0x574)->is_checked())
+            g_options->shown_in_game |= 0x80000;
+        if (button(page, 0x575)->is_checked())
+            g_options->shown_in_game |= 0x100000;
+        if (button(page, 0x577)->is_checked())
+            g_options->shown_in_game |= 0x200000;
+        if (button(page, 0x2419)->is_checked())
+            g_options->shown_in_game |= 0x400000;
+    }
+
+    index++;                    // the page of keys, whose changes are in already
+    page = tabs->page(index++);
+    take_controls_page(page);
+
+    if (g_game_state != GAME_EDITOR) {
+        page = tabs->page(index++);
+        g_options->field_40 = 0;
+        g_options->field_44 = slider(page, 0x4f4)->field_98;
+        g_options->field_48 = slider(page, 0x4f5)->field_98;
+        g_options->field_4c = slider(page, 0x4f6)->field_98;
+        g_options->field_50 = slider(page, 0x4f7)->field_98;
+        g_options->field_54 = slider(page, 0x4fa)->field_98;
+        g_options->field_58 = slider(page, 0x4fd)->field_98;
+        if (button(page, 0x4f9)->is_checked())
+            g_options->field_40 |= 2;
+        if (button(page, 0x4fc)->is_checked())
+            g_options->field_40 |= 4;
+        if (button(page, 0x4fe)->is_checked())
+            g_options->field_40 |= 8;
+        g_options->field_68 = 0;
+        if (button(page, 0x555)->is_checked())
+            g_options->field_68 |= 1;
+        if (button(page, 0x4fb)->is_checked())
+            g_options->field_68 |= 2;
+    }
+    if (g_game_state == 2) {
+        page = tabs->page(index);
+        g_options->field_5c = slider(page, 0x4f9)->field_98;
+    }
+    window->close(-1);
+}
+
+// The minutes' slider pressed: its halves are a minute less and one more
+static __forceinline void press_minutes(Dialog *window, int param)
+{
+    if (g_game_state == GAME_EDITOR)
+        return;
+    TabControl *tabs = (TabControl *)window->outermost()->control(0x4ee);
+    if (!g_options || !tabs || tabs->page_index != 2)
+        return;
+    Dialog *page = tabs->page(2);
+    Window *minutes = page->control(0x95c);
+    if (!minutes)
+        return;
+    POINT point = { LOWORD(param), HIWORD(param) };
+    RECT less = minutes->screen_place;
+    RECT more = minutes->screen_place;
+    less.top = more.top + (more.bottom - more.top) / 2;
+    more.bottom = less.top;
+    if (PtInRect(&less, point)) {
+        if (g_options->field_a8 > 1)
+            g_options->field_a8--;
+    } else if (PtInRect(&more, point)) {
+        if (g_options->field_a8 < 20)
+            g_options->field_a8++;
+    }
+    Button *saves = button(page, 0x574);
+    if (saves) {
+        Text text;
+        FUN_00407fa0(&text, DAT_00740d9c, g_options->field_a8);
+        saves->set_text(&text);
+    }
+}
+
+// A slider moved: what it changes at once
+static __forceinline void move_slider(Dialog *window, int id, int param)
+{
+    switch (id) {
+    case 0x4fb:
+        set_tunnels((unsigned)param * 0.01f);
+        break;
+    case 0x495:
+        MOVED(window, DAT_00759ea0, DAT_00759ea4, 0x4fc, DAT_00759e9c, 0x496)
+        break;
+    case 0x496:
+        MOVED(window, DAT_00759e9c, DAT_00759ea4, 0x4fc, DAT_00759ea0, 0x495)
+        break;
+    case 0x4f4:
+        set_music(param);
+        break;
+    case 0x4fc:
+        MOVED(window, DAT_00759ea4, DAT_00759ea0, 0x495, DAT_00759e9c, 0x496)
+        break;
+    case 0x240c:
+        LSDAT_00771764 = (unsigned)param * 0.0375f + 0.2125f;
+        break;
+    }
+}
+
+// Closed: the options let go of
+static __forceinline void close_options()
+{
+    if (DAT_00759ecc) {
+        put_into_force();
+    }
+    deallocate(g_options);
+    FUN_00553750();
+    stop_waiting();
+    DAT_00759ed8 = 0;
+    if (DAT_00759e88.count > 0)
+        DAT_00759e88.count = 0;
+    if (DAT_00759ec8) {
+        DAT_00759ec8 = 0;
+        pause_game(0);
+    }
+}
+
+// The dialog made: a page for each kind of options, the game's own only outside
+// the editor. 0 if a page can't be put in
+static __forceinline int open_options(Dialog *window, int param)
+{
+    LSDAT_0075eae0 = -1;
+    DAT_00759ecc = 0;
+    g_options = WORD_ADDRESS(Options *, param);
+    TabControl *tabs = (TabControl *)window->control(0x4ee);
+    Text name;
+    look_up_text(&name, DAT_00740dfc);
+    Class_0073c5d0 *page = new_page(0x454);
+    if (!tabs->insert_page(0, page, name.chars(), 0))
+        return 0;
+    page->give_up();
+    fill_graphics_page(page);
+    fill_gamma(window, page);
+
+    look_up_text(&name, DAT_00740ddc);
+    page = new_page(0x3ca1);
+    if (!tabs->insert_page(1, page, name.chars(), 0))
+        return 0;
+    page->give_up();
+    fill_interface_page(page);
+    FUN_00408150(page, &DAT_00759eb0);
+
+    int index = 2;
+    if (g_game_state != GAME_EDITOR) {
+        look_up_text(&name, DAT_00740dbc);
+        page = new_page(0x3c9f);
+        index = 3;
+        if (!tabs->insert_page(2, page, name.chars(), 0))
+            return 0;
+        page->give_up();
+        fill_game_page(page);
+        Button *saves = button(page, 0x574);
+        if (saves) {
+            if (g_options->shown_in_game & 0x80000)
+                saves->set_checked(1);
+            Text text;
+            FUN_00407fa0(&text, DAT_00740d9c, g_options->field_a8);
+            saves->set_text(&text);
+            // The minutes' slider after the longest text
+            FUN_00407fa0(&text, DAT_00740d9c, 88);
+            RECT rect = saves->screen_place;
+            SIZE size = measure_text(text.chars(), 0, g_looks[2]->found_font_let_go(0),
+                                     -1, 0);
+            int wide = abs(g_looks[10]->width);
+            int high = abs(g_looks[10]->height);
+            rect.left += size.cx + 10;
+            rect.right = rect.left + wide;
+            rect.top += (rect.bottom - rect.top - high) / 2;
+            rect.bottom = rect.top + high;
+            Class_0072b5c4 *minutes = (Class_0072b5c4 *)allocate_cleared(sizeof(Class_0072b5c4));
+            if (minutes)
+                minutes->construct();
+            minutes->FUN_006301f0(0x90000001, &rect, page, 0x95c, 0);
+            minutes->enable(0);
+        }
+        button(page, 0x575)->set_checked(g_options->shown_in_game & 0x100000);
+        button(page, 0x577)->set_checked(g_options->shown_in_game & 0x200000);
+        button(page, 0x2419)->set_checked(g_options->shown_in_game & 0x400000);
+    }
+
+    DAT_00740cc4 = -1;
+    DAT_00740cc8 = -1;
+    DAT_00759ed4 = 0;
+    DAT_00759ed8 = 0;
+    if (DAT_00759e88.count > 0)
+        DAT_00759e88.count = 0;
+    look_up_text(&name, DAT_00740d3c);
+    page = new_page(0x3ca9);
+    if (!tabs->insert_page(index++, page, name.chars(), 0))
+        return 0;
+    page->give_up();
+    FUN_00408730(page, g_options);
+
+    look_up_text(&name, DAT_00740d20);
+    page = new_page(0x3ca2);
+    if (!tabs->insert_page(index++, page, name.chars(), 0))
+        return 0;
+    page->give_up();
+    fill_controls_page(page);
+
+    if (g_game_state != GAME_EDITOR) {
+        look_up_text(&name, DAT_00740d04);
+        page = new_page(0x3ca4);
+        if (!tabs->insert_page(index++, page, name.chars(), 0))
+            return 0;
+        page->give_up();
+        fill_sound_page(page);
+    }
+    if (g_game_state == 2) {
+        look_up_text(&name, DAT_00740ce8);
+        page = new_page(0x3ca3);
+        if (!tabs->insert_page(index++, page, name.chars(), 0))
+            return 0;
+        page->give_up();
+        slider(page, 0x4f9)->set_range(2, 50, 0);
+        slider(page, 0x4f9)->set_value(g_options->field_5c);
+        hide(page, 0x414);
+    }
+    tabs->FUN_00639e80(0);
+    if (!is_paused()) {
+        DAT_00759ec8 = 1;
+        pause_game(1);
+    } else {
+        DAT_00759ec8 = 0;
+    }
+    return 1;
+}
+
 extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, int param)
 {
     if (!(DAT_00759ec4 & 1)) {
@@ -951,127 +1266,12 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         atexit(FUN_00408030);
     }
     switch (message) {
-    case 1: {                           // made
-        LSDAT_0075eae0 = -1;
-        DAT_00759ecc = 0;
-        g_options = WORD_ADDRESS(Options *, param);
-        TabControl *tabs = (TabControl *)window->control(0x4ee);
-        Text name;
-        look_up_text(&name, DAT_00740dfc);
-        Class_0073c5d0 *page = new_page(0x454);
-        if (!tabs->insert_page(0, page, name.chars(), 0))
+    case 1:                             // made
+        if (!open_options(window, param))
             return 0;
-        page->give_up();
-        fill_graphics_page(page);
-        fill_gamma(window, page);
-
-        look_up_text(&name, DAT_00740ddc);
-        page = new_page(0x3ca1);
-        if (!tabs->insert_page(1, page, name.chars(), 0))
-            return 0;
-        page->give_up();
-        fill_interface_page(page);
-        FUN_00408150(page, &DAT_00759eb0);
-
-        int index = 2;
-        if (g_game_state != GAME_EDITOR) {
-            look_up_text(&name, DAT_00740dbc);
-            page = new_page(0x3c9f);
-            index = 3;
-            if (!tabs->insert_page(2, page, name.chars(), 0))
-                return 0;
-            page->give_up();
-            fill_game_page(page);
-            Button *saves = button(page, 0x574);
-            if (saves) {
-                if (g_options->shown_in_game & 0x80000)
-                    saves->set_checked(1);
-                Text text;
-                FUN_00407fa0(&text, DAT_00740d9c, g_options->field_a8);
-                saves->set_text(&text);
-                // The minutes' slider after the longest text
-                FUN_00407fa0(&text, DAT_00740d9c, 88);
-                RECT rect = saves->screen_place;
-                SIZE size = measure_text(text.chars(), 0, g_looks[2]->found_font_let_go(0),
-                                         -1, 0);
-                int wide = abs(g_looks[10]->width);
-                int high = abs(g_looks[10]->height);
-                rect.left += size.cx + 10;
-                rect.right = rect.left + wide;
-                rect.top += (rect.bottom - rect.top - high) / 2;
-                rect.bottom = rect.top + high;
-                Class_0072b5c4 *minutes = (Class_0072b5c4 *)allocate_cleared(sizeof(Class_0072b5c4));
-                if (minutes)
-                    minutes->construct();
-                minutes->FUN_006301f0(0x90000001, &rect, page, 0x95c, 0);
-                minutes->enable(0);
-            }
-            button(page, 0x575)->set_checked(g_options->shown_in_game & 0x100000);
-            button(page, 0x577)->set_checked(g_options->shown_in_game & 0x200000);
-            button(page, 0x2419)->set_checked(g_options->shown_in_game & 0x400000);
-        }
-
-        DAT_00740cc4 = -1;
-        DAT_00740cc8 = -1;
-        DAT_00759ed4 = 0;
-        DAT_00759ed8 = 0;
-        if (DAT_00759e88.count > 0)
-            DAT_00759e88.count = 0;
-        look_up_text(&name, DAT_00740d3c);
-        page = new_page(0x3ca9);
-        if (!tabs->insert_page(index++, page, name.chars(), 0))
-            return 0;
-        page->give_up();
-        FUN_00408730(page, g_options);
-
-        look_up_text(&name, DAT_00740d20);
-        page = new_page(0x3ca2);
-        if (!tabs->insert_page(index++, page, name.chars(), 0))
-            return 0;
-        page->give_up();
-        fill_controls_page(page);
-
-        if (g_game_state != GAME_EDITOR) {
-            look_up_text(&name, DAT_00740d04);
-            page = new_page(0x3ca4);
-            if (!tabs->insert_page(index++, page, name.chars(), 0))
-                return 0;
-            page->give_up();
-            fill_sound_page(page);
-        }
-        if (g_game_state == 2) {
-            look_up_text(&name, DAT_00740ce8);
-            page = new_page(0x3ca3);
-            if (!tabs->insert_page(index++, page, name.chars(), 0))
-                return 0;
-            page->give_up();
-            slider(page, 0x4f9)->set_range(2, 50, 0);
-            slider(page, 0x4f9)->set_value(g_options->field_5c);
-            hide(page, 0x414);
-        }
-        tabs->FUN_00639e80(0);
-        if (!is_paused()) {
-            DAT_00759ec8 = 1;
-            pause_game(1);
-        } else {
-            DAT_00759ec8 = 0;
-        }
         break;
-    }
     case 2:                             // closed
-        if (DAT_00759ecc) {
-            put_into_force();
-        }
-        deallocate(g_options);
-        FUN_00553750();
-        stop_waiting();
-        DAT_00759ed8 = 0;
-        if (DAT_00759e88.count > 0)
-            DAT_00759e88.count = 0;
-        if (DAT_00759ec8) {
-            DAT_00759ec8 = 0;
-            pause_game(0);
-        }
+        close_options();
         break;
     case 0:                             // a button
         switch (id) {
@@ -1081,133 +1281,9 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
         case 0x538:
             FUN_004088b0(window, g_options);
             break;
-        case IDOK: {
-            DAT_00759ecc = 1;
-            TabControl *tabs = (TabControl *)window->control(0x4ee);
-            Dialog *page = tabs->page(0);
-            take_graphics_page(window, page);
-            if (DAT_009dd0d8) {
-                g_options->field_4 = slider(window, 0x4fc)->field_98 * 0.04f;
-                g_options->field_8 = slider(window, 0x495)->field_98 * 0.04f;
-                g_options->field_c = slider(window, 0x496)->field_98 * 0.04f;
-            }
-
-            int index = 2;
-            page = tabs->page(1);
-            DWORD before = g_options->interface_bits;
-            g_options->interface_bits = 0;
-            if (button(page, 0x2407)->is_checked())
-                g_options->interface_bits |= 0x10;
-            if (button(page, 0x2405)->is_checked())
-                g_options->interface_bits |= 0x20;
-            if ((before ^ g_options->interface_bits) & 0x30)
-                g_options->interface_bits |= 0x40;
-            int place = g_options->field_24;
-            if (button(page, 0x2401)->is_checked())
-                g_options->field_24 = 0;
-            else if (button(page, 0x2402)->is_checked())
-                g_options->field_24 = 1;
-            else if (button(page, 0x2403)->is_checked())
-                g_options->field_24 = 2;
-            else
-                g_options->field_24 = 3;
-            if (place != g_options->field_24)
-                g_options->interface_bits |= 0x40;
-            if (button(page, 0x241e)->is_checked())
-                g_options->interface_bits |= 4;
-            if (button(page, 0x241c)->is_checked())
-                g_options->interface_bits |= 1;
-            if (button(page, 0x241d)->is_checked())
-                g_options->interface_bits |= 2;
-            g_options->field_28 = slider(page, 0x4ec)->field_98;
-            g_options->field_2c = slider(page, 0x4ea)->field_98;
-            take_scheme(page);
-
-            if (g_game_state != GAME_EDITOR) {
-                page = tabs->page(index++);
-                g_options->shown_in_game = 0;
-                if (button(page, 0x240c)->is_checked())
-                    g_options->shown_in_game |= 1;
-                if (button(page, 0x240d)->is_checked())
-                    g_options->shown_in_game |= 2;
-                if (button(page, 0x240f)->is_checked())
-                    g_options->shown_in_game |= 4;
-                if (button(page, 0x2410)->is_checked())
-                    g_options->shown_in_game |= 8;
-                if (button(page, 0x2411)->is_checked())
-                    g_options->shown_in_game |= 0x10;
-                if (button(page, 0x240e)->is_checked())
-                    g_options->shown_in_game |= 0x20;
-                if (button(page, 0x2413)->is_checked())
-                    g_options->shown_in_game |= 0x40;
-                if (button(page, 0x59a)->is_checked())
-                    g_options->shown_in_game |= 0x800000;
-                if (button(page, 0x2415)->is_checked())
-                    g_options->shown_in_game |= 0x100;
-                if (button(page, 0x2414)->is_checked())
-                    g_options->shown_in_game |= 0x200;
-                if (button(page, 0x2416)->is_checked())
-                    g_options->shown_in_game |= 0x400;
-                if (button(page, 0x2417)->is_checked())
-                    g_options->shown_in_game |= 0x800;
-                if (button(page, 0x2418)->is_checked())
-                    g_options->shown_in_game |= 0x1000;
-                if (button(page, 0x241f)->is_checked())
-                    g_options->interface_bits |= 0x80;
-                if (button(page, 0x570)->is_checked())
-                    g_options->shown_in_game |= 0x40000;
-                else if (button(page, 0x56f)->is_checked())
-                    g_options->shown_in_game |= 0x20000;
-                else
-                    g_options->shown_in_game &= ~0x60000;
-                if (button(page, 0x56d)->is_checked())
-                    g_options->shown_in_game |= 0x4000;
-                if (button(page, 0x419)->is_checked())
-                    g_options->shown_in_game |= 0x8000;
-                if (button(page, 0x41a)->is_checked())
-                    g_options->shown_in_game |= 0x10000;
-                if (button(page, 0x574)->is_checked())
-                    g_options->shown_in_game |= 0x80000;
-                if (button(page, 0x575)->is_checked())
-                    g_options->shown_in_game |= 0x100000;
-                if (button(page, 0x577)->is_checked())
-                    g_options->shown_in_game |= 0x200000;
-                if (button(page, 0x2419)->is_checked())
-                    g_options->shown_in_game |= 0x400000;
-            }
-
-            index++;                    // the page of keys, whose changes are in already
-            page = tabs->page(index++);
-            take_controls_page(page);
-
-            if (g_game_state != GAME_EDITOR) {
-                page = tabs->page(index++);
-                g_options->field_40 = 0;
-                g_options->field_44 = slider(page, 0x4f4)->field_98;
-                g_options->field_48 = slider(page, 0x4f5)->field_98;
-                g_options->field_4c = slider(page, 0x4f6)->field_98;
-                g_options->field_50 = slider(page, 0x4f7)->field_98;
-                g_options->field_54 = slider(page, 0x4fa)->field_98;
-                g_options->field_58 = slider(page, 0x4fd)->field_98;
-                if (button(page, 0x4f9)->is_checked())
-                    g_options->field_40 |= 2;
-                if (button(page, 0x4fc)->is_checked())
-                    g_options->field_40 |= 4;
-                if (button(page, 0x4fe)->is_checked())
-                    g_options->field_40 |= 8;
-                g_options->field_68 = 0;
-                if (button(page, 0x555)->is_checked())
-                    g_options->field_68 |= 1;
-                if (button(page, 0x4fb)->is_checked())
-                    g_options->field_68 |= 2;
-            }
-            if (g_game_state == 2) {
-                page = tabs->page(index);
-                g_options->field_5c = slider(page, 0x4f9)->field_98;
-            }
-            window->close(-1);
+        case IDOK:
+            take_over_options(window);
             break;
-        }
         case IDCANCEL:                  // what was set while it was open as it was
             DAT_00759ecc = 0;
             put_back();
@@ -1257,55 +1333,10 @@ extern "C" int __stdcall FUN_00405520(Dialog *window, unsigned message, int id, 
             break;
         }
     case WM_HSCROLL:
-        switch (id) {
-        case 0x4fb:
-            set_tunnels((unsigned)param * 0.01f);
-            break;
-        case 0x495:
-            MOVED(window, DAT_00759ea0, DAT_00759ea4, 0x4fc, DAT_00759e9c, 0x496)
-            break;
-        case 0x496:
-            MOVED(window, DAT_00759e9c, DAT_00759ea4, 0x4fc, DAT_00759ea0, 0x495)
-            break;
-        case 0x4f4:
-            set_music(param);
-            break;
-        case 0x4fc:
-            MOVED(window, DAT_00759ea4, DAT_00759ea0, 0x495, DAT_00759e9c, 0x496)
-            break;
-        case 0x240c:
-            LSDAT_00771764 = (unsigned)param * 0.0375f + 0.2125f;
-            break;
-        }
+        move_slider(window, id, param);
         break;
     case WM_LBUTTONUP: {                // the minutes' slider pressed: its halves
-        if (g_game_state == GAME_EDITOR)
-            break;
-        TabControl *tabs = (TabControl *)window->outermost()->control(0x4ee);
-        if (!g_options || !tabs || tabs->page_index != 2)
-            break;
-        Dialog *page = tabs->page(2);
-        Window *minutes = page->control(0x95c);
-        if (!minutes)
-            break;
-        POINT point = { LOWORD(param), HIWORD(param) };
-        RECT less = minutes->screen_place;
-        RECT more = minutes->screen_place;
-        less.top = more.top + (more.bottom - more.top) / 2;
-        more.bottom = less.top;
-        if (PtInRect(&less, point)) {
-            if (g_options->field_a8 > 1)
-                g_options->field_a8--;
-        } else if (PtInRect(&more, point)) {
-            if (g_options->field_a8 < 20)
-                g_options->field_a8++;
-        }
-        Button *saves = button(page, 0x574);
-        if (saves) {
-            Text text;
-            FUN_00407fa0(&text, DAT_00740d9c, g_options->field_a8);
-            saves->set_text(&text);
-        }
+        press_minutes(window, param);
         break;
     }
     case WM_LBUTTONDBLCLK:              // a command's line: its key is waited for

@@ -63,10 +63,10 @@ void ProgressBar::LS_0063e080(float share)
     take(field_68, part);
     int upright;
     if (width(screen_place) > height(screen_place)) {
-        place.right = (int)(field_7c * share + place.left);
+        place.right = (int)(__int64)(field_7c * share + place.left);
         upright = 1;
     } else {
-        place.top = (int)(place.bottom - field_7c * share);
+        place.top = (int)(__int64)(place.bottom - field_7c * share);
         upright = 0;
     }
     part->LS_0063e1b0(&place, look, this, upright, share);
@@ -155,9 +155,9 @@ int Class_0073c0b0::LS_0063e270(WindowLook *made, const WindowLook *of)
     Texture *texture = piece_texture(look, state);
     int number = piece_image(look, state);
     if (field_60)
-        piece.right = (int)((piece.right - piece.left) * field_5c + piece.left);
+        piece.right = (int)(__int64)((piece.right - piece.left) * field_5c + piece.left);
     else
-        piece.bottom = (int)((piece.bottom - piece.top) * field_5c + piece.top);
+        piece.bottom = (int)(__int64)((piece.bottom - piece.top) * field_5c + piece.top);
     float part[4];
     part[0] = (DAT_009dd0f0 * 32.0f + piece.left) / (int)texture->texture_images.elements[number].field_c;
     int tall = texture->texture_images.elements[texture->FUN_00569a10(number)].field_10;

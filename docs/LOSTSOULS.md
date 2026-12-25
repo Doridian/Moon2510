@@ -472,9 +472,18 @@ The loader and the DLL work as in the first game, with a table of its own,
   can't run, what it reached under 60% of the blocks of (unless
   `config/lostsouls/proven.tsv` says what else proves it), what uses a name without a pair, and what
   `config/lostsouls/hooks-out.tsv` lists with its reason.
+- An equivalent's note says how its code differs, from `--notes` or as the
+  table had it. With no such words it differs only in registers, what's kept
+  on the stack and the order, which `write` measures: it says `other
+  instructions` where that isn't so. It never cuts words off: with some over
+  92 characters it writes nothing and lists them (`make hooktable-test`).
 
-`config/hooks.tsv` still lists every function `src/` defines that the first
-game has, by the first game's addresses.
+`config/hooks.tsv` is the first game's table, by its addresses: what was
+played in it up to the tag `e2150-baseline`, from which its hook DLL is built.
+Here the tools only look up addresses in it (`fcompare.py`, `shifts.py`,
+`equivcheck.py`). It gets no new rows: about 640 functions that `src/` has
+beside those were written or cut out for Lost Souls since, and compared and
+played only there. A row goes when `src/` no longer has its function.
 
 - **Names.** `FUN_`, `DAT_`, `Class_` and `Type_` carry the first game's
   addresses, which the pairs translate; `LS_`, `LSDAT_`, `LSClass_` and

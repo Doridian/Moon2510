@@ -229,8 +229,9 @@ public:
                     entry->field_c.entry_name.buffer = 0;
                     destruct_strings(&entry->field_8, 1);
                 }
-            deallocate(field_4);
         }
+        if (field_4)
+            deallocate(field_4);
         field_4 = 0;
         field_c = 0;
         field_10 = 0;
@@ -396,8 +397,9 @@ public:
             for (unsigned i = 0; i < field_8; i++)
                 for (Type_0073d0fc *entry = field_4[i]; entry; entry = entry->field_0)
                     destruct_strings(&entry->field_18, 1);
-            deallocate(field_4);
         }
+        if (field_4)
+            deallocate(field_4);
         field_4 = 0;
         field_c = 0;
         field_10 = 0;

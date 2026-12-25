@@ -339,9 +339,11 @@
 006d3600	bits:00899380&7	read: painting a corner is there once more than in ours, where two branches share it
 006d3600	bits:00899380&700	read: painting a corner is there once more than in ours, where two branches share it
 006d3600	bits:008fda80&10	read: a way's bit asked for in two branches there, once in ours
+006d46b0	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 006d8540	field:+f70	equivcheck agrees: the three single things' names, by another start there
 006d9090	float:-3.051851e-05	equivcheck agrees: the same number, its sign in the sum
 006d9090	float:3.051851e-05	equivcheck agrees: the same number, its sign in the sum
+006da210	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
 006e6a20	told:?=4f4345	read by mvui: whole, beside the original

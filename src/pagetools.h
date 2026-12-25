@@ -29,6 +29,15 @@ static __forceinline void close_tip_called(ControlTip *&tip)
     tip = 0;
 }
 
+// A tip let go of and its slot emptied: the slot is looked up once, before
+static __forceinline void let_go(ControlTip *&tip)
+{
+    HeldReference &slot = (HeldReference &)tip;
+    if (slot.held)
+        slot.held->release_reference();
+    slot.held = 0;
+}
+
 // Every tip of an array closed and let go of, and the array emptied: a macro,
 // as VC6 reads the array anew at each step only from the object itself
 #define CLOSE_TIPS(tips)                                                       \
@@ -155,7 +164,8 @@ static __forceinline int own(MapObject *object)
 }
 
 // One of two texts, both looked up once: the long one if it's across
-#define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
+#define LONG_OR_SHORT_OF(is_long, name, text, bit, destroyed, key, text_2, guard_2, bit_2,       \
+                         destroyed_2, key_2, guard)                                              \
     {                                                                          \
         START_STATIC(text, guard, bit, destroyed)                              \
         START_STATIC(text_2, guard_2, bit_2, destroyed_2)                      \
@@ -163,7 +173,11 @@ static __forceinline int own(MapObject *object)
             look_up_text(&text, key);                                          \
             look_up_text(&text_2, key_2);                                      \
         }                                                                      \
-        name.ref(field_19c ? &text : &text_2);                                 \
+        name.ref(is_long ? &text : &text_2);                                   \
     }
+// the same in a method of the page's
+#define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
+    LONG_OR_SHORT_OF(field_19c, name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2,     \
+                     key_2, guard)
 
 #endif

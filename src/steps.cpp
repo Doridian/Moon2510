@@ -27,7 +27,7 @@ static __forceinline float cosine(int angle) { return g_cosines[angle]; }
 static __forceinline void round_to(float value, int *whole)
 {
 #ifdef PORT
-    *whole = (int)lrintf(value);
+    *whole = moon_fistp(value);
 #else
     __asm {
         fld value

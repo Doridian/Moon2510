@@ -235,6 +235,20 @@ ControlTip *Class_00734964::FUN_0050ec70(Dialog *window, const RECT *where, int 
             tip->FUN_0063a850(text.chars(), &picture, 1, 0, 0, 0);                        \
     }
 
+// The place in the queue taken from the picture
+static __forceinline void remove_number(Class_00734964 *line, Dialog *window, int numbers)
+{
+    if (numbers) {
+        MeshButton *button = (MeshButton *)window->control(line->field_18 + 0x6580);
+        if (button) {
+            Control *control =
+                (Control *)button->field_84->control(line->field_18 + 0x6880);
+            if (control)
+                control->close();
+        }
+    }
+}
+
 ControlTip *Class_00734964::FUN_0050f9a0(Dialog *window, int tips, int numbers,
                                          int item, const ResearchQueueEntry *entry)
 {
@@ -259,15 +273,7 @@ ControlTip *Class_00734964::FUN_0050f9a0(Dialog *window, int tips, int numbers,
         research_time_text(part->FUN_004c96c0(research->FUN_00531f20()), 0, &DAT_00780b7c);
         SET_TEXT(0x6700, DAT_00780b7c)
         CLOSE(0x6780)
-        if (numbers) {
-            MeshButton *button = (MeshButton *)window->control(field_18 + 0x6580);
-            if (button) {
-                Control *control =
-                    (Control *)button->field_84->control(field_18 + 0x6880);
-                if (control)
-                    control->close();
-            }
-        }
+        remove_number(this, window, numbers);
         CLOSE(0x6800)
         if (!tips)
             return 0;

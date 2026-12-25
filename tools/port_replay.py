@@ -14,9 +14,10 @@
                     there are. --play-original: the original's are made
                     instead, by its OpenGL renderer, which needs Wine and the
                     hook DLL. (replay.py check's are Direct3D's, which finds
-                    another object under the mouse at times.) Both at the same
-                    --speed: the pinned clock's step, which seeds the shaking
-                    of the view, is by it. --shot: the screen at the end.
+                    another object under the mouse at times.) --speed: the
+                    pinned clock's step, which seeds the shaking of the view,
+                    is by it, so ours plays at the original's trace's, which
+                    is in G.original.trace.speed; without that it isn't played. --shot: the screen at the end.
                     --bits: which build plays (default: 32); 64's traces are
                     G-64.trace. --program: another build of that width (link
                     --sanitize)
@@ -53,8 +54,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
 OUT = which.THIS.build / "port" / "replay"
 ORIGINALS = which.THIS.build / "port" / "original"
+SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
-         "mission", "goals", "natives", "keys", "ed"]
+         "mission", "goals", "natives", "keys", "ed", "mouse", "weapons"]
 RUN = os.environ.get("E2150_RUN", "native")
 
 
@@ -106,7 +108,8 @@ class Native:
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
              "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa",
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
-             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
+             "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1",
+             "MOON_ORIGINAL_MENUS": "1"}     # not the port's word that something isn't there yet
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -205,6 +208,42 @@ def traced(game: str, bits: int) -> Path:
     return OUT / (f"{game}.trace" if bits == 32 else f"{game}-{bits}.trace")
 
 
+def speed_file(path: Path) -> Path:
+    return path.with_name(path.name + ".speed")
+
+
+def speed_of(path: Path) -> int | None:
+    """The --speed a trace was made at, from the file beside it; None: not written down."""
+    try:
+        return int(speed_file(path).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def play_noted(name: str, path: Path, ticks: int, hooks_off: str | None, speed: int) -> None:
+    """A game played into a trace, with the speed beside it."""
+    speed_file(path).unlink(missing_ok=True)
+    replay.SPEED[0] = speed
+    replay.play(name, path, ticks, hooks_off, replay.game_orders(name))
+    speed_file(path).write_text(f"{speed}\n")
+
+
+def original_speed(game: str, original: Path, asked: int | None) -> int | None:
+    """The speed to play a game at: the original's trace's. None, and why said: it can't be compared."""
+    theirs = original / f"{game}.original.trace"
+    if not theirs.exists():
+        return asked or SPEED
+    speed = speed_of(theirs)
+    if speed is None:
+        print(f"port_replay: {game}: not played: nothing says at which speed {theirs} was made. "
+              f"Write it into {speed_file(theirs).name} beside it if you know it, or make the trace again "
+              "(--play-original)")
+    elif asked and asked != speed:
+        print(f"port_replay: {game}: not played: the original's trace was made at --speed {speed}, not {asked}")
+        return None
+    return speed
+
+
 def played(x: list[trace.Tick], y: list[trace.Tick]) -> str:
     """How far two games whose hash alone differs have the same objects, players and random numbers."""
     for n, (a, b) in enumerate(zip(x, y), 1):
@@ -221,6 +260,11 @@ def compare(game: str, original: Path, ticks: int, bits: int) -> int:
         if not path.exists():
             print(f"port_replay: {game}: no {path}" + (" (--play-original)" if path is theirs else ""))
             return 1
+    speeds = speed_of(theirs), speed_of(ours)
+    if None in speeds or speeds[0] != speeds[1]:
+        print(f"port_replay: {game}: not compared: the original's trace was made at --speed "
+              f"{speeds[0] or 'unknown'}, ours at {speeds[1] or 'unknown'} (the .speed files beside them)")
+        return 1
     a, b = trace.games(trace.load(theirs)), trace.games(trace.load(ours))
     if not a or not b or len(a) != len(b):
         print(f"port_replay: {game}: {len(b)} games traced, the original's {len(a)}")
@@ -280,7 +324,7 @@ def native_log() -> Path:
     return unfinished if unfinished.exists() else log
 
 
-def play_originals(games: list[str], directory: Path, ticks: int) -> int:
+def play_originals(games: list[str], directory: Path, ticks: int, speed: int) -> int:
     """The original's traces, by the renderer the native build has: what's under
     the mouse is the renderer's to say, and Direct3D's says otherwise at times."""
     directory.mkdir(parents=True, exist_ok=True)
@@ -288,8 +332,8 @@ def play_originals(games: list[str], directory: Path, ticks: int) -> int:
     bad = 0
     for name in games:
         try:
-            replay.play(name, directory / f"{name}.original.trace", ticks or replay.LONGER.get(name, replay.TICKS),
-                        replay.originals_list(), replay.game_orders(name))
+            play_noted(name, directory / f"{name}.original.trace", ticks or replay.LONGER.get(name, replay.TICKS),
+                       replay.originals_list(), speed)
         except replay.ReplayError as e:
             print(f"port_replay: {name}, the original's: {e}")
             bad = 1
@@ -303,7 +347,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=",".join(GAMES))
     ap.add_argument("--ticks", type=int, default=0)
-    ap.add_argument("--speed", type=int, default=4)
+    ap.add_argument("--speed", type=int)
     ap.add_argument("--original", type=Path, default=ORIGINALS)
     ap.add_argument("--play-original", action="store_true")
     ap.add_argument("--bits", type=int, choices=tuple(PROGRAMS), default=32)
@@ -314,9 +358,8 @@ def main() -> int:
     ap.add_argument("--recording", type=Path)
     args = ap.parse_args()
     if args.play_original:
-        replay.SPEED[0] = args.speed
         replay._local.name = f"{RUN}-original"
-        return play_originals(args.game.split(","), args.original.resolve(), args.ticks)
+        return play_originals(args.game.split(","), args.original.resolve(), args.ticks, args.speed or SPEED)
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
@@ -324,7 +367,7 @@ def main() -> int:
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN if args.bits == 32 else f"{RUN}{args.bits}"
-    replay.SPEED[0] = args.speed
+    replay.SPEED[0] = args.speed or SPEED
     setattr(replay, "run", lambda *a: shot(native, a[1]) if a[0] == "shot" else native.run(*a))
     records = replay.records
 
@@ -340,9 +383,13 @@ def main() -> int:
     bad = 0
     for name in args.game.split(","):
         ticks = args.ticks or replay.LONGER.get(name, replay.TICKS)
+        speed = original_speed(name, args.original, args.speed)
+        if speed is None:
+            bad += 1
+            continue
         try:
             if not args.compare:
-                replay.play(name, traced(name, args.bits), ticks, None, replay.game_orders(name))
+                play_noted(name, traced(name, args.bits), ticks, None, speed)
         except replay.ReplayError as e:
             print(f"port_replay: {name}: {e}")
         if not args.compare:

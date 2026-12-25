@@ -1,7 +1,3 @@
 # Functions of ours kept out of config/lostsouls/hooks.tsv for now (tools/hooktable.py).
 # Columns: name	why
-Class_00733da8::FUN_004ec680	with more values tried (wr3's equivcheck.py) 3 of 2,708 runs go another way at its fifth call
-FUN_00405520	two runs that stop, seen by an older checker, are not explained yet (0x405650)
-Class_0073b8b0::FUN_00634390	the line clicked, with shift held, is kept over the notices to the list's parent, where the original adds it up again: a parent that scrolls the list would show it (0x642730)
-WinMain	the check has it stop in ours at a made-up object (+6a7): 005e5620 is asked once more than in the original, likely the cause, not shown yet; every game starts through it (0x409a90)
 FUN_006f3900	the crash report's texts, which the port has its own of: left out for that, not for a difference (0x70b260; the nine others of src/crash.cpp and src/processor.cpp have rows)

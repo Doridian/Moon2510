@@ -117,19 +117,29 @@ struct Looked_at {
     int wide;
     BYTE *halves;
 
-    // A triangle added to the ones to look at next, unless it has been
-    __forceinline void add(Class_0073ceac &next, int x, int y, int half, int corner)
+    // The halves of a cell that have been looked at
+    __forceinline BYTE &seen(BYTE x, BYTE y)
     {
-        BYTE &seen = halves[(y - tiles.top) * wide - tiles.left + x];
-        if (seen & half)
-            return;
+        return halves[(y - tiles.top) * wide - tiles.left + x];
+    }
+
+    // A triangle added to the ones to look at next
+    __forceinline void put(Class_0073ceac &next, BYTE x, BYTE y, int half, int corner)
+    {
         Triangle triangle;
         triangle.x = x;
         triangle.y = y;
         triangle.half = half;
         triangle.corner = corner;
         next.add(triangle);
-        seen |= half;
+        seen(x, y) |= half;
+    }
+
+    // and unless it has been
+    __forceinline void add(Class_0073ceac &next, BYTE x, BYTE y, int half, int corner)
+    {
+        if (!(seen(x, y) & half))
+            put(next, x, y, half, corner);
     }
 
     // The triangles beside one
@@ -137,11 +147,11 @@ struct Looked_at {
     {
         add(next, x, y, half & NORTH_HALF ? SOUTH_HALF : NORTH_HALF, far_corner(shape));
         if (shape & BORDERS_WEST && x > tiles.left)
-            add(next, x - 1, y, is_turned(x - 1, y) ? NORTH_HALF : SOUTH_HALF, 0);
+            add(next, x - 1, y, is_turned((BYTE)(x - 1), y) ? NORTH_HALF : SOUTH_HALF, 0);
         if (shape & BORDERS_NORTH && y > tiles.top)
-            add(next, x, y - 1, SOUTH_HALF, !is_turned(x, y - 1));
+            add(next, x, y - 1, SOUTH_HALF, !is_turned(x, (BYTE)(y - 1)));
         if (shape & BORDERS_EAST && x < tiles.right - 2)
-            add(next, x + 1, y, is_turned(x + 1, y) ? SOUTH_HALF : NORTH_HALF, 1);
+            add(next, x + 1, y, is_turned((BYTE)(x + 1), y) ? SOUTH_HALF : NORTH_HALF, 1);
         if (shape & BORDERS_SOUTH && y < tiles.bottom - 2)
             add(next, x, y + 1, NORTH_HALF, 2);
     }
@@ -187,7 +197,7 @@ int MapEditor::FUN_006c3d80(RECT tiles, int whole, unsigned step)
         return 0;
     }
     memset(looked_at.halves, 0, cells);
-    looked_at.add(lists[0], (BYTE)middle_x, (BYTE)middle_y, NORTH_HALF, 0);
+    looked_at.put(lists[0], (BYTE)middle_x, (BYTE)middle_y, NORTH_HALF, 0);
     int any = 0;
     while (lists[now].count > 0) {
         Class_0073ceac &list = lists[now];

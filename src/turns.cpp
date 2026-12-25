@@ -31,8 +31,8 @@ extern "C" DWORD g_own_player;          // this one
 extern "C" DWORD DAT_00a3ea18;          // the one that decides
 
 // The orders and the turns
-extern "C" Class_0064d910 g_sent_orders;    // given, and in no turn yet
-extern "C" Class_0064d910 g_turns;          // the turns there are
+extern "C" TurnOrdersArray g_sent_orders;    // given, and in no turn yet
+extern "C" TurnOrdersArray g_turns;          // the turns there are
 extern "C" int DAT_00a3e848;            // the next order's number
 
 // The threads
@@ -145,22 +145,22 @@ extern "C" int __stdcall FUN_00699610(BYTE *message, int size)
         }
     }
     if (g_turn_flags & TURNS_FOLLOWS) {
-        Type_0064d910 order;
-        order.field_0 = 0x80000000;
-        order.field_10 = size;
-        order.field_c = (BYTE *)allocate_cleared(size);
-        own_number(&order.field_8);
-        memcpy(order.field_c, message, size);
+        TurnOrders order;
+        order.turn = 0x80000000;
+        order.size = size;
+        order.bytes = (BYTE *)allocate_cleared(size);
+        own_number(&order.machine);
+        memcpy(order.bytes, message, size);
         g_sent_orders.add(order);
         if (DAT_00a3e838 > time_now() + (DAT_00a3e770 - DAT_00a3e9c8))
             DAT_00a3e838 = time_now() + (DAT_00a3e770 - DAT_00a3e9c8);
     } else {
-        Type_0064d910 order;
-        order.field_0 = DAT_00a3e848++;
-        order.field_10 = size;
-        own_number(&order.field_8);
-        order.field_c = (BYTE *)allocate_cleared(size);
-        memcpy(order.field_c, message, size);
+        TurnOrders order;
+        order.turn = DAT_00a3e848++;
+        order.size = size;
+        own_number(&order.machine);
+        order.bytes = (BYTE *)allocate_cleared(size);
+        memcpy(order.bytes, message, size);
         g_sent_orders.add(order);
     }
     if (held)
@@ -179,7 +179,7 @@ extern "C" int __stdcall FUN_00699880(int pause)
         g_turn_flags &= ~TURNS_PAUSED;
         int i;
         for (i = g_turns.count - 1; i >= 0; i--)
-            if (g_turns.elements[i].field_a != 0xffff)
+            if (g_turns.elements[i].reached != 0xffff)
                 break;
         if (!(g_turn_flags & TURNS_WAITING) && i < 0) {
             g_turn_flags &= ~TURNS_WAITED_FOR;

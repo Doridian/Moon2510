@@ -14,6 +14,10 @@ functions under them, and compared (Lost Souls').
                                         script: a script's image read, linked and kept (src/scriptload.cpp)
                                         tiles: a level's ground worked out from its corners, all of
                                         it and parts, and corners painted (src/groundtiles.cpp)
+                                        slopes: the editor's ground made no steeper than it may be
+                                        (src/editorslopes.cpp)
+                                        panel: the editor's pages and their controls, by a panel
+                                        wide or high (src/editorpages.cpp, src/editorbuttons.cpp)
                                         sse: a node's vertices put on the screen and lit, the
                                         original's with SSE (src/opengl.cpp)
                                         cell: whether the mouse is in a cell of the ground on the
@@ -54,6 +58,8 @@ NUMBERS, ID, FILLED, JOINED, CUT = "FUN_006f2da0", "FUN_006fcc20", "FUN_006fead0
     "LSClass_00751158::LS_00718370"
 READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006cf5b0"
 GROUND, PAINT = "FUN_006abd00", "FUN_006acc90"
+SLOPES = "Class_0073cd9c::FUN_006c3d80"
+PAGES, BUTTONS = "Class_0073cd9c::FUN_006b6ca0", "Class_0073cd9c::FUN_006b8bf0"
 BEAMS = tuple(f"Class_0073acf0::FUN_005c{x}" for x in ("5b70", "7a70", "6160", "6e10", "8370"))
 SPRITES = {f"Class_0073acf0::FUN_005c{x}": where for where, those in (
     ("treesprites", ("29c0", "31a0", "3870", "3c90", "52e0")), ("treedraw", ("4070", "48d0"))) for x in those}
@@ -62,7 +68,9 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
          "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"},
          "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
-                                "groundtiles"),
+                                "groundtiles") | {"FUN_006abbd0": "editorland"},
+         "panel": {PAGES: "editorpages", BUTTONS: "editorbuttons", "Class_0073cd9c::FUN_006bb600": "editorbuttons"},
+         "slopes": {SLOPES: "editorslopes"},
          "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
          "cell": {"FUN_005be520": "opengl"},
          "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage"),
@@ -85,9 +93,17 @@ STREAM_OPENED, STREAM_ENDED, STREAM_READ = 0x70D220, 0x70D3A0, 0x70C020
 IMAGE_MADE = 0x6E5960
 SCRIPTS, NATIVES = 0xA89CE8, 0xA89D08
 CANDIDATES, TELL, OBJECTS, OBJECTS_THEN = 0x565130, 0x56CE70, 0x54B8D0, 0x54BB90
+SETTLED, WATER_FOUND, GROUND_WORKED_OUT, PAINTED = 0x6C6440, 0x6C7FD0, 0x6C2EE0, 0x622E30
+# the panel's controls: constructed; then made, with what's popped and the arguments that are its page and its number
+CONSTRUCTED = (0x638730, 0x639630, 0x63D960, 0x63FD30, 0x643F60, 0x647740, 0x649DE0)
+CONTROL_MADE = {0x638900: (24, 3, 4), 0x639730: (24, 3, 4), 0x639810: (24, 3, 4), 0x63D9B0: (20, 2, 3), 0x63FF70: (20, 2, 3),
+                0x6440A0: (20, 2, 3), 0x647850: (20, 2, 3)}
+COMBO_MADE, PAGE_MADE, PAGE_PUT, LINE_ADDED, TEXT_SET = 0x647850, 0x649E40, 0x648FD0, 0x640380, 0x638490
+SELECTION_PANEL, TABS = 0xA5E438, 0x210D
 LEVEL, SHOWN, TO_PAINT, RANDOM, SMOOTHED = 0x788C30, 0x9F1AA4, 0x772D20, 0x775EB4, 0xA89A48
 DIVIDED = "at 006c32ff"                 # where the original has no tile for a cell
 KIND_GRID, HEIGHTS, SHOWN_TILES, CELLS, WATER = 0x899280, 0x9BDA98, 0x93DA98, 0x8FDA80, 0x839280
+HEIGHTS_KEPT = 0x97DA98
 TO_MAP, TO_CAMERA, VERTICES, LIT_CELLS = 0x9FDEA0, 0x9FD9D0, 0x9FE134, 0x9FE148
 LIT_WIDTH, LIT_TOP, LIT_LEFT = 0x9FE144, 0x9FE150, 0x9FE158
 SCREEN, MOUSE, CENTRE, NEARNESS, DEPTH_OFFSET = 0x9FE188, 0x9FD9C4, 0x9FDEEC, 0x9FDF54, 0x9FD744
@@ -134,12 +150,21 @@ class Machine(indexcheck.Machine):
                  "texts": {BY_KEY: 8},
                  "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8},
                  "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8},
+                 "slopes": {TELL: 16, SETTLED: 4, WATER_FOUND: 16, GROUND_WORKED_OUT: 24, PAINTED: 8},
+                 "panel": {**dict.fromkeys(CONSTRUCTED, 0), **{at: made[0] for at, made in CONTROL_MADE.items()}, BY_KEY: 8,
+                           PAGE_MADE: 12, PAGE_PUT: 16, LINE_ADDED: 12, TEXT_SET: 4, MEASURED: 20, AT_EXIT: 0,
+                           **{WINDOW_SLOTS + 4 * n: 0 for n in range(0x40)}},
                  "video": {FILE_MADE: 0, FILE_OPENED: 8, FILE_ENDED: 0, LINE_READ: 12, CHILD: 4, CLOSED: 0,
                            MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0},
                  "layout": {AT_EXIT: 0, SOUND_HELD: 0, TEXTURE_FOUND: 4, SOUND_FOUND: 4, SCANNED: 0,
                             **{WINDOW_SLOTS + 4 * n: 4 if n == 0xA4 else 0 for n in range(0, 0xC0, 4)}},
                  "sprites": drawn,
                  "beams": {CLOCK_READ: 0, RANDOM: 0, RANDOM_SEEDED: 0, WHERE_TO: 4, **drawn}}.get(kind, {})
+        self.kind = kind
+        self.looks: list[int] = []              # what the panel's controls look like
+        self.numbered: dict[int, int] = {}      # the panel's controls, by their places, in the order they were made
+        self.on_pages: dict[tuple[int, int], int] = {}  # and by page and number
+        self.refused = 0                # which page can't be put in the panel, from 1
         self.words = ""
         self.image, self.at = b"", 0
         self.children: dict[int, int] = {}      # a window's controls by their numbers
@@ -179,9 +204,11 @@ class Machine(indexcheck.Machine):
     def _answer(self, uc: Uc, at: int, size: int, _: object) -> None:
         a, b = self._args(2)
         try:
-            if at == EXIT:
+            if self.kind == "panel":
+                self._panel(uc, at)
+            elif at == EXIT:
                 raise Ended
-            if at == SIZE_OF:
+            elif at == SIZE_OF:
                 name = self.text(a)
                 self.trace.append(("size", name))
                 found = self.of("size", name).random() < 0.9
@@ -309,6 +336,18 @@ class Machine(indexcheck.Machine):
             elif at == TELL:
                 self.trace.append(("tell", *self._args(4)))
                 self._return(0, 16)
+            elif at == SETTLED:             # it may make the tiles more
+                tiles = struct.unpack("<4i", uc.mem_read(a, 16))
+                self.trace.append(("settled", uc.reg_read(self.x.UC_X86_REG_ECX), tiles, self.ground()))
+                more = self.of("settled", len(self.trace))
+                self.set(a, *(v + (more.randint(0, 3) * (1 if n > 1 else -1)) for n, v in enumerate(tiles)))
+                self._return(0, 4)
+            elif at in (WATER_FOUND, GROUND_WORKED_OUT):
+                self.trace.append((hex(at), self._args(self.pops[at] // 4)))
+                self._return(0, self.pops[at])
+            elif at == PAINTED:
+                self.trace.append(("painted", uc.reg_read(self.x.UC_X86_REG_ECX), struct.unpack("<4i", uc.mem_read(a, 16)), b))
+                self._return(0, 8)
             elif at in (OBJECTS, OBJECTS_THEN):
                 self.trace.append((hex(at), struct.unpack("<4i", uc.mem_read(a, 16)), b))
                 self._return(self.of("objects").randint(0, 1), 8)
@@ -653,6 +692,146 @@ class Machine(indexcheck.Machine):
             out.append(bool(got) if layer else got)     # it ors what it hasn't set
             kept()
         return out
+
+    def control(self) -> int:
+        """Something in the panel, its class unknown but for its slots."""
+        at = self.give(bytes(0x400))
+        self.set(at, WINDOW_SLOTS + 0x400, 1000)
+        self.numbered[at] = len(self.numbered)
+        return at
+
+    def shown_argument(self, v: int) -> object:
+        if v in self.numbered:
+            return f"#{self.numbered[v]}"
+        if v in self.looks:
+            return f"look {self.looks.index(v):#x}"
+        if 0x10000000 <= v < 0x10200000:            # a rectangle
+            return struct.unpack("<4i", self.uc.mem_read(v, 16))
+        if v < 0x400000 or v >= 0x60000000 or 0x90000000 & v == 0x90000000:
+            return v
+        raw = bytes(self.uc.mem_read(v, 60)).decode("utf-16-le", "replace").split("\0")[0]
+        return ("text", raw)
+
+    def _panel(self, uc: Uc, at: int) -> None:
+        a, b = self._args(2)
+        this = uc.reg_read(self.x.UC_X86_REG_ECX)
+        if at in CONSTRUCTED:
+            self.trace.append(("constructed", hex(at)))
+            uc.mem_write(this, struct.pack("<II", WINDOW_SLOTS + 0x400, 1000))
+            self.numbered[this] = len(self.numbered)
+            self._return(this, 0)
+        elif at in CONTROL_MADE or at in (PAGE_MADE, PAGE_PUT, LINE_ADDED):
+            pops = self.pops[at]
+            given = self._args(pops // 4)
+            self.trace.append((hex(at), self.shown_argument(this), [self.shown_argument(v) for v in given]))
+            if at in CONTROL_MADE:
+                _, page, number = CONTROL_MADE[at]
+                self.on_pages[given[page], given[number]] = this
+                if at == COMBO_MADE:
+                    self.set(this + 0x6C, self.control())
+            if at == LINE_ADDED:
+                self.set(this + 0x80, self.dword(this + 0x80) + 1)
+            self._return(int(len([t for t in self.trace if isinstance(t, tuple) and t[0] == hex(PAGE_PUT)]) != self.refused) if at == PAGE_PUT
+                         else 1, pops)
+        elif at == TEXT_SET:
+            held = self.dword(a)
+            self.trace.append(("words", self.shown_argument(this), bytes(uc.mem_read(held + 12, 2 * self.dword(held + 8)))))
+            self._return(0, 4)
+        elif at == BY_KEY:
+            key = self.text(b)
+            self.words = "" if self.of("key", key).random() < 0.05 else key[9:9 + self.of("long", key).randint(1, 20)]
+            self.trace.append(("key", key))
+            self._return(self.words_put(a) if self.of("known", key).random() < 0.9 else 0, 8)
+        elif at == MEASURED:
+            raw = bytes(uc.mem_read(a, 200)).decode("utf-16-le", "replace").split("\0")[0]
+            self.trace.append(("measured", raw, self._args(5)[3:]))
+            self._return(len(raw) * self.each, 20)
+            uc.reg_write(self.x.UC_X86_REG_EDX, 14)
+        elif at == AT_EXIT:
+            self._return(0, 0)
+        else:
+            slot = (at - WINDOW_SLOTS) // 4
+            if slot == 0x2F:                        # a control by its number
+                found = self.on_pages.get((this, a), 0)
+                if not found:
+                    found = self.on_pages[this, a] = self.control()
+                self._return(found, 4)
+            elif slot == 0x2A:                      # the place inside it
+                self.set(a, *self.place)
+                self._return(a, 4)
+            else:
+                self.trace.append((f"slot {slot:x}", self.shown_argument(this), a if slot != 0x2A else 0))
+                self._return(0, 4)
+
+    def panel(self, r: random.Random) -> object:
+        """The panel's pages made, and what's on them."""
+        self.each = r.choice((4, 7, 9))
+        left, top = r.randint(0, 200), r.randint(0, 700)
+        long, short = r.randint(300, 1200), r.randint(60, 299)
+        self.place = (left, top, left + long, top + short) if r.random() < 0.6 else (left, top, left + short, top + long)
+        self.refused = r.choice((0, 0, 0, r.randint(1, 7)))
+        self.uc.mem_write(WINDOW_SLOTS + 0x400, struct.pack("<64I", *(WINDOW_SLOTS + 4 * n for n in range(64))))
+        self.set(SELECTION_PANEL, self.control())
+        self.set(FONTS, self.given(*[self.given(*[0] * 8) for _ in range(4)]))
+
+        def look() -> int:
+            state = self.given(0, 1000, 0, self.given(r.randrange(3), 0xFFFFFFFF, *[0] * 4), 1, 0, *[0] * 50)
+            return self.given(0, 1000, r.randint(6, 40), r.randint(2, 12), 0, self.given(self.given(0, 0, 0, state)), 1, 1,
+                              *[0] * 10)
+        self.looks = [look() for _ in range(100)]
+        self.set(LOOKS - 4, 0, self.given(*self.looks), 100)
+        level = self.give(bytes(0x1C4))
+        self.uc.mem_write(level + 0x5C, bytes([r.randint(0, 2)]))       # what its water is called
+        self.set(LEVEL, level)
+        editor = self.give(bytes(0x1600))
+        try:
+            got = self.run(PAGES, editor, editor + 0x14D4)
+        except Stuck as e:              # a font too wide for the panel: by both, or it's a difference
+            if "UC_ERR_EXCEPTION" not in str(e):
+                raise
+            self.stuck = "divided by 0"
+            return self.stuck
+        return [got, [self.shown_argument(v) for v in struct.unpack("<9I", self.uc.mem_read(editor + 0x14D4, 36))],
+                hash(bytes(self.uc.mem_read(editor, 0x14D4))), len(self.live)]
+
+    def ground(self) -> list[int]:
+        """The heights, and those the level's copy has."""
+        return [hash(bytes(self.uc.mem_read(at, 0x20000))) for at in (HEIGHTS, HEIGHTS_KEPT)]
+
+    def slopes(self, r: random.Random) -> object:
+        """A level's ground, and its slopes limited: round what a brush changed,
+        from the level's middle, and everywhere."""
+        left, top = r.choice((0, 4, r.randint(4, 200))), r.choice((0, 4, r.randint(4, 200)))
+        right, bottom = min(255, left + r.randint(6, 40)), min(255, top + r.randint(6, 40))
+        level = self.give(bytes(0x1C4))
+        self.set(level + 8, left, top, right, bottom)
+        self.set(LEVEL, level)
+        self.set(SHOWN, r.choice((0, level)))
+        rise, flat, around = r.choice((0, 90, 600, 3000)), r.random(), r.randint(0x300, 0x1000)
+        for y in range(max(0, top - 2), min(256, bottom + 3)):
+            for x in range(max(0, left - 2), min(256, right + 3)):
+                at = y * 256 + x
+                self.uc.mem_write(KIND_GRID + at, bytes([r.randint(0, 7) | r.choice((0, 0x80))]))
+                up = around + (0 if r.random() < flat else r.randint(0, rise))
+                self.uc.mem_write(HEIGHTS + at * 2, struct.pack("<H", up))
+                self.uc.mem_write(HEIGHTS_KEPT + at * 2, struct.pack("<H", up & 0xFFF))
+        out: list[object] = []
+        for _ in range(3):
+            how = r.randint(0, 3)
+            area = left, top, right, bottom
+            if how > 1 and right - left > 1 and bottom - top > 1:
+                x, y = r.randint(left, right - 2), r.randint(top, bottom - 2)
+                area = x, y, r.randint(x + 1, right), r.randint(y + 1, bottom)
+                if how == 3:            # a brush over the level's edge
+                    x, y, off = r.randint(left, right - 1), r.randint(top, bottom - 1), r.randint(0, 4)
+                    area = max(left, x - off), max(top, y - off), min(right, x + off + 1), min(bottom, y + off + 1)
+            if area[2] > area[0] and area[3] > area[1]:
+                out.append((area, self.run(SLOPES, 0x1234, *area, int(how in (1, 2)), r.choice((0x200, 0x200, 0x80, 0x700)))))
+                out.extend(self.ground())
+                for _ in range(6):      # the brush again
+                    at = r.randint(top, bottom - 1) * 256 + r.randint(left, right - 1)
+                    self.uc.mem_write(HEIGHTS + at * 2, struct.pack("<H", r.randint(0x300, 0x1A3F)))
+        return out, len(self.live)
 
     def beams(self, r: random.Random) -> object:
         """A tree drawn for an effect between two places before the camera."""
@@ -1022,7 +1201,7 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video, "beams": Machine.beams,
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "slopes": Machine.slopes, "panel": Machine.panel, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video, "beams": Machine.beams,
        "sprites": Machine.sprites,
        "layout": Machine.layout}
 

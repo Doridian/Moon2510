@@ -22,6 +22,26 @@ static __forceinline int occupied(DWORD cell, int layer)
 #define ON_GROUND(x, y, layer) FUN_005499b0(x, y, layer, (CountedObject **)&waiting)
 #define IN_AIR(x, y, height) object_at_height(x, y, height, (CountedObject **)&waiting)
 
+// Its tile, or its place in the air, nobody's
+static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
+{
+    if (!(vehicle->flags & 0x20000 && occupied(g_tiles[y][x], layer) == 4)
+        && !(vehicle->flags & 0x8000000)) {
+        vehicle->FUN_00547ad0(vehicle->flies() ? 0x20 : 0x10, x, y, layer, 0);
+        if (vehicle->flies() && vehicle->route) {
+            if (vehicle->route <= 15) {
+                vehicle->FUN_004b22f0(0, x, y, top_half(x, y), ((int)vehicle->route & 15) - 1, 1);
+            } else {
+                vehicle->LS_004b2930(x, y, 1);
+                vehicle->FUN_004b22f0(0, x, y, ((int)vehicle->route & 15) - 1,
+                             ((int)(vehicle->route >> 4) & 15) - 1, 1);
+            }
+        } else {
+            vehicle->FUN_00547380(0, x, y, layer, 1);
+        }
+    }
+}
+
 void Vehicle::FUN_004a6000(int a)
 {
     CountedObject *object = 0;
@@ -50,21 +70,7 @@ void Vehicle::FUN_004a6000(int a)
         y = tile_y();
         layer = position.z >> 13;
         if (flags & 4) {
-            if (!(flags & 0x20000 && occupied(g_tiles[y][x], layer) == 4)
-                && !(flags & 0x8000000)) {
-                FUN_00547ad0(flies() ? 0x20 : 0x10, x, y, layer, 0);
-                if (flies() && route) {
-                    if (route <= 15) {
-                        FUN_004b22f0(0, x, y, top_half(x, y), ((int)route & 15) - 1, 1);
-                    } else {
-                        LS_004b2930(x, y, 1);
-                        FUN_004b22f0(0, x, y, ((int)route & 15) - 1,
-                                     ((int)(route >> 4) & 15) - 1, 1);
-                    }
-                } else {
-                    FUN_00547380(0, x, y, layer, 1);
-                }
-            }
+            free_tiles(this, x, y, layer);
             place_at(&position, &heading, 2);
             if (flags & 0x2000 && !(flags & 0x8000000)) {
                 int to_x = x, to_y = y;

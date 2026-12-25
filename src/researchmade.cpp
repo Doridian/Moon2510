@@ -442,6 +442,105 @@ extern "C" int __stdcall FUN_00510a50(Dialog *window)
 
 // --- the tree ---------------------------------------------------------------------------
 
+// The right button let go over an item: out of the queue
+static __forceinline void take_out_of_queue(ResearchTree *dialog, int param)
+{
+    if (dialog->field_18c) {
+        dialog->field_18c = 0;
+        dialog->field_188 = 0;
+        return;
+    }
+    for (int i = 0; i < dialog->field_124.count; i++) {
+        Button *button = dialog->field_124.elements[i];
+        if (!button)
+            continue;
+        POINT point;
+        point.x = LOWORD(param);
+        point.y = HIWORD(param);
+        if (!PtInRect(&button->screen_place, point))
+            continue;
+        if (i < dialog->field_138.count && !dialog->field_138.elements[i]->field_4
+            && in_queue(g_interface->get_part()->FUN_004c96b0(),
+                        dialog->field_138.elements[i]->field_0) != -1)
+            g_interface->FUN_0048d390(dialog->field_138.elements[i]->field_0);
+        return;
+    }
+}
+
+// A key let go: the tree moved by a row or column with the player's own keys, by a page
+// or to an end with the others
+static __forceinline void take_key(ResearchTree *dialog, int id, int param)
+{
+    if ((BYTE)param == VK_ESCAPE) {
+        dialog->close(-1);
+        return;
+    }
+    if (commands_are_blocked())
+        return;
+    int paused = 0;
+    if (g_interface->FUN_00483a40(DAT_00a3d2a5, &paused)) {
+        if (!paused)
+            return;
+        SAY_PAUSED(dialog, 0x6049, DAT_00780afc, DAT_00780b00, FUN_00513d80)
+        return;
+    }
+    if (DAT_0075e720 != -1 && FUN_00483c00(DAT_0075e720, DAT_00a3d2a5)) {
+        if (dialog->first_row > 0) {
+            dialog->first_row--;
+            dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
+        }
+        dialog->FUN_005138f0();
+        return;
+    }
+    if (DAT_0075e724 != -1 && FUN_00483c00(DAT_0075e724, DAT_00a3d2a5)) {
+        dialog->FUN_00513b00(0);
+        return;
+    }
+    if (DAT_0075e718 != -1 && FUN_00483c00(DAT_0075e718, DAT_00a3d2a5)) {
+        if (dialog->first_column > 0) {
+            dialog->first_column--;
+            dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
+        }
+        dialog->FUN_005138f0();
+        return;
+    }
+    if (DAT_0075e71c != -1 && FUN_00483c00(DAT_0075e71c, DAT_00a3d2a5)) {
+        dialog->FUN_00513a50(0);
+        return;
+    }
+    switch ((BYTE)param) {
+    case VK_PRIOR:
+        if (dialog->first_row > 0) {
+            dialog->first_row -= dialog->field_fc;
+            if (dialog->first_row < 0)
+                dialog->first_row = 0;
+            dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
+        }
+        dialog->FUN_005138f0();
+        return;
+    case VK_NEXT:
+        dialog->FUN_00513b00(1);
+        return;
+    case VK_HOME:
+        if (dialog->first_row > 0) {
+            dialog->first_row = 0;
+            dialog->FUN_00513df0(dialog->first_column, 0);
+        }
+        dialog->FUN_005138f0();
+        return;
+    case VK_END:
+        if (dialog->field_d8 - dialog->first_row > dialog->field_fc) {
+            dialog->first_row = dialog->field_d8 - dialog->field_fc;
+            if (dialog->first_row < 0)
+                dialog->first_row = 0;
+            dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
+        }
+        dialog->FUN_005138f0();
+        return;
+    }
+    default_dialog_procedure(dialog, 0x101, id, param);
+}
+
 extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
                                       int param);
 
@@ -605,100 +704,12 @@ extern "C" int __stdcall FUN_00512ed0(Dialog *window, unsigned message, int id,
         DAT_00781454 = 0;
         FUN_0050a480(1);
         return 1;
-    case 0x101: {                       // a key let go
-        if ((BYTE)param == VK_ESCAPE) {
-            dialog->close(-1);
-            return 1;
-        }
-        if (commands_are_blocked())
-            return 1;
-        int paused = 0;
-        if (g_interface->FUN_00483a40(DAT_00a3d2a5, &paused)) {
-            if (!paused)
-                return 1;
-            SAY_PAUSED(dialog, 0x6049, DAT_00780afc, DAT_00780b00, FUN_00513d80)
-            return 1;
-        }
-        if (DAT_0075e720 != -1 && FUN_00483c00(DAT_0075e720, DAT_00a3d2a5)) {
-            if (dialog->first_row > 0) {
-                dialog->first_row--;
-                dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
-            }
-            dialog->FUN_005138f0();
-            return 1;
-        }
-        if (DAT_0075e724 != -1 && FUN_00483c00(DAT_0075e724, DAT_00a3d2a5)) {
-            dialog->FUN_00513b00(0);
-            return 1;
-        }
-        if (DAT_0075e718 != -1 && FUN_00483c00(DAT_0075e718, DAT_00a3d2a5)) {
-            if (dialog->first_column > 0) {
-                dialog->first_column--;
-                dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
-            }
-            dialog->FUN_005138f0();
-            return 1;
-        }
-        if (DAT_0075e71c != -1 && FUN_00483c00(DAT_0075e71c, DAT_00a3d2a5)) {
-            dialog->FUN_00513a50(0);
-            return 1;
-        }
-        switch ((BYTE)param) {
-        case VK_PRIOR:
-            if (dialog->first_row > 0) {
-                dialog->first_row -= dialog->field_fc;
-                if (dialog->first_row < 0)
-                    dialog->first_row = 0;
-                dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
-            }
-            dialog->FUN_005138f0();
-            return 1;
-        case VK_NEXT:
-            dialog->FUN_00513b00(1);
-            return 1;
-        case VK_HOME:
-            if (dialog->first_row > 0) {
-                dialog->first_row = 0;
-                dialog->FUN_00513df0(dialog->first_column, 0);
-            }
-            dialog->FUN_005138f0();
-            return 1;
-        case VK_END:
-            if (dialog->field_d8 - dialog->first_row > dialog->field_fc) {
-                dialog->first_row = dialog->field_d8 - dialog->field_fc;
-                if (dialog->first_row < 0)
-                    dialog->first_row = 0;
-                dialog->FUN_00513df0(dialog->first_column, dialog->first_row);
-            }
-            dialog->FUN_005138f0();
-            return 1;
-        }
-        default_dialog_procedure(dialog, 0x101, id, param);
+    case 0x101:                       // a key let go
+        take_key(dialog, id, param);
         return 1;
-    }
-    case 0x205: {                       // the right button let go: out of the queue
-        if (dialog->field_18c) {
-            dialog->field_18c = 0;
-            dialog->field_188 = 0;
-            return 1;
-        }
-        for (int i = 0; i < dialog->field_124.count; i++) {
-            Button *button = dialog->field_124.elements[i];
-            if (!button)
-                continue;
-            POINT point;
-            point.x = LOWORD(param);
-            point.y = HIWORD(param);
-            if (!PtInRect(&button->screen_place, point))
-                continue;
-            if (i < dialog->field_138.count && !dialog->field_138.elements[i]->field_4
-                && in_queue(g_interface->get_part()->FUN_004c96b0(),
-                            dialog->field_138.elements[i]->field_0) != -1)
-                g_interface->FUN_0048d390(dialog->field_138.elements[i]->field_0);
-            return 1;
-        }
+    case 0x205:                       // the right button let go: out of the queue
+        take_out_of_queue(dialog, param);
         return 1;
-    }
     }
     if (!commands_are_blocked())
         return default_dialog_procedure(dialog, message, id, param);

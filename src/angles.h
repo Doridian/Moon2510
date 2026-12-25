@@ -14,7 +14,7 @@ extern "C" const int g_arc_tangents[257];
 static __forceinline void nearest(float value, int *at)
 {
 #ifdef PORT
-    *at = (int)lrintf(value);
+    *at = moon_fistp(value);
 #else
     __asm {
         fld value

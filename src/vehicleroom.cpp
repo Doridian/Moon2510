@@ -296,7 +296,7 @@ int Vehicle::make_room(int ticks, int from)
 static __forceinline void put_effect(Vehicle *vehicle, CountedObject *&slot, int kind,
                                      int place, const Position &point, int stays, int b)
 {
-    PuffSource *room = (PuffSource *)allocate_effect(0xac);
+    PuffSource *room = (PuffSource *)allocate_effect(sizeof(PuffSource));
     PuffSource *effect = room ? room->construct() : 0;
     let_go(slot);
     slot = effect;

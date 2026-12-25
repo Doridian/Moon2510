@@ -247,9 +247,10 @@ void ConstructionDialog::FUN_005058d0(int model)
         building = (Building *)g_models_shown.elements[i];
         int unpowered = building->is_on == 0;
         int unmanned = building->is_to_be_on == 0;
+        unsigned kept = building->flags & 8;
         int base = g_interface->get_part()->is_base == 1;
         FUN_004ff840(i - first_model, &DAT_00780d04, number, base, unmanned, unpowered,
-                     building->flags & 8, building->FUN_00411370(),
+                     kept, building->FUN_00411370(),
                      field_40c.elements[i] * 100 / building->max_hp(), shield, meshes,
                      look);
     }
@@ -735,6 +736,63 @@ TEXT_ELSEWHERE(DAT_00780d74, FUN_00500820)
 TEXT_ELSEWHERE(DAT_00780d70, FUN_005007f0)
 extern "C" BYTE DAT_00780d90;
 
+// How whole it is, as a bar: two of them, with a shield's bar over it, and alone
+static __forceinline void add_life_bars(ConstructionDialog *dialog, int index, int hp,
+                                        int shield, const RECT &place, MeshButton *button,
+                                        RECT &text, ProgressBar *&bar)
+{
+    bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
+    bar = bar ? bar->construct() : 0;
+    int inset = scaled(-2.0f);
+    text.left = place.left - inset;
+    if (dialog->field_254)
+        text.top = place.top - inset;
+    else
+        text.top = inset - g_looks[LOOK_BAR]->height + place.bottom;
+    text.right = (place.right - place.left) * 2 / 3 + text.left;
+    text.bottom = g_looks[LOOK_BAR]->height + text.top;
+    bar->FUN_00630a10(shield >= 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
+                      index + 0x6d80, g_looks[LOOK_BAR]);
+    bar->set_range(0, 100);
+    bar->set_value(hp);
+    add_control(dialog->field_3c0, bar);
+
+    bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
+    bar = bar ? bar->construct() : 0;
+    inset = scaled(-2.0f);
+    text.left = place.left - inset;
+    if (!dialog->field_254)
+        text.top = inset - g_looks[LOOK_BAR]->height + place.bottom;
+    else if (dialog->field_25c)
+        text.top = g_looks[LOOK_SHIELD_BAR]->height - inset * 2 + place.top;
+    else
+        text.top = place.top - inset;
+    text.right = (place.right - place.left) * 2 / 3 + text.left;
+    text.bottom = g_looks[LOOK_BAR]->height + text.top;
+    bar->FUN_00630a10(shield < 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
+                      dialog->field_274 + 0x6d80 + index, g_looks[LOOK_BAR]);
+    bar->set_range(0, 100);
+    bar->set_value(hp);
+    add_control(dialog->field_3d4, bar);
+}
+
+// The number of the group it's in
+static __forceinline void add_number(ConstructionDialog *dialog, int index, int number, int base,
+                                     MeshButton *button, RECT &text)
+{
+    if (number != -1 && DAT_00746590) {
+        if (base) {
+            START_STATIC(DAT_00780d74, DAT_00780d90, 0x40, FUN_00500820)
+            look_up(DAT_00780d74, "translateInterfaceOurBasePrefix");
+            format_wide(&DAT_00780d8c, L"%s%d", DAT_00780d74.chars(), number);
+        } else
+            format_wide(&DAT_00780d8c, L"%d", number);
+    } else
+        empty_text(DAT_00780d8c);
+    add_control(dialog->field_384, (Control *)put_text(DAT_00780d8c.chars(), 0x90000002, &text,
+                                               button, index + 0x6c00));
+}
+
 void ConstructionDialog::FUN_004ff840(int index, WideText *name, int number, int base, int a,
                                       int b, unsigned kept, int changed, int hp, int shield,
                                       Mesh **meshes, const Type_004e4970 *look)
@@ -814,17 +872,7 @@ void ConstructionDialog::FUN_004ff840(int index, WideText *name, int number, int
     text.left = place.right - (place.right - place.left) / 4;
     text.bottom = place.bottom;
     text.top = place.bottom - line;
-    if (number != -1 && DAT_00746590) {
-        if (base) {
-            START_STATIC(DAT_00780d74, DAT_00780d90, 0x40, FUN_00500820)
-            look_up(DAT_00780d74, "translateInterfaceOurBasePrefix");
-            format_wide(&DAT_00780d8c, L"%s%d", DAT_00780d74.chars(), number);
-        } else
-            format_wide(&DAT_00780d8c, L"%d", number);
-    } else
-        empty_text(DAT_00780d8c);
-    add_control(field_384, (Control *)put_text(DAT_00780d8c.chars(), 0x90000002, &text,
-                                               button, index + 0x6c00));
+    add_number(this, index, number, base, button, text);
     text.left = place.left;
     text.top = place.top;
     text.right = (place.right - place.left) * 3 / 4 + place.left;
@@ -846,40 +894,7 @@ void ConstructionDialog::FUN_004ff840(int index, WideText *name, int number, int
                                                button, index + 0x6d00));
     ProgressBar *bar;
     if (field_258 && g_looks[LOOK_BAR]) {
-        // Two of them: with a shield's bar over it, and alone
-        bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
-        bar = bar ? bar->construct() : 0;
-        int inset = scaled(-2.0f);
-        text.left = place.left - inset;
-        if (field_254)
-            text.top = place.top - inset;
-        else
-            text.top = inset - g_looks[LOOK_BAR]->height + place.bottom;
-        text.right = (place.right - place.left) * 2 / 3 + text.left;
-        text.bottom = g_looks[LOOK_BAR]->height + text.top;
-        bar->FUN_00630a10(shield >= 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
-                          index + 0x6d80, g_looks[LOOK_BAR]);
-        bar->set_range(0, 100);
-        bar->set_value(hp);
-        add_control(field_3c0, bar);
-
-        bar = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
-        bar = bar ? bar->construct() : 0;
-        inset = scaled(-2.0f);
-        text.left = place.left - inset;
-        if (!field_254)
-            text.top = inset - g_looks[LOOK_BAR]->height + place.bottom;
-        else if (field_25c)
-            text.top = g_looks[LOOK_SHIELD_BAR]->height - inset * 2 + place.top;
-        else
-            text.top = place.top - inset;
-        text.right = (place.right - place.left) * 2 / 3 + text.left;
-        text.bottom = g_looks[LOOK_BAR]->height + text.top;
-        bar->FUN_00630a10(shield < 0 ? 0x80800000 : 0x90800000, &text, button->field_84,
-                          field_274 + 0x6d80 + index, g_looks[LOOK_BAR]);
-        bar->set_range(0, 100);
-        bar->set_value(hp);
-        add_control(field_3d4, bar);
+        add_life_bars(this, index, hp, shield, place, button, text, bar);
     }
     if (field_25c && g_looks[LOOK_SHIELD_BAR]
         && (!field_258 || g_looks[LOOK_BAR])) {

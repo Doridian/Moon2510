@@ -367,7 +367,7 @@ extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFo
                             *above = larger(*above, size);
                     }
                     float tall = (float)size;
-                    width += (int)((float)(part.right - part.left) / (part.bottom - part.top) * tall);
+                    width += (int)(__int64)((float)(part.right - part.left) / (part.bottom - part.top) * tall);
                     if (!paragraph || !broken) {
                         if (above && character == 'j')
                             *above = larger(*above, (int)(tall * 0.6666667f + 0.5f));

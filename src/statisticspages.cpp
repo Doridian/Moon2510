@@ -179,6 +179,135 @@ static __forceinline int width_of(const WideText &text, Look *look)
     return size.cx;
 }
 
+// The bar of a player's number, or none
+static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int i, int control, int j)
+{
+    if (page->graph_lines.elements[i].field_8 & 1) {
+        ProgressBar *made = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
+        made = made ? made->construct() : 0;
+        made->FUN_00630a10(0x90800000, &bar, page, control + 0x6e80, 0);
+        made->set_range(0, 100);
+        made->set_value(page->graph_lines.elements[i].field_44.elements[j]);
+        page->field_f0.set_at_grow(page->field_f0.count, made);
+    } else {
+        int index = page->field_f0.count;
+        page->field_f0.FUN_006c5cd0(index + 1, -1, 1);
+        page->field_f0.elements[index] = 0;
+    }
+}
+
+// The number itself, in the player's colour
+static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int i,
+                                     int control, int j)
+{
+    TextControl *number = (TextControl *)allocate_cleared(sizeof(TextControl));
+    number = number ? number->construct() : 0;
+    // The number of units of a kind the player never had is a dash
+    if (page->graph_lines.elements[i].field_8 & 0x20
+        && !page->graph_lines.elements[i].field_1c.elements[j])
+        DAT_0078097c.assign(L'-');
+    else
+        format_wide(&DAT_0078097c, L"%d", page->graph_lines.elements[i].field_30.elements[j]);
+    number->make_text(DAT_0078097c.chars(), 0x90000001, &place, page, control + 0x6f00,
+                      number_look);
+    number->control_flags = (page->field_98->elements[j].field_134 + 1) << 8 | number->control_flags & ~0x3f00;
+    number->update();
+    int index = page->field_dc.count;
+    page->field_dc.set_size(index + 1);
+    page->field_dc.elements[index] = number;
+}
+
+// The place of a column's picture, square and in the middle
+static __forceinline void place_picture(RECT &title, int line_height, int width, int x, int middle)
+{
+    int side = scaled(32.0f);
+    if (side >= line_height)
+        side = line_height;
+    title.left = (width - side) / 2 + x;
+    title.right = title.left + side;
+    title.top = (line_height - side) / 2 + middle;
+    title.bottom = title.top + side;
+}
+
+// The place of a column's name, on two lines where it's too wide
+static __forceinline void place_name(StatisticsPage *page, RECT &title, Look *look,
+                                     int line_height, int i, int width, int y, int middle,
+                                     int &column)
+{
+    if (wrap_text(&DAT_0078097c, width, look, 2, 0) > 1) {
+        title.top = y - scaled(0.0f) / 2;
+        title.bottom = title.top + line_height * 2;
+        if (page->graph_lines.elements[i].field_8 & 0x40) {
+            SIZE size = measure_text(DAT_0078097c.chars(), 0, look->found_font_first(0),
+                                     -1, 0);
+            if (size.cx > width) {
+                title.right = size.cx + title.left;
+                column = size.cx;
+            }
+        }
+    } else {
+        title.top = middle;
+        title.bottom = middle + line_height;
+    }
+}
+
+// The columns counted, the narrow ones of groups and the others, with the greatest number
+// of each
+static __forceinline void count_columns(StatisticsPage *page, int &columns, int &narrow,
+                                        int &most, int &narrow_most)
+{
+    int i, in_group = 0, left = 0, shown = 0, count = page->graph_lines.count;
+    for (i = 0; i < count; i++) {
+        if (!page->graph_lines.elements[i].field_4) {
+            left = page->graph_lines.elements[i].field_10;
+            in_group = 1;
+            continue;
+        }
+        if (!in_group) {
+            columns++;
+            if (most < page->field_c4.elements[shown])
+                most = page->field_c4.elements[shown];
+        } else {
+            narrow++;
+            if (!--left)
+                in_group = 0;
+            if (narrow_most < page->field_c4.elements[shown])
+                narrow_most = page->field_c4.elements[shown];
+        }
+        shown++;
+    }
+}
+
+// The names wider than their columns though they're cut in two get what they need, the
+// other columns what's left
+static __forceinline void share_width(StatisticsPage *page, Look *look, int room, int columns,
+                                      int narrow, int narrow_width, int &width)
+{
+    int wide_width = 0, wide = 0;
+    int count = page->graph_lines.count;
+    for (int i = 0; i < count; i++) {
+        if (!page->graph_lines.elements[i].field_4
+            || !(page->graph_lines.elements[i].field_8 & 0x40))
+            continue;
+        DAT_0078097c.ref(&page->graph_lines.elements[i].field_0);
+        if (wrap_text(&DAT_0078097c, width, look, 2, 0) > 1) {
+            int needed = width_of(DAT_0078097c, look);
+            if (needed > width) {
+                wide_width += needed;
+                wide++;
+            }
+        }
+    }
+    if (wide > 0) {
+        width = columns > 0 && columns > wide
+                    ? (room - (narrow - 2 + columns) * scaled(3.0f) - narrow_width * narrow - wide_width)
+                          / (columns - wide)
+                    : 0;
+        if (page->field_d8 && width > scaled(100.0f))
+            width = scaled(100.0f);
+    }
+}
+
 // A column for each line, its name above it, or a player's picture, and the
 // players' numbers in it, over their bars. The columns that a line without
 // numbers of its own names are as narrow as their numbers
@@ -194,27 +323,8 @@ void StatisticsPage::FUN_0051f5f0()
     int line_height = look->found_font_called(0)->line();
     int number_height = number_look->found_font_called(0)->line();
     int bar_height = g_looks[17]->height;
-    int columns = 0, narrow = 0, in_group = 0, left = 0, narrow_most = 0, most = 0, shown = 0;
-    int i, count = graph_lines.count;
-    for (i = 0; i < count; i++) {
-        if (!graph_lines.elements[i].field_4) {
-            left = graph_lines.elements[i].field_10;
-            in_group = 1;
-            continue;
-        }
-        if (!in_group) {
-            columns++;
-            if (most < field_c4.elements[shown])
-                most = field_c4.elements[shown];
-        } else {
-            narrow++;
-            if (!--left)
-                in_group = 0;
-            if (narrow_most < field_c4.elements[shown])
-                narrow_most = field_c4.elements[shown];
-        }
-        shown++;
-    }
+    int columns = 0, narrow = 0, narrow_most = 0, most = 0;
+    count_columns(this, columns, narrow, most, narrow_most);
     int room = inside.right + scaled(-2.0f) * 2 - inside.left;
     int narrow_width;
     if (narrow > 0) {
@@ -229,31 +339,7 @@ void StatisticsPage::FUN_0051f5f0()
         width = scaled(100.0f);
     format_wide(&DAT_0078097c, L"%d", most);
     int number_width = width_of(DAT_0078097c, number_look) - scaled(-3.0f) * 2;
-
-    // The names wider than their columns though they're cut in two get what
-    // they need, the other columns what's left
-    int wide_width = 0, wide = 0;
-    count = graph_lines.count;
-    for (i = 0; i < count; i++) {
-        if (!graph_lines.elements[i].field_4 || !(graph_lines.elements[i].field_8 & 0x40))
-            continue;
-        DAT_0078097c.ref(&graph_lines.elements[i].field_0);
-        if (wrap_text(&DAT_0078097c, width, look, 2, 0) > 1) {
-            int needed = width_of(DAT_0078097c, look);
-            if (needed > width) {
-                wide_width += needed;
-                wide++;
-            }
-        }
-    }
-    if (wide > 0) {
-        width = columns > 0 && columns > wide
-                    ? (room - (narrow - 2 + columns) * scaled(3.0f) - narrow_width * narrow - wide_width)
-                          / (columns - wide)
-                    : 0;
-        if (field_d8 && width > scaled(100.0f))
-            width = scaled(100.0f);
-    }
+    share_width(this, look, room, columns, narrow, narrow_width, width);
 
     int inset = scaled(-2.0f);
     int x = inside.left - inset;
@@ -263,9 +349,9 @@ void StatisticsPage::FUN_0051f5f0()
     int top, each;
     FUN_0051f460(&top, &each);
     int column = 0, wanted = 0, control = 0;
-    in_group = left = shown = 0;
-    count = graph_lines.count;
-    for (i = 0; i < count; i++) {
+    int in_group = 0, left = 0, shown = 0;
+    int count = graph_lines.count;
+    for (int i = 0; i < count; i++) {
         DAT_0078097c.ref(&graph_lines.elements[i].field_0);
         if (!graph_lines.elements[i].field_4) {
             title.left = x;
@@ -281,29 +367,9 @@ void StatisticsPage::FUN_0051f5f0()
             if (!(graph_lines.elements[i].field_8 & 8)) {
                 title.left = x;
                 title.right = x + width;
-                if (wrap_text(&DAT_0078097c, width, look, 2, 0) > 1) {
-                    title.top = y - scaled(0.0f) / 2;
-                    title.bottom = title.top + line_height * 2;
-                    if (graph_lines.elements[i].field_8 & 0x40) {
-                        SIZE size = measure_text(DAT_0078097c.chars(), 0, look->found_font_first(0),
-                                                 -1, 0);
-                        if (size.cx > width) {
-                            title.right = size.cx + title.left;
-                            column = size.cx;
-                        }
-                    }
-                } else {
-                    title.top = middle;
-                    title.bottom = middle + line_height;
-                }
+                place_name(this, title, look, line_height, i, width, y, middle, column);
             } else {
-                int side = scaled(32.0f);
-                if (side >= line_height)
-                    side = line_height;
-                title.left = (width - side) / 2 + x;
-                title.right = title.left + side;
-                title.top = (line_height - side) / 2 + middle;
-                title.bottom = title.top + side;
+                place_picture(title, line_height, width, x, middle);
             }
         } else {
             column = narrow_width;
@@ -356,32 +422,8 @@ void StatisticsPage::FUN_0051f5f0()
                 else
                     graph_lines.elements[i].field_44.add_sized(0);
             }
-            if (graph_lines.elements[i].field_8 & 1) {
-                ProgressBar *made = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
-                made = made ? made->construct() : 0;
-                made->FUN_00630a10(0x90800000, &bar, this, control + 0x6e80, 0);
-                made->set_range(0, 100);
-                made->set_value(graph_lines.elements[i].field_44.elements[j]);
-                field_f0.set_at_grow(field_f0.count, made);
-            } else {
-                int index = field_f0.count;
-                field_f0.FUN_006c5cd0(index + 1, -1, 1);
-                field_f0.elements[index] = 0;
-            }
-            TextControl *number = (TextControl *)allocate_cleared(sizeof(TextControl));
-            number = number ? number->construct() : 0;
-            // The number of units of a kind the player never had is a dash
-            if (graph_lines.elements[i].field_8 & 0x20 && !graph_lines.elements[i].field_1c.elements[j])
-                DAT_0078097c.assign(L'-');
-            else
-                format_wide(&DAT_0078097c, L"%d", graph_lines.elements[i].field_30.elements[j]);
-            number->make_text(DAT_0078097c.chars(), 0x90000001, &place, this, control + 0x6f00,
-                              number_look);
-            number->control_flags = (field_98->elements[j].field_134 + 1) << 8 | number->control_flags & ~0x3f00;
-            number->update();
-            int index = field_dc.count;
-            field_dc.set_size(index + 1);
-            field_dc.elements[index] = number;
+            add_bar(this, bar, i, control, j);
+            add_number(this, place, number_look, i, control, j);
         }
         x += column - scaled(-3.0f);
         shown++;
@@ -498,6 +540,86 @@ static __forceinline int most_of(StatisticsPage *page, int what)
     look_up(string, key);                                                       \
     name.ref(&string);
 
+// The units built, destroyed and lost, and those there are by their experience
+static __forceinline void add_unit_lines(StatisticsPage *page, unsigned &bits, int &i)
+{
+    START_STATIC(DAT_007809a0, DAT_007809b0, 8, FUN_0051eac0)
+    START_STATIC(DAT_0078099c, DAT_007809b0, 0x10, FUN_0051ea90)
+    START_STATIC(DAT_00780998, DAT_007809b0, 0x20, FUN_0051ea60)
+    START_STATIC(DAT_00780994, DAT_007809b0, 0x40, FUN_0051ea30)
+    START_STATIC(DAT_00780990, DAT_007809b0, 0x80, FUN_0051ea00)
+    if (!DAT_007809a0.buffer->length) {
+        look_up_text(&DAT_007809a0, "translateStatisticsUnitsBuild");
+        look_up_text(&DAT_0078099c, "translateStatisticsUnitsDestroyed");
+        look_up_text(&DAT_00780998, "translateStatisticsUnitsLost");
+        look_up_text(&DAT_00780994, "translateStatisticsExperience");
+    }
+    bits |= 4;
+    add_line(page->graph_lines, New_line(&DAT_007809a0, 1, bits, 2, 0, -1, -1));
+    add_line(page->graph_lines, New_line(&DAT_0078099c, 1, bits, 56, 0, -1, -1));
+    add_line(page->graph_lines, New_line(&DAT_00780998, 1, bits, 13, 0, -1, -1));
+    // The vehicles by experience: nine columns under one name
+    add_line(page->graph_lines, New_line(&DAT_00780994, 0, 0, -1, 9, -1, -1));
+    for (i = 14; i < 23; i++) {
+        format_wide(&DAT_007809f4, L"%d", i - 14);
+        add_line(page->graph_lines, New_line(&DAT_007809f4, 1, 0x24, i, 0, -1, -1));
+    }
+    page->field_d8 = 0;
+}
+
+// The money mined, what it was spent on, and what was given or sent away
+static __forceinline void add_money_lines(StatisticsPage *page, unsigned &bits, int &whole)
+{
+    START_STATIC(DAT_007809c4, DAT_007809d4, 8, FUN_0051ec40)
+    START_STATIC(DAT_007809c0, DAT_007809d4, 0x10, FUN_0051ec10)
+    START_STATIC(DAT_007809bc, DAT_007809d4, 0x20, FUN_0051ebe0)
+    START_STATIC(DAT_007809b8, DAT_007809d4, 0x40, FUN_0051ebb0)
+    START_STATIC(DAT_007809b4, DAT_007809d4, 0x80, FUN_0051eb80)
+    START_STATIC(DAT_007809ac, DAT_007809b0, 1, FUN_0051eb50)
+    START_STATIC(DAT_007809a8, DAT_007809b0, 2, FUN_0051eb20)
+    START_STATIC(DAT_007809a4, DAT_007809b0, 4, FUN_0051eaf0)
+    if (!DAT_007809c4.buffer->length) {
+        look_up_text(&DAT_007809c4, "translateStatisticsMoneyTotal");
+        look_up_text(&DAT_007809c0, "translateStatisticsMoneySpent");
+        look_up_text(&DAT_007809bc, "translateStatisticsBuildingsCost");
+        look_up_text(&DAT_007809b8, "translateStatisticsUnitsCost");
+        look_up_text(&DAT_007809b4, "translateStatisticsResearchesCost");
+        look_up_text(&DAT_007809ac, "translateStatisticsAmmoCost");
+        look_up_text(&DAT_007809a8, "translateStatisticsMoneyGiven");
+        look_up_text(&DAT_007809a4, "translateStatisticsMoneySentToBase");
+    }
+    // The bars of what the money went on are parts of what was spent
+    bits |= 4;
+    add_line(page->graph_lines, New_line(&DAT_007809c0, 1, bits, 6, 0, -1, -1));
+    whole = page->graph_lines.count - 1;
+    bits |= 0x10;
+    add_line(page->graph_lines, New_line(&DAT_007809bc, 1, bits, 7, 0, whole, -1));
+    add_line(page->graph_lines, New_line(&DAT_007809b8, 1, bits, 8, 0, whole, -1));
+    add_line(page->graph_lines, New_line(&DAT_007809b4, 1, bits, 9, 0, whole, -1));
+    if (most_of(page, 10) > 0)
+        add_line(page->graph_lines, New_line(&DAT_007809ac, 1, bits, 10, 0, whole, -1));
+    if (most_of(page, 11) > 0)
+        add_line(page->graph_lines, New_line(&DAT_007809a8, 1, bits, 11, 0, whole, -1));
+    if (most_of(page, 12) > 0)
+        add_line(page->graph_lines, New_line(&DAT_007809a4, 1, bits, 12, 0, whole, -1));
+    page->field_d8 = 0;
+}
+
+// A line summed over the players, and the most of them
+static __forceinline void add_up(StatisticsPage *page, int what)
+{
+    int all = 0, most = 0;
+    int parts = page->field_98->count;
+    for (int j = 0; j < parts; j++) {
+        int number = page->FUN_0051f140(j, what);
+        all += number;
+        if (number > most)
+            most = number;
+    }
+    page->field_b0.add(all);
+    page->field_c4.add(most);
+}
+
 int StatisticsPage::FUN_0051b3c0(TabControl *tabs, int index, int kind)
 {
     WideText name;
@@ -554,63 +676,10 @@ int StatisticsPage::FUN_0051b3c0(TabControl *tabs, int index, int kind)
         field_d8 = 0;
         break;
     case 1:
-        START_STATIC(DAT_007809c4, DAT_007809d4, 8, FUN_0051ec40)
-        START_STATIC(DAT_007809c0, DAT_007809d4, 0x10, FUN_0051ec10)
-        START_STATIC(DAT_007809bc, DAT_007809d4, 0x20, FUN_0051ebe0)
-        START_STATIC(DAT_007809b8, DAT_007809d4, 0x40, FUN_0051ebb0)
-        START_STATIC(DAT_007809b4, DAT_007809d4, 0x80, FUN_0051eb80)
-        START_STATIC(DAT_007809ac, DAT_007809b0, 1, FUN_0051eb50)
-        START_STATIC(DAT_007809a8, DAT_007809b0, 2, FUN_0051eb20)
-        START_STATIC(DAT_007809a4, DAT_007809b0, 4, FUN_0051eaf0)
-        if (!DAT_007809c4.buffer->length) {
-            look_up_text(&DAT_007809c4, "translateStatisticsMoneyTotal");
-            look_up_text(&DAT_007809c0, "translateStatisticsMoneySpent");
-            look_up_text(&DAT_007809bc, "translateStatisticsBuildingsCost");
-            look_up_text(&DAT_007809b8, "translateStatisticsUnitsCost");
-            look_up_text(&DAT_007809b4, "translateStatisticsResearchesCost");
-            look_up_text(&DAT_007809ac, "translateStatisticsAmmoCost");
-            look_up_text(&DAT_007809a8, "translateStatisticsMoneyGiven");
-            look_up_text(&DAT_007809a4, "translateStatisticsMoneySentToBase");
-        }
-        // The bars of what the money went on are parts of what was spent
-        bits |= 4;
-        add_line(graph_lines, New_line(&DAT_007809c0, 1, bits, 6, 0, -1, -1));
-        whole = graph_lines.count - 1;
-        bits |= 0x10;
-        add_line(graph_lines, New_line(&DAT_007809bc, 1, bits, 7, 0, whole, -1));
-        add_line(graph_lines, New_line(&DAT_007809b8, 1, bits, 8, 0, whole, -1));
-        add_line(graph_lines, New_line(&DAT_007809b4, 1, bits, 9, 0, whole, -1));
-        if (most_of(this, 10) > 0)
-            add_line(graph_lines, New_line(&DAT_007809ac, 1, bits, 10, 0, whole, -1));
-        if (most_of(this, 11) > 0)
-            add_line(graph_lines, New_line(&DAT_007809a8, 1, bits, 11, 0, whole, -1));
-        if (most_of(this, 12) > 0)
-            add_line(graph_lines, New_line(&DAT_007809a4, 1, bits, 12, 0, whole, -1));
-        field_d8 = 0;
+        add_money_lines(this, bits, whole);
         break;
     case 2:
-        START_STATIC(DAT_007809a0, DAT_007809b0, 8, FUN_0051eac0)
-        START_STATIC(DAT_0078099c, DAT_007809b0, 0x10, FUN_0051ea90)
-        START_STATIC(DAT_00780998, DAT_007809b0, 0x20, FUN_0051ea60)
-        START_STATIC(DAT_00780994, DAT_007809b0, 0x40, FUN_0051ea30)
-        START_STATIC(DAT_00780990, DAT_007809b0, 0x80, FUN_0051ea00)
-        if (!DAT_007809a0.buffer->length) {
-            look_up_text(&DAT_007809a0, "translateStatisticsUnitsBuild");
-            look_up_text(&DAT_0078099c, "translateStatisticsUnitsDestroyed");
-            look_up_text(&DAT_00780998, "translateStatisticsUnitsLost");
-            look_up_text(&DAT_00780994, "translateStatisticsExperience");
-        }
-        bits |= 4;
-        add_line(graph_lines, New_line(&DAT_007809a0, 1, bits, 2, 0, -1, -1));
-        add_line(graph_lines, New_line(&DAT_0078099c, 1, bits, 56, 0, -1, -1));
-        add_line(graph_lines, New_line(&DAT_00780998, 1, bits, 13, 0, -1, -1));
-        // The vehicles by experience: nine columns under one name
-        add_line(graph_lines, New_line(&DAT_00780994, 0, 0, -1, 9, -1, -1));
-        for (i = 14; i < 23; i++) {
-            format_wide(&DAT_007809f4, L"%d", i - 14);
-            add_line(graph_lines, New_line(&DAT_007809f4, 1, 0x24, i, 0, -1, -1));
-        }
-        field_d8 = 0;
+        add_unit_lines(this, bits, i);
         break;
     case 3:
         for (i = 0; i < field_98->count; i++)
@@ -636,16 +705,7 @@ int StatisticsPage::FUN_0051b3c0(TabControl *tabs, int index, int kind)
         if (!graph_lines.elements[i].field_4)
             continue;
         int what = graph_lines.elements[i].field_c;
-        int all = 0, most = 0;
-        int parts = field_98->count;
-        for (int j = 0; j < parts; j++) {
-            int number = FUN_0051f140(j, what);
-            all += number;
-            if (number > most)
-                most = number;
-        }
-        field_b0.add(all);
-        field_c4.add(most);
+        add_up(this, what);
     }
     FUN_0051f5f0();
     name.release();

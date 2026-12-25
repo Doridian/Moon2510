@@ -1014,11 +1014,13 @@ extern "C" int FUN_0060a630()
         // From each cell towards the sun, a cell at a time along the longer
         // way, until the ground is higher than the ray
         SunDirection sun = g_sun_vector;
+        // At sunrise and sunset the sun's height is 0 and what's divided by it infinite:
+        // the original takes the lower half of a conversion to 64 bits, which is 0, no step
         float scale = 32.0f / sun.direction[2];
-        int far_x = (int)(sun.direction[0] * scale);
-        int far_y = (int)(sun.direction[1] * scale);
-        int rise_x = (int)(sun.direction[2] / sun.direction[0] * 256.0f);
-        int rise_y = (int)(sun.direction[2] / sun.direction[1] * 256.0f);
+        int far_x = (int)(__int64)(sun.direction[0] * scale);
+        int far_y = (int)(__int64)(sun.direction[1] * scale);
+        int rise_x = (int)(__int64)(sun.direction[2] / sun.direction[0] * 256.0f);
+        int rise_y = (int)(__int64)(sun.direction[2] / sun.direction[1] * 256.0f);
         int step_x = 1, step_y = 1;
         if (far_x < 0) {
             step_x = -1;
@@ -1990,7 +1992,7 @@ extern "C" void FUN_006111e0()
                 continue;
             if (!(g_tiles[y][x] & TUNNEL))
                 continue;
-            int away = (int)(g_cell_looks.elements[cell_index(x, y)].distance / DAT_00751908
+            int away = (int)(__int64)(g_cell_looks.elements[cell_index(x, y)].distance / DAT_00751908
                              * (1 / 256.0f));
             DAT_00a20398->use(DAT_007b00a0[y][x], 0x1000 - away - DAT_00a30880);
             g_blend_alpha();
@@ -2294,7 +2296,7 @@ extern "C" void FUN_0060d7a0()
             if (!tunnel && !(g_tiles[y][x] & 0xf8000000) && !arrows
                 && !(DAT_007518ec && KIND(0, 0) == ROCK))
                 continue;
-            int away = 0x1000 - (int)((double)(1 / 256.0f) / DAT_00751908 * g_cell_looks.elements[at].distance);
+            int away = 0x1000 - (int)(__int64)((double)(1 / 256.0f) / DAT_00751908 * g_cell_looks.elements[at].distance);
             if (kinds)
                 DAT_00a20388->use(FUN_0056c310(x, y, 1), away - DAT_00a30880);
             else if (tunnel)

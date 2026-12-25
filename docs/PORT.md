@@ -69,7 +69,7 @@ Counted from clang's errors, each place once, as the headers grew:
 | a temporary's address, or a reference to one | 70 | `TEMPORARY()` in `src/port.h`; an overload |
 | a loop's variable used after it (VC6's `for` scope) | 13 | declared before the loop |
 | `__try` | 20 | the block without its handler: "Faults caught" |
-| `__asm` | 8 | all `fistp`: `lrintf` |
+| `__asm` | 8 | all `fistp`: `moon_fistp()` in `port/include/msvc.h` |
 | the arguments found by the last named one's address | 11 | `ARGUMENTS_AFTER()`: `va_start`. It compiled and would have read garbage |
 | `long`, 64 bits wide on Linux | 32 | `LONG` and `DWORD` |
 | addresses in 32-bit integers | about 100, 37 of them only printed | the printed ones: `SHOWN_ADDRESS()`; the others are below |
@@ -132,7 +132,7 @@ names the install (`orig-lostsouls` with `make port-play`).
   where their 32-bit ALSA plugins are; `MOON_SOUND` names another. Without
   ALSA's library or a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, the
-  main menu's network and editor answer with a message, and a function that
+  main menu's network answers with a message, and a function that
   isn't written is a line of the log ("gone on without") and gives 0.
   `MOON_GO_ON=0` ends the program there instead, as the replay does.
 - A crash writes where it was and the last hundred things done (keys, buttons,
@@ -305,6 +305,14 @@ relies on both being the same bytes, so these must be aliases, at the offset
 the field has in the new layout. In 64 bits that's only safe if `src/` says
 which field it is.
 
+On x86-64 the compilers count on an array of 16 bytes or more being at a
+multiple of 16 (clang++ reads them with `movaps`), and an alias is where its
+owner puts it. So a global that reaches past the end of the one it starts in is
+no alias but has room of its own: the two only touch because the original's loop
+counts from before its array (`g_archive_ids`). And an owner that isn't an array
+itself is moved for the one inside it to be at 16 (`DAT_00a3e854`, the turns).
+What can't be helped is in the linker's notes ("arrays ... that aren't at 16").
+
 Before `WinMain` the C runtime calls 376 functions from a table to make the
 static objects; 261 are in `src/`. The port calls them itself, in the
 table's order, after the data is loaded. C++ must not construct those objects
@@ -343,7 +351,7 @@ found mistakes:
 | --- | --- |
 | `cut` | a dialog's name through an `int`, by a cast to `size_t` in between |
 | `field` | an array's vtable declared as a `DWORD`; the music's file names in a parameter record |
-| `size` | arrays of addresses made and moved with the size of an `int` |
+| `size` | arrays of addresses made and moved with the size of an `int`; any function that takes a `void *` and a number is looked at, the game's own `memmove` too |
 | `zero` | the 0 after the last text of a `...`; a word that is an address (`AddressWord`) given for `...` |
 | `abi` | a C function declared otherwise than where it is: four numbers for a `RECT`, a class by its bytes for one with a copying of its own, a number for an address |
 | `union` | a console variable of 4 bytes read and written as one of 8 |
@@ -420,6 +428,15 @@ different game (docs/PLATFORM.md, "Numbers").
   is a `float`. By its description that's the x87 at 53 bits but for the
   exponent's range, on processors that have no x87 too, with `src/` as it is.
   Not proven yet: no game has been played to its end with it.
+- A `float` made a 32-bit `int` that has no such value: the original's `_ftol`
+  makes 64 bits and takes the lower half, which is 0 for a NaN, an infinity and
+  what's beyond 64 bits too. A plain `(int)` gives 0x80000000 there, by both
+  compilers at both widths. Where a game can bring one (0 / 0 in a bar without a
+  range, the sun's height at sunrise) `src/` says `(int)(__int64)`: VC6's code is
+  the same, and the port gets the lower half (tried with g++ and clang++, 32 and
+  64 bits, `-O0` and `-O2`). The rounding `fistp` is the other way round: it
+  gives 0x80000000, and `lrintf`, whose `long` has 64 bits on Linux, didn't:
+  `moon_fistp()`. `port.py link --sanitize float-cast-overflow` finds them.
 - `port_width.py --kind float` lists the 825 places where it matters: 56
   compare the result of an operation on `float`s, 220 make a whole number of
   it, 179 a `double`, and 370 store, give or return the result of several.
@@ -455,6 +472,16 @@ block and catches nothing. The 14 others are in `cameras`, `meshbutton`,
 what faults and test for it. Catching the signal instead would hide the
 port's own bugs, and jumping out of it isn't defined.
 
+A script that goes wrong is one such fault. The original runs off into the
+script's variables and faults there; the port's machine stops that run, says
+so and counts it (`g_scripts_stopped`, `src/script.h`). `unitlist`'s tick
+(Lost Souls' 0x4c4b50, its handler at 0x4c50ca) asks the count after its
+script and gives up its platoon as the original does: a platoon's script that
+called native 356 as it's registered (docs/SCRIPTS.md) ended so in both, and
+the 957 ticks were the same. Elsewhere the port goes on where the original's
+fault may be nobody's, which ends the game, or `Vehicle`'s tick's, which gives
+up the vehicle: no script of the game's does that.
+
 ### Scripts
 
 The scripts' i386 code is read and carried out one instruction at a time
@@ -465,7 +492,9 @@ is compiled into the port.
 
 A script's cell stays 32 bits. An object in one is a handle ("Addresses in
 32-bit words"); a text and a variable's address are offsets from a base of
-their own. A function is a place in the code (`Type_006ce670_f`, the offset +
+their own. A text of 16-bit characters can be either: the game's scripts only
+hand on a player's name, which a native gave them, but one of ours (`goals`)
+gives texts of its own. A function is a place in the code (`Type_006ce670_f`, the offset +
 1), and every entry from the game goes through `run_script` (`src/script.h`).
 Each native is called by its C++ types: a template makes the call where it's
 registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't
@@ -607,6 +636,9 @@ The original is played with its OpenGL renderer, which is the port's. What's
 under the mouse is the renderer's answer, and the original's Direct3D and
 OpenGL don't always give the same one. Both sides play at the same `--speed`,
 too: the pinned clock's step follows it, and seeds the shaking of the view.
+The speed of each trace is in a file beside it (`G.original.trace.speed`), and
+the native build plays at the original's. A trace without that file, or of
+another speed, is refused.
 
 The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
 trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.

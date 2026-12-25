@@ -154,6 +154,52 @@ static __forceinline double height_around(float x, float y, int column, int row,
     return ((y - row) * ((across - below) * part + below - upper) + upper) * 0.00390625f;
 }
 
+// Where the object it follows is, as long as the player sees that
+static __forceinline void follow(Type_005fb9b0 *camera, float &x, float &y, float &angle)
+{
+    int followed = 0;
+    if (camera->field_c0) {
+        if ((camera->field_c0->flags & 4
+            || IS_A(camera->field_c0, OBJECT_UNIT_LIST))
+            && camera->field_c0->flags & 2) {
+            if (((PlacedObject *)camera->field_c0)
+                    ->FUN_0054b6c0(g_interface->get_part()->player->player_bit)) {
+                x = ((PlacedObject *)camera->field_c0)->FUN_004786b0() * 0.00390625f;
+                y = ((PlacedObject *)camera->field_c0)->FUN_004786c0() * 0.00390625f;
+                if (camera->field_c4)
+                    angle = rounded(((PlacedObject *)camera->field_c0)->heading * 0.0245436728f);
+                followed = 1;
+            }
+        }
+        if (!followed && !(camera->field_c0->flags & 0x20000)) {
+            camera->field_c0->give_up();
+            camera->field_c0 = 0;
+        }
+    }
+}
+
+// Inside the level, a border left out
+static __forceinline void keep_inside(const Level *level, int border, float &x, float &y)
+{
+    if (x < level->edges.left + (float)border + 1.0f)
+        x = level->edges.left + (float)border + 1.0f;
+    if (x > level->edges.right - 2.0f - (float)border)
+        x = level->edges.right - 2.0f - (float)border;
+    if (y < level->edges.top + (float)border + 1.0f)
+        y = level->edges.top + (float)border + 1.0f;
+    if (y > level->edges.bottom - 2.0f - (float)border)
+        y = level->edges.bottom - 2.0f - (float)border;
+}
+
+// The same angle, from nothing to a whole turn
+static __forceinline void within_a_turn(float &angle)
+{
+    while (angle > TWO_PI)
+        angle = rounded(angle - TWO_PI);
+    while (angle < 0)
+        angle = rounded(angle + TWO_PI);
+}
+
 void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, float slope)
 {
     Level *current = g_current_level;
@@ -176,37 +222,12 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
         slope = (DAT_007510bc - DAT_007510b4 * distance) / DAT_007510b8;
 
     if (field_88 >= 0) {
-        int followed = 0;
-        if (field_c0) {
-            if ((field_c0->flags & 4
-                || IS_A(field_c0, OBJECT_UNIT_LIST))
-                && field_c0->flags & 2) {
-                if (((PlacedObject *)field_c0)
-                        ->FUN_0054b6c0(g_interface->get_part()->player->player_bit)) {
-                    x = ((PlacedObject *)field_c0)->FUN_004786b0() * 0.00390625f;
-                    y = ((PlacedObject *)field_c0)->FUN_004786c0() * 0.00390625f;
-                    if (field_c4)
-                        angle = rounded(((PlacedObject *)field_c0)->heading * 0.0245436728f);
-                    followed = 1;
-                }
-            }
-            if (!followed && !(field_c0->flags & 0x20000)) {
-                field_c0->give_up();
-                field_c0 = 0;
-            }
-        }
+        follow(this, x, y, angle);
         level = g_levels[field_88];
         int border = level->border;
         if (!DAT_007510a0)
             border = 0;
-        if (x < level->edges.left + (float)border + 1.0f)
-            x = level->edges.left + (float)border + 1.0f;
-        if (x > level->edges.right - 2.0f - (float)border)
-            x = level->edges.right - 2.0f - (float)border;
-        if (y < level->edges.top + (float)border + 1.0f)
-            y = level->edges.top + (float)border + 1.0f;
-        if (y > level->edges.bottom - 2.0f - (float)border)
-            y = level->edges.bottom - 2.0f - (float)border;
+        keep_inside(level, border, x, y);
         if (DAT_0075109c) {
             if (slope > DAT_007510a4)
                 slope = DAT_007510a4;
@@ -221,10 +242,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
             distance = DAT_007510ac;
         if (distance < DAT_007510b0)
             distance = DAT_007510b0;
-        while (angle > TWO_PI)
-            angle = rounded(angle - TWO_PI);
-        while (angle < 0)
-            angle = rounded(angle + TWO_PI);
+        within_a_turn(angle);
     }
 
     double cosine = cos(angle);

@@ -27,8 +27,8 @@ static __forceinline int is_start(int x, int y)
     return 0;
 }
 
-// A starting point's or a marker's object taken away from a tile
-static __forceinline void remove_point_object(int x, int y)
+// A starting point's or a marker's object taken away from a tile, if one's there
+static __forceinline int remove_point_object(int x, int y)
 {
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int index = -1;
@@ -38,10 +38,11 @@ static __forceinline void remove_point_object(int x, int y)
             Position at = object->position;
             if (at.tile_x() == x && at.tile_y() == y) {
                 object->FUN_00476a20(0);
-                return;
+                return 1;
             }
         }
     }
+    return 0;
 }
 
 // By the mode the player's starting point put on a tile, if it can be there,
@@ -63,8 +64,7 @@ void MapEditor::FUN_006c33d0(Position tile)
         int x, y;
         unsigned z;
         WORD w;
-        if (level->FUN_00562890(marker, &x, &y, &z, &w)) {
-            remove_point_object(x, y);
+        if (level->FUN_00562890(marker, &x, &y, &z, &w) && remove_point_object(x, y)) {
             entries(pages[2])->FUN_006331e0(markers_up_to(level, marker));
             remove_point(level->points, marker);
         }

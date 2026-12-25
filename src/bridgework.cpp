@@ -43,8 +43,6 @@ const DWORD TAKEN = 0x7000;             // what stands on a tile on the surface
 const DWORD TUNNEL = 0x80000;
 const int TUNNELS_GROUND = 0x800;
 
-#define LEVEL() player_part()->get_level()
-
 static __forceinline void show(int what, int x, int y, int layer)
 {
     if (g_map_level == g_current_level)
@@ -125,297 +123,340 @@ static __forceinline void tiles_about(const RECT &area, int x, int y, RECT *arou
 
 // --- its work begun -------------------------------------------------------------
 
-// Whether the player still has to pay for what's put down
-#define UNPAID(object) ((object)->entry_values[0x10 / 4] && !player_part()->money)
+// Whether the player still has to pay for what's put down (a macro: as a
+// function it's other code)
+#define UNPAID(vehicle, object)                                                \
+    ((object)->entry_values[0x10 / 4] && !vehicle->player_part()->money)
 
-BYTE BuilderVehicle::FUN_0043cbb0()
+// Each begins one kind of work: 2 if it's begun, 1 if the player can't pay for it
+// yet, 0 if it can't be done. A building put down, on its site if it has one
+static __forceinline BYTE begin_building(BuilderVehicle *vehicle)
+{
+    if (!vehicle->field_19c)
+        return 1;
+    if (UNPAID(vehicle, vehicle->field_19c))
+        return 1;
+    if (vehicle->field_19c) {
+        Position place(vehicle->field_1a4, vehicle->field_1a5, vehicle->field_1a6);
+        if (((Building *)vehicle->field_19c)->FUN_00428600(&place, vehicle->field_1a7 >> 6, 0)) {
+            if (vehicle->field_1a0) {
+                ((PlacedObject *)vehicle->field_1a0)->set_seen_by(vehicle->FUN_00477df0());
+                if (vehicle->field_1a0 != vehicle->field_19c) {
+                    Position at(vehicle->field_1a4, vehicle->field_1a5, vehicle->field_1a6);
+                    ((PlacedObject *)vehicle->field_1a0)
+                        ->FUN_0054b720_s322(vehicle->field_19c, &at, vehicle->field_1a7, 1, 0);
+                }
+                vehicle->field_1a0->FUN_0049bd80(vehicle->field_1a4, vehicle->field_1a5,
+                    vehicle->field_1a6, vehicle->field_1a7, 1);
+            }
+            clear(vehicle->field_19c, 0);
+            return 2;
+        }
+    }
+    if (vehicle->field_19c)
+        vehicle->player_part()->FUN_004cc8e0(vehicle->field_1a4, vehicle->field_1a5,
+            vehicle->field_1a6, vehicle->field_1a7, vehicle->field_19c->entry_id, 0);
+    clear(vehicle->field_19c, 0);
+    clear(vehicle->field_1a0, 0);
+    return 0;
+}
+
+// A piece of a wall, or an end of a laser wall (field_1b8), at its first point
+static __forceinline BYTE begin_wall(BuilderVehicle *vehicle)
 {
     int piece;
     int facing;
-    switch (work) {
-    case 1:
-        if (!field_19c)
-            return 1;
-        if (UNPAID(field_19c))
-            return 1;
-        if (field_19c) {
-            Position place(field_1a4, field_1a5, field_1a6);
-            if (((Building *)field_19c)->FUN_00428600(&place, field_1a7 >> 6, 0)) {
-                if (field_1a0) {
-                    ((PlacedObject *)field_1a0)->set_seen_by(FUN_00477df0());
-                    if (field_1a0 != field_19c) {
-                        Position at(field_1a4, field_1a5, field_1a6);
-                        ((PlacedObject *)field_1a0)
-                            ->FUN_0054b720_s322(field_19c, &at, field_1a7, 1, 0);
-                    }
-                    field_1a0->FUN_0049bd80(field_1a4, field_1a5, field_1a6, field_1a7, 1);
-                }
-                clear(field_19c, 0);
-                return 2;
-            }
+    if (vehicle->field_1b8 == 0) {
+        if (vehicle->points.count <= 0)
+            return 0;
+        if (!FUN_0043fc90(vehicle->work, vehicle->points.elements[0].x,
+                          vehicle->points.elements[0].y, vehicle->layer(), &vehicle->position,
+                          &vehicle->player_part()->get_level()->edges, 1, 1))
+            return 0;
+        int next_x = -1;
+        int next_y = -1;
+        if (vehicle->values()->field_c8 == -1)
+            return 0;
+        if (vehicle->points.count >= 2) {
+            next_x = vehicle->points.elements[1].x;
+            next_y = vehicle->points.elements[1].y;
         }
-        if (field_19c)
-            player_part()->FUN_004cc8e0(field_1a4, field_1a5, field_1a6, field_1a7,
-                                        field_19c->entry_id, 0);
-        clear(field_19c, 0);
-        clear(field_1a0, 0);
-        return 0;
-    case 2:
-        if (field_1b8 == 0) {
-            if (points.count <= 0)
-                return 0;
-            if (!FUN_0043fc90(work, points.elements[0].x,
-                              points.elements[0].y, layer(), &position,
-                              &LEVEL()->edges, 1, 1))
-                return 0;
-            int next_x = -1;
-            int next_y = -1;
-            if (values()->field_c8 == -1)
-                return 0;
-            if (points.count >= 2) {
-                next_x = points.elements[1].x;
-                next_y = points.elements[1].y;
-            }
-            FUN_004bf670(values()->field_c8, points.elements[0].x,
-                         points.elements[0].y, next_x, next_y, &piece, &facing);
-            PlacedObject *wall = (PlacedObject *)
-                make_map_object((values()->field_c8 & 0xffff0000) + piece, 0, 1);
-            if (UNPAID(wall)) {
-                wall->give_up();
-                return 1;
-            }
-            int entry = wall->entry_values[0x5c / 4];
-            if (entry != -1) {
-                Class_0072cdc4 *site = make_site();
-                site->make_from_entry(entry);
-                site->set_seen_by(FUN_00477df0());
-                site->FUN_0043a0a0(player_part());
-                Position at(points.elements[0].x, points.elements[0].y,
-                            layer());
-                site->FUN_0054b720_s322(wall, &at, facing, 0, 0);
-                site->FUN_0049bd80(points.elements[0].x, points.elements[0].y,
-                                   layer(), facing, 1);
-                hold(field_1a0, (MapObject *)site);
-                site->give_up();
-            } else {
-                wall->set_seen_by(FUN_00477df0());
-                wall->FUN_0049bd80(points.elements[0].x, points.elements[0].y,
-                                   layer(), facing, 1);
-                hold(field_1a0, (MapObject *)wall);
-            }
+        FUN_004bf670(vehicle->values()->field_c8, vehicle->points.elements[0].x,
+                     vehicle->points.elements[0].y, next_x, next_y, &piece, &facing);
+        PlacedObject *wall = (PlacedObject *)
+            make_map_object((vehicle->values()->field_c8 & 0xffff0000) + piece, 0, 1);
+        if (UNPAID(vehicle, wall)) {
             wall->give_up();
-            return 2;
-        } else {
-            if (points.count <= 0)
-                return 0;
-            if (!FUN_0043fc90(work, points.elements[0].x,
-                              points.elements[0].y, layer(), &position,
-                              &LEVEL()->edges, 1, 1))
-                return 0;
-            if (values()->field_c8 == -1)
-                return 0;
-            PlacedObject *made =
-                (PlacedObject *)make_map_object(values()->field_c8, player_part(), 1);
-            if (UNPAID(made)) {
-                made->give_up();
-                return 1;
-            }
-            int entry = made->entry_values[0xac / 4];
-            if (entry != -1) {
-                PlacedObject *site =
-                    (PlacedObject *)make_map_object(entry, player_part(), 1);
-                site->set_seen_by(FUN_00477df0());
-                Position at(points.elements[0].x, points.elements[0].y,
-                            layer());
-                site->FUN_0054b720_s322(made, &at, 0, 0, 0);
-                site->FUN_0049bd80(points.elements[0].x, points.elements[0].y,
-                                   layer(), 0, 1);
-                hold(field_1f4, (MapObject *)made);
-                hold(field_1a0, (MapObject *)site);
-                site->give_up();
-            } else {
-                hold(field_1f4, (MapObject *)made);
-                made->set_seen_by(FUN_00477df0());
-                made->FUN_0049bd80(points.elements[0].x, points.elements[0].y,
-                                   layer(), 0, 1);
-                hold(field_1a0, (MapObject *)made);
-            }
-            made->give_up();
-            return 2;
-        }
-    case 3: {
-        if (points.count <= 0)
-            return 0;
-        if (values()->field_e0 == 0)
-            return 0;
-        field_1b4 = values()->field_e0;
-        FUN_00445d20();
-        FUN_00446fe0();
-        int count = field_1dc.count;
-        if (count <= 0)
-            return 0;
-        for (int i = 0; i < count; i++)
-            pave(field_1dc.elements[i].field_0, field_1dc.elements[i].field_1);
-        int x = points.elements[0].x;
-        int y = points.elements[0].y;
-        RECT tiles;
-        set_edges(tiles, x - 3, y - 3, x + 4, y + 4);
-        LEVEL()->ground_changed(&tiles, 0);
-        return 2;
-    }
-    case 4: {
-        if (points.count <= 0)
-            return 0;
-        RECT area = LEVEL()->edges;
-        int x = points.elements[0].x;
-        int y = points.elements[0].y;
-        RECT around;
-        tiles_about(area, x, y, &around);
-        for (int row = around.top; row <= around.bottom; row++)
-            for (int column = around.left; column <= around.right; column++)
-                if (field_1f8 & 1 << ((row - y) * 2 + column - x))
-                    pave(column, row);
-        RECT tiles;
-        set_edges(tiles, around.left - 1, around.top - 1, around.right + 2, around.bottom + 2);
-        LEVEL()->ground_changed(&tiles, 0);
-        return 2;
-    }
-    case 5:
-    case 6: {
-        if (field_204 || field_208) {
-            int any = 0;
-            int i;
-            for (i = 0; i < field_20c; i++) {
-                Type_0044c530 *corner = &field_1dc.elements[i];
-                if (corner->field_2 == 1) {
-                    any = 1;
-                    pave(corner->field_0, corner->field_1);
-                }
-            }
-            if (field_208)
-                for (i = 0; i < field_20c; i++) {
-                    Type_0044c530 *corner = &field_1dc.elements[i];
-                    int ground = GROUND[corner->field_1][corner->field_0];
-                    if (corner->field_2 == 1) {
-                        corner->field_4 = field_228 - ground;
-                        set_step(corner);
-                    } else if (ground > field_228 - 0x20) {
-                        corner->field_4 = field_228 - ground - 0x20;
-                        set_step(corner);
-                    } else {
-                        corner->field_4 = 0;
-                        corner->field_3 = 0;
-                    }
-                }
-            if (!any)
-                return 2;
-            LEVEL()->ground_changed(&field_214, 0);
-            return 2;
-        }
-        if (points.count <= 0 || point_index >= points.count)
-            return 0;
-        Position *point = &points.elements[point_index];
-        DWORD cell = g_tiles[point->y][point->x];
-        if (((cell & TAKEN) || (cell & 15) == BRIDGE)
-            && (point->x != tile_x() || point->y != tile_y()))
-            return 0;
-        if (values()->field_d0 == -1)
-            return 0;
-        // The way its end goes, if it's one, and what the part keeps of it
-        int way, kept;
-        if (point->z == 1) {
-            way = kept = -1;
-            FUN_004c00b0(&points, point_index, -1, field_228, &piece, &facing);
-        } else if (point->z == 2) {
-            if (point_index == 0 || point_index == 1 && work == 5) {
-                kept = way = (signed char)field_22c;
-                FUN_004c00b0(&points, point_index, way, field_228, &piece, &facing);
-            } else {
-                way = (signed char)field_22d;
-                kept = -1;
-                field_210 = 1;
-                FUN_004c00b0(&points, point_index, way, field_228, &piece, &facing);
-                if (field_1d0.z == 0xffff) {
-                    field_1d0.x = points.elements[point_index].x;
-                    field_1d0.y = points.elements[point_index].y;
-                    field_1d0.z = (signed char)field_22d;
-                    field_1d6.z = 0xffff;
-                } else {
-                    field_1d6.x = points.elements[point_index].x;
-                    field_1d6.y = points.elements[point_index].y;
-                    field_1d6.z = (signed char)field_22d;
-                }
-            }
-        } else {
-            clear(field_1a0, 0);
-            return 0;
-        }
-        Scenery *part = make_part();
-        part->make_from_entry((values()->field_d0 & 0xffff0000) + piece);
-        if (UNPAID(part)) {
-            part->give_up();
             return 1;
         }
-        int entry = part->entry_values[0x5c / 4];
+        int entry = wall->entry_values[0x5c / 4];
         if (entry != -1) {
             Class_0072cdc4 *site = make_site();
             site->make_from_entry(entry);
-            site->FUN_0043a0a0(player_part());
-            site->FUN_0043a0b0(field_228, (signed char)kept);
-            Position at(points.elements[point_index].x,
-                        points.elements[point_index].y, 0);
-            site->FUN_0054b720_s322(part, &at, facing, 0, 0);
-            site->set_seen_by(FUN_00477df0());
-            site->FUN_004c0f30(points.elements[point_index].x,
-                               points.elements[point_index].y, field_228, way);
-            site->FUN_0049bd80(points.elements[point_index].x,
-                               points.elements[point_index].y, 0, facing, 1);
-            hold(field_1a0, (MapObject *)site);
+            site->set_seen_by(vehicle->FUN_00477df0());
+            site->FUN_0043a0a0(vehicle->player_part());
+            Position at(vehicle->points.elements[0].x, vehicle->points.elements[0].y,
+                        vehicle->layer());
+            site->FUN_0054b720_s322(wall, &at, facing, 0, 0);
+            site->FUN_0049bd80(vehicle->points.elements[0].x, vehicle->points.elements[0].y,
+                               vehicle->layer(), facing, 1);
+            hold(vehicle->field_1a0, (MapObject *)site);
             site->give_up();
         } else {
-            part->set_seen_by(FUN_00477df0());
-            part->FUN_004c0f30(points.elements[point_index].x,
-                               points.elements[point_index].y, field_228, way);
-            part->FUN_004be510(points.elements[point_index].x,
-                               points.elements[point_index].y, facing, field_228,
-                               (BYTE)kept);
-            hold(field_1a0, (MapObject *)part);
+            wall->set_seen_by(vehicle->FUN_00477df0());
+            wall->FUN_0049bd80(vehicle->points.elements[0].x, vehicle->points.elements[0].y,
+                               vehicle->layer(), facing, 1);
+            hold(vehicle->field_1a0, (MapObject *)wall);
         }
-        part->give_up();
+        wall->give_up();
+        return 2;
+    } else {
+        if (vehicle->points.count <= 0)
+            return 0;
+        if (!FUN_0043fc90(vehicle->work, vehicle->points.elements[0].x,
+                          vehicle->points.elements[0].y, vehicle->layer(), &vehicle->position,
+                          &vehicle->player_part()->get_level()->edges, 1, 1))
+            return 0;
+        if (vehicle->values()->field_c8 == -1)
+            return 0;
+        PlacedObject *made =
+            (PlacedObject *)make_map_object(vehicle->values()->field_c8, vehicle->player_part(), 1);
+        if (UNPAID(vehicle, made)) {
+            made->give_up();
+            return 1;
+        }
+        int entry = made->entry_values[0xac / 4];
+        if (entry != -1) {
+            PlacedObject *site =
+                (PlacedObject *)make_map_object(entry, vehicle->player_part(), 1);
+            site->set_seen_by(vehicle->FUN_00477df0());
+            Position at(vehicle->points.elements[0].x, vehicle->points.elements[0].y,
+                        vehicle->layer());
+            site->FUN_0054b720_s322(made, &at, 0, 0, 0);
+            site->FUN_0049bd80(vehicle->points.elements[0].x, vehicle->points.elements[0].y,
+                               vehicle->layer(), 0, 1);
+            hold(vehicle->field_1f4, (MapObject *)made);
+            hold(vehicle->field_1a0, (MapObject *)site);
+            site->give_up();
+        } else {
+            hold(vehicle->field_1f4, (MapObject *)made);
+            made->set_seen_by(vehicle->FUN_00477df0());
+            made->FUN_0049bd80(vehicle->points.elements[0].x, vehicle->points.elements[0].y,
+                               vehicle->layer(), 0, 1);
+            hold(vehicle->field_1a0, (MapObject *)made);
+        }
+        made->give_up();
         return 2;
     }
+}
+
+// The corners whose ground is dug away, paved first
+static __forceinline BYTE begin_ditch(BuilderVehicle *vehicle)
+{
+    if (vehicle->points.count <= 0)
+        return 0;
+    if (vehicle->values()->field_e0 == 0)
+        return 0;
+    vehicle->field_1b4 = vehicle->values()->field_e0;
+    vehicle->FUN_00445d20();
+    vehicle->FUN_00446fe0();
+    int count = vehicle->field_1dc.count;
+    if (count <= 0)
+        return 0;
+    for (int i = 0; i < count; i++)
+        pave(vehicle->field_1dc.elements[i].field_0, vehicle->field_1dc.elements[i].field_1);
+    int x = vehicle->points.elements[0].x;
+    int y = vehicle->points.elements[0].y;
+    RECT tiles;
+    set_edges(tiles, x - 3, y - 3, x + 4, y + 4);
+    vehicle->player_part()->get_level()->ground_changed(&tiles, 0);
+    return 2;
+}
+
+// The corners about its first point that field_1f8 has a bit for
+static __forceinline BYTE begin_flattening(BuilderVehicle *vehicle)
+{
+    if (vehicle->points.count <= 0)
+        return 0;
+    RECT area = vehicle->player_part()->get_level()->edges;
+    int x = vehicle->points.elements[0].x;
+    int y = vehicle->points.elements[0].y;
+    RECT around;
+    tiles_about(area, x, y, &around);
+    for (int row = around.top; row <= around.bottom; row++)
+        for (int column = around.left; column <= around.right; column++)
+            if (vehicle->field_1f8 & 1 << ((row - y) * 2 + column - x))
+                pave(column, row);
+    RECT tiles;
+    set_edges(tiles, around.left - 1, around.top - 1, around.right + 2, around.bottom + 2);
+    vehicle->player_part()->get_level()->ground_changed(&tiles, 0);
+    return 2;
+}
+
+// A bridge's ground made ready (field_204 or field_208), or its part at the point
+// it's at
+static __forceinline BYTE begin_bridge(BuilderVehicle *vehicle)
+{
+    int piece;
+    int facing;
+    if (vehicle->field_204 || vehicle->field_208) {
+        int any = 0;
+        int i;
+        for (i = 0; i < vehicle->field_20c; i++) {
+            Type_0044c530 *corner = &vehicle->field_1dc.elements[i];
+            if (corner->field_2 == 1) {
+                any = 1;
+                pave(corner->field_0, corner->field_1);
+            }
+        }
+        if (vehicle->field_208)
+            for (i = 0; i < vehicle->field_20c; i++) {
+                Type_0044c530 *corner = &vehicle->field_1dc.elements[i];
+                int ground = GROUND[corner->field_1][corner->field_0];
+                if (corner->field_2 == 1) {
+                    corner->field_4 = vehicle->field_228 - ground;
+                    set_step(corner);
+                } else if (ground > vehicle->field_228 - 0x20) {
+                    corner->field_4 = vehicle->field_228 - ground - 0x20;
+                    set_step(corner);
+                } else {
+                    corner->field_4 = 0;
+                    corner->field_3 = 0;
+                }
+            }
+        if (!any)
+            return 2;
+        vehicle->player_part()->get_level()->ground_changed(&vehicle->field_214, 0);
+        return 2;
+    }
+    if (vehicle->points.count <= 0 || vehicle->point_index >= vehicle->points.count)
+        return 0;
+    Position *point = &vehicle->points.elements[vehicle->point_index];
+    DWORD cell = g_tiles[point->y][point->x];
+    if (((cell & TAKEN) || (cell & 15) == BRIDGE)
+        && (point->x != vehicle->tile_x() || point->y != vehicle->tile_y()))
+        return 0;
+    if (vehicle->values()->field_d0 == -1)
+        return 0;
+    // The way its end goes, if it's one, and what the part keeps of it
+    int way, kept;
+    if (point->z == 1) {
+        way = kept = -1;
+        FUN_004c00b0(&vehicle->points, vehicle->point_index, -1, vehicle->field_228, &piece,
+            &facing);
+    } else if (point->z == 2) {
+        if (vehicle->point_index == 0 || vehicle->point_index == 1 && vehicle->work == 5) {
+            kept = way = (signed char)vehicle->field_22c;
+            FUN_004c00b0(&vehicle->points, vehicle->point_index, way, vehicle->field_228, &piece,
+                &facing);
+        } else {
+            way = (signed char)vehicle->field_22d;
+            kept = -1;
+            vehicle->field_210 = 1;
+            FUN_004c00b0(&vehicle->points, vehicle->point_index, way, vehicle->field_228, &piece,
+                &facing);
+            if (vehicle->field_1d0.z == 0xffff) {
+                vehicle->field_1d0.x = vehicle->points.elements[vehicle->point_index].x;
+                vehicle->field_1d0.y = vehicle->points.elements[vehicle->point_index].y;
+                vehicle->field_1d0.z = (signed char)vehicle->field_22d;
+                vehicle->field_1d6.z = 0xffff;
+            } else {
+                vehicle->field_1d6.x = vehicle->points.elements[vehicle->point_index].x;
+                vehicle->field_1d6.y = vehicle->points.elements[vehicle->point_index].y;
+                vehicle->field_1d6.z = (signed char)vehicle->field_22d;
+            }
+        }
+    } else {
+        clear(vehicle->field_1a0, 0);
+        return 0;
+    }
+    Scenery *part = make_part();
+    part->make_from_entry((vehicle->values()->field_d0 & 0xffff0000) + piece);
+    if (UNPAID(vehicle, part)) {
+        part->give_up();
+        return 1;
+    }
+    int entry = part->entry_values[0x5c / 4];
+    if (entry != -1) {
+        Class_0072cdc4 *site = make_site();
+        site->make_from_entry(entry);
+        site->FUN_0043a0a0(vehicle->player_part());
+        site->FUN_0043a0b0(vehicle->field_228, (signed char)kept);
+        Position at(vehicle->points.elements[vehicle->point_index].x,
+                    vehicle->points.elements[vehicle->point_index].y, 0);
+        site->FUN_0054b720_s322(part, &at, facing, 0, 0);
+        site->set_seen_by(vehicle->FUN_00477df0());
+        site->FUN_004c0f30(vehicle->points.elements[vehicle->point_index].x,
+            vehicle->points.elements[vehicle->point_index].y, vehicle->field_228, way);
+        site->FUN_0049bd80(vehicle->points.elements[vehicle->point_index].x,
+                           vehicle->points.elements[vehicle->point_index].y, 0, facing, 1);
+        hold(vehicle->field_1a0, (MapObject *)site);
+        site->give_up();
+    } else {
+        part->set_seen_by(vehicle->FUN_00477df0());
+        part->FUN_004c0f30(vehicle->points.elements[vehicle->point_index].x,
+            vehicle->points.elements[vehicle->point_index].y, vehicle->field_228, way);
+        part->FUN_004be510(vehicle->points.elements[vehicle->point_index].x,
+                           vehicle->points.elements[vehicle->point_index].y, facing,
+                               vehicle->field_228,
+                           (BYTE)kept);
+        hold(vehicle->field_1a0, (MapObject *)part);
+    }
+    part->give_up();
+    return 2;
+}
+
+// What the command 0x24 asks for: a tile's ground made the kind 4
+static __forceinline BYTE begin_ground_4(BuilderVehicle *vehicle)
+{
+    if (vehicle->points.count <= 0)
+        return 0;
+    if (vehicle->values()->field_d8 == 0)
+        return 0;
+    int x = vehicle->points.elements[0].x;
+    int y = vehicle->points.elements[0].y;
+    int on = vehicle->layer();
+    if (on == 0) {
+        if ((g_tiles[y][x] & 15) == 4)
+            return 0;
+        g_tiles[y][x] = g_tiles[y][x] & ~0xb | 4;
+        show(1, x, y, 0);
+    } else {
+        g_tiles[y][x] &= ~(1 << (vehicle->layer() + 0x12));
+        show(1, x, y, on);
+        show(1, x, y, on);
+    }
+    x = vehicle->points.elements[0].x;
+    y = vehicle->points.elements[0].y;
+    RECT tiles;
+    set_edges(tiles, x - 1, y - 1, x + 2, y + 2);
+    vehicle->player_part()->get_level()->ground_changed(&tiles, 0);
+    vehicle->field_1b4 = vehicle->values()->field_d8;
+    return 2;
+}
+
+BYTE BuilderVehicle::FUN_0043cbb0()
+{
+    switch (work) {
+    case 1:
+        return begin_building(this);
+    case 2:
+        return begin_wall(this);
+    case 3:
+        return begin_ditch(this);
+    case 4:
+        return begin_flattening(this);
+    case 5:
+    case 6:
+        return begin_bridge(this);
     case 7:
     case 8:
         if (values()->field_e4 == 0)
             return 0;
         field_1b4 = values()->field_e4;
         return 2;
-    case 9: {
-        if (points.count <= 0)
-            return 0;
-        if (values()->field_d8 == 0)
-            return 0;
-        int x = points.elements[0].x;
-        int y = points.elements[0].y;
-        int on = layer();
-        if (on == 0) {
-            if ((g_tiles[y][x] & 15) == 4)
-                return 0;
-            g_tiles[y][x] = g_tiles[y][x] & ~0xb | 4;
-            show(1, x, y, 0);
-        } else {
-            g_tiles[y][x] &= ~(1 << (layer() + 0x12));
-            show(1, x, y, on);
-            show(1, x, y, on);
-        }
-        x = points.elements[0].x;
-        y = points.elements[0].y;
-        RECT tiles;
-        set_edges(tiles, x - 1, y - 1, x + 2, y + 2);
-        LEVEL()->ground_changed(&tiles, 0);
-        field_1b4 = values()->field_d8;
-        return 2;
-    }
+    case 9:
+        return begin_ground_4(this);
     }
     return 0;
 }
@@ -451,229 +492,276 @@ static __forceinline int ground_at(const Type_0044c530 *corner, int layer)
     return layer ? TUNNELS_GROUND : GROUND[corner->field_1][corner->field_0];
 }
 
+// Each goes on with one kind of work for a tick: 1 as long as there's more to do
+static __forceinline int go_on_building(BuilderVehicle *vehicle)
+{
+    if (!vehicle->field_1a0)
+        return 0;
+    if (vehicle->field_1a0->flags & 2) {
+        if (IS_A(vehicle->field_1a0, OBJECT_BUILDING)) {
+            Building *building = (Building *)vehicle->field_1a0;
+            if (building->building_kind == BUILDING_COPULA && building->state == 0x13
+                && !(building->building_flags & 7))
+                return 1;
+        } else if (((PlacedObject *)vehicle->field_1a0)->FUN_0049bd90_s323()) {
+            return 1;
+        }
+    }
+    clear(vehicle->field_1a0, 0);
+    return 0;
+}
+
+// The corners about its first point brought to one height by steps, and at the
+// end, whatever they lack, at once
+static __forceinline int go_on_flattening(BuilderVehicle *vehicle)
+{
+    if (vehicle->field_1b4 > 0) {
+        vehicle->field_1b4--;
+        if (vehicle->points.count) {
+            int on = vehicle->layer();
+            RECT area = vehicle->player_part()->get_level()->edges;
+            int x = vehicle->points.elements[0].x;
+            int y = vehicle->points.elements[0].y;
+            RECT around;
+            tiles_about(area, x, y, &around);
+            for (int row = around.top; row <= around.bottom; row++)
+                for (int column = around.left; column <= around.right; column++) {
+                    int bit = 1 << ((row - y) * 2 + column - x);
+                    if (!(vehicle->field_1f8 & bit))
+                        continue;
+                    int now = on ? TUNNELS_GROUND : GROUND[row][column];
+                    int height = vehicle->field_1fc;
+                    if (absolute(now - height) > vehicle->field_200) {
+                        height = now > height ? now - vehicle->field_200 : now + vehicle->field_200;
+                        if (!by_building(column, row, on) && absolute(vehicle->field_200) < 0x40)
+                            set_height(column, row, on, height);
+                    } else {
+                        if (!by_building(column, row, on) && absolute(height - now) < 0x40)
+                            set_height(column, row, on, height);
+                        vehicle->field_1f8 &= ~bit;
+                    }
+                }
+            return 1;
+        }
+    } else if (vehicle->field_1b4 == 0) {
+        vehicle->field_1b4 = -1;
+        if (vehicle->points.count) {
+            int on = vehicle->layer();
+            RECT area = vehicle->player_part()->get_level()->edges;
+            int x = vehicle->points.elements[0].x;
+            int y = vehicle->points.elements[0].y;
+            RECT around;
+            tiles_about(area, x, y, &around);
+            for (int row = around.top; row <= around.bottom; row++)
+                for (int column = around.left; column <= around.right; column++) {
+                    if (!(vehicle->field_1f8 & 1 << ((row - y) * 2 + column - x)))
+                        continue;
+                    if (!by_building(column, row, on)
+                        && absolute(vehicle->field_1fc - GROUND[row][column]) < 0x40)
+                        set_height(column, row, on, vehicle->field_1fc);
+                }
+            RECT tiles;
+            set_edges(tiles, around.left - 3, around.top - 3, around.right + 4,
+                      around.bottom + 4);
+            vehicle->player_part()->get_level()->ground_changed(&tiles, 0);
+            vehicle->FUN_00445750();
+        }
+    }
+    return 0;
+}
+
+static __forceinline int go_on_ground_4(BuilderVehicle *vehicle)
+{
+    if (vehicle->field_1b4 > 0) {
+        vehicle->field_1b4--;
+        return 1;
+    }
+    if (vehicle->field_1b4 == 0)
+        vehicle->field_1b4 = -1;
+    return 0;
+}
+
+// A laser wall's end, once it stands, is led on to from the one before
+static __forceinline int go_on_wall(BuilderVehicle *vehicle)
+{
+    if (!vehicle->field_1a0)
+        return 0;
+    if (vehicle->field_1a0->flags & 2) {
+        if (((PlacedObject *)vehicle->field_1a0)->FUN_0049bd90_s323())
+            return 1;
+        if (vehicle->field_1b8 == 1) {
+            if (vehicle->field_1f0 && vehicle->field_1f4)
+                ((Building *)vehicle->field_1f4)
+                    ->FUN_0042bc20((Building *)vehicle->field_1f0, 0);
+            hold(vehicle->field_1f0, vehicle->field_1f4);
+            clear(vehicle->field_1f4, 0);
+        }
+    }
+    clear(vehicle->field_1a0, 0);
+    return 0;
+}
+
+// The ground dug away by steps; at the end what each corner lacks at once
+static __forceinline int go_on_ditch(BuilderVehicle *vehicle)
+{
+    if (vehicle->field_1b4 > 0) {
+        vehicle->field_1b4--;
+        int count = vehicle->field_1dc.count;
+        for (int i = 0; i < count;) {
+            int now = ground_at(&vehicle->field_1dc.elements[i], vehicle->layer());
+            Type_0044c530 *corner = &vehicle->field_1dc.elements[i];
+            int height = (signed char)corner->field_3 + now;
+            if (height < 0)
+                height = 0;
+            if (!by_building(corner->field_0, corner->field_1, vehicle->layer())
+                && absolute(height - now) < 0x40)
+                set_height(corner->field_0, corner->field_1, vehicle->layer(), height);
+            vehicle->field_1dc.elements[i].field_8
+                += (signed char)vehicle->field_1dc.elements[i].field_3;
+            if (absolute(vehicle->field_1dc.elements[i].field_8)
+                < absolute(vehicle->field_1dc.elements[i].field_4)) {
+                i++;
+            } else {
+                remove_corner(&vehicle->field_1dc, i);
+                count--;
+            }
+        }
+        return 1;
+    }
+    if (vehicle->field_1b4 == 0 && vehicle->points.count) {
+        vehicle->field_1b4 = -1;
+        int count = vehicle->field_1dc.count;
+        for (int i = 0; i < count; i++) {
+            int now = ground_at(&vehicle->field_1dc.elements[i], vehicle->layer());
+            Type_0044c530 *corner = &vehicle->field_1dc.elements[i];
+            int height = corner->field_4 - corner->field_8 + now;
+            if (height < 0)
+                height = 0;
+            if (!by_building(corner->field_0, corner->field_1, vehicle->layer())
+                && absolute(height - now) < 0x40)
+                set_height(corner->field_0, corner->field_1, vehicle->layer(), height);
+        }
+        if (vehicle->field_1dc.count > 0)
+            vehicle->field_1dc.count = 0;
+        int x = vehicle->points.elements[0].x;
+        int y = vehicle->points.elements[0].y;
+        RECT tiles;
+        set_edges(tiles, x - 3, y - 3, x + 4, y + 4);
+        vehicle->player_part()->get_level()->ground_changed(&tiles, 0);
+        vehicle->FUN_00445750();
+    }
+    return 0;
+}
+
+// The part of a bridge that's going up; or the ground at its ends brought to its
+// height as a ditch's is
+static __forceinline int go_on_bridge(BuilderVehicle *vehicle)
+{
+    if (!vehicle->field_204 && !vehicle->field_208) {
+        if (!vehicle->field_1a0)
+            return 0;
+        if (vehicle->field_1a0->flags & 2
+            && ((PlacedObject *)vehicle->field_1a0)->FUN_0049bd90_s323())
+            return 1;
+        clear(vehicle->field_1a0, 0);
+        return 0;
+    }
+    if (vehicle->field_1b4 > 0) {
+        vehicle->field_1b4--;
+        for (int i = 0; i < vehicle->field_20c;) {
+            int now = ground_at(&vehicle->field_1dc.elements[i], vehicle->layer());
+            Type_0044c530 *corner = &vehicle->field_1dc.elements[i];
+            int height = (signed char)corner->field_3 + now;
+            if (height < 0)
+                height = 0;
+            if (absolute(now - height) < 0x40)
+                set_height(corner->field_0, corner->field_1, vehicle->layer(), height);
+            vehicle->field_1dc.elements[i].field_8
+                += (signed char)vehicle->field_1dc.elements[i].field_3;
+            if (absolute(vehicle->field_1dc.elements[i].field_8)
+                < absolute(vehicle->field_1dc.elements[i].field_4)) {
+                i++;
+            } else {
+                remove_corner(&vehicle->field_1dc, i);
+                vehicle->field_20c--;
+            }
+        }
+        return 1;
+    }
+    if (vehicle->field_1b4 != 0)
+        return 0;
+    vehicle->field_1b4 = -1;
+    while (vehicle->field_20c > 0) {
+        int now = ground_at(vehicle->field_1dc.elements, vehicle->layer());
+        Type_0044c530 *corner = vehicle->field_1dc.elements;
+        int height = corner->field_4 - corner->field_8 + now;
+        if (height < 0)
+            height = 0;
+        if (absolute(now - height) < 0x80)
+            set_height(corner->field_0, corner->field_1, vehicle->layer(), height);
+        remove_corner(&vehicle->field_1dc, 0);
+        vehicle->field_20c--;
+    }
+    if (vehicle->field_208) {
+        tell_end(&vehicle->field_1d0);
+        tell_end(&vehicle->field_1d6);
+    }
+    vehicle->player_part()->get_level()->ground_changed(&vehicle->field_214, 0);
+    return 0;
+}
+
+// A tile of a tunnel opened when its time is up
+static __forceinline int go_on_tunnel(BuilderVehicle *vehicle)
+{
+    if (vehicle->field_1b4 > 0) {
+        vehicle->field_1b4--;
+        return 1;
+    }
+    if (vehicle->field_1b4 != 0)
+        return 0;
+    vehicle->field_1b4 = -1;
+    if (vehicle->point_index >= vehicle->points.count)
+        return 0;
+    int x = vehicle->points.elements[vehicle->point_index].x;
+    int y = vehicle->points.elements[vehicle->point_index].y;
+    if (!(g_tiles[y][x] & TUNNEL))
+        DAT_0097c8b8[y][x] -= 0x200;
+    g_tiles[y][x] |= TUNNEL;
+    show(1, x, y, 1);
+    show(1, x, y, 1);
+    // Its ends look like one another, and what's between by turns
+    int look = vehicle->values()->field_d4;
+    if (!(vehicle->work == 8 && (vehicle->point_index == 0
+        || vehicle->point_index == vehicle->points.count - 1))
+        && !(vehicle->work == 7 && (vehicle->point_index <= 1
+        || vehicle->point_index >= vehicle->points.count - 2)))
+        look += vehicle->point_index % 4;
+    DAT_007b00a0[y][x] = (BYTE)look;
+    RECT tiles;
+    set_edges(tiles, x - 1, y - 1, x + 2, y + 2);
+    vehicle->player_part()->get_level()->ground_changed(&tiles, 1);
+    return 0;
+}
+
 int BuilderVehicle::FUN_0043e0b0()
 {
     switch (work) {
     case 1:
-        if (!field_1a0)
-            return 0;
-        if (field_1a0->flags & 2) {
-            if (IS_A(field_1a0, OBJECT_BUILDING)) {
-                Building *building = (Building *)field_1a0;
-                if (building->building_kind == BUILDING_COPULA && building->state == 0x13
-                    && !(building->building_flags & 7))
-                    return 1;
-            } else if (((PlacedObject *)field_1a0)->FUN_0049bd90_s323()) {
-                return 1;
-            }
-        }
-        clear(field_1a0, 0);
-        return 0;
+        return go_on_building(this);
     case 2:
-        if (!field_1a0)
-            return 0;
-        if (field_1a0->flags & 2) {
-            if (((PlacedObject *)field_1a0)->FUN_0049bd90_s323())
-                return 1;
-            if (field_1b8 == 1) {
-                if (field_1f0 && field_1f4)
-                    ((Building *)field_1f4)
-                        ->FUN_0042bc20((Building *)field_1f0, 0);
-                hold(field_1f0, field_1f4);
-                clear(field_1f4, 0);
-            }
-        }
-        clear(field_1a0, 0);
-        return 0;
+        return go_on_wall(this);
     case 3:
-        if (field_1b4 > 0) {
-            field_1b4--;
-            int count = field_1dc.count;
-            for (int i = 0; i < count;) {
-                int now = ground_at(&field_1dc.elements[i], layer());
-                Type_0044c530 *corner = &field_1dc.elements[i];
-                int height = (signed char)corner->field_3 + now;
-                if (height < 0)
-                    height = 0;
-                if (!by_building(corner->field_0, corner->field_1, layer())
-                    && absolute(height - now) < 0x40)
-                    set_height(corner->field_0, corner->field_1, layer(), height);
-                field_1dc.elements[i].field_8 += (signed char)field_1dc.elements[i].field_3;
-                if (absolute(field_1dc.elements[i].field_8)
-                    < absolute(field_1dc.elements[i].field_4)) {
-                    i++;
-                } else {
-                    remove_corner(&field_1dc, i);
-                    count--;
-                }
-            }
-            return 1;
-        }
-        if (field_1b4 == 0 && points.count) {
-            field_1b4 = -1;
-            int count = field_1dc.count;
-            for (int i = 0; i < count; i++) {
-                int now = ground_at(&field_1dc.elements[i], layer());
-                Type_0044c530 *corner = &field_1dc.elements[i];
-                int height = corner->field_4 - corner->field_8 + now;
-                if (height < 0)
-                    height = 0;
-                if (!by_building(corner->field_0, corner->field_1, layer())
-                    && absolute(height - now) < 0x40)
-                    set_height(corner->field_0, corner->field_1, layer(), height);
-            }
-            if (field_1dc.count > 0)
-                field_1dc.count = 0;
-            int x = points.elements[0].x;
-            int y = points.elements[0].y;
-            RECT tiles;
-            set_edges(tiles, x - 3, y - 3, x + 4, y + 4);
-            LEVEL()->ground_changed(&tiles, 0);
-            FUN_00445750();
-        }
-        return 0;
+        return go_on_ditch(this);
     case 4:
-        if (field_1b4 > 0) {
-            field_1b4--;
-            if (points.count) {
-                int on = layer();
-                RECT area = LEVEL()->edges;
-                int x = points.elements[0].x;
-                int y = points.elements[0].y;
-                RECT around;
-                tiles_about(area, x, y, &around);
-                for (int row = around.top; row <= around.bottom; row++)
-                    for (int column = around.left; column <= around.right; column++) {
-                        int bit = 1 << ((row - y) * 2 + column - x);
-                        if (!(field_1f8 & bit))
-                            continue;
-                        int now = on ? TUNNELS_GROUND : GROUND[row][column];
-                        int height = field_1fc;
-                        if (absolute(now - height) > field_200) {
-                            height = now > height ? now - field_200 : now + field_200;
-                            if (!by_building(column, row, on) && absolute(field_200) < 0x40)
-                                set_height(column, row, on, height);
-                        } else {
-                            if (!by_building(column, row, on) && absolute(height - now) < 0x40)
-                                set_height(column, row, on, height);
-                            field_1f8 &= ~bit;
-                        }
-                    }
-                return 1;
-            }
-        } else if (field_1b4 == 0) {
-            field_1b4 = -1;
-            if (points.count) {
-                int on = layer();
-                RECT area = LEVEL()->edges;
-                int x = points.elements[0].x;
-                int y = points.elements[0].y;
-                RECT around;
-                tiles_about(area, x, y, &around);
-                for (int row = around.top; row <= around.bottom; row++)
-                    for (int column = around.left; column <= around.right; column++) {
-                        if (!(field_1f8 & 1 << ((row - y) * 2 + column - x)))
-                            continue;
-                        if (!by_building(column, row, on)
-                            && absolute(field_1fc - GROUND[row][column]) < 0x40)
-                            set_height(column, row, on, field_1fc);
-                    }
-                RECT tiles;
-                set_edges(tiles, around.left - 3, around.top - 3, around.right + 4,
-                          around.bottom + 4);
-                LEVEL()->ground_changed(&tiles, 0);
-                FUN_00445750();
-            }
-        }
-        return 0;
+        return go_on_flattening(this);
     case 5:
     case 6:
-        if (!field_204 && !field_208) {
-            if (!field_1a0)
-                return 0;
-            if (field_1a0->flags & 2 && ((PlacedObject *)field_1a0)->FUN_0049bd90_s323())
-                return 1;
-            clear(field_1a0, 0);
-            return 0;
-        }
-        if (field_1b4 > 0) {
-            field_1b4--;
-            for (int i = 0; i < field_20c;) {
-                int now = ground_at(&field_1dc.elements[i], layer());
-                Type_0044c530 *corner = &field_1dc.elements[i];
-                int height = (signed char)corner->field_3 + now;
-                if (height < 0)
-                    height = 0;
-                if (absolute(now - height) < 0x40)
-                    set_height(corner->field_0, corner->field_1, layer(), height);
-                field_1dc.elements[i].field_8 += (signed char)field_1dc.elements[i].field_3;
-                if (absolute(field_1dc.elements[i].field_8)
-                    < absolute(field_1dc.elements[i].field_4)) {
-                    i++;
-                } else {
-                    remove_corner(&field_1dc, i);
-                    field_20c--;
-                }
-            }
-            return 1;
-        }
-        if (field_1b4 != 0)
-            return 0;
-        field_1b4 = -1;
-        while (field_20c > 0) {
-            int now = ground_at(field_1dc.elements, layer());
-            Type_0044c530 *corner = field_1dc.elements;
-            int height = corner->field_4 - corner->field_8 + now;
-            if (height < 0)
-                height = 0;
-            if (absolute(now - height) < 0x80)
-                set_height(corner->field_0, corner->field_1, layer(), height);
-            remove_corner(&field_1dc, 0);
-            field_20c--;
-        }
-        if (field_208) {
-            tell_end(&field_1d0);
-            tell_end(&field_1d6);
-        }
-        LEVEL()->ground_changed(&field_214, 0);
-        return 0;
+        return go_on_bridge(this);
     case 7:
-    case 8: {
-        if (field_1b4 > 0) {
-            field_1b4--;
-            return 1;
-        }
-        if (field_1b4 != 0)
-            return 0;
-        field_1b4 = -1;
-        if (point_index >= points.count)
-            return 0;
-        int x = points.elements[point_index].x;
-        int y = points.elements[point_index].y;
-        if (!(g_tiles[y][x] & TUNNEL))
-            DAT_0097c8b8[y][x] -= 0x200;
-        g_tiles[y][x] |= TUNNEL;
-        show(1, x, y, 1);
-        show(1, x, y, 1);
-        // Its ends look like one another, and what's between by turns
-        int look = values()->field_d4;
-        if (!(work == 8 && (point_index == 0 || point_index == points.count - 1))
-            && !(work == 7 && (point_index <= 1 || point_index >= points.count - 2)))
-            look += point_index % 4;
-        DAT_007b00a0[y][x] = (BYTE)look;
-        RECT tiles;
-        set_edges(tiles, x - 1, y - 1, x + 2, y + 2);
-        LEVEL()->ground_changed(&tiles, 1);
-        return 0;
-    }
+    case 8:
+        return go_on_tunnel(this);
     case 9:
-        if (field_1b4 > 0) {
-            field_1b4--;
-            return 1;
-        }
-        if (field_1b4 == 0)
-            field_1b4 = -1;
-        return 0;
+        return go_on_ground_4(this);
     }
     return 0;
 }

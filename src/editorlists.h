@@ -41,7 +41,7 @@ static __forceinline void add_starts(LIST list, WideText &line, const WideText &
         }
 }
 
-// The list made of them, one of them selected if it's asked for
+// The list made of them, the line of one selected (none if it isn't there)
 template <class LIST>
 static __forceinline void list_starts(LIST list, WideText &line, const int &selected)
 {
@@ -50,8 +50,7 @@ static __forceinline void list_starts(LIST list, WideText &line, const int &sele
     text.init();
     look_up_text(&text, DAT_007543f8);
     add_starts(list, line, text);
-    if (selected >= 0)
-        list->select_line(points_up_to(g_current_level, selected));
+    list->select_line(points_up_to(g_current_level, selected));
     text.release();
 }
 
@@ -79,7 +78,7 @@ static __forceinline void add_markers(LIST list, Level *level, WideText &line, c
             list->add_last(lines.elements[line_of[i]].buffer->text);
 }
 
-// The list made of them, one of them selected if it's asked for
+// The list made of them, the line of one selected (none if it isn't there)
 template <class LIST>
 static __forceinline void list_markers(LIST list, Level *level, WideText &line, const int &selected)
 {
@@ -88,8 +87,7 @@ static __forceinline void list_markers(LIST list, Level *level, WideText &line, 
     text.init();
     look_up_text(&text, DAT_00754780);
     add_markers(list, level, line, text, lines);
-    if (selected >= 0)
-        list->select_line(marker_line(selected));
+    list->select_line(marker_line(selected));
     lines.destruct();
     text.release();
 }

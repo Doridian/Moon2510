@@ -105,11 +105,11 @@ class Machine:
         if ours:
             self.ranges = []
             for i, (name, obj) in enumerate(self.table.items()):
-                setattr(equivcheck, "OURS", (PLACE + self.step * i, PLACE + self.step * (i + 1)))
                 setattr(equivcheck, "ITSELF", self.entry[name])     # where it calls itself
                 loaded = LOADED.get((self.prefix + name, i))
                 if loaded is None:
-                    loaded = equivcheck.Loaded(orig, hook.OBJ / "src" / f"{obj}.obj", self.prefix + name)
+                    loaded = equivcheck.Loaded(orig, hook.OBJ / "src" / f"{obj}.obj", self.prefix + name,
+                                               first=PLACE + self.step * i + 0x1000)
                     LOADED[self.prefix + name, i] = loaded
                 self._place(loaded, self.entry[name])
         uc.hook_add(unicorn.UC_HOOK_CODE, self._windows, begin=WINDOWS, end=WINDOWS + len(self.names))
