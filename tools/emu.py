@@ -9,8 +9,10 @@ code address, a float, a number) is learned from what the original does with
 it, and kept in the function's Layout by the path to the cell (this+0x28,
 then +0x4), so the next inputs start right. A pointer points at an object of
 its own, filled the same way. Calls aren't run: each takes its arguments off
-the stack and returns a value from the seed, the same for the same call's
-number. The callees in Side.real do run, as the original's code.
+the stack and returns a value from the seed, the same for the same callee's
+same call (its first, its second: Side.which), however many calls of others
+one side has before it or has inline. The callees in Side.real do run, as the
+original's code.
 """
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ import game
 import x86flow
 
 M32 = 0xFFFFFFFF
-Key = tuple[int, int, int]      # what an input's value is of: (CELL, address, call), (RET, call, 0), ...
+Key = tuple[int, int, int]      # what an input's value is of: (CELL, address, which call), (RET, which call, 0), ...
 CELL, RET, MADE, REG = range(4)
 Kind = tuple[int, int]          # a cell by path: (shape, offset)
 HIGH = 15                       # what a call returns in edx, the upper half of 64 bits (Layout.target_shape's what)
@@ -386,8 +388,9 @@ class Image:
 
     def __init__(self, read: Callable[[int, int], bytes], text: tuple[int, int], fixed: tuple[int, int],
                  data: tuple[int, int], imports: dict[int, str], variables: set[int] | None = None,
-                 starts: frozenset[int] = frozenset()) -> None:
+                 starts: frozenset[int] = frozenset(), constants: tuple[int, int] = (0, 0)) -> None:
         self.text = text
+        self.constants = constants          # .data1: the numbers of what Intel's compiler made, only ever read
         self.fixed = fixed                  # .rdata
         self.data = data                    # the initialized part of .data
         self.starts = starts                # where functions start
@@ -399,7 +402,7 @@ class Image:
             if name in COMPUTED:
                 self.slots[a] = COMPUTED[name][0]
                 self.stub_names[COMPUTED[name][0]] = name
-        self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data)}
+        self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data, constants)}
 
     def through(self, target: int) -> int:
         """The import a call to target reaches: a thunk of the linker's (jmp
@@ -416,7 +419,7 @@ class Image:
         s = self.slots.get(addr)
         if s is not None:
             return s
-        for lo, hi in (self.text, self.fixed, self.data):
+        for lo, hi in (self.text, self.fixed, self.data, self.constants):
             if lo <= addr < hi:
                 v = int.from_bytes(self.bytes[lo][addr - lo:addr - lo + 4], "little")
                 if lo == self.data[0] and (addr & ~3 in self.variables or addr & ~3 in self.hinted) and not self.text[0] <= v < self.text[1]:
@@ -443,6 +446,8 @@ class Trace:
     why: str = ""
     fault: tuple[int, int, bool] = (0, 0, False)    # instruction, address, a fetch
     calls: list[Call] = field(default_factory=list)
+    which: list[int] = field(default_factory=list)      # each call by its callee and its how-manieth call: what keys name
+    number: dict[int, int] = field(default_factory=dict)    # the same the other way: the call's number, from 1
     parts: set[int] = field(default_factory=set)    # the dwords it stored a byte or a word of
     stores: list[dict[int, int]] = field(default_factory=lambda: [{}])   # by call: {cell: dword then}
     regs: dict[str, int] = field(default_factory=dict)
@@ -487,6 +492,7 @@ class Callee:
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
     sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
     quiet: bool = False                 # it stores nothing outside its frame: no memory changes across it
+    only_sizes: bool = False            # nothing but what sizes says its arguments point at
 
 
 class Side:
@@ -497,8 +503,10 @@ class Side:
                  data: Callable[[int], int | None],
                  writes: Callable[[int, int], dict[int, bool]] = lambda target, arg: {},
                  bounded: Callable[[int, int], bool] = lambda target, arg: False,
-                 spares: Callable[[int, int], bool] = lambda target, arg: False) -> None:
+                 spares: Callable[[int, int], bool] = lambda target, arg: False,
+                 short_of: Callable[[int, int, int], bool] = lambda target, arg, off: False) -> None:
         self.spares = spares                # whether it's known to write nothing there
+        self.short_of = short_of            # whether it's known to write nothing that far behind it
         self.bounded = bounded              # whether the next argument is the size of what's pointed at
         self.writes = writes                # the offsets a callee writes through an argument, and whether always
         self.name = name
@@ -608,9 +616,10 @@ class Side:
         call = 0
         if self.inp.change and not OURS[0] <= a < STACK[0]:     # our code's own tables stay as they are
             for i in range(ncalls, max(at, 0), -1):
-                if mix(self.inp.seed, 4 + self.inp.change, i, a) % 100 < 20 and not self._steady(a, i) \
+                which = self.trace.which[i - 1]
+                if mix(self.inp.seed, 4 + self.inp.change, which, a) % 100 < 20 and not self._steady(a, i) \
                         and not self.callee(self.trace.calls[i - 1].target).quiet:
-                    call = i
+                    call = which
                     break
         if at >= 0 and not call:
             return self.mem[a]
@@ -631,13 +640,18 @@ class Side:
 
     def _steady(self, a: int, call: int) -> bool:
         """Whether that call isn't to change what's at a."""
+        if call <= len(self.trace.calls):
+            c = self.trace.calls[call - 1]
+            if (info := self.callee(c.target)).only_sizes:
+                return not any(j < len(c.args) and 0 <= a + 3 - c.args[j] < size + 3 for j, size in info.sizes.items())
         return bool(self.layout.steady) and call <= len(self.trace.calls) \
             and (self.layout.kind_of(a), self.trace.calls[call - 1].target) in self.layout.steady
 
     def _made(self, a: int, log: bool) -> int:
         """A frame's dword the function hasn't written: what a call it gave
         the address to left there, or nothing in particular."""
-        best = max((p for p in self.given if p <= a + 3 and a - p < 0x400), default=None)
+        best = max((p for p, (_, j, target) in self.given.items()
+                    if p <= a + 3 and a - p < 0x400 and not self.short_of(target, j, a - p)), default=None)
         junk = mix(self.inp.junk, 9, a)
         if best is None:
             return junk
@@ -788,9 +802,9 @@ class Side:
         first = own[0] if own else 0
         if self.inp.change and self.image.real(a) is None and not OURS[0] <= a < STACK[0]:
             for i in range(segment, first, -1):
-                if mix(self.inp.seed, 4 + self.inp.change, i, a) % 100 < 20 and not self._steady(a, i) \
+                if mix(self.inp.seed, 4 + self.inp.change, t.which[i - 1], a) % 100 < 20 and not self._steady(a, i) \
                         and not self.callee(t.calls[i - 1].target).quiet:
-                    call = i
+                    call = t.which[i - 1]
                     break
         if own and not call:
             return own[1]
@@ -913,6 +927,7 @@ class Side:
         self.rewritten: set[int] = set()        # of its arguments' own cells, those a call wrote to
         self.synced: dict[int, list[Key]] = {}
         self.ncalls = 0
+        self.times: dict[int, int] = {}         # by callee: its calls so far
         self.events: float = 0
         self.nblocks: float = 0
         self.weight: float = 1
@@ -1018,7 +1033,10 @@ class Side:
         args = tuple(self._peek(esp + 4 + 4 * k) for k in range(max(count, min(12, count + 4))))
         points: dict[int, list[tuple[int, int]]] = {}
         self.ncalls += 1
-        n = self.ncalls
+        self.times[target] = self.times.get(target, 0) + 1
+        n = self.times[target] << 32 | target
+        self.trace.which.append(n)
+        self.trace.number[n] = self.ncalls
         for j, v in ((-1, ecx), *enumerate(args[:count])):
             if in_frame(v) and v < TOP + 0x100 and v >= esp and not (j == -1 and info.ecx is False):
                 points[j] = [self._written(v + 4 * k) for k in range(16)]
@@ -1052,7 +1070,7 @@ class Side:
             to = at if arg is None else (ecx if arg < 0 else args[arg] if arg < len(args) else 0) + at & M32
             if to & 3 == 0 and (HEAP[0] <= to < HEAP[1] or self.image.fixed[1] <= to < IMAGE[1] or in_frame(to)):
                 self.mem[to] = values[mix(self.inp.seed, 12, n, at) % len(values)]
-                self.when[to] = n
+                self.when[to] = self.ncalls
                 if in_frame(to):
                     self.fmask[to] = M32
         self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes, len(self.trace.reads)))
