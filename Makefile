@@ -376,8 +376,9 @@ net-check: hub
 	$(NETPLAY) --hub --bits 32,64 --orders --ticks 4000 --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3 \
 	    --loss 5 --delay 40 --jitter 60
 	$(NETPLAY) --hub --bits 64,32 --kinds
-	$(NETPLAY) --server --bits 64,32 --players 4 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
+	$(NETPLAY) --server --bits 64,32 --players 4 --map 6 --orders --ticks 3000 --leave 0:800 --loss 2 --delay 20
 	$(NETPLAY) --server --bits 64,32 --orders --ticks 2500 --cut 0:800
+	$(NETPLAY) --hub --bits 32,64 --orders --kind 0 --map 9 --boxes 0x461:0 --ticks 4000
 	$(PY) tools/net_pages.py --bits 64,32
 	! $(NETPLAY) --hub --bits 32,64 --orders --cheat 1 --ticks 1500
 

@@ -45,8 +45,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     N's buildings destroy themselves after so many ticks, and it
                     gives no other orders. The game has to end, with a defeat for it
                     and a victory for the other. As a player is only defeated without
-                    vehicles too, the other needs --orders and a map with a base, to
-                    build some and find it: --map 6 --kind 0 --boxes 0x461:0
+                    vehicles too, its own attack each other, and the other needs
+                    --orders and armed ones for the last: --map 9 --kind 0 --boxes 0x461:0
                     --server: the same with the hub as a program of its own
                     (make hub), so that the game goes on when the host leaves.
                     --place: another name for the programs' directories (net), so

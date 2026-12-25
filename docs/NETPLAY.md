@@ -480,6 +480,9 @@ invite, a button that copies it and who can join.
 - The host's page follows the invite: once somebody is put out there's
   another, and the old one is no good.
 - Control and V pastes, in every text field of the port. Enter joins, Escape goes back.
+- Once somebody has joined, going back from the host's page asks first, as it closes
+  the session for everybody: Escape, the button and the window's close button.
+  A second click on that one closes the window whatever happens.
 
 A program begins a session by itself with `--host ADDRESS` or `--join FILE`, and
 `--name NAME`. FILE has the invite, `-` is the standard input: an invite is as
@@ -508,7 +511,11 @@ seed. `--orders` has each program give its own units orders by chance, through
 `GameInterface::give_command` as a click does, so they reach all through the
 turns. Chance goes by the frames, so no two runs are the same; what's to be
 the same are the programs of one run. `--map` and `--boxes` choose on the
-host's page: the lines above give bases, money and two computer players.
+host's page: the lines above give bases, money and two computer players. A map
+needs a place for each player: the host's start puts out who has none, as the
+original's does, so the harness doesn't start such a game and says why.
+`--kind` chooses the kind of game, and writes the kinds and their choices into
+the program's `hook.log`.
 
 What's compared is everything traced of the world but `g_second_random_state`,
 which is for looks. The hash is told apart, as it has what a program's own
@@ -520,7 +527,11 @@ gone and hit points lost: a game where nothing happens shows nothing.
 **Whether orders do anything** two equal worlds can't show. So with `--orders` each
 program looks at a unit 100 ticks after its order: whether its place, command, leader,
 lights, production or state is another. The same is done with units taken by
-chance, to compare. A vehicle that comes out of a factory is told by itself.
+chance, to compare. Many units change by themselves, so what proves more is
+"taken up": within those ticks the unit's script held the order. A unit whose
+script has no handler for an order drops it at once: one without weapons never takes up
+an attack. Map 6 has only such units; `--map 9 --kind 0 --boxes 0x461:0`
+starts with armed ones. A vehicle that comes out of a factory is told by itself.
 
 **Whether they arrive as given** is what `--kinds` shows: an order of every kind there is,
 with made-up contents, and designs. What the other programs get has to be the same, byte for byte
@@ -532,6 +543,9 @@ of the programs sends a bad one, but with `--garbage`.
 `--leave N:TICKS` has program N leave, `--cut N:TICKS` breaks its connection. The others
 have to go on and stay the same. After a cut the two sides decide turns of their own, so that program
 isn't compared any more.
+
+`--give-up N:TICKS` plays a game to its end: program N blows its buildings up and has its
+vehicles attack each other, and the other has to find and destroy the last.
 
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
 invite, a good one, a player put out, the new invite, the host that leaves.

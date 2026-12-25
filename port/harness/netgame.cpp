@@ -23,7 +23,8 @@
 //   MOON_NET_LEAVE=TICKS  the game is left after so many ticks, as with a yes to the
 //                      question whether to
 //   MOON_NET_GIVE_UP=TICKS  after so many ticks each of the player's buildings is
-//                      ordered to destroy itself, so that the game comes to its end
+//                      ordered to destroy itself, and its vehicles to attack each
+//                      other, so that the game comes to its end
 //   MOON_NET_CHEAT=1   its moves are given in this program only, not through the
 //                      turns: the traces must differ then
 //   MOON_NET_KINDS=FILE  instead of a game played: an order of each kind there can be, with
@@ -557,7 +558,8 @@ static void give_up_in_time()
     if (g_world_tick - first < (unsigned)ticks)
         return;
     static bool told;
-    int vehicles = 0;
+    static Units vehicles;
+    vehicles.count = 0;
     for (int c = grid_cells(cells); c-- > 0;) {
         const CellArray *cell = grid_cell(cells[c]);
         for (int i = 0; cell && i < cell->count; i++) {
@@ -565,8 +567,9 @@ static void give_up_in_time()
             if (!object || !(object->flags & 1) || !is_unit(object))
                 continue;
             if (!is_kind_of(object, OBJECT_BUILDING)) {
-                vehicles += static_cast<CActive *>(static_cast<CountedObject *>(object))->player_part()
-                    == g_interface->part;
+                CActive *unit = static_cast<CActive *>(static_cast<CountedObject *>(object));
+                if (unit->player_part() == g_interface->part && is_kind_of(object, OBJECT_VEHICLE))
+                    vehicles.add(unit);
                 continue;
             }
             CActive *building = static_cast<CActive *>(static_cast<CountedObject *>(object));
@@ -582,10 +585,23 @@ static void give_up_in_time()
     if (!told) {
         char said[120];
         sprintf(said, "tick %u: %d buildings were told to destroy themselves; %d vehicles are left\n",
-                g_world_tick, (int)given.size(), vehicles);
+                g_world_tick, (int)given.size(), vehicles.count);
         say(said);
         told = true;
     }
+    // There's no such order for vehicles: they attack one of them, then the next, until
+    // the last is left for the others to find
+    static unsigned next;
+    if (vehicles.count < 2 || g_world_tick < next)
+        return;
+    next = g_world_tick + 200;
+    g_interface->select_only(vehicles.units[1], 0);
+    for (int i = 2; i < vehicles.count; i++)
+        g_interface->select(vehicles.units[i], 0, g_interface->level_index);
+    UnitCommand *command = make_command(COMMAND_ATTACK);
+    hold(command->target_object, (CountedObject *)vehicles.units[0]);
+    g_interface->give_command(command, 0);
+    release(command);
 }
 
 // Victory and Defeat, the script natives, leave these marks in the player's part
