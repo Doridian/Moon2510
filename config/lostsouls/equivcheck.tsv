@@ -4447,3 +4447,7 @@
 0058b610	run	004126d0	a place set, inline once in the original
 0065acb0	run	006234c0	a text written, inline once in the original
 006d5a50	run	004969b0,00526200,00464400,004049e0	a text of a kind made and let go: called in the original, in a helper of ours here
+00604b00	[009fd9b8]	=0,1,2,3	how many there are: few enough for the next
+00604b00	[[009fd9b4]+88]	=0,1,2,3,ffffffff	a kind, or none: it counts them in four numbers of its frame (00604b0f to 00604b24)
+00604b00	[[009fd9b4]+154]	=0,1,2,3,ffffffff	a kind, or none: it counts them in four numbers of its frame (00604b0f to 00604b24)
+00604b00	[[009fd9b4]+220]	=0,1,2,3,ffffffff	a kind, or none: it counts them in four numbers of its frame (00604b0f to 00604b24)

@@ -2679,7 +2679,20 @@ class Search:
 
     def guesses(self, s: Side, ins: x86flow.Ins | None, t: Trace, w: World, end: int,
                 round_: int) -> Iterator[tuple[Key, int]]:
-        """Values for what was read before the branch, likeliest first."""
+        """Values for what was read before the branch, likeliest first; but a
+        virtual table is where it is, and an object that has one is met at
+        its start: a pointer to the one isn't steered, nor one to the other into its middle."""
+        layout = self.case.layout
+        tables = {shape for (shape, _), kind in layout.kinds.items() if kind == CODE and shape > RETS}
+        objects = {shape for (shape, at), to in layout.shapes.items() if at == 0 and to in tables}
+        for key, v in self._guesses(s, ins, t, w, end, round_):
+            shape = layout.shapes.get(t.paths[key])
+            if shape in tables or shape in objects and HEAP[0] <= v < HEAP[1] and v != layout.object_at(v)[0] + SLOT_BASE:
+                continue
+            yield key, v
+
+    def _guesses(self, s: Side, ins: x86flow.Ins | None, t: Trace, w: World, end: int,
+                 round_: int) -> Iterator[tuple[Key, int]]:
         layout = self.case.layout
         table = s.flow.tables.get(end)
         probes = t.probed[-1:] + t.probed[:1] + t.probed[1:-1]

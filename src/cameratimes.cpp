@@ -45,8 +45,8 @@ __forceinline void write(Stream *stream, T value)
 extern "C" int __stdcall FUN_005f9a30(Stream *stream)
 {
     int counts[4] = { 0, 0, 0, 0 };
-    write(stream, g_camera_records.count);
     int count = g_camera_records.count;
+    write(stream, count);
     for (int i = 0; i < count; i++) {
         write(stream, g_camera_records.elements[i].field_88);
         int level = g_camera_records.elements[i].field_88;

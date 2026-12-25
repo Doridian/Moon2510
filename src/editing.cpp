@@ -107,7 +107,8 @@ SIZE EditControl::LS_00644670()
             size.cy += look->found_font(0)->line();
             size.cx = 0;
         } else {
-            size.cx += look->found_font_freed(0)->glyphs[text.own_char(i)].glyph_width;
+            const WCHAR &character = text.own_char(i);
+            size.cx += look->found_font_freed(0)->glyphs[character].glyph_width;
         }
     }
     return size;
