@@ -283,7 +283,7 @@
 00411200	Class_0072b6fc::FUN_00411280	match
 004112b0	Class_0072b6fc::FUN_00411330	match
 004112f0	Class_0072b6fc::FUN_00411370	match
-00411330	Class_0072b6fc::FUN_004113b0	equiv	what's paid is a function inline, its jumps laid out in another order; agrees, but 874/1168, 90%
+00411330	Class_0072b6fc::FUN_004113b0	equiv	what's paid is a function inline, its jumps laid out in another order; agrees, but 874/1168, 90%; since then the same by samecheck
 00411a60	Class_0072b6fc::FUN_00411b00	match
 00411a70	Class_0072b6fc::FUN_00411b10	match
 00411a90	Class_0072b6fc::FUN_00411b30	equiv	other instructions; agrees 114/126, 100%
@@ -626,7 +626,7 @@
 004353b0	Class_0072c744::LS_004353b0	match
 004353d0	Class_0072c744::LS_004353d0	match
 00435480	Class_0072c744::LS_00435480	equiv	9044 widens the byte it returns and lays out the end otherwise; the same answer; agrees 102/109, 100%
-00435500	Class_0072c744::FUN_00434b30	equiv	8168 shares the texts' releases otherwise; differs only in a stubbed text call's stack; agrees, but 3328/3840, 85%
+00435500	Class_0072c744::FUN_00434b30	equiv	8168 shares the texts' releases otherwise; differs only in a stubbed text call's stack; agrees, but 3328/3840, 85%; since then the same by samecheck
 00439a90	LS_00439a90	equiv	9044 reads the count again to test it; agrees 68/68, 100%
 00439ac0	LS_00439ac0	equiv	9044 reads the count again to test it; agrees 68/68, 100%
 00439af0	LS_00439af0	equiv	9044 reads the count again to test it; agrees 68/68, 100%
@@ -677,7 +677,7 @@
 0043c200	Class_0072cdc4::FUN_004397c0	equiv	8168 stores the height in each arm, 9044 once at the end; agrees 84/84, 100%
 0043c2a0	Class_0072cdc4::FUN_00439860	equiv	9044 walks the footprint with sums, 8168 works out the cells' places; arms in another order; agrees 930/1000, 100%
 0043c5c0	Class_0072cdc4::FUN_00439bb0	equiv	9044 shares the ends of the frames' steps, 8168 repeats them; the same calls and stores; agrees 912/944, 98%
-0043c710	Class_0072cdc4::FUN_00439d20	equiv	9044 joins the two payments' ends; the same calls and stores; agrees 1112/1128, 100%
+0043c710	Class_0072cdc4::FUN_00439d20	equiv	9044 joins the two payments' ends; the same calls and stores; agrees 1112/1128, 100%; since then the same by samecheck
 0043c980	Class_0072cdc4::FUN_00439fc0	equiv	9044 has the price before the division and reads the entry again, 8168 keeps them; agrees 94/125, 100%
 0043ca50	Class_0072cdc4::FUN_0043a0a0	match
 0043ca60	Class_0072cdc4::FUN_0043a0b0	match
@@ -1496,9 +1496,9 @@
 00474760	Class_00730a1c::FUN_00472bf0	equiv	other instructions; agrees, part 1010/1096, 79%
 004749a0	Class_00730a1c::FUN_00472e40	match
 004749f0	Class_00730a1c::FUN_00472e90	equiv	only ours: DAT_00767aac+0x10; agrees 204/204, 100%
-00474a90	Class_00730a1c::FUN_00472f60	equiv	other instructions; agrees 115/117, 100%
+00474a90	Class_00730a1c::FUN_00472f60	equiv	other instructions; agrees 553/557, 100%
 00474b20	Class_00730a1c::FUN_00472ff0	equiv	other instructions; agrees 915/1000, 100%
-00474c70	Class_00730a1c::FUN_00473090	equiv	only ours: Type_004127b0::Type_004127b0; agrees 122/126, 100%
+00474c70	Class_00730a1c::FUN_00473090	equiv	only ours: Type_004127b0::Type_004127b0; agrees 564/577, 100%
 00474d50	Class_00730a1c::FUN_00473190	equiv	only ours: DAT_00767aac+0x10; agrees 263/284, 100%
 00474ee0	Class_00730a1c::FUN_00473380	match
 00474f30	Class_00730a1c::FUN_004733d0	match
@@ -1678,8 +1678,8 @@
 00482640	FUN_00481960	match
 00482680	FUN_004819a0	match
 00482700	Class_00730f90::FUN_00481a20	equiv	instructions or order; agrees 5000/5536, 96%
-00482920	Class_00730f90::FUN_00481c60	equiv	other instructions; agrees, but 4705/5000, 100%
-00482bf0	Class_00730f90::FUN_00481e10	equiv	other instructions; agrees, but 1920/2040, 92%
+00482920	Class_00730f90::FUN_00481c60	equiv	other instructions; agrees, but 4705/5000, 100%; since then the same by samecheck
+00482bf0	Class_00730f90::FUN_00481e10	equiv	other instructions; agrees, but 1920/2040, 92%; since then the same by samecheck
 00483700	Class_00730f90::FUN_004827c0	equiv	only there ld[0], only ours ld[0xc]; agrees 1372/1456, 95%
 00483990	Class_00730f90::FUN_00482ac0	equiv	other instructions; agrees, but 589/600, 95%
 00484230	FUN_004833d0	match
@@ -1798,7 +1798,7 @@
 0048d210	Class_00730f90::FUN_0048ba50	match
 0048d230	Class_00730f90::FUN_0048ba70	match
 0048d450	Class_00730f90::FUN_0048bc80	equiv	instructions or order; agrees, part 1077/1152, 83%
-0048d7a0	Class_00730f90::FUN_0048bea0	equiv	instructions or order; agrees 1207/1216, 100%
+0048d7a0	Class_00730f90::FUN_0048bea0	equiv	instructions or order; agrees 1207/1216, 100%; since then the same by samecheck
 0048d9a0	Class_00730f90::FUN_0048c030	equiv	instructions or order; agrees 1040/1165, 95%
 0048daf0	Class_00730f90::FUN_0048c1b0	equiv	instructions or order; agrees 1114/1200, 100%
 0048dd20	Class_00730f90::FUN_0048c410	equiv	instructions or order; agrees 79/80, 100%
@@ -1887,7 +1887,7 @@
 004920c0	Class_00730f90::FUN_00490300	equiv	other instructions; agrees, part 1284/1320, 78%
 00492470	Class_00731138::FUN_00490700	match
 00492490	Type_00490760::FUN_00490760	match
-004924e0	Class_00730f90::FUN_004907c0	equiv	other instructions; agrees, part 814/1016, 74%
+004924e0	Class_00730f90::FUN_004907c0	equiv	other instructions; agrees, part 814/1016, 74%; since then the same by samecheck
 004929d0	Class_00730f90::FUN_00490ce0	match
 004929e0	Class_00730f90::FUN_00490cf0	match
 00492a10	Class_00730f90::FUN_00490d20	match
@@ -3249,25 +3249,25 @@
 004e6000	Class_00733da8::FUN_004e6810	equiv	other instructions; agrees 109/127, 100%
 004e6120	Class_00733da8::FUN_004e6930	equiv	other instructions; agrees 129/143, 100%
 004e6240	Class_00733da8::FUN_004e6a60	equiv	other instructions; agrees 4166/4284, 100%
-004e6380	Class_00733da8::FUN_004e6bb0	equiv	other instructions; agrees, but 2218/2541, 98%
+004e6380	Class_00733da8::FUN_004e6bb0	equiv	other instructions; agrees, but 2218/2541, 98%; since then the same by samecheck
 004e6ed0	FUN_004e7710	match
 004e6f00	FUN_004e7740	match
 004e6f30	FUN_004e7770	match
 004e6f60	FUN_004e77a0	match
 004e6f90	FUN_004e77d0	match
-004e6fc0	Class_00733da8::FUN_004e7800	equiv	other instructions; agrees, but 2019/2284, 98%
+004e6fc0	Class_00733da8::FUN_004e7800	equiv	other instructions; agrees, but 2019/2284, 98%; since then the same by samecheck
 004e7c30	FUN_004e84a0	match
 004e7c60	FUN_004e84d0	match
 004e7c90	FUN_004e8500	match
 004e7cc0	FUN_004e8530	match
 004e7cf0	Class_00733da8::FUN_004e8560	equiv	other instructions; agrees 213/228, 100%
 004e7e10	Class_00733da8::FUN_004e86a0	equiv	only there mov 0x0; agrees 479/572, 100%
-004e81f0	Class_00733da8::FUN_004e8a80	equiv	other instructions; agrees, but 1415/1500, 94%
+004e81f0	Class_00733da8::FUN_004e8a80	equiv	other instructions; agrees, but 1415/1500, 94%; since then the same by samecheck
 004e9870	FUN_004ea140	match
 004e98a0	FUN_004ea170	match
 004e98d0	FUN_004ea1a0	match
 004e9900	FUN_004ea1d0	match
-004e9930	Class_00733da8::FUN_004ea200	equiv	other instructions; agrees, but 1322/1500, 98%
+004e9930	Class_00733da8::FUN_004ea200	equiv	other instructions; agrees, but 1322/1500, 98%; since then the same by samecheck
 004eaf80	FUN_004eb830	match
 004eafb0	FUN_004eb860	match
 004eafe0	FUN_004eb890	match
@@ -3366,7 +3366,7 @@
 004f01d0	Class_007341ec::FUN_004f0b80	match
 004f0270	Class_007341ec::FUN_004f0c20	match
 004f02e0	Class_007341ec::FUN_004f0c90	equiv	other instructions; agrees 1527/1632, 95%
-004f0a30	Class_007341ec::FUN_004f0ea0	equiv	other instructions; agrees, but 522/600, 88%
+004f0a30	Class_007341ec::FUN_004f0ea0	equiv	other instructions; agrees, but 522/600, 88%; since then the same by samecheck
 004f1240	FUN_004f1380	match
 004f1270	Class_007341ec::FUN_004f13b0	equiv	other instructions; agrees 2537/2772, 100%
 004f1370	Class_007341ec::FUN_004f1460	equiv	agrees 76/76, 100%
@@ -3379,7 +3379,7 @@
 004f1d10	Class_007341ec::FUN_004f1e10	equiv	only ours <DAT_00a60128>; agrees 60/69, 100%
 004f1df0	Class_007341ec::FUN_004f1f00	equiv	other instructions; agrees 122/126, 100%
 004f1eb0	Class_007341ec::FUN_004f1fb0	match
-004f1f00	Class_007341ec::FUN_004f1ff0	equiv	other instructions; agrees, but 852/1001, 100%
+004f1f00	Class_007341ec::FUN_004f1ff0	equiv	other instructions; agrees, but 852/1001, 100%; since then the same by samecheck
 004f2230	FUN_004f22d0	match
 004f2260	Class_007341ec::FUN_004f2300	match
 004f22b0	Class_007341ec::FUN_004f2310	match
@@ -3503,7 +3503,7 @@
 004fa0b0	Class_00734658::FUN_004f9c80	equiv	only ours add 0x4 x2; agrees, part 964/976, 85%
 004fa1c0	Class_00734658::FUN_004f9d80	match
 004fa1e0	Class_00734658::FUN_004f9da0	equiv	other instructions; agrees 4941/5736, 95%
-004fa670	Class_00734658::FUN_004fa240	equiv	other instructions; agrees, but 2318/2416, 100%
+004fa670	Class_00734658::FUN_004fa240	equiv	other instructions; agrees 3931/4180, 100%
 004fb450	Class_00734658::FUN_004fb020	equiv	registers, stack slots and the order of blocks; agrees, part 508/737, 67%; since then the same by samecheck
 004fe780	FUN_004fdc50	match
 004fe7b0	FUN_004fdc80	match
@@ -3549,7 +3549,7 @@
 00501570	FUN_00500940	match
 005015a0	Class_00734658::FUN_00500970	equiv	other instructions; agrees 1614/1616, 91%
 00501860	FUN_00500cb0	match
-00501890	Class_00734658::FUN_00500ce0	equiv	other instructions; agrees, but 1354/1411, 91%
+00501890	Class_00734658::FUN_00500ce0	equiv	other instructions; agrees, but 1354/1411, 91%; since then the same by samecheck
 00501fc0	FUN_00501410	match
 00501ff0	FUN_00501440	match
 00502020	Class_00734658::FUN_00501470	equiv	other instructions; agrees 1057/1112, 97%
@@ -5359,7 +5359,7 @@
 005828f0	Class_0073ab3c::FUN_005806b0	equiv	other instructions; agrees 344/356, 100%
 00582a20	Class_0073ab3c::FUN_00580830	equiv	other instructions; agrees, but 877/943, 100%
 00582cd0	Class_0073ab3c::FUN_00580b30	equiv	other instructions; agrees, but 2462/2567, 96%
-00583100	Class_0073ab3c::FUN_00581020	equiv	read: the same operations, read whole; the ...; agrees, part: 1354 of 1536 runs, 65%
+00583100	Class_0073ab3c::FUN_00581020	equiv	read: the same operations, read whole; the ...; agrees, part: 1981 of 2192 runs, 72%
 00583a90	Class_0073ab3c::FUN_00581a30	equiv	other instructions; agrees 372/423, 94%
 00583d10	Class_0073ab3c::LS_00583d10	equiv	the same operations; registers and the branches' order; agrees, part 709/755, 77%
 00583ed0	Class_0073ab3c::FUN_00581de0	equiv	other instructions; agrees 507/525, 100%
@@ -5372,7 +5372,7 @@
 005860d0	Class_0073ab3c::FUN_00583ca0	match
 00586240	Class_0073ab3c::FUN_00583e10	match
 00586400	Class_0073ab3c::LS_00586400	match
-00586510	Class_0073ab3c::FUN_00583fd0	equiv	differs only where a made-up vtable leads into the original's own bytes; agrees, part 1918/2088, 81%
+00586510	Class_0073ab3c::FUN_00583fd0	equiv	differs only where a made-up vtable leads into the original's own bytes; agrees, part 1918/2088, 81%; since then the same by samecheck
 00587480	FUN_005850f0	match
 005874a0	Class_0073ab3c::FUN_00585110	match
 005874c0	Class_0073ab3c::FUN_00585140	equiv	other instructions; agrees 5342/5712, 100%
@@ -6667,7 +6667,7 @@
 006244a0	Type_0061a5b0::FUN_00619a60	equiv	other instructions; agrees 112/118, 100%
 00624530	FUN_00619b00	equiv	other instructions; agrees 528/572, 100%
 00624840	Type_0061a5b0::FUN_00619e20	match
-00624860	FUN_00619e40	equiv	ends each failure by its own copy of the same code; agrees, part 1578/1632, 88%
+00624860	FUN_00619e40	equiv	ends each failure by its own copy of the same code; agrees, part 1578/1632, 88%; since then the same by samecheck
 00624cb0	Type_0061a5b0::FUN_0061a2b0	equiv	the three kinds of pixels in another order, and the memory taken by one inline; agrees 1357/1360, 96%
 00624fb0	Type_0061a5b0::FUN_0061a5b0	match
 00625040	FUN_0061a640	match
@@ -6932,7 +6932,7 @@
 0063e160	Class_0073bf7c::FUN_0062faf0	match
 0063e180	Class_0073c0b0::FUN_00630e30	match
 0063e1b0	Class_0073c0b0::LS_0063e1b0	equiv	the place's zeros aren't stored first; agrees 76/76, 100%
-0063e270	Class_0073c0b0::LS_0063e270	equiv	an order of its own for the four floating-point quotients; agrees, but 568/576, 53%
+0063e270	Class_0073c0b0::LS_0063e270	equiv	an order of its own for the four floating-point quotients; agrees, but 568/576, 53%; since then the same by samecheck
 0063e650	Class_0073c134::FUN_00630e60	match
 0063e680	Class_0073c134::FUN_00630e90	equiv	other instructions; agrees 315/324, 100%
 0063e760	Class_0073c134::FUN_00630f50	equiv	other instructions; agrees 1190/1240, 100%
@@ -6962,7 +6962,7 @@
 006400d0	Class_0073b8b0::FUN_006325b0	equiv	other instructions; agrees 97/109, 100%
 00640160	Class_0073b8b0::FUN_00632650	equiv	only there st[0x4]; agrees 123/128, 100%
 006401e0	Class_0073b8b0::LS_006401e0	equiv	other instructions; agrees 2253/2371, 100%
-00640380	Class_0073b8b0::FUN_006326d0	equiv	other instructions; frames-check
+00640380	Class_0073b8b0::FUN_006326d0	equiv	other instructions; frames-check; since then the same by samecheck
 00640fe0	LSType_00715ff0::LS_00640fe0	match
 00641030	Class_0073b8b0::FUN_006331e0	equiv	other instructions; frames-check
 00641a50	Class_0073b8b0::LS_00641a50	equiv	other instructions; agrees 1142/1464, 92%
@@ -6984,7 +6984,7 @@
 00643400	Class_0073b8b0::FUN_00634dc0	match
 00643500	Class_0073b8b0::FUN_00634ec0	match
 00643640	Class_0073b8b0::FUN_00635000	equiv	other instructions; agrees 93/93, 100%
-006436b0	Class_0073b8b0::LS_006436b0	equiv	keeps the length in another register; agrees, but 997/1000, 100%
+006436b0	Class_0073b8b0::LS_006436b0	equiv	keeps the length in another register; agrees, but 997/1000, 100%; since then the same by samecheck
 00643790	Class_0073b8b0::FUN_00635070	match
 006437e0	Class_0073b8b0::LS_006437e0	equiv	agrees 99/116, 100%
 006438f0	Class_0073b8b0::FUN_006350c0	match
@@ -7268,8 +7268,8 @@
 006615b0	FUN_006515f0	equiv	instructions or order; agrees 873/904, 100%
 00661780	FUN_006517c0	equiv	instructions or order; agrees 885/936, 100%
 006618c0	FUN_00651900	equiv	instructions or order; agrees, but 913/928, 100%
-006619c0	FUN_00651a10	equiv	instructions or order; agrees, but 985/1000, 100%
-00661cd0	FUN_00651d20	equiv	the blocks left (no font, no window, operator new giving 0) read; agrees, but 827/1000, 100%
+006619c0	FUN_00651a10	equiv	instructions or order; agrees 4888/4978, 100%
+00661cd0	FUN_00651d20	equiv	the blocks left (no font, no window, operator new giving 0) read; agrees 1526/1900, 100%
 00661fa0	FUN_00651fe0	match
 00661fe0	FUN_00652020	equiv	the blocks equivcheck leaves (no font, operator new giving 0) read side by side, the same; agrees 4775/5404, 100%
 006622e0	FUN_00652310	equiv	instructions or order; agrees, but 644, 88%
@@ -7315,7 +7315,7 @@
 006693f0	FUN_006589c0	match
 00669400	FUN_006589d0	equiv	the blocks left are operator new giving 0; agrees 5217/5552, 100%
 00669640	FUN_00658c30	equiv	instructions or order; agrees, part 1121/1224, 87%
-00669850	FUN_00658e90	equiv	what differs is past the end of the table of cameras handed on (+0x34 of 0x30 bytes); agrees, but 4687/5000, 97%
+00669850	FUN_00658e90	equiv	what differs is past the end of the table of cameras handed on (+0x34 of 0x30 bytes); agrees, but 4687/5000, 97%; since then the same by samecheck
 00669e70	FUN_006595b0	equiv	other instructions; agrees 487/524, 100%
 00669fa0	FUN_006596e0	equiv	other instructions; agrees 773/1152, 100%
 0066a240	FUN_006598d0	equiv	run with the strings' own functions (--real); the blocks left are null buffers: read; agrees, but 2299/2500, 72%
@@ -7398,7 +7398,7 @@
 006743a0	Class_0073c8d0::FUN_00663690	equiv	other instructions; agrees 5373/5688, 100%
 00674530	Class_0073c8d0::LS_00674530	equiv	instructions or order; agrees 1729/1780, 100%
 006745b0	Class_0073c8d0::LS_006745b0	equiv	other instructions; hand-check
-00674fb0	Class_0073c8d0::FUN_006643a0	equiv	other instructions; agrees, but 1830/2405, 95%
+00674fb0	Class_0073c8d0::FUN_006643a0	equiv	other instructions; agrees, but 1830/2405, 95%; since then the same by samecheck
 00675800	Class_0073c8d0::LS_00675800	equiv	other instructions; hand-check
 00678500	LS_00678500	equiv	instructions or order; agrees 912/921, 100%
 006785d0	FUN_00665980	equiv	read beside the original; frames-check
@@ -7593,12 +7593,12 @@
 00687a40	FUN_006729b0	equiv	agrees, 100%; agrees 123/126, 100%
 00687b50	FUN_00672b00	equiv	its mixing is 0x672fb0's, inline; agrees, part 878, 60%
 00687fc0	FUN_00672fb0	equiv	agrees, 100%, but for ecx at calls that take nothing in it; agrees, but 62/70, 100%
-00688280	FUN_006732b0	equiv	agrees, part, 84%; the rest read against the original; agrees 5651/5888, 95%
+00688280	FUN_006732b0	equiv	agrees, part, 84%; the rest read against the original; agrees 5651/5888, 95%; since then the same by samecheck
 00688580	FUN_006735b0	match
-00688600	FUN_00673630	equiv	differs only in the time the state is read into before it is set; the rest read; agrees, but 529/600, 91%
+00688600	FUN_00673630	equiv	differs only in the time the state is read into before it is set; the rest read; agrees, but 1364/1500, 91%
 00688910	Channel::FUN_00673950	match
 00688930	FUN_00673970	equiv	other instructions; agrees, but 551/600, 96%
-00688ac0	FUN_00673bd0	equiv	agrees over 93%; agrees, but 892/1016, 93%
+00688ac0	FUN_00673bd0	equiv	agrees over 93%; agrees, but 892/1016, 93%; since then the same by samecheck
 00688ca0	FUN_00673ea0	equiv	agrees, 100%; agrees 221/230, 100%
 00688fa0	FUN_00674190	equiv	agrees, 99%; what the two floats hold before 0x5fb6c0 sets them differs; agrees, but 4041/4217, 99%
 00689530	FUN_00674740	match
@@ -7772,7 +7772,7 @@
 006c2db0	FUN_006abbd0	equiv	hand-check: tiles: 27 of 27 blocks, 200 runs of the group the same (115 of them until the original divides by 0)
 006c2ee0	FUN_006abd00	equiv	other instructions; hand-check
 006c3e30	FUN_006acc90	equiv	other instructions; hand-check
-006c47b0	Class_0073cd9c::FUN_006ad5f0	equiv	agrees, but: 1469 of 1644 runs, 95%
+006c47b0	Class_0073cd9c::FUN_006ad5f0	equiv	agrees, but: 1469 of 1644 runs, 95%; since then the same by samecheck
 006c5320	FUN_006ae180	equiv	agrees: 1228 of 1392 runs, 100%
 006c57d0	Class_0073cd9c::FUN_006ae700	equiv	agrees: 1667 of 1744 runs, 98%
 006c5d30	FUN_006aec60	equiv	other instructions; agrees 1563/1568, 96%
@@ -7795,7 +7795,7 @@
 006c9620	Class_0073cd9c::FUN_006b27e0	equiv	agrees, part: 1392 of 1424 runs, 77%
 006c9a70	Class_0073cd9c::FUN_006b2c40	equiv	agrees 1915/2268, 100%
 006ca0e0	FUN_006b32f0	equiv	agrees: 1176 of 1296 runs, 90%
-006ca600	FUN_006b37e0	equiv	read by editor3: whole, beside the original; played natively
+006ca600	FUN_006b37e0	equiv	read by editor3: whole, beside the original; played natively; agrees, but 2478/2848, 97%
 006cb9b0	FUN_006b4a10	match
 006cba00	FUN_006b4a60	match
 006cba50	FUN_006b4ab0	equiv	agrees: 1527 of 1632 runs, 96%
@@ -7810,7 +7810,7 @@
 006cd350	FUN_006b6280	equiv	other instructions; agrees 320/328, 100%
 006cd4b0	FUN_006b63e0	equiv	read: read (editor3): fourier_transform reads two sizes (dimensions is 2), what differs lies behind them
 006cdaa0	FUN_006b69d0	equiv	agrees: 918 of 1120 runs, 100%
-006cdd80	Class_0073cd9c::FUN_006b6ca0	equiv	other instructions; agrees, but 69/83, 58%
+006cdd80	Class_0073cd9c::FUN_006b6ca0	equiv	other instructions; agrees, but 69/83, 58%; since then the same by samecheck
 006cfce0	Class_0073cd9c::FUN_006b8bf0	equiv	read: read (editor3): ceil takes two words, the third is what lay on the stack; the rest is where a made-up callee writes over its arguments; hand-check panel: the same controls
 006d0530	Class_0073cd9c::FUN_006b9480	equiv	agrees: 1392 of 1520 runs, 97%
 006d0a80	FUN_006b99b0	match
@@ -7828,7 +7828,7 @@
 006d57d0	FUN_006be830	equiv	other instructions; agrees 4928/5712, 97%
 006d5a50	FUN_006beaa0	equiv	agrees: 1723 of 1880 runs, 94%
 006d64e0	FUN_006bf560	equiv	only ours shl 0x1; agrees 258/308, 100%
-006d65b0	Class_0073cd9c::FUN_006bf630	equiv	agrees, but: 1273 of 1508 runs, 78%
+006d65b0	Class_0073cd9c::FUN_006bf630	equiv	agrees, but: 1273 of 1508 runs, 78%; since then the same by samecheck
 006d6b80	Class_0073cd9c::FUN_006bfc50	equiv	agrees: 1307 of 1368 runs, 100%
 006d6de0	Class_0073cd9c::FUN_006bfee0	equiv	agrees, part: 1263 of 1368 runs, 79%
 006d70c0	FUN_006c01d0	match

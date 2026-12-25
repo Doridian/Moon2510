@@ -181,20 +181,21 @@ int ItemPage::make_arrows(const RECT *rect)
             get_item_meshes(first_item + i, &item_meshes.elements[(first_item + i) * 9]); \
         meshes_loaded.elements[first_item + i] = 1;                            \
     }                                                                          \
+    MeshButton *&shown_button = item_buttons.elements[i];                      \
     Mesh **meshes = item_meshes.elements;                                      \
     if (g_animbutton_useconsole)                                               \
-        item_buttons.elements[i]->set_meshes(                                  \
+        shown_button->set_meshes(                                              \
             &meshes[(first_item + i) * 9], item_colour(first_item + i),        \
             g_animbutton_z, g_animbutton_x, g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);\
     else {                                                                     \
         const MeshPose *look = item_poses.elements[first_item + i];            \
         if (look)                                                              \
-            item_buttons.elements[i]->set_meshes(                              \
+            shown_button->set_meshes(                                          \
                 &meshes[(first_item + i) * 9], item_colour(first_item + i),\
                 look->numbers[2], look->numbers[0], look->numbers[1], look->numbers[3],\
                 look->numbers[4]);                                             \
         else                                                                   \
-            item_buttons.elements[i]->set_meshes(                              \
+            shown_button->set_meshes(                                          \
                 &meshes[(first_item + i) * 9], item_colour(first_item + i),\
                 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);                                 \
     }
@@ -620,7 +621,8 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         START_STATIC(g_added_item_own_text, g_add_item_statics, 4, destruct_added_item_own_text)
         g_added_item_own_text.ref(tip);
         wrap_text(&g_added_item_own_text, page->item_text_width, g_looks[52], -1, 1);
-        label->make_text(g_added_item_own_text.buffer->text,
+        const WCHAR *text = g_added_item_own_text.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->mesh_window,
                          page->item_count + 0x627f, g_looks[52]);
@@ -635,7 +637,8 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         START_STATIC(g_added_item_name_text, g_add_item_statics, 8, destruct_added_item_name_text)
         g_added_item_name_text.ref(name);
         wrap_text(&g_added_item_name_text, page->item_text_width, g_looks[52], -1, 0);
-        label->make_text(g_added_item_name_text.buffer->text,
+        const WCHAR *text = g_added_item_name_text.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->mesh_window,
                          page->item_count + 0x627f, g_looks[52]);
@@ -724,22 +727,23 @@ int ItemPage::add_item(WideText *name, WideText *second,
     button = button ? button->construct() : 0;
     button->make_mesh_button(has_kept_buttons() ? 0x90001003 : 0x90000000, &place, this,
                              item_count + 0x61ff, 0);
-    item_poses.elements[item_count - 1] =
-        get_item_meshes(item_count - 1, &item_meshes.elements[(item_count - 1) * 9]);
+    const MeshPose *&shown = item_poses.elements[item_count - 1];
+    shown = get_item_meshes(item_count - 1, &item_meshes.elements[(item_count - 1) * 9]);
     meshes_loaded.elements[item_count - 1] = 1;
+    Mesh **meshes = item_meshes.elements;
     if (g_animbutton_useconsole)
-        button->set_meshes(&item_meshes.elements[(item_count - 1) * 9],
+        button->set_meshes(&meshes[(item_count - 1) * 9],
                            item_colour(item_count - 1), g_animbutton_z, g_animbutton_x,
                            g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
     else {
         const MeshPose *look = item_poses.elements[item_count - 1];
         if (look)
-            button->set_meshes(&item_meshes.elements[(item_count - 1) * 9],
+            button->set_meshes(&meshes[(item_count - 1) * 9],
                                item_colour(item_count - 1), look->numbers[2],
                                look->numbers[0], look->numbers[1], look->numbers[3],
                                look->numbers[4]);
         else
-            button->set_meshes(&item_meshes.elements[(item_count - 1) * 9],
+            button->set_meshes(&meshes[(item_count - 1) * 9],
                                item_colour(item_count - 1), 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
     if (g_animbutton_useconsole)
@@ -898,7 +902,8 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         START_STATIC(g_made_item_own_text, g_make_item_controls_statics, 4, destruct_made_item_own_text)
         g_made_item_own_text.ref(&page->own_tip_texts.elements[i]);
         wrap_text(&g_made_item_own_text, page->item_text_width, g_looks[52], -1, 1);
-        label->make_text(g_made_item_own_text.buffer->text,
+        const WCHAR *text = g_made_item_own_text.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
                          button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
@@ -912,7 +917,8 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         START_STATIC(g_made_item_name_text, g_make_item_controls_statics, 8, destruct_made_item_name_text)
         g_made_item_name_text.ref(&page->names.elements[i]);
         wrap_text(&g_made_item_name_text, page->item_text_width, g_looks[52], -1, 0);
-        label->make_text(g_made_item_name_text.buffer->text,
+        const WCHAR *text = g_made_item_name_text.buffer->text;
+        label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
                          button->mesh_window, i - page->first_item + 0x6280, g_looks[52]);
         page->item_names.add(label);
@@ -971,7 +977,8 @@ void ItemPage::make_item_controls()
         end = item_count;
     for (int i = first_item; i < end; i++) {
         if (!meshes_loaded.elements[i]) {
-            item_poses.elements[i] = get_item_meshes(i, &item_meshes.elements[i * 9]);
+            const MeshPose *&shown = item_poses.elements[i];
+            shown = get_item_meshes(i, &item_meshes.elements[i * 9]);
             meshes_loaded.elements[i] = 1;
         }
         RECT place = { 0, 0, 0, 0 };
@@ -995,17 +1002,18 @@ void ItemPage::make_item_controls()
                                  i - first_item + 0x6200, 0);
         if (has_kept_buttons())
             button->set_checked(pressed_marks.elements[i]);
+        Mesh **meshes = item_meshes.elements;
         if (g_animbutton_useconsole)
-            button->set_meshes(&item_meshes.elements[i * 9], item_colour(i), g_animbutton_z,
+            button->set_meshes(&meshes[i * 9], item_colour(i), g_animbutton_z,
                                g_animbutton_x, g_animbutton_y, g_animbutton_alpha, g_animbutton_beta);
         else {
             const MeshPose *look = item_poses.elements[i];
             if (look)
-                button->set_meshes(&item_meshes.elements[i * 9], item_colour(i),
+                button->set_meshes(&meshes[i * 9], item_colour(i),
                                    look->numbers[2], look->numbers[0], look->numbers[1],
                                    look->numbers[3], look->numbers[4]);
             else
-                button->set_meshes(&item_meshes.elements[i * 9], item_colour(i), 2.0f, 0.0f,
+                button->set_meshes(&meshes[i * 9], item_colour(i), 2.0f, 0.0f,
                                    0.0f, 0.0f, 1.0f);
         }
         if (g_animbutton_useconsole)

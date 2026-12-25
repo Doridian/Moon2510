@@ -1595,10 +1595,17 @@ static __forceinline CActive *vehicle_at(int sort, int index)
     return (CActive *)g_vehicles_by_sort[sort].elements[index];
 }
 
-// Whether a vehicle is selected, and the player's own
+// Whether a vehicle is the player's own: the interface is looked up before the
+// vehicle is asked for its part
+static __forceinline int is_own(CActive *vehicle)
+{
+    GameInterface *shown = g_interface;
+    return vehicle->player_part() == shown->get_part();
+}
+// Whether it's selected too
 static __forceinline int own_selected(CActive *vehicle)
 {
-    return vehicle->is_selected() && vehicle->player_part() == g_interface->get_part();
+    return vehicle->is_selected() && is_own(vehicle);
 }
 
 VehiclesPage *VehiclesPage::construct()
@@ -1950,7 +1957,7 @@ void VehiclesPage::refill()
                                         : -1);
             // own_selected(), with the vehicle looked up again for its part
             if (vehicle_at(chosen_sort, i)->is_selected()
-                && vehicle_at(chosen_sort, i)->player_part() == g_interface->get_part())
+                && is_own(vehicle_at(chosen_sort, i)))
                 press_item(item);
         }
     finish_filling();

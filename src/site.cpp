@@ -274,7 +274,8 @@ int ConstructionSite::tick_building()
         animation_frames[2] = frame;
     if (ticks_left <= 0) {
         if (paid >= cost) {
-            planned->set_seen_by(players_seeing());
+            Scenery *built = planned;
+            built->set_seen_by(players_seeing());
             if (entry_values[0x54 / 4] & BRIDGE)
                 planned->put_bridge_part(high_byte(position.x), high_byte(position.y),
                                          heading, bridge_height, bridge_kind);

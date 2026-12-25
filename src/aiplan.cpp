@@ -2004,15 +2004,31 @@ static __forceinline int wanted_mines(PartAi *ai)
     return wanted;
 }
 
-// A command to a unit about a building, at no place
-static __forceinline void send_to(CountedObject *unit, int type, Building *building)
+// A command about a building, at no place
+static __forceinline UnitCommand *command_about(int type, Building *building)
 {
     UnitCommand *command = make_command(type);
     command->parameters[0] = 0;
     command->parameters[1] = 0;
     command->parameters[2] = 0;
     hold(command->target_object, (CountedObject *)building);
+    return command;
+}
+
+// One to a unit
+static __forceinline void send_to(CountedObject *unit, int type, Building *building)
+{
+    UnitCommand *command = command_about(type, building);
     ((CActive *)unit)->give_command(command);
+    release(command);
+}
+
+// And to one in a list, looked up once the command is made
+static __forceinline void send_to(const VehicleArray &units, int index, int type,
+                                  Building *building)
+{
+    UnitCommand *command = command_about(type, building);
+    ((CActive *)units.elements[index])->give_command(command);
     release(command);
 }
 
@@ -2072,9 +2088,9 @@ void PartAi::plan_income()
             mine = (mine + 1) % mines;
             refinery = (refinery + 1) % refineries;
             if (((CActive *)resource_vehicles.elements[i])->get_receiving_building() != to)
-                send_to(resource_vehicles.elements[i], 0x1c, to);
+                send_to(resource_vehicles, i, 0x1c, to);
             if (((CActive *)resource_vehicles.elements[i])->get_source_building() != from)
-                send_to(resource_vehicles.elements[i], 0x1a, from);
+                send_to(resource_vehicles, i, 0x1a, from);
         }
         return;
     }
@@ -2103,7 +2119,7 @@ void PartAi::plan_income()
             Building *to = numbered_by_call(part, refinery + 0x70000);
             refinery = (refinery + 1) % refineries;
             if (((CActive *)resource_vehicles.elements[i])->get_harvest_building() != to)
-                send_to(resource_vehicles.elements[i], 0x1c, to);
+                send_to(resource_vehicles, i, 0x1c, to);
         }
         return;
     }
