@@ -42,11 +42,12 @@ from pathlib import Path
 
 from capstone import x86
 
-import emu
-import equivcheck
-import fcompare
-import names
-import x86flow
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import emu  # noqa: E402
+import equivcheck  # noqa: E402
+import fcompare  # noqa: E402
+import names  # noqa: E402
+import x86flow  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config" / "lostsouls"

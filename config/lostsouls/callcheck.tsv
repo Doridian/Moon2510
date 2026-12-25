@@ -63,6 +63,8 @@
 005184c0	00404990	an element let go of in line there, by 00404990 in ours
 005184c0	slot 0x14	an element let go of in line there, by 00404990 in ours
 005184c0	slot 0xc	an element let go of in line there, by 00404990 in ours
+00520c50	?Class_0073c898::found_font_called	a look's font found: in line at all five places there, called at one of them in ours
+00520c50	00497830	a look's font found: in line at all five places there, called at one of them in ours
 00523cd0	_imp__lstrlenW	is_text takes the length by wcslen; the text is a string's buffer, never null
 00526220	00735d24	the element's destructor in line in ours
 00529c80	0052edc0	the arrays' destructors called for each element there, in a loop in ours
@@ -73,6 +75,7 @@
 0052afc0	slot 0x20	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1c8	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1e0	the arrays' compare function called by its place in the array there, in the object in ours
+00537280	unread	both go on to 0x537290 by a jump, which is its own function's code there; read
 0053f330	005384b0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
 0053f330	0053f8e0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
 0053f330	00544dc0	the lists of new and left entries: moved, destroyed and copied inline on one side, called on the other; an entry's destruction of an empty list left out there
@@ -88,6 +91,7 @@
 00542b10	005382e0	a mark's constructor by 005382e0 at one place there, in line in ours
 005555b0	00715ff0	a text's assignment in line there at one of two places; 99% of the blocks agree
 005561c0	00715ff0	a text's assignment in line there, where it can't be null
+00558320	0041b840	the building set where it's lowered to, by either answer to whether it goes on down there; ours once, after both
 0055d7a0	00404990	an element let go of by a function there, in line in ours
 00565650	00735d24	an element of the array is let go of by 00526200 there, in line in ours
 005664d0	005275c0	the original has the loop over the two kinds unrolled, and an array's growth in line once
@@ -142,6 +146,7 @@
 0065ed20	00715ff0	a text made in ours for an empty one that never is; the assignment is in line there
 0065f360	0070aca0	one allocation there before the test of the page's kind, one in each branch in ours
 00664ca0	slot 0x0	read whole by low: references' releases, in other places
+00664ca0	?level_index	a level's index: in line there
 00666d10	007160c0	a text from the program's strings made in line there, by assignment in ours
 00666f00	007160c0	a text from the program's strings made in line there, by assignment in ours
 00671240	0067ec30	the look's font by its first value in ours, in line there; SetSize's release likewise
@@ -155,12 +160,20 @@
 0068e370	007160c0	a text's room, by our text's own function at one of the two
 006af430	006af720	two arms ending in the same call, joined there
 006af430	00717dd0	two arms ending in the same call, joined there
+006af430	00735d24	the bytes' release is written for each of the two arms there, by a flag; ours has one for both
 006af720	00715ff0	one place that makes the text's buffer joined with another there
 006b72d0	00735d24	two frees joined in ours
+006b93f0	00715c80	a text list's set_size (0x409920), in line there for one of the lists; it makes and drops the list's texts
+006b93f0	00715ca0	a text list's set_size (0x409920), in line there for one of the lists; it makes and drops the list's texts
+006b93f0	0070aca0	a text list's set_size (0x409920), in line there for one of the lists: its two new arrays
+006b93f0	00735d24	the release of each name added, once for all lists in ours; and set_size's two, in line there
 006c3e30	?Painting::forget	our own names for its walk over the tiles, inline there
 006c3e30	?Painting::next	our own names for its walk over the tiles, inline there
 006cc100	00735d24	frees joined in ours
 006cfce0	006785d0	equivcheck agrees: a text measured in one place in ours, for a name and for a number there
+006d5a50	00464400	a look's font found: in line there, one function of the file's in ours
+006d5a50	00526200	a look's font found: in line there, one function of the file's in ours
+006d5a50	?Class_0073c898::found_font	a look's font found: in line there, one function of the file's in ours
 006e5170	00735d24	the arrays' destructors in line on both sides, two more in ours
 006e55f0	006e5960	the script's constructor in line there, 0x6e4e30 called in ours; the release likewise
 006e55f0	slot 0x0	the script's constructor in line there, 0x6e4e30 called in ours; the release likewise
