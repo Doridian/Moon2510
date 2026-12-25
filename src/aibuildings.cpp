@@ -69,9 +69,9 @@ static __forceinline int count_inline(PlayerPart *part, int kind)
 static __forceinline void plan_carried(PartAi *ai, int number, int count)
 {
     BuildingPlan *plan = ai->add_plan(0xff);
-    plan->field_0 = 1;
+    plan->plan_kind = 1;
     plan->building_number = number;
-    plan->field_18 = count;
+    plan->wanted_parts = count;
 }
 
 // Whether it's one of the kinds that make power or pass it on
@@ -86,7 +86,7 @@ static __forceinline BOOL needs_power(Building *building)
     return (unsigned)building->values()->power_needed > 0;
 }
 
-void PartAi::FUN_00586280()
+void PartAi::plan_power()
 {
     if (features & FEATURE_POWER) {
         ai_flags |= AI_HAS_POWER;
@@ -99,11 +99,11 @@ void PartAi::FUN_00586280()
                 int kind = building->building_kind;
                 if (!is_supply(kind)) {
                     if (kind == BUILDING_ENERGY_BATTERY)
-                        given += building->values()->field_f0;
+                        given += building->values()->battery_room;
                     else
                         needed += building->values()->power_needed;
                 } else
-                    made += building->FUN_004203c0();
+                    made += building->power_at_best();
             }
             if (given < needed)
                 want_building(AI_ENERGY_BATTERY, -1, -1, -1, 0xff);
@@ -118,7 +118,7 @@ void PartAi::FUN_00586280()
                     return;
                 }
             number = AI_POWER_PLANT << 16;
-            while (FUN_005784a0(number))
+            while (building_by_number(number))
                 number++;
             plan_carried(this, number, 7);
             want_building(AI_POWER_PLANT, number, -1, -1, 0xff);
@@ -132,13 +132,13 @@ void PartAi::FUN_00586280()
                 continue;
             int n = -1;
             Building *supplier;
-            while ((supplier = building->FUN_0041f150(&n).object) != 0) {
+            while ((supplier = building->next_source(&n).object) != 0) {
                 int most = supplier->values()->carried_capacity;
             if (supplier->carried_count() >= most)
                     continue;
                 int needed = building->values()->power_needed;
-                int most_given = supplier->FUN_00422d30();
-                if (most_given - supplier->FUN_00422d70() < needed) {
+                int most_given = supplier->power_available();
+                if (most_given - supplier->power_taken() < needed) {
                     int number = supplier->ai_number;
                     int count = supplier->carried_count() + 1;
                     plan_carried(this, number, count);
@@ -195,7 +195,7 @@ static __forceinline void fire(Building *launcher, int type, Building *target)
     release(command);
 }
 
-void PartAi::FUN_00580b30()
+void PartAi::fire_superweapons()
 {
     if (!(features & FEATURE_SUPERWEAPON))
         return;
@@ -225,9 +225,9 @@ void PartAi::FUN_00580b30()
         if (!target)
             continue;
         if (part->player->race == RACE_LC) {
-            if (launcher->FUN_00434a10() && part->get_level()->FUN_00568160())
+            if (launcher->is_weather_ready() && part->get_level()->can_rain())
                 fire(launcher, COMMAND_CREATE_RAIN_STORM, target);
-            else if (launcher->FUN_00434a10() && part->get_level()->FUN_00568180())
+            else if (launcher->is_weather_ready() && part->get_level()->can_rain_meteors())
                 fire(launcher, COMMAND_CREATE_METEOR_RAIN, target);
         } else
             fire(launcher, COMMAND_BUILDING_SUPER_ATTACK, target);

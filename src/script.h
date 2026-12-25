@@ -25,14 +25,14 @@ class LoadedScript;
 // word, LinkedScriptImage's variables_size): its handler 1 saves and loads all of
 // them, a word each.
 struct ScriptVariables {
-    int field_0;                        // the state: the index of the function the next
+    int state;                          // the state: the index of the function the next
                                         // tick calls; the state functions set it
     int loop_budget;                    // the loop budget: each function with a loop copies
                                         // it to EDI and leaves when a loop's back edge has
                                         // counted it down to 0; 200
                                         // (start_script_copy), 0x10000 for the
                                         // missions and the campaign
-                                        // (RunningScript::FUN_006ce660)
+                                        // (RunningScript::set_loop_budget)
 };
 
 // A function of a script's, linked: __stdcall, the variables first, then
@@ -92,25 +92,25 @@ typedef int (__stdcall *Type_006ce670_f6)(ScriptVariables *variables, int a, int
 // A handler slot (20 bytes; the .eco's handlers block)
 struct ScriptHandler {
     ScriptFunction function;            // its function, or 0
-    unsigned field_4;                   // its descriptor's offset in the data block, or 0
+    unsigned descriptor_offset;         // its descriptor's offset in the data block, or 0
                                         // (docs/FORMATS.md)
     unsigned field_8[3];                // 0 in every script
 };
 
 // A native call to link: where its rel32 is in the code, and the native's
 // registration index
-struct Type_00751d00 {
-    unsigned field_0;
-    unsigned field_4;
+struct ScriptNativeCall {
+    unsigned code_offset;
+    unsigned native_index;
 };
 
 // A word and a counted object
-struct Type_00751cb0 {
-    Type_00751cb0() : field_4(0) {}
-    Type_00751cb0 *deleting_destructor(unsigned flags);  // the deleting destructor
+struct NumberedObject {
+    NumberedObject() : object(0) {}
+    NumberedObject *deleting_destructor(unsigned flags);  // the deleting destructor
 
     unsigned field_0;
-    Counted *field_4;
+    Counted *object;
 };
 
 // A handler slot's descriptor, in the data block: which text shows its
@@ -119,9 +119,9 @@ struct HandlerDescriptor {
     unsigned state_count;               // the states: how many texts
     unsigned state_variable;            // where the variable that says which is among the
                                         // script's; 0 with no states: always the first text
-    int field_8;                        // what FUN_006cfba0 gives
-    int field_c;                        // the slot's flags
-    unsigned field_10;                  // a text's key: where it is after the block's first word
+    int key;                            // what handler_key gives
+    int handler_flags;                  // the slot's flags
+    unsigned description_key;           // a text's key: where it is after the block's first word
     unsigned text_keys[1];              // the texts' keys, one more after them
 };
 
@@ -167,7 +167,7 @@ public:
     int grow_by;
 };
 
-class Class_00751cb0 {                  // pairs of a word and a counted object
+class NumberedObjectArray {             // pairs of a word and a counted object
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -176,17 +176,17 @@ public:
 
     static const Vftable vftable;
 
-    typedef Type_00751cb0 Element;
+    typedef NumberedObject Element;
 
     void set_size(int size, int step, int free);         // MFC's SetSize
 
-    Type_00751cb0 *elements;
+    NumberedObject *elements;
     int count;
     int room;
     int grow_by;
 };
 
-class Class_00751d00 {                  // the native calls
+class ScriptNativeCallArray {           // the native calls
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -195,12 +195,12 @@ public:
 
     static const Vftable vftable;
 
-    typedef Type_00751d00 Element;
+    typedef ScriptNativeCall Element;
 
     void destruct();                    // the destructor
     void set_size(int size, int step, int free);        // MFC's SetSize
 
-    Type_00751d00 *elements;
+    ScriptNativeCall *elements;
     int count;
     int room;
     int grow_by;
@@ -220,7 +220,7 @@ public:
     void destruct();                    // the destructor
     void set_size(int size, int step, int free);        // MFC's SetSize
 
-    ScriptHandler *FUN_005376a0(int index);     // an element (out of line)
+    ScriptHandler *at(int index);               // an element (out of line)
 
     ScriptHandler *elements;
     int count;
@@ -228,7 +228,7 @@ public:
     int grow_by;
 };
 
-class Class_00751ce0 {                  // the events: functions, or 0
+class ScriptEventArray {                // the events: functions, or 0
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -242,7 +242,7 @@ public:
     void destruct();                    // the destructor
     void set_size(int size, int step, int free);        // MFC's SetSize (one's code for both)
 
-    ScriptFunction *FUN_004961d0(int index);    // an element (out of line)
+    ScriptFunction *at_called(int index);       // an element (out of line)
 
     ScriptFunction *elements;
     int count;
@@ -250,7 +250,7 @@ public:
     int grow_by;
 };
 
-class Class_00751cd0 {                  // the states: functions
+class ScriptStateArray {                // the states: functions
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -264,7 +264,7 @@ public:
     void destruct();                    // the destructor
     void set_size(int size, int step, int free);        // MFC's SetSize (one's code for both)
 
-    ScriptFunction *FUN_004961d0(int index);    // as the events' (the same code)
+    ScriptFunction *at_called(int index);       // as the events' (the same code)
 
     ScriptFunction *elements;
     int count;
@@ -272,8 +272,8 @@ public:
     int grow_by;
 };
 
-// A script's image: its blocks, as the .eco has them (LinkedScriptImage::FUN_006d0520 reads one,
-// LinkedScriptImage::FUN_006d0310 writes one). The slots are written by tools/vtable.py
+// A script's image: its blocks, as the .eco has them (LinkedScriptImage::read_image reads one,
+// LinkedScriptImage::write_image writes one). The slots are written by tools/vtable.py
 // (0073ceec 0073d138): none past the root's.
 class __declspec(novtable) ScriptImage : public SavedObject {
 public:
@@ -287,7 +287,7 @@ public:
 
     ScriptByteArray code;               // the code
     WordArray field_1c;                 // not read by the loaders
-    Class_00751cb0 field_30;            // not read by the loaders
+    NumberedObjectArray field_30;       // not read by the loaders
 };
 
 extern "C" const WCHAR g_empty_wide_text[];  // no text, in UTF-16
@@ -303,52 +303,52 @@ public:
 
     // Read from a script's file, by its id (1 if there's one) or from the
     // stream; written; another's taken over
-    int FUN_006d04c0(const GUID &id);
-    int FUN_006d0520(Stream *stream);
-    int FUN_006d0310(Stream *stream);
-    LinkedScriptImage *FUN_006d0920(const LinkedScriptImage *other);
+    int read_file(const GUID &id);
+    int read_image(Stream *stream);
+    int write_image(Stream *stream);
+    LinkedScriptImage *assign(const LinkedScriptImage *other);
 
     // A handler slot's function, an event's, a state's: 0 for none
     ScriptFunction handler_function(int slot);
     ScriptFunction event_function(int event);
-    ScriptFunction FUN_006ce530(int state);
+    ScriptFunction state_function(int state);
     unsigned get_variables_size();      // the variables' size
 
     // Whether the script has a function in a handler slot, inline
     int has(int slot)
     {
-        return handlers.FUN_005376a0(slot)->function != 0;
+        return handlers.at(slot)->function != 0;
     }
 
     // A handler slot's texts, a value and flags, from the descriptors
     const WCHAR *present_state_text(int slot, ScriptVariables *variables);
-    const WCHAR *FUN_006cfb20(int slot);
-    const WCHAR *FUN_006cfb60(int slot);
+    const WCHAR *handler_second_name(int slot);
+    const WCHAR *handler_description(int slot);
     int state_number(int slot, ScriptVariables *variables);     // the state's number, or -1
     const WCHAR *state_text(int slot, unsigned state);          // the text of a state, or 0
-    int FUN_006cfba0(int slot);
+    int handler_key(int slot);
     int get_handler_flags(int slot);
 
     // The links: the native calls (to the natives' table), the events', the
     // states'
-    void FUN_006d02d0(void *const *natives);
-    void FUN_006cf540();
-    void FUN_006cf580();
+    void link_natives(void *const *natives);
+    void link_events();
+    void link_states();
 
     // A slot's descriptor, and the text whose key is in the data block, inline
     __forceinline const HandlerDescriptor *descriptor(const ScriptHandler *slot) const
     {
-        return (const HandlerDescriptor *)(slot->field_4 + data.elements);
+        return (const HandlerDescriptor *)(slot->descriptor_offset + data.elements);
     }
     __forceinline const WCHAR *text(unsigned key) const;
 
     BYTE unknown_44[4];
     ScriptByteArray data;               // the data block: the strings, the descriptors
-    Class_00751d00 native_calls;        // the native calls
+    ScriptNativeCallArray native_calls;  // the native calls
     WordArray string_relocations;       // the string relocations
     ScriptHandlerArray handlers;        // the handler slots
-    Class_00751ce0 events;              // the events (the .eco's table)
-    Class_00751cd0 states;              // the states (the .eco's entries)
+    ScriptEventArray events;            // the events (the .eco's table)
+    ScriptStateArray states;            // the states (the .eco's entries)
     unsigned variables_size;            // the variables' size: the .eco's header word
 };
 
@@ -365,7 +365,7 @@ public:
     __forceinline void link();                          // the image as read kept, this one linked
 
     int release_reference();            // a reference given up (the last unloads it)
-    int FUN_006ce760();                 // one taken
+    int add_reference();                // one taken
 
     int references;                     // the references
     GUID script_id;                     // the file's id, its key in the loaded scripts
@@ -375,19 +375,19 @@ public:
 // An entry of the loaded scripts (0x1c bytes)
 struct LoadedScriptEntry {
     LoadedScriptEntry *next;            // the next in its bucket, or in the free list
-    unsigned field_4;                   // its hash
-    GUID field_8;                       // the key: a file's id
+    unsigned hash;                      // its hash
+    GUID id;                            // the key: a file's id
     LoadedScript *script;               // the script
 };
 
 // The loaded scripts by their file's id (the shape of MFC's CMap; the
-// a static, made by FUN_006ce7d0 with 17 buckets and blocks of 10)
-class Class_0073cedc {
+// a static, made by construct_loaded_scripts with 17 buckets and blocks of 10)
+class LoadedScriptTable {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
     virtual int write(int a);
-    virtual Class_0073cedc *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual LoadedScriptTable *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -398,11 +398,11 @@ public:
             return;
         LoadedScriptEntry **previous = &buckets[hash_guid(key) % bucket_count];
         for (LoadedScriptEntry *entry = *previous; entry; entry = entry->next) {
-            if (!memcmp(&entry->field_8, &key, sizeof key)) {
+            if (!memcmp(&entry->id, &key, sizeof key)) {
                 *previous = entry->next;
                 entry->next = free_entries;
                 free_entries = entry;
-                if (--field_c == 0)
+                if (--count == 0)
                     remove_all();
                 return;
             }
@@ -417,7 +417,7 @@ public:
         hash = hash_guid(key) % bucket_count;
         if (buckets)
             for (LoadedScriptEntry *entry = buckets[hash]; entry; entry = entry->next)
-                if (!memcmp(&entry->field_8, &key, sizeof key))
+                if (!memcmp(&entry->id, &key, sizeof key))
                     return entry;
         return 0;
     }
@@ -433,21 +433,21 @@ public:
                 bucket_count = size;
             }
             if (!free_entries) {
-                LoadedScriptEntry *free = (LoadedScriptEntry *)(add_pool_block(&field_14, field_18,
+                LoadedScriptEntry *free = (LoadedScriptEntry *)(add_pool_block(&blocks, block_size,
                                                                                sizeof(LoadedScriptEntry)) + 1);
-                free += field_18 - 1;
-                for (int i = field_18 - 1; i >= 0; i--, free--) {
+                free += block_size - 1;
+                for (int i = block_size - 1; i >= 0; i--, free--) {
                     free->next = free_entries;
                     free_entries = free;
                 }
             }
             entry = free_entries;
             free_entries = entry->next;
-            field_c++;
-            memset(&entry->field_8, 0, sizeof entry->field_8);
+            count++;
+            memset(&entry->id, 0, sizeof entry->id);
             entry->script = 0;
-            entry->field_4 = hash;
-            entry->field_8 = key;
+            entry->hash = hash;
+            entry->id = key;
             entry->next = buckets[hash];
             buckets[hash] = entry;
         }
@@ -464,31 +464,31 @@ public:
             deallocate(buckets);
         }
         buckets = 0;
-        field_c = 0;
+        count = 0;
         free_entries = 0;
-        field_14->free_chain();
-        field_14 = 0;
+        blocks->free_chain();
+        blocks = 0;
     }
 
     LoadedScriptEntry **buckets;        // the buckets
     unsigned bucket_count;              // how many
-    int field_c;                        // the entries
+    int count;                          // the entries
     LoadedScriptEntry *free_entries;    // the free entries
-    BlockLink *field_14;                // the blocks
-    int field_18;                       // entries to a block
+    BlockLink *blocks;                  // the blocks
+    int block_size;                     // entries to a block
 };
-extern "C" Class_0073cedc g_loaded_scripts;
+extern "C" LoadedScriptTable g_loaded_scripts;
 
 // A reference to a loaded script, held (4 bytes; the same template as the
 // counted references, out of line)
 class ScriptReference {
 public:
     LoadedScript *get_script();         // the script
-    ScriptReference *FUN_006ce730(LoadedScript *script);   // another held
-    ScriptReference *FUN_006ce7b0();    // let go of
-    ScriptReference *FUN_00537560(LoadedScript *script);   // another, its reference taken over
+    ScriptReference *hold(LoadedScript *script);           // another held
+    ScriptReference *let_go();          // let go of
+    ScriptReference *take_over(LoadedScript *script);      // another, its reference taken over
     void construct();                   // the constructor: none
-    int FUN_005375f0(LoadedScript *script);     // whether it's another
+    int is_other(LoadedScript *script);         // whether it's another
     void destruct();                    // the destructor: let go of
 
     LoadedScript *loaded;
@@ -504,20 +504,20 @@ union ScriptOwner {
 };
 
 // A running copy of a script (0xc bytes and its variables; start_script_copy makes
-// one, FUN_006ce6e0 one to load into)
+// one, make_empty_script_copy one to load into)
 class RunningScript {
 public:
     void end();                         // done with: handler 0, the script let go of
-    RunningScript *FUN_00535280(unsigned flags);    // the same, and with bit 0 the block given
+    RunningScript *deleting_destructor(unsigned flags);  // the same, and with bit 0 the block given
                                                     // back
     GUID get_script_id();               // its script's id
-    const WCHAR *FUN_00536230(int slot); // a handler slot's text and more, or none if the
-    const WCHAR *FUN_00536270(int slot); // script has no function in it
-    const WCHAR *FUN_00536370(int slot);
-    int FUN_005362b0(int slot);
-    int FUN_005362f0(int slot);         // the slot's flags: bit 0, bit 1
-    int FUN_00536330(int slot);
-    void FUN_006ce660(int budget);      // the loop budget set
+    const WCHAR *handler_state_text(int slot); // a handler slot's text and more, or none if the
+    const WCHAR *handler_second_name(int slot); // script has no function in it
+    const WCHAR *handler_description(int slot);
+    int handler_key(int slot);
+    int handler_flag_0(int slot);       // the slot's flags: bit 0, bit 1
+    int handler_flag_1(int slot);
+    void set_loop_budget(int budget);   // the loop budget set
 
     ScriptVariables *variables()        // inline
     {
@@ -531,7 +531,7 @@ public:
 };
 
 // A script's running copy read and written, with its owner (ScriptReference's
-// reference written alone by FUN_006ce790)
+// reference written alone by write_held_object)
 extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **copy,
                                              ScriptOwner owner);
 extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *copy);
@@ -549,21 +549,24 @@ extern "C" void __stdcall tick_script(RunningScript *copy);
 // A handler slot's function called, if the script has one, with 0, 1, 3,
 // 5 or 6 arguments: what it returns, or 0
 extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot);
-extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int value);
-extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int value_1, int value_2,
-                                      int value_3);
-extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int value_1, int value_2,
-                                      int value_3, int value_4, int value_5);
-extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int value_1, int value_2,
-                                      int value_3, int value_4, int value_5, int value_6);
+extern "C" int __stdcall call_script_handler_with(RunningScript *copy, int slot, int value);
+extern "C" int __stdcall call_script_handler_with_three(RunningScript *copy, int slot, int value_1,
+                                                        int value_2,
+                                                        int value_3);
+extern "C" int __stdcall call_script_handler_with_five(RunningScript *copy, int slot, int value_1,
+                                                       int value_2,
+                                                       int value_3, int value_4, int value_5);
+extern "C" int __stdcall call_script_handler_with_six(RunningScript *copy, int slot, int value_1, int value_2,
+                                                      int value_3, int value_4, int value_5, int value_6);
 // An event's function called, if the script has one, with 0 to 4
 // arguments: what it returns, or 0
 extern "C" int __stdcall call_script_event(RunningScript *copy, int event);
-extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int value);
-extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int value_1, int value_2);
-extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int value_1, int value_2,
-                                      int value_3);
-extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int value_1, int value_2,
-                                      int value_3, int value_4);
+extern "C" int __stdcall call_script_event_with(RunningScript *copy, int event, int value);
+extern "C" int __stdcall call_script_event_with_two(RunningScript *copy, int event, int value_1, int value_2);
+extern "C" int __stdcall call_script_event_with_three(RunningScript *copy, int event, int value_1,
+                                                      int value_2,
+                                                      int value_3);
+extern "C" int __stdcall call_script_event_with_four(RunningScript *copy, int event, int value_1, int value_2,
+                                                     int value_3, int value_4);
 
 #endif

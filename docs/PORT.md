@@ -248,7 +248,7 @@ machine code and does the same. One is left out, and the program says so:
 The game has no JPEG pictures to read. A `.tex` can hold them (format
 0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
 the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
-does: all are 0x8888. Nothing else in `src/` uses the library. So `FUN_005c2850`
+does: all are 0x8888. Nothing else in `src/` uses the library. So `load_image_library`
 keeps saying it isn't there, and the port needs no JPEG library unless it's to
 read other people's `.tex` files. For that, `stb_image` or libjpeg-turbo does:
 nothing needs Intel's exact pixels.

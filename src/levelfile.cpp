@@ -32,17 +32,17 @@ extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile, below 0x40 where a t
 extern "C" WORD g_heights_reached[2][256][256];  // the heights of what stands, by layer:
                                                 // the tunnels' 0x200 more where there's none
 extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
-extern "C" const char DAT_00749460[];           // the tile set there is without another,
-extern "C" const char DAT_00749474[];           // and a flat land's
+extern "C" const char g_default_tile_set_name[];  // the tile set there is without another,
+extern "C" const char g_flat_land_terrain_name[];  // and a flat land's
 
-extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
+extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
 // The tiles' textures loaded, a level's place given
-extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int number);
-extern "C" void __stdcall FUN_00469bf0(const WCHAR *title);     // the loading window's
+extern "C" void __stdcall share_level_progress(const GUID *terrain, const RECT *, int number);
+extern "C" void __stdcall set_progress_title(const WCHAR *title);  // the loading window's
 extern "C" void __stdcall show_loading_step(int step);          // its bar moved on
 extern "C" int __stdcall LoadTerrainDat(const GUID *id);        // a tile set read
 
-// The light for the time of day (Level::FUN_00568340)
+// The light for the time of day (Level::daylight_now)
 static __forceinline int light_now()
 {
     int time = g_world_tick >> 6 & 0xff;
@@ -92,7 +92,7 @@ static __forceinline void make_buckets(PointTable &points, unsigned count)
 
 // Its members made, with a mission's header or an empty one, no wind, the
 // light for the time of day's night; and its mission, with a script
-Level *Level::FUN_0055bae0(const MissionHeader *header, RunningScript *script)
+Level *Level::construct(const MissionHeader *header, RunningScript *script)
 {
     ((SavedObject *)this)->construct();
     edges.left = 0;
@@ -106,9 +106,9 @@ Level *Level::FUN_0055bae0(const MissionHeader *header, RunningScript *script)
     mission = 0;
     this->header.construct();
     weather.construct();
-    points.FUN_0056ccb0(10);
+    points.construct(10);
     set_vftable(&points, &PointTable::vftable);
-    make_empty(&waiting_effects, &Class_0073a968::vftable);
+    make_empty(&waiting_effects, &DelayedObjectArray::vftable);
     make_empty(&waiting_objects, &LevelObjectArray::vftable);
     set_vftable(this, &vftable);
     make_buckets(points, 17);
@@ -120,11 +120,11 @@ Level *Level::FUN_0055bae0(const MissionHeader *header, RunningScript *script)
     map_base_height = 0x800;
     map_colour_height = 0x10;
     border = 0x10;
-    field_38 = 2;
-    field_3c = 5;
+    least_passable_cells = 2;
+    roomy_square_size = 5;
     mission_ticks = 0;
     map_bits = 0x80001f3a;
-    weather.FUN_0056dd30(this);
+    weather.set_level(this);
     wind_x = 0;
     wind_y = 0;
     wind_strength = 0;
@@ -137,7 +137,7 @@ Level *Level::FUN_0055bae0(const MissionHeader *header, RunningScript *script)
     Mission *mission = (Mission *)allocate_cleared(sizeof(Mission));
     mission = mission ? mission->construct(this, script) : 0;
     Mission *old = this->mission;
-    if (old && --old->field_4 == 0)
+    if (old && --old->references == 0)
         old->deleting_destructor(1);
     this->mission = mission;
     return this;
@@ -164,22 +164,22 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
         return 0;
     read_string(stream, &name_key);
     look_up_text(&title, name_key.buffer->text);
-    FUN_00469bf0(title.buffer->text);
+    set_progress_title(title.buffer->text);
     GUID tiles;
     if ((version & 0xffff0000) == (MAGIC_LND_4 & 0xffff0000)) {
         stream->read(&tiles, sizeof tiles);
         if (unknown_id(&tiles))
-            tiles = file_id(DAT_00749460, false);
+            tiles = file_id(g_default_tile_set_name, false);
     } else {
         ByteText name;
         name.init();
         read_string(stream, &name);
-        tiles = *FUN_00465e80(NAME_TERRAIN, g_empty_text, name.buffer->text);
+        tiles = *file_id_in_directory(NAME_TERRAIN, g_empty_text, name.buffer->text);
         name.release();
     }
     if (number == 0 || number == 1) {
         RECT edges = { x, y, width + x, height + y };
-        FUN_00469ed0(&tiles, &edges, number);
+        share_level_progress(&tiles, &edges, number);
     }
     if (header.header_flags & 1) {
         if (width != header.land_width || height != header.land_height
@@ -218,12 +218,12 @@ int Level::ReadLnd(Stream *stream, const GUID *id, int width, int height,
     show_loading_step(2);
     if (!stream->good())
         return 0;
-    field_44 = 0;
+    is_land_unsaved = 0;
     return 1;
 }
 
 // A flat land of a size at a place, with the tile set there is, or one read
-int Level::FUN_0055c5d0(int width, int height, int x, int y)
+int Level::make_flat(int width, int height, int x, int y)
 {
     if (width <= 0 || width + x > 256 || height <= 0 || height + y > 256
         || width & 0xf || height & 0xf || x & 0xf || y & 0xf)
@@ -234,7 +234,7 @@ int Level::FUN_0055c5d0(int width, int height, int x, int y)
     header.land_height = height;
     header.header_flags |= 1;
     if (g_terrain_file_id == g_no_guid) {
-        if (!LoadTerrainDat(FUN_00465e80(NAME_TERRAIN, g_empty_text, DAT_00749474)))
+        if (!LoadTerrainDat(file_id_in_directory(NAME_TERRAIN, g_empty_text, g_flat_land_terrain_name)))
             return 0;
     }
     daylight = light_now();
@@ -252,7 +252,7 @@ int Level::FUN_0055c5d0(int width, int height, int x, int y)
             g_terrain_kinds[row][i] = TERRAIN_FLAT;
     for (row = y; row < bottom; row++)
         memset(&g_resources[row][x], 0, width);
-    field_44 = 1;
+    is_land_unsaved = 1;
     return 1;
 }
 
@@ -324,7 +324,7 @@ failed:
         header.land_id = file_id(resource_name(&path, NAME_LND, g_empty_text, name)->chars(), true);
         path.release();
     }
-    field_44 = 0;
+    is_land_unsaved = 0;
     land.destruct_called();
     unused.destroy();
     return 1;

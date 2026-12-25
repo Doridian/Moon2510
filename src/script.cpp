@@ -13,17 +13,17 @@
 
 ScriptFunction LinkedScriptImage::handler_function(int slot)
 {
-    return handlers.FUN_005376a0(slot)->function;
+    return handlers.at(slot)->function;
 }
 
 ScriptFunction LinkedScriptImage::event_function(int event)
 {
-    return *events.FUN_004961d0(event);
+    return *events.at_called(event);
 }
 
-ScriptFunction LinkedScriptImage::FUN_006ce530(int state)
+ScriptFunction LinkedScriptImage::state_function(int state)
 {
-    return *states.FUN_004961d0(state);
+    return *states.at_called(state);
 }
 
 unsigned LinkedScriptImage::get_variables_size()
@@ -41,25 +41,25 @@ int LoadedScript::release_reference()
     return 0;
 }
 
-int LoadedScript::FUN_006ce760()
+int LoadedScript::add_reference()
 {
     return ++references;
 }
 
 // Each native call's rel32 pointed at the native, by its registration index
-void LinkedScriptImage::FUN_006d02d0(void *const *natives)
+void LinkedScriptImage::link_natives(void *const *natives)
 {
 #ifndef PORT
     for (int i = 0; i < native_calls.count; i++) {
-        unsigned offset = native_calls.elements[i].field_0;
+        unsigned offset = native_calls.elements[i].code_offset;
         BYTE *site = code.elements + offset;
-        *(int *)site = (BYTE *)natives[native_calls.elements[i].field_4] - site - 4;
+        *(int *)site = (BYTE *)natives[native_calls.elements[i].native_index] - site - 4;
     }
 #endif
 }
 
 // The events' offsets made addresses, the empty ones left 0
-void LinkedScriptImage::FUN_006cf540()
+void LinkedScriptImage::link_events()
 {
     for (int i = 0; i < events.count; i++) {
         ScriptFunction *event = &events.elements[i];
@@ -69,7 +69,7 @@ void LinkedScriptImage::FUN_006cf540()
 }
 
 // The states' offsets made addresses
-void LinkedScriptImage::FUN_006cf580()
+void LinkedScriptImage::link_states()
 {
     for (int i = 0; i < states.count; i++)
         states.elements[i] = FUNCTION_AT(code.elements, states.elements[i]);
@@ -77,18 +77,18 @@ void LinkedScriptImage::FUN_006cf580()
 
 // --- the reference to a script ---------------------------------------------------
 
-ScriptReference *ScriptReference::FUN_006ce730(LoadedScript *script)
+ScriptReference *ScriptReference::hold(LoadedScript *script)
 {
     LoadedScript *old = loaded;
     loaded = script;
     if (script)
-        script->FUN_006ce760();
+        script->add_reference();
     if (old)
         old->release_reference();
     return this;
 }
 
-ScriptReference *ScriptReference::FUN_006ce7b0()
+ScriptReference *ScriptReference::let_go()
 {
     if (loaded)
         loaded->release_reference();
@@ -107,7 +107,7 @@ extern "C" RunningScript *__stdcall start_script_copy(LoadedScript *script, Scri
 {
     RunningScript *copy = (RunningScript *)allocate_cleared(script->get_variables_size() + COPY_HEAD);
     copy->script.loaded = 0;
-    copy->script.FUN_006ce730(script);
+    copy->script.hold(script);
     copy->owner = owner;
     memset(&copy->script_variables, 0, script->get_variables_size());
     copy->script_variables.loop_budget = 200;
@@ -116,7 +116,7 @@ extern "C" RunningScript *__stdcall start_script_copy(LoadedScript *script, Scri
 }
 
 // A running copy with no script yet, for its variables to be loaded into
-extern "C" RunningScript *__stdcall FUN_006ce6e0(unsigned size)
+extern "C" RunningScript *__stdcall make_empty_script_copy(unsigned size)
 {
     RunningScript *copy = (RunningScript *)allocate_cleared(size + COPY_HEAD);
     copy->script.loaded = 0;
@@ -127,7 +127,7 @@ extern "C" RunningScript *__stdcall FUN_006ce6e0(unsigned size)
     return copy;
 }
 
-void RunningScript::FUN_006ce660(int budget)
+void RunningScript::set_loop_budget(int budget)
 {
     script_variables.loop_budget = budget;
 }
@@ -135,7 +135,7 @@ void RunningScript::FUN_006ce660(int budget)
 void RunningScript::end()
 {
     call_script_handler(this, 0);
-    script.FUN_00537560(g_null_script);
+    script.take_over(g_null_script);
     script.destruct();
 }
 
@@ -145,7 +145,7 @@ extern "C" void __stdcall tick_script(RunningScript *copy)
         copy->wait_ticks--;
         return;
     }
-    ScriptFunction state = copy->script.get_script()->FUN_006ce530(copy->script_variables.field_0);
+    ScriptFunction state = copy->script.get_script()->state_function(copy->script_variables.state);
     if (state)
         copy->wait_ticks = CALL_0(copy, state);
 }
@@ -160,7 +160,7 @@ extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot)
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int value)
+extern "C" int __stdcall call_script_handler_with(RunningScript *copy, int slot, int value)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -168,8 +168,9 @@ extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int value)
     return CALL_1(copy, f, value);
 }
 
-extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int value_1, int value_2,
-                                      int value_3)
+extern "C" int __stdcall call_script_handler_with_three(RunningScript *copy, int slot, int value_1,
+                                                        int value_2,
+                                                        int value_3)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -177,8 +178,9 @@ extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int value_1
     return CALL_3(copy, f, value_1, value_2, value_3);
 }
 
-extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int value_1, int value_2,
-                                      int value_3, int value_4, int value_5)
+extern "C" int __stdcall call_script_handler_with_five(RunningScript *copy, int slot, int value_1,
+                                                       int value_2,
+                                                       int value_3, int value_4, int value_5)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
@@ -186,8 +188,8 @@ extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int value_1
     return CALL_5(copy, f, value_1, value_2, value_3, value_4, value_5);
 }
 
-extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int value_1, int value_2,
-                                      int value_3, int value_4, int value_5, int value_6)
+extern "C" int __stdcall call_script_handler_with_six(RunningScript *copy, int slot, int value_1, int value_2,
+                                                      int value_3, int value_4, int value_5, int value_6)
 {
     ScriptFunction g = copy->script.get_script()->handler_function(slot);
     if (!g)
@@ -205,7 +207,7 @@ extern "C" int __stdcall call_script_event(RunningScript *copy, int event)
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int value)
+extern "C" int __stdcall call_script_event_with(RunningScript *copy, int event, int value)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -213,7 +215,7 @@ extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int value)
     return CALL_1(copy, f, value);
 }
 
-extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int value_1, int value_2)
+extern "C" int __stdcall call_script_event_with_two(RunningScript *copy, int event, int value_1, int value_2)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -221,8 +223,9 @@ extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int value_
     return CALL_2(copy, f, value_1, value_2);
 }
 
-extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int value_1, int value_2,
-                                      int value_3)
+extern "C" int __stdcall call_script_event_with_three(RunningScript *copy, int event, int value_1,
+                                                      int value_2,
+                                                      int value_3)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -230,8 +233,8 @@ extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int value_
     return CALL_3(copy, f, value_1, value_2, value_3);
 }
 
-extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int value_1, int value_2,
-                                      int value_3, int value_4)
+extern "C" int __stdcall call_script_event_with_four(RunningScript *copy, int event, int value_1, int value_2,
+                                                     int value_3, int value_4)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
@@ -241,7 +244,7 @@ extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int value_
 
 // --- the owners --------------------------------------------------------------------
 
-int Mission::FUN_005906a0(int)
+int Mission::tick(int)
 {
     if (script) {
         tick_script(script);
@@ -252,54 +255,54 @@ int Mission::FUN_005906a0(int)
     return 0;
 }
 
-void Mission::FUN_005b5550()
+void Mission::call_end_event()
 {
     if (script)
         call_script_event(script, 13);
 }
 
-void Mission::FUN_005b5560(MapObject *vehicle)
+void Mission::call_vehicle_lost_event(MapObject *vehicle)
 {
     if (script)
-        FUN_006ce4b0(script, 11, ADDRESS_WORD(vehicle));
+        call_script_event_with(script, 11, ADDRESS_WORD(vehicle));
 }
 
-void Mission::FUN_005b5580(MapObject *building)
+void Mission::call_building_lost_event(MapObject *building)
 {
     if (script)
-        FUN_006ce4b0(script, 12, ADDRESS_WORD(building));
+        call_script_event_with(script, 12, ADDRESS_WORD(building));
 }
 
 // The player's part in the mission's level, with a
-int Mission::FUN_005b54f0(int number, int player)
+int Mission::call_artefact_event(int number, int player)
 {
     if (!script || !g_players[player])
         return 0;
-    return FUN_006ce470(script, 10, number,
-                        ADDRESS_WORD(g_players[player]->part_in(level_index(level))));
+    return call_script_event_with_two(script, 10, number,
+                                      ADDRESS_WORD(g_players[player]->part_in(level_index(level))));
 }
 
 // The campaign's event 2, with that number first
-extern "C" void __stdcall FUN_005722c0(int first, int second)
+extern "C" void __stdcall tell_campaign(int first, int second)
 {
-    FUN_006ce3f0(g_campaign_script, 3, DAT_009d0900, first, second);
+    call_script_event_with_three(g_campaign_script, 3, g_first_level_mission, first, second);
 }
 
 // The campaign's script's tick, from the world tick (tick_world): the
 // state's function, the timers' events, event 0 with a number start_chosen_mission
-// left (once), and once EndMission has asked for it (FUN_005722f0 sets
-// DAT_009d08dc), the end of the mission: its event 13, then the
+// left (once), and once EndMission has asked for it (end_mission_by_script sets
+// g_mission_end_asked), the end of the mission: its event 13, then the
 // campaign's event 1 with EndMission's value
 extern "C" int g_ai_start_mission;      // -1 for none
-extern "C" int DAT_009d08d4;
-extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from FUN_00572310
-extern "C" int DAT_009d08dc;
-extern "C" int DAT_009d08d0;            // EndMission's value, kept
+extern "C" int g_last_save_is_due;
+extern "C" int g_mission_end_asked_by_button;  // with g_mission_end_asked, from end_mission_by_button
+extern "C" int g_mission_end_asked;
+extern "C" int g_last_mission_result;   // EndMission's value, kept
 extern "C" int g_ended_player_count;
-extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
-extern "C" void __stdcall FUN_0046a1c0(int a, int b);
+extern "C" void __stdcall end_game_with_text(const WCHAR *text);
+extern "C" void __stdcall take_mission_records(int a, int b);
 
-extern "C" int __stdcall FUN_00571440(int)
+extern "C" int __stdcall tick_campaign(int)
 {
     if (g_campaign_script) {
         tick_script(g_campaign_script);
@@ -307,38 +310,38 @@ extern "C" int __stdcall FUN_00571440(int)
             if (g_world_tick % g_campaign_timers[i] == 0)
                 call_script_event(g_campaign_script, i + 4);
         if (g_ai_start_mission >= 0) {
-            FUN_006ce4b0(g_campaign_script, 0, g_ai_start_mission);
+            call_script_event_with(g_campaign_script, 0, g_ai_start_mission);
             g_ai_start_mission = -1;
-            DAT_009d08d4 = 1;
+            g_last_save_is_due = 1;
         }
     }
-    if (DAT_009d08dc) {
-        DAT_009d08dc = 0;
-        DAT_009d08d8 = 0;
+    if (g_mission_end_asked) {
+        g_mission_end_asked = 0;
+        g_mission_end_asked_by_button = 0;
         g_mission_of_level[0] = -1;
         int levels = 0;
         for (int i = 0; i < 4; i++)
             if (g_levels[i])
                 levels++;
         if (levels <= 1) {
-            FUN_00657b80(0);
+            end_game_with_text(0);
             return 0;
         }
         Level *level = g_levels[0];
-        level->mission->FUN_005b5550();
-        int value = level->mission->field_78;
-        DAT_009d08d0 = value;
+        level->mission->call_end_event();
+        int value = level->mission->result;
+        g_last_mission_result = value;
         if (g_campaign_script)
-            FUN_006ce470(g_campaign_script, 1, DAT_009d0900, value);
+            call_script_event_with_two(g_campaign_script, 1, g_first_level_mission, value);
         if (value)
             for (int i = 0; i < 16; i++)
                 if (g_players[i])
-                    g_players[i]->FUN_00473630();
-        FUN_0046a1c0(value, -1);
-        FUN_004691d0(g_levels[0], 0);
+                    g_players[i]->start_sending_money_to_base();
+        take_mission_records(value, -1);
+        destroy_level(g_levels[0], 0);
         if (g_campaign_script)
-            FUN_006ce470(g_campaign_script, 2, DAT_009d0900, value);
-        DAT_009d08d4 = 1;
+            call_script_event_with_two(g_campaign_script, 2, g_first_level_mission, value);
+        g_last_save_is_due = 1;
         if (g_ended_player_count > 0)
             g_interface->show_mission_end();
     }
@@ -352,9 +355,9 @@ void ScriptedUnit::own_set_script(LoadedScript *script)
     this->script = start_script_copy(script, owner);
 }
 
-void ScriptedUnit::FUN_005358a0()
+void ScriptedUnit::own_after_set_up()
 {
-    FUN_0040c7a0();
+    own_after_set_up_called();
     call_script_handler(script, 3);
 }
 
@@ -377,15 +380,15 @@ void ScriptedUnit::call_script_event(int event)
 
 void ScriptedUnit::call_script_event_with(int event, int a)
 {
-    FUN_006ce4b0(script, event, a);
+    ::call_script_event_with(script, event, a);
 }
 
-int ScriptedUnit::FUN_005359a0(int event, int a, int b)
+int ScriptedUnit::ask_script_event(int event, int a, int b)
 {
-    return FUN_006ce470(script, event, a, b);
+    return ::call_script_event_with_two(script, event, a, b);
 }
 
-void ScriptedUnit::FUN_005359c0(int event, int a, int b)
+void ScriptedUnit::call_script_event_with_two(int event, int a, int b)
 {
-    FUN_006ce470(script, event, a, b);
+    ::call_script_event_with_two(script, event, a, b);
 }

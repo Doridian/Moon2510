@@ -57,7 +57,7 @@ public:
     View *construct(int index, Camera **cameras, int current, int shown,
                     int chosen);
     void set_camera(Camera *camera, int current, int slot);
-    void FUN_0065b300(int record);
+    void forget_camera_record(int record);
     Camera *get_camera(int index);              // a camera, or the current one below 0
 
     int view_number;                    // its index

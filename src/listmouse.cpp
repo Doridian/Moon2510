@@ -187,7 +187,7 @@ int ListControl::own_middle_released(int x, int y, int keys)
 }
 
 // Either pressed
-int ListControl::LS_00642d10(int x, int y, int keys)
+int ListControl::own_left_or_right_pressed(int x, int y, int keys)
 {
     parent()->set_focus_child(this, 1);
     return 1;

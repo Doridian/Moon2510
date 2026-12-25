@@ -11,14 +11,14 @@
 class __declspec(novtable) SavedIntArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00495cd0(Stream *stream);           // read from a stream
-    virtual int FUN_00495d90(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual SavedIntArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
 
     SavedIntArray *construct();         // the constructor: empty
-    void FUN_00496090(int size, int grow, int release);     // WordArray's
+    void set_size(int size, int grow, int release);         // WordArray's
 
     int *elements;                      // the elements
     int count;                          // how many
@@ -96,24 +96,24 @@ public:
     Order comes_before;                 // whether an element comes before an object
 };
 
-struct Class_00731094 {
+struct FoundObjectArray {
     static const Vftable vftable;
 };
 
-extern "C" int __stdcall FUN_00495f50(CountedObject *const *element, CountedObject *object);
+extern "C" int __stdcall is_object_before(CountedObject *const *element, CountedObject *object);
 
 // The objects found, on the stack
 struct Found {
     __forceinline Found()
     {
-        array()->construct(FUN_00495f50);
-        set_vftable(this, &Class_00731094::vftable);
+        array()->construct(is_object_before);
+        set_vftable(this, &FoundObjectArray::vftable);
     }
     // The same made inline, but for its base
     __forceinline Found(SortedObjectArray::Order order)
     {
         ((SavedIntArray *)this)->construct();
-        set_vftable(this, &Class_00731094::vftable);
+        set_vftable(this, &FoundObjectArray::vftable);
         array()->comes_before = order;
     }
     __forceinline ~Found()

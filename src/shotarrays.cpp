@@ -22,7 +22,7 @@ static __forceinline void let_go_elements(ObjectDistance *element, int count)
         let_go(element->object);
 }
 
-ObjectDistanceArray *ObjectDistanceArray::FUN_004a5320()
+ObjectDistanceArray *ObjectDistanceArray::construct_empty()
 {
     elements = 0;
     grow_by = 0;
@@ -32,14 +32,14 @@ ObjectDistanceArray *ObjectDistanceArray::FUN_004a5320()
     return this;
 }
 
-extern "C" int __stdcall FUN_004a5300(const ObjectDistance *a, const ObjectDistance *b)
+extern "C" int __stdcall is_farther(const ObjectDistance *a, const ObjectDistance *b)
 {
     return a->distance > b->distance;
 }
 
 static __forceinline void destroy(ObjectDistanceArray *array)
 {
-    set_vftable(array, &Class_00732650::vftable);
+    set_vftable(array, &ObjectDistanceArrayDestroyed::vftable);
     if (array->elements) {
         ObjectDistance *element = array->elements;
         for (int count = array->count; count; count--, element++)
@@ -60,9 +60,9 @@ ObjectDistanceArray *ObjectDistanceArray::deleting_destructor(unsigned flags)
 }
 
 // Its base's deleting destructor
-ObjectDistanceArray *ObjectDistanceArray::FUN_004a5820(unsigned flags)
+ObjectDistanceArray *ObjectDistanceArray::deleting_destructor_of_base(unsigned flags)
 {
-    set_vftable(this, &Class_00732650::vftable);
+    set_vftable(this, &ObjectDistanceArrayDestroyed::vftable);
     if (elements) {
         let_go_elements(elements, count);
         deallocate(elements);
@@ -102,7 +102,7 @@ static __forceinline void set(CountedObject *&slot, CountedObject *const &object
     let_go(old);
 }
 
-int ObjectDistanceArray::FUN_004a5120(Stream *stream)
+int ObjectDistanceArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;

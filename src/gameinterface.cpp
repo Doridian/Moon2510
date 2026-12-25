@@ -70,15 +70,15 @@ extern "C" int __stdcall use_view(int view);                    // the current o
 extern "C" void __stdcall place_view_called(int view, int *place, int camera);  // its place told
 extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once);
 extern "C" void __stdcall move_mission_button(int first, int level);
-extern "C" int __stdcall FUN_0056ace0(Level *level);            // the map is of this level
+extern "C" int __stdcall show_level_on_map(Level *level);       // the map is of this level
 extern "C" int redraw_whole_map();                              // drawn anew
 extern "C" int __stdcall open_level_bits();                     // the levels there are, a bit each
 extern "C" void show_level_name();
-extern "C" int __stdcall FUN_005f9bc0(Stream *stream);          // the cameras' records read
-extern "C" int __stdcall FUN_005f9a30(Stream *stream);          // and written
+extern "C" int __stdcall read_camera_records(Stream *stream);   // the cameras' records read
+extern "C" int __stdcall write_camera_records(Stream *stream);  // and written
 extern "C" Place __stdcall message_window_place(int *above);
 extern "C" int __stdcall panel_width(int across, int first);
-extern "C" int __stdcall FUN_006534d0(int first);
+extern "C" int __stdcall panel_text_columns_width(int first);
 extern "C" int place_views();
 extern "C" void __stdcall place_view_corner(int view);
 extern "C" int make_selection_panel();
@@ -93,8 +93,8 @@ extern "C" Position g_left_pressed_tile;  // and the left one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel, and its wheel
 extern "C" int g_mouse_position_y;
 extern "C" int g_mouse_wheel;
-extern "C" void LS_0046b480();
-extern "C" int __stdcall FUN_00667dc0(const char *file);    // the looks read
+extern "C" void hide_progress_out_of_line();
+extern "C" int __stdcall open_looks_file(const char *file);  // the looks read
 extern "C" int __stdcall load_cursors(const char *file);    // the cursors' file
 extern "C" Texture *__stdcall find_texture(const char *name);
 extern "C" void close_mission_window_state();
@@ -117,7 +117,7 @@ extern "C" int g_tile_under_mouse_x;    // the tile the mouse is over, or -1
 extern "C" int g_tile_under_mouse_y;
 extern "C" int g_tile_under_mouse_layer;
 extern "C" Position g_mouse_tile;       // a static position, its bit and its destructor
-extern "C" BYTE DAT_00a3d18e;
+extern "C" BYTE g_mouse_tile_guard;
 extern "C" void __cdecl end_mouse_tiles();
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 extern "C" int g_focus_has_mouse;       // whether the window with the keys has the mouse too
@@ -126,7 +126,7 @@ extern "C" Window *__stdcall window_at(int x, int y);
 extern "C" int __stdcall mouse_dragged(unsigned button, int *x, int *y);
 extern "C" int __stdcall tick_input(int ticks);     // the mouse and the keyboard read
 extern "C" int __stdcall tick_windows(int ticks);
-extern "C" int FUN_0066b870();
+extern "C" int tick_mission_window();
 extern "C" void __stdcall scroll_view(int view, float across, float down); // a view moved,
 extern "C" void __stdcall change_view_distance(int view, float by);  // nearer or farther,
 extern "C" void __stdcall turn_view(int view, float by);        // turned,
@@ -138,27 +138,27 @@ extern "C" void __stdcall update_map(int a);
 extern "C" void save_screen_picture();  // a picture of the screen saved
 extern "C" int __stdcall press_window_key(int key, BYTE keys);
 extern "C" int __stdcall release_window_key(int key, BYTE keys);
-extern "C" int __stdcall FUN_00668340(int x, int y, BYTE keys);
-extern "C" int __stdcall FUN_00668400(int x, int y, BYTE keys);
-extern "C" int __stdcall FUN_006684c0(int x, int y, BYTE keys);
-extern "C" int __stdcall FUN_00668580(int x, int y, BYTE keys);
-extern "C" int __stdcall FUN_00668640(int x, int y, BYTE keys);
-extern "C" int __stdcall FUN_00668700(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067ba20(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067bad0(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067bce0(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067bd90(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067be40(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067bef0(int x, int y, BYTE keys);
-extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, BYTE keys);
+extern "C" int __stdcall send_left_press(int x, int y, BYTE keys);
+extern "C" int __stdcall send_left_release(int x, int y, BYTE keys);
+extern "C" int __stdcall send_right_press(int x, int y, BYTE keys);
+extern "C" int __stdcall send_right_release(int x, int y, BYTE keys);
+extern "C" int __stdcall send_press_anywhere(int x, int y, BYTE keys);
+extern "C" int __stdcall send_double_click(int x, int y, BYTE keys);
+extern "C" int __stdcall send_middle_press(int x, int y, BYTE keys);
+extern "C" int __stdcall send_middle_release(int x, int y, BYTE keys);
+extern "C" int __stdcall send_right_press_anywhere(int x, int y, BYTE keys);
+extern "C" int __stdcall send_right_double_click(int x, int y, BYTE keys);
+extern "C" int __stdcall send_middle_press_anywhere(int x, int y, BYTE keys);
+extern "C" int __stdcall send_middle_double_click(int x, int y, BYTE keys);
+extern "C" int __stdcall wheel_turned_at(int x, int y, int turned, BYTE keys);
 extern "C" WORD g_told_players;         // the players a line for the others goes to, a bit each
 extern "C" WideText g_told_name;            // whom they are, before the line: a static, its bit
-extern "C" BYTE DAT_00a3d198;           // and its destructor
+extern "C" BYTE g_told_name_static;     // and its destructor
 extern "C" void __cdecl free_told();
 extern "C" const DWORD g_player_name_colours[16];  // the colours the players are named in
 // A line sent to these players, and the text of one that can be
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
-extern "C" WideText *__stdcall FUN_006985e0(WideText *out, const WCHAR *text, int a);
+extern "C" WideText *__stdcall format_said_line(WideText *out, const WCHAR *text, int a);
 extern "C" int g_ended_player_count;
 extern "C" int g_told_index;
 extern "C" ByteText g_look_scheme;      // the name of the player's race's scheme
@@ -168,8 +168,8 @@ extern "C" int g_frame_count;           // the tick
 extern "C" int g_last_slide_frame;      // the one the panels last slid in
 extern "C" int g_controls_have_tips;    // whether the controls have tips
 extern "C" Level *g_map_level;              // the map's level
-extern "C" int FUN_00667cc0();
-extern "C" int FUN_00667d00();
+extern "C" int clear_focus_window();
+extern "C" int close_all_windows();
 
 // What the program holds the interface by (4 bytes; vtable InterfaceHolder, one slot)
 class InterfaceHolder {
@@ -271,7 +271,7 @@ static __forceinline GameFont *first_font(Look *look)
 
 // The map's window: a square, as large as the panel's width needs; how it
 // slides goes to the last three
-extern "C" Place __stdcall FUN_00652e20(int shown, int *upright_slide, int *to, int *from)
+extern "C" Place __stdcall map_window_place(int shown, int *upright_slide, int *to, int *from)
 {
     Place rect;
     rect.left = 0;
@@ -331,7 +331,8 @@ extern "C" Place __stdcall FUN_00652e20(int shown, int *upright_slide, int *to, 
 }
 
 // The first panel's, beside the map if by_map
-extern "C" Place __stdcall FUN_00653000(int shown, int by_map, int *upright_slide, int *to, int *from)
+extern "C" Place __stdcall selection_panel_place(int shown, int by_map, int *upright_slide, int *to,
+                                                 int *from)
 {
     Place rect;
     rect.left = 0;
@@ -388,7 +389,7 @@ extern "C" Place __stdcall FUN_00653000(int shown, int by_map, int *upright_slid
 }
 
 // And the other's, beside the first if by_panel
-extern "C" Place __stdcall FUN_006531b0(int shown, int by_panel, int *upright_slide, int *to,
+extern "C" Place __stdcall production_panel_place(int shown, int by_panel, int *upright_slide, int *to,
                                        int *from)
 {
     Place rect;
@@ -451,7 +452,7 @@ extern "C" int __stdcall panel_width(int across, int first)
         Look *button = looks[21];
         int room = (int)(g_screen_scale * 80.0f) - button->width - looks[8]->width
                    - window->width;
-        int least = FUN_006534d0(first);
+        int least = panel_text_columns_width(first);
         return room < least ? least : room;
     }
     Look *tabs = looks[8];
@@ -467,7 +468,7 @@ extern "C" int __stdcall panel_width(int across, int first)
 }
 
 // What the panel's columns of texts take: four, or five
-extern "C" int __stdcall FUN_006534d0(int first)
+extern "C" int __stdcall panel_text_columns_width(int first)
 {
     const int *parts = g_looks[8]->held_values(0, 2);
     Look *look = g_looks[*parts];
@@ -753,7 +754,7 @@ extern "C" int make_map_window()
         Look *look = g_looks[35];
         window = window->construct_made(
             (g_panels_shown.bits & 0x40) << 22 | 0x400001,
-            FUN_00652e20(g_panels_shown.bits & 0x40, &upright_slide, &to, &from).at(), look);
+            map_window_place(g_panels_shown.bits & 0x40, &upright_slide, &to, &from).at(), look);
     } else
         window = 0;
     take_called(g_map_window, window);
@@ -786,7 +787,8 @@ extern "C" int make_selection_panel()
         Look *look = g_looks[35];
         panel = panel->construct(
             (g_panels_shown.bits & 0x10) << 24 | 0x400001,
-            FUN_00653000(g_panels_shown.bits & 0x10, g_panels_shown.bits & 0x10000, &upright_slide, &to,
+            selection_panel_place(g_panels_shown.bits & 0x10, g_panels_shown.bits & 0x10000, &upright_slide,
+                                  &to,
                           &from).at(),
             look);
     } else
@@ -811,7 +813,8 @@ extern "C" int make_production_panel()
     int upright_slide, to, from;
     Look *look = g_looks[35];
     g_production_panel->make_dialog((g_panels_shown.bits & 0x20) << 23 | 0x400001,
-                                    FUN_006531b0(g_panels_shown.bits & 0x20, g_panels_shown.bits & 0x20000,
+                                    production_panel_place(g_panels_shown.bits & 0x20, g_panels_shown.bits
+                                                           & 0x20000,
                                              &upright_slide, &to, &from).at(),
                                     look);
     g_production_panel->set_slide(upright_slide, to, from);
@@ -1052,7 +1055,7 @@ extern "C" void __stdcall show_selection_panel(int shown)
         g_panels_shown.bits &= ~0x10;
     press(0x2101, shown);
     if (g_game_state == GAME_EDITOR)
-        ((MapEditor *)g_interface)->FUN_006c5970(shown);
+        ((MapEditor *)g_interface)->show_preview(shown);
 }
 
 static __forceinline void set_shown(View *view)
@@ -1145,7 +1148,7 @@ extern "C" void __stdcall swap_views(int one, int other_view)
 }
 
 // The current view brought to the next level there is
-extern "C" void FUN_00654250()
+extern "C" void show_next_level()
 {
     Level *level = view_level(g_views[g_view_index]);
     do {
@@ -1220,7 +1223,7 @@ extern "C" void show_level_name()
             ((Control *)g_top_bar->control(0x2104))->set_tip(tip);
             tip->control = g_top_bar;
         }
-        FUN_0056ace0(level);
+        show_level_on_map(level);
         if (g_interface && g_game_state != GAME_EDITOR)
             g_interface->refresh_money();
     }
@@ -1228,9 +1231,9 @@ extern "C" void show_level_name()
 }
 
 // The views' levels and what's shown, as a saved game has them
-extern "C" int __stdcall FUN_0064e860(Stream *stream)
+extern "C" int __stdcall read_views(Stream *stream)
 {
-    FUN_005f9bc0(stream);
+    read_camera_records(stream);
     for (int i = 0; i < 3; i++) {
         int level;
         stream->read(&level, sizeof level);
@@ -1257,9 +1260,9 @@ extern "C" int __stdcall FUN_0064e860(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall FUN_0064e960(Stream *stream)
+extern "C" int __stdcall write_views(Stream *stream)
 {
-    FUN_005f9a30(stream);
+    write_camera_records(stream);
     int value;
     for (int i = 0; i < 3; i++) {
         value = -1;
@@ -1517,7 +1520,7 @@ extern "C" void __stdcall make_level_cameras(Level *level)
 }
 
 // The cameras of a level that goes: its views show another, or go too
-extern "C" void __stdcall FUN_00658c30(Level *level)
+extern "C" void __stdcall level_closed_in_views(Level *level)
 {
     for (int i = 0; i < g_cameras.count; i++)
         if (g_levels[g_camera_records.elements[g_cameras.elements[i]->record_index].level_index] == level)
@@ -1703,7 +1706,7 @@ extern "C" int __stdcall make_game_screen(int width, int height, const char *sch
     if (g_view_layout > 4)
         return 1;
     close_screen_windows(0);
-    LS_0046b480();
+    hide_progress_out_of_line();
     if (!g_scheme_name.is(scheme)) {
         g_scheme_name.assign(scheme);
         IndexedFile file;
@@ -1714,7 +1717,7 @@ extern "C" int __stdcall make_game_screen(int width, int height, const char *sch
         char line[260];
         file.read_source_line(line, sizeof line, 4, 0);
         open_file(path, 0x1602, line);
-        FUN_00667dc0(path.buffer->text);
+        open_looks_file(path.buffer->text);
         path.release();
         file.read_source_line(line, sizeof line, 4, 0);
         open_file(path, 0x1606, line);
@@ -1777,7 +1780,7 @@ static __forceinline void share(Dialog *&slot, Dialog *window)
         old->deleting_destructor(1);
 }
 
-extern "C" void LS_0065e7e0()
+extern "C" void forget_game_screen()
 {
     g_right_pressed_tile.z = 0xfffe;
     g_middle_pressed_tile.z = 0xfffe;
@@ -1810,7 +1813,7 @@ extern "C" void LS_0065e7e0()
     g_drawn_views.set_size(0, -1, 1);
     g_camera_records.set_size(0, -1, 1);
     g_messages_semaphore = CreateSemaphoreA(0, 1, 1, 0);
-    FUN_00667cc0();
+    clear_focus_window();
 }
 
 // And as it ends
@@ -1835,14 +1838,14 @@ extern "C" void end_interface()
     none.init();
     g_scheme_name.ref(&none);
     none.release();
-    FUN_00667d00();
+    close_all_windows();
 }
 
 // The object the program holds it by (vtable InterfaceHolder)
 InterfaceHolder *InterfaceHolder::construct()
 {
     set_vftable(this, &vftable);
-    LS_0065e7e0();
+    forget_game_screen();
     return this;
 }
 
@@ -1862,12 +1865,12 @@ void InterfaceHolder::destruct()
 }
 
 // The console's GameInterface.Create and .Ground
-extern "C" void __stdcall FUN_0064dbe0(const char *scheme)
+extern "C" void __stdcall create_game_screen(const char *scheme)
 {
     make_game_screen(g_screen_width, g_screen_height, scheme, 0);
 }
 
-extern "C" void __stdcall FUN_0064dc00(int surface)
+extern "C" void __stdcall show_surface(int surface)
 {
     if (current_view())
         show_surface_or_tunnels(surface, current_view(), 0);
@@ -1914,7 +1917,7 @@ static __forceinline KeptFloat size_of(KeptFloat value) { return value < 0.0f ? 
 
 // A frame gone by: the mouse and the commands' keys move, turn and zoom the
 // views' cameras. The mouse stays where it was while it turns one
-extern "C" void __stdcall FUN_00657ec0(int ticks)
+extern "C" void __stdcall tick_view_controls(int ticks)
 {
     tick_input(ticks);
     int wheel = g_mouse_wheel;
@@ -1922,7 +1925,7 @@ extern "C" void __stdcall FUN_00657ec0(int ticks)
     int x = g_mouse_position / 8;
     int y = g_mouse_position_y / 8;
     g_view_cursor = 0x24;
-    if (FUN_0066b870()) {
+    if (tick_mission_window()) {
         int column = g_mouse_position / 8;
         int row = g_mouse_position_y / 8;
         if (column < 0)
@@ -2022,8 +2025,8 @@ extern "C" void __stdcall FUN_00657ec0(int ticks)
 // Where the mouse is on the map, made the first time (0xffff over none)
 static __forceinline const Position &mouse_tile()
 {
-    if (!(DAT_00a3d18e & 1)) {
-        DAT_00a3d18e |= 1;
+    if (!(g_mouse_tile_guard & 1)) {
+        g_mouse_tile_guard |= 1;
         g_mouse_tile.clear();
         register_exit(end_mouse_tiles);
     }
@@ -2038,7 +2041,7 @@ static __forceinline const Position &mouse_tile()
 }
 
 // A line for the console, or for the other players, opened over the first view
-extern "C" int FUN_00651d20()
+extern "C" int open_console_line()
 {
     RECT messages;
     messages.left = 0;
@@ -2111,7 +2114,7 @@ extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *eve
         if (message == 0x100
             && (view_at(g_mouse_position / 8, g_mouse_position_y / 8) >= 0 || g_view_index >= 0)) {
             if ((BYTE)event->key_or_x == 0x1c) {
-                FUN_00651d20();
+                open_console_line();
                 return 1;
             }
             if (!(~g_panels_shown.bits >> 24 & 1)
@@ -2170,7 +2173,7 @@ extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *eve
                 g_interface->right_pressed_on_map(&g_right_pressed_tile, keys);
                 return 1;
             case 0x205:
-                g_interface->FUN_00488420(&g_right_pressed_tile, keys);
+                g_interface->right_let_go_on_map(&g_right_pressed_tile, keys);
                 g_right_pressed_tile.z = 0xfffe;
                 return 1;
             case 0x207:
@@ -2207,31 +2210,31 @@ extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *eve
     }
     switch (message) {
     case 0x201:
-        return FUN_00668340(event->key_or_x, event->characters_or_y, keys);
+        return send_left_press(event->key_or_x, event->characters_or_y, keys);
     case 0x202:
-        return FUN_00668400(event->key_or_x, event->characters_or_y, keys);
+        return send_left_release(event->key_or_x, event->characters_or_y, keys);
     case 0x203:
-        return FUN_00668700(event->key_or_x, event->characters_or_y, keys);
+        return send_double_click(event->key_or_x, event->characters_or_y, keys);
     case 0x204:
-        return FUN_006684c0(event->key_or_x, event->characters_or_y, keys);
+        return send_right_press(event->key_or_x, event->characters_or_y, keys);
     case 0x205:
-        return FUN_00668580(event->key_or_x, event->characters_or_y, keys);
+        return send_right_release(event->key_or_x, event->characters_or_y, keys);
     case 0x206:
-        return LS_0067bd90(event->key_or_x, event->characters_or_y, keys);
+        return send_right_double_click(event->key_or_x, event->characters_or_y, keys);
     case 0x207:
-        return LS_0067ba20(event->key_or_x, event->characters_or_y, keys);
+        return send_middle_press(event->key_or_x, event->characters_or_y, keys);
     case 0x208:
-        return LS_0067bad0(event->key_or_x, event->characters_or_y, keys);
+        return send_middle_release(event->key_or_x, event->characters_or_y, keys);
     case 0x209:
-        return LS_0067bef0(event->key_or_x, event->characters_or_y, keys);
+        return send_middle_double_click(event->key_or_x, event->characters_or_y, keys);
     case 0x20a:
-        return LS_0067b6a0(event->key_or_x, event->characters_or_y, event->repeat_time_or_wheel, keys);
+        return wheel_turned_at(event->key_or_x, event->characters_or_y, event->repeat_time_or_wheel, keys);
     case 0x210:
-        return FUN_00668640(event->key_or_x, event->characters_or_y, keys);
+        return send_press_anywhere(event->key_or_x, event->characters_or_y, keys);
     case 0x211:
-        return LS_0067bce0(event->key_or_x, event->characters_or_y, keys);
+        return send_right_press_anywhere(event->key_or_x, event->characters_or_y, keys);
     case 0x212:
-        return LS_0067be40(event->key_or_x, event->characters_or_y, keys);
+        return send_middle_press_anywhere(event->key_or_x, event->characters_or_y, keys);
     }
     return 1;
 }
@@ -2372,8 +2375,8 @@ static __forceinline void show_typed(Dialog *window, const RECT &rect)
 // others (up, down), and the line typed: sent, or a command of the console's
 extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message, int id, int param)
 {
-    if (!(DAT_00a3d198 & 1)) {
-        DAT_00a3d198 |= 1;
+    if (!(g_told_name_static & 1)) {
+        g_told_name_static |= 1;
         g_told_name.init();
         register_exit(free_told);
     }
@@ -2428,7 +2431,7 @@ extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message
                 WideText joined;
                 WideText typed;
                 const WideText *line = join_wide_texts(&joined, &g_told_name, &text);
-                send_line_to_players(FUN_006985e0(&typed, text.buffer->text, 1)->buffer->text,
+                send_line_to_players(format_said_line(&typed, text.buffer->text, 1)->buffer->text,
                                      line->buffer->text, g_told_players);
                 typed.destroy();
                 joined.release();

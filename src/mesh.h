@@ -40,23 +40,23 @@ struct Type_0061b330 {
 
     BYTE *field_0;
 };
-struct Type_0073ae60 {
+struct AnimatedImages {
     BYTE unknown_00[0xc];
     Type_0061b330 field_c;
     TextureImageArray field_10;
 };
-class __declspec(novtable) Class_0073ae60 {
+class __declspec(novtable) AnimatedImageArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
     virtual int write(int a);
-    virtual Class_0073ae60 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual AnimatedImageArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    typedef Type_0073ae60 Element;
+    typedef AnimatedImages Element;
 
-    Type_0073ae60 *elements;            // the elements
+    AnimatedImages *elements;           // the elements
     int count;                          // how many
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
@@ -107,7 +107,7 @@ public:
     BYTE first_shift;
     BYTE field_1b;
     TextureImageArray texture_images;   // its images
-    Class_0073ae60 field_30;
+    AnimatedImageArray field_30;
     DWORD texture_flags;                // by the .tex's flags: how it moves, whether it's lit and
                                         // whether it has alpha (src/meshflags.h)
     BYTE unknown_48[0x54 - 0x48];
@@ -149,8 +149,8 @@ extern "C" Texture *__stdcall make_texture(int width, int height, int count, uns
 class TextureTable {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_005eda90(int a);
-    virtual int FUN_00474150(class Stream *stream);
+    virtual int own_read(int a);
+    virtual int write(class Stream *stream);
     virtual TextureTable *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

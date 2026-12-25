@@ -30,12 +30,12 @@ extern "C" int g_ticks_between_messages;  // what the command 0xad sets
 
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall FUN_00652df0(int pause);  // the same as a command does it
-extern "C" int FUN_0065a900();          // the speed up, down and as it was at first, in the
-extern "C" int FUN_0065a920();          // same way
-extern "C" int FUN_0065a940();
+extern "C" void __stdcall pause_and_show(int pause);  // the same as a command does it
+extern "C" int speed_up_called();       // the speed up, down and as it was at first, in the
+extern "C" int slow_down_called();      // same way
+extern "C" int set_first_speed();
 extern "C" void __stdcall set_ticks_a_turn(int a);  // the command 0xac's
-extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
+extern "C" void __stdcall queue_order(BYTE *message, int size);     // a message sent
 extern "C" int __stdcall show_message(const WCHAR *text);    // a text told
 extern "C" void __stdcall colour_text_called(WideText *text, int colour);     // in a colour,
 extern "C" void __stdcall name_by_race(WideText *text, int race);             // or a race's
@@ -43,19 +43,19 @@ extern "C" void __stdcall clear_player_from_level(int player);  // a player's th
 extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file of a player's colour
                                         // read, by its name
 extern "C" CommandType *__stdcall command_type_of(int type);    // what's known of a type
-extern "C" CountedObject *__stdcall FUN_0054c2a0(unsigned number);      // an object by its number
+extern "C" CountedObject *__stdcall object_by_number(unsigned number);  // an object by its number
 
-extern "C" void __stdcall list_object_ids(IdArray *ids);        // the ids of the files it needs
+extern "C" void __stdcall list_script_ids(IdArray *ids);        // the ids of the files it needs
 extern "C" int __stdcall read_player_file_names(ByteText *name);  // a player's two files' names
-extern "C" int __stdcall FUN_00494330(ByteText *name);          // (src/update.cpp)
-// A record's kind of vehicle, as 0x475870 finds an object's, and its id
-extern "C" unsigned __stdcall FUN_00475710(const ProductionRecord *record, int *weapon, int *b);
-extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *id, int first);
+extern "C" int __stdcall find_picture_file(ByteText *name);     // (src/update.cpp)
+// A record's kind of vehicle, as sort_out_vehicle finds an object's, and its id
+extern "C" unsigned __stdcall kind_of_record(const ProductionRecord *record, int *weapon, int *b);
+extern "C" void __stdcall vehicle_script_id(unsigned kind, int weapon, int b, GUID *id, int first);
 
 // What the entries' slots are set to
 static CountedObject *const g_null_object_game = 0;
 
-// A part's player's number (0x5371e0), inline
+// A part's player's number (PlayerPart::get_player_number), inline
 static inline int player_number(const PlayerPart *part)
 {
     return part->player_number;
@@ -112,9 +112,9 @@ static __forceinline void drop_commands(QueuedCommand *elements, int count, How 
 }
 
 extern "C" QueuedCommandArray g_queued_commands;
-extern "C" BYTE DAT_0076c02c;
+extern "C" BYTE g_queued_commands_static;
 
-extern "C" void FUN_00491d80()
+extern "C" void destruct_queued_commands()
 {
     set_vftable(&g_queued_commands, &QueuedCommandArray::vftable);
     if (g_queued_commands.elements) {
@@ -183,8 +183,8 @@ __forceinline int HeldCommand::same_command(CommandArgument given)
             && this->command->parameters[3] == command->parameters[3]
             && this->command->parameters[4] == command->parameters[4]
             && this->command->parameters[5] == command->parameters[5]
-            && this->command->parameter == command->parameter && this->command->field_1c == command->field_1c
-            && this->command->field_20 == command->field_20)
+            && this->command->parameter == command->parameter && this->command->entry == command->entry
+            && this->command->second_entry == command->second_entry)
             return 1;
     }
     return 0;
@@ -194,23 +194,23 @@ void GameInterface::give_commands(CommandArray *commands)
 {
     if (!(g_turn_flags & TURNS_NETWORK)) {
         for (int i = 0, count = commands->count; i < count; i++)
-            part->FUN_004c9fb0(commands->elements[i], &selected[level_index]);
+            part->order_command(commands->elements[i], &selected[level_index]);
         if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
-            field_338 = 0;
+            ticks_to_first_refresh = 0;
             pause_game(0);
         }
         return;
     }
     if (!commands->count || !g_interface || !g_interface->part)
         return;
-    if (!(DAT_0076c02c & 1)) {
-        DAT_0076c02c |= 1;
+    if (!(g_queued_commands_static & 1)) {
+        g_queued_commands_static |= 1;
         set_vftable(&g_queued_commands, &QueuedCommandArray::vftable);
         g_queued_commands.elements = 0;
         g_queued_commands.grow_by = 0;
         g_queued_commands.room = 0;
         g_queued_commands.count = 0;
-        atexit(FUN_00491d80);
+        atexit(destruct_queued_commands);
     }
     int size = g_queued_commands.count;
     if (size > 0) {
@@ -224,7 +224,7 @@ void GameInterface::give_commands(CommandArray *commands)
         int j;
         for (j = 0; j < g_queued_commands.count; j++)
             if (((HeldCommand *)g_queued_commands.at_called(j))
-                    ->same_command(*(CommandArgument *)commands->FUN_004961d0(i)))
+                    ->same_command(*(CommandArgument *)commands->at_called(i)))
                 break;
         // Through a pointer: only then does VC6 compare again here
         int *made = &g_queued_commands.count;
@@ -261,9 +261,9 @@ void GameInterface::give_commands(CommandArray *commands)
 void GameInterface::send_record_added(const ProductionRecord *record)
 {
     if (!(g_turn_flags & TURNS_NETWORK)) {
-        part->FUN_004c99a0(record);
+        part->order_record_added(record);
         if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
-            field_338 = 0;
+            ticks_to_first_refresh = 0;
             pause_game(0);
         }
     } else if (sends_commands) {
@@ -272,7 +272,7 @@ void GameInterface::send_record_added(const ProductionRecord *record)
         if (size) {
             *message = 1;
             if (size > 0)
-                FUN_00699610(message, size);
+                queue_order(message, size);
         }
     }
 }
@@ -280,9 +280,9 @@ void GameInterface::send_record_added(const ProductionRecord *record)
 void GameInterface::send_record_changed(const ProductionRecord *record)
 {
     if (!(g_turn_flags & TURNS_NETWORK)) {
-        part->FUN_004c9d00(record);
+        part->order_record_changed(record);
         if (is_paused() && !(g_turn_flags & TURNS_NETWORK)) {
-            field_338 = 0;
+            ticks_to_first_refresh = 0;
             pause_game(0);
         }
     } else if (sends_commands) {
@@ -291,7 +291,7 @@ void GameInterface::send_record_changed(const ProductionRecord *record)
         if (size) {
             *message = 2;
             if (size > 0)
-                FUN_00699610(message, size);
+                queue_order(message, size);
         }
     }
 }
@@ -312,13 +312,13 @@ int GameInterface::encode_record(BYTE **out, const ProductionRecord *record)
     message->kind = 0;
     message->size = record->record_name.buffer->length * sizeof(WCHAR) + sizeof(RecordMessage) - 1;
     message->player = player_number(part);
-    message->field_c = record->record_id;
-    message->field_10 = record->product;
-    message->field_14 = record->kind_flags;
-    message->field_18 = record->build_ticks;
-    message->field_1c = record->cost;
-    message->field_20 = record->shield;
-    message->field_24 = record->script_id;
+    message->record_id = record->record_id;
+    message->product = record->product;
+    message->kind_flags = record->kind_flags;
+    message->build_ticks = record->build_ticks;
+    message->cost = record->cost;
+    message->shield = record->shield;
+    message->script_id = record->script_id;
     for (int i = 0; i < 4; i++) {
         message->places[i].equipment = record->places[i].equipment;
         message->places[i].entry_in_equipment = record->places[i].entry_in_equipment;
@@ -334,13 +334,13 @@ int GameInterface::encode_record(BYTE **out, const ProductionRecord *record)
 void GameInterface::read_record_message(const BYTE *bytes, int size, ProductionRecord *record)
 {
     const RecordMessage *message = (const RecordMessage *)bytes;
-    record->record_id = message->field_c;
-    record->product = message->field_10;
-    record->kind_flags = message->field_14;
-    record->build_ticks = message->field_18;
-    record->cost = message->field_1c;
-    record->shield = message->field_20;
-    record->script_id = message->field_24;
+    record->record_id = message->record_id;
+    record->product = message->product;
+    record->kind_flags = message->kind_flags;
+    record->build_ticks = message->build_ticks;
+    record->cost = message->cost;
+    record->shield = message->shield;
+    record->script_id = message->script_id;
     if (!is_entry(record->product))
         return;
     for (int i = 0; i < 4; i++) {
@@ -387,7 +387,7 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
                 ProductionRecord record;
                 record.construct();
                 read_record_message(message, size, &record);
-                part->FUN_004c99a0(&record);
+                part->order_record_added(&record);
                 record.destruct_called();
             }
         }
@@ -399,7 +399,7 @@ void GameInterface::message_received(const BYTE *bytes, int size, int player)
                 ProductionRecord record;
                 record.construct();
                 read_record_message(message, size, &record);
-                part->FUN_004c9d00(&record);
+                part->order_record_changed(&record);
                 record.destruct_called();
             }
         }
@@ -451,7 +451,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
     if (!part)
         return;
     UnitCommand *made = (UnitCommand *)allocate_command(sizeof(UnitCommand));
-    UnitCommand *command = made ? made->FUN_00455a60() : 0;
+    UnitCommand *command = made ? made->construct_of_type_2() : 0;
     command->type = message->command_type;
     command->parameters[0] = message->parameters[0];
     command->parameters[1] = message->parameters[1];
@@ -459,13 +459,13 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
     command->parameters[3] = message->parameters[3];
     command->parameters[4] = message->parameters[4];
     command->parameters[5] = message->parameters[5];
-    command->parameter = message->field_14;
-    command->field_1c = message->field_18;
-    command->field_20 = message->field_1c;
+    command->parameter = message->parameter;
+    command->entry = message->field_18;
+    command->second_entry = message->field_1c;
     if (command->type == 0x15f)
         *(TransportOrder *)command->parameters = *(const TransportOrder *)message->parameters;
     if (message->target_number) {
-        hold(command->target_object, FUN_0054c2a0(message->target_number));
+        hold(command->target_object, object_by_number(message->target_number));
         if (!command->target_object) {
             release(command);
             return;
@@ -473,7 +473,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
     } else
         clear(command->target_object, g_null_object_game);
     if (command->type != 0x15f
-        && (!is_entry(command->field_1c) || !is_entry(command->field_20))) {
+        && (!is_entry(command->entry) || !is_entry(command->second_entry))) {
         release(command);
         return;
     }
@@ -492,7 +492,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
             const NumberBlock *given = &last_own_numbers;
             int i;
             for (i = 0; i < given->count(); i++) {
-                CountedObject *object = FUN_0054c2a0(given->numbers[i]);
+                CountedObject *object = object_by_number(given->numbers[i]);
                 if (object && is_unit(object)) {
                     if (!message_objects.array)
                         message_objects.array = (ObjectArray *)make_called();
@@ -504,9 +504,9 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
             i = -1;
             while (List<ByDeleting>::next_live(message_objects.array, i)) {
                 UnitCommand *room = (UnitCommand *)allocate_command(sizeof(UnitCommand));
-                UnitCommand *copy = room ? room->FUN_00455be0(command) : 0;
+                UnitCommand *copy = room ? room->construct_copy(command) : 0;
                 hold(copy->target_object, message_objects.array->elements[i]);
-                part->FUN_004c9fb0(copy, &none);
+                part->order_command(copy, &none);
                 FUN_00497010((CountedObject **)&copy);
             }
             if (none.array)
@@ -519,7 +519,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
     NumberBlock *numbers = &last_objects_by_player[player];
     remove_all_of(message_objects, (ByDeletingToo *)0);
     for (int i = 0; i < numbers->count(); i++) {
-        CountedObject *object = FUN_0054c2a0(numbers->numbers[i]);
+        CountedObject *object = object_by_number(numbers->numbers[i]);
         if (object && is_unit(object)) {
             if (!message_objects.array)
                 message_objects.array = (ObjectArray *)new_array((OrderArray *)0);
@@ -531,7 +531,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
     if (part == this->part) {
         CommandType *type = command_type_of(command->type);
         if (type && type->target_kind == 1)
-            field_284 = 1;
+            ticks_to_refresh_commands = 1;
     }
     release(command);
 }
@@ -568,7 +568,7 @@ void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
 {
     switch (command->type) {
     case COMMAND_PAUSE:
-        FUN_00652df0(command->parameters[0]);
+        pause_and_show(command->parameters[0]);
         resume_or_refresh(0);
         if (command->parameters[0]) {
             START_STATIC(g_net_message_pause_on_text, g_carry_out_command_statics, 1,
@@ -583,7 +583,7 @@ void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
         break;
     case COMMAND_INCREASE_SPEED: {
         int most = g_ticks_a_second >= 50;
-        FUN_0065a900();
+        speed_up_called();
         START_STATIC(g_net_message_speed_up_text, g_carry_out_command_statics, 8,
                      destruct_net_message_speed_up_text)
         START_STATIC(g_speeding_player_text, g_carry_out_command_statics, 0x10, destruct_speeding_player_text)
@@ -598,7 +598,7 @@ void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
     }
     case COMMAND_DECREASE_SPEED: {
         int least = g_ticks_a_second <= 5;
-        FUN_0065a920();
+        slow_down_called();
         START_STATIC(g_net_message_speed_down_text, g_carry_out_command_statics, 0x40,
                      destruct_net_message_speed_down_text)
         START_STATIC(g_slowing_player_text, g_carry_out_command_statics, 0x80, destruct_slowing_player_text)
@@ -613,7 +613,7 @@ void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
     }
     case COMMAND_DEFAULT_SPEED: {
         int same = g_ticks_a_second == 20;
-        FUN_0065a940();
+        set_first_speed();
         START_STATIC(g_net_message_speed_default_text, g_carry_out_command_statics_2, 2,
                      destruct_net_message_speed_default_text)
         START_STATIC(g_usual_speed_player_text, g_carry_out_command_statics_2, 4,
@@ -661,7 +661,7 @@ void GameInterface::carry_out_command(PlayerPart *part, UnitCommand *command,
         }
         break;
     default:
-        part->FUN_004c9fb0(command, objects);
+        part->order_command(command, objects);
         break;
     }
 }
@@ -705,7 +705,7 @@ static __forceinline void give_second(int player, const GUID *id)
 {
     Player *whose = g_players[player];
     if (whose && !is_none(id))
-        whose->FUN_0046de70((const Type_0046de70 *)id);
+        whose->set_picture((const PlayerPictureId *)id);
 }
 
 // Its files' ids kept, and the two it's given that this machine has too;
@@ -739,11 +739,11 @@ void GameInterface::player_files_received(const BYTE *bytes, int size, int playe
 }
 
 // Nothing: the first game read the size and put it nowhere
-void GameInterface::FUN_00494000(IdArray *ids, WideTextArrayInUse *names)
+void GameInterface::ignore_script_names(IdArray *ids, WideTextArrayInUse *names)
 {
 }
 
-void GameInterface::FUN_00494020(IdArray *ids, ByteTextArrayInUse *names, NumberArray *kinds)
+void GameInterface::list_script_files(IdArray *ids, ByteTextArrayInUse *names, NumberArray *kinds)
 {
     if (g_turn_flags & TURNS_NETWORK)
         *(volatile int *)&ids = ids->count;
@@ -756,13 +756,13 @@ extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
     name.init();
     if (ids->count > 0)
         ids->count = 0;
-    list_object_ids(ids);
+    list_script_ids(ids);
     if (read_player_file_names(&name)) {
         GUID id = file_id(name.buffer->text, false);
         if (!is_none(&id))
             add_id(ids, id);
     }
-    if (FUN_00494330(&name)) {
+    if (find_picture_file(&name)) {
         GUID id = file_id(name.buffer->text, true);
         if (!is_none(&id))
             add_id(ids, id);
@@ -771,7 +771,7 @@ extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
 }
 
 // An id's place among some, or -1
-extern "C" int __stdcall FUN_00494860(const IdArray *ids, const GUID *id)
+extern "C" int __stdcall index_of_id(const IdArray *ids, const GUID *id)
 {
     int count = ids->count;
     for (int i = 0; i < count; i++)
@@ -781,12 +781,12 @@ extern "C" int __stdcall FUN_00494860(const IdArray *ids, const GUID *id)
 }
 
 // A record given the id its kind of vehicle has
-extern "C" void __stdcall FUN_004948a0(ProductionRecord *record)
+extern "C" void __stdcall set_default_script(ProductionRecord *record)
 {
     GUID *id = &record->script_id;
     *id = g_no_guid;
     int weapon = 0;
     int b = 0;
-    unsigned kind = FUN_00475710(record, &weapon, &b);
-    FUN_00475970(kind, weapon, b, id, 1);
+    unsigned kind = kind_of_record(record, &weapon, &b);
+    vehicle_script_id(kind, weapon, b, id, 1);
 }

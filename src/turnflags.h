@@ -18,7 +18,7 @@ enum {
     TURNS_LOBBY = 0x100000,         // the session is the online lobby's (EarthNet's)
     TURNS_GO_ON = 0x1000000,        // the pause ends once the others are there
     TURNS_TOLD = 0x10000000,        // the lobby knows that it goes on
-    TURNS_TEXT = 0x20000000,        // DAT_00a3e8c0 is to be shown at the turn's end
+    TURNS_TEXT = 0x20000000,        // g_turn_end_text is to be shown at the turn's end
 };
 
 // DirectPlay had connection settings for the program as it began: another program

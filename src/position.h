@@ -23,8 +23,8 @@ public:
 
     // Copied and added to, out of line where the game calls these and inline
     // elsewhere (copy, add)
-    Position *FUN_0042cb30(const Position *other);
-    void FUN_00418d30(const Position *other);
+    Position *assign_called(const Position *other);
+    void add_called(const Position *other);
     void assign(const Position *other);                 // copied too, nothing returned
     __forceinline void copy(const Position &other)
     {
@@ -46,9 +46,9 @@ public:
     }
 
     // Its words, the height without its layer, out of line
-    WORD FUN_00544f20();
-    WORD FUN_00544f30();
-    WORD FUN_00544f40();
+    WORD x_called();
+    WORD y_called();
+    WORD height_in_layer();
 
     // The tile it's on, and its layer (0 the surface, 1 the tunnels)
     int tile_x() const { return high_byte(x); }
@@ -64,7 +64,7 @@ public:
     // From another, word by word
     __forceinline Position(const Position *other)
         : x(other->x), y(other->y), z(other->z) {}
-    Position *FUN_0044b790(WORD x, WORD y, WORD z);
+    Position *set(WORD x, WORD y, WORD z);
 
     WORD x;
     WORD y;
@@ -74,12 +74,12 @@ public:
 // Three words read by a function of their own, and written as a Position: a
 // building's beam's two ends (BuildingBeam::own_read) and the point the
 // computer attacks (PartAi::own_read)
-class Type_006ff990 {
+class SavedPosition {
 public:
-    Type_006ff990() : x(0), y(0), z(0) {}
+    SavedPosition() : x(0), y(0), z(0) {}
 
-    int FUN_006ff990(Stream *stream);           // read from a stream; 1
-    __forceinline void copy(const Type_006ff990 &other)
+    int read_out_of_line(Stream *stream);       // read from a stream; 1
+    __forceinline void copy(const SavedPosition &other)
     {
         x = other.x;
         y = other.y;
@@ -96,7 +96,7 @@ class Angles {
 public:
     int read(Stream *stream);                   // read from a stream; 1
     int write(Stream *stream);                  // written to one; 1
-    void LS_005593f0(const Angles *from);           // made another's
+    void assign_called(const Angles *from);         // made another's
 
     BYTE heading;
     BYTE tilt;

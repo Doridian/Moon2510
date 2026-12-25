@@ -14,9 +14,9 @@
 #include "objectkind.h"
 
 extern "C" const WCHAR g_wide_number_format[];  // %u
-extern "C" const char DAT_00740c9c[];    // %s %d
-extern "C" const char DAT_00754470[];    // .bmp
-extern "C" const char DAT_00754468[];    // %s.bmp
+extern "C" const char g_name_and_number_format[];  // %s %d
+extern "C" const char g_bitmap_ending[];  // .bmp
+extern "C" const char g_bitmap_name_format[];  // %s.bmp
 extern "C" int __stdcall redraw_level(Level *level, int what);
 extern "C" void __stdcall show_tunnels(int shown);
 
@@ -366,13 +366,13 @@ extern "C" int __stdcall editor_load_bmp_command(const char *text)
     int most = -1000, least = 1000;
     char name[64];
     int scale;
-    int count = sscanf(text, DAT_00740c9c, name, &scale);
+    int count = sscanf(text, g_name_and_number_format, name, &scale);
     if (!count)
         return 0;
     if (count == 1)
         scale = 16;
-    if (!strstr(name, DAT_00754470))
-        sprintf(name, DAT_00754468, name);
+    if (!strstr(name, g_bitmap_ending))
+        sprintf(name, g_bitmap_name_format, name);
     HANDLE file = CreateFileA(name, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING,
                               FILE_ATTRIBUTE_NORMAL, 0);
     if (file == INVALID_HANDLE_VALUE)

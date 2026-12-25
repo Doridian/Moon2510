@@ -29,8 +29,8 @@ extern "C" void __stdcall show_map(int shown);
 extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall pause_game(int paused);
 extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting);  // the console's text shown
-extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
-extern "C" void __stdcall list_object_ids(IdArray *ids);
+extern "C" void __stdcall queue_order(BYTE *message, int size);     // a message sent
+extern "C" void __stdcall list_script_ids(IdArray *ids);
 extern "C" int g_shows_temperature;     // whether the temperature's shown,
 extern "C" int g_shows_time;            // and the time
 extern "C" void __stdcall load_banner(ByteText *name, int colour);          // the file
@@ -66,10 +66,12 @@ extern "C" void __stdcall load_banner(ByteText *name, int colour);          // t
         return 0; \
     }
 
-PLAYERS_FILE(read_player_file_names, 0x1b04, DAT_0076bfc0, FUN_00494300, DAT_0076bfbc, FUN_004942d0,
-             DAT_0076bfc4)
-PLAYERS_FILE(FUN_00494330, 0x1b06, DAT_0076bfb4, FUN_004945f0, DAT_0076bfb0, FUN_004945c0,
-             DAT_0076bfb8)
+PLAYERS_FILE(read_player_file_names, 0x1b04, g_banner_directory, destruct_banner_directory,
+             g_banner_file_name, destruct_banner_file_name,
+             g_find_banner_file_statics)
+PLAYERS_FILE(find_picture_file, 0x1b06, g_picture_directory, destruct_picture_directory, g_picture_file_name,
+             destruct_picture_file_name,
+             g_find_picture_file_statics)
 
 // A held id let go of, out of line, and the entry's name
 static __forceinline void drop(IndexRecord &entry)
@@ -131,11 +133,11 @@ static __forceinline void give_first(int player, const GUID *id)
 static __forceinline void give_second(int player, const GUID *id)
 {
     if (g_players[player] && memcmp(id, &g_no_guid, sizeof *id) != 0)
-        g_players[player]->FUN_0046de70((const Type_0046de70 *)id);
+        g_players[player]->set_picture((const PlayerPictureId *)id);
 }
 
-STATIC_STRING(DAT_0076cb94, FUN_0047d620)
-STATIC_STRING(DAT_0076cb90, FUN_0047d5f0)
+STATIC_STRING(g_interface_shown_banner_path, destruct_interface_shown_banner_path)
+STATIC_STRING(g_interface_shown_picture_path, destruct_interface_shown_picture_path)
 extern "C" BYTE g_interface_shown_statics;
 
 void GameInterface::interface_shown()
@@ -148,14 +150,16 @@ void GameInterface::interface_shown()
             show_production_panel(0);
     }
     if (!(g_turn_flags & TURNS_NETWORK)) {
-        START_STATIC(DAT_0076cb94, g_interface_shown_statics, 1, FUN_0047d620)
-        START_STATIC(DAT_0076cb90, g_interface_shown_statics, 2, FUN_0047d5f0)
-        if (read_player_file_names(&DAT_0076cb94)) {
-            const GUID *id = file_id(DAT_0076cb94.buffer->text);
+        START_STATIC(g_interface_shown_banner_path, g_interface_shown_statics, 1,
+                     destruct_interface_shown_banner_path)
+        START_STATIC(g_interface_shown_picture_path, g_interface_shown_statics, 2,
+                     destruct_interface_shown_picture_path)
+        if (read_player_file_names(&g_interface_shown_banner_path)) {
+            const GUID *id = file_id(g_interface_shown_banner_path.buffer->text);
             give_first(part->player_number, id);
         }
-        if (FUN_00494330(&DAT_0076cb90)) {
-            const GUID *id = file_id_again(DAT_0076cb90.buffer->text);
+        if (find_picture_file(&g_interface_shown_picture_path)) {
+            const GUID *id = file_id_again(g_interface_shown_picture_path.buffer->text);
             give_second(part->player_number, id);
         }
     }
@@ -164,8 +168,8 @@ void GameInterface::interface_shown()
 
 // --- the players' files sent ------------------------------------------------
 
-STATIC_STRING(DAT_0076bfcc, FUN_00493d40)
-STATIC_STRING(DAT_0076bfc8, FUN_00493d10)
+STATIC_STRING(g_sent_banner_path, destruct_sent_banner_path)
+STATIC_STRING(g_sent_picture_path, destruct_sent_picture_path)
 extern "C" BYTE g_send_player_files_statics;
 
 // This player's files, found again and sent to the other machines
@@ -174,17 +178,17 @@ void GameInterface::send_player_files()
     int player = part->player_number;
     if (files_by_player[player].file_ids.count > 0)
         files_by_player[player].file_ids.count = 0;
-    START_STATIC(DAT_0076bfcc, g_send_player_files_statics, 1, FUN_00493d40)
-    START_STATIC(DAT_0076bfc8, g_send_player_files_statics, 2, FUN_00493d10)
-    if (read_player_file_names(&DAT_0076bfcc))
-        files_by_player[player].first_id = *file_id(DAT_0076bfcc.buffer->text);
+    START_STATIC(g_sent_banner_path, g_send_player_files_statics, 1, destruct_sent_banner_path)
+    START_STATIC(g_sent_picture_path, g_send_player_files_statics, 2, destruct_sent_picture_path)
+    if (read_player_file_names(&g_sent_banner_path))
+        files_by_player[player].first_id = *file_id(g_sent_banner_path.buffer->text);
     else
         files_by_player[player].first_id = g_no_guid;
-    if (FUN_00494330(&DAT_0076bfc8))
-        files_by_player[player].second_id = *file_id(DAT_0076bfc8.buffer->text);
+    if (find_picture_file(&g_sent_picture_path))
+        files_by_player[player].second_id = *file_id(g_sent_picture_path.buffer->text);
     else
         files_by_player[player].second_id = g_no_guid;
-    list_object_ids(&files_by_player[player].file_ids);
+    list_script_ids(&files_by_player[player].file_ids);
     int size = (files_by_player[player].file_ids.count + 3) * sizeof(GUID);
     if (size > waiting_size) {
         if (waiting_bytes)
@@ -202,7 +206,7 @@ void GameInterface::send_player_files()
     if (message->id_count > 0)
         memcpy(message->ids, files_by_player[player].file_ids.elements,
                message->id_count * sizeof(GUID));
-    FUN_00699610((BYTE *)message, size);
+    queue_order((BYTE *)message, size);
 }
 
 // --- what's shown, each 15 ticks --------------------------------------------
@@ -326,8 +330,8 @@ STATIC_TEXT(g_wind_direction_w_text, destruct_wind_direction_w_text)
 STATIC_TEXT(g_wind_direction_sw_text, destruct_wind_direction_sw_text)
 STATIC_TEXT(g_wind_direction_s_text, destruct_wind_direction_s_text)
 STATIC_TEXT(g_wind_format_text, destruct_wind_format_text)
-extern "C" BYTE DAT_0076c0ac;
-extern "C" BYTE DAT_0076c0d0;
+extern "C" BYTE g_format_wind_statics_2;
+extern "C" BYTE g_format_wind_statics;
 
 // A static text, read from the language table the first time
 #define STATIC_LOOKED_UP(string, guard, bit, destroyed, key)                         \
@@ -339,41 +343,45 @@ extern "C" BYTE DAT_0076c0d0;
 // north-east is only 0x90 and 0x91, and the rest of it is called east.
 void GameInterface::format_wind(int strength, int x, int y, WideText *out)
 {
-    STATIC_LOOKED_UP(g_wind_format_text, DAT_0076c0d0, 1, destruct_wind_format_text, "translateWindFormat")
+    STATIC_LOOKED_UP(g_wind_format_text, g_format_wind_statics, 1, destruct_wind_format_text,
+                     "translateWindFormat")
     BYTE angle = (BYTE)angle_to(x, y);
     format_wide(out, g_wind_format_text.buffer->text, strength);
     WideText from;
     from.init();
     if (angle >= 0xf0 || angle < 0x10) {
-        STATIC_LOOKED_UP(g_wind_direction_s_text, DAT_0076c0d0, 2, destruct_wind_direction_s_text,
+        STATIC_LOOKED_UP(g_wind_direction_s_text, g_format_wind_statics, 2, destruct_wind_direction_s_text,
                          "translateWindDirectionS")
         from.ref(&g_wind_direction_s_text);
     } else if (angle < 0x30) {
-        STATIC_LOOKED_UP(g_wind_direction_sw_text, DAT_0076c0d0, 4, destruct_wind_direction_sw_text,
+        STATIC_LOOKED_UP(g_wind_direction_sw_text, g_format_wind_statics, 4, destruct_wind_direction_sw_text,
                          "translateWindDirectionSW")
         from.ref(&g_wind_direction_sw_text);
     } else if (angle < 0x50) {
-        STATIC_LOOKED_UP(g_wind_direction_w_text, DAT_0076c0d0, 8, destruct_wind_direction_w_text,
+        STATIC_LOOKED_UP(g_wind_direction_w_text, g_format_wind_statics, 8, destruct_wind_direction_w_text,
                          "translateWindDirectionW")
         from.ref(&g_wind_direction_w_text);
     } else if (angle < 0x70) {
-        STATIC_LOOKED_UP(g_wind_direction_nw_text, DAT_0076c0d0, 0x10, destruct_wind_direction_nw_text,
+        STATIC_LOOKED_UP(g_wind_direction_nw_text, g_format_wind_statics, 0x10,
+                         destruct_wind_direction_nw_text,
                          "translateWindDirectionNW")
         from.ref(&g_wind_direction_nw_text);
     } else if (angle < 0x90) {
-        STATIC_LOOKED_UP(g_wind_direction_n_text, DAT_0076c0d0, 0x20, destruct_wind_direction_n_text,
+        STATIC_LOOKED_UP(g_wind_direction_n_text, g_format_wind_statics, 0x20, destruct_wind_direction_n_text,
                          "translateWindDirectionN")
         from.ref(&g_wind_direction_n_text);
     } else if (angle < 0x92) {
-        STATIC_LOOKED_UP(g_wind_direction_ne_text, DAT_0076c0d0, 0x40, destruct_wind_direction_ne_text,
+        STATIC_LOOKED_UP(g_wind_direction_ne_text, g_format_wind_statics, 0x40,
+                         destruct_wind_direction_ne_text,
                          "translateWindDirectionNE")
         from.ref(&g_wind_direction_ne_text);
     } else if (angle < 0xd0) {
-        STATIC_LOOKED_UP(g_wind_direction_e_text, DAT_0076c0d0, 0x80, destruct_wind_direction_e_text,
+        STATIC_LOOKED_UP(g_wind_direction_e_text, g_format_wind_statics, 0x80, destruct_wind_direction_e_text,
                          "translateWindDirectionE")
         from.ref(&g_wind_direction_e_text);
     } else {
-        STATIC_LOOKED_UP(g_wind_direction_se_text, DAT_0076c0ac, 1, destruct_wind_direction_se_text,
+        STATIC_LOOKED_UP(g_wind_direction_se_text, g_format_wind_statics_2, 1,
+                         destruct_wind_direction_se_text,
                          "translateWindDirectionSE")
         from.ref(&g_wind_direction_se_text);
     }
@@ -415,7 +423,7 @@ void GameInterface::drop_gone_selected()
             start(object, at(&selected[level], i));
             if (!(object->flags & 2)
                     && !(is_kind(object, OBJECT_UNIT_LIST)
-                         && ((UnitList *)object)->FUN_004c2f70())
+                         && ((UnitList *)object)->get_given_unit())
                 || !(object->flags & 4) && !is_kind(object, OBJECT_UNIT_LIST)
                 || !object->is_seen_by(bit_of(part)) && !is_kind(object, OBJECT_UNIT_LIST)
                 || object->player_part()->get_level_index() != level) {
@@ -541,9 +549,9 @@ static __forceinline void tidy(BuildingGroupsArray *array)
     }
 }
 
-STATIC_STRING(DAT_0076cb88, FUN_0047e940)
-STATIC_STRING(DAT_0076cb84, FUN_0047e910)
-STATIC_TEXT(DAT_0076cb80, FUN_0047e8e0)
+STATIC_STRING(g_update_banner_path, destruct_update_banner_path)
+STATIC_STRING(g_update_picture_path, destruct_update_picture_path)
+STATIC_TEXT(g_shown_number_text, destruct_shown_number_text)
 extern "C" BYTE g_update_interface_statics;
 
 // The interface's work of a tick. The panels and dialogs are brought up to date every 15th only
@@ -551,19 +559,19 @@ int GameInterface::update_interface(int a)
 {
     if (is_paused() && OPEN() && DIALOG(20))
         return 1;
-    if (field_20) {
-        field_20 = 0;
+    if (is_first_update) {
+        is_first_update = 0;
         if (g_turn_flags & TURNS_NETWORK)
             send_player_files();
         else {
-            START_STATIC(DAT_0076cb88, g_update_interface_statics, 1, FUN_0047e940)
-            START_STATIC(DAT_0076cb84, g_update_interface_statics, 2, FUN_0047e910)
-            if (read_player_file_names(&DAT_0076cb88)) {
-                const GUID *id = file_id_update(DAT_0076cb88.buffer->text);
+            START_STATIC(g_update_banner_path, g_update_interface_statics, 1, destruct_update_banner_path)
+            START_STATIC(g_update_picture_path, g_update_interface_statics, 2, destruct_update_picture_path)
+            if (read_player_file_names(&g_update_banner_path)) {
+                const GUID *id = file_id_update(g_update_banner_path.buffer->text);
                 give_first(part->player_number, id);
             }
-            if (FUN_00494330(&DAT_0076cb84)) {
-                const GUID *id = file_id_update(DAT_0076cb84.buffer->text);
+            if (find_picture_file(&g_update_picture_path)) {
+                const GUID *id = file_id_update(g_update_picture_path.buffer->text);
                 give_second(part->player_number, id);
             }
         }
@@ -577,18 +585,18 @@ int GameInterface::update_interface(int a)
             show_selection_panel(0);
     }
     int begun = 0;
-    if (field_338 >= 0 && field_338-- <= 0) {
-        field_338 = -1;
+    if (ticks_to_first_refresh >= 0 && ticks_to_first_refresh-- <= 0) {
+        ticks_to_first_refresh = -1;
         begun = 1;
-        field_284 = 0;
+        ticks_to_refresh_commands = 0;
         order_marks.forget_place();
-        field_27c = 0;
+        ticks_to_refresh_pages = 0;
     }
     if (!(g_turn_flags & TURNS_NETWORK) || sends_commands)
         later_orders.start();
     level_music.tick_music();
-    if (field_284-- <= 0) {
-        field_284 = 15;
+    if (ticks_to_refresh_commands-- <= 0) {
+        ticks_to_refresh_commands = 15;
         commands_changed();
     }
     order_marks.refresh();
@@ -602,8 +610,8 @@ int GameInterface::update_interface(int a)
         changed_reaches = 0;
         reach_ticks_left = -1;
     }
-    if (field_27c-- <= 0) {
-        field_27c = 15;
+    if (ticks_to_refresh_pages-- <= 0) {
+        ticks_to_refresh_pages = 15;
         drop_gone_selected();
         drop_gone_from_groups();
         tidy(&building_groups);
@@ -625,12 +633,13 @@ int GameInterface::update_interface(int a)
             clear_window(dialog);
             AllianceOfferDialog *dialog = (AllianceOfferDialog *)allocate_cleared(sizeof(AllianceOfferDialog));
             dialog = dialog ? dialog->construct() : 0;
-            dialog->open_offer(part->player->FUN_00470340());
+            dialog->open_offer(part->player->first_alliance_offer());
             set_window(this->dialog, (Dialog *)dialog);
         }
         if (OPEN() && DIALOG(17)) {
             const Player *player = part->player;
-            if (!(player->alliances_received & (1 << ((AllianceOfferDialog *)dialog)->FUN_0062f4c0()))) {
+            if (!(player->alliances_received
+                  & (1 << ((AllianceOfferDialog *)dialog)->get_offering_player()))) {
                 dialog->close(-1);
                 clear_window(dialog);
             }
@@ -650,18 +659,18 @@ int GameInterface::update_interface(int a)
             } else
                 clear_window(dialog);
         }
-        START_STATIC(DAT_0076cb80, g_update_interface_statics, 4, FUN_0047e8e0)
+        START_STATIC(g_shown_number_text, g_update_interface_statics, 4, destruct_shown_number_text)
         int money = part->money;
         if (money != shown_money) {
             shown_money = money;
-            format_wide(&DAT_0076cb80, L"%d", money);
-            ((Control *)child(g_top_bar, 0x2110))->set_text(&DAT_0076cb80);
+            format_wide(&g_shown_number_text, L"%d", money);
+            ((Control *)child(g_top_bar, 0x2110))->set_text(&g_shown_number_text);
         }
-        money = part->FUN_004ce120();
+        money = part->sum_of_sources();
         if (money != shown_source_power) {
             shown_source_power = money;
-            format_wide(&DAT_0076cb80, L"%d", money);
-            ((Control *)child(g_top_bar, 0x2111))->set_text(&DAT_0076cb80);
+            format_wide(&g_shown_number_text, L"%d", money);
+            ((Control *)child(g_top_bar, 0x2111))->set_text(&g_shown_number_text);
         }
         refresh_status_line();
     }

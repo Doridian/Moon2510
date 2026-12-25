@@ -29,7 +29,7 @@ public:
         this->id = id;
     }
     ArchiveId *own_deleting_destructor(unsigned flags);  // the deleting destructor (slot 0)
-    GUID *FUN_006fc3c0();               // the id (out of line)
+    GUID *get_id();                     // the id (out of line)
 
     GUID id;                            // the id (docs/FORMATS.md, ".wd")
 };
@@ -136,7 +136,7 @@ struct IndexRecord {
     IndexRecord *copy_construct(const IndexRecord *other);      // the copy constructor
     IndexRecord *assign_called(const IndexRecord *other);       // assignment
     void destruct();                    // the destructor, out of line
-    IndexRecord *FUN_006fe2c0(unsigned flags);          // the deleting one
+    IndexRecord *deleting_destructor(unsigned flags);   // the deleting one
 };
 
 // --- the names --------------------------------------------------------------
@@ -549,12 +549,12 @@ public:
 
 // An array the index has (the shape of MFC's CArray), of elements with no
 // destructor, which no code of the game's adds; only made and destroyed
-class Class_0073d0cc {
+class UnusedNumberArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
-    virtual Class_0073d0cc *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual UnusedNumberArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -690,7 +690,7 @@ public:
     FileSearchArray searches;
     ByteText data_directory;            // the data directory, which files are written to,
                                         // with a "\\" after it
-    Class_0073d0cc field_64;
+    UnusedNumberArray unused_numbers;
 };
 extern "C" NameIndex g_index;
 
@@ -711,8 +711,8 @@ extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directo
                                               const char *name, ...);
 // The stream opened for reading by such a name, formatted
 class IndexedFile;
-extern "C" int __cdecl FUN_006f5980(IndexedFile *stream, const char *directory,
-                                    const char *name, ...);
+extern "C" int __cdecl open_formatted_name(IndexedFile *stream, const char *directory,
+                                           const char *name, ...);
 
 // A GUID as text, lowercase, 8-4-4-4-12 digits (into out)
 extern "C" ByteText *__stdcall guid_to_text(ByteText *out, const GUID *id);

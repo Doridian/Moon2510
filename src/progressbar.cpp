@@ -139,7 +139,7 @@ __forceinline int piece_image(Look *look, WORD state)
     return image >> 8;
 }
 
-int ProgressThumb::LS_0063e270(WindowLook *made, const WindowLook *of)
+int ProgressThumb::own_make_frame_images(WindowLook *made, const WindowLook *of)
 {
     if (look->width <= 0 || look->height <= 0)
         return Window::make_frame_images(made, of);

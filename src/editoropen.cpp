@@ -145,7 +145,7 @@ static __forceinline void convert(WideText &to, const ByteText &from)
 
 static __forceinline void show_texts(ListControl *list, ByteTextArray *texts)
 {
-    list->LS_006437e0((FileNameArray *)texts);
+    list->add_byte_lines((FileNameArray *)texts);
 }
 
 static __forceinline void show_texts(ListControl *list, WideTextArray *texts)

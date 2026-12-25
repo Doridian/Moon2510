@@ -22,8 +22,8 @@
 class Building;
 class SupplyVehicle;
 
-// Which sides of an area are meant, a bit each (Building::FUN_0042b0e0)
-struct Type_0042b000 {
+// Which sides of an area are meant, a bit each (Building::make_half_side_panels)
+struct SideBits {
     unsigned bits_0 : 2;
     unsigned sides : 4;
     unsigned bits_6 : 26;
@@ -40,57 +40,57 @@ struct BuildingValues {
     int cost;                           // what it costs
     int build_ticks;                    // the ticks it takes to put up
     BYTE unknown_18[0x2c - 0x18];
-    int field_2c;                       // the entry of the explosions as it falls down
+    int collapse_entry;                 // the entry of the explosions as it falls down
     BYTE unknown_30[0x6c - 0x30];
-    unsigned field_6c[4];               // what fits each of its mounts, 0 there's none; bit
+    unsigned mount_masks[4];            // what fits each of its mounts, 0 there's none; bit
                                         // 0x40000000: the player isn't offered it
     int kind;                           // its kind (BuildingKind)
     BYTE unknown_80[0xac - 0x80];
     int base_entry;                     // the entry of what a building it carries stands on
-    int field_b0;                       // the look of the tunnel dug under it, or -1
+    int tunnel_look;                    // the look of the tunnel dug under it, or -1
     BYTE unknown_b4[0xb8 - 0xb4];
     int field_b8;                       // Building::FUN_0042f840 gives this one for bit 0x10,
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and this one for the others: not known what for
     int field_c4;                       // an id: how many supply vehicles it has room for is
-                                        // looked up by it (Building::FUN_00431170)
+                                        // looked up by it (Building::add_supply_unit)
     int field_c8;                       // the entry of what's shown as it's taken down, or -1
-                                        // (Building::LS_00434e80)
+                                        // (Building::take_down)
     BYTE unknown_cc[0xd0 - 0xcc];
-    int field_d0;                       // the entry of its puff_sources, or -1
+    int puff_source_entry;              // the entry of its puff_sources, or -1
     int power_needed;                   // 0: it needs none to be switched on
     BYTE unknown_d8[0xdc - 0xd8];
     unsigned carried_building_entry;    // the entry of the buildings it carries
     int carried_capacity;               // how many it can carry
     int supply_given;                   // the power a source gives
-    unsigned field_e8;                  // how far it supplies others, in tiles
-    unsigned field_ec;                  // and how far off a source of its own may be
-    int field_f0;                       // how much a battery stores
+    unsigned supply_reach;              // how far it supplies others, in tiles
+    unsigned source_reach;              // and how far off a source of its own may be
+    int battery_room;                   // how much a battery stores
     unsigned field_f4;                  // how its loads go in and out: 1 its loading animation
-                                        // runs for one (Building::FUN_00423850), 0x10 and 0x20 it
-                                        // has a door that vehicles drive in by (FUN_004239c0,
-                                        // Building::FUN_00423a00)
+                                        // runs for one (Building::receive_loads), 0x10 and 0x20 it
+                                        // has a door that vehicles drive in by (take_door,
+                                        // Building::is_door_ready)
     int loading_ticks;                  // the ticks between its loads
     BYTE unknown_fc[0x100 - 0xfc];
-    int field_100;                      // the entry of the loads it makes or takes
-    int field_104;                      // the ticks a load takes to become money
+    int load_entry;                     // the entry of the loads it makes or takes
+    int load_sale_ticks;                // the ticks a load takes to become money
     int money_per_transport;            // how much money goes at a time
     BYTE unknown_10c[0x110 - 0x10c];
-    int field_110;                      // the entry of the transport that takes its money
+    int money_transport_entry;          // the entry of the transport that takes its money
     BYTE unknown_114[0x118 - 0x114];
     int ammunition_entry;               // what a silo or plasma cannon shoots
-    int field_11c;                      // added to the range of its shots
+    int range_bonus;                    // added to the range of its shots
     BYTE unknown_120[0x124 - 0x120];
     int effect_entry;                   // the entry of the effect as it shoots or a unit leaves
-    int field_128;                      // the ticks a silo or cannon recharges
+    int recharge_ticks;                 // the ticks a silo or cannon recharges
     BYTE unknown_12c[0x130 - 0x12c];
-    int field_130;                      // the entry of the marks along its edges, or -1
-    Type_0042b000 sides;                // the sides that have marks
+    int edge_mark_entry;                // the entry of the marks along its edges, or -1
+    SideBits sides;                     // the sides that have marks
     int door_open_frame;                // the frame its door is open at
     BYTE unknown_13c[0x140 - 0x13c];
-    int field_140;                      // the entry of the beams to those it's joined to
+    int join_beam_entry;                // the entry of the beams to those it's joined to
     int field_144;                      // 2: a load is taken only while its loading animation is
-                                        // at its end (Building::FUN_00423ab0)
+                                        // at its end (Building::is_ready_for_transport)
 };
 
 // A reference to a counted object, held while it lasts, as the game's
@@ -127,35 +127,35 @@ public:
 struct HeldPair {
     __forceinline void destroy()        // as a destructor does, the last first
     {
-        if (field_4)
-            field_4->give_up();
-        if (field_0)
-            field_0->give_up();
+        if (supply_vehicle)
+            supply_vehicle->give_up();
+        if (unit)
+            unit->give_up();
     }
     __forceinline void let_go()         // the first's by a call
     {
-        if (field_4)
-            field_4->give_up();
-        FUN_00497010(&field_0);
+        if (supply_vehicle)
+            supply_vehicle->give_up();
+        FUN_00497010(&unit);
     }
 
     void deleting_destructor(unsigned flags);
 
-    CountedObject *field_0;
-    CountedObject *field_4;
+    CountedObject *unit;
+    CountedObject *supply_vehicle;
 };
 
 // Those of a supply centre (Building::object_pairs)
 class HeldPairArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00438510(Stream *stream);           // read
-    virtual int FUN_00438710(Stream *stream);           // written
+    virtual int read(Stream *stream);                   // read
+    virtual int write(Stream *stream);                  // written
     virtual HeldPairArray *deleting_destructor(unsigned flags);
 
     // The index of the pair with the unit, and with the supply vehicle if it isn't
     // 0, or -1
-    int FUN_00438150(CountedObject *object, CountedObject *other);
+    int index_of(CountedObject *object, CountedObject *other);
     static const Vftable vftable;
 
     void destruct();
@@ -192,14 +192,14 @@ public:
 
 // A unit that waits at a supply centre: the first words of an ObjectWithOrders,
 // which Building::cost_to_reach weighs
-struct Type_00433130 {
+struct WaitingUnit {
     CActive *object;
-    int field_4;                        // it goes before all those without
-    int field_8;                        // 0 to 2: each is worth 300 ticks of waiting
+    int goes_first;                     // it goes before all those without
+    int urgency;                        // 0 to 2: each is worth 300 ticks of waiting
 };
 
 // Called with words about to go: does nothing
-extern "C" void __stdcall FUN_005f0340(int *words, int count);
+extern "C" void __stdcall destruct_words_called(int *words, int count);
 
 // What a unit's distance costs it in the order of those that wait, in ticks
 // (Building::cost_to_reach): base_cost within ten tiles, and past them
@@ -224,7 +224,7 @@ class BuildingArray {
 public:
     virtual unsigned class_bits();
     virtual int FUN_004159c0(Stream *stream);           // read
-    virtual int FUN_00474150(Stream *stream);           // written
+    virtual int write(Stream *stream);                  // written
     virtual BuildingArray *deleting_destructor(unsigned flags);
 
     BuildingArray *construct();         // the constructor: empty
@@ -243,7 +243,7 @@ class UnitArray {
 public:
     virtual unsigned class_bits();
     virtual int FUN_004159c0(Stream *stream);           // read
-    virtual int FUN_00474150(Stream *stream);           // written
+    virtual int write(Stream *stream);                  // written
     virtual UnitArray *deleting_destructor(unsigned flags);
 
     UnitArray *construct();             // the constructor: empty
@@ -278,7 +278,7 @@ static __forceinline void delete_array(UnitArray *array)
 
 // A building's entry on the ground (layer 0), or the same kind's for the tunnels:
 // the next of its group
-extern "C" unsigned __stdcall FUN_0042ff60(unsigned entry, int layer);
+extern "C" unsigned __stdcall entry_for_layer(unsigned entry, int layer);
 
 // The order of a SortedNumberArray of its shorter constructor: ascending
 extern "C" int __stdcall is_less(const int *element, int value);
@@ -286,13 +286,13 @@ extern "C" int __stdcall is_less(const int *element, int value);
 // The base of the arrays of words: its vtable is what their destructors leave
 class NumberArrayBase {
 public:
-    void FUN_00431d00();                // the root's destructor
+    void destruct_root();               // the root's destructor
 
     static const Vftable vftable;
 };
 
 // An array of words whose destructor leaves AmmunitionLoadArray's base's vtable
-// (locals of Building::FUN_00431d10 and SupplyVehicle::own_deleting_destructor)
+// (locals of Building::load_supply_vehicle and SupplyVehicle::own_deleting_destructor)
 struct Type_00438a80 {
     void destruct();
 
@@ -308,7 +308,7 @@ struct Type_00438a80 {
 class ObjectWithOrders {
 public:
     ObjectWithOrders *construct_called();
-    ObjectWithOrders *FUN_00437b60(const ObjectWithOrders *from);  // the copy constructor
+    ObjectWithOrders *construct_copy(const ObjectWithOrders *from);  // the copy constructor
 
     __forceinline void construct();     // the same inline (src/building.cpp)
     __forceinline void construct(CountedObject *object);    // with an object, held
@@ -318,18 +318,18 @@ public:
     ObjectWithOrders *deleting_destructor(unsigned flags);
 
     CountedObject *object;              // held
-    int field_4;                        // it goes before all those without
-    int field_8;                        // 0 to 2: each is worth 300 ticks of waiting
+    int goes_first;                     // it goes before all those without
+    int urgency;                        // 0 to 2: each is worth 300 ticks of waiting
     int since_tick;                     // the tick it has waited from
-    SortedNumberArray field_10;         // the weapons that a vehicle has been loaded for
+    SortedNumberArray weapons_supplied;  // the weapons that a vehicle has been loaded for
 };
 
 // Those in an array, in the order they're to be supplied in
 class ObjectWithOrdersArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004381d0(Stream *stream);           // read
-    virtual int FUN_00438420(Stream *stream);           // written
+    virtual int read(Stream *stream);                   // read
+    virtual int write(Stream *stream);                  // written
     virtual ObjectWithOrdersArray *deleting_destructor(unsigned flags);
 
     // The index of the object's, or -1
@@ -340,13 +340,13 @@ public:
                 return i;
         return -1;
     }
-    void FUN_00437d20(const ObjectWithOrders *element);  // one added, in its place
+    void insert_by_urgency(const ObjectWithOrders *element);  // one added, in its place
     typedef ObjectWithOrders Element;
     void set_size(int size, int grow, int release);
     static const Vftable vftable;
 
     void destruct();
-    ObjectWithOrdersArray *FUN_00439010(unsigned flags);  // its base's deleting destructor
+    ObjectWithOrdersArray *base_deleting_destructor(unsigned flags);  // its base's deleting destructor
 
     // SetSize to none
     __forceinline void remove_all()
@@ -381,8 +381,8 @@ public:
 };
 
 // A RECT whose constructor is called, not inline (Building::switch_power's)
-struct Type_0041dee0 : public RECT {
-    Type_0041dee0 *FUN_0041dee0(int left, int top, int right, int bottom);
+struct OutOfLineRect : public RECT {
+    OutOfLineRect *construct(int left, int top, int right, int bottom);
 };
 
 // The building beside a tile that carries the building's kind and has room
@@ -392,9 +392,9 @@ extern "C" Building *__stdcall find_carrier_beside(Building *building, int x, in
 
 // A tile a vehicle that comes out at a door can go to: the first free one ahead
 // within length and wide tiles of it, or the door's own
-extern "C" void __stdcall FUN_00433cb0(int x, int y, int layer, int direction, int length,
-                                       int wide, const RECT *edges,
-                                       const Position *position);
+extern "C" void __stdcall find_free_tile_ahead(int x, int y, int layer, int direction, int length,
+                                               int wide, const RECT *edges,
+                                               const Position *position);
 
 // Ammunition for one of a unit's weapons (12 bytes)
 struct AmmunitionLoad {
@@ -408,8 +408,8 @@ struct AmmunitionLoad {
 class __declspec(novtable) AmmunitionLoadArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0054f070(Stream *stream);           // read from a stream
-    virtual int FUN_0054f160(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual AmmunitionLoadArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -425,7 +425,7 @@ public:
 };
 
 // Their base's vtable, which the destructors store
-class Class_0072cd80 { public: static const Vftable vftable; };
+class AmmunitionLoadArrayBase { public: static const Vftable vftable; };
 
 // A unit to bring ammunition to (0x20 bytes)
 struct SupplyRequest {
@@ -442,8 +442,8 @@ struct SupplyRequest {
 class __declspec(novtable) SupplyRequestArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0054f220(Stream *stream);           // read from a stream
-    virtual int FUN_0054f430(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual SupplyRequestArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -458,7 +458,7 @@ public:
 };
 
 // Their base's vtable, which the destructors store
-class Class_00737dd0 { public: static const Vftable vftable; };
+class SupplyRequestArrayBase { public: static const Vftable vftable; };
 
 // The vehicles of a supply centre (0x1e0 bytes; src/supply.cpp), which bring its
 // ammunition to units
@@ -474,7 +474,7 @@ public:
     void own_put_from_save();           // 322
     void own_release_all();             // 14 and 15: let go of by a level
     void own_leave_level(Level *level);
-    void FUN_0054cce0();                // 8
+    void own_start_script();            // 8
     void own_set_cursors(CursorTable *cursors);  // 381: what a click on each kind of thing does
     void own_leave_map(int keeps_number);           // 16
     void own_change_player(PlayerPart *part, int b);    // 394, ChangePlayer
@@ -505,16 +505,16 @@ public:
     CountedObject *own_find_supply_building();  // 284
 
     // Its other functions
-    void FUN_0054d430();                // actions 0x17 and 0x18 taken up
+    void take_up_supply_action();       // actions 0x17 and 0x18 taken up
     void give_back_units();             // its units given back
     int is_at_unit(WORD *height);       // whether it's where its unit is
-    int FUN_0054db40(Building *building);           // another building to load at
-    void FUN_0054dd60(Building *building);  // a building gone that it loaded at
-    void FUN_0054ddb0(int *room);       // unloaded: how much there's room for
-    int FUN_0054df50(const SupplyRequest *what, int count, int *room);  // a unit added
-    void FUN_0054e070();                // its units in order, and the first set out to
-    void FUN_0054e0c0();
-    void FUN_0054e490();                // its unit's weapons loaded
+    int choose_loading_building(Building *building);  // another building to load at
+    void loading_building_gone(Building *building);  // a building gone that it loaded at
+    void unload_supplies(int *room);    // unloaded: how much there's room for
+    int add_unit_to_supply(const SupplyRequest *what, int count, int *room);  // a unit added
+    void begin_supplying();             // its units in order, and the first set out to
+    void sort_units_to_supply();
+    void load_unit_weapons();           // its unit's weapons loaded
     __forceinline SupplyRequest *current();
     __forceinline void lower();
     __forceinline void give_back();
@@ -542,7 +542,7 @@ class Building : public CActive {
 public:
     static const Vftable vftable;
 
-    int FUN_005374f0();                 // building_kind
+    int get_building_kind();            // building_kind
 
     // Its own functions in the bases' slots
     int own_make_from_entry(int id);    // 6
@@ -551,67 +551,67 @@ public:
     void own_get_target_point(Position *point);         // 22
     int own_nearest_target_point(const Position *from, Position *point);  // 23: the
                                         // nearest of those, and which
-    void FUN_0041d2f0(int number, Position *point);     // 298: one of the
+    void own_exit_point(int number, Position *point);   // 298: one of the
                                         // four of its mesh that vehicles come out at
     int own_nearest_exit_point(const Position *from, Position *point);  // 24
     int own_is_wall();                  // 45
-    int FUN_0041a3f0();                 // 47
-    int FUN_0041d1b0();                 // 317
+    int own_get_shadow_kind();          // 47
+    int own_get_top_height();           // 317
     void own_set_seen_by_player(int now);  // 303
     void own_seen_by_more(int players);  // 309
-    void FUN_0041b4b0(int players);     // 310
+    void own_add_seen_by(int players);  // 310
     MapObject *own_leave_remains(int amount, int kinds);  // 64
-    int FUN_0042aff0();                 // 323: whether it's a copula
-    void FUN_0042ffd0(Position *point, int *direction);        // 330
-    void own_best_weapon_range(Position *point, int *direction);  // 331
-    void FUN_004303b0(CActive *vehicle);                  // 333
-    int FUN_0042eff0();                 // 351
-    int FUN_0042f060();                 // 352
+    int own_is_copula();                // 323: whether it's a copula
+    void own_place_and_facing(Position *point, int *direction);  // 330
+    void own_place_outside_door(Position *point, int *direction);  // 331
+    void own_vehicle_has_entered(CActive *vehicle);       // 333
+    int own_harm_in_20_ticks();         // 351
+    int own_longest_weapon_range();     // 352
     int FUN_0042f840(int bits);         // 353: not known what for: one of two
                                         // values of its kind, field_b8 for bit 0x10
-    int FUN_00434b10(CountedObject *weapon);   // 338
+    int own_ask_for_ammunition(CountedObject *weapon);  // 338
     void own_destroy(int amount, int kinds);  // 62
-    void FUN_00430150(CActive *vehicle);            // 332: a vehicle it let out has gone
+    void own_vehicle_has_left(CActive *vehicle);    // 332: a vehicle it let out has gone
 
     void choose_tick_function();
-    void FUN_00417d00();
+    void reset_by_kind();
     void level_ground_at(int x, int y, int layer, int direction, int makes_objects);
-    void FUN_0041a4c0(int x, int y, int direction, Position *point);  // a tile's middle
-    int FUN_0041a4f0(int x, int y, int direction);  // the height it would stand at there
-    void FUN_0041a5c0(const Position *position, const BYTE *angles, int height);
+    void middle_of_tile(int x, int y, int direction, Position *point);  // a tile's middle
+    int levelled_height_at(int x, int y, int direction);  // the height it would stand at there
+    void hang_from_transport(const Position *position, const BYTE *angles, int height);
                                         // hung from a transport, to stand at the height
-    void FUN_0041a7a0(int height);
-    void FUN_0041ad80(int x, int y, int direction);      // set down there
+    void fall_to(int height);
+    void set_down_at(int x, int y, int direction);       // set down there
     int FUN_00419e10(int x, int y, int layer, int direction);   // 321: put at a tile without
                                         // asking whether it can stand there; the ground levelled
-    void FUN_0041a9a0(int x, int y, int layer, int direction);  // a mark on each of its tiles
+    void mark_footprint(int x, int y, int layer, int direction);  // a mark on each of its tiles
     void make_side_panel(int x, int y, int layer, int side, int entry);  // and at a tile's side
-    void FUN_0041df00(int x, int y, int direction);     // the next it's to carry put there
-    int FUN_0041e210(int x, int y, Type_0042b000 sides); // the direction it's to have there
-    int FUN_0041e6e0(int x, int y, int layer, int height);
-    int FUN_0041e870(int x, int y, int layer, int height);
+    void add_carried_building(int x, int y, int direction);  // the next it's to carry put there
+    int facing_for_carried(int x, int y, SideBits sides); // the direction it's to have there
+    int is_beside_carried(int x, int y, int layer, int height);
+    int is_uneven_around(int x, int y, int layer, int height);
     BYTE supply_reaches(const Position *position, int needed);
-    int FUN_0042a640(int x, int y, int layer);
-    void FUN_0041aef0(int is_put, int by);
+    int has_access_tile_at(int x, int y, int layer);
+    void hit_or_drive_off_fliers(int is_put, int by);
     void own_leave_map(int keeps_number);  // 16
     int own_put_at_tile(int x, int y, int layer, int direction, int flags);  // 13
     int own_give_command(UnitCommand *command);    // 377
     __forceinline void forget(Building *other);         // no longer joined to it
     void occupy_tiles(int what, int x, int y, int layer, int direction);     // 357: on its
                                         // tiles, or off them
-    void FUN_0041b270(const Position *position, const BYTE *directions);
-    void FUN_0041b8b0();                // put on the map: switched on if it can be
-    void FUN_0041b990(int quietly);     // added to its player's part, by its kind
-    void FUN_0041baa0(int unused);      // and removed
+    void move_hanging(const Position *position, const BYTE *directions);
+    void read_part_from_old_file();     // put on the map: switched on if it can be
+    void add_to_part(int quietly);      // added to its player's part, by its kind
+    void remove_from_part(int unused);  // and removed
     void switch_off();
-    void FUN_0041d550();                // switched on if it can be
+    void switch_on();                   // switched on if it can be
     void switch_power(int on);
     Building *construct();
     void destruct();
     Building *own_deleting_destructor(unsigned flags);  // 3
     void own_set_up(int number);        // 7: with the weapons its entry names
     void own_leave_ways();              // 350: gone from where it stood
-    void FUN_0042cba0();                // and from the lines of its joins
+    void open_joined_lines();           // and from the lines of its joins
     void own_release_all();             // 14: what it holds let go of
     void own_leave_level(Level *level);         // 15: a level going
     void own_be_destroyed();            // 61
@@ -621,48 +621,48 @@ public:
     int own_read(Stream *stream);               // 1: src/buildingsaved.cpp
     int own_write(Stream *stream);              // 2
     // What the kinds do in a tick: tick_function is one of these
-    int FUN_00546c50_s0();              // a power plant, a research centre: nothing
-    int LS_00557310();                  // most others: nothing either
-    int FUN_00425750();                 // units made and let out
-    int FUN_00425da0();                 // the factories and bases: that
-    int FUN_004260a0();                 // a mine that fills containers
-    int FUN_004262c0();                 // the LC's, which sells what it mines itself
-    int FUN_00426580();                 // a refinery: containers sold
-    int FUN_00426750();                 // a transport base: and the money kept, to be sent away
-    int FUN_004268c0();                 // the LC's mine that keeps its money so
-    int FUN_00426ac0();                 // a silo: rockets shot at a point
-    int FUN_00426f50();                 // a plasma cannon
-    int FUN_004272a0();                 // a solar battery: its panel turned and folded
-    int FUN_004274d0();                 // a teleport, a tunnel's entrance: vehicles let through
-    int FUN_004274e0();
-    int FUN_00427d80();                  // a copula: a building put up or taken down
-    int FUN_00428190();                 // a space station: its transport's door
-    int LS_00428830();                  // a recycle centre: vehicles recycled
+    int tick_idle();                    // a power plant, a research centre: nothing
+    int tick_nothing();                 // most others: nothing either
+    int make_units();                   // units made and let out
+    int tick_factory();                 // the factories and bases: that
+    int tick_mine();                    // a mine that fills containers
+    int tick_mine_lc();                 // the LC's, which sells what it mines itself
+    int tick_refinery();                // a refinery: containers sold
+    int tick_resource_transport_base();  // a transport base: and the money kept, to be sent away
+    int tick_mine_transport_lc();       // the LC's mine that keeps its money so
+    int tick_silo();                    // a silo: rockets shot at a point
+    int tick_plasma_cannon();           // a plasma cannon
+    int tick_solar_battery();           // a solar battery: its panel turned and folded
+    int tick_passage();                 // a teleport, a tunnel's entrance: vehicles let through
+    int let_vehicles_through();
+    int tick_copula();                   // a copula: a building put up or taken down
+    int tick_space_station();           // a space station: its transport's door
+    int tick_recycle_center();          // a recycle centre: vehicles recycled
     void door_tile(int facing, int *x, int *y, unsigned *side);     // its door's tile, of
                                         // its own 4 by 4, and the side
-    void FUN_0042ad00(CountedObject *object, const Position *position, int direction,
-                      int levels_ground, int second);  // 322: another building to put up
-    int FUN_0042b470();                 // more of it up; whether it's done
-    int FUN_004255d0();                 // a battery: its stock filled or used
-    int FUN_00428430();                 // a wall: going down
-    int FUN_004280d0();                 // a laser wall
-    void FUN_0042bc20(Building *other, int close);          // another joined to it; close:
+    void own_set_planned(CountedObject *object, const Position *position, int direction,
+                         int levels_ground, int second);  // 322: another building to put up
+    int raise_further();                // more of it up; whether it's done
+    int tick_battery();                 // a battery: its stock filled or used
+    int tick_wall();                    // a wall: going down
+    int tick_laser_wall();              // a laser wall
+    void join_to(Building *other, int close);               // another joined to it; close:
                                         // known to be within 5 tiles
     void switch_join(Building *other, int on, int flags_only);  // what joins them switched
                                         // on or off
-    int FUN_0042d020(int index);
+    int hit_what_stands_in_join(int index);
     void toggle_join(Building *other);              // joined if it isn't, or no more
-    void FUN_0042d920(int x, int y, int other_x, int other_y);  // those on two tiles
-    int FUN_0042dab0(Building *other);
-    int FUN_0042dcf0(Building *other);              // whether something stands between them
-    BYTE FUN_00429c40(const Position *position);        // a tile; whether one beside it
+    void join_walls_at(int x, int y, int other_x, int other_y);  // those on two tiles
+    int join_crosses_door_tile(Building *other);
+    int is_join_blocked(Building *other);           // whether something stands between them
+    BYTE check_place_beside_carrier(const Position *position);  // a tile; whether one beside it
                                         // carries it
-    void FUN_00433ad0(const Position *position);
+    void find_exit_target(const Position *position);
     void find_exit(int x, int y, int layer, int direction, const RECT *edges,
                    const Position *position);
-    void FUN_00431740(CountedObject *other, CActive *object, int asked_tick);   // a pair out
+    void put_back_to_waiting(CountedObject *other, CActive *object, int asked_tick);  // a pair out
                                         // of its object_pairs, its unit waiting again
-    void FUN_00432ea0();                // those that wait and aren't its player's any more
+    void drop_gone_waiting_units();     // those that wait and aren't its player's any more
                                         // dropped
     // Inline in src/buildingticks.cpp
     __forceinline void mount(Held<CActive> &weapon, int entry, int place);
@@ -698,89 +698,89 @@ public:
                                         // isn't to come
     void start_carrying(Building *building);        // one carried
     void stop_carrying(Building *building);         // and no more
-    int FUN_0041ef80();                 // whether it carries all it can
+    int carries_all_it_can();           // whether it carries all it can
     // The next of its part's sources that reaches the position, or it
     Held<Building> next_source_reaching(int *index, const Position *position);
-    Held<Building> FUN_0041f150(int *index);
+    Held<Building> next_source(int *index);
     void balance_supply();              // what it lacks or has over shared among those of kind
                                         // 4 it supplies, or some of the others let go
-    int FUN_0041f9e0(int amount);
+    int has_power_for(int amount);
     int find_power_source(int unless_on);  // a source found, unless told not to when it's on:
                                         // whether it's on
     int find_source();
     void lose_source();
     void add_supplied_building(Building *building);  // one it now supplies
-    void FUN_004200e0(Building *source);            // another source takes it, and those it
+    void hand_supply_over_to(Building *source);     // another source takes it, and those it
                                         // supplied
-    int FUN_004203c0();
-    void FUN_00420420(int percent);
-    int FUN_004204b0(const Position *position);
-    int FUN_00420680(const Position *position);
+    int power_at_best();
+    void set_energy_percent(int percent);
+    int reaches_power_building_at(const Position *position);
+    int reaches_consumer_at(const Position *position);
     void leave_supply();
     void remove_supplied_building(Building *building);
     void share_supply(int is_going, int off_list);
-    void FUN_00423020(int percent, int inner);      // what it gives by the light on it
-    int FUN_00422d30();                 // the power it has to give
-    int FUN_00422d70();
-    void FUN_00423250(int angle, int from_source);
-    void FUN_004233c0(int angle);
+    void set_sunlight(int percent, int inner);      // what it gives by the light on it
+    int power_available();              // the power it has to give
+    int power_taken();
+    void turn_solar_panels(int angle, int from_source);
+    void turn_own_panel(int angle);
     int find_resource_tile(Position *point);    // the first tile with resources within
                                         // 3 of it
-    int FUN_00423530(int x, int y);     // the resources within 3 of a tile
-    int FUN_00423600();
-    int FUN_00423620();                 // those within 3 of it, in money
-    Held<MapObject> FUN_00423670();         // what it holds in slot 33's 0,
+    int resources_around(int x, int y);  // the resources within 3 of a tile
+    int resources_left();
+    int resources_left_in_money();      // those within 3 of it, in money
+    Held<MapObject> take_load_out();        // what it holds in slot 33's 0,
                                         // taken
-    int FUN_004236e0();                 // whether there's something to take
-    void FUN_00423730();                // the next load
-    void FUN_004237b0(MapObject *object);
-    int FUN_004237e0();                 // whether it can take one
-    void FUN_00423820();                // reserved now
+    int has_load_to_take();             // whether there's something to take
+    void begin_next_load();             // the next load
+    void put_load_in(MapObject *object);
+    int has_room_for_load();            // whether it can take one
+    void reserve();                     // reserved now
     void give_up_reservation();         // and no more
-    void FUN_00423850(int loads);
-    int FUN_004239b0(int place);
+    void receive_loads(int loads);
+    int is_door_free(int place);
     void door_points(int x, int y, int facing, int *inside_x, int *inside_y,
                      int *outside_x, int *outside_y);
-    void FUN_004239c0(BYTE place);
-    void FUN_004239f0(int place);
-    int FUN_00423a00(int place);
+    void take_door(BYTE place);
+    void give_door_back(int place);
+    int is_door_ready(int place);
     int get_is_on();
-    int FUN_00423ab0();
-    void FUN_00423af0();
-    void FUN_00423b40(Position *point, int *direction);
+    int is_ready_for_transport();
+    void send_money_if_enough();
+    void get_money_landing_place(Position *point, int *direction);
     int take_money_to_send();           // the money for a load out, and counted as sent
-    void FUN_00423d00(int enabled);     // EnableSendingToBase's
-    void FUN_00423d90(Position *point, int *direction);
-    Held<MapObject> FUN_00423e10(int *amount);
+    void enable_sending_money(int enabled);  // EnableSendingToBase's
+    void get_money_loading_place(Position *point, int *direction);
+    Held<MapObject> take_money_and_load(int *amount);
     int take_money_to_go();
     void receive_money(int amount);
-    int FUN_00422db0();                 // what its source gives, and what more is needed
-    int FUN_0042eed0();
-    int FUN_0042ef50();
-    void FUN_0042be60(CountedObject *object, Building *other);
-    int FUN_0042a790(int x, int y, int layer, const Position *position, int direction);
-    void FUN_0042ea30(int id, int on);
-    void LS_0042b930(MapObject *object);
+    int network_power_wanted();         // what its source gives, and what more is needed
+    int is_ready_to_shoot();
+    int seconds_to_ready();
+    void keep_join_beam(CountedObject *object, Building *other);
+    int is_access_tile(int x, int y, int layer, const Position *position, int direction);
+    void change_production_queue(int id, int on);
+    void begin_taking_down(MapObject *object);
     void own_set_cursors(CursorTable *values);  // 381
-    void FUN_004285a0(Shot *shot);              // the weapon that's ready shoots at a shot
+    void shoot_at_shot(Shot *shot);             // the weapon that's ready shoots at a shot
     BYTE can_stand_at(const Position *position, int direction, int even_taken);
-    BYTE FUN_00428630(const Position *position, int direction, int even_taken,
-                      int has_own_tile, Position *own_tile);
-    BYTE FUN_004292d0(const Position *position, int direction, int even_taken,
-                      int has_own_tile, Position *own_tile);
+    BYTE check_place(const Position *position, int direction, int even_taken,
+                     int has_own_tile, Position *own_tile);
+    BYTE check_harbour_place(const Position *position, int direction, int even_taken,
+                             int has_own_tile, Position *own_tile);
                                         // whether it can stand there; even_taken: on
                                         // others too; own_tile may be taken
     void send_money();
-    int FUN_004240e0();
-    void FUN_00425590();
-    void FUN_0041a7d0(int x, int y, int layer, int direction);
-    void FUN_0042b000();
-    void FUN_0042b080();
-    void FUN_0042b0e0(int later, int side);
-    void FUN_0042d630(Position *point, int slot);
-    void FUN_0042be60(LinkBeam *beam, Building *other);              // one between it and
+    int money_still_needed();
+    void look_for_source_now();
+    void make_side_panels(int x, int y, int layer, int direction);
+    void make_far_side_panels();
+    void make_near_side_panels();
+    void make_half_side_panels(int later, int side);
+    void get_beam_point(Position *point, int slot);
+    void keep_join_beam(LinkBeam *beam, Building *other);            // one between it and
                                         // another, kept by the other's place among its two
-    void FUN_0042e7a0(Position *point, int *direction, int slot);
+    void get_loading_point(Position *point, int *direction, int slot);
     void next_exit_point(Position *point, int *direction, int slot);    // the same; -1: the
                                         // next of two, or the other where it can't be stood on
     int get_makes_units();              // whether it makes units
@@ -793,41 +793,41 @@ public:
         return 0;
     }
     ProductionRecord *record_in_production(int id);  // a record of its production, by its id
-    int FUN_0042ed10();
-    void FUN_0042ed20();
-    CountedObject *FUN_0042ed70();      // the vehicle it's letting out, or 0
-    int FUN_0042edb0(int id);           // how many of a record are still to be made
-    int FUN_0042ee00(int id);           // and how many were asked for
-    int FUN_0042ee30();                 // the record it's making, or -1
-    int FUN_0042ee40();                 // how long that takes in all
-    int FUN_0042ee60();                 // how far it is
-    int FUN_0042ee80();                 // whether the units limit holds it
+    int is_repeating_production();
+    void give_back_units_limit();
+    CountedObject *get_leaving_vehicle();  // the vehicle it's letting out, or 0
+    int count_still_queued(int id);     // how many of a record are still to be made
+    int count_queued(int id);           // and how many were asked for
+    int get_record_being_made();        // the record it's making, or -1
+    int build_ticks_in_all();           // how long that takes in all
+    int build_ticks_left();             // how far it is
+    int is_held_by_units_limit();       // whether the units limit holds it
     int carried_count();                // how many it carries
-    int FUN_0042f3b0(int x, int y, int layer);
-    void FUN_0042f0c0(int x, int y, int layer);  // told to shoot at a tile: the one of those
+    int aim_at_tile(int x, int y, int layer);
+    void shoot_at_tile(int x, int y, int layer);  // told to shoot at a tile: the one of those
                                         // it carries whose turn it is
-    void FUN_0042f250(Building *building);          // one it carries moved to the end
-    void FUN_0042f5b0(int entry);
+    void move_carried_to_end(Building *building);   // one it carries moved to the end
+    void load_silo(int entry);
     void item_researched(int item);     // its player now has it
-    void FUN_0042f650(int id, int other, BYTE change);   // a production record changed
+    void production_record_changed(int id, int other, BYTE change);  // a production record changed
     void link_to(Building *building);               // its linked_building set
     Building *get_linked_building();    // and returned
-    void FUN_00430d10(ObjectArray *out);  // the other ends a vehicle can go in to
+    void find_linked_exits(ObjectArray *out);  // the other ends a vehicle can go in to
                                         // come out here
     void mark_exit_tiles();
-    void FUN_004310b0(Position *point, int *direction);
+    void get_landing_tile(Position *point, int *direction);
     void link_and_mark_tile(Building *building);    // the same, and its tile's
                                         // bit 18 (g_tiles) with it
-    void FUN_00431170(CActive *object);
-    void remove_waiting_unit(CActive *object);      // out of its supply_units
-    void FUN_00431d10(SupplyVehicle *vehicle);      // one that brings ammunition loaded
-    void FUN_00431650(CountedObject *other, CountedObject *object);     // a pair out of
+    void add_supply_unit(CActive *object);
+    void remove_supply_unit(CActive *object);       // out of its supply_units
+    void load_supply_vehicle(SupplyVehicle *vehicle);  // one that brings ammunition loaded
+    void remove_supplied_pair(CountedObject *other, CountedObject *object);  // a pair out of
                                         // its object_pairs
-    int FUN_00431940(CountedObject *object);
+    int has_ammunition_for(CountedObject *object);
     __forceinline int ammunition(int id);
     void own_fill_weapon(Weapon *weapon);
     void own_ask_for_supply();
-    void FUN_00433760(CActive *unit);
+    void refill_unit(CActive *unit);
     __forceinline void fill(Weapon *weapon);
     __forceinline void refill(Weapon *weapon);
     void set_tile_bits(int on, int x, int y, int direction);    // its tiles' bits 12 to 14
@@ -835,77 +835,77 @@ public:
     void own_show_on_tiles(int shown);  // PlacedObject::show_on_tile for each of its tiles
     WORD players_who_see(Position position);
     void own_put_from_save();           // put on the map from a saved game
-    void FUN_0042f870();                // 363
+    void own_disable();                 // 363
     void own_change_player(PlayerPart *part, int b);    // 360: given to another player
-    void FUN_00422170();                // those that go with it destroyed soon after it
-    int FUN_00425db0();
-    int FUN_00432bd0(CActive *unit);            // whether it can reach one that waits
-    int FUN_00433270();                 // whether those that wait need a load's worth
-    void FUN_0041b520();
+    void doom_carried();                // those that go with it destroyed soon after it
+    int tick_supply_center();
+    int can_supply_any(CActive *unit);          // whether it can reach one that waits
+    int is_load_worth_sending();        // whether those that wait need a load's worth
+    void start_working();
     __forceinline void destroy_wall(PlayerPart *part);
     __forceinline void doom(int ticks);
     __forceinline void drop_source();   // its supplier let go of
-    CActive *FUN_00432d30();            // the nearest of its idle units
-    int cost_to_reach(const Type_00433130 *unit);   // what its distance costs
+    CActive *nearest_idle_supply_unit();  // the nearest of its idle units
+    int cost_to_reach(const WaitingUnit *unit);     // what its distance costs
     // A unit that waits for ammunition, for a supply centre (tick -1: from now)
     void add_waiting_unit(CountedObject *object, unsigned tick, int goes_first);
-    int FUN_004315d0(CountedObject *object);
-    void FUN_004318f0(int id, int count);
-    void FUN_00431a80();
-    void FUN_00433000(int *all, int *idle);
-    void FUN_00434580(const Position *position, int direction, Position *point,
-                      int *out);
+    int has_waiting_unit(CountedObject *object);
+    void refund_ammunition(int id, int count);
+    void recheck_units_without_ammunition();
+    void count_supply_units(int *all, int *idle);
+    void get_landing_place_if_at(const Position *position, int direction, Position *point,
+                                 int *out);
     void transport_waiting_place(Position *point, int *direction);  // where the transport
-                                        // waits by it (Player::FUN_00473090)
-    int FUN_00434680();
-    int FUN_004346a0();
+                                        // waits by it (Player::is_transport_at)
+    int is_transport_here_or_coming();
+    int seconds_to_transport();
     void set_transport_centre_active(int active);  // whether transports come to it
-    int FUN_004346d0();
+    int get_is_transport_centre_active();
     void get_exit_target(Position *position);
     __forceinline void tile_at(int slot, Position *point, int *direction);
     __forceinline int nearest(int first, const Position *from, Position *point);
     __forceinline void count_sent(int amount);      // money sent to base
     int FUN_00434710();
-    int FUN_00434a10();
-    int FUN_00434a20();
-    int FUN_00434a30();
-    void FUN_00434770(int x, int y, int kind);      // rain, snow, a storm, meteors or
+    int is_weather_ready();
+    int get_state();
+    int weather_charge_percent();
+    void make_weather(int x, int y, int kind);      // rain, snow, a storm, meteors or
                                         // wind there
-    int FUN_004273f0();
-    void FUN_0042fab0();                // 356
-    int FUN_0042d460(const Position *point, int x, int y); // whether a tile isn't on its
+    int tick_weather_control();
+    void own_end_disabling();           // 356
+    int is_off_line_to(const Position *point, int x, int y); // whether a tile isn't on its
                                         // way to a point
-    void FUN_00430400(CActive *vehicle);                  // 334
-    void FUN_00434a60(int number);
-    int FUN_00434b00();
+    void own_forget_leaving_vehicle(CActive *vehicle);    // 334
+    void start_headquarters_ai(int number);
+    int get_headquarters_ai();
     // What a unit that waits is brought, and what it weighs and costs: 0 there
     // isn't room or money for any, 1 it needs none, 2 for a part, 3 all of it
     // (src/buildingloads.cpp)
-    BYTE FUN_004324b0(ObjectWithOrders *waiting, int room, int money, SupplyRequest *what,
-                      int *weight, int *cost);
+    BYTE find_lacking_ammunition(ObjectWithOrders *waiting, int room, int money, SupplyRequest *what,
+                                 int *weight, int *cost);
     // Only in Lost Souls (src/buildinglater.cpp)
-    int LS_00430bf0(ScriptedUnit *vehicle);     // 366: whether a vehicle can come in
-    int FUN_00437920(CActive *vehicle, int from_x, int from_y);  // its next step, or what to do
+    int own_let_vehicle_in(ScriptedUnit *vehicle);  // 366: whether a vehicle can come in
+    int step_through(CActive *vehicle, int from_x, int from_y);  // its next step, or what to do
     int own_recycle_percent();          // its recycle percent
-    void LS_00434e80();                 // taken down, with those it carries
-    void LS_00435120();                 // left where a transport hung it
+    void take_down();                   // taken down, with those it carries
+    void hang_to_be_taken_away();       // left where a transport hung it
     void let_fall();                    // let fall to the ground
-    void LS_004353b0();
-    void LS_004353d0(BYTE how);         // its weapons of the kind 10 told to look for targets
-    int LS_00435480();                  // themselves; whether they do
+    void be_taken_away();
+    void set_weapons_seek_targets(BYTE how);  // its weapons of the kind 10 told to look for targets
+    int weapons_seek_targets();         // themselves; whether they do
     void list_commands(SelectionCommandArray *commands);  // 395: those it can be given now added
     int own_has_command(int command);   // whether it can be given a command
 
     // CActive's own (src/unit.h), called past the slots
     void FUN_00410520(int players);           // 309
-    void FUN_00410560(int players);           // 310
+    void mark_seen_by(int players);           // 310
     void set_changed();                 // to be shown again
     int FUN_0040c020(int id);           // 6
     MapObject *FUN_0040d780(int amount, int kinds);          // 64
     int rank_value(int column);
     int find_better_shield();
-    int FUN_00411280();
-    void FUN_00410840();
+    int has_better_weapon();
+    void say_no_power();
     void say_message_at(int message, const Position *position, int wait);   // its player told
 
     __forceinline BuildingValues *values() { return (BuildingValues *)entry_values; }
@@ -966,7 +966,7 @@ public:
     WORD puff_players;                  // the players it's shown to
     BYTE puff_look_ticks;               // ticks to the next look at who sees it, from 30
     BYTE unknown_133;
-    Building *field_134;                // the building being put onto it, held
+    Building *building_to_carry;        // the building being put onto it, held
     BYTE left_to_carry;                 // how many more it's to carry
     BYTE unknown_139[3];
     PositionArray places_to_carry;      // where they are to be
@@ -985,7 +985,7 @@ public:
     int source_stock_taken;
     int energy_room;                    // how much energy it can store,
     BYTE unknown_194[4];
-    int field_198;                      // how much it stores a tick
+    int energy_per_tick;                // how much it stores a tick
     int energy;                         // and has stored
     int state_ticks;                    // its state's ticks
     int ticks_of_record;                // how long what it makes takes in all
@@ -1011,10 +1011,10 @@ public:
     unsigned reserved_tick;             // ticks from this one
     Position mined_tile;                // the tile it mines
     BYTE unknown_206[2];
-    int field_208;                      // whether it works on a load brought to it
+    int is_processing_loads;            // whether it works on a load brought to it
     int resources_brought;
-    int field_210;                      // the ticks until that's money
-    BYTE field_214;                     // the vehicle that has its door: 1 or 2, 0 none
+    int load_ticks_left;                // the ticks until that's money
+    BYTE vehicle_at_door;               // the vehicle that has its door: 1 or 2, 0 none
     BYTE unknown_215[3];
     int money_to_go;                    // money to go
     int money;                          // money it holds: counted with the player's
@@ -1028,7 +1028,7 @@ public:
     Position raised_position;           // where, in tiles
     BYTE unknown_242[2];
     int raised_direction;               // its direction
-    int field_248;                      // whether the ground under it is made level
+    int levels_ground;                  // whether the ground under it is made level
     RECT levelled_area;                 // the tiles that are
     int raising_ticks;                  // the ticks it takes to put up, -1 to take down; for
                                         // one that falls, how long that takes
@@ -1042,24 +1042,24 @@ public:
     BYTE held_up_joins;                 // a bit each: the join waits until what stands on its
                                         // line has gone (STATE_JOIN_WAITS)
     BYTE unknown_281[3];
-    int field_284;                      // whether what stands there is looked at in this tick
+    int checks_joins;                   // whether what stands there is looked at in this tick
     MoneyTransport *money_transport;    // the transport for its money, held
-    int field_28c;                      // the money that one is to take
-    int field_290;                      // the money it's to have, by the player's command
+    int money_being_sent;               // the money that one is to take
+    int money_goal;                     // the money it's to have, by the player's command
     Building *linked_building;          // the other end of a tunnel or teleport, held
-    int field_298;                      // whether a vehicle comes through from that
+    int has_passing_vehicle;            // whether a vehicle comes through from that
     int is_paired;                      // 1 for both of a pair just set down
     BYTE suppliers_response;            // how soon a unit is supplied, 0 to 2: the player's
     BYTE unknown_2a1[3];
     UnitArray *supply_units;            // a supply centre's vehicles, while it has any
-    int field_2a8;                      // how many it has room for, or -1: not asked yet
+    int supply_unit_room;               // how many it has room for, or -1: not asked yet
     ObjectWithOrdersArray waiting_orders;  // the units that wait for ammunition,
-    ObjectWithOrdersArray field_2c0;    // and those that wait for some it can't make now
+    ObjectWithOrdersArray orders_without_ammunition;  // and those that wait for some it can't make now
     HeldPairArray object_pairs;         // the units that a vehicle is on its way to
     int is_transport_centre_active;     // whether transports come to this transport centre
-    BYTE field_2ec[3];                  // what a weather control is to make: a tile, and which
+    BYTE weather_order[3];              // what a weather control is to make: a tile, and which
                                         // weather
-    signed char field_2ef;              // what the headquarters' computer does, or -1
+    signed char headquarters_ai;        // what the headquarters' computer does, or -1
     int ai_number;                      // the computer player's number for it: AiBuilding in the
                                         // high half (src/aifeatures.h), a count in the low
 };

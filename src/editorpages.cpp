@@ -9,7 +9,7 @@
 #include "editorwidgets.h"
 #include "editorwater.h"
 
-extern "C" const char DAT_00754610[];       // ?
+extern "C" const char g_question_mark_text[];  // ?
 extern "C" const WCHAR g_wide_integer_format[];  // %d
 
 // The looks of the number's box, and of the buttons that change it
@@ -218,7 +218,7 @@ __forceinline int MapEditor::make_objects_page(const RECT &area, int is_wide, Wi
     look_up_text(&text, "translateEditorStartingPoint");
     size = measure(text, LOOK_LABEL);
     place.right = size.cx / 2 + size.cy + size.cx + x;
-    make_button(page, BUTTON_PLAYERS, DAT_00754610, place, -1);
+    make_button(page, BUTTON_PLAYERS, g_question_mark_text, place, -1);
 
     // What there is to put: whose, what kind of thing and which
     place.left = size.cy + x;

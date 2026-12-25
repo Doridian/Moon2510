@@ -24,12 +24,12 @@ extern "C" int __stdcall plan_narrow_tunnel(PositionArgument from, PositionArgum
 // has is given
 extern "C" int __stdcall plan_bridge(PositionArgument from, PositionArgument to, PositionArray *list,
                                      int *height);
-extern "C" int __stdcall FUN_00441370(PositionArgument from, PositionArgument to, PositionArray *list,
-                                      int *height);
+extern "C" int __stdcall plan_narrow_bridge(PositionArgument from, PositionArgument to, PositionArray *list,
+                                            int *height);
 
 // And one put on the map at once, two tiles wide and one, of parts of an entry's kind
-extern "C" int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
-extern "C" int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
+extern "C" int __stdcall make_wide_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
+extern "C" int __stdcall make_narrow_bridge(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
 
 // Whether a bridge can begin at a tile: two wide, one, and one to a side
 extern "C" int __stdcall can_begin_wide_bridge(int x, int y, int layer);
@@ -38,14 +38,14 @@ extern "C" int __stdcall can_begin_bridge(int x, int y, int side);
 // Whether a tunnel can
 extern "C" int __stdcall can_be_tunnel(int x, int y, int layer);
 // The ground's height behind a bridge's end and ahead of it, two wide and one
-extern "C" void __stdcall FUN_004417b0(int x, int y, int beside_x, int beside_y, int dx, int dy,
-                                       int *behind, int *ahead);
-extern "C" void __stdcall FUN_00441b50(int x, int y, int dx, int dy, int *behind, int *ahead);
+extern "C" void __stdcall heights_at_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy,
+                                                     int *behind, int *ahead);
+extern "C" void __stdcall heights_at_bridge_end(int x, int y, int dx, int dy, int *behind, int *ahead);
 // Whether one can end at a tile (and the one beside it), and the height it has then
 extern "C" int __stdcall can_wide_bridge_end(int x, int y, int beside_x, int beside_y, int dx, int dy,
                                              int on_bridge, int height, int other, int *out);
-extern "C" int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int height,
-                                      int other, int *out);
+extern "C" int __stdcall can_narrow_bridge_go_on(int x, int y, int dx, int dy, int on_bridge, int height,
+                                                 int other, int *out);
 
 // A static array of points, with what destroys it as the program ends; and
 // made as it's first needed, a bit of `made` for each

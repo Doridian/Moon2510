@@ -121,9 +121,9 @@ public:
     int own_nearest_exit_point(const Position *from, Position *out);    // nearest
                                         // of its mesh's slots from 24, and from 28, and which
     MapObject *own_leave_remains(int amount, int kinds);    // what it leaves, there
-    int FUN_004be4b0(int x, int y, int layer, int facing);  // moved to a tile
+    int own_move_to_tile(int x, int y, int layer, int facing);  // moved to a tile
     void own_put_from_save();
-    int FUN_004be020();               
+    int own_is_numbered();               
     void own_show_on_tiles(int shown);  // its tiles shown
     void own_leave_ways();            
     void occupy_tiles(int what, int x, int y, int layer, int facing);   // what
@@ -133,7 +133,7 @@ public:
     // Of a bridge (its entry's bit 0x100), of a broken one (0x200)
     int put_bridge_part(int x, int y, int facing, WORD height, BYTE kind);  // put at a tile
     void mark_bridge_tile(int what, int x, int y, int facing);
-    void FUN_004be810(int what, int x, int y, int facing);
+    void mark_broken_bridge_tile(int what, int x, int y, int facing);
     int FUN_004c0040();                 // whether it's a bridge, a wall or another of the kinds
                                         // that join
     void own_seen_by_more(WORD layers);  // seen by more players: shown, if the one here's among them
@@ -143,7 +143,7 @@ public:
                                         // than under it, but at an end, by its way
     void tell_bridges_beside();         // the bridges beside it, each told
     void bridge_beside(int side);       // one to be beside it, on a side: its piece chosen again
-    void FUN_004c0710();
+    void join_bridge_ways();
     // Of a wall (bit 2)
     void choose_wall_piece();           // its piece chosen again, by the walls beside it
     void choose_wall_pieces_beside();   // and theirs, of each beside it

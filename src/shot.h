@@ -17,11 +17,11 @@ struct AmmunitionValues {
     int is_told;                        // whether what it's shot at is told (answer_shot)
     unsigned speed;                     // how fast it goes, 0 for at once
     int burst_ticks;                    // the ticks a burst of it takes
-    int field_74;                       // more of how far it goes
+    int more_distance;                  // more of how far it goes
     int harms_area;                     // whether it hits all around it (Shot::hit_in_reach), as far as
     int area_tiles;                     // so many tiles
     int harm_kinds;                     // the kinds of harm it does
-    int field_84;                       // more of it by the unit's rank: Shot::set_shooter adds it to
+    int damage_by_rank;                 // more of it by the unit's rank: Shot::set_shooter adds it to
                                         // what the weapon says
     BYTE unknown_88[4];
     int hit_effect_entry;               // the entry of what it leaves where it hits, -1 for none
@@ -66,14 +66,14 @@ struct ObjectDistance {
 class __declspec(novtable) ObjectDistanceArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004a5120(Stream *stream);           // read, and
-    virtual int FUN_00415930(Stream *stream);           // written (FoundUnitArray's)
+    virtual int read(Stream *stream);                   // read, and
+    virtual int write(Stream *stream);                  // written (FoundUnitArray's)
     virtual ObjectDistanceArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    ObjectDistanceArray *FUN_004a5320();  // the base's constructor: empty
-    ObjectDistanceArray *FUN_004a5820(unsigned flags);  // and its deleting destructor
+    ObjectDistanceArray *construct_empty();  // the base's constructor: empty
+    ObjectDistanceArray *deleting_destructor_of_base(unsigned flags);  // and its deleting destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
     void sort(int first, int last);             // sorted (quicksort); last -1: all
 
@@ -85,11 +85,11 @@ public:
                                         // is before b
 };
 // The vtable its destructors store
-class Class_00732650 {
+class ObjectDistanceArrayDestroyed {
 public:
     static const Vftable vftable;
 };
-extern "C" int __stdcall FUN_004a5300(const ObjectDistance *a, const ObjectDistance *b);
+extern "C" int __stdcall is_farther(const ObjectDistance *a, const ObjectDistance *b);
 
 // A shot (0x13c bytes): the kind 0x10401
 class Shot : public TimedEffect {
@@ -104,8 +104,8 @@ public:
     void set_shooter(int more, int distance, MapObject *unit, BYTE weapon, BYTE number);
     // Shot at a point of an object's part
     int aim_at_part(CountedObject *object, const Position *position, BYTE part, int begins);
-    void FUN_0049d4a0(const Position *position, const BYTE *angles);        // moved
-    void FUN_0049d4c0();                // where its target is looked up again
+    void move_to(const Position *position, const BYTE *angles);             // moved
+    void aim_again();                   // where its target is looked up again
     int effect_kind();                  // its kind: 1 heats what it hits, 3 and 12 take its
                                         // electronics (CActive::own_take_shot)
     // Its own of what the base has
@@ -114,29 +114,29 @@ public:
     void own_release_all();             // let go of by a level
     void own_leave_map(int how);        // taken away
     int own_tick(int bits);             // 40, a tick: what its kind does
-    void FUN_0049e690(Position *out);       // where it's shot at
+    void own_other_end(Position *out);      // where it's shot at
     // 60, hit by a shot: gone, and 1
     int own_take_shot(Shot *shot, const Position *position, int part, int amount,
                       int kinds, int *held, int now);
     // What the kinds do in a tick
-    void FUN_0049e570();                // 1, 3 and 15
-    void FUN_0049e540();                // 2
-    void FUN_0049e6c0();                // 6, with one of its values 1,
-    void FUN_0049f280();                // and else
-    void FUN_004a08a0();                // 7 and 14
-    void FUN_004a1010();                // 8
-    void FUN_0049f970();                // 9
-    void FUN_004a0490();                // 10
-    void FUN_004a1710();                // 12 and 13
-    void FUN_004a1540();                // 16
-    void FUN_004a0090();                // 17
+    void tick_as_beam();                // 1, 3 and 15
+    void hit_target_when_over();        // 2
+    void tick_rocket_to_point();        // 6, with one of its values 1,
+    void tick_rocket_to_object();       // and else
+    void tick_as_missile();             // 7 and 14
+    void burst_where_it_is();           // 8
+    void tick_kind_9();                 // 9
+    void tick_thrown();                 // 10
+    void tick_straight();               // 12 and 13
+    void tick_kind_16();                // 16
+    void tick_falling_away();           // 17
     void spread_blast();                // 18
-    void FUN_004a13e0();                // the others
+    void tick_dropped();                // the others
     void choose_tick_function(int kind);  // the function chosen by the kind
-    void FUN_0049cfc0();                // a word of its own set
-    void FUN_0049cfd0();                // and cleared
+    void hold_in_silo();                // a word of its own set
+    void release_from_silo();           // and cleared
     // Shot at a point of an object's part, from where it is
-    int FUN_0049d400(CountedObject *object, const Position *position, BYTE part, int a);
+    int aim_at_given_point(CountedObject *object, const Position *position, BYTE part, int a);
     int hit_object(CountedObject *object, const Position *position);            // an object hit
     int hit_ground(const Position *position);           // the ground, and what lies there
     int hit_in_reach(const Position *position);         // all around: those found hit, tick
@@ -150,12 +150,12 @@ public:
     void put_hit_mark(CountedObject *object, Position *position, const BYTE *angles);
     void make_trail_effect();           // the effect it goes with made
     // Set going to the point it's shot at, by its kind: how far it goes in a tick each way
-    void FUN_004a1a00();                // 12 and 13
-    void FUN_004a1d80();                // 16
-    void FUN_004a20d0();                // 6 and 9, and
-    void FUN_004a25c0();                // at an object
-    void FUN_004a27c0();                // 10
-    void FUN_004a2b90();                // up first
+    void begin_straight();              // 12 and 13
+    void begin_kind_16();               // 16
+    void begin_rocket_to_point();       // 6 and 9, and
+    void begin_rocket_to_object();      // at an object
+    void begin_thrown();                // 10
+    void begin_missile();               // up first
     void turn_and_go_on();              // how it goes on from where it is, for the kinds that turn
     void warn_interceptors();           // those that shoot rockets down told of it
     void end_soon();                   // with bit 2 of +4, over by the next tick
@@ -167,7 +167,7 @@ public:
     int shot_subkind;                   // and of the kind 6 which
     int ticks_to_look_at_target;        // the ticks until it looks where its target is again
     BYTE number_in_weapon;              // its number among the weapon's
-    BYTE field_81;
+    BYTE ticks_to_harm;
     BYTE unknown_82[2];
     int harm_done;
     int damage;                         // how much it does each time
@@ -203,13 +203,13 @@ public:
     int harm;                           // how much it does where it hits
     int range;                          // how far it goes
     int field_114;
-    Position field_118;
+    Position fall_start;
     BYTE unknown_11e[2];
-    int field_120;
+    int flight_ticks;
     WORD climb_height;                  // how high the kinds 7 and 14 go first
     BYTE unknown_126[2];
-    int field_128;
-    int field_12c;
+    int is_held_in_silo;
+    int is_near_something;
     PuffSource *trail_effect;           // an effect, held
     BYTE target_answer;                 // saved
 };

@@ -20,9 +20,9 @@ static Texture *const g_null_texture_screen = 0;  // no texture
 extern "C" void print_console(const char *format, ...);
 // Printed at a place, without wrapping past the page's end
 extern "C" void print_console_at(int column, int row, const char *format, ...);
-extern "C" void FUN_006198a0();         // the page cleared
-extern "C" void FUN_006193b0();         // the textures let go of
-extern "C" int FUN_00619000();          // and made, from Windows' Fixedsys. Always 1
-extern "C" void FUN_006193f0();         // the page drawn, if it's shown
+extern "C" void clear_console();        // the page cleared
+extern "C" void drop_console_textures();  // the textures let go of
+extern "C" int make_console_textures();  // and made, from Windows' Fixedsys. Always 1
+extern "C" void draw_console();         // the page drawn, if it's shown
 
 #endif

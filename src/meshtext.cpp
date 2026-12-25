@@ -56,17 +56,17 @@ __forceinline int add(TextVertexArray *vertices, const TextVertex &element)
 // The node's vertex made of these, unless it has it: its number. The
 // original goes round v here, so that it's down from the top. A vertex is
 // also given the first that has its position and the first with its normal.
-extern "C" int __stdcall FUN_006012c0(MeshNode *node, TextVertexArray *vertices,
-                                      const MeshVectorArray *positions,
-                                      const TextCoordinatesArray *coordinates,
-                                      const MeshVectorArray *normals, int position, int coordinate,
-                                      int normal)
+extern "C" int __stdcall vertex_number_of(MeshNode *node, TextVertexArray *vertices,
+                                          const MeshVectorArray *positions,
+                                          const TextCoordinatesArray *coordinates,
+                                          const MeshVectorArray *normals, int position, int coordinate,
+                                          int normal)
 {
     int i;
     for (i = 0; i < vertices->count; i++)
         if (vertices->elements[i].position_index == position
-            && (vertices->elements[i].field_4 == coordinate || coordinate == -1)
-            && vertices->elements[i].field_8 == normal)
+            && (vertices->elements[i].coordinate_index == coordinate || coordinate == -1)
+            && vertices->elements[i].normal_index == normal)
             return i;
     int vertex = node->vertices++;
     node->set_size((node->vertices + 3) >> 2, -1, 1);
@@ -96,7 +96,7 @@ extern "C" int __stdcall FUN_006012c0(MeshNode *node, TextVertexArray *vertices,
         }
     node->elements[vertex >> 2].same_normal[vertex & 3] = 0xffff;
     for (i = 0; i < vertex; i++)
-        if (vertices->elements[i].field_8 == normal) {
+        if (vertices->elements[i].normal_index == normal) {
             node->elements[vertex >> 2].same_normal[vertex & 3] = i;
             break;
         }
@@ -410,20 +410,20 @@ int GeometryMesh::read_lights(Stream *stream)
 
 // A byte for each frame of an animation, zeroed; nothing reads them
 struct FrameMarks {
-    FrameMarks(int count) : field_0(0)
+    FrameMarks(int count) : marks(0)
     {
         if (count) {
-            field_0 = (BYTE *)allocate_cleared(count);
-            memset(field_0, 0, count);
+            marks = (BYTE *)allocate_cleared(count);
+            memset(marks, 0, count);
         }
     }
     ~FrameMarks()
     {
-        if (field_0)
-            deallocate(field_0);
+        if (marks)
+            deallocate(marks);
     }
 
-    BYTE *field_0;
+    BYTE *marks;
 };
 
 // A rotation as the text has it, with y the other way round: turned over
@@ -473,7 +473,7 @@ int GeometryMesh::read_animation(Stream *stream, MeshNode *node)
     }
     animation_lengths = ~mask & animation_lengths | frames;
     FrameMarks marks(count);
-    memset(marks.field_0, 0, count);
+    memset(marks.marks, 0, count);
     int turned = 0, moved = 0, scaled = 0;  // the last frame of each
     Matrix rotation;
     rotation.identity();
@@ -725,10 +725,10 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
                 continue;
             for (int corner = 0; corner < 3; corner++)
                 made->faces.elements[face].vertices[corner]
-                    = FUN_006012c0(made, &vertices.field_0, &positions.field_0, &coordinates.field_0,
-                                   &normals.field_0, faces.field_0.elements[i].positions[corner],
-                                   faces.field_0.elements[i].coordinates[corner],
-                                   faces.field_0.elements[i].normals[corner]);
+                    = vertex_number_of(made, &vertices.field_0, &positions.field_0, &coordinates.field_0,
+                                       &normals.field_0, faces.field_0.elements[i].positions[corner],
+                                       faces.field_0.elements[i].coordinates[corner],
+                                       faces.field_0.elements[i].normals[corner]);
             made->faces.elements[face].face_flags = 1;
             // 2: it faces up, within 60 degrees
             MeshFace *made_face = &made->faces.elements[face];

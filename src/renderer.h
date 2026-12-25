@@ -1,6 +1,6 @@
 // The renderer's interface (docs/RENDERER.md, slot by slot). It isn't a class:
 // it's a table of function pointers, globals side by side, which each backend's
-// start (OpenGL's is FUN_005f0530) fills with its own functions and the rest of
+// start (OpenGL's is start_opengl) fills with its own functions and the rest of
 // the game calls. All are __stdcall. What each does is told by the three
 // backends' versions of it and its callers.
 //
@@ -116,7 +116,7 @@ public:
 };
 extern "C" HeldImageArray g_held_images;
 // One taken out of them
-extern "C" void __stdcall FUN_0061a960(TextureImage *texture);
+extern "C" void __stdcall forget_held_image(TextureImage *texture);
 // So many images made, each with pixels of its own (what's in them isn't
 // cleared here: allocate_cleared does)
 extern "C" void __stdcall make_images(TextureImageArray *images, int count, int width, int height,
@@ -174,7 +174,7 @@ struct ScreenVertex {
 
 // The vertices of what's being drawn (50000) and of the faces kept for the
 // end of the frame, three each (150000): made as the renderer starts
-// (FUN_005fdcf0)
+// (start_graphics_device)
 class ScreenVertexArray {
 public:
     virtual unsigned class_bits();
@@ -271,7 +271,7 @@ public:
     int monitor;                        // the monitor's, as ScreenMonitor's, or 0
 };
 
-// OpenGL's (0x30 bytes, made in FUN_005f3e20)
+// OpenGL's (0x30 bytes, made in add_opengl_devices)
 class OpenGlDevice : public GraphicsDevice {
 public:
     static const Vftable vftable;
@@ -329,8 +329,8 @@ extern "C" GraphicsDevices g_graphics_devices;
 // The last twenty frames: when each was, and what it drew
 struct FrameRecord {
     __int64 moment;
-    int field_8;
-    int field_c;
+    int triangles_asked;
+    int triangles_drawn;
 };
 enum { FRAMES = 20 };
 extern "C" FrameRecord g_frame_records[FRAMES];
@@ -367,7 +367,7 @@ extern "C" float g_texture_far_edge_offset[2];
 // Settings
 extern "C" int g_shade_smoothly;        // Gouraud shading
 extern "C" int g_filter_textures;       // textures filtered
-extern "C" int g_draw_flag_40_faces;    // faces with a texture of flags 0x40 drawn
+extern "C" int g_draws_unlit_faces;     // faces with a texture of flags 0x40 drawn
 
 // The interface
 
@@ -496,7 +496,7 @@ extern "C" int (__stdcall *g_can_draw_two_textures)();  // whether it can draw a
 //
 // The cells in sight, with what the settings and the game ask to be shown
 // over it: arrows, terrains and resources, each a texture that its
-// caller, FUN_00612c80, loads first. is_lit 0: the cells' triangles in plain
+// caller, draw_ground, loads first. is_lit 0: the cells' triangles in plain
 // blue and green.
 extern "C" void (__stdcall *g_draw_terrain)(int is_lit, int arrows, int terrains, int resources);
 // The texture that's taken laid on the cells (x1, y1) to (x2, y2), those

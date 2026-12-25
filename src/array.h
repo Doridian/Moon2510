@@ -417,7 +417,7 @@ public:
     virtual CountedObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void destruct();                    // the destructor, out of line
-    CountedObjectArray *FUN_0058fb30(unsigned flags);  // the template's deleting destructor
+    CountedObjectArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     static const Vftable vftable;
 
@@ -465,7 +465,7 @@ extern "C" BYTE g_tile_nibbles[256][128];
 
 // By cell, a byte for each of the 16 players: whether the player has a
 // stake in the cell (GetNumberOfUnits counts only those cells)
-extern "C" BYTE DAT_0088a0a0[GRID_WIDTH * GRID_WIDTH][16];
+extern "C" BYTE g_object_counts_by_cell[GRID_WIDTH * GRID_WIDTH][16];
 
 // The resources in each of the map's tiles, y first
 extern "C" BYTE g_resources[256][256];
@@ -495,13 +495,13 @@ public:
         set_vftable(this, &ArrayRoot::vftable);
     }
     ByteTextArrayBase *deleting_destructor(unsigned flags);  // the deleting destructor
-    ByteTextArrayBase *FUN_0046b1a0(unsigned flags);  // the same, of its base
+    ByteTextArrayBase *base_deleting_destructor(unsigned flags);  // the same, of its base
 
-    Vftable *field_0;                   // the vtable
+    Vftable *vtable;                    // the vtable
     ByteText *elements;                 // the elements
     int count;                          // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
+    int room;                           // room for how many
+    int grow_by;                        // the step it grows by
 };
 
 // The same of strings of UTF-16
@@ -540,8 +540,8 @@ public:
     static const Vftable vftable;
 
     unsigned class_bits();              // slot 0, and the next three
-    int LS_005264a0(Stream *stream);            // read from a stream
-    int LS_00526130(Stream *stream);            // written to one
+    int read(Stream *stream);                   // read from a stream
+    int write(Stream *stream);                  // written to one
     WideTextArrayInUse *deleting_destructor(unsigned flags);  // the deleting destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
 };
@@ -568,8 +568,8 @@ __forceinline void ByteTextArrayBase::construct()
 {
     set_vftable(this, &ByteTextArrayInUse::vftable);
     elements = 0;
-    field_10 = 0;
-    field_c = 0;
+    grow_by = 0;
+    room = 0;
     count = 0;
 }
 

@@ -408,7 +408,7 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
     searches.construct();
     data_directory.buffer = 0;
     data_directory.init();
-    field_64.construct();
+    unused_numbers.construct();
     unsigned char *data = 0;
     IndexRecord entry;
     entry.init();
@@ -968,7 +968,7 @@ extern "C" int __stdcall delete_file_called(const char *name)
 
 // The file a name is in, or its part of an archive, copied to another name in
 // the data directory, which goes into the index; whether it was
-extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
+extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
 {
     IndexRecord entry;
     entry.init();
@@ -1133,8 +1133,8 @@ extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
     return path.give(out);
 }
 
-extern "C" int __cdecl FUN_006f5980(IndexedFile *stream, const char *directory,
-                                    const char *name, ...)
+extern "C" int __cdecl open_formatted_name(IndexedFile *stream, const char *directory,
+                                           const char *name, ...)
 {
     va_list arguments;
     va_start(arguments, name);

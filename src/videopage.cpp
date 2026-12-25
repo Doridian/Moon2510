@@ -327,7 +327,7 @@ static __forceinline int read_subtitles(IndexedFile *file)
             said.shown_time = at;
             said.text_height = height;
             int index = g_subtitles.count;
-            g_subtitles.FUN_005b5870(index + 1, -1, 1);
+            g_subtitles.set_size(index + 1, -1, 1);
             Subtitle &added = g_subtitles.at(index);
             added.text.ref(&said.text);
             added.shown_time = said.shown_time;
@@ -356,7 +356,7 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
     path.assign(name, length);
     IndexedFile file;
     file.construct_called();
-    g_subtitles.FUN_005b5870(0, -1, 1);
+    g_subtitles.set_size(0, -1, 1);
     if (file.open(path.buffer->text, 0x41)) {
         while (!is_over(&file) && next_subtitle_line(&file)) {
             if (_wcsnicmp(g_subtitle_line, L"cutscene", 8))
@@ -380,7 +380,7 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
                     text.release();
                     return 1;
                 }
-                g_subtitles.FUN_005b5870(0, -1, 1);
+                g_subtitles.set_size(0, -1, 1);
             }
             break;
         }
@@ -475,7 +475,7 @@ extern "C" void __stdcall show_subtitle(Dialog *window, int index)
 }
 
 // Where in the film it is, as a number over it
-extern "C" void __stdcall FUN_0067bc80(Dialog *window, float at)
+extern "C" void __stdcall show_film_place_text(Dialog *window, float at)
 {
     WideText text;
     text.init();
@@ -803,7 +803,7 @@ extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, in
             int place = (int)(at * 100.0f);
             ((Slider *)window->control(VIDEO_PLACE))->set_value(place);
             if (g_talk_options & WITH_TIME)
-                FUN_0067bc80(window, at);
+                show_film_place_text(window, at);
         }
         break;
     case WM_HSCROLL:

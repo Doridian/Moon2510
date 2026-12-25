@@ -21,27 +21,27 @@ extern "C" int g_panels_shown;          // bits; 4: a tab is chosen as the selec
 
 // --- commands given ---------------------------------------------------------
 
-void GameInterface::LS_00490140(BYTE paused)
+void GameInterface::pause_research(BYTE paused)
 {
     UnitCommand *command = make_command(0x163);
     command->parameters[0] = paused;
     give_command(command, 0);
-    if (field_338 < 0)
-        field_27c = 0;
+    if (ticks_to_first_refresh < 0)
+        ticks_to_refresh_pages = 0;
     command->give_up();
 }
 
-void GameInterface::LS_004901b0(BYTE paused)
+void GameInterface::pause_production(BYTE paused)
 {
     UnitCommand *command = make_command(0x164);
     command->parameters[0] = paused;
     give_command(command, 0);
-    if (field_338 < 0)
-        field_27c = 0;
+    if (ticks_to_first_refresh < 0)
+        ticks_to_refresh_pages = 0;
     command->give_up();
 }
 
-void GameInterface::LS_00490220()
+void GameInterface::buy_better_shields()
 {
     UnitCommand *command = make_command(0x165);
     give_command(command, 0);
@@ -109,7 +109,7 @@ MenuWindow *GameInterface::get_menu_window()
 
 // --- the views --------------------------------------------------------------
 
-extern "C" int __stdcall LS_00485b40(int level, int view, int again)
+extern "C" int __stdcall show_level_in_view(int level, int view, int again)
 {
     if (!g_levels[level])
         return 0;
@@ -122,7 +122,7 @@ extern "C" int __stdcall LS_00485b40(int level, int view, int again)
     return bring_view_to(g_levels[level], view_by_index(view), again);
 }
 
-extern "C" int __stdcall FUN_00484b70(int surface, int view, int again)
+extern "C" int __stdcall show_surface_in_view(int surface, int view, int again)
 {
     if (view < -1)
         return 0;
@@ -145,13 +145,13 @@ void MenuCommand::destruct()
     command_name.buffer = 0;
 }
 
-MenuCommand *MenuCommand::FUN_0047ad60(const MenuCommand *other)
+MenuCommand *MenuCommand::assign(const MenuCommand *other)
 {
     command_type = other->command_type;
     has_second_name = other->has_second_name;
-    field_8 = other->field_8;
-    field_c = other->field_c;
-    field_10 = other->field_10;
+    units_differ = other->units_differ;
+    is_hidden = other->is_hidden;
+    works_by_key = other->works_by_key;
     command_name.ref(&other->command_name);
     parameter = other->parameter;
     second_name.ref(&other->second_name);
@@ -164,7 +164,7 @@ MenuCommand *MenuCommand::FUN_0047ad60(const MenuCommand *other)
 
 // The place in a list of entries of a building of a kind, or of one that does
 // for it: of the kind 0, by its second value
-extern "C" int __stdcall FUN_004876f0(NumberArray *entries, int kind, int second)
+extern "C" int __stdcall find_building_entry(NumberArray *entries, int kind, int second)
 {
     for (int i = 0; i < entries->count; i++) {
         const ParameterValue *values = g_parameters.values(entries->elements[i]);
@@ -268,7 +268,7 @@ int KeptViewArray::write(Stream *stream)
 extern "C" NumberArray g_script_sorts;
 extern "C" PositionArray g_side_points;
 
-void __cdecl FUN_00476420()
+void __cdecl destruct_script_sorts()
 {
     set_vftable(&g_script_sorts, &NumberArrayBase::vftable);
     if (g_script_sorts.elements) {
@@ -278,7 +278,7 @@ void __cdecl FUN_00476420()
     set_vftable(&g_script_sorts, &ArrayRoot::vftable);
 }
 
-void __cdecl FUN_004812b0()
+void __cdecl destruct_side_points()
 {
     set_vftable(&g_side_points, &PositionArrayBase::vftable);
     if (g_side_points.elements) {

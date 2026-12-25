@@ -10,7 +10,7 @@
 // A key of the settings, the player's and the machine's
 struct SettingsKey {
     // The names of the keys under both, each once, into names (src/versiontext.cpp)
-    int FUN_007005c0(class ByteTextList *names);
+    int list_subkeys(class ByteTextList *names);
 
     __forceinline SettingsKey(const char *name, DWORD *disposition)
     {

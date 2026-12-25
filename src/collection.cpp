@@ -97,18 +97,18 @@ WideTextArray *WideTextArray::construct_empty()
     return this;
 }
 
-WideTextArray *WideTextArray::LS_00718690(WideText text, WCHAR separator)
+WideTextArray *WideTextArray::construct_split(WideText text, WCHAR separator)
 {
     elements = 0;
     count = room = grow_by = 0;
     set_vftable(this, &LSClass_0075ac44::vftable);
     set_size(0, -1, 1);
-    LS_00718370(0, text.buffer->text, separator);
+    insert_split(0, text.buffer->text, separator);
     text.release();
     return this;
 }
 
-int WideTextArray::LS_00718370(int index, const WCHAR *text, WCHAR separator)
+int WideTextArray::insert_split(int index, const WCHAR *text, WCHAR separator)
 {
     int size = count;
     if (!text || !*text)
@@ -163,13 +163,13 @@ int ByteTextArray::insert_parts(int index, const char *text, char separator)
 }
 
 // Whether a string is after another, for qsort: it never says before
-extern "C" int __cdecl FUN_00700530(const void *a, const void *b)
+extern "C" int __cdecl compare_texts(const void *a, const void *b)
 {
     return strcmp(((const ByteText *)a)->buffer->text,
                   ((const ByteText *)b)->buffer->text) > 0;
 }
 
-extern "C" int __cdecl FUN_00700590(const void *a, const void *b)
+extern "C" int __cdecl compare_texts_ignoring_case(const void *a, const void *b)
 {
     const char *right = ((const ByteText *)b)->buffer->text;
     return _stricmp(((const ByteText *)a)->buffer->text, right) > 0;
@@ -177,7 +177,7 @@ extern "C" int __cdecl FUN_00700590(const void *a, const void *b)
 
 void ByteTextArray::sort(int exact)
 {
-    qsort(elements, count, sizeof *elements, exact ? FUN_00700530 : FUN_00700590);
+    qsort(elements, count, sizeof *elements, exact ? compare_texts : compare_texts_ignoring_case);
 }
 
 ByteTextArray *ByteTextArray::assign(const ByteTextArray *other)

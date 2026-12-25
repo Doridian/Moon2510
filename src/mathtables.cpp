@@ -10,16 +10,16 @@
 #define PI 3.1415926535
 
 extern "C" float g_tangents[TURN];              // the tangents
-extern "C" WORD DAT_00a673fc[65][65];           // the length of (x, y), rounded down
-extern "C" BYTE DAT_00a671fc[256];              // how many bits a byte has set
+extern "C" WORD g_lengths[65][65];              // the length of (x, y), rounded down
+extern "C" BYTE g_bit_counts[256];              // how many bits a byte has set
 extern "C" BYTE g_random_bytes[256];            // the random bytes
 
-class Type_006fe330 {
+class MathTables {
 public:
-    Type_006fe330 *construct();         // the constructor: it holds nothing itself
+    MathTables *construct();            // the constructor: it holds nothing itself
 };
 
-Type_006fe330 *Type_006fe330::construct()
+MathTables *MathTables::construct()
 {
     int i;
     for (i = 0; i < TURN; i++) {
@@ -30,13 +30,13 @@ Type_006fe330 *Type_006fe330::construct()
     }
     for (int y = 0; y < 65; y++)
         for (int x = 0; x <= y; x++)
-            DAT_00a673fc[x][y] = DAT_00a673fc[y][x] = (WORD)sqrt((double)(x * x + y * y));
+            g_lengths[x][y] = g_lengths[y][x] = (WORD)sqrt((double)(x * x + y * y));
     for (i = 0; i < 256; i++) {
         BYTE bits = 0;
         for (int bit = 0; bit < 8; bit++)
             if (i & (1 << bit))
                 bits++;
-        DAT_00a671fc[i] = bits;
+        g_bit_counts[i] = bits;
     }
     srand(17);
     for (i = 0; i < 256; i++)
@@ -44,8 +44,8 @@ Type_006fe330 *Type_006fe330::construct()
     return this;
 }
 
-extern "C" Type_006fe330 DAT_00a6a100;
-extern "C" void FUN_006fe320()
+extern "C" MathTables g_math_tables;
+extern "C" void make_math_tables()
 {
-    DAT_00a6a100.construct();
+    g_math_tables.construct();
 }

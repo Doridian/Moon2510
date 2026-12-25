@@ -1,7 +1,7 @@
 // What the menu's pages set up a game with, before it's started: the maps
 // there are, who plays in each of the 15 places, and what the script of the
-// game's kind says. One object, g_game_setup. Page 3 of the menu (FUN_0063bc30)
-// uses it without a network; pages 6 and 7 (FUN_0063c550), a host's and a guest's,
+// game's kind says. One object, g_game_setup. Page 3 of the menu (skirmish_setup_procedure)
+// uses it without a network; pages 6 and 7 (network_setup_procedure), a host's and a guest's,
 // use the rest of it too, which sends and answers the machines' messages.
 #ifndef E2150_GAMESETUP_H
 #define E2150_GAMESETUP_H
@@ -100,7 +100,7 @@ public:
     }
     __forceinline MapHeaderEntry *at(const GUID *id);   // the same, made if there's none
     void destruct();                    // the destructor
-    MapHeaderTable *FUN_0064c610(unsigned flags);   // slot 3: the deleting destructor
+    MapHeaderTable *deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     Entry *new_entry();                 // an entry, from the free ones (MFC's NewAssoc)
 
     static const Vftable vftable;
@@ -130,7 +130,7 @@ class FileTransferArray {
 public:
     typedef FileTransfer Element;
 
-    FileTransferArray *FUN_0064c850(unsigned flags);  // slot 3: the deleting destructor
+    FileTransferArray *deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
     __forceinline void remove_at(int index)
@@ -178,7 +178,7 @@ struct PlayerFiles {
     PlayerFiles *deleting_destructor(unsigned flags);  // the deleting destructor, out of line
 
     int player;                         // the player
-    int field_4;
+    int has_all_files;
     IdArray file_ids;                   // the files' ids
 };
 
@@ -187,7 +187,7 @@ class PlayerFilesArray {
 public:
     typedef PlayerFiles Element;
 
-    PlayerFilesArray *FUN_0064c890(unsigned flags);  // slot 3: the deleting destructor
+    PlayerFilesArray *deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
 
     static const Vftable vftable;
@@ -217,10 +217,10 @@ struct SessionPlayer {
 
     int number;                         // its number
     ByteText name;                      // its name
-    int field_8;
+    int data_changed;
 #ifdef PORT                                 // what VC6 leaves free for the __int64: the turns'
                                             // files know
-    int field_c;                        // this as a Type_0068fbf0, so g++ mustn't lay it out
+    int field_c;                        // this as a SessionMachine, so g++ mustn't lay it out
                                         // otherwise
 #endif
     __int64 last_heard;                 // when it was last heard of
@@ -242,7 +242,7 @@ struct SessionEntry {
         GUID application;
         DWORD most_players;
         DWORD players;
-        WCHAR *name;                    // what it says of itself (FUN_00696ea0)
+        WCHAR *name;                    // what it says of itself (read_found_session_description)
         WCHAR *password;
         DWORD reserved[2];
         DWORD user[4];
@@ -250,25 +250,25 @@ struct SessionEntry {
 
     __forceinline SessionEntry()
     {
-        field_50.buffer = 0;
-        field_50.init();
+        shown_text.buffer = 0;
+        shown_text.init();
     }
     __forceinline ~SessionEntry()
     {
-        field_50.release();
-        field_50.buffer = 0;
+        shown_text.release();
+        shown_text.buffer = 0;
     }
     __forceinline SessionEntry(const Session &session, const ByteText *name)
     {
         this->session = session;
-        field_50.copy(name);
+        shown_text.copy(name);
     }
     __forceinline SessionEntry(const SessionEntry &other) { copy_construct(other); }
     SessionEntry *copy_construct(const SessionEntry &other);    // the copy constructor
     SessionEntry &assign(const SessionEntry &other);            // assigned
 
     Session session;
-    ByteText field_50;
+    ByteText shown_text;
 };
 
 // The two's arrays; each only resized here
@@ -359,12 +359,12 @@ public:
                                                 // the game starts
     void prepare_session_game(Dialog *page, const SessionSettings *game);   // it's about to
     int read_transfer_messages(Dialog *page, Stream *stream);           // what's said to each
-    int FUN_00649500(Dialog *page, const SessionSettings *game, int *missing,
+    int take_session_settings(Dialog *page, const SessionSettings *game, int *missing,
                       unsigned *changed);       // what has changed
     int ask_for_missing_file(Dialog *page);     // a file that's missing asked for
     void show_file_coming(Dialog *page);        // that it comes, shown
     void show_places(Dialog *page, int missing);            // the places shown
-    void FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned changed);
+    void show_host_game(Dialog *page, const SessionSettings *game, unsigned changed);
     int receive_file(Dialog *page, int transfer, DWORD bits, const ByteText *name);
                                                 // a file comes: 0 if the session's lost
     // The host's: what the players sent

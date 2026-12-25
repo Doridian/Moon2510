@@ -50,17 +50,17 @@ static __forceinline void count_one(CActive *unit)
 static __forceinline void parts_changed(CActive *unit)
 {
     if (has_kind(unit, 0x10c00101))
-        ((CarrierVehicle *)unit)->FUN_00459a70();
+        ((CarrierVehicle *)unit)->find_carrying_mount();
     if (has_kind(unit, 0x20c00101))
-        ((RepairVehicle *)unit)->FUN_0052ed10();
+        ((RepairVehicle *)unit)->find_repair_part();
     if (has_kind(unit, 0x40c00101))
-        ((Transporter *)unit)->LS_00550890();
+        ((Transporter *)unit)->find_transport_mount();
     unit->flags |= FLAG_CHANGED;
 }
 
 // The command 0x11b's: the weapon at the place and the one on it (what's
 // bits 0 and 1) turned into the entries
-void CActive::FUN_00410d60(int what, int place, int entry, int upper)
+void CActive::change_weapon(int what, int place, int entry, int upper)
 {
     if (!player_part())
         return;
@@ -95,11 +95,11 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
             player_part()->say(5, 0);
         else
             player_part()->say(4, 0);
-        player_part()->FUN_004cdbb0(this, 0);
+        player_part()->object_changed(this, 0);
         return;
     }
     pay(this, cost);
-    int change = FUN_00411b00(entry_values[VALUE_MOUNTS + place]);
+    int change = weapon_change_entry(entry_values[VALUE_MOUNTS + place]);
     if (change != -1) {
         WeaponChange *changing = (WeaponChange *)make_map_object(change, 0, 0);
         changing->put_on_unit(this, what, place, entry, upper);
@@ -158,7 +158,7 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
             if (old)
                 remove_child(old, place);
         }
-        player_part()->FUN_004cdbb0(this, 2);
+        player_part()->object_changed(this, 2);
         parts_changed(this);
     }
     count_one(this);
@@ -182,7 +182,7 @@ static __forceinline int paid(CActive *unit, int entry)
 
 // All it holds bettered by what its player's research has; what weapons
 // (0x102) had of ammunition, and whether they look for targets, kept
-void CActive::FUN_004113b0()
+void CActive::improve_weapons()
 {
     int some = 0;
     if (!player_part())
@@ -226,7 +226,7 @@ void CActive::FUN_004113b0()
         }
         if (!what)
             continue;
-        int change = FUN_00411b00(entry_values[VALUE_MOUNTS + place]);
+        int change = weapon_change_entry(entry_values[VALUE_MOUNTS + place]);
         if (change != -1) {
             WeaponChange *changing = (WeaponChange *)make_map_object(change, 0, 0);
             if (entry == -1)
@@ -329,5 +329,5 @@ void CActive::FUN_004113b0()
         count_one(this);
     }
     if (some)
-        player_part()->FUN_004cdbb0(this, 2);
+        player_part()->object_changed(this, 2);
 }

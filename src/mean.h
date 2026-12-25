@@ -8,11 +8,11 @@
 // A mean of the last numbers given (0x24 bytes): made with the two bounds at
 // their highest and no numbers
 struct Mean {
-    int field_0;
-    int field_4;
-    int field_8;
+    int least;
+    int mean;
+    int number_count;
     NumberArray numbers;        // the numbers
-    int field_20;
+    int sum;
 };
 
 extern "C" Mean g_flight_means[2];

@@ -20,11 +20,11 @@ extern "C" NumberArray g_map_surfaces_changed;  // and whether they've changed
 // The tiles to draw again, by cell, in order (WordArray's shape)
 class SortedTileArray : public NumberArray {
 public:
-    int (__stdcall *field_14)(const unsigned *a, unsigned b);   // whether a comes first
+    int (__stdcall *is_before)(const unsigned *a, unsigned b);  // whether a comes first
 };
 extern "C" SortedTileArray g_map_tiles_to_draw;
 
-extern "C" const BYTE DAT_00749433[9];      // which of a player's colours a kind of object has
+extern "C" const BYTE g_map_colour_by_kind[9];  // which of a player's colours a kind of object has
 extern "C" BYTE g_terrain_kinds[256][256];
 
 enum {
@@ -311,7 +311,7 @@ static __forceinline int find_tile(unsigned value)
     int high = g_map_tiles_to_draw.count;
     while (low < high) {
         int middle = (low + high) / 2;
-        if (g_map_tiles_to_draw.field_14((const unsigned *)&g_map_tiles_to_draw.elements[middle], value))
+        if (g_map_tiles_to_draw.is_before((const unsigned *)&g_map_tiles_to_draw.elements[middle], value))
             low = middle + 1;
         else
             high = middle;
@@ -361,10 +361,11 @@ extern "C" int __stdcall mark_on_map(BYTE kind, WORD players, BYTE player, int x
         }
         colour &= LIT;
     } else if (colour == 0 || !(colour & MARKS)) {
-        colour = g_map_mark_colours[player][DAT_00749433[kind >> 4]] | (player & 0xf) << 16 | MARK_ONE
+        colour = g_map_mark_colours[player][g_map_colour_by_kind[kind >> 4]] | (player & 0xf) << 16 | MARK_ONE
             | colour & LIT;
     } else {
-        colour = g_map_mark_colours[player][DAT_00749433[kind >> 4]] | (player & 0xf) << 16 | MARK_MORE
+        colour = g_map_mark_colours[player][g_map_colour_by_kind[kind >> 4]] | (player & 0xf) << 16
+            | MARK_MORE
             | colour & LIT;
     }
     for (int row = top; row <= bottom; row++) {

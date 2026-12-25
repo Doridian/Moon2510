@@ -45,7 +45,7 @@ inline void destruct_elements(LineCharactersArray *elements, int count)
 __forceinline void add_number(LineCharacters &characters, int number)
 {
     int index = characters.count;
-    characters.FUN_00496090(index + 1, -1, 1);
+    characters.set_size(index + 1, -1, 1);
     characters.elements[index] = number;
 }
 
@@ -162,7 +162,7 @@ public:
 // by: its left ('l'), its right ('r') or its middle ('c')
 struct TextTab {
     int tab_place;
-    WORD field_4;
+    WORD side;
 };
 
 class __declspec(novtable) TextTabArray {

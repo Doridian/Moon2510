@@ -96,8 +96,8 @@ public:
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
     ConsoleEntry *limits(ConsoleLimit lowest, ConsoleLimit highest);
-    ConsoleEntry *FUN_006f1430(ConsoleLimit bits);
-    ConsoleEntry *FUN_006f1460(ConsoleLimit value);
+    ConsoleEntry *set_bits(ConsoleLimit bits);
+    ConsoleEntry *set_default(ConsoleLimit value);
 
     void destruct_called();             // the destructor, out of line (src/setup.cpp)
 
@@ -276,7 +276,7 @@ class Console {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int write_to_stream(int a);
     virtual Console *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

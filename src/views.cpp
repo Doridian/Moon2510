@@ -23,7 +23,7 @@ extern "C" int g_message_answer;        // what a message's window was closed wi
 extern "C" void __stdcall remove_shown_window(Window *window);      // taken off the screen
 extern "C" void __stdcall set_tick_rate(int rate);  // the ticks a second set
 extern "C" int __stdcall set_game_paused(int pause);  // the game stopped, or on again
-extern "C" int __stdcall FUN_00699880(int pause);   // the same in a network game
+extern "C" int __stdcall pause_network_game(int pause);  // the same in a network game
 extern "C" int __stdcall set_view_shown(int view, int shown);   // told a view's shown or not
 extern "C" int __stdcall use_view(int view);        // the current one
 extern "C" void place_view_lines();     // the views' and the panels' places
@@ -38,22 +38,22 @@ extern "C" int __stdcall close_screen_windows(int keep);
 extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
 
 // The level's map
-extern "C" int __stdcall FUN_00569ab0(MapScroller *map);        // it's gone
+extern "C" int __stdcall clear_map_scroller(MapScroller *map);  // it's gone
 
 
 
 #include "mapview.h"
 #include "port.h"
 #include "gamestate.h"
-extern "C" int __stdcall FUN_0056c0a0(int x, int y, int keys);
+extern "C" int __stdcall right_clicked_on_small_map(int x, int y, int keys);
 
 // A camera's record filled: the level, where it looks, the layer, and
 // whether at once; -1 for what stays
 extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once);
 
-extern "C" void __stdcall FUN_0064f0c0(int width, int height)
+extern "C" void __stdcall set_screen_size(int width, int height)
 {
-    g_panels_shown.field_2_21 = 0;
+    g_panels_shown.quits_after = 0;
     g_panels_shown.field_3_30 = 0;
     g_screen_width = width;
     g_screen_height = height;
@@ -83,7 +83,7 @@ static __forceinline int make_screen()
     return 1;
 }
 
-extern "C" void __stdcall FUN_0064f0f0(int bar_is_below, DWORD bits, int map_at_far_end)
+extern "C" void __stdcall set_panel_places(int bar_is_below, DWORD bits, int map_at_far_end)
 {
     if (g_game_state < GAME_NONE) {
         g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits)
@@ -95,7 +95,7 @@ extern "C" void __stdcall FUN_0064f0f0(int bar_is_below, DWORD bits, int map_at_
                                 ^ g_panels_shown.bits) & 0xf;
 }
 
-extern "C" int __stdcall FUN_0064f220(DWORD bits)
+extern "C" int __stdcall set_panel_layout(DWORD bits)
 {
     g_panels_shown.bits ^= (g_panels_shown.bits ^ bits) & 0xf;
     close_screen_windows(1);
@@ -103,7 +103,7 @@ extern "C" int __stdcall FUN_0064f220(DWORD bits)
 }
 
 // The money's panel made again
-extern "C" int FUN_006501e0()
+extern "C" int make_top_bar_again()
 {
     if (g_top_bar) {
         g_top_bar->close(-1);
@@ -118,10 +118,10 @@ extern "C" int FUN_006501e0()
     return made;
 }
 
-extern "C" void FUN_00651fe0()
+extern "C" void close_text_line_window()
 {
     Dialog *window = g_focus_window;
-    if (window && window->FUN_0049bd90_s32() && window->control(0x2120))
+    if (window && window->is_dialog() && window->control(0x2120))
         remove_shown_window(window);
 }
 
@@ -181,15 +181,15 @@ extern "C" void __stdcall pause_game(int pause)
     }
 }
 
-extern "C" void __stdcall FUN_00652df0(int pause)
+extern "C" void __stdcall pause_and_show(int pause)
 {
-    FUN_00699880(pause);
+    pause_network_game(pause);
     if (g_interface)
         g_interface->show_pause(pause, 0);
 }
 
 // The middle of the view, or of the screen
-extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen)
+extern "C" RECT __stdcall centred_in_view(const SIZE *size, int screen)
 {
     RECT rect;
     if (!screen && g_view_layout == 4) {
@@ -204,7 +204,7 @@ extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen)
     return rect;
 }
 
-extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
+extern "C" int __stdcall end_game_with_text(const WCHAR *text)
 {
     if (!text) {
         g_message_answer = 6;
@@ -219,7 +219,7 @@ extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
     return 1;
 }
 
-extern "C" void __stdcall FUN_00657bf0(int second)
+extern "C" void __stdcall quit_after_game(int second)
 {
     if (!second)
         g_panels_shown.bits |= 0x200000;
@@ -250,45 +250,45 @@ static __forceinline int slower()
     return g_ticks_a_second;
 }
 
-extern "C" int FUN_0065a860()
+extern "C" int speed_own_game_up()
 {
     if (g_game_state != 2)
         return faster();
     return g_ticks_a_second;
 }
 
-extern "C" int FUN_0065a890()
+extern "C" int slow_own_game_down()
 {
     if (g_game_state != 2)
         return slower();
     return g_ticks_a_second;
 }
 
-extern "C" int FUN_0065a8c0()
+extern "C" int set_own_first_speed()
 {
     if (g_game_state != 2)
         set_tick_rate(20);
     return g_ticks_a_second;
 }
 
-extern "C" int __stdcall FUN_0065a8e0(int rate)
+extern "C" int __stdcall set_speed_unless_network(int rate)
 {
     if (g_game_state != 2)
         set_tick_rate(rate);
     return g_ticks_a_second;
 }
 
-extern "C" int FUN_0065a900()
+extern "C" int speed_up_called()
 {
     return faster();
 }
 
-extern "C" int FUN_0065a920()
+extern "C" int slow_down_called()
 {
     return slower();
 }
 
-extern "C" int FUN_0065a940()
+extern "C" int set_first_speed()
 {
     set_tick_rate(20);
     return g_ticks_a_second;
@@ -299,7 +299,7 @@ extern "C" int FUN_0065a940()
 MapScroller *MapScroller::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    FUN_00569ab0(this);
+    clear_map_scroller(this);
     if (map_image)
         map_image->give_up();
     destruct();
@@ -361,7 +361,7 @@ int MapScroller::own_scroll_down(int value, int last)
     return 0;
 }
 
-int MapScroller::FUN_0065ac00(int x, int y, int keys)
+int MapScroller::own_button_pressed(int x, int y, int keys)
 {
     if (!map_image)
         return 0;
@@ -401,7 +401,8 @@ int MapScroller::own_left_released(int x, int y, int keys)
         }
         parent()->set_focus_child(0, 0);
         if (map_image && contains(x, y))
-            return FUN_0056c0a0(x - map_image->screen_place.left, y - map_image->screen_place.top, keys);
+            return right_clicked_on_small_map(x - map_image->screen_place.left, y
+                                              - map_image->screen_place.top, keys);
     }
     return 0;
 }

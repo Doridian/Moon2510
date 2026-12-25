@@ -26,8 +26,8 @@
 static CountedObject *const g_null_object_unit_list = 0;
 
 // The ids of the lists' own two scripts
-extern "C" const GUID DAT_00748dd8;
-extern "C" const GUID DAT_00748e78;
+extern "C" const GUID g_group_script_id;
+extern "C" const GUID g_ai_group_script_id;
 
 // A script told (handler 0) and its block given back
 static __forceinline void end_script(RunningScript *script)
@@ -38,7 +38,7 @@ static __forceinline void end_script(RunningScript *script)
     }
 }
 
-// What FUN_004c5400 gives, kept until the next
+// What slowest_speeds gives, kept until the next
 extern "C" int g_slowest_speeds[7];
 
 // What's known of a command's type (src/command.cpp)
@@ -46,7 +46,7 @@ extern "C" CommandType *__stdcall command_type_of(int type);
 
 // The list's elements: a unit, held, and its place
 
-UnitListEntry *UnitListEntry::FUN_004c71f0(const UnitListEntry *other)
+UnitListEntry *UnitListEntry::copy(const UnitListEntry *other)
 {
     *this = *other;
     return this;
@@ -82,7 +82,7 @@ __forceinline void UnitListEntryArray::add(const UnitListEntry &element)
 {
     int index = count;
     set_size(index + 1, -1, 1);
-    elements[index].FUN_004c71f0(&element);
+    elements[index].copy(&element);
 }
 
 void UnitListEntryArray::set_size(int size, int grow, int release)
@@ -104,7 +104,7 @@ UnitListEntryArray *UnitListEntryArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-int UnitListEntryArray::FUN_004c6bf0(Stream *stream)
+int UnitListEntryArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -121,7 +121,7 @@ int UnitListEntryArray::FUN_004c6bf0(Stream *stream)
     for (int i = 0; i < count; ++i) {
         UnitListEntry element;
         stream->read_object((CountedObject **)&element.listed_unit);
-        if (!element.place_offset.FUN_006ff990(stream))
+        if (!element.place_offset.read_out_of_line(stream))
             stream->status = 2;
         read_value(stream, element.occupant_here);
         read_value(stream, element.occupant_ahead);
@@ -133,7 +133,7 @@ int UnitListEntryArray::FUN_004c6bf0(Stream *stream)
     return 1;
 }
 
-int UnitListEntryArray::FUN_004c6dc0(Stream *stream)
+int UnitListEntryArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -208,7 +208,7 @@ int UnitList::own_read(Stream *stream)
     owner.unit = this;
     if (!read_running_script(stream, &script, owner))
         return 0;
-    if (!units.FUN_004c6bf0(stream))
+    if (!units.read(stream))
         stream->status = 2;
     read_value(stream, given_index);
     read_value(stream, first_unit_route);
@@ -239,7 +239,7 @@ int UnitList::own_write(Stream *stream)
         return 0;
     if (!write_running_script(stream, script))
         return 0;
-    if (!units.FUN_004c6dc0(stream))
+    if (!units.write(stream))
         stream->status = 2;
     write_value(stream, given_index);
     write_value(stream, first_unit_route);
@@ -262,7 +262,7 @@ int UnitList::own_write(Stream *stream)
     return 1;
 }
 
-int UnitList::FUN_004c1520(int entry, int number)
+int UnitList::make_numbered(int entry, int number)
 {
     if (!own_make_from_entry(entry))
         return 0;
@@ -272,7 +272,7 @@ int UnitList::FUN_004c1520(int entry, int number)
     return 1;
 }
 
-void UnitList::FUN_004c1560(int entry, int number)
+void UnitList::make_again(int entry, int number)
 {
     if (entry != (int)entry_id) {
         if (own_make_from_entry(entry))
@@ -282,13 +282,13 @@ void UnitList::FUN_004c1560(int entry, int number)
     }
 }
 
-void UnitList::FUN_004c1820(int which)
+void UnitList::start_own_script(int which)
 {
     LoadedScript *script;
     if (which)
-        script = load_script_by_id(DAT_00748e78);
+        script = load_script_by_id(g_ai_group_script_id);
     else
-        script = load_script_by_id(DAT_00748dd8);
+        script = load_script_by_id(g_group_script_id);
     this->script = 0;
     if (script) {
         ScriptOwner owner;
@@ -312,7 +312,7 @@ static __forceinline GUID id_of(RunningScript *script)
     return script->script.loaded->script_id;
 }
 
-int UnitList::FUN_004c1880(GUID id)
+int UnitList::change_script(GUID id)
 {
     if (!same_id(id, g_no_guid)) {
         if (script && same_id(id, id_of(script)))
@@ -339,7 +339,7 @@ int UnitList::FUN_004c1880(GUID id)
     return 0;
 }
 
-void UnitList::FUN_004c19a0(GUID *id)
+void UnitList::get_script_id(GUID *id)
 {
     if (script)
         *id = script->script.loaded->script_id;
@@ -388,12 +388,12 @@ void UnitList::own_change_player(PlayerPart *part, int given)
     int i;
     player_part()->remove_group(this);
     for (i = 0; i < units.size(); ++i) {
-        units[i].listed_unit->FUN_0040df50(0);
+        units[i].listed_unit->own_keep_leader(0);
         units[i].listed_unit->ChangePlayer(part, given);
     }
     CActive::own_change_player(part, given);
     for (i = 0; i < units.size(); ++i)
-        units[i].listed_unit->FUN_0040df50(this);
+        units[i].listed_unit->own_keep_leader(this);
     player_part()->add_group(this);
 }
 
@@ -419,30 +419,30 @@ int UnitList::own_give_command(UnitCommand *command)
             taken = call_script_handler(script, command->type);
             break;
         case 1:
-            taken = FUN_006ce280(script, command->type, (signed char)command->parameters[0]);
+            taken = call_script_handler_with(script, command->type, (signed char)command->parameters[0]);
             set_changed();
             break;
         case 2:
-            taken = FUN_006ce280(script, command->type, command->parameters[0]);
+            taken = call_script_handler_with(script, command->type, command->parameters[0]);
             set_changed();
             break;
         case 3:
-            taken = FUN_006ce280(script, command->type, ADDRESS_WORD(command->target_object));
+            taken = call_script_handler_with(script, command->type, ADDRESS_WORD(command->target_object));
             break;
         case 4:
-            taken = FUN_006ce2c0(script, command->type, command->parameters[0],
-                                 command->parameters[1], command->parameters[2]);
+            taken = call_script_handler_with_three(script, command->type, command->parameters[0],
+                                                   command->parameters[1], command->parameters[2]);
             break;
         case 5:
-            taken = FUN_006ce300(script, command->type, command->parameters[0],
-                                 command->parameters[1], command->parameters[2],
-                                 command->parameters[3], command->field_1c);
+            taken = call_script_handler_with_five(script, command->type, command->parameters[0],
+                                                  command->parameters[1], command->parameters[2],
+                                                  command->parameters[3], command->entry);
             break;
         case 6:
-            taken = FUN_006ce350(script, command->type, command->parameters[0],
-                                 command->parameters[1], command->parameters[2],
-                                 command->parameters[3], command->parameters[4],
-                                 command->parameters[5]);
+            taken = call_script_handler_with_six(script, command->type, command->parameters[0],
+                                                 command->parameters[1], command->parameters[2],
+                                                 command->parameters[3], command->parameters[4],
+                                                 command->parameters[5]);
             break;
         default:
             taken = 0;
@@ -458,23 +458,23 @@ int UnitList::own_give_command(UnitCommand *command)
 // Its messages, in the voice of its first unit, by that one's hit points: 0
 // above two thirds, 1 above a third, 2
 
-void UnitList::FUN_004c2250(int message)
+void UnitList::own_say_voice(int message)
 {
     if (player_part()->get_game_interface() && units.size()) {
         WORD hp = units[0].listed_unit->GetHP();
         WORD most = units[0].listed_unit->max_hp();
-        player_part()->FUN_004cb390(
+        player_part()->say_for_unit(
             units[0].listed_unit->voice, message,
             hp > most * 2 / 3 ? 0 : (hp <= most / 3) + 1);
     }
 }
 
-void UnitList::FUN_004c2310(int message, const Position *position)
+void UnitList::own_say_voice_at(int message, const Position *position)
 {
     if (player_part()->get_game_interface() && units.size()) {
         WORD hp = units[0].listed_unit->GetHP();
         WORD most = units[0].listed_unit->max_hp();
-        player_part()->FUN_004cb3d0(
+        player_part()->say_for_unit_at(
             units[0].listed_unit->voice, message, position,
             hp > most * 2 / 3 ? 0 : (hp <= most / 3) + 1);
     }
@@ -545,7 +545,7 @@ int UnitList::let_go_of_unit(CountedObject *unit, int force, int told, int mark)
 
 // A unit joins, if it doesn't move and is of the list's kind: on the
 // ground (0, 1), afloat (2), flying (3 to 5). The first sets the kind.
-int UnitList::FUN_004c2a70(CActive *unit)
+int UnitList::add_unit(CActive *unit)
 {
     if (unit->IsMoving())
         return 0;
@@ -616,7 +616,7 @@ int UnitList::FUN_004c2a70(CActive *unit)
         unit->flags |= FLAG_IN_GROUP;
         ((Vehicle *)unit)->kept_way = 0;
         find_slowest_speeds();
-        if (FUN_0049bd90_s134() || FUN_0049bd90_s133() || FUN_0049bd90_s132()) {
+        if (hides_friends() || jams_enemies() || has_radar()) {
             if (!unit->player_part()->get_ai()->is_idle()) {
                 set_light_mode(2);
                 for (int i = 0; i < units.count; ++i)
@@ -696,7 +696,7 @@ void UnitList::own_set_cursors(CursorTable *cursors)
         cursors->cursors.cursor_by_target[55] = 9;
     }
     for (int i = 0; i < units.size(); ++i) {
-        if (units[i].listed_unit->FUN_00546c40_s294() & 1) {
+        if (units[i].listed_unit->weapon_kinds() & 1) {
             cursors->cursors.cursor_by_target[16] = 16;
             cursors->cursors.cursor_by_target[17] = 16;
             cursors->cursors.cursor_by_target[18] = 16;
@@ -711,7 +711,7 @@ void UnitList::own_set_cursors(CursorTable *cursors)
     }
 }
 
-int UnitList::FUN_004c32c0(int slot, WideText *out)
+int UnitList::own_command_state_text(int slot, WideText *out)
 {
     const WCHAR *text;
     if (script->script.loaded->handlers.elements[slot].function)
@@ -735,7 +735,7 @@ static __forceinline int way_out(MapObject *unit)
     return -1;
 }
 
-void UnitList::put_occupants_back(int found)
+void UnitList::take_occupants_off(int found)
 {
     int i;
     if (found) {
@@ -779,7 +779,7 @@ void UnitList::put_occupants_back(int found)
     }
 }
 
-void UnitList::FUN_004c3680()
+void UnitList::restore_occupants()
 {
     for (int i = 0; i < units.count; ++i) {
         int x = high_byte(units.elements[i].listed_unit->position.x);
@@ -856,7 +856,7 @@ int UnitList::list_route_regions(RegionArray *regions, unsigned __int64 route,
 
 // The first one's route for another, once it has been sent (bit 3): the
 // regions it goes through are added to the array
-__int64 UnitList::FUN_004c59f0(CActive *unit, RegionArray *regions)
+__int64 UnitList::route_for(CActive *unit, RegionArray *regions)
 {
     for (int i = 0; i < units.count; ++i) {
         if (units.elements[i].listed_unit == unit) {
@@ -864,11 +864,11 @@ __int64 UnitList::FUN_004c59f0(CActive *unit, RegionArray *regions)
                 units.elements[i].state_bits &= ~8;
                 if (list_route_regions(regions, first_unit_route, unit))
                     return first_unit_route | (__int64)0x400000000000000;
-                put_occupants_back(units.elements[i].state_bits & 0x20);
+                take_occupants_off(units.elements[i].state_bits & 0x20);
                 units.elements[i].state_bits &= ~0x20;
                 return 0;
             }
-            put_occupants_back(units.elements[i].state_bits & 0x20);
+            take_occupants_off(units.elements[i].state_bits & 0x20);
             units.elements[i].state_bits &= ~0x20;
             return 0;
         }
@@ -902,7 +902,7 @@ void UnitList::own_stop_moving()
 {
     int x, y, z;
     BYTE angle;
-    ((Vehicle *)units[0].listed_unit)->FUN_004b29a0(&x, &y, &z, &angle);
+    ((Vehicle *)units[0].listed_unit)->end_way_at_next_tile(&x, &y, &z, &angle);
     first_x = x;
     sent_x = x;
     first_y = y;
@@ -924,7 +924,7 @@ void UnitList::own_stop_moving()
 
 // What's asked of all of them
 
-int UnitList::FUN_004c14c0(int players)
+int UnitList::is_any_unit_seen_by(int players)
 {
     int all = 0;
     for (int i = 0; i < units.count; ++i) {
@@ -940,7 +940,7 @@ void UnitList::own_end_command(UnitCommand *command, int done)
     CActive::end_command(command, done);
 }
 
-void UnitList::FUN_004c2820(UnitCommand *command)
+void UnitList::give_command_to_each(UnitCommand *command)
 {
     for (int i = 0; i < units.count; ++i)
         units.elements[i].listed_unit->give_command(command);
@@ -956,7 +956,7 @@ void UnitList::own_set_told(int on, int told)
 // Its units' hit points, the most they can have, how many they are, and
 // how much ammunition they have in hundredths, -1 if none needs any
 
-void UnitList::FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo)
+void UnitList::add_up(int *hp, int *max_hp, int *count, int *ammo)
 {
     *hp = 0;
     *max_hp = 0;
@@ -965,7 +965,7 @@ void UnitList::FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo)
     for (int i = 0; i < units.count; ++i) {
         *hp += units.elements[i].listed_unit->GetHP();
         *max_hp += units.elements[i].listed_unit->max_hp();
-        int left = units.elements[i].listed_unit->FUN_00415120();
+        int left = units.elements[i].listed_unit->harm_in_20_ticks();
         if (left != -1) {
             if (*ammo == -1)
                 *ammo = 0;
@@ -974,7 +974,7 @@ void UnitList::FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo)
     }
 }
 
-CActive *UnitList::FUN_004c2f70()
+CActive *UnitList::get_given_unit()
 {
     if (units.count)
         return units.elements[given_index].listed_unit;
@@ -995,7 +995,7 @@ int UnitList::is_in_place(int index)
     return 0;
 }
 
-void UnitList::FUN_004c4150(CActive *unit)
+void UnitList::let_go_and_tell(CActive *unit)
 {
     let_go_of_unit(unit, 1, 1, 0);
 }
@@ -1128,34 +1128,34 @@ int UnitList::own_distance_to(int x, int y)
     return down / 2 + along;
 }
 
-int UnitList::FUN_004c4d90()
+int UnitList::own_raises_ranks()
 {
     for (int i = 0; i < units.count; ++i)
-        if (units.elements[i].listed_unit->FUN_0049bd90_s131())
+        if (units.elements[i].listed_unit->raises_ranks())
             return 1;
     return 0;
 }
 
-int UnitList::FUN_004c4de0()
+int UnitList::own_has_radar()
 {
     for (int i = 0; i < units.count; ++i)
-        if (units.elements[i].listed_unit->FUN_0049bd90_s132())
+        if (units.elements[i].listed_unit->has_radar())
             return 1;
     return 0;
 }
 
-int UnitList::FUN_004c4e30()
+int UnitList::own_jams_enemies()
 {
     for (int i = 0; i < units.count; ++i)
-        if (units.elements[i].listed_unit->FUN_0049bd90_s133())
+        if (units.elements[i].listed_unit->jams_enemies())
             return 1;
     return 0;
 }
 
-int UnitList::FUN_004c4e80()
+int UnitList::own_hides_friends()
 {
     for (int i = 0; i < units.count; ++i)
-        if (units.elements[i].listed_unit->FUN_0049bd90_s134())
+        if (units.elements[i].listed_unit->hides_friends())
             return 1;
     return 0;
 }
@@ -1168,7 +1168,7 @@ int UnitList::own_is_moving()
     return 0;
 }
 
-void UnitList::FUN_004c5160()
+void UnitList::place_in_rows()
 {
     for (int i = 0; i < units.count; ++i) {
         units.elements[i].place_offset.x = i % 4;
@@ -1179,7 +1179,7 @@ void UnitList::FUN_004c5160()
 // Its speeds, by the kinds of ground; the last three are a unit's own where
 // the list has 0
 
-const int *UnitList::FUN_004c5400(CActive *unit)
+const int *UnitList::slowest_speeds(CActive *unit)
 {
     g_slowest_speeds[0] = speeds[0];
     g_slowest_speeds[1] = speeds[1];
@@ -1195,7 +1195,7 @@ const int *UnitList::FUN_004c5400(CActive *unit)
     return g_slowest_speeds;
 }
 
-void UnitList::FUN_004c54b0(int on)
+void UnitList::set_places_kept(int on)
 {
     for (int i = 0; i < units.size(); ++i) {
         if (on) {
@@ -1211,12 +1211,12 @@ void UnitList::FUN_004c54b0(int on)
     }
 }
 
-void UnitList::FUN_004c5ae0(CActive *)
+void UnitList::restore_occupants_for(CActive *)
 {
-    FUN_004c3680();
+    restore_occupants();
 }
 
-void UnitList::FUN_004c5af0(CountedObject *unit)
+void UnitList::unit_arrived(CountedObject *unit)
 {
     for (int i = 0; i < units.count; ++i) {
         if (units.elements[i].listed_unit == unit) {
@@ -1226,7 +1226,7 @@ void UnitList::FUN_004c5af0(CountedObject *unit)
     }
 }
 
-int UnitList::FUN_004c5b40(CActive *unit, CActive *other)
+int UnitList::asks_to_go_first(CActive *unit, CActive *other)
 {
     if (unit->get_leader() != other->get_leader())
         return 0;
@@ -1259,7 +1259,7 @@ int UnitList::first_unit_layer()
 
 // The places turned, by the angle: a quarter, a half, three quarters
 
-void UnitList::FUN_004c6b00(int angle)
+void UnitList::turn_places(int angle)
 {
     int i;
     switch (angle) {
@@ -1321,7 +1321,7 @@ void UnitList::send_to_places(int x, int y, int layer)
         return;
     }
     if (!(native_flags & 1) && !(native_flags & 0x10000000)) {
-        put_occupants_back(1);
+        take_occupants_off(1);
         WORD limits[8];
         limits[0] = 0;
         limits[1] = 0x40;
@@ -1364,7 +1364,7 @@ void UnitList::send_to_places(int x, int y, int layer)
                 if (building) {
                     Position point(0, 0, 0);
                     int direction;
-                    building->best_weapon_range(&point, &direction);
+                    building->place_outside_door(&point, &direction);
                     sent_x = point.x >> 8;
                     sent_y = point.y >> 8;
                     sent_layer = building->position.z >> 13;
@@ -1387,7 +1387,7 @@ void UnitList::send_to_places(int x, int y, int layer)
             units.elements[i].state_bits |= 0x20;
             send(i, sent_x, sent_y, sent_layer);
         }
-        FUN_004c3680();
+        restore_occupants();
         for (i = 0; i < units.count; ++i) {
             if (!units.elements[i].listed_unit->IsMoving() && is_in_place(i)
                 && can_take_route(i, first_unit_route, high_byte(units.elements[i].listed_unit->position.x),
@@ -1453,7 +1453,7 @@ int UnitList::own_tick(int)
             }
             if (arrived) {
                 if (sent_x == first_x && sent_y == first_y && sent_layer == first_layer) {
-                    if (native_flags & 0x20000000 && !LS_004c50f0() && !(native_flags & 0x10000000)) {
+                    if (native_flags & 0x20000000 && !is_flying() && !(native_flags & 0x10000000)) {
                         for (int n = 0; n < units.count; ++n) {
                             int x = within(units.elements[n].place_offset.x + first_x,
                                            units.elements[n].listed_unit->level_left(),
@@ -1488,7 +1488,7 @@ int UnitList::own_tick(int)
         }
         if (flags & FLAG_EXISTS)
             return 1;
-        LS_004c36d0();
+        let_go_of_those_standing();
         if (units.count)
             return 1;
     } __except (1) {
@@ -1496,7 +1496,7 @@ int UnitList::own_tick(int)
     return 0;
 }
 
-void UnitList::LS_004c36d0()
+void UnitList::let_go_of_those_standing()
 {
     int count = units.count;
     for (int i = 0; i < count; )
@@ -1526,12 +1526,12 @@ int UnitList::own_has_command(int slot)
     return 0;
 }
 
-int UnitList::LS_004c4970()
+int UnitList::is_afloat()
 {
     return native_flags & 4;
 }
 
-int UnitList::LS_004c50f0()
+int UnitList::is_flying()
 {
     return native_flags & 1;
 }
@@ -1545,7 +1545,7 @@ int UnitList::has_repair_vehicle()
 }
 
 // A number kept within two others
-extern "C" int __stdcall LS_004c7730(const int &value, const int &least, const int &most)
+extern "C" int __stdcall within_limits(const int &value, const int &least, const int &most)
 {
     if (value < least)
         return least;

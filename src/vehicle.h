@@ -121,10 +121,10 @@ extern "C" unsigned __int64 __stdcall find_route(int x, int y, int layer, int to
 // 00732688 0073619c.)
 class Vehicle : public ScriptedUnit {
 public:
-    virtual void FUN_004b32c0(Position *position, BYTE *facing, PlayerPart *part);
-    virtual void LS_004b3bc0(Position *position, BYTE *facing);         // put at a position
+    virtual void put_down_at(Position *position, BYTE *facing, PlayerPart *part);
+    virtual void start_fall_at(Position *position, BYTE *facing);       // put at a position
                                         // in the air
-    virtual int FUN_004b2d20(const Position *position);
+    virtual int is_in_or_enters_tile_of(const Position *position);
 
     // Its own of what the base has
     int own_make_from_entry(int entry);  // made from a parameter entry
@@ -132,7 +132,7 @@ public:
     void own_leave_map(int how);
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
-    int FUN_004a5f90(int x, int y, int z, int facing);  // taken off its tile, put on another
+    int own_move_to_tile(int x, int y, int z, int facing);  // taken off its tile, put on another
     int FUN_004a92a0();                 // whether it flies
     int own_is_flier_down();            // whether it flies, and is down
     void own_move_to_point(int x, int y, int z); // what its script asks for,
@@ -143,7 +143,7 @@ public:
     void own_fly_to_exact_point(int x, int y, int z);
     void own_move_one_step_towards(int x, int y, int z);
     void own_move_steps_towards(int x, int y, int z, int steps);
-    void FUN_004b5ca0(CActive *object);         // MoveToObject
+    void go_to_object(CActive *object);         // MoveToObject
     void own_move_to_object(CountedObject *object);
     void own_stop_moving();             // actions 10, 11, 9
     void own_land();                    // and 12
@@ -161,7 +161,7 @@ public:
     int own_weapon_count();             // how many weapons it has
     int own_firing_kind_of_weapon(int weapon);  // its weapons, by number; those that
     int own_range_of_weapon(int weapon);  // do something take -1 for all of them
-    int FUN_004b6470(int weapon);
+    int own_range_with_rank_of_weapon(int weapon);
     void own_fire_weapon_at_object(int weapon, CountedObject *object, int shots);
     void own_fire_weapon_at_tile(int weapon, int x, int y, int z, int shots);
     int own_check_shot_at_object(int weapon, CountedObject *object);
@@ -169,19 +169,19 @@ public:
     void own_set_weapon_seeks_targets(int weapon, int on);
     void own_clear_weapon_target(int weapon);
     int own_weapon_waits_for_ammunition(int weapon);
-    int FUN_004b69e0(int weapon);
-    int FUN_004b6aa0();                 // whether a mount of the kind 0x802 has
-    int FUN_004b6b30();                 // the bit 0, 1, 2 or 3
-    int FUN_004b6bc0();
-    int FUN_004b6c50();
-    void FUN_004b6d10();                // the last that shot at it forgotten
+    int own_weapon_flag_1(int weapon);
+    int own_raises_ranks();             // whether a mount of the kind 0x802 has
+    int own_has_radar();                // the bit 0, 1, 2 or 3
+    int own_jams_enemies();
+    int own_hides_friends();
+    void own_forget_last_shooter();     // the last that shot at it forgotten
     void own_set_followed(CountedObject *object);
     void own_say_by_number(int number);  // one of seven messages, 0 to 6
     int own_direction_to_object(MapObject *object);  // the angle to an object
     int own_direction_to_tile(int x, int y, int z);  // and to a tile
     int own_weapon_direction_to_object(int weapon, CountedObject *object);  // 141 to 143
     int own_weapon_direction_to_tile(int weapon, int x, int y, int z);
-    int FUN_004b72c0(int weapon);
+    int own_weapon_turns_all_round(int weapon);
     void own_set_makes_room(int on);    // FLAG_STAYS_BY_ORDER cleared, or set
     int own_makes_room();               // whether neither of FLAGS_STAYS is set
     int own_find_supply_place();        // where the building of kind 8 it finds
@@ -193,34 +193,34 @@ public:
     int own_supply_exit_layer();
     int own_is_in_supply_building();    // whether that one works
     int own_is_supply_building_at(int x, int y, int z);  // the same of the one at a tile
-    BYTE FUN_004b50b0();                // field_179
+    BYTE own_rotor_angle();             // rotor_angle
     void own_get_target_point(Position *out);  // its position, by top_height higher
-    int FUN_004b58d0();                 // its height with twice that
+    int own_height_of_top();            // its height with twice that
     void own_show_on_tiles(int shown);
-    void FUN_004b2de0(Position *position, BYTE *facing, int down); // put at a point
-    void FUN_004b3290(CountedObject *building, int in);
-    void FUN_004b2c90(Position *position, BYTE *facing);        // the middle of the
+    void own_put_at_door(Position *position, BYTE *facing, int down); // put at a point
+    void own_has_left_building(CountedObject *building, int in);
+    void own_next_position(Position *position, BYTE *facing);   // the middle of the
                                         // tile it's in, or steps to
-    void FUN_004b7b80();                // its script's events 0 to 5
-    void FUN_004b7b90(CountedObject *weapon);
-    void FUN_004b7bb0(CountedObject *weapon);
-    int FUN_004b7bd0(CountedObject *weapon, CountedObject *target);      // 1 if the script keeps it from shooting
-    void FUN_004b7c00(CountedObject *weapon, int why);
-    void FUN_004b7c30(int ticks);
+    void own_tell_attacked();           // its script's events 0 to 5
+    void own_tell_ammunition_low(CountedObject *weapon);
+    void own_tell_ammunition_short(CountedObject *weapon);
+    int own_tell_enemy_found(CountedObject *weapon, CountedObject *target);  // 1 if the script keeps it from shooting
+    void own_tell_target_gone(CountedObject *weapon, int why);
+    void own_tell_served(int ticks);
     void own_fill_weapon(MapObject *weapon);
     void own_set_cursors(class CursorTable *cursors); // what a click on each kind of thing does
-    void FUN_004a7db0();
+    void own_disable();
     int own_tick_fall();                // a tick of its fall, 1 if it isn't falling; the
                                         // first game's is empty
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped, as its script is
-    void own_set_done(int on);          // FLAG_STAYS_FOR_ACTION cleared, or set
+    void own_set_gives_way(int on);     // FLAG_STAYS_FOR_ACTION cleared, or set
 
     // Its other functions
     int own_is_on_ground();             // whether it's on the ground
-    int LS_004b7150();                  // MOVES_CAN_BE_CARRIED
-    int LS_004b78e0(int weapon);        // whether a weapon has bit 0x100 of field_72,
+    int own_can_be_transported();       // MOVES_CAN_BE_CARRIED
+    int own_can_weapon_hit_ground(int weapon);  // whether a weapon has bit 0x100 of field_72,
                                         // or any of them for -1
     CountedObject *own_get_last_shooter();
     int own_found_object_x();           // x, y and the layer of what
@@ -228,13 +228,13 @@ public:
     int own_found_object_layer();
     // A place to go to from x, y within as many steps: how many it takes, 0x7fffffff if
     // there's none; the way it goes first left in x and y
-    int FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict);
-    int LS_004b2800();                  // whether it can start at once
-    void LS_004b2930(int x, int y, int size);   // the heights its route has taken, from a tile
+    int find_free_air_place(int left, __int64 ways, int *x, int *y, int strict);
+    int is_in_step();                   // whether it can start at once
+    void give_up_route_heights(int x, int y, int size);  // the heights its route has taken, from a tile
                                         // on, given back, and no more of it left than two steps
-    void LS_004b4030();                 // its rotor turning at full speed at once
-    void LS_004b4050();                 // and a tick of it
-    void FUN_004b2fc0(CActive *building, const Position *position);
+    void start_rotor_at_once();         // its rotor turning at full speed at once
+    void tick_rotor();                  // and a tick of it
+    void own_send_on_from_building(CActive *building, const Position *position);
                                         // sent on to a position, if it was sent to the building
                                         // or to one of those with it
     static const Vftable vftable;
@@ -249,25 +249,25 @@ public:
     int own_carry_out_action();         // a tick of its action
     __forceinline int shares_air();
     __forceinline void drop();
-    void FUN_004a8a40();                // actions 2 to 12 taken up
+    void take_up_movement();            // actions 2 to 12 taken up
     void turn_in_place(BYTE angle, WORD height);    // turned to an angle where it is
-    void FUN_004a9070(BYTE angle);
+    void start_turn_to(BYTE angle);
     int tick_move();                    // a tick of its move: whether it still moves
-    void FUN_004a9150();                // FLAG_KEEPS_HEIGHT cleared
-    int FUN_004a9330();                 // on the ground: a tick of the step, 0 as it ends; and
+    void forget_height_to_keep();       // FLAG_KEEPS_HEIGHT cleared
+    int move_on_ground();               // on the ground: a tick of the step, 0 as it ends; and
     int begin_next_step();              // the next one begun, 0 if it takes no time
     int move_on_in_air();               // the same in the air (GOES_IN_AIR and GOES_IN_AIR_4)
-    int FUN_004ad420();
-    int FUN_004b1e30();                 // and for GOES_IN_AIR_5: a tick, and no next one
+    int begin_next_step_in_air();
+    int move_on_as_kind_5();            // and for GOES_IN_AIR_5: a tick, and no next one
     // Where it's to go: -1 for where it is, an angle to end at (0xff none), how
     // many steps at most (-1 as many as it takes). flags: 2, 4 and 8 for
     // DESTINATION_GIVES_WAY, _NEAR_ENOUGH and _CAN_CHANGE; 1 isn't asked for again
     void set_destination(int x, int y, int z, BYTE angle, BYTE flags, int steps);
-    void FUN_004b29a0(int *x, int *y, int *z, BYTE *angle);     // the destination made the
+    void end_way_at_next_tile(int *x, int *y, int *z, BYTE *angle);  // the destination made the
                                         // tile it's in, or steps to
-    int FUN_004b2a90(int *x, int *y, int *z, BYTE *angle);  // that tile
-    int FUN_004b2c10(int x, int y, int z);  // whether it steps to that one
-    int FUN_004b5210(int index);        // whether a place in its route is taken up
+    int find_next_tile(int *x, int *y, int *z, BYTE *angle);  // that tile
+    int steps_to(int x, int y, int z);      // whether it steps to that one
+    int takes_height(int index);        // whether a place in its route is taken up
     Weapon *weapon(int index);                  // a weapon, by number
     int number_for_script(CountedObject *weapon);  // and its number
     CountedObject *get_followed_object();
@@ -278,9 +278,9 @@ public:
     void leave_track_on(int ground, int x, int y, int layer); // a mark left on kinds 1 and 3
     void occupy_heights(int on, int x, int y, int from, int to, int size);  // heights at a
                                         // tile taken or given back
-    WORD FUN_004b23e0(WORD heights, WORD taken, BYTE *flags, int size);     // the heights a
+    WORD add_next_heights(WORD heights, WORD taken, BYTE *flags, int size);  // the heights a
     WORD reachable_heights(WORD heights, WORD taken, int up, int size, int climb);  // vehicle can
-    WORD FUN_004b26f0(WORD from, WORD through, WORD to);                    // go to
+    WORD heights_between(WORD from, WORD through, WORD to);                 // go to
     int hover_over_tile(int x, int y, int *height);  // flying on the spot: 8 or an error, or
                                         // how far to go up or down, over a tile
     int next_way(int x, int y, int layer, int next);        // the way to go on from a tile:
@@ -342,8 +342,8 @@ public:
     RegionArray route_regions;
     BYTE routed_x;
     BYTE routed_y;
-    WORD field_156;
-    WORD field_158;
+    WORD room_search_number;
+    WORD room_search_ticks;
     BYTE waited_way;
     WORD way_wait_ticks;
     WORD step_ticks;
@@ -365,8 +365,8 @@ public:
     signed char step_roll;              // its roll as it turns
     BYTE step_end_tilt;
     BYTE step_tilt;
-    BYTE wheel_frame;                   // how fast its rotor turns, times six (MOVES_WITH_ROTOR)
-    BYTE field_179;                     // the angle of its rotor
+    BYTE rotor_speed;                   // how fast its rotor turns, times six (MOVES_WITH_ROTOR)
+    BYTE rotor_angle;                   // the angle of its rotor
     CountedObject *moving_effects[2];   // what it leaves behind it as it moves, and what its
                                         // tile's ground does (replace_effects)
     CountedObject *ground_effects[2];
@@ -393,17 +393,17 @@ public:
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped, as its script is
     int own_tick_fall();                // every 12th time, it looks around it
-    void FUN_00532ca0();                // what's laid around it seen by its players
-    WORD FUN_00533da0();                // its ammunition with its weapons',
-    WORD FUN_00533dc0();                // and the most
+    void own_find_mines_around();       // what's laid around it seen by its players
+    WORD ammo_with_mines();             // its ammunition with its weapons',
+    WORD max_ammo_with_mines();         // and the most
     void own_start_laying();            // told to lay, whether it lays,
     int own_is_laying();                // whether it has any to, and how many
     int own_has_mines();
     int own_mines_left();
     int own_can_lay_mine_at(int x, int y, int z);  // whether it can lay at a tile
-    int FUN_00534460(int x, int y, int z, int to_x, int to_y, int to_z);    // an
-    int FUN_00534520(int x, int y, int z, int to_x, int to_y, int to_z);    // area to cover, in
-    int FUN_005345e0(int x, int y, int z, int to_x, int to_y, int to_z);    // the ways 1 to 3
+    int own_lay_in_rows(int x, int y, int z, int to_x, int to_y, int to_z);  // an
+    int own_lay_every_other(int x, int y, int z, int to_x, int to_y, int to_z);  // area to cover, in
+    int own_lay_by_chance(int x, int y, int z, int to_x, int to_y, int to_z);  // the ways 1 to 3
     int own_lay_along_line(int x, int y, int z, int to_x, int to_y, int to_z);  // a line
     int own_add_tile_to_lay(int x, int y, int z);  // one more tile
     void own_clear_tiles_to_lay();      // nothing left to do
@@ -413,26 +413,26 @@ public:
     int own_next_laying_layer();
     int own_find_next_laying_tile();    // on to the one after
     int own_is_laying_area();           // in the ways 1 to 3, 1, 2, 3 and 4
-    int FUN_005350f0();
-    int FUN_00535120();
-    int FUN_00535150();
+    int own_is_laying_in_rows();
+    int own_is_laying_every_other();
+    int own_is_laying_by_chance();
     int own_is_laying_tiles();
 
     // Its other functions
-    void FUN_005327a0();                // action 13 taken up: it starts to lay
-    void FUN_005329e0();                // what's laid in front of it hit
-    int FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD to_z, int way);
+    void take_up_laying();              // action 13 taken up: it starts to lay
+    void hit_mines_ahead();             // what's laid in front of it hit
+    int set_area(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD to_z, int way);
                                         // an area set, and its first tile found
-    int FUN_00533200();                 // the next tile: 1, row by row
-    int FUN_00533480();                 // every other one of each row
-    int FUN_00533880();                 // by chance, at most four on
-    int FUN_00533b50();                 // the next in the list
+    int next_tile_row_by_row();         // the next tile: 1, row by row
+    int next_tile_every_other();        // every other one of each row
+    int next_tile_by_chance();          // by chance, at most four on
+    int next_tile_in_list();            // the next in the list
     int can_lay_at(int x, int y, int z);    // whether it can lay at a tile
     void add_ammunition(int id, int count);  // ammunition put in; the entry isn't used
-    int FUN_00533e00(PositionArray *points);    // the list copied out, in the way 4
-    int FUN_00534050(Position *point);          // the next tile, in the way 4
-    int FUN_005340a0(Position *point, int *direction); // and in the others
-    void FUN_00534100();                // two effects, at two places of its mesh
+    int get_tile_list(PositionArray *points);   // the list copied out, in the way 4
+    int get_next_listed_tile(Position *point);  // the next tile, in the way 4
+    int get_next_tile(Position *point, int *direction); // and in the others
+    void show_laying_effects();         // two effects, at two places of its mesh
 
     // The mesh's third animation back from the tile, frame by frame
     __forceinline void raise()

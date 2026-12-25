@@ -57,10 +57,10 @@ public:
 // What a building's button of a kind of vehicle has: the kind (group), and the group those
 // made of it are put in, -1 for none
 struct GroupButton {
-    __forceinline GroupButton() : group(-1), field_4(-1) {}
+    __forceinline GroupButton() : group(-1), group_number(-1) {}
 
     int group;                          // the kind of vehicle
-    int field_4;
+    int group_number;
 };
 
 // The base of the array below, by its vtable, which its destructor stores
@@ -312,15 +312,15 @@ public:
     {
         if (!field_8) {
             field_8 = 1;
-            if (field_c)
+            if (is_on)
                 order_possible();
         }
     }
     void research_done(int item);       // a research item done
 
-    int field_4;
+    int records_taken;
     int field_8;
-    int field_c;
+    int is_on;
     int race;                           // the race
     ProductionRecordArray records;      // the records, as g_kept_records has the race's
 };
@@ -371,7 +371,7 @@ struct CommandMessage {
     BYTE unknown_09[3];
     WORD command_type;                  // its type (src/command.h),
     BYTE parameters[6];                 // its parameters,
-    int field_14;                       // its +0x18 to +0x20
+    int parameter;                      // its +0x18 to +0x20
     int field_18;
     int field_1c;
     int target_number;                  // its target's number, or 0
@@ -426,13 +426,13 @@ struct RecordMessage {
     int size;                           // how many bytes in all
     BYTE player;                        // the player's number
     BYTE unknown_09[3];
-    int field_c;                        // the record's +0x4 to +0x18
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    GUID field_24;
+    int record_id;                      // the record's +0x4 to +0x18
+    int product;
+    int kind_flags;
+    int build_ticks;
+    int cost;
+    int shield;
+    GUID script_id;
     struct Place {                      // the record's places:
         int equipment;                  // the equipment,
         int entry_in_equipment;         // and what's in its own place

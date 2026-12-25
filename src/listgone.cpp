@@ -23,7 +23,7 @@ ListTextArray *ListTextArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-TextSizeArray *TextSizeArray::LS_0064a9a0(unsigned flags)
+TextSizeArray *TextSizeArray::own_deleting_destructor(unsigned flags)
 {
     array_destruct(this);
     if (flags & 1)
@@ -61,7 +61,7 @@ ListControl *ListControl::own_deleting_destructor(unsigned flags)
         shown_lines.elements = 0;
     }
     set_vftable(&shown_lines, &ArrayRoot::vftable);
-    array_destruct(&field_b4);
+    array_destruct(&line_data);
     array_destruct(&selected_marks);
     array_destruct(&text_sizes);
     ::destruct(&texts);

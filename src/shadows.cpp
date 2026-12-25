@@ -15,14 +15,14 @@
 extern "C" int g_shadows_on;            // the shadows are drawn (Graph.Mesh.Shadows)
 extern "C" int g_moving_shadows_on;     // and those of what moves
 extern "C" int g_shadow_flying_height;  // how high above the ground the flying ones are,
-extern "C" int DAT_00748ed0;            // and how deep in the water what swims lies
-extern "C" float DAT_007501bc;          // how high AT_A_HEIGHT is, in tiles
-extern "C" Texture *DAT_009db850;           // the shadows of the kinds 2 to 5, an image each
-extern "C" const char DAT_00750be8[];   // the picture for testing
-extern "C" float DAT_007501ec;          // the kinds 2 to 5's rectangle around their middle: left,
-extern "C" float DAT_007501f0;          // right,
-extern "C" float DAT_007501f4;          // top,
-extern "C" float DAT_007501f8;          // bottom
+extern "C" int g_floating_depth;        // and how deep in the water what swims lies
+extern "C" float g_ship_shadow_height;  // how high AT_A_HEIGHT is, in tiles
+extern "C" Texture *g_shadow_pictures;      // the shadows of the kinds 2 to 5, an image each
+extern "C" const char g_test_shadow_texture_name[];  // the picture for testing
+extern "C" float g_shadow_picture_left;  // the kinds 2 to 5's rectangle around their middle: left,
+extern "C" float g_shadow_picture_right;  // right,
+extern "C" float g_shadow_picture_top;  // top,
+extern "C" float g_shadow_picture_bottom;  // bottom
 
 // The node's rows, times a place's part along them
 #define NODE(row, axis, by) ((double)g_node_to_map.rows[row][axis] * (by))
@@ -72,7 +72,7 @@ extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
     if (!texture)
         return;
     if (g_tests_shadows) {
-        Texture *test = find_texture(DAT_00750be8);
+        Texture *test = find_texture(g_test_shadow_texture_name);
         if (test)
             ++test->references;
         test->use(0, 0x1000);
@@ -112,18 +112,18 @@ extern "C" void __stdcall draw_sun_shadow(int direction, GeometryMesh *mesh)
 extern "C" void __stdcall draw_shadow_picture(int image)
 {
     if (g_tests_shadows) {
-        Texture *test = find_texture(DAT_00750be8);
+        Texture *test = find_texture(g_test_shadow_texture_name);
         if (test)
             ++test->references;
         test->use(image, 0x1000);
         if (test)
             test->release_reference();
     } else {
-        DAT_009db850->use(image, 0x1000);
+        g_shadow_pictures->use(image, 0x1000);
     }
     g_write_depth(0);
     Corners corners;
-    corners.put(DAT_007501ec, DAT_007501f0, DAT_007501f4, DAT_007501f8);
+    corners.put(g_shadow_picture_left, g_shadow_picture_right, g_shadow_picture_top, g_shadow_picture_bottom);
     float first_x = corners.first(corners.x), last_x = corners.last(corners.x);
     float first_y = corners.first(corners.y), last_y = corners.last(corners.y);
     Colour color;
@@ -132,8 +132,9 @@ extern "C" void __stdcall draw_shadow_picture(int image)
     color.parts[2] = 0.0f;
     color.parts[3] = g_colour_scale;
     g_draw_ground_rectangle((int)first_x, (int)first_y, (int)(last_x + 1.0), (int)(last_y + 1.0), corners.x[0],
-                            corners.y[0], (g_sun_direction - 0x40) & 0xff, DAT_007501f4, -DAT_007501f0,
-                            DAT_007501f8, -DAT_007501ec, &color, 1);
+                            corners.y[0], (g_sun_direction - 0x40) & 0xff, g_shadow_picture_top,
+                            -g_shadow_picture_right,
+                            g_shadow_picture_bottom, -g_shadow_picture_left, &color, 1);
     g_write_depth(1);
 }
 
@@ -305,7 +306,7 @@ extern "C" void draw_shadows()
     for (int i = 0; i < g_seen_objects.count; i++) {
         MapObject *object = g_seen_objects.elements[i];
         GeometryMesh *mesh = (GeometryMesh *)object->mesh;
-        switch (object->FUN_00477680()) {
+        switch (object->get_shadow_kind()) {
         case ON_GROUND:
         case 9:
             if ((object->position.z & 0xe000) == 0x2000)
@@ -322,7 +323,7 @@ extern "C" void draw_shadows()
             if (g_water_kinds & 1 << ground(g_tiles[object->position.tile_y()]
                                                       [object->position.tile_x()],
                                             object->position.layer()))
-                height += DAT_00748ed0;
+                height += g_floating_depth;
             place_object(object, height);
             draw_shape_shadow(WITH_SIDES, 0.0f, object->heading, mesh);
             break;
@@ -342,12 +343,12 @@ extern "C" void draw_shadows()
             unsigned most = object->max_hp(), harm = 0;
             if (most)
                 harm = (most - object->GetHP()) * 16 / (most + 1);
-            draw_shadow_picture(object->FUN_00477680() - IMAGES + (harm << 24));
+            draw_shadow_picture(object->get_shadow_kind() - IMAGES + (harm << 24));
             break;
         }
         case AT_A_HEIGHT:
             place_object(object, height_of(object));
-            draw_shape_shadow(LAID, DAT_007501bc * 256.0f, object->heading, mesh);
+            draw_shape_shadow(LAID, g_ship_shadow_height * 256.0f, object->heading, mesh);
             break;
         case FLYING:
         case FLYING_TOO:

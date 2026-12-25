@@ -11,13 +11,13 @@ struct Mesh;
 extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z);
 // A design's nine meshes at a place on the screen, by a camera of their own:
 // whether the mouse is on them
-extern "C" int __stdcall FUN_005d6480(Mesh **meshes, const RECT *place, float distance,
-                                      float angle, float slope, float x, float y, float z,
-                                      float right, float down, int image);
+extern "C" int __stdcall draw_button_design(Mesh **meshes, const RECT *place, float distance,
+                                            float angle, float slope, float x, float y, float z,
+                                            float right, float down, int image);
 // One more, turned and moved from there: whether the mouse is on it
-extern "C" int __stdcall FUN_005d6d60(Mesh *mesh, float turn, float lean, float roll,
-                                      float x, float y, float z);
+extern "C" int __stdcall draw_added_button_mesh(Mesh *mesh, float turn, float lean, float roll,
+                                                float x, float y, float z);
 // The end of it: the view there was before is used again
-extern "C" void __stdcall FUN_005d6f30(const RECT *place);
+extern "C" void __stdcall end_button_scene(const RECT *place);
 
 #endif

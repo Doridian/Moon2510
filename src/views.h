@@ -8,13 +8,13 @@
 
 // The screen's state
 union ScreenState {
-    DWORD bits;                         // 0 to 3: how it's made (FUN_0064f0f0, FUN_0064f220; 3: the
+    DWORD bits;                         // 0 to 3: how it's made (set_panel_places, set_panel_layout; 3: the
                                         // bar is below); 8 to 15: the main menu's page; 5: the
                                         // panel at g_production_panel is shown, 7: the second and the
                                         // third view are; 17: g_selection_panel takes the width
     struct {
         DWORD field_0 : 21;
-        DWORD field_2_21 : 2;           // FUN_00657bf0's, a bit each
+        DWORD quits_after : 2;          // quit_after_game's, a bit each
         DWORD field_2_23 : 7;
         DWORD field_3_30 : 2;           // while a page hides the views: the one that was the
                                         // current one, and one
@@ -40,7 +40,7 @@ public:
     __forceinline void cover(ImageControl *image);
     int own_scroll_across(int value, int last);     // slot 43: scrolled across
     int own_scroll_down(int value, int last);       // slot 44: up or down
-    int FUN_0065ac00(int x, int y, int keys);       // slots 17 and 19: a button pressed: it keeps
+    int own_button_pressed(int x, int y, int keys);  // slots 17 and 19: a button pressed: it keeps
                                                     // the mouse
     int own_right_released(int x, int y, int keys);  // slot 20: the right one released
     int own_left_released(int x, int y, int keys);  // slot 18: the left one released

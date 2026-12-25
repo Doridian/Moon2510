@@ -15,7 +15,7 @@ void ScriptedUnit::start_action(WORD action)
 }
 
 // An action with one word
-void ScriptedUnit::FUN_00535e40(WORD action, WORD value)
+void ScriptedUnit::start_action_with(WORD action, WORD value)
 {
     asked_action.action = action;
     asked_action.action_object.take_over(g_null_object_unit);
@@ -52,7 +52,7 @@ void ScriptedUnit::take_up_when_idle()
         take_up_action();
 }
 
-int ScriptedUnit::FUN_00535be0()
+int ScriptedUnit::has_asked_action()
 {
     return asked_action.action != ACTION_NONE;
 }
@@ -67,7 +67,7 @@ int ScriptedUnit::get_state()
     return action_state;
 }
 
-int ScriptedUnit::FUN_00535c90()
+int ScriptedUnit::get_asked_action()
 {
     return asked_action.action;
 }
@@ -75,7 +75,7 @@ int ScriptedUnit::FUN_00535c90()
 // Slot 77: wait so many ticks, as action 1
 void ScriptedUnit::own_wait(int ticks)
 {
-    FUN_00535e40(ACTION_WAIT, ticks);
+    start_action_with(ACTION_WAIT, ticks);
 }
 
 // Slot 78: whether it's waiting

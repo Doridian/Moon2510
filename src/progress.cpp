@@ -3,23 +3,23 @@
 #include <windows.h>
 #include "progress.h"
 
-extern "C" void LS_0046b480()
+extern "C" void hide_progress_out_of_line()
 {
     hide_progress();
 }
 
-extern "C" void __stdcall LS_0046b500(int level_count)
+extern "C" void __stdcall keep_progress_for_levels(int level_count)
 {
-    LSDAT_00788cb4 = 1;
-    LSDAT_00763cfc = level_count;
+    g_keeps_progress = 1;
+    g_progress_level_count = level_count;
 }
 
-extern "C" void __stdcall LS_0046b520()
+extern "C" void __stdcall hide_progress_after_level()
 {
-    LSDAT_00788cb8 = 1;
+    g_hides_progress_after_level = 1;
 }
 
-extern "C" void __stdcall LS_0046b530()
+extern "C" void __stdcall keep_briefing_picture()
 {
     g_keeps_briefing_picture = 1;
 }

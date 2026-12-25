@@ -49,7 +49,7 @@ int ScrollThumb::own_state()
     return control->state();
 }
 
-Window *ScrollThumb::FUN_006301b0()
+Window *ScrollThumb::own_parent()
 {
     return control;
 }
@@ -142,7 +142,7 @@ Window *RangeControl::own_child_window(int index)
     return 0;
 }
 
-int RangeControl::FUN_0062fb10(int x, int y)
+int RangeControl::own_was_moved(int x, int y)
 {
     if (control_flags & RANGE_UPRIGHT)
         thumb_start += y;
@@ -375,7 +375,7 @@ int ScrollBar::send_scrolled(int value, int last)
     return 0;
 }
 
-void ScrollControlBar::FUN_006320c0(int value, int last)
+void ScrollControlBar::own_tell_window(int value, int last)
 {
     ((ScrollControl *)parent())->bar_moved(this, value, last);
 }
@@ -862,7 +862,7 @@ ListControl *ListControl::construct()
     construct_window_array(&texts);
     construct_window_array(&text_sizes);
     construct_window_array(&selected_marks);
-    construct_window_array(&field_b4);
+    construct_window_array(&line_data);
     selected_line = -1;
     construct_window_array(&shown_lines);
     first_line = 0;
@@ -907,7 +907,7 @@ int ListControl::make_list(unsigned flags, const RECT *rect, Window *window, int
     return 1;
 }
 
-void ListControl::FUN_006324d0(int on)
+void ListControl::set_colour_marks(int on)
 {
     if (on)
         control_flags |= LIST_RIGHT;
@@ -1177,7 +1177,7 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
         kept.release();
     }
     insert_at(text_sizes, line, size);
-    insert_at(field_b4, line, data, 1);
+    insert_at(line_data, line, data, 1);
     if (selected_line >= line)
         selected_line++;
     if ((int)(control_flags & LIST_SELECTION) >= LIST_SELECTS_MANY)
@@ -1213,7 +1213,7 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
         client.bottom = client.top + size.cy;
     else
         client.bottom = inner_place().bottom;
-    show_line(line, &client, look, field_b4.elements[first_line + line]);
+    show_line(line, &client, look, line_data.elements[first_line + line]);
     shown_lines.at(line)->give_up();
     for (i = line + 1; i < shown_lines.size(); i++) {
         shown_lines.at(i)->move_by(0, height(shown_lines.at(line)->screen_place));
@@ -1237,7 +1237,7 @@ int ListControl::add_line(int line, const WCHAR *text, BYTE data)
                 if (place)
                     place->give_up();
                 place = made;
-                show_line(i, &client, look, field_b4.elements[first_line + lines]);
+                show_line(i, &client, look, line_data.elements[first_line + lines]);
             }
         }
     }
@@ -1296,7 +1296,7 @@ int ListControl::remove_line(int line)
         memcpy(&text_sizes.elements[line], &text_sizes.elements[line + 1],
                move * sizeof *text_sizes.elements);
     text_sizes.count--;
-    remove_at(field_b4, line);
+    remove_at(line_data, line);
     if ((int)(control_flags & LIST_SELECTION) >= LIST_SELECTS_MANY)
         remove_at(selected_marks, line);
     if (selected_line == line)
@@ -1350,7 +1350,7 @@ int ListControl::remove_line(int line)
             else
                 client.bottom = inner_place().bottom - height(frame);
             shown_lines.add(new_line());
-            show_line(i, &client, look, field_b4.elements[first_line + i]);
+            show_line(i, &client, look, line_data.elements[first_line + i]);
             shown_lines.at(i)->give_up();
         }
         if (!bar_changed())
@@ -1413,7 +1413,7 @@ void ListControl::make_shown_lines(const RECT *rect, Look *look)
                                  flags & 0x10 ? width(inner_place()) : -1, 0);
         client.bottom = client.top + size.cy < rect->bottom ? client.top + size.cy : rect->bottom;
         shown_lines.at(i)->show(&client, look, texts.at(first_line + i).chars(),
-                                is_marked(first_line + i), field_b4.elements[first_line + i],
+                                is_marked(first_line + i), line_data.elements[first_line + i],
                                 control_flags & LIST_MARKS, control_flags & LIST_RIGHT,
                                 window_in(bar_across) ? bar_across->at() : 0);
         shown_lines.at(i)->update();
@@ -1590,7 +1590,7 @@ void ListControl::clear()
     shown_lines.set_size_called(0, -1, 1);
     texts.set_size(0, -1, 1);
     text_sizes.set_size(0, -1, 1);
-    field_b4.set_size(0, -1, 1);
+    line_data.set_size(0, -1, 1);
     selected_marks.set_size(0, -1, 1);
     first_line = 0;
     selected_line = -1;
@@ -1600,7 +1600,7 @@ void ListControl::clear()
         set_range_upright(0, 0);
 }
 
-int ListControl::FUN_00635130(int after, const WCHAR *text)
+int ListControl::find_beginning(int after, const WCHAR *text)
 {
     int length = lstrlenW(text);
     if (after < -1 || after >= texts.count - 1)
@@ -1641,12 +1641,12 @@ __forceinline int ListControl::find(int after, const WCHAR *text)
     return -1;
 }
 
-int ListControl::FUN_006351d0(int after, const WCHAR *text)
+int ListControl::find_called(int after, const WCHAR *text)
 {
     return find(after, text);
 }
 
-int ListControl::FUN_00635260(int after, const WCHAR *text)
+int ListControl::select_text(int after, const WCHAR *text)
 {
     if ((control_flags & LIST_SELECTION) == LIST_SELECTS_MANY)
         return -1;
@@ -1774,7 +1774,7 @@ unsigned EditControl::own_text_flags()
     }
     return (((control_flags & EDIT_WRAPPED) | 0x840000) >> 1 | (~control_flags & EDIT_READ_ONLY)
             | (control_flags & EDIT_MARKS)) >> 17
-           | ((field_86 << 10) | scrolled_across) << 12 | align;
+           | ((scrolled_down << 10) | scrolled_across) << 12 | align;
 }
 
 unsigned EditControl::own_caret_and_selection()
@@ -2216,7 +2216,7 @@ void EditControl::scroll_to_caret(int bars)
     } else {
         top = 0;
     }
-    field_86 = top;
+    scrolled_down = top;
     if (control_flags & (EDIT_FOLLOWS_ACROSS | EDIT_FOLLOWS_DOWN)) {
         RECT client = inner_place();
         int &caret = bars;      // its place in the same variable
@@ -2240,15 +2240,15 @@ void EditControl::scroll_to_caret(int bars)
             int line = look->called_font(0)->line_height;
             look->called_font(0);
             top = (caret >> 22 & 0x3ff) * line;
-            if (top < field_86) {
+            if (top < scrolled_down) {
                 if (bar_upright)
                     bar_upright->set_called(caret >> 22, 0);
-                field_86 = top;
+                scrolled_down = top;
                 return;
             }
             line = look->called_font(0)->line_height;
             look->called_font(0);
-            if (top > field_86 - client.top - line + client.bottom) {
+            if (top > scrolled_down - client.top - line + client.bottom) {
                 if (bar_upright) {
                     line = look->called_font(0)->line_height;
                     look->called_font(0);
@@ -2258,7 +2258,7 @@ void EditControl::scroll_to_caret(int bars)
                 look->called_font_first(0);
                 line = look->called_font_first(0)->line_height;
                 look->state_font(0);
-                field_86 = ((caret >> 22) - height(client) / lines + 1) * line;
+                scrolled_down = ((caret >> 22) - height(client) / lines + 1) * line;
             }
         }
     }
@@ -2281,7 +2281,7 @@ int EditControl::own_scroll_down(int lines, int last)
             again.held->release_reference();
     } else if (again.held)
         again.held->release_reference();
-    field_86 = (short)line * (short)lines;
+    scrolled_down = (short)line * (short)lines;
     update();
     return 1;
 }
@@ -2961,7 +2961,7 @@ void TabControl::own_set_focus_child(Window *child, int capture)
     parent()->set_focus_child(child ? this : 0, capture);
 }
 
-Window *TabControl::FUN_0063a380(int id)
+Window *TabControl::own_control(int id)
 {
     if (this->id == id)
         return this;
@@ -3086,7 +3086,7 @@ int InnerDialog::own_message(int message, int id, int param)
 }
 
 // The same, for a window in none
-int MeshWindow::FUN_0062f510(int show)
+int MeshWindow::own_set_shown(int show)
 {
     return show_window(show);
 }
@@ -3300,7 +3300,7 @@ ComboBox *ComboButton::own_parent()
     return combo_box;
 }
 
-void ComboButton::FUN_0062f640(int message, int param)
+void ComboButton::own_tell_parent(int message, int param)
 {
     combo_box->button_told(message, param);
 }

@@ -19,12 +19,12 @@ extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObje
 
 // The way through a turn: 47 points of a tile's 1/256ths from its middle,
 // and the angle at each
-struct Type_00745e04 {
-    signed char field_0;
-    signed char field_1;
-    signed char field_2;
+struct CurvePoint {
+    signed char x;
+    signed char y;
+    signed char angle;
 };
-extern "C" const Type_00745e04 g_curve_points[10][47];
+extern "C" const CurvePoint g_curve_points[10][47];
 
 // By tile and layer, how high what's there reaches; by tile, the ground's
 // own height
@@ -122,8 +122,8 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     routed_x = x;
     step_ticks_left = 0;
     step_ticks = 0;
-    field_179 = 0;
-    wheel_frame = 0;
+    rotor_angle = 0;
+    rotor_speed = 0;
     curve_end_point = 0;
     step_end_frame = 0;
     step_tilt = 0;
@@ -145,8 +145,8 @@ int Vehicle::own_put_at_tile(int x, int y, int z, BYTE facing, int flags)
     way = 0;
     kept_way = 0;
     route_regions.set_size(0, -1, 1);
-    field_156 = 0;
-    field_158 = 0;
+    room_search_number = 0;
+    room_search_ticks = 0;
     waited_way = 0;
     way_wait_ticks = 0;
     this->flags &= ~(FLAG_MOVING | FLAG_NEXT_TILE_TAKEN);
@@ -167,44 +167,44 @@ __forceinline void Vehicle::follow_curve()
     int curve = (BYTE)step_curve & 15;
     switch ((BYTE)step_curve >> 4 & 7) {
     case 0:
-        x = g_curve_points[curve][point].field_0;
-        y = g_curve_points[curve][point].field_1;
-        angle = g_curve_points[curve][point].field_2;
+        x = g_curve_points[curve][point].x;
+        y = g_curve_points[curve][point].y;
+        angle = g_curve_points[curve][point].angle;
         break;
     case 1:
-        x = -g_curve_points[curve][point].field_1;
-        y = g_curve_points[curve][point].field_0;
-        angle = g_curve_points[curve][point].field_2 + 0x40;
+        x = -g_curve_points[curve][point].y;
+        y = g_curve_points[curve][point].x;
+        angle = g_curve_points[curve][point].angle + 0x40;
         break;
     case 2:
-        x = -g_curve_points[curve][point].field_0;
-        y = -g_curve_points[curve][point].field_1;
-        angle = g_curve_points[curve][point].field_2 + 0x80;
+        x = -g_curve_points[curve][point].x;
+        y = -g_curve_points[curve][point].y;
+        angle = g_curve_points[curve][point].angle + 0x80;
         break;
     case 3:
-        x = g_curve_points[curve][point].field_1;
-        y = -g_curve_points[curve][point].field_0;
-        angle = g_curve_points[curve][point].field_2 + 0xc0;
+        x = g_curve_points[curve][point].y;
+        y = -g_curve_points[curve][point].x;
+        angle = g_curve_points[curve][point].angle + 0xc0;
         break;
     case 4:
-        x = -g_curve_points[curve][point].field_0;
-        y = g_curve_points[curve][point].field_1;
-        angle = -g_curve_points[curve][point].field_2;
+        x = -g_curve_points[curve][point].x;
+        y = g_curve_points[curve][point].y;
+        angle = -g_curve_points[curve][point].angle;
         break;
     case 5:
-        x = -g_curve_points[curve][point].field_1;
-        y = -g_curve_points[curve][point].field_0;
-        angle = 0x40 - g_curve_points[curve][point].field_2;
+        x = -g_curve_points[curve][point].y;
+        y = -g_curve_points[curve][point].x;
+        angle = 0x40 - g_curve_points[curve][point].angle;
         break;
     case 6:
-        x = g_curve_points[curve][point].field_0;
-        y = -g_curve_points[curve][point].field_1;
-        angle = 0x80 - g_curve_points[curve][point].field_2;
+        x = g_curve_points[curve][point].x;
+        y = -g_curve_points[curve][point].y;
+        angle = 0x80 - g_curve_points[curve][point].angle;
         break;
     case 7:
-        x = g_curve_points[curve][point].field_1;
-        y = g_curve_points[curve][point].field_0;
-        angle = 0xc0 - g_curve_points[curve][point].field_2;
+        x = g_curve_points[curve][point].y;
+        y = g_curve_points[curve][point].x;
+        angle = 0xc0 - g_curve_points[curve][point].angle;
         break;
     default:
         __assume(0);
@@ -262,7 +262,7 @@ __forceinline void Vehicle::drop_waiting()
     }
 }
 
-int Vehicle::FUN_004a9330()
+int Vehicle::move_on_ground()
 {
     int before = (signed char)heading;
     if (step_ticks_left && !--step_ticks_left) {
@@ -302,7 +302,7 @@ int Vehicle::move_on_in_air()
         if (KIND_IN_AIR() != MOVES_ANY_WAY)
             heading = step_end_heading;
         tilt = step_end_tilt;
-        wheel_frame = step_end_frame;
+        rotor_speed = step_end_frame;
         roll_on(before);
         if (KIND_IN_AIR() != MOVES_ANY_WAY && route > 15)
             roll = step_roll;
@@ -324,7 +324,7 @@ int Vehicle::move_on_in_air()
             heading = facing;
     }
     tilt = step_end_tilt - (signed char)step_tilt * step_ticks_left / step_ticks;
-    wheel_frame = step_end_frame - (signed char)step_frames * step_ticks_left / step_ticks;
+    rotor_speed = step_end_frame - (signed char)step_frames * step_ticks_left / step_ticks;
     roll_on(before);
     if (KIND_IN_AIR() != MOVES_ANY_WAY && route > 15)
         roll = step_roll;
@@ -333,7 +333,7 @@ int Vehicle::move_on_in_air()
     return 1;
 }
 
-int Vehicle::FUN_004b1e30()
+int Vehicle::move_on_as_kind_5()
 {
     int before = (signed char)heading;
     if (step_ticks_left && !--step_ticks_left) {
@@ -409,7 +409,7 @@ void Vehicle::occupy_heights(int on, int x, int y, int from, int to, int size)
 
 // Heights to be at added where there's room for the vehicle and the one
 // below, or the one above, is there already; bit 0 of the flags if any was
-WORD Vehicle::FUN_004b23e0(WORD heights, WORD taken, BYTE *flags, int size)
+WORD Vehicle::add_next_heights(WORD heights, WORD taken, BYTE *flags, int size)
 {
     int height;
     int room = size;
@@ -492,7 +492,7 @@ WORD Vehicle::reachable_heights(WORD heights, WORD taken, int up, int size, int 
 
 // The heights between the nearest two of which one is in the first set and
 // the other in the third, through the second
-WORD Vehicle::FUN_004b26f0(WORD from, WORD through, WORD to)
+WORD Vehicle::heights_between(WORD from, WORD through, WORD to)
 {
     int result = 0;
     int start = 0;
@@ -552,18 +552,18 @@ void Vehicle::leave_track_on(int ground, int x, int y, int layer)
 
 WORD Vehicle::speed_on_ground(int ground, int x, int y, int layer)
 {
-    const int *speeds = flags & FLAG_IN_GROUP && leader ? leader->FUN_004c5400(this)
+    const int *speeds = flags & FLAG_IN_GROUP && leader ? leader->slowest_speeds(this)
                                                        : (const int *)&entry_values[VALUE_SPEEDS];
     int speed = speeds[ground];
     if (speed) {
         int factor;
-        if (FUN_00410c30() == 2
+        if (get_light_mode() == 2
             && ((int)(g_world_tick >> 6 & 0xff) < 70 || (int)(g_world_tick >> 6 & 0xff) > 205
                 || layer))
             factor = 2;
         else
             factor = 1;
-        if (player_part()->get_level()->FUN_00568420(x, y, layer)) {
+        if (player_part()->get_level()->is_heavy_rain_at_tile(x, y, layer)) {
             if (flies() && player_part()->get_level()->wind_strength >= 12)
                 factor = (factor > 1) + 4;
             else

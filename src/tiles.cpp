@@ -14,9 +14,9 @@ extern "C" const Vftable DAT_0072bce4;      // held objects' arrays'
 extern "C" ObjectArray g_transport_buildings;  // the vehicles nearest_reached_region looks through
 
 extern "C" short g_region_search_number;    // the regions seen by the present search have this
-extern "C" WORD DAT_009d08be;               // and the vehicles the last search among them
+extern "C" WORD g_room_search_number;       // and the vehicles the last search among them
 
-extern "C" void FUN_005625f0()
+extern "C" void forget_terrain_file()
 {
     g_terrain_file_id = g_no_guid;
 }
@@ -24,7 +24,7 @@ extern "C" void FUN_005625f0()
 // The kinds of a tile's four corners (3 bits each, below bit 12) turned and
 // mirrored to the lowest number they make: how many times it was turned,
 // and bit 2 if it was mirrored
-extern "C" int __stdcall FUN_00562790(WORD *corners)
+extern "C" int __stdcall turn_corners_lowest(WORD *corners)
 {
     int lowest = 0xffff;
     WORD all = *corners;
@@ -66,7 +66,7 @@ extern "C" int __stdcall tiles_for_corners(const int *corners, int second, WORD 
         key |= (WORD)*corners++ << shift;
     }
     key |= second ? 0x1000 : 0;
-    int turned = FUN_00562790(&key);
+    int turned = turn_corners_lowest(&key);
     int mirrored = turned & 4;
     turned &= 3;
     ShortArray *found;
@@ -102,7 +102,7 @@ static __forceinline int distance(int x, int y, int other_x, int other_y)
 }
 
 // Of the regions the present search has seen, the one nearest to a tile
-extern "C" MapRegion *__stdcall FUN_00566600(int x, int y, const RegionArray *regions)
+extern "C" MapRegion *__stdcall nearest_searched_region(int x, int y, const RegionArray *regions)
 {
     MapRegion *nearest = 0;
     int least = 0x7fffffff;
@@ -120,7 +120,7 @@ extern "C" MapRegion *__stdcall FUN_00566600(int x, int y, const RegionArray *re
 }
 
 // A tile moved to the nearest one in a region
-extern "C" void __stdcall FUN_00566690(int *x, int *y, const MapRegion *region)
+extern "C" void __stdcall move_into_region(int *x, int *y, const MapRegion *region)
 {
     int nearest_x, nearest_y;
     int least = 0x7fffffff;
@@ -142,7 +142,7 @@ extern "C" void __stdcall FUN_00566690(int *x, int *y, const MapRegion *region)
     *y = nearest_y;
 }
 
-extern "C" void FUN_005677a0()
+extern "C" void destruct_transport_buildings()
 {
     set_vftable(&g_transport_buildings, &DAT_0072bce4);
     if (g_transport_buildings.elements) {
@@ -159,12 +159,12 @@ extern "C" void FUN_005677a0()
 
 // The next search among the vehicles: its number, each vehicle's cleared
 // before they're all used
-extern "C" WORD FUN_00567820()
+extern "C" WORD next_room_search_number()
 {
-    WORD number = DAT_009d08be;
+    WORD number = g_room_search_number;
     if (number < 0xfffe) {
         number += 2;
-        DAT_009d08be = number;
+        g_room_search_number = number;
         return number;
     }
     for (int row = 0; row < GRID_WIDTH; row++)
@@ -174,10 +174,10 @@ extern "C" WORD FUN_00567820()
                 MapObject *unit =
                     (MapObject *)g_cells[row * GRID_WIDTH + column]->elements[index];
                 if (!unit->parent && IS_A(unit, OBJECT_VEHICLE))
-                    ((Vehicle *)unit)->field_156 = 0;
+                    ((Vehicle *)unit)->room_search_number = 0;
             }
         }
     number = 1;
-    DAT_009d08be = number;
+    g_room_search_number = number;
     return number;
 }

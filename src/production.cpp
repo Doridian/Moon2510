@@ -133,15 +133,15 @@ ProductionRecord *ProductionRecord::deleting_destructor(unsigned flags)
     return this;
 }
 
-int ProductionRecord::FUN_004b9490(Stream *stream)
+int ProductionRecord::read(Stream *stream)
 {
-    read(stream, record_id);
+    ::read(stream, record_id);
     read_entry_id(stream, &product);
-    read(stream, kind_flags);
-    read(stream, build_ticks);
-    read(stream, cost);
-    read(stream, shield);
-    read(stream, script_id);
+    ::read(stream, kind_flags);
+    ::read(stream, build_ticks);
+    ::read(stream, cost);
+    ::read(stream, shield);
+    ::read(stream, script_id);
     for (int i = 0; i < 4; i++) {
         read_entry_id(stream, &places[i].equipment);
         read_entry_id(stream, &places[i].entry_in_equipment);
@@ -150,14 +150,14 @@ int ProductionRecord::FUN_004b9490(Stream *stream)
     return 1;
 }
 
-int ProductionRecord::FUN_004b9550(Stream *stream)
+int ProductionRecord::write(Stream *stream)
 {
-    write(stream, record_id);
+    ::write(stream, record_id);
     write_entry_id(stream, product);
-    write(stream, kind_flags);
-    write(stream, build_ticks);
-    write(stream, cost);
-    write(stream, shield);
+    ::write(stream, kind_flags);
+    ::write(stream, build_ticks);
+    ::write(stream, cost);
+    ::write(stream, shield);
     stream->write(&script_id, sizeof script_id);
     for (int i = 0; i < 4; i++) {
         write_entry_id(stream, places[i].equipment);
@@ -182,7 +182,7 @@ int ProductionRecord::makes_the_same(const ProductionRecord *other)
     return !memcmp(&script_id, &other->script_id, sizeof script_id);
 }
 
-int ProductionRecord::FUN_004b9700(const VehicleDesign *design)
+int ProductionRecord::makes_design(const VehicleDesign *design)
 {
     if (product != design->chassis)
         return 0;
@@ -197,7 +197,7 @@ int ProductionRecord::FUN_004b9700(const VehicleDesign *design)
     return !memcmp(&script_id, &design->script_id, sizeof script_id);
 }
 
-ProductionRecord *ProductionRecord::FUN_004d1fd0(const ProductionRecord *other)
+ProductionRecord *ProductionRecord::assign_called(const ProductionRecord *other)
 {
     *this = *other;
     return this;
@@ -294,7 +294,7 @@ int ProductionRecordArray::read(Stream *stream)
         ProductionRecord record;
         record.construct();
         ProductionRecord *it = &record;
-        if (!it->FUN_004b9490(stream))
+        if (!it->read(stream))
             stream->status = STATUS_MISUSE;
         add(record);
         record.destruct_called();
@@ -307,7 +307,7 @@ int ProductionRecordArray::write(Stream *stream)
     ::write(stream, count);
     ::write(stream, grow_by);
     for (int i = 0; i < count; i++)
-        if (!elements[i].FUN_004b9550(stream))
+        if (!elements[i].write(stream))
             stream->status = STATUS_MISUSE;
     return 1;
 }
@@ -319,7 +319,7 @@ void ProductionRecordArray::set_size(int size, int grow, int release)
 
 __forceinline void ProductionRecordArray::destruct()
 {
-    set_vftable(this, &Class_00735120::vftable);
+    set_vftable(this, &ProductionRecordArrayBase::vftable);
     if (elements) {
         destruct_elements(elements, count);
         deallocate(elements);
@@ -379,7 +379,7 @@ PlayerResearch *PlayerResearch::construct()
     for (i = 0; i < 4; i++)
         ::construct(held_back_buildings_by_level[i]);
     for (i = 0; i < 4; i++)
-        disabled_buildings_by_level[i].FUN_004381b0();
+        disabled_buildings_by_level[i].construct_ascending();
     ::construct(best_entries[BEST_VEHICLES]);
     ::construct(best_entries[BEST_SHIPS]);
     ::construct(best_entries[BEST_FLIERS]);
@@ -616,17 +616,17 @@ ProductionRecord *PlayerResearch::record_like_design(const VehicleDesign *design
     return found;
 }
 
-ProductionRecord *PlayerResearch::FUN_0052d2b0(int id)
+ProductionRecord *PlayerResearch::find_armed_record(int id)
 {
     return records[RECORDS_ARMED].find(id);
 }
 
-ProductionRecord *PlayerResearch::FUN_0052d300(int id)
+ProductionRecord *PlayerResearch::find_unarmed_record(int id)
 {
     return records[RECORDS_UNARMED].find(id);
 }
 
-ProductionRecord *PlayerResearch::FUN_0052d350(int id)
+ProductionRecord *PlayerResearch::find_ship_record(int id)
 {
     return records[RECORDS_SHIPS].find(id);
 }
@@ -720,7 +720,7 @@ void PlayerResearch::enable_building(int level, const char *name, int enabled)
 // that could be but are held back
 void PlayerResearch::enable_research(const char *name, int enabled)
 {
-    int item = g_parameters.FUN_004ba6b0(name);
+    int item = g_parameters.find_item(name);
     if (item == -1)
         return;
     if (enabled) {
@@ -1046,11 +1046,13 @@ void __stdcall PlayerResearch::add_up_costs(ProductionRecord *record)
 
 // What a piece of equipment does, for a player: four numbers, each -1 for
 // nothing (not decompiled)
-extern "C" void __stdcall FUN_00455750(const ParameterValue *values, int *a, int *b, int *c, int *d,
-                                       PlayerResearch *player);
+extern "C" void __stdcall weapon_values_with_best(const ParameterValue *values, int *a, int *b, int *c,
+                                                  int *d,
+                                                  PlayerResearch *player);
 
-void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *hits, int *distance, int *flying,
-                                  int *ammunition, int *mines)
+void PlayerResearch::get_record_weapon_values(const ProductionRecord *record, int *hits, int *distance,
+                                              int *flying,
+                                              int *ammunition, int *mines)
 {
     *hits = -1;
     *distance = -1;
@@ -1068,7 +1070,7 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *hits, int
             continue;
         const ParameterValue *part = g_parameters.values(record->places[i].equipment);
         if (MAKES_A(part, OBJECT_WEAPON)) {
-            FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
+            weapon_values_with_best(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
                 if (*hits == -1)
                     *hits = add_a;
@@ -1087,7 +1089,7 @@ void PlayerResearch::FUN_0052b390(const ProductionRecord *record, int *hits, int
             continue;
         part = g_parameters.values(record->places[i].entry_in_equipment);
         if (MAKES_A(part, OBJECT_WEAPON)) {
-            FUN_00455750(part, &add_a, &most_b, &most_c, &add_d, this);
+            weapon_values_with_best(part, &add_a, &most_b, &most_c, &add_d, this);
             if (add_a != -1)
                 if (*hits == -1)
                     *hits = add_a;
@@ -1174,7 +1176,7 @@ extern "C" WideText *__stdcall name_of_record(WideText *out, const ProductionRec
     return made_name(out, record->product, record->places[0].equipment);
 }
 
-extern "C" WideText *__stdcall FUN_0052baf0(WideText *out, const VehicleDesign *design)
+extern "C" WideText *__stdcall name_of_design(WideText *out, const VehicleDesign *design)
 {
     return made_name(out, design->chassis, design->places[0].equipment);
 }
@@ -1182,7 +1184,7 @@ extern "C" WideText *__stdcall FUN_0052baf0(WideText *out, const VehicleDesign *
 void __stdcall PlayerResearch::make_design_name(VehicleDesign *design)
 {
     WideText name;
-    share(design->design_name, *FUN_0052baf0(&name, design));
+    share(design->design_name, *name_of_design(&name, design));
     name.release();
 }
 
@@ -1347,7 +1349,7 @@ int __stdcall PlayerResearch::improve_record(PlayerResearch *player, const Produ
     return 1;
 }
 
-extern "C" int __stdcall FUN_005279e0(int id, int type, const ProductionRecord *record)
+extern "C" int __stdcall record_uses_entry(int id, int type, const ProductionRecord *record)
 {
     if (type == 1)
         return record->product == id;
@@ -1362,7 +1364,7 @@ extern "C" int __stdcall FUN_005279e0(int id, int type, const ProductionRecord *
     return 0;
 }
 
-extern "C" int __stdcall FUN_00527460(const ProductionRecord *a, const ProductionRecord *b)
+extern "C" int __stdcall are_records_alike(const ProductionRecord *a, const ProductionRecord *b)
 {
     if ((a->product ^ b->product) & 0xffff0000)
         return 0;
@@ -1384,12 +1386,12 @@ static __forceinline int index_like(ProductionRecordArray *records, const Produc
 {
     int count = records->count;
     for (int i = 0; i < count; i++)
-        if (FUN_00527460(record, &records->elements[i]))
+        if (are_records_alike(record, &records->elements[i]))
             return i;
     return -1;
 }
 
-extern "C" int __stdcall FUN_005273f0(int index, const ProductionRecord *record)
+extern "C" int __stdcall is_record_kept(int index, const ProductionRecord *record)
 {
     if (index_like(&g_kept_records[index], record) != -1)
         return 1;

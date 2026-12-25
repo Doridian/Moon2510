@@ -24,20 +24,20 @@
 #include "globals.h"
 
 // Its names and slots, 355 of them
-struct Type_005c2750 {
-    const char *field_0;
-    FARPROC *field_4;
+struct OpenGlProcedure {
+    const char *name;
+    FARPROC *slot;
 };
 
-extern "C" Type_005c2750 g_OpenGLProcs[355];
+extern "C" OpenGlProcedure g_OpenGLProcs[355];
 extern "C" HMODULE g_hOpenGL;
 
-extern "C" DWORD DAT_009dc56c;          // OpenGL's version, the major in the high word
-extern "C" unsigned DAT_009dc568;       // the next texture's name when glGenTextures gives 0
+extern "C" DWORD g_opengl_version;      // OpenGL's version, the major in the high word
+extern "C" unsigned g_next_texture_name;  // the next texture's name when glGenTextures gives 0
 extern "C" HGLRC g_gl_context;          // the context
 extern "C" HDC g_window_dc;             // the window's DC
-extern "C" HWND DAT_009dc57c;           // the window
-extern "C" float DAT_009dc564;          // 1 / half the width
+extern "C" HWND g_opengl_window;        // the window
+extern "C" float g_inverse_half_screen_width;  // 1 / half the width
 
 // The depth range: z * scale + offset
 extern "C" float g_depth_scale;         // the scale
@@ -50,7 +50,7 @@ extern "C" float g_mouse_screen_y;
 // Where a pixel lies. The interface is laid out for Direct3D's, whose middles
 // are at whole numbers; OpenGL's are half a pixel further, and the original
 // draws, and reads the screen, a row lower. At its start the game measures
-// what to add to its pictures' edges (FUN_005fef40): nothing by Direct3D, half
+// what to add to its pictures' edges (measure_picture_edges): nothing by Direct3D, half
 // a pixel less by OpenGL, which puts them on pixels' middles. There a picture
 // begins a column too far left, with what's beside its part of the texture.
 // The port's pixels are Direct3D's, unless original_pixels() says otherwise. A
@@ -75,7 +75,7 @@ extern "C" int __stdcall LoadOpenGL(const char *name)
     if (!g_hOpenGL)
         return 0;
     for (int i = 0; i < 355; i++)
-        *g_OpenGLProcs[i].field_4 = GetProcAddress(g_hOpenGL, g_OpenGLProcs[i].field_0);
+        *g_OpenGLProcs[i].slot = GetProcAddress(g_hOpenGL, g_OpenGLProcs[i].name);
     return 1;
 }
 
@@ -88,7 +88,7 @@ __forceinline void reset_depth_range()
     g_depth_scale = 1;
 }
 
-extern "C" int __stdcall FUN_005f0a20(const Colour *color, int clear)
+extern "C" int __stdcall opengl_begin_frame(const Colour *color, int clear)
 {
     reset_depth_range();
     g_glClearColor(color->red(), color->green(), color->blue(), color->alpha());
@@ -104,7 +104,7 @@ extern "C" int __stdcall FUN_005f0a20(const Colour *color, int clear)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005f0ad0(int show)
+extern "C" int __stdcall opengl_end_frame(int show)
 {
     g_glFinish();
     if (show)
@@ -113,7 +113,7 @@ extern "C" int __stdcall FUN_005f0ad0(int show)
 }
 
 // The fog. The game works out how much of it each cell in sight has
-// (FUN_00617cc0) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
+// (find_cell_fog) whatever draws, 255 none and 0 nothing else, and Direct3D takes a
 // vertex's in its specular colour's alpha. The original's OpenGL ignores it, and
 // says it can't draw any: the fog of war is black then, not fog, and the distance
 // has none (src/terrain.cpp). The port gives a vertex its fog by OpenGL 1.4's
@@ -150,10 +150,10 @@ static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
 #define SET_ALPHA(v, alpha)
 #endif
 
-extern "C" void __stdcall FUN_005f0b00(Texture *texture, const MeshFaceArray *faces, int mask)
+extern "C" void __stdcall opengl_draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
     g_triangles_asked += faces->count;
-    if (!g_draw_flag_40_faces && (texture->texture_flags & TEXTURE_IS_UNLIT))
+    if (!g_draws_unlit_faces && (texture->texture_flags & TEXTURE_IS_UNLIT))
         return;
     if (texture->texture_flags & TEXTURE_HAS_ALPHA) {
         for (int i = 0; i < faces->count; i++) {
@@ -211,7 +211,7 @@ extern "C" void __stdcall FUN_005f0b00(Texture *texture, const MeshFaceArray *fa
     }
 }
 
-extern "C" void __stdcall FUN_005f0e70(int on)
+extern "C" void __stdcall opengl_set_textured(int on)
 {
     if (on)
         g_glEnable(GL_TEXTURE_2D);
@@ -239,7 +239,7 @@ __forceinline void set_wrap(float wrap)
     g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
 }
 
-extern "C" void __stdcall FUN_005f0ea0(const TextureImage *texture)
+extern "C" void __stdcall opengl_take_texture(const TextureImage *texture)
 {
     g_glEnable(GL_TEXTURE_2D);
     g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
@@ -257,14 +257,14 @@ extern "C" void __stdcall FUN_005f0ea0(const TextureImage *texture)
     }
 }
 
-extern "C" void __stdcall FUN_005f0f70(TextureImage *texture)
+extern "C" void __stdcall opengl_release_texture(TextureImage *texture)
 {
     g_glDeleteTextures(1, &texture->gl_texture);
     texture->uploaded_detail = 0;
     texture->gl_texture = 0;
 }
 
-extern "C" int __stdcall FUN_005f0fa0(TextureImage *texture)
+extern "C" int __stdcall opengl_upload_texture(TextureImage *texture)
 {
     unsigned levels = texture->level_count;
     int size = texture->pixel_count;
@@ -292,7 +292,7 @@ extern "C" int __stdcall FUN_005f0fa0(TextureImage *texture)
     texture->gl_texture = 0;
     g_glGenTextures(1, &texture->gl_texture);
     if (texture->gl_texture == 0)
-        texture->gl_texture = DAT_009dc568++;
+        texture->gl_texture = g_next_texture_name++;
     if (texture->gl_texture > 0)
         g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
 #ifdef PORT
@@ -321,7 +321,7 @@ extern "C" int __stdcall FUN_005f0fa0(TextureImage *texture)
 }
 
 // OpenGL 1.0's, without texture names: uploaded each time it's taken
-extern "C" int __stdcall FUN_005f1190(TextureImage *texture)
+extern "C" int __stdcall opengl_upload_unnamed_texture(TextureImage *texture)
 {
     unsigned width = texture->width;
     unsigned height = texture->height;
@@ -374,7 +374,7 @@ extern "C" int __stdcall FUN_005f1190(TextureImage *texture)
 #define FACES(a, b, c) \
     ((b->x() - a->x()) * (c->y() - b->y()) >= (c->x() - b->x()) * (b->y() - a->y()))
 
-extern "C" void __stdcall FUN_005f12e0(
+extern "C" void __stdcall opengl_draw_opaque_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v)
@@ -397,7 +397,7 @@ extern "C" void __stdcall FUN_005f12e0(
     }
 }
 
-extern "C" void __stdcall FUN_005f1540(
+extern "C" void __stdcall opengl_draw_fogged_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog)
@@ -422,7 +422,7 @@ extern "C" void __stdcall FUN_005f1540(
     }
 }
 
-extern "C" void __stdcall FUN_005f17a0(
+extern "C" void __stdcall opengl_draw_alpha_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog, float alpha)
@@ -447,7 +447,7 @@ extern "C" void __stdcall FUN_005f17a0(
     }
 }
 
-extern "C" void __stdcall FUN_005f1a40(
+extern "C" void __stdcall opengl_draw_facing_fogged_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog)
@@ -472,7 +472,7 @@ extern "C" void __stdcall FUN_005f1a40(
     }
 }
 
-extern "C" void __stdcall FUN_005f1cc0(
+extern "C" void __stdcall opengl_draw_tinted_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v)
@@ -493,7 +493,7 @@ extern "C" void __stdcall FUN_005f1cc0(
     }
 }
 
-extern "C" void __stdcall FUN_005f1f00(
+extern "C" void __stdcall opengl_draw_coloured_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog)
@@ -516,7 +516,7 @@ extern "C" void __stdcall FUN_005f1f00(
     }
 }
 
-extern "C" void __stdcall FUN_005f2140(
+extern "C" void __stdcall opengl_draw_facing_tinted_triangle(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog)
@@ -539,35 +539,35 @@ extern "C" void __stdcall FUN_005f2140(
     }
 }
 
-extern "C" void __stdcall FUN_005f23b0()
+extern "C" void __stdcall opengl_blend_off()
 {
     g_glDisable(GL_BLEND);
 }
 
-extern "C" void __stdcall FUN_005f23c0()
+extern "C" void __stdcall opengl_blend_adding()
 {
     g_glEnable(GL_BLEND);
     g_glBlendFunc(GL_ONE, GL_ONE);
 }
 
-extern "C" void __stdcall FUN_005f23e0()
+extern "C" void __stdcall opengl_blend_alpha()
 {
     g_glEnable(GL_BLEND);
     g_glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
     g_glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
-extern "C" void __stdcall FUN_005f2420(int on)
+extern "C" void __stdcall opengl_write_depth(int on)
 {
     g_glDepthMask(on);
 }
 
-extern "C" void __stdcall FUN_005f2440(int test)
+extern "C" void __stdcall opengl_test_depth(int test)
 {
     g_glDepthFunc(test ? GL_LEQUAL : GL_ALWAYS);
 }
 
-extern "C" void __stdcall FUN_005f2460(int repeat)
+extern "C" void __stdcall opengl_set_texture_repeat(int repeat)
 {
     if (repeat)
         set_wrap(GL_REPEAT);
@@ -580,7 +580,7 @@ extern "C" void __stdcall FUN_005f2460(int repeat)
 #endif
 }
 
-extern "C" int __stdcall FUN_005f3940(const MeshFaceArray *faces)
+extern "C" int __stdcall opengl_mouse_on_faces(const MeshFaceArray *faces)
 {
     int count = faces->count;
     for (int i = 0; i < count; i++) {
@@ -607,7 +607,7 @@ extern "C" int __stdcall FUN_005f3940(const MeshFaceArray *faces)
     return 0;
 }
 
-extern "C" void __stdcall FUN_005f3b20(int unused)
+extern "C" void __stdcall opengl_draw_kept_faces(int unused)
 {
     Texture *texture = 0;
     int image = 0;
@@ -634,8 +634,10 @@ extern "C" void __stdcall FUN_005f3b20(int unused)
     }
 }
 
-extern "C" void __stdcall FUN_005f3cd0(float left, float right, float top, float bottom, float u_left,
-                                       float u_right, float v_top, float v_bottom, DWORD color, float z)
+extern "C" void __stdcall opengl_draw_rectangle(float left, float right, float top, float bottom,
+                                                float u_left,
+                                                float u_right, float v_top, float v_bottom, DWORD color,
+                                                float z)
 {
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
@@ -667,7 +669,7 @@ extern "C" int __stdcall size_window_called(int width, int height);  // the wind
 extern "C" int show_full_screen();                              // the window over the whole screen
 extern "C" void __stdcall move_window_called(int x, int y);     // the window moved there
 // The screen's mode set
-extern "C" int __stdcall FUN_005c21a0(int width, int height, int bits, int a);
+extern "C" int __stdcall set_display_mode(int width, int height, int bits, int a);
 
 // OpenGL let go of
 __forceinline void stop()
@@ -677,7 +679,7 @@ __forceinline void stop()
     g_wglMakeCurrent(0, 0);
     g_wglDeleteContext(g_gl_context);
     if (g_window_dc)
-        ReleaseDC(DAT_009dc57c, g_window_dc);
+        ReleaseDC(g_opengl_window, g_window_dc);
     g_begin_frame = 0;
     g_end_frame = 0;
     g_draw_faces = 0;
@@ -693,7 +695,7 @@ __forceinline void stop()
     UnloadOpenGL();
 }
 
-extern "C" void __stdcall FUN_005f0960(int window)
+extern "C" void __stdcall stop_opengl(int window)
 {
     stop();
     if (window) {
@@ -702,17 +704,17 @@ extern "C" void __stdcall FUN_005f0960(int window)
     }
 }
 
-extern "C" BYTE DAT_009dc558;                       // g_pixel_format is filled (bit 0)
+extern "C" BYTE g_pixel_format_guard;               // g_pixel_format is filled (bit 0)
 extern "C" PIXELFORMATDESCRIPTOR g_pixel_format;    // the format asked for
-extern "C" PIXELFORMATDESCRIPTOR DAT_009dc530;      // the last one the driver has
+extern "C" PIXELFORMATDESCRIPTOR g_last_pixel_format;  // the last one the driver has
 
 // What a format the player chose doesn't settle: the closest one the driver
 // has to 16 bits of colour and of depth. The walk over all of them keeps
 // nothing.
-extern "C" BOOL __stdcall FUN_005f03c0(HDC dc, int fullscreen)
+extern "C" BOOL __stdcall set_closest_pixel_format(HDC dc, int fullscreen)
 {
-    if (!(DAT_009dc558 & 1)) {
-        DAT_009dc558 |= 1;
+    if (!(g_pixel_format_guard & 1)) {
+        g_pixel_format_guard |= 1;
         g_pixel_format.dwFlags = (!fullscreen) << 2 | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
         g_pixel_format.iPixelType = PFD_TYPE_RGBA;
         g_pixel_format.cColorBits = 24;
@@ -738,9 +740,9 @@ extern "C" BOOL __stdcall FUN_005f03c0(HDC dc, int fullscreen)
         g_pixel_format.dwVisibleMask = 0;
         g_pixel_format.dwDamageMask = 0;
     }
-    int count = g_wglDescribePixelFormat(dc, 1, sizeof(PIXELFORMATDESCRIPTOR), &DAT_009dc530);
+    int count = g_wglDescribePixelFormat(dc, 1, sizeof(PIXELFORMATDESCRIPTOR), &g_last_pixel_format);
     for (int i = 2; i < count; i++)
-        g_wglDescribePixelFormat(dc, i, sizeof(PIXELFORMATDESCRIPTOR), &DAT_009dc530);
+        g_wglDescribePixelFormat(dc, i, sizeof(PIXELFORMATDESCRIPTOR), &g_last_pixel_format);
     memset(&g_pixel_format, 0, sizeof(g_pixel_format));
     g_pixel_format.nSize = sizeof(g_pixel_format);
     g_pixel_format.dwFlags = (fullscreen ? 0 : PFD_DRAW_TO_WINDOW) | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
@@ -752,33 +754,36 @@ extern "C" BOOL __stdcall FUN_005f03c0(HDC dc, int fullscreen)
     return SetPixelFormat(dc, format, &g_pixel_format) != 0;
 }
 
-extern "C" const char DAT_00750fe8[];   // two numbers with a dot between
+extern "C" const char g_dotted_numbers_format[];  // two numbers with a dot between
 
 // The functions the table gets that come after its start, and two that
 // other backends share: FUN_0049bd90 returns 0 and FUN_00547ac0 does nothing
-extern "C" int __stdcall FUN_005f24d0(const MeshNode *node);
-extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color, float unused);
-extern "C" int __stdcall FUN_005f3510(const MeshNode *node);
-extern "C" int __stdcall FUN_00621cd0(const MeshNode *node);
-extern "C" void __stdcall FUN_005f4e90(const MeshNode *node, float u, float u_scale, float v,
-                                       float v_scale);
-extern "C" void __stdcall FUN_005f4f30(int linear, int levels);
-extern "C" void __stdcall FUN_005f4fb0(int on);
-extern "C" int __stdcall FUN_005f4fe0(const TextureImage *texture, const DWORD *pixels);
-extern "C" void __stdcall FUN_005f5080(const Colour *color);
-extern "C" void __stdcall FUN_005f50c0(int on);
-extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int resources);
-extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom, DWORD *pixels);
-extern "C" void __stdcall FUN_005f6fa0(float near_z, float far_z);
-extern "C" void __stdcall FUN_005f6fd0(float red, float green, float blue);
-extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                       float left, float top, float right, float bottom);
-extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                       float left, float top, float right, float bottom,
-                                       const Colour *color, int fogged);
-extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                       float left, float top, float right, float bottom,
-                                       float alpha, int fogged);
+extern "C" int __stdcall opengl_project_near_lights(const MeshNode *node);
+extern "C" int __stdcall opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
+extern "C" int __stdcall opengl_project_sun_alone(const MeshNode *node);
+extern "C" int __stdcall opengl_project_near_lights_sse(const MeshNode *node);
+extern "C" void __stdcall opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
+                                                        float v_scale);
+extern "C" void __stdcall opengl_set_texture_filter(int linear, int levels);
+extern "C" void __stdcall opengl_dither(int on);
+extern "C" int __stdcall opengl_put_film_frame(const TextureImage *texture, const DWORD *pixels);
+extern "C" void __stdcall opengl_set_fog_colour(const Colour *color);
+extern "C" void __stdcall opengl_set_fog(int on);
+extern "C" void __stdcall opengl_draw_terrain(int a, int arrows, int terrains, int resources);
+extern "C" void __stdcall opengl_read_screen(int left, int top, int right, int bottom, DWORD *pixels);
+extern "C" void __stdcall opengl_set_depth_part(float near_z, float far_z);
+extern "C" void __stdcall opengl_set_gamma(float red, float green, float blue);
+extern "C" void __stdcall opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y,
+                                                      int angle,
+                                                      float left, float top, float right, float bottom);
+extern "C" void __stdcall opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y,
+                                                       int angle,
+                                                       float left, float top, float right, float bottom,
+                                                       const Colour *color, int fogged);
+extern "C" void __stdcall opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y,
+                                                           int angle,
+                                                           float left, float top, float right, float bottom,
+                                                           float alpha, int fogged);
 extern "C" int __stdcall FUN_0049bd90();
 #ifdef PORT
 static void start_fog();
@@ -786,14 +791,14 @@ extern "C" int __stdcall can_draw_fog();
 #endif
 extern "C" void __stdcall FUN_00547ac0(TextureImage *texture);
 
-extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int fullscreen, unsigned width,
+extern "C" int __stdcall start_opengl(const char *library, HWND window, int fullscreen, unsigned width,
                                       unsigned height, int bits, int format)
 {
     if (LoadOpenGL(library)) {
-        DAT_009dc57c = window;
-        DAT_009dc568 = 1;
+        g_opengl_window = window;
+        g_next_texture_name = 1;
         if (fullscreen) {
-            if (!FUN_005c21a0(width, height, bits, 8))
+            if (!set_display_mode(width, height, bits, 8))
                 return 0;
             if (!show_full_screen())
                 return 0;
@@ -811,7 +816,7 @@ extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int full
                 return 0;
             if (!SetPixelFormat(g_window_dc, format, &description))
                 return 0;
-        } else if (!FUN_005f03c0(g_window_dc, fullscreen))
+        } else if (!set_closest_pixel_format(g_window_dc, fullscreen))
             return 0;
         g_gl_context = g_wglCreateContext(g_window_dc);
         if (g_gl_context) {
@@ -825,7 +830,7 @@ extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int full
                 g_colour_scale = 1;
                 g_texture_scale = 1;
                 g_is_glide = 0;
-                DAT_009dc564 = 1 / half;
+                g_inverse_half_screen_width = 1 / half;
                 g_glEnable(GL_DEPTH_TEST);
                 g_glDepthFunc(GL_LEQUAL);
                 g_glShadeModel(GL_SMOOTH);
@@ -844,60 +849,60 @@ extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int full
                 g_renderer_running = 1;
                 // It means sscanf, but reads the version from the standard
                 // input, which the game hasn't got: width and height stay as
-                // they are, so the version is never 1.0 and FUN_005f1190
+                // they are, so the version is never 1.0 and opengl_upload_unnamed_texture
                 // never used
                 const GLubyte *version = g_glGetString(GL_VERSION);
-                scanf(DAT_00750fe8, version, &width, &height);
-                DAT_009dc56c = (width << 16) + height;
+                scanf(g_dotted_numbers_format, version, &width, &height);
+                g_opengl_version = (width << 16) + height;
                 g_glGetString(GL_EXTENSIONS);
-                g_begin_frame = FUN_005f0a20;
-                g_end_frame = FUN_005f0ad0;
-                g_draw_faces = FUN_005f0b00;
-                g_set_textured = FUN_005f0e70;
-                g_take_texture = FUN_005f0ea0;
-                g_upload_texture = FUN_005f0fa0;
-                g_release_texture = FUN_005f0f70;
-                g_draw_opaque_fogged_triangle = FUN_005f12e0;
-                g_draw_fogged_triangle = FUN_005f1540;
-                g_draw_alpha_triangle = FUN_005f17a0;
-                g_draw_facing_fogged_triangle = FUN_005f1a40;
-                g_draw_tinted_triangle = FUN_005f1cc0;
-                g_draw_coloured_triangle = FUN_005f1f00;
-                g_draw_facing_tinted_triangle = FUN_005f2140;
-                g_project_near_lights = FUN_005f24d0;
-                g_project_one_colour = FUN_005f30e0;
-                g_project_near_lights_sse = FUN_00621cd0;
-                g_project_sun_alone = FUN_005f3510;
-                g_mouse_on_faces = FUN_005f3940;
-                g_blend_adding = FUN_005f23c0;
-                g_blend_off = FUN_005f23b0;
-                g_blend_alpha = FUN_005f23e0;
-                g_set_texture_repeat = FUN_005f2460;
-                g_write_depth = FUN_005f2420;
-                g_test_depth = FUN_005f2440;
-                g_map_texture_from_above = FUN_005f4e90;
-                g_set_texture_filter = FUN_005f4f30;
-                g_dither = FUN_005f4fb0;
-                g_put_film_frame = FUN_005f4fe0;
-                g_draw_kept_faces = FUN_005f3b20;
-                g_draw_rectangle = FUN_005f3cd0;
-                g_set_fog_colour = FUN_005f5080;
-                g_set_fog = FUN_005f50c0;
-                g_draw_terrain = FUN_005f50d0;
-                g_read_screen = FUN_005f6e30;
-                g_set_depth_part = FUN_005f6fa0;
+                g_begin_frame = opengl_begin_frame;
+                g_end_frame = opengl_end_frame;
+                g_draw_faces = opengl_draw_faces;
+                g_set_textured = opengl_set_textured;
+                g_take_texture = opengl_take_texture;
+                g_upload_texture = opengl_upload_texture;
+                g_release_texture = opengl_release_texture;
+                g_draw_opaque_fogged_triangle = opengl_draw_opaque_triangle;
+                g_draw_fogged_triangle = opengl_draw_fogged_triangle;
+                g_draw_alpha_triangle = opengl_draw_alpha_triangle;
+                g_draw_facing_fogged_triangle = opengl_draw_facing_fogged_triangle;
+                g_draw_tinted_triangle = opengl_draw_tinted_triangle;
+                g_draw_coloured_triangle = opengl_draw_coloured_triangle;
+                g_draw_facing_tinted_triangle = opengl_draw_facing_tinted_triangle;
+                g_project_near_lights = opengl_project_near_lights;
+                g_project_one_colour = opengl_project_one_colour;
+                g_project_near_lights_sse = opengl_project_near_lights_sse;
+                g_project_sun_alone = opengl_project_sun_alone;
+                g_mouse_on_faces = opengl_mouse_on_faces;
+                g_blend_adding = opengl_blend_adding;
+                g_blend_off = opengl_blend_off;
+                g_blend_alpha = opengl_blend_alpha;
+                g_set_texture_repeat = opengl_set_texture_repeat;
+                g_write_depth = opengl_write_depth;
+                g_test_depth = opengl_test_depth;
+                g_map_texture_from_above = opengl_map_texture_from_above;
+                g_set_texture_filter = opengl_set_texture_filter;
+                g_dither = opengl_dither;
+                g_put_film_frame = opengl_put_film_frame;
+                g_draw_kept_faces = opengl_draw_kept_faces;
+                g_draw_rectangle = opengl_draw_rectangle;
+                g_set_fog_colour = opengl_set_fog_colour;
+                g_set_fog = opengl_set_fog;
+                g_draw_terrain = opengl_draw_terrain;
+                g_read_screen = opengl_read_screen;
+                g_set_depth_part = opengl_set_depth_part;
 #ifdef PORT
                 start_fog();
                 g_can_draw_two_textures = can_draw_fog;
 #else
                 g_can_draw_two_textures = FUN_0049bd90;
 #endif
-                g_set_gamma = FUN_005f6fd0;
-                g_lay_texture_on_cells = FUN_005f7130;
-                g_draw_ground_rectangle = FUN_005f7770;
-                g_draw_lit_ground_rectangle = FUN_005f7de0;
-                if (DAT_009dc56c < 0x10001) {
-                    g_upload_texture = FUN_005f1190;
+                g_set_gamma = opengl_set_gamma;
+                g_lay_texture_on_cells = opengl_lay_texture_on_cells;
+                g_draw_ground_rectangle = opengl_draw_ground_rectangle;
+                g_draw_lit_ground_rectangle = opengl_draw_lit_ground_rectangle;
+                if (g_opengl_version < 0x10001) {
+                    g_upload_texture = opengl_upload_unnamed_texture;
                     g_release_texture = FUN_00547ac0;
                 }
                 return 1;
@@ -908,7 +913,7 @@ extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int full
     return 0;
 }
 
-extern "C" int __stdcall FUN_005f4d50(const OpenGlDevice *device, HWND window)
+extern "C" int __stdcall start_opengl_device(const OpenGlDevice *device, HWND window)
 {
     move_window_called(0, 0);
     if (device->monitor) {
@@ -917,7 +922,7 @@ extern "C" int __stdcall FUN_005f4d50(const OpenGlDevice *device, HWND window)
             move_window_called(g_monitors.elements[monitor].work_area.left,
                                g_monitors.elements[monitor].work_area.top);
     }
-    int started = FUN_005f0530(device->library_name.buffer->text, window, device->is_whole_screen,
+    int started = start_opengl(device->library_name.buffer->text, window, device->is_whole_screen,
                                device->mode->width, device->mode->height,
                                device->mode->pixel_bits,
                                device->pixel_formats[(device->mode->pixel_bits - 16) / 8]);
@@ -929,8 +934,8 @@ extern "C" int __stdcall FUN_005f4d50(const OpenGlDevice *device, HWND window)
     return started;
 }
 
-extern "C" void __stdcall FUN_005f4e90(const MeshNode *node, float u, float u_scale, float v,
-                                       float v_scale)
+extern "C" void __stdcall opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
+                                                        float v_scale)
 {
     float uo = u, uso = u_scale, vo = v, vso = v_scale;
     float su = uso * g_texture_scale;
@@ -943,7 +948,7 @@ extern "C" void __stdcall FUN_005f4e90(const MeshNode *node, float u, float u_sc
     }
 }
 
-extern "C" void __stdcall FUN_005f4f30(int linear, int levels)
+extern "C" void __stdcall opengl_set_texture_filter(int linear, int levels)
 {
 #ifdef PORT
     if (!original_pixels()) {
@@ -961,7 +966,7 @@ extern "C" void __stdcall FUN_005f4f30(int linear, int levels)
         set_filter(GL_NEAREST, GL_NEAREST);
 }
 
-extern "C" void __stdcall FUN_005f4fb0(int on)
+extern "C" void __stdcall opengl_dither(int on)
 {
     if (on)
         g_glEnable(GL_DITHER);
@@ -969,7 +974,7 @@ extern "C" void __stdcall FUN_005f4fb0(int on)
         g_glDisable(GL_DITHER);
 }
 
-extern "C" int __stdcall FUN_005f4fe0(const TextureImage *texture, const DWORD *pixels)
+extern "C" int __stdcall opengl_put_film_frame(const TextureImage *texture, const DWORD *pixels)
 {
     DWORD *to = (DWORD *)allocate_cleared(texture->width * texture->height * 4);
     DWORD *rgba = to;
@@ -983,7 +988,7 @@ extern "C" int __stdcall FUN_005f4fe0(const TextureImage *texture, const DWORD *
     return 1;
 }
 
-extern "C" void __stdcall FUN_005f5080(const Colour *color)
+extern "C" void __stdcall opengl_set_fog_colour(const Colour *color)
 {
     float rgba[4];
     rgba[0] = color->red();
@@ -994,7 +999,7 @@ extern "C" void __stdcall FUN_005f5080(const Colour *color)
 }
 
 // The original's fog isn't drawn, whatever it's asked
-extern "C" void __stdcall FUN_005f50c0(int on)
+extern "C" void __stdcall opengl_set_fog(int on)
 {
 #ifdef PORT
     if (on && g_fog_coordinate != without_fog) {
@@ -1013,7 +1018,7 @@ extern "C" void __stdcall FUN_005f50c0(int on)
 #define MIDDLE_ROW(top, bottom) ((top + bottom) / 2)
 #endif
 
-extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom, DWORD *pixels)
+extern "C" void __stdcall opengl_read_screen(int left, int top, int right, int bottom, DWORD *pixels)
 {
     g_glFinish();
     int width = right - left + 1;
@@ -1060,21 +1065,21 @@ extern "C" int __stdcall can_draw_fog()
 extern "C" void __cdecl print_console_at(int column, int row, const char *format, ...);
 
 // Its formats
-extern "C" const char DAT_00751078[];
-extern "C" const char DAT_00751064[];
-extern "C" const char DAT_00751050[];
-extern "C" const char DAT_0075103c[];
+extern "C" const char g_gl_vendor_format[];
+extern "C" const char g_gl_renderer_format[];
+extern "C" const char g_gl_version_format[];
+extern "C" const char g_gl_extensions_format[];
 
 // The console command OpenGL.ShowInfo
-extern "C" void __cdecl FUN_005f6f20()
+extern "C" void __cdecl show_opengl_info_command()
 {
-    print_console_at(0, 15, DAT_00751078, g_glGetString(GL_VENDOR));
-    print_console_at(0, 16, DAT_00751064, g_glGetString(GL_RENDERER));
-    print_console_at(0, 17, DAT_00751050, g_glGetString(GL_VERSION));
-    print_console_at(0, 18, DAT_0075103c, g_glGetString(GL_EXTENSIONS));
+    print_console_at(0, 15, g_gl_vendor_format, g_glGetString(GL_VENDOR));
+    print_console_at(0, 16, g_gl_renderer_format, g_glGetString(GL_RENDERER));
+    print_console_at(0, 17, g_gl_version_format, g_glGetString(GL_VERSION));
+    print_console_at(0, 18, g_gl_extensions_format, g_glGetString(GL_EXTENSIONS));
 }
 
-extern "C" void __stdcall FUN_005f6fa0(float near_z, float far_z)
+extern "C" void __stdcall opengl_set_depth_part(float near_z, float far_z)
 {
     g_depth_far = far_z;
     g_depth_near = near_z;
@@ -1092,7 +1097,7 @@ __forceinline WORD gamma_level(float level, float gamma)
     return (WORD)((int)value & 0xff00);
 }
 
-extern "C" void __stdcall FUN_005f6fd0(float red, float green, float blue)
+extern "C" void __stdcall opengl_set_gamma(float red, float green, float blue)
 {
     WORD ramp[3][256];
     red = 1 / red;
@@ -1108,26 +1113,26 @@ extern "C" void __stdcall FUN_005f6fd0(float red, float green, float blue)
     SetDeviceGammaRamp(dc, ramp);
 }
 
-extern "C" const char DAT_00740ef0[];   // the settings' key
+extern "C" const char g_enumeration_key_name[];  // the settings' key
 extern "C" const char g_open_gl_name[];  // the backend's value there
 extern "C" const char g_opengl32_dll_name[];  // the library
 extern "C" const char g_software_name[];  // whether software's are enumerated
 extern "C" const char g_hardware_name[];  // and hardware's
-extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const char *prefix);
+extern "C" void __stdcall add_opengl_devices(HWND window, const char *library, const char *prefix);
 
 // The modes a device is given: the width, the height, and whether it's the
 // one it draws in at first
 struct DisplaySize {
-    int field_0;
-    int field_4;
-    int field_8;
+    int width;
+    int height;
+    int is_first_choice;
 };
 extern "C" const DisplaySize g_display_sizes[4];
 
-extern "C" const char DAT_00745534[];   // between a monitor's name and the device's
-extern "C" const char DAT_00751000[];   // the driver's own device's name,
-extern "C" const char DAT_00751010[];   // with a text before it,
-extern "C" const char DAT_00750ff0[];   // and Windows' own
+extern "C" const char g_space_text[];   // between a monitor's name and the device's
+extern "C" const char g_opengl_hardware_name[];  // the driver's own device's name,
+extern "C" const char g_opengl_hardware_format[];  // with a text before it,
+extern "C" const char g_opengl_software_name[];  // and Windows' own
 
 // A counted object put in a slot, and what was there given up
 template <class T>
@@ -1149,7 +1154,7 @@ static __forceinline void drop(T *object)
 }
 
 // The pixel formats of one kind, for 16, 24 and 32 bits
-struct Type_005f3e20 {
+struct PixelFormatsByDepth {
     int pixel_format[3];                // the format
     int has_format[3];                  // there is one
 };
@@ -1168,7 +1173,7 @@ static __forceinline OpenGlDevice *new_device(int monitors, int monitor)
     device->pixel_formats[2] = 0;
     if (monitors) {
         device->name.assign(g_monitors.elements[monitor].name);
-        device->name.append(DAT_00745534);
+        device->name.append(g_space_text);
         device->monitor = g_monitors.elements[monitor].handle;
     }
     return device;
@@ -1179,8 +1184,8 @@ static __forceinline GraphicsMode *new_mode(const DisplaySize *size, int bits)
     GraphicsMode *mode = (GraphicsMode *)allocate_cleared(sizeof(GraphicsMode));
     if (mode)
         mode->construct();
-    mode->width = size->field_0;
-    mode->height = size->field_4;
+    mode->width = size->width;
+    mode->height = size->height;
     mode->pixel_bits = bits;
     mode->field_18 = 0;
     return mode;
@@ -1197,10 +1202,10 @@ static __forceinline void add_device(OpenGlDevice *device)
 // OpenGL's devices on each monitor: the graphics driver's own, and Windows'
 // in software, as the settings ask. (Each kind of depth starts the list of
 // modes again, so a device keeps those of the last it has.)
-extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const char *prefix)
+extern "C" void __stdcall add_opengl_devices(HWND window, const char *library, const char *prefix)
 {
     DWORD disposition;
-    SettingsKey key(DAT_00740ef0, &disposition);
+    SettingsKey key(g_enumeration_key_name, &disposition);
     int software = key.read_or(g_software_name, 0);
     int hardware = key.read_or(g_hardware_name, 1);
     int monitors = 0;
@@ -1218,7 +1223,7 @@ extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const c
         memset(&format, 0, sizeof(format));
         format.nSize = sizeof(format);
         int count = g_wglDescribePixelFormat(dc, 1, sizeof(format), &format);
-        Type_005f3e20 windows, driver;
+        PixelFormatsByDepth windows, driver;
         windows.has_format[0] = windows.has_format[1] = windows.has_format[2] = 0;
         windows.pixel_format[0] = windows.pixel_format[1] = windows.pixel_format[2] = 0;
         driver.has_format[0] = driver.has_format[1] = driver.has_format[2] = 0;
@@ -1265,10 +1270,10 @@ extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const c
             OpenGlDevice *device = new_device(monitors, monitor);
             if (prefix) {
                 char name[260];
-                sprintf(name, DAT_00751010, prefix);
+                sprintf(name, g_opengl_hardware_format, prefix);
                 device->name.append(name);
             } else
-                device->name.append(DAT_00751000);
+                device->name.append(g_opengl_hardware_name);
             device->backend = 1;
             device->library_name.assign(library);
             for (int bits = 16; bits <= 32; bits += 8) {
@@ -1279,7 +1284,7 @@ extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const c
                         GraphicsMode *mode = new_mode(size, bits);
                         put(*next, mode);
                         next = &mode->next;
-                        if (size->field_8)
+                        if (size->is_first_choice)
                             put(device->mode, mode);
                         drop(mode);
                     }
@@ -1290,7 +1295,7 @@ extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const c
         if ((windows.has_format[0] || windows.has_format[1] || windows.has_format[2]) && !prefix
             && software) {
             OpenGlDevice *device = new_device(monitors, monitor);
-            device->name.append(DAT_00750ff0);
+            device->name.append(g_opengl_software_name);
             device->backend = 1;
             device->library_name.assign(library);
             for (int bits = 16; bits <= 32; bits += 8) {
@@ -1312,10 +1317,10 @@ extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const c
     }
 }
 
-extern "C" void __stdcall FUN_005f4bf0(HWND window)
+extern "C" void __stdcall find_opengl_devices(HWND window)
 {
     DWORD value;
-    SettingsKey key(DAT_00740ef0, &value);
+    SettingsKey key(g_enumeration_key_name, &value);
     DWORD size;
     DWORD type;
     DWORD on;
@@ -1326,7 +1331,7 @@ extern "C" void __stdcall FUN_005f4bf0(HWND window)
         RegSetValueExA(key.player_key, g_open_gl_name, 0, REG_DWORD, (const BYTE *)&on, sizeof(on));
     } else if (!value)
         return;
-    FUN_005f3e20(window, g_opengl32_dll_name, 0);
+    add_opengl_devices(window, g_opengl32_dll_name, 0);
 }
 
 // --- the transforms ----------------------------------------------------------
@@ -1474,7 +1479,7 @@ static float map_fog(float x, float y)
 #define SET_FOG(v, amount)
 #endif
 
-extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
+extern "C" int __stdcall opengl_project_sun_alone(const MeshNode *node)
 {
     int count = node->vertices;
     MOVE_U;
@@ -1523,7 +1528,7 @@ extern "C" int __stdcall FUN_005f3510(const MeshNode *node)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005f30e0(const MeshNode *node, const Colour *color, float fog)
+extern "C" int __stdcall opengl_project_one_colour(const MeshNode *node, const Colour *color, float fog)
 {
     int count = node->vertices;
     MOVE_U;
@@ -1721,7 +1726,7 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
 
 // The transform with the lights near the node: the sun's, the map's, and
 // darker where the node goes under the water
-extern "C" int __stdcall FUN_005f24d0(const MeshNode *node)
+extern "C" int __stdcall opengl_project_near_lights(const MeshNode *node)
 {
     int count = node->vertices;
     int first = g_corners_in_row * g_shown_corners_top + g_shown_corners_left;
@@ -2068,13 +2073,13 @@ struct Extent {
     float left, right, top, bottom;
 };
 
-extern "C" int __stdcall FUN_0061d2e0(int, const MeshNode *node, int, int);
+extern "C" int __stdcall opengl_project_large_node_sse(int, const MeshNode *node, int, int);
 
-extern "C" int __stdcall FUN_00621cd0(const MeshNode *node)
+extern "C" int __stdcall opengl_project_near_lights_sse(const MeshNode *node)
 {
     int count = node->vertices;
     if (count >= 16)
-        return FUN_0061d2e0(0, node, 0, 0);
+        return opengl_project_large_node_sse(0, node, 0, 0);
     const AxisMatrix &to = g_node_to_map;
     const AxisMatrix &camera = g_map_to_camera;
     Extent extent;
@@ -2127,7 +2132,7 @@ static __forceinline float column_by(const AxisMatrix &matrix, int axis, float x
     return rounded((double)across + up);
 }
 
-extern "C" int __stdcall FUN_0061d2e0(int, const MeshNode *node, int, int)
+extern "C" int __stdcall opengl_project_large_node_sse(int, const MeshNode *node, int, int)
 {
     int count = node->vertices;
     Extent extent;
@@ -2236,7 +2241,7 @@ static void send_corner(const CellVertex &v, int faded)
     g_triangles_drawn += 2
 #define CELL(cut, corners) CELL_BY(SEND_CORNER, cut, corners)
 
-extern "C" void __stdcall FUN_005f8c60(CellVertex *corners, int x, int y, int cut, int which)
+extern "C" void __stdcall draw_cell_mark(CellVertex *corners, int x, int y, int cut, int which)
 {
     if (which) {
         float high = g_texture_scale * 0.96875f;
@@ -2279,7 +2284,7 @@ __forceinline int arrow(int x, int y, int direction, char layer)
     return g_tiles[row][column] & 1 << (direction % 2 + (direction / 4 + layer * 2 + 2) * 2);
 }
 
-extern "C" void __stdcall FUN_005f8480(CellVertex *corners, int x, int y, int cut, char layer)
+extern "C" void __stdcall draw_cell_arrows(CellVertex *corners, int x, int y, int cut, char layer)
 {
     float high = g_texture_scale * 0.96875f;
     float low = g_texture_scale * 0.03125f;
@@ -2328,9 +2333,9 @@ extern "C" void __stdcall FUN_005f8480(CellVertex *corners, int x, int y, int cu
 
 // Whether a point is in a cell of the terrain on the screen and nearer than
 // what was found, which it sets: the corners' x, y and depth
-extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
-                                      float x1, float y1, float z1, float x2, float y2, float z2,
-                                      float x3, float y3, float z3, int glide);
+extern "C" int __stdcall is_nearer_cell_at(float x, float y, float *nearest, float x0, float y0, float z0,
+                                           float x1, float y1, float z1, float x2, float y2, float z2,
+                                           float x3, float y3, float z3, int glide);
 // The image of Terrains.tex for a cell
 extern "C" int __stdcall tile_debug_image(int x, int y, int layer);
 extern "C" const float g_mip_map_factor;  // 15: what a cell's distance is divided by for its detail
@@ -2403,7 +2408,7 @@ __forceinline float in_range(float depth)
 
 // The ground of the cells in sight. First what light each corner gets, and
 // which cells have the same at more corners; then the cells.
-extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int resources)
+extern "C" void __stdcall opengl_draw_terrain(int a, int arrows, int terrains, int resources)
 {
     PlayerPart *part = g_interface->get_part();
     if (!part)
@@ -2555,12 +2560,15 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                               LEAST(corners[2].screen_point.parts[1], corners[3].screen_point.parts[1]));
             if (left < g_mouse_screen_x && right > g_mouse_screen_x && top < g_mouse_screen_y
                 && bottom > g_mouse_screen_y
-                && FUN_005be520(g_mouse_screen_x, g_mouse_screen_y, &g_nearest_depth,
-                                corners[0].screen_point.parts[0],
-                                corners[0].screen_point.parts[1], depth, corners[1].screen_point.parts[0],
-                                corners[1].screen_point.parts[1], depth, corners[2].screen_point.parts[0],
-                                corners[2].screen_point.parts[1], depth, corners[3].screen_point.parts[0],
-                                corners[3].screen_point.parts[1], depth, g_is_glide)) {
+                && is_nearer_cell_at(g_mouse_screen_x, g_mouse_screen_y, &g_nearest_depth,
+                                     corners[0].screen_point.parts[0],
+                                     corners[0].screen_point.parts[1], depth,
+                                     corners[1].screen_point.parts[0],
+                                     corners[1].screen_point.parts[1], depth,
+                                     corners[2].screen_point.parts[0],
+                                     corners[2].screen_point.parts[1], depth,
+                                     corners[3].screen_point.parts[0],
+                                     corners[3].screen_point.parts[1], depth, g_is_glide)) {
                 g_tile_under_mouse_x = x;
                 g_tile_under_mouse_y = y;
                 g_tile_under_mouse_layer = 0;
@@ -2618,8 +2626,8 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
                 && (g_water_height[y][x + 1] & 0x1fff) <= g_ground_height[y][x + 1]
                 && (g_water_height[y][x] & 0x1fff) <= g_ground_height[y][x]) {
                 if (arrows)
-                    FUN_005f8480(corners, x, y, cut, 0);
-                FUN_005f8c60(corners, x, y, cut, g_tiles[y][x] >> 22 & 0x1f);
+                    draw_cell_arrows(corners, x, y, cut, 0);
+                draw_cell_mark(corners, x, y, cut, g_tiles[y][x] >> 22 & 0x1f);
             }
             if (resources) {
                 g_set_texture_repeat(0);
@@ -2725,8 +2733,9 @@ __forceinline void corner(CellVertex *v, int at)
 #define AS_IS(u) (u)
 #define MIRRORED(u) (full - (u))
 
-extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                       float left, float top, float right, float bottom)
+extern "C" void __stdcall opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y,
+                                                      int angle,
+                                                      float left, float top, float right, float bottom)
 {
     g_set_texture_repeat(0);
     double wide = -1.0f / (right - left);
@@ -2766,9 +2775,10 @@ extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, 
     v.colour.set(g_cell_lights.elements[at].red(), g_cell_lights.elements[at].green(), g_cell_lights.elements[at].blue());  \
     v.colour.parts[3] = alpha
 
-extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                       float left, float top, float right, float bottom,
-                                       const Colour *color, int fogged)
+extern "C" void __stdcall opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y,
+                                                       int angle,
+                                                       float left, float top, float right, float bottom,
+                                                       const Colour *color, int fogged)
 {
     g_set_texture_repeat(0);
     float full = g_texture_scale;
@@ -2796,9 +2806,10 @@ extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, 
     g_set_texture_repeat(1);
 }
 
-extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                       float left, float top, float right, float bottom,
-                                       float alpha, int fogged)
+extern "C" void __stdcall opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y,
+                                                           int angle,
+                                                           float left, float top, float right, float bottom,
+                                                           float alpha, int fogged)
 {
     g_set_texture_repeat(0);
     float full = g_texture_scale;
@@ -2862,9 +2873,9 @@ static __forceinline int is_in(float x, float y, float ax, float ay, float bx, f
         && ca_y * (cx - x) - (cy - y) * ca_x <= 0.0f;
 }
 
-extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
-                                      float x1, float y1, float z1, float x2, float y2, float z2,
-                                      float x3, float y3, float z3, int glide)
+extern "C" int __stdcall is_nearer_cell_at(float x, float y, float *nearest, float x0, float y0, float z0,
+                                           float x1, float y1, float z1, float x2, float y2, float z2,
+                                           float x3, float y3, float z3, int glide)
 {
     if (!g_finds_cell_under_mouse)
         return 0;

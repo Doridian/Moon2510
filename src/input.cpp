@@ -141,7 +141,7 @@ struct KeyNumber {
     int windows_key;                    // and Windows' number for it
 };
 
-extern "C" BYTE DAT_00a3d3a0;           // bit 0: the keys held have ended
+extern "C" BYTE g_held_keys_gone;       // bit 0: the keys held have ended
 extern "C" HeldKeyArray g_held_keys;
 extern "C" MousePosition g_clicked_positions[3];  // by button: where it was last clicked
 extern "C" DWORD g_clicked_times[3];        // and when
@@ -150,7 +150,7 @@ extern "C" DWORD g_pressed_times[3];        // and when
 extern "C" BYTE g_mouse_buttons;        // MK_ bits: the buttons down, shift, control; 0x20
                                         // alt, 0x40 any key, 0x80 told again
 extern "C" MousePosition g_mouse_position;
-extern "C" int DAT_00a3d53c;            // the mouse's axes and buttons
+extern "C" int g_mouse_capabilities;    // the mouse's axes and buttons
 extern "C" LPDIRECTINPUTDEVICEA g_mouse_device;  // the mouse
 extern "C" LPDIRECTINPUTDEVICEA g_keyboard_device;  // the keyboard
 extern "C" KeyLocks g_key_locks;
@@ -164,19 +164,19 @@ extern "C" const float g_wheel_zoom_speed;
 extern "C" const KeyNumber g_number_pad_keys[];     // the number pad's keys
 extern "C" const KeyNumber g_arrow_keys[];          // the arrows and what's above them
 // DirectInput's own: the two devices and how their states are laid out
-extern "C" const GUID DAT_0072b4e8;
-extern "C" const GUID DAT_0072b4d8;
+extern "C" const GUID g_mouse_device_id;
+extern "C" const GUID g_keyboard_device_id;
 extern "C" const DIDATAFORMAT LSDAT_0075b9d8;
 extern "C" const DIDATAFORMAT LSDAT_0075b9c0;
 
 extern "C" int init_direct_input();
-extern "C" int FUN_0066e960();
+extern "C" int close_direct_input();
 extern "C" int __stdcall take_input(int active);
 extern "C" void __stdcall mouse_button_event(const DIDEVICEOBJECTDATA *event);
 extern "C" void __stdcall keyboard_event(const DIDEVICEOBJECTDATA *event);
-extern "C" int __stdcall FUN_0066f700(int key, BYTE pressed, int again);
-extern "C" int __stdcall FUN_0066f8e0(const InputMessage *a, InputMessage b);
-extern "C" void FUN_0066e470();
+extern "C" int __stdcall characters_of_key(int key, BYTE pressed, int again);
+extern "C" int __stdcall is_key_before(const InputMessage *a, InputMessage b);
+extern "C" void destruct_held_keys();
 
 class ResourceText : public ByteText {
 public:
@@ -198,21 +198,21 @@ public:
 
 // --- its statics -------------------------------------------------------------
 
-extern "C" void FUN_0066e430()
+extern "C" void make_held_keys()
 {
     g_held_keys.elements = 0;
     g_held_keys.field_10 = 0;
     g_held_keys.room = 0;
     g_held_keys.count = 0;
-    g_held_keys.comes_first = FUN_0066f8e0;
+    g_held_keys.comes_first = is_key_before;
     set_vftable(&g_held_keys, &HeldKeyArray::vftable);
-    atexit(FUN_0066e470);
+    atexit(destruct_held_keys);
 }
 
-extern "C" void FUN_0066e470()
+extern "C" void destruct_held_keys()
 {
-    if (!(DAT_00a3d3a0 & 1)) {
-        DAT_00a3d3a0 |= 1;
+    if (!(g_held_keys_gone & 1)) {
+        g_held_keys_gone |= 1;
         set_vftable(&g_held_keys, &HeldKeyArrayBase::vftable);
         if (g_held_keys.elements) {
             deallocate(g_held_keys.elements);
@@ -233,7 +233,7 @@ static __forceinline int add_settings()
     return 1;
 }
 
-extern "C" void LS_00683a00()
+extern "C" void add_input_settings()
 {
     LSDAT_00a601e8 = add_settings();
 }
@@ -243,10 +243,10 @@ extern "C" void LS_00683a00()
 // The input, made with the program's other parts: nothing of its own
 class ProgramInput {
 public:
-    ProgramInput *FUN_0066e4c0();
+    ProgramInput *construct();
 };
 
-ProgramInput *ProgramInput::FUN_0066e4c0()
+ProgramInput *ProgramInput::construct()
 {
     init_direct_input();
     return this;
@@ -254,7 +254,7 @@ ProgramInput *ProgramInput::FUN_0066e4c0()
 
 extern "C" void FUN_0066e4d0()
 {
-    FUN_0066e960();
+    close_direct_input();
 }
 
 static __forceinline void set_property(LPDIRECTINPUTDEVICEA device, REFGUID property,
@@ -279,9 +279,9 @@ extern "C" int init_direct_input()
     }
     int pad = settings.read_or(ResourceText(0x1f39).chars(), 1);
     SET(g_key_locks.pad, pad)
-    if (g_direct_input->CreateDevice(DAT_0072b4e8, &g_mouse_device, 0) < 0)
+    if (g_direct_input->CreateDevice(g_mouse_device_id, &g_mouse_device, 0) < 0)
         return 0;
-    if (g_direct_input->CreateDevice(DAT_0072b4d8, &g_keyboard_device, 0) < 0) {
+    if (g_direct_input->CreateDevice(g_keyboard_device_id, &g_keyboard_device, 0) < 0) {
         g_mouse_device->Release();
         g_mouse_device = 0;
         return 0;
@@ -300,7 +300,7 @@ extern "C" int init_direct_input()
         has.dwButtons = old.dwButtons;
         has.dwAxes = old.dwAxes;
     }
-    DAT_00a3d53c = (has.dwAxes & 3) << 2 | has.dwButtons & 3;
+    g_mouse_capabilities = (has.dwAxes & 3) << 2 | has.dwButtons & 3;
     set_property(g_mouse_device, DIPROP_BUFFERSIZE, value, 256);
     value.dwData = DIPROPAXISMODE_REL;
     g_mouse_device->SetProperty(DIPROP_AXISMODE, &value.diph);
@@ -322,7 +322,7 @@ extern "C" int init_direct_input()
         keybd_event(key, 0, 0, 0);
 
 // The devices closed, and the keyboard's locks put back
-extern "C" int FUN_0066e960()
+extern "C" int close_direct_input()
 {
     g_mouse_device->Unacquire();
     g_keyboard_device->Unacquire();
@@ -580,7 +580,7 @@ extern "C" void __stdcall keyboard_event(const DIDEVICEOBJECTDATA *event)
     g_keyboard[event->dwOfs] = g_keyboard[event->dwOfs] & 0x7f | (BYTE)event->dwData & 0x80;
     InputMessage told;
     told.key_or_x = event->dwOfs;
-    told.characters_or_y = FUN_0066f700(told.key_or_x, (BYTE)event->dwData, 0);
+    told.characters_or_y = characters_of_key(told.key_or_x, (BYTE)event->dwData, 0);
     told.repeat_time_or_wheel = (g_event_times_are_good ? event->dwTimeStamp : GetTickCount()) + 250;
     if (event->dwOfs == DIK_LSHIFT || event->dwOfs == DIK_RSHIFT) {
         if (event->dwData & 0x80)
@@ -637,7 +637,7 @@ extern "C" int __stdcall mouse_dragged(int bit, int *x, int *y)
 
 // Windows' number for a key, and the characters it gives above it: 0x1000000
 // with alt, 0x2000000 for a character of the system's
-extern "C" int __stdcall FUN_0066f700(int key, BYTE pressed, int again)
+extern "C" int __stdcall characters_of_key(int key, BYTE pressed, int again)
 {
     int result = 0;
     unsigned code = (key & 0x80) << 1 | key & 0x7f;
@@ -686,7 +686,7 @@ found:
     return result;
 }
 
-extern "C" int __stdcall FUN_0066f8e0(const InputMessage *a, InputMessage b)
+extern "C" int __stdcall is_key_before(const InputMessage *a, InputMessage b)
 {
     return (a->key_or_x & 0xff) < (b.key_or_x & 0xff);
 }

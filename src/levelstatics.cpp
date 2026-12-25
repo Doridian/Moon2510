@@ -13,13 +13,13 @@
 #include "resize.h"
 #include "region.h"
 
-extern "C" int __stdcall FUN_0056cbd0(const unsigned *a, unsigned b);
+extern "C" int __stdcall is_number_below(const unsigned *a, unsigned b);
 
 extern "C" const Vftable DAT_0072b6b0;      // words' arrays'
 
 // Those already ended, by bit
-extern "C" BYTE DAT_0078a08c;
-extern "C" BYTE DAT_0078a08d;
+extern "C" BYTE g_ended_level_statics;
+extern "C" BYTE g_ended_level_statics_2;
 
 // Numbers kept in order by a function (0x18 bytes; vtable SortedTileArray): the
 // tiles the map view is to draw again (update_map)
@@ -27,11 +27,11 @@ class SortedTileArray : public WordArray {
 public:
     static const Vftable vftable;
 
-    int (__stdcall *field_14)(const unsigned *a, unsigned b);   // whether a comes first
+    int (__stdcall *is_before)(const unsigned *a, unsigned b);  // whether a comes first
 };
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
-extern "C" ByteText DAT_0091c8a0;           // a name in the terrain's file (LoadTerrainDat)
+extern "C" ByteText g_terrain_file_name;    // a name in the terrain's file (LoadTerrainDat)
 extern "C" Texture *g_map_view_texture;     // the map view's surfaces
 extern "C" PixelPointerArray g_map_surface_points;  // and their points, by surface
 extern "C" NumberArray g_map_surfaces_changed;  // and which of them are held
@@ -68,12 +68,12 @@ static __forceinline void destruct_elements(Counted **elements, int count)
 }
 #endif
 
-extern "C" BYTE DAT_0076cc94;       // whether they've ended
+extern "C" BYTE g_ended_mean_statics;  // whether they've ended
 
-extern "C" void FUN_004a5950()
+extern "C" void destruct_flight_means()
 {
-    if (!(DAT_0076cc94 & 1)) {
-        DAT_0076cc94 |= 1;
+    if (!(g_ended_mean_statics & 1)) {
+        g_ended_mean_statics |= 1;
         Mean *mean = &g_flight_means[2];
         for (int i = 2; --i >= 0;) {
             --mean;
@@ -90,13 +90,13 @@ extern "C" void FUN_004a5950()
 
 static __forceinline void set_bounds(Mean &mean, int least, int first, int count)
 {
-    mean.field_0 = least;
-    mean.field_4 = first;
-    mean.field_8 = count;
-    mean.field_20 = 0;
+    mean.least = least;
+    mean.mean = first;
+    mean.number_count = count;
+    mean.sum = 0;
 }
 
-extern "C" void FUN_004b5430()
+extern "C" void set_up_search_budgets()
 {
     int i;
     set_bounds(g_flight_means[0], 5, 0x32, 0x14);
@@ -110,12 +110,12 @@ extern "C" void FUN_004b5430()
 }
 
 // A tick: the oldest number out of each, and room for the new one
-extern "C" void FUN_004b55c0()
+extern "C" void age_search_budgets()
 {
     for (int i = 0; i < 2; i++) {
         Mean *mean = &g_flight_means[i];
         NumberArray *numbers = &mean->numbers;
-        mean->field_20 -= numbers->elements[mean->field_8 - 1];
+        mean->sum -= numbers->elements[mean->number_count - 1];
         int index = numbers->count - 1;
         int after = numbers->count - index - 1;
         if (after)
@@ -133,24 +133,24 @@ extern "C" void FUN_004b55c0()
     }
 }
 
-extern "C" void FUN_004a5900()
+extern "C" void construct_flight_means()
 {
     Mean *mean = g_flight_means;
     for (int i = 2; --i >= 0; mean++) {
         make_empty(&mean->numbers, &DAT_0072b6b0);
-        mean->field_0 = 0x7fffffff;
-        mean->field_4 = 0x7fffffff;
-        mean->field_8 = 1;
-        mean->field_20 = 0;
+        mean->least = 0x7fffffff;
+        mean->mean = 0x7fffffff;
+        mean->number_count = 1;
+        mean->sum = 0;
     }
-    atexit(FUN_004a5950);
+    atexit(destruct_flight_means);
 }
 
 // The grid's cells
-extern "C" void FUN_0055b660()
+extern "C" void destruct_cells()
 {
-    if (!(DAT_0078a08d & 1)) {
-        DAT_0078a08d |= 1;
+    if (!(g_ended_level_statics_2 & 1)) {
+        g_ended_level_statics_2 |= 1;
         CellArray **cell = &g_cells[GRID_WIDTH * GRID_WIDTH];
         for (int i = GRID_WIDTH * GRID_WIDTH; --i >= 0;)
             if (*--cell) {
@@ -160,16 +160,16 @@ extern "C" void FUN_0055b660()
     }
 }
 
-extern "C" void FUN_0055b640()
+extern "C" void construct_cells()
 {
     memset(g_cells, 0, GRID_WIDTH * GRID_WIDTH * sizeof *g_cells);
-    atexit(FUN_0055b660);
+    atexit(destruct_cells);
 }
 
-extern "C" void FUN_0055b6e0()
+extern "C" void destruct_sector_regions()
 {
-    if (!(DAT_0078a08c & 1)) {
-        DAT_0078a08c |= 1;
+    if (!(g_ended_level_statics & 1)) {
+        g_ended_level_statics |= 1;
         RegionArray *array = &g_sector_regions[0][512];
         for (int i = 512; --i >= 0;) {
             --array;
@@ -178,25 +178,25 @@ extern "C" void FUN_0055b6e0()
     }
 }
 
-extern "C" void FUN_0055b6a0()
+extern "C" void construct_sector_regions()
 {
     RegionArray *array = g_sector_regions[0];
     for (int i = 512; --i >= 0; array++) {
         *(const Vftable *volatile *)array = &ArrayRoot::vftable;       // the original keeps it
         make_empty(array, &RegionArray::vftable);
     }
-    atexit(FUN_0055b6e0);
+    atexit(destruct_sector_regions);
 }
 
-extern "C" void FUN_0055b7b0()
+extern "C" void destruct_tile_table()
 {
-    if (!(DAT_0078a08c & 2)) {
-        DAT_0078a08c |= 2;
+    if (!(g_ended_level_statics & 2)) {
+        g_ended_level_statics |= 2;
         destruct_map(&g_tile_table, &TileTable::vftable, (TileTable::Entry *)0);
     }
 }
 
-extern "C" void FUN_0055b770()
+extern "C" void construct_tile_table()
 {
     set_vftable(&g_tile_table, &TileTable::vftable);
     g_tile_table.buckets = 0;
@@ -205,44 +205,44 @@ extern "C" void FUN_0055b770()
     g_tile_table.free_entries = 0;
     g_tile_table.blocks = 0;
     g_tile_table.block_size = 10;
-    atexit(FUN_0055b7b0);
+    atexit(destruct_tile_table);
 }
 
-extern "C" void FUN_0055b880()
+extern "C" void destruct_terrain_file_name()
 {
-    if (!(DAT_0078a08c & 4)) {
-        DAT_0078a08c |= 4;
-        DAT_0091c8a0.release();
-        DAT_0091c8a0.buffer = 0;
+    if (!(g_ended_level_statics & 4)) {
+        g_ended_level_statics |= 4;
+        g_terrain_file_name.release();
+        g_terrain_file_name.buffer = 0;
     }
 }
 
-extern "C" void FUN_0055b860()
+extern "C" void construct_terrain_file_name()
 {
-    DAT_0091c8a0.init();
-    atexit(FUN_0055b880);
+    g_terrain_file_name.init();
+    atexit(destruct_terrain_file_name);
 }
 
-extern "C" void FUN_0055b8e0()
+extern "C" void destruct_map_view_texture()
 {
-    if (!(DAT_0078a08c & 8)) {
-        DAT_0078a08c |= 8;
+    if (!(g_ended_level_statics & 8)) {
+        g_ended_level_statics |= 8;
         if (g_map_view_texture)
             g_map_view_texture->release_reference();
     }
 }
 
-extern "C" void FUN_0055b8c0()
+extern "C" void construct_map_view_texture()
 {
     g_map_view_texture = 0;
-    atexit(FUN_0055b8e0);
+    atexit(destruct_map_view_texture);
 }
 
 #define ARRAY(array, bit, table, made, ended)                                   \
     extern "C" void ended()                                                     \
     {                                                                           \
-        if (!(DAT_0078a08c & bit)) {                                            \
-            DAT_0078a08c |= bit;                                                \
+        if (!(g_ended_level_statics & bit)) {                                   \
+            g_ended_level_statics |= bit;                                       \
             destruct_array(&array, &table, (void **)0);                \
         }                                                                       \
     }                                                                           \
@@ -252,29 +252,31 @@ extern "C" void FUN_0055b8c0()
         atexit(ended);                                                    \
     }
 
-ARRAY(g_map_surface_points, 0x10, PixelPointerArray::vftable, FUN_0055b910, FUN_0055b940)
-ARRAY(g_map_surfaces_changed, 0x20, DAT_0072b6b0, FUN_0055b990, FUN_0055b9c0)
+ARRAY(g_map_surface_points, 0x10, PixelPointerArray::vftable, construct_map_surface_points,
+      destruct_map_surface_points)
+ARRAY(g_map_surfaces_changed, 0x20, DAT_0072b6b0, construct_map_surfaces_changed,
+      destruct_map_surfaces_changed)
 
-extern "C" void FUN_0055ba50()
+extern "C" void destruct_map_tiles_to_draw()
 {
-    if (!(DAT_0078a08c & 0x40)) {
-        DAT_0078a08c |= 0x40;
+    if (!(g_ended_level_statics & 0x40)) {
+        g_ended_level_statics |= 0x40;
         destruct_array(&g_map_tiles_to_draw, &WordArray::vftable, (void **)0);
     }
 }
 
-extern "C" void FUN_0055ba10()
+extern "C" void construct_map_tiles_to_draw()
 {
     g_map_tiles_to_draw.elements = 0;
     g_map_tiles_to_draw.grow_by = 0;
     g_map_tiles_to_draw.room = 0;
     g_map_tiles_to_draw.count = 0;
-    g_map_tiles_to_draw.field_14 = FUN_0056cbd0;
+    g_map_tiles_to_draw.is_before = is_number_below;
     set_vftable(&g_map_tiles_to_draw, &SortedTileArray::vftable);
-    atexit(FUN_0055ba50);
+    atexit(destruct_map_tiles_to_draw);
 }
 
-extern "C" void FUN_0055baa0()
+extern "C" void construct_shown_tiles()
 {
     g_shown_tiles.left = 0;
     g_shown_tiles.top = 0;
@@ -282,7 +284,7 @@ extern "C" void FUN_0055baa0()
     g_shown_tiles.bottom = 0;
 }
 
-extern "C" void FUN_0055bac0()
+extern "C" void construct_shown_area()
 {
     g_shown_area.left = 0;
     g_shown_area.top = 0;

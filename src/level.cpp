@@ -19,24 +19,24 @@ extern "C" int g_light_of_tile_sets[8][2];
 // Makes what's in one of the level's waiting_effects (the last argument -1)
 extern "C" int __stdcall make_delayed_object(int id, int b, int c, int d, int e, int f, int g);
 
-void Level::FUN_0055d300(Player *player)
+void Level::player_added(Player *player)
 {
-    mission->FUN_00590430(player);
+    mission->add_player_part(player);
 }
 
-void Level::FUN_0055d320(Player *player)
+void Level::player_removed(Player *player)
 {
-    mission->FUN_00590480(player);
+    mission->remove_player_part(player);
 }
 
-void Level::FUN_00561440()
+void Level::find_players_parts()
 {
-    mission->FUN_005903d0();
+    mission->find_parts();
 }
 
-void Level::FUN_00561450()
+void Level::forget_players_parts()
 {
-    mission->FUN_005903b0();
+    mission->forget_parts();
 }
 
 // The position put on the ground, at the height between the four corners of
@@ -105,20 +105,20 @@ int Level::numbered_point(unsigned point, int *x, int *y, unsigned *z, WORD *w)
     return 1;
 }
 
-void Level::FUN_00562920(unsigned point, int x, int y, int z, WORD w)
+void Level::set_numbered_point(unsigned point, int x, int y, int z, WORD w)
 {
     unsigned value = (x - edges.left) | (y - edges.top) << 8 | (z ? 0x10000 : 0) | w << 17;
     points.at(point) = value;
 }
 
-PointTable::Entry *Level::FUN_00562a70()
+PointTable::Entry *Level::first_numbered_point()
 {
     return points.count == 0 ? 0 : (PointTable::Entry *)-1;
 }
 
-PointTable::Entry *Level::FUN_00562a80(PointTable::Entry *position,
-                                       unsigned *point, int *x, int *y, unsigned *z,
-                                       WORD *w)
+PointTable::Entry *Level::next_numbered_point(PointTable::Entry *position,
+                                              unsigned *point, int *x, int *y, unsigned *z,
+                                              WORD *w)
 {
     unsigned value;
     position = points.next(position, *point, value);
@@ -129,55 +129,55 @@ PointTable::Entry *Level::FUN_00562a80(PointTable::Entry *position,
     return position;
 }
 
-void Level::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int strength)
+void Level::add_rain(int x, int y, int radius, int grow, int stay, int fade, int strength)
 {
     weather.add_rain(x, y, radius, grow, stay, fade, strength, -1);
 }
 
-void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int strength)
+void Level::add_snow(int x, int y, int radius, int grow, int stay, int fade, int strength)
 {
-    weather.FUN_0056e3f0(x, y, radius, grow, stay, fade, strength);
+    weather.add_snow(x, y, radius, grow, stay, fade, strength);
 }
 
-void Level::FUN_00567f40(int x, int y, int radius, int grow, int stay, int fade, int g,
-                         int h)
+void Level::add_storm_without_rain(int x, int y, int radius, int grow, int stay, int fade, int g,
+                                   int h)
 {
     weather.add_storm(x, y, radius, grow, stay, fade, g, h, -1);
 }
 
-void Level::FUN_00567f80(int x, int y, int radius, int grow, int stay, int fade, int g,
-                         int h, int i)
+void Level::add_rain_storm(int x, int y, int radius, int grow, int stay, int fade, int g,
+                           int h, int i)
 {
-    weather.FUN_0056e6a0(x, y, radius, grow, stay, fade, g, h, i);
+    weather.add_rain_storm(x, y, radius, grow, stay, fade, g, h, i);
 }
 
-void Level::FUN_00567fc0(int x, int y, int radius, int grow, int stay, int fade, int g,
-                         int h, int i, int j)
+void Level::add_meteor_rain(int x, int y, int radius, int grow, int stay, int fade, int g,
+                            int h, int i, int j)
 {
-    weather.FUN_0056e710(x, y, radius, grow, stay, fade, g, h, i, j);
+    weather.add_meteor_rain(x, y, radius, grow, stay, fade, g, h, i, j);
 }
 
-void Level::FUN_00568000(int grow, int stay, int fade, int strength, int direction)
+void Level::add_wind(int grow, int stay, int fade, int strength, int direction)
 {
-    weather.FUN_0056e910(grow, stay, fade, strength, direction);
+    weather.add_wind(grow, stay, fade, strength, direction);
 }
 
-void Level::FUN_00568030(int x, int y)
+void Level::fade_longest_at(int x, int y)
 {
-    weather.FUN_0056ea30(x, y);
+    weather.fade_longest_at(x, y);
 }
 
-void Level::FUN_00568050(int x, int y, int strength)
+void Level::strike_lightning(int x, int y, int strength)
 {
     weather.strike_lightning(x, y, strength);
 }
 
-void Level::FUN_00568070(int x, int y, int strength)
+void Level::drop_meteor(int x, int y, int strength)
 {
-    weather.FUN_0056ec80(x, y, strength);
+    weather.drop_meteor(x, y, strength);
 }
 
-void Level::FUN_00568090()
+void Level::clear_cell_darkness()
 {
     int left = edges.left >> 2, right = (edges.right - 1) >> 2;
     int bottom = (edges.bottom - 1) >> 2;
@@ -186,47 +186,47 @@ void Level::FUN_00568090()
         memset(&g_cell_darkness[y][left], 0, width);
 }
 
-int Level::FUN_00568100()
+int Level::is_bad_weather()
 {
     return weather.is_bad_weather();
 }
 
-int Level::FUN_00568110()
+int Level::is_raining()
 {
     return weather.is_raining();
 }
 
-int Level::FUN_00568120()
+int Level::is_snowing()
 {
     return weather.is_snowing();
 }
 
-int Level::FUN_00568130(int x, int y)
+int Level::is_tile_in_effect(int x, int y)
 {
     return weather.is_tile_in_effect(x, y);
 }
 
-int Level::FUN_00568150()
+int Level::can_snow()
 {
     return (BYTE)g_terrain_type == 0;
 }
 
-int Level::FUN_00568160()
+int Level::can_rain()
 {
     return (BYTE)g_terrain_type > 0 && (BYTE)g_terrain_type <= 3;
 }
 
-int Level::FUN_00568180()
+int Level::can_rain_meteors()
 {
     return (BYTE)g_terrain_type >= 5 && (BYTE)g_terrain_type <= 7;
 }
 
-int Level::FUN_005681a0()
+int Level::can_have_wind()
 {
     return (BYTE)g_terrain_type != 7;
 }
 
-void Level::FUN_005681b0(int light)
+void Level::set_daylight(int light)
 {
     daylight = light;
     for (int y = edges.top >> 2; y < edges.bottom >> 2; y++) {
@@ -236,7 +236,7 @@ void Level::FUN_005681b0(int light)
             while (List<Inline>::next_live(*cell, i)) {
                 PlacedObject *object = (PlacedObject *)(*cell)->elements[i];
                 if (!object->parent)
-                    object->FUN_00547ac0_s325(daylight);
+                    object->daylight_changed(daylight);
             }
         }
     }
@@ -244,7 +244,7 @@ void Level::FUN_005681b0(int light)
 
 // The world tick's low 14 bits as 256 parts of a day: night until 70, day
 // from 95 to 180, night again from 210, and in between by how far it is
-int Level::FUN_00568340()
+int Level::daylight_now()
 {
     int time = g_world_tick >> 6 & 0xff;
     int night = g_light_of_tile_sets[(BYTE)g_terrain_type][0],
@@ -261,18 +261,18 @@ int Level::FUN_00568340()
     return light;
 }
 
-int Level::FUN_005683e0(int x, int y, int z)
+int Level::is_heavy_snow_in_cell(int x, int y, int z)
 {
     return weather.is_snowing() && g_cell_darkness[y][x] >= 0xcc && !z;
 }
 
-int Level::FUN_00568420(int x, int y, int z)
+int Level::is_heavy_rain_at_tile(int x, int y, int z)
 {
     return weather.is_raining() && g_cell_darkness[y >> 2][x >> 2] >= 0xcc && !z;
 }
 
-void Level::FUN_00568470(int id, int tile_x, int tile_y, int layer, int script_number,
-                         int message_kind, int ticks)
+void Level::place_artefact_later(int id, int tile_x, int tile_y, int layer, int script_number,
+                                 int message_kind, int ticks)
 {
     DelayedObject record(id, tile_x, tile_y, layer, script_number, message_kind, ticks);
     int index = waiting_effects.count;
@@ -281,15 +281,15 @@ void Level::FUN_00568470(int id, int tile_x, int tile_y, int layer, int script_n
     waiting_effects.elements[index] = record;
 }
 
-void Level::FUN_005686e0()
+void Level::tick_waiting_artefacts()
 {
     int count = waiting_effects.count;
     for (int i = 0; i < count; ) {
         if (waiting_effects.elements[i].ticks_left-- <= 0) {
             DelayedObject *record = waiting_effects.elements;
             record += i;
-            make_delayed_object(record->entry_id, record->field_4, record->field_8, record->field_c,
-                                record->field_10, record->field_14, -1);
+            make_delayed_object(record->entry_id, record->tile_x, record->tile_y, record->layer,
+                                record->script_number, record->message_kind, -1);
             waiting_effects.remove_at(i);
             count--;
         } else
@@ -297,7 +297,7 @@ void Level::FUN_005686e0()
     }
 }
 
-void Level::FUN_005687b0(CountedObject *object)
+void Level::add_waiting_object(CountedObject *object)
 {
     add_inline(&waiting_objects, object, (Inline *)0);
 }
@@ -323,10 +323,10 @@ extern "C" int __stdcall put_in_grid(MapObject *object, int x, int y)
 // part of another, by cell; the weather, what's due, and the objects given
 // to the level, let go of when they're done. Bit 1 of the argument asks for
 // slot 303 first, with whether bit 2 is set
-int Level::FUN_00561460(unsigned bits)
+int Level::tick(unsigned bits)
 {
     mission_ticks++;
-    mission->FUN_005906a0(bits);
+    mission->tick(bits);
     int slow = (bits & 0xff) >> 2 & 1;
     bits &= ~4;
     if (bits & 2) {
@@ -353,11 +353,11 @@ int Level::FUN_00561460(unsigned bits)
             }
         }
     }
-    weather.FUN_0056dd40(bits);
-    FUN_005686e0();
+    weather.tick(bits);
+    tick_waiting_artefacts();
     int count = waiting_objects.count;
     for (int n = 0; n < count; ) {
-        if (((TimedSteps *)waiting_objects.elements[n])->FUN_004b7f40(this))
+        if (((TimedSteps *)waiting_objects.elements[n])->tick(this))
             n++;
         else {
             List<Inline>::remove_at(&waiting_objects, n);

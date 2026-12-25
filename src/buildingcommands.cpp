@@ -21,7 +21,7 @@ extern "C" WORD g_characters_by_key[0x168];  // the commands' keys
 
 // The texts with how far it is with selling itself or blowing itself up, and
 // what each does then, kept from the first use on; their destructors
-extern "C" BYTE LSDAT_0077f050;         // which have been made
+extern "C" BYTE g_building_commands_statics;  // which have been made
 extern "C" WideText g_building_autodestruction_progress_text;
 extern "C" WideText g_command_autodestruction_cancel_description_text;
 extern "C" WideText g_command_sold_building_progress_text;
@@ -38,14 +38,16 @@ extern "C" WideText g_command_cancel_sell_building_description_text;
         }                                                                                         \
         text.buffer = 0;                                                                          \
     }
-DESTROYED(g_command_cancel_sell_building_description_text, LS_00439a90)
-DESTROYED(g_command_sold_building_progress_text, LS_00439ac0)
-DESTROYED(g_command_autodestruction_cancel_description_text, LS_00439af0)
-DESTROYED(g_building_autodestruction_progress_text, FUN_004378f0)
+DESTROYED(g_command_cancel_sell_building_description_text,
+          destruct_command_cancel_sell_building_description_text)
+DESTROYED(g_command_sold_building_progress_text, destruct_command_sold_building_progress_text)
+DESTROYED(g_command_autodestruction_cancel_description_text,
+          destruct_command_autodestruction_cancel_description_text)
+DESTROYED(g_building_autodestruction_progress_text, destruct_building_autodestruction_progress_text)
 
 #define NEED_TEXT(text, bit, destroyed)                                                           \
-    if (!(LSDAT_0077f050 & bit)) {                                                                \
-        LSDAT_0077f050 |= bit;                                                                    \
+    if (!(g_building_commands_statics & bit)) {                                                   \
+        g_building_commands_statics |= bit;                                                       \
         text.init();                                                                              \
         atexit(destroyed);                                                                        \
     }
@@ -66,9 +68,9 @@ struct ShownCommand : MenuCommand {
     {
         command_type = command;
         has_second_name = 0;
-        field_8 = 0;
-        field_c = 0;
-        field_10 = 1;
+        units_differ = 0;
+        is_hidden = 0;
+        works_by_key = 1;
         if (name)
             command_name.assign(name);
         parameter = 0;
@@ -89,8 +91,9 @@ static __forceinline void list_self_destruction_progress(Building *building,
                                                          SelectionCommandArray *commands)
 {
     int done = building->ticks_to_destruction / g_ticks_a_second;
-    NEED_TEXT(g_building_autodestruction_progress_text, 1, FUN_004378f0)
-    NEED_TEXT(g_command_autodestruction_cancel_description_text, 2, LS_00439af0)
+    NEED_TEXT(g_building_autodestruction_progress_text, 1, destruct_building_autodestruction_progress_text)
+    NEED_TEXT(g_command_autodestruction_cancel_description_text, 2,
+              destruct_command_autodestruction_cancel_description_text)
     Text shown;
     if (g_building_autodestruction_progress_text.buffer->length == 0) {
         look_up_text(&g_building_autodestruction_progress_text, "translateBuildingAutodestructionProgress");
@@ -106,8 +109,9 @@ static __forceinline void list_self_destruction_progress(Building *building,
 static __forceinline void list_sale_progress(Building *building, SelectionCommandArray *commands)
 {
     int done = building->ticks_to_destruction / g_ticks_a_second;
-    NEED_TEXT(g_command_sold_building_progress_text, 4, LS_00439ac0)
-    NEED_TEXT(g_command_cancel_sell_building_description_text, 8, LS_00439a90)
+    NEED_TEXT(g_command_sold_building_progress_text, 4, destruct_command_sold_building_progress_text)
+    NEED_TEXT(g_command_cancel_sell_building_description_text, 8,
+              destruct_command_cancel_sell_building_description_text)
     Text shown;
     if (g_command_sold_building_progress_text.buffer->length == 0) {
         look_up_text(&g_command_sold_building_progress_text, "translateCommandSoldBuildingProgress");
@@ -271,7 +275,7 @@ static __forceinline void list_suppliers(Building *building, SelectionCommandArr
 
 static __forceinline void list_transport_centre(Building *building, SelectionCommandArray *commands)
 {
-    if (building->player_part()->FUN_004cf2d0() > 1) {
+    if (building->player_part()->count_transport_centres() > 1) {
         if (building->is_transport_centre_active)
             ADD(commands, COMMAND_TRANSPORT_CENTER_ACTIVE, "translateCommandTransportCenterActive",
                 "translateCommandTransportCenterActiveDescription", 0)
@@ -280,7 +284,8 @@ static __forceinline void list_transport_centre(Building *building, SelectionCom
                 "translateCommandTransportCenterInactive",
                 "translateCommandTransportCenterInactiveDescription", 0)
     }
-    if (building->is_transport_centre_active && building->player_part()->player->FUN_00472f60(building))
+    if (building->is_transport_centre_active
+        && building->player_part()->player->can_call_transport_to(building))
         ADD(commands, COMMAND_CALL_TRANSPORTER, "translateCommandCallTransporter",
             "translateCommandCallTransporterDescription", 0)
     ADD(commands, COMMAND_SET_ASSEMBLY_POINT, "translateCommandSetDestination",
@@ -292,12 +297,12 @@ static __forceinline void list_transport_centre(Building *building, SelectionCom
 // Money for another player, where there is only one level
 static __forceinline void list_refinery(Building *building, SelectionCommandArray *commands)
 {
-    if (building->player_part()->FUN_004c9000()) {
+    if (building->player_part()->has_ally_with_ai()) {
         int levels = 0;
         for (int i = 0; i < 4; i++)
             if (g_levels[i])
                 levels++;
-        if (levels < 2 && building->player_part()->player->field_290)
+        if (levels < 2 && building->player_part()->player->can_give_money)
             ADD(commands, COMMAND_GIVE_MONEY, "translateCommandGiveMoney",
                 "translateCommandGiveMoneyDescription", 0)
     }
@@ -312,18 +317,18 @@ static __forceinline PlayerPart *part_beside(Building *building, int player)
 // What it can leave to the computer, and whose view it can have
 static __forceinline void list_headquarters(Building *building, SelectionCommandArray *commands)
 {
-    if (building->field_2ef == -1) {
+    if (building->headquarters_ai == -1) {
         // What it can leave to the computer, and whose view it can have
-        if (!building->player_part()->FUN_004cfa60(1))
+        if (!building->player_part()->has_ai_bits(1))
             ADD(commands, COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAIResearches",
                 "translateCommandHeadquatersAIResearchesDescription", 1)
-        if (!building->player_part()->FUN_004cfa60(2))
+        if (!building->player_part()->has_ai_bits(2))
             ADD(commands, COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAIConstructions",
                 "translateCommandHeadquatersAIConstructionsDescription", 2)
-        if (!building->player_part()->FUN_004cfa60(4))
+        if (!building->player_part()->has_ai_bits(4))
             ADD(commands, COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAICannonsAuto",
                 "translateCommandHeadquatersAICannonsAutoDescription", 4)
-        if (!building->player_part()->FUN_004cfa60(8))
+        if (!building->player_part()->has_ai_bits(8))
             ADD(commands, COMMAND_HEADQUARTERS_AI, "translateCommandHeadquatersAIDefence",
                 "translateCommandHeadquatersAIDefenceDescription", 8)
         for (int i = 0; i < 16; i++) {
@@ -364,25 +369,25 @@ static __forceinline Level *level_of(Building *building)
 static __forceinline void list_weather(Building *building, SelectionCommandArray *commands)
 {
     if (building->state == STATE_WEATHER_READY) {
-        if (level_of(building)->FUN_00568160() && level_of(building)->FUN_00568160())
+        if (level_of(building)->can_rain() && level_of(building)->can_rain())
             ADD(commands, COMMAND_CREATE_RAIN_STORM, "translateCommandRainStorm",
                 "translateCommandRainStormDescription", 0)
-        if (level_of(building)->FUN_00568180())
+        if (level_of(building)->can_rain_meteors())
             ADD(commands, COMMAND_CREATE_METEOR_RAIN, "translateCommandMeteorRain",
                 "translateCommandMeteorRainDescription", 0)
-        if (level_of(building)->FUN_00568100())
+        if (level_of(building)->is_bad_weather())
             ADD(commands, COMMAND_REMOVE_CLOUD, "translateCommandClearSky",
                 "translateCommandClearSkyDescription", 0)
     }
     if ((building->state == STATE_WEATHER_CHARGES || building->state == STATE_WEATHER_READY)
         && building->state_ticks >= 9000) {
-        if (level_of(building)->FUN_00568160())
+        if (level_of(building)->can_rain())
             ADD(commands, COMMAND_CREATE_RAIN, "translateCommandRain",
                 "translateCommandRainDescription", 0)
-        if (level_of(building)->FUN_00568150())
+        if (level_of(building)->can_snow())
             ADD(commands, COMMAND_CREATE_SNOW, "translateCommandSnow",
                 "translateCommandSnowDescription", 0)
-        if (level_of(building)->FUN_005681a0())
+        if (level_of(building)->can_have_wind())
             ADD(commands, COMMAND_CREATE_WIND, "translateCommandWind",
                 "translateCommandWindDescription", 0)
     }
@@ -418,11 +423,11 @@ void Building::list_commands(SelectionCommandArray *commands)
     if (building_kind == BUILDING_COPULA)
         return;
     list_lights(this, commands);
-    if (FUN_00415240())
+    if (has_weapon_to_aim())
         ADD(commands, COMMAND_ATTACK, "translateCommandAttack",
             "translateCommandAttackDescription", 0)
-    if (LS_00415740()) {
-        switch (LS_00435480()) {
+    if (has_weapon_firing_as_10()) {
+        switch (weapons_seek_targets()) {
         case 0:
         default:
             name = "translateCommandStateHoldFire";
@@ -454,10 +459,10 @@ void Building::list_commands(SelectionCommandArray *commands)
         add_shown(commands, 0x39, text.chars(), about.chars());
     }
     list_weapon_change(this, commands);
-    if (FUN_00411280() && building_kind != BUILDING_OF_ANOTHER_RACE)
+    if (has_better_weapon() && building_kind != BUILDING_OF_ANOTHER_RACE)
         ADD(commands, COMMAND_UPGRADE_ALL_WEAPONS, "translateCommandUpgradeAllWeapons",
             "translateCommandUpgradeAllWeaponsDescription", 0)
-    if (FUN_00414fe0())
+    if (can_be_supplied())
         ADD(commands, COMMAND_SEND_SUPPLY_REQUEST, "translateCommandSendSupplyRequest",
             "translateCommandSendSupplyRequestDescription", 0)
     if (building_kind == BUILDING_RESEARCH_CENTER)

@@ -20,10 +20,10 @@ extern "C" int g_screen_height;         // and its height
 extern "C" unsigned g_turn_flags;
 
 extern "C" int is_paused();             // whether the game is paused
-extern "C" int FUN_004913a0();
-extern "C" int FUN_004913e0();
+extern "C" int get_pauses_in_construction();
+extern "C" int get_pauses_in_building_upgrade();
 extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall FUN_0050a480(int shown);
+extern "C" void __stdcall show_panel_tips(int shown);
 extern "C" int __stdcall construction_dialog_message(Dialog *dialog, unsigned message, int control_id,
                                                      int param);
 
@@ -57,7 +57,7 @@ int ConstructionDialog::open_construction(int made, MapObject *building)
 {
     RECT place = {0, 0, 0, 0};
     if (!(g_turn_flags & TURNS_NETWORK) && !is_paused()
-        && (made == 0 ? FUN_004913a0() : FUN_004913e0())) {
+        && (made == 0 ? get_pauses_in_construction() : get_pauses_in_building_upgrade())) {
         pause_game(1);
         paused_game = 1;
     } else
@@ -85,7 +85,7 @@ int ConstructionDialog::open_construction(int made, MapObject *building)
     place.right -= width;
     place.bottom -= height;
     g_statistics_open = 1;
-    FUN_0050a480(0);
+    show_panel_tips(0);
     make_dialog(0x10000001, &place, 0);
     set_procedure(construction_dialog_message, 0, 1, 1);
     make_controls();
@@ -398,8 +398,8 @@ void ConstructionDialog::show_parts()
 {
     if (parts.count > 0)
         parts.count = 0;
-    if (field_234.count > 0)
-        field_234.count = 0;
+    if (part_costs.count > 0)
+        part_costs.count = 0;
     if (chosen_part_kind != -1) {
         list_parts_of_kind(part_kinds.elements[chosen_part_kind]);
         chosen_part = chosen_part_of_kind(part_kinds.elements[chosen_part_kind]);
@@ -439,16 +439,16 @@ int ConstructionDialog::button_of_part(int part)
 void ConstructionDialog::close_part_controls()
 {
     int i;
-    int count = field_320.count;
+    int count = part_name_texts.count;
     for (i = 0; i < count; i++)
-        field_320.elements[i]->close();
-    if (field_320.count > 0)
-        field_320.count = 0;
-    count = field_334.count;
+        part_name_texts.elements[i]->close();
+    if (part_name_texts.count > 0)
+        part_name_texts.count = 0;
+    count = part_cost_texts.count;
     for (i = 0; i < count; i++)
-        field_334.elements[i]->close();
-    if (field_334.count > 0)
-        field_334.count = 0;
+        part_cost_texts.elements[i]->close();
+    if (part_cost_texts.count > 0)
+        part_cost_texts.count = 0;
     count = part_tips.count;
     for (i = 0; i < count; i++) {
         if (part_tips.elements[i] && part_tips.elements[i]->is_window_open())

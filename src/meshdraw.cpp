@@ -6,7 +6,7 @@
 #include "meshflags.h"
 
 extern "C" int g_texture_clock;         // the frame, which is the clock the textures move by
-extern "C" int DAT_009dd088;            // whether a triangle's corners have a colour each
+extern "C" int g_can_colour_corners;    // whether a triangle's corners have a colour each
 
 extern "C" Texture *g_mesh_snow_texture;    // the snow over the meshes
 extern "C" Texture *g_white_flare_texture;  // a flare, white,
@@ -181,7 +181,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     g_node_to_map.rows[3][2] = z * (1 / 256.0f);
                     turn_to(part);
                     g_barrel_tilt = part->tilt;
-                    g_view_turn = part->FUN_00546c40();
+                    g_view_turn = part->rotor_angle_drawn();
                     from_the_last();
                     mesh->animation_places = frames_of(part);
                     if (mesh->draw(0))
@@ -344,7 +344,7 @@ void GeometryMesh::draw_spot_beams(const MapObject *object)
         scale_color(color, g_graph_mesh_spot_mul);
         scale_color(color, g_colour_scale);
         Texture *texture;
-        if (!DAT_009dd088) {
+        if (!g_can_colour_corners) {
             color.parts[0] = g_colour_scale;
             color.parts[1] = g_colour_scale;
             color.parts[2] = g_colour_scale;

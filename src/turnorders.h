@@ -11,7 +11,7 @@ struct TurnOrders {
     int turn;                       // the turn, or -1 less it; of an order not yet in one, its
                                     // number, INT_MIN where another decides
     int order;                      // the order's own number at the machine that gave it
-    BYTE machine;                   // whose: Type_0068fbf0's in the low 4 bits, 0xff if it isn't
+    BYTE machine;                   // whose: SessionMachine's in the low 4 bits, 0xff if it isn't
                                     // there; 0x10 more each time it's sent
     WORD reached;                   // a bit for each machine that has the turn, 0xffff for all
     BYTE *bytes;                    // the orders

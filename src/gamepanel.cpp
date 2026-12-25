@@ -37,7 +37,7 @@ extern "C" int __stdcall production_panel_message(ProductionPanel *panel, unsign
                                                   int param);
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall FUN_00484b70(int surface, int view, int again);
+extern "C" int __stdcall show_surface_in_view(int surface, int view, int again);
 
 extern "C" void destruct_top_bar_number_text();
 extern "C" WideText g_top_bar_number_text;
@@ -127,7 +127,7 @@ static __forceinline void show_tile(int x, int y, int layer)
 static __forceinline CountedObject *outermost(CountedObject *object)
 {
     if (is_kind(object, OBJECT_UNIT_LIST))
-        return ((UnitList *)object)->FUN_004c2f70();
+        return ((UnitList *)object)->get_given_unit();
     return object;
 }
 
@@ -159,7 +159,7 @@ static __forceinline CountedObject *live_at(A *&list, int place)
 // The one object selected, or 0
 static __forceinline CountedObject *only_selected(GameInterface *game)
 {
-    game->selected[game->level_index].FUN_00495e80();
+    game->selected[game->level_index].drop_dead();
     if (!game->selected[game->level_index].array)
         return 0;
     int index = -1;
@@ -223,7 +223,7 @@ void GameInterface::make_selection_tabs()
     START_STATIC(g_top_bar_number_text, g_make_selection_tabs_statics, 1, destruct_top_bar_number_text)
     format_wide(&g_top_bar_number_text, L"%d", shown_money);
     ((Control *)child(g_top_bar, MONEY))->set_text(&g_top_bar_number_text);
-    shown_source_power = part->FUN_004ce120();
+    shown_source_power = part->sum_of_sources();
     format_wide(&g_top_bar_number_text, L"%d", shown_source_power);
     ((Control *)child(g_top_bar, INCOME))->set_text(&g_top_bar_number_text);
     shown_temperature = 0x80000000;
@@ -417,7 +417,7 @@ static __forceinline void look_at(CountedObject *object)
     int y = place->y >> 8;
     int layer = place->z >> 13;
     if (layer != !is_camera_on_surface(-1))
-        FUN_00484b70(!is_camera_on_surface(-1), -1, 0);
+        show_surface_in_view(!is_camera_on_surface(-1), -1, 0);
     View *view = current_view();
     if (view && view->cameras[view->camera_index])
         view->cameras[view->camera_index]->look_at(x, y, 1);
@@ -434,7 +434,7 @@ void GameInterface::press_unit_list(int place, int tab, int ctrl)
         if (seen == place)
             break;
     }
-    CActive *unit = ((UnitList *)(*units)->elements[index])->FUN_004c2f70();
+    CActive *unit = ((UnitList *)(*units)->elements[index])->get_given_unit();
     if (!unit)
         return;
     give_up_mouse_action(0);
@@ -457,7 +457,7 @@ void GameInterface::look_at_unit_list(int place)
 // What a drag or an order's place was, no longer shown
 __forceinline void GameInterface::leave_order()
 {
-    field_218 = 0;
+    is_putting_building = 0;
     has_building_to_order = 0;
     switch (mouse_state) {
     case 1:
@@ -476,7 +476,7 @@ void GameInterface::choose_building(int id)
 {
     leave_order();
     int kind = g_parameters.values_by_id(id)[0x7c / 4].word;
-    field_218 = 1;
+    is_putting_building = 1;
     mouse_state = 4;
     if (kind == BUILDING_LASER_WALL) {
         building_to_order = id;
@@ -484,7 +484,7 @@ void GameInterface::choose_building(int id)
         click_place_kind = 1;
         click_command = 0x161;
         usual_cursor = 0x18;
-        order_marks.begin_area(1, 0x161);
+        order_marks.begin_narrow_line(1, 0x161);
     } else {
         click_place_kind = 7;
         click_command = COMMAND_BUILD_FROM_ORBIT;
@@ -553,7 +553,7 @@ void GameInterface::look_at_order(int order)
     mouse_state = 4;                                                            \
     click_place_kind = place;                                                   \
     click_command = command->command_type;                                      \
-    usual_cursor = type->field_8
+    usual_cursor = type->cursor
 
 // A command of the menu chosen, by its place in it: one of the interface's own
 // done, one without a target given, and another begun
@@ -568,7 +568,7 @@ void GameInterface::press_menu_command(MenuCommand *command, int index)
     if (!type)
         return;
     leave_order();
-    switch (type->field_4) {
+    switch (type->click_kind) {
     case 0: {
         mouse_state = 0;
         click_command = 2;
@@ -576,10 +576,10 @@ void GameInterface::press_menu_command(MenuCommand *command, int index)
         given = given ? given->construct(command->command_type) : 0;
         if (type->target_kind == 1) {
             // one that's on or off: turned round
-            given->parameters[0] = command->field_8 ? 0 : 0xff;
+            given->parameters[0] = command->units_differ ? 0 : 0xff;
             give_command(given, 0);
             if (!(g_turn_flags & TURNS_NETWORK))
-                field_284 = 0;
+                ticks_to_refresh_commands = 0;
         } else {
             if (type->target_kind == 2 && index < selection_commands.count)
                 given->parameters[0] = (BYTE)selection_commands.elements[index].parameter;
@@ -591,31 +591,31 @@ void GameInterface::press_menu_command(MenuCommand *command, int index)
     }
     case 1:
         mouse_state = 2;
-        usual_cursor = type->field_8;
+        usual_cursor = type->cursor;
         click_command = command->command_type;
         break;
     case 2:
         mouse_state = 3;
         click_command = command->command_type;
-        usual_cursor = type->field_8;
+        usual_cursor = type->cursor;
         break;
     case 3:
         BEGIN(0);
-        order_marks.begin_tile(type->layers, type->field_c, command->command_type);
+        order_marks.begin_tile(type->layers, type->mark, command->command_type);
         break;
     case 4:
         BEGIN(1);
-        order_marks.begin_area(type->layers, command->command_type);
+        order_marks.begin_narrow_line(type->layers, command->command_type);
         break;
     case 5:
         BEGIN(1);
-        order_marks.begin_second_area(type->layers, command->command_type);
+        order_marks.begin_wide_line(type->layers, command->command_type);
         break;
     case 6: {
         // a builder's: for one alone that can carry more
         CActive *builder = (CActive *)only_selected(this);
         if (builder && is_kind(builder, OBJECT_BUILDING)
-            && !((Building *)builder)->FUN_0041ef80()
+            && !((Building *)builder)->carries_all_it_can()
             && ((Building *)builder)->has_room_to_carry()) {
             BEGIN(8);
             order_marks.begin_builder_building(builder, type->layers);
@@ -627,7 +627,7 @@ void GameInterface::press_menu_command(MenuCommand *command, int index)
     }
     case 7:
         BEGIN(6);
-        order_marks.begin_line(type->layers, command->command_type);
+        order_marks.begin_rectangle(type->layers, command->command_type);
         break;
     case 8:
         BEGIN(2);
@@ -639,11 +639,11 @@ void GameInterface::press_menu_command(MenuCommand *command, int index)
         break;
     case 10:
         BEGIN(4);
-        order_marks.FUN_00539450(type->layers);
+        order_marks.begin_wide_tunnel(type->layers);
         break;
     case 11:
         BEGIN(5);
-        order_marks.FUN_00539490(type->layers);
+        order_marks.begin_narrow_tunnel(type->layers);
         break;
     }
     give_up_level();

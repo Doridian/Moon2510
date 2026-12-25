@@ -20,7 +20,7 @@ extern "C" BYTE g_tiles_with_mines[256][256];
 extern "C" int g_second_random_state;
 
 // Whether a cell has a mark (src/objects.cpp)
-extern "C" int __stdcall FUN_0045f550(const Position *position);
+extern "C" int __stdcall has_ground_mark(const Position *position);
 
 // Sines and cosines, by 256ths of a turn
 extern "C" const float g_cosines[256];
@@ -69,7 +69,7 @@ static __forceinline void leave(GroundMark *from, int entry)
     if (made) {
         made->TimedEffect::construct();
         set_vftable(made, &GroundMark::vftable);
-        made->field_70 = 0;
+        made->animation_frame = 0;
     } else {
         made = 0;
     }
@@ -98,7 +98,7 @@ int GroundMark::own_tick(int a)
 {
     if (ticks_left > 0) {
         if (ticks_left == all_ticks) {
-            set_timed_flags(1);
+            make_sounds_once(1);
             if (entry_values[0x24 / 4] != -1) {
                 PuffSource *effect = (PuffSource *)allocate_effect(sizeof(PuffSource));
                 effect = effect ? effect->construct() : 0;
@@ -122,19 +122,19 @@ int GroundMark::own_tick(int a)
             int entry = entry_values[0x2c / 4];
             if (entry != -1 && !(entry_values[0x58 / 4] & 0x10)) {
                 int once = choose(entry);
-                if (!FUN_0045f550(&position) || !once)
+                if (!has_ground_mark(&position) || !once)
                     leave(this, entry);
             }
         }
         if (--ticks_left) {
-            if (field_70 >= 0 && ticks_left <= all_ticks) {
-                if (field_70 >= mesh->frames(2)) {
-                    field_70 = -1;
+            if (animation_frame >= 0 && ticks_left <= all_ticks) {
+                if (animation_frame >= mesh->frames(2)) {
+                    animation_frame = -1;
                     return 1;
                 }
-                if (field_70 < mesh->frames(2))
-                    animation_frames[2] = (BYTE)field_70;
-                ++field_70;
+                if (animation_frame < mesh->frames(2))
+                    animation_frames[2] = (BYTE)animation_frame;
+                ++animation_frame;
             }
             return 1;
         }
@@ -151,11 +151,11 @@ int HeldGroundMark::own_read(Stream *stream)
         return 0;
     read_object(stream, marked_object);
     read_position(stream, last_position);
-    read_value(stream, field_80);
-    read_value(stream, field_84);
-    read_value(stream, field_85);
-    read_value(stream, field_86);
-    read_value(stream, field_88);
+    read_value(stream, turns_with_object);
+    read_value(stream, object_heading);
+    read_value(stream, angle_from_object);
+    read_value(stream, distance_from_object);
+    read_value(stream, height_over_object);
     return 1;
 }
 
@@ -165,27 +165,27 @@ int HeldGroundMark::own_write(Stream *stream)
         return 0;
     stream->write_object(marked_object);
     write_position(stream, last_position);
-    write_value(stream, field_80);
-    write_value(stream, field_84);
-    write_value(stream, field_85);
-    write_value(stream, field_86);
-    write_value(stream, field_88);
+    write_value(stream, turns_with_object);
+    write_value(stream, object_heading);
+    write_value(stream, angle_from_object);
+    write_value(stream, distance_from_object);
+    write_value(stream, height_over_object);
     return 1;
 }
 
-void HeldGroundMark::FUN_0045f830(MapObject *object, int a)
+void HeldGroundMark::attach_to(MapObject *object, int a)
 {
     hold(marked_object, object);
     last_position.copy(marked_object->position);
-    field_80 = a;
+    turns_with_object = a;
     if (a) {
-        field_84 = marked_object->heading;
-        field_85 = angle_of(position.x - last_position.x, position.y - last_position.y)
-                   - field_84;
+        object_heading = marked_object->heading;
+        angle_from_object = angle_of(position.x - last_position.x, position.y - last_position.y)
+                   - object_heading;
         int y = abs(last_position.y - position.y);
         int x = abs(last_position.x - position.x);
-        field_86 = x >= y ? y / 2 + x : x / 2 + y;
-        field_88 = position.z - last_position.z;
+        distance_from_object = x >= y ? y / 2 + x : x / 2 + y;
+        height_over_object = position.z - last_position.z;
     }
 }
 
@@ -198,22 +198,22 @@ int HeldGroundMark::own_tick(int a)
         return 0;
     }
     Position now(&marked_object->position);
-    if (field_80) {
+    if (turns_with_object) {
         BYTE heading = marked_object->heading;
         if (now.x != last_position.x || now.y != last_position.y
-            || now.z != last_position.z || heading != field_84) {
-            BYTE angle = heading + field_85;
+            || now.z != last_position.z || heading != object_heading) {
+            BYTE angle = heading + angle_from_object;
             int x;
             int y;
-            part_of(g_sines[angle], field_86, &x);
-            part_of(g_cosines[angle], field_86, &y);
-            Position position(now.x + x, now.y - y, now.z + field_88);
+            part_of(g_sines[angle], distance_from_object, &x);
+            part_of(g_cosines[angle], distance_from_object, &y);
+            Position position(now.x + x, now.y - y, now.z + height_over_object);
             Angles facing;
             facing.heading = heading;
             facing.tilt = tilt;
             facing.roll = 0;
             place_at(&position, &facing.heading, 3);
-            field_84 = heading;
+            object_heading = heading;
             last_position.copy(now);
         }
     } else if (now.x != last_position.x || now.y != last_position.y

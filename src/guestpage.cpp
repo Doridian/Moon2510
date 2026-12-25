@@ -13,13 +13,13 @@ extern "C" const WCHAR g_guest_number_format[];  // how a number is written
 extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
 // A control's tip, with a text where the control's is too long to be seen
-extern "C" void __stdcall FUN_00643fb0(TextControl *control, const WideText *text);
+extern "C" void __stdcall add_tip_for_cut_text(TextControl *control, const WideText *text);
 
 enum { PLACES_TEXT_ID = 0x487 };        // how many can play on the map
 
 static __forceinline void tip(Dialog *page, int id, const WideText *text)
 {
-    FUN_00643fb0((TextControl *)page->control(id), text);
+    add_tip_for_cut_text((TextControl *)page->control(id), text);
 }
 
 // The name the index has for a file, or 0
@@ -86,7 +86,7 @@ static __forceinline void show_places(GameSetup *setup, Dialog *page, int places
 // The host's game shown. changed has what's new in it (CHANGED_*), and which of
 // its files are here (FOUND_*): without its files the kind or the map stays
 // empty. The setup's flag 0x10 has everything shown again
-void GameSetup::FUN_0063e7f0(Dialog *page, const SessionSettings *game, unsigned changed)
+void GameSetup::show_host_game(Dialog *page, const SessionSettings *game, unsigned changed)
 {
     ByteText name;
     name.init();

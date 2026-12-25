@@ -37,11 +37,11 @@ extern "C" WORD g_player_stakes[];
 extern "C" int __stdcall what_is_at(const Position *position, CountedObject **object,
                                     MapObject *from, int a);
 // How high it is at a tile, in its layer
-extern "C" int __stdcall FUN_004a2f70(unsigned x, unsigned y, unsigned layer);
+extern "C" int __stdcall top_at_tile(unsigned x, unsigned y, unsigned layer);
 
 // Room for the two kinds of a shot's flash, from their pools
 extern "C" void *__stdcall allocate_flash(unsigned size);
-extern "C" void *__stdcall FUN_004601b0(unsigned size);
+extern "C" void *__stdcall allocate_held_ground_mark(unsigned size);
 
 // Room for a shot, from their pool
 extern "C" void *__stdcall allocate_shot(unsigned size);
@@ -223,7 +223,7 @@ static __forceinline void drop_target(Weapon *weapon)
 // Where it fires from
 static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
 {
-    weapon->unit()->FUN_004152c0(position, facing);
+    weapon->unit()->next_position(position, facing);
     position->z += weapon->field_66;
     if (weapon->values()->firing_kind >= 3 && weapon->values()->firing_kind <= 5 || weapon->weapon_flags & 8)
         position->z += weapon->muzzle_height;
@@ -232,7 +232,7 @@ static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facin
 // The same, as its own function has it
 static __forceinline void muzzle_apart(Weapon *weapon, Position *position, BYTE *facing)
 {
-    weapon->unit()->FUN_004152c0(position, facing);
+    weapon->unit()->next_position(position, facing);
     position->z += weapon->field_66;
     if (weapon->values()->firing_kind >= 3 && weapon->values()->firing_kind <= 5)
         position->z += weapon->muzzle_height;
@@ -471,11 +471,11 @@ int Weapon::own_make_from_entry(int entry)
         weapon_flags |= 1;
     else
         weapon_flags &= ~1;
-    if (values()->field_6c & 2)
+    if (values()->target_kinds & 2)
         weapon_flags |= 2;
     else
         weapon_flags &= ~2;
-    if (values()->field_6c & 1)
+    if (values()->target_kinds & 1)
         weapon_flags |= 0x100;
     else
         weapon_flags &= ~0x100;
@@ -518,11 +518,11 @@ int Weapon::own_make_from_entry(int entry)
         weapon_flags |= 0x40;
         break;
     }
-    if (values()->field_54 == 1)
+    if (values()->muzzle_kind == 1)
         weapon_flags |= 0x10;
     else
         weapon_flags &= ~0x10;
-    if (values()->field_54 == 2)
+    if (values()->muzzle_kind == 2)
         weapon_flags &= ~0x40;
     if (weapon_flags & 0x10)
         weapon_flags &= ~0x40;
@@ -535,7 +535,7 @@ int Weapon::own_make_from_entry(int entry)
     has_target_point = 0;
     options = 0;
     had_target = 0;
-    field_e8 = 0;
+    hits_target_itself = 0;
     muzzle_height = 0;
     seeks_targets = 0;
     return 1;
@@ -588,7 +588,7 @@ void Weapon::own_release_all()
     clear(target, g_null_object_weapon);
     clear(path_target, g_null_object_weapon);
     if (shots) {
-        shots->FUN_0056cee0(0, -1, 1);
+        shots->set_size(0, -1, 1);
         if (shots)
             shots->deleting_destructor(1);
         shots = 0;
@@ -662,7 +662,7 @@ int Weapon::own_read(Stream *stream)
     }
     read_object(stream, weapon_target);
     read_value(stream, had_target);
-    read_value(stream, field_e8);
+    read_value(stream, hits_target_itself);
     read_value(stream, muzzle_height);
     read_object(stream, path_target);
     read_position(stream, path_end);
@@ -706,10 +706,10 @@ int Weapon::own_write(Stream *stream)
     write_value(stream, can_hit);
     write_value(stream, (bool)(shots != 0));
     if (shots)
-        shots->FUN_00474150(stream);
+        shots->write(stream);
     stream->write_object(weapon_target);
     write_value(stream, had_target);
-    write_value(stream, field_e8);
+    write_value(stream, hits_target_itself);
     write_value(stream, muzzle_height);
     stream->write_object(path_target);
     write_position(stream, path_end);
@@ -746,7 +746,7 @@ void Weapon::load_ammunition(int entry, int count)
             Position from(0, 0, 0);
             BYTE facing;
             firing_place(&from, &facing);
-            if (FUN_00453580(target, &from, facing) == PATH_CLEAR
+            if (find_path_to_object_from(target, &from, facing) == PATH_CLEAR
                 && this->target && ::can_hit(this, (MapObject *)this->target)) {
                 turn_to(this);
                 return;
@@ -767,10 +767,10 @@ void Weapon::set_ammunition(int count)
 {
     ammunition = count;
     if (count < ammunition_to_wait_for) {
-        unit()->FUN_005463a0_s339(this);
+        unit()->tell_ammunition_short(this);
         unit()->fill_weapon(this);
     } else if (count <= values()->most_ammunition / 2) {
-        unit()->FUN_005463a0_s338(this);
+        unit()->tell_ammunition_low(this);
     }
     if (weapon_flags & 0x10 && ammunition < values()->most_ammunition) {
         for (int i = 0; i < values()->most_ammunition - ammunition; i++) {
@@ -865,7 +865,7 @@ void Weapon::set_target_object(CountedObject *object, int shots)
             Position from(0, 0, 0);
             BYTE facing;
             muzzle(this, &from, &facing);
-            turning_way = FUN_00453bf0(target, &weapon_position, &from);
+            turning_way = gets_to_object(target, &weapon_position, &from);
         } else if (values()->firing_kind == 9) {
             turning_way = 2;
         } else {
@@ -906,7 +906,7 @@ void Weapon::set_target_point(WORD x, WORD y, WORD z, int shots)
         Position from(0, 0, 0);
         BYTE facing;
         muzzle(this, &from, &facing);
-        turning_way = FUN_00453ce0(by_value(weapon_position), &from);
+        turning_way = gets_to_point(by_value(weapon_position), &from);
     } else if (values()->firing_kind == 9) {
         turning_way = 2;
     } else {
@@ -944,7 +944,7 @@ BYTE Weapon::own_answer_shot(CountedObject *object)
     return told | 1;
 }
 
-void Weapon::FUN_00455490(CountedObject *object)
+void Weapon::take_target_unless_there(CountedObject *object)
 {
     if (!is_there(target))
         set_target_object(object, -1);
@@ -961,7 +961,7 @@ void Weapon::own_forget_target(CountedObject *object, MapObject *other)
     }
     if (path_state == PATH_CLEAR)
         clear(path_target, g_null_object_weapon);
-    unit()->FUN_00630160_s341(this, 1);
+    unit()->tell_target_gone(this, 1);
     Shots<Listed, ByDeleting>::end(this);
     drop_target(this);
     turn_back(this);
@@ -999,7 +999,7 @@ static __forceinline BYTE way_to(Weapon *weapon, MapObject *object, Position *fr
         object->get_target_point(&aim);
     else
         aim.copy(to);
-    return weapon->find_path(object, &to, &aim, from, weapon->FUN_0045e680(facing));
+    return weapon->find_path(object, &to, &aim, from, weapon->heading_if_carrier_faces(facing));
 }
 
 // The same where it has the positions' functions out of line
@@ -1013,7 +1013,7 @@ static __forceinline BYTE way_to_called(Weapon *weapon, MapObject *object,
         object->get_target_point(&aim);
     else
         aim.assign(&to);
-    return weapon->find_path(object, &to, &aim, from, weapon->FUN_0045e680(facing));
+    return weapon->find_path(object, &to, &aim, from, weapon->heading_if_carrier_faces(facing));
 }
 
 // Its range, with its unit's rank's
@@ -1031,7 +1031,7 @@ static __forceinline void sort(SortedFoundUnitArray *found)
     if (found->count) {
         int end = last;
         FoundUnit middle;
-        middle.FUN_004559a0(found->elements + last / 2);
+        middle.copy(found->elements + last / 2);
         while (first < last) {
             while (found->is_before(found->elements + first, &middle))
                 first++;
@@ -1040,9 +1040,9 @@ static __forceinline void sort(SortedFoundUnitArray *found)
             if (first > last)
                 break;
             FoundUnit other;
-            other.FUN_004559a0(found->elements + first);
-            found->elements[first].FUN_004a58b0(found->elements + last);
-            found->elements[last].FUN_004a58b0(&other);
+            other.copy(found->elements + first);
+            found->elements[first].assign(found->elements + last);
+            found->elements[last].assign(&other);
             first++;
             last--;
         }
@@ -1080,7 +1080,7 @@ void Weapon::look_for_target()
     CActive *on = unit();
     if (weapon_flags & 8) {
         on->find_units_around_it(kinds, 1, 15, range_of(this));
-        SortedFoundUnitArray *found = on->FUN_00413fa0();
+        SortedFoundUnitArray *found = on->get_found_units();
         if (found->count > 0) {
             Position from(0, 0, 0);
             BYTE facing;
@@ -1104,11 +1104,11 @@ void Weapon::look_for_target()
         CountedObject *object = on->find_nearest_enemy_of_kinds(kinds, range_of(this));
         if (object) {
             object->references++;
-            if (!on->FUN_00630160_s340(this, object)) {
+            if (!on->tell_enemy_found(this, object)) {
                 Position from(0, 0, 0);
                 BYTE facing;
                 firing_place(&from, &facing);
-                if (FUN_00453580((MapObject *)object, &from, facing) == PATH_CLEAR)
+                if (find_path_to_object_from((MapObject *)object, &from, facing) == PATH_CLEAR)
                     set_target_object(object, -1);
             }
             object->give_up();
@@ -1123,7 +1123,7 @@ void Weapon::look_at_target_again()
         if (!shots_to_fire) {
             has_target_point = 0;
             clear(target, g_null_object_weapon);
-            unit()->FUN_00630160_s341(this, 0);
+            unit()->tell_target_gone(this, 0);
             idle_ticks = 40;
             state = 6;
             ticks_to_look = look_again(this);
@@ -1132,7 +1132,7 @@ void Weapon::look_at_target_again()
         if (!is_loaded(this)) {
             has_target_point = 0;
             clear(target, g_null_object_weapon);
-            unit()->FUN_00630160_s341(this, 2);
+            unit()->tell_target_gone(this, 2);
             idle_ticks = 40;
             state = 6;
             ticks_to_look = look_again(this);
@@ -1164,7 +1164,7 @@ void Weapon::look_at_target_again()
             }
             if (seeks_targets == 1)
                 clear(this->target, g_null_object_weapon);
-            unit()->FUN_00630160_s341(this, 2);
+            unit()->tell_target_gone(this, 2);
             idle_ticks = 40;
             state = 6;
             ticks_to_look = look_again(this);
@@ -1172,7 +1172,7 @@ void Weapon::look_at_target_again()
         }
     }
     clear(this->target, g_null_object_weapon);
-    unit()->FUN_00630160_s341(this, 0);
+    unit()->tell_target_gone(this, 0);
     idle_ticks = 40;
     state = 6;
     ticks_to_look = look_again(this);
@@ -1209,7 +1209,7 @@ static __forceinline int distance_of(Weapon *weapon)
 
 static __forceinline int harm_of(Weapon *weapon, Shot *shot)
 {
-    int harm = shot->values()->field_84;
+    int harm = shot->values()->damage_by_rank;
     WeaponValues *values = weapon->values();
     return weapon->unit()->rank_value(2) * harm / 100 + values->added_damage;
 }
@@ -1244,7 +1244,7 @@ static __forceinline void hold_shot(CountedObject *&slot, CountedObject *object)
 static __forceinline void add_shot(ShotArray *shots, Shot *shot)
 {
     int index = shots->count;
-    shots->FUN_0056cee0(index + 1, -1, 1);
+    shots->set_size(index + 1, -1, 1);
     hold_shot(((CountedObject **)shots->elements)[index], shot);
 }
 
@@ -1282,7 +1282,7 @@ static __forceinline void shorten(Position &end, const Position &from, int range
 static __forceinline void send_shot(Weapon *weapon, const Position *from, int shielded, int i)
 {
     // The shot is looked up before the players are asked for, as the original does
-    if (weapon->field_e8) {
+    if (weapon->hits_target_itself) {
         if (weapon->weapon_target && is_unit(weapon->weapon_target)) {
             Shot *shot = weapon->shots->elements[i];
             shot->set_seen_by((WORD)weapon->players_seeing()
@@ -1358,7 +1358,7 @@ static __forceinline int fire_after_target(Weapon *weapon, int *ticks, Position 
     }
     hold_shot(weapon->weapon_target, weapon->target);
     weapon->had_target = 1;
-    weapon->field_e8 = 1;
+    weapon->hits_target_itself = 1;
     int i = -1;
     while (next_shot(weapon->shots, &i, (ByDeleting *)0)) {
         Position at(0, 0, 0);
@@ -1396,17 +1396,17 @@ static __forceinline int fire_straight(Weapon *weapon, const Position *from, int
         int hit = weapon->weapon_target && weapon->weapon_target == weapon->target;
         weapon->hits_target = hit;
         weapon->had_target = weapon->weapon_target != 0;
-        weapon->field_e8 = hit;
+        weapon->hits_target_itself = hit;
         int range = weapon->weapon_range();
         if (distance > range) {
             shorten(weapon->hit_position, position, range, distance);
             weapon->had_target = 0;
-            weapon->field_e8 = 0;
+            weapon->hits_target_itself = 0;
             weapon->hits_target = 0;
         }
     }
     if (weapon->target) {
-        if (!weapon->field_e8 && (!weapon->weapon_target
+        if (!weapon->hits_target_itself && (!weapon->weapon_target
             || !is_hostile(weapon, weapon->weapon_target)))
             return 2;
     } else if (weapon->weapon_target && !is_hostile(weapon, weapon->weapon_target)) {
@@ -1488,7 +1488,7 @@ static __forceinline int fire_beam(Weapon *weapon, Position &position, WeaponAng
         Shot *shot = shots->elements[i];
         if (shot)
             shot->references++;
-        shot->FUN_004a4790(&at, (const BYTE *)&angles);
+        shot->set_place(&at, (const BYTE *)&angles);
         weapon->show_flash(&at, (const BYTE *)&angles);
         send_carried_shot(weapon, object, shot);
         weapon->burst_shot_index = (weapon->burst_shot_index + 1) % weapon->shots_before_loading;
@@ -1547,7 +1547,7 @@ BYTE Weapon::fire(const Position *from, int *ticks)
         shoot(this, shot, number);
         Position at(0, 0, 0);
         muzzle_position(burst_shot_index, &at, &angles, 1);
-        if (values()->field_54 == 2)
+        if (values()->muzzle_kind == 2)
             angles.barrel_angle = (signed char)values()->open_barrel_angle;
         shot->place_at(&at, (const BYTE *)&angles, 1);
         show_flash(&at, (const BYTE *)&angles);
@@ -1636,7 +1636,7 @@ static __forceinline int loading(Weapon *weapon)
 // The target given up: it couldn't be fired at for too long
 static __forceinline void give_up_target(Weapon *weapon)
 {
-    weapon->unit()->FUN_00630160_s341(weapon, 1);
+    weapon->unit()->tell_target_gone(weapon, 1);
     weapon->has_target_point = 0;
     clear(weapon->target, g_null_object_weapon);
     weapon->state = 7;
@@ -1710,10 +1710,10 @@ static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
     if (fired == 2) {
         if (weapon->path_state == PATH_CLEAR)
             clear(weapon->path_target, g_null_object_weapon);
-        weapon->unit()->FUN_00630160_s341(weapon, 1);
+        weapon->unit()->tell_target_gone(weapon, 1);
         weapon->shots_to_fire = 0;
         clear(weapon->target, g_null_object_weapon);
-        weapon->unit()->FUN_00630160_s341(weapon, 0);
+        weapon->unit()->tell_target_gone(weapon, 0);
         stop(weapon);
         return;
     }
@@ -1728,15 +1728,15 @@ static __forceinline void shoot_at_target(Weapon *weapon, const Position &from)
     } else {
         weapon->options = 0;
     }
-    weapon->set_timed_flags(1);
+    weapon->make_sounds_once(1);
     if (weapon->weapon_flags & 1) {
         if (weapon->ammunition < weapon->ammunition_to_wait_for) {
-            weapon->unit()->FUN_005463a0_s339(weapon);
+            weapon->unit()->tell_ammunition_short(weapon);
             weapon->unit()->fill_weapon(weapon);
         } else {
             int half = weapon->values()->most_ammunition / 2;
             if (weapon->ammunition <= half && weapon->ammunition > half - weapon->ammunition_to_wait_for)
-                weapon->unit()->FUN_005463a0_s338(weapon);
+                weapon->unit()->tell_ammunition_low(weapon);
         }
     }
     if (!fired) {
@@ -1765,7 +1765,7 @@ static __forceinline void fire_when_ready(Weapon *weapon)
         return;
     }
     if (!weapon->has_target_point && is_lost(weapon)) {
-        weapon->unit()->FUN_00630160_s341(weapon, 0);
+        weapon->unit()->tell_target_gone(weapon, 0);
         clear(weapon->target, g_null_object_weapon);
         stop(weapon);
         return;
@@ -1800,7 +1800,7 @@ static __forceinline void turn_to_target(Weapon *weapon)
         }
         if (!weapon->has_target_point) {
             if (is_lost(weapon)) {
-                weapon->unit()->FUN_00630160_s341(weapon, 0);
+                weapon->unit()->tell_target_gone(weapon, 0);
                 clear(weapon->target, g_null_object_weapon);
                 stop(weapon);
                 return;
@@ -1869,13 +1869,13 @@ static __forceinline void keep_shots_going(Weapon *weapon)
             weapon->is_turned_to_target = 1;
             weapon->hits_target = 0;
             touched = 1;
-            weapon->field_e8 = 0;
+            weapon->hits_target_itself = 0;
         }
     }
     if (!weapon->is_in_range)
         weapon->is_in_range = distance_to(weapon, weapon->weapon_position, from)
                            <= weapon->weapon_range() + 0x80;
-    if (touched && weapon->had_target && !weapon->field_e8)
+    if (touched && weapon->had_target && !weapon->hits_target_itself)
         weapon->is_in_range = 0;
     if (!weapon->is_turned_to_target)
         weapon->is_turned_to_target = weapon->aim_at(&weapon->weapon_position);
@@ -1890,9 +1890,9 @@ static __forceinline void keep_shots_going(Weapon *weapon)
             int i = -1;
             while (next_shot(weapon->shots, &i, (Inline *)0)) {
                 weapon->muzzle_position(spot, &position, &angles, 1);
-                weapon->shots->elements[i]->FUN_0049d4a0(&position, (BYTE *)&angles);
+                weapon->shots->elements[i]->move_to(&position, (BYTE *)&angles);
                 if (weapon->had_target)
-                    weapon->shots->elements[i]->FUN_0049d4c0();
+                    weapon->shots->elements[i]->aim_again();
                 spot = (spot + 1) % weapon->shots_before_loading;
             }
         }
@@ -2102,7 +2102,7 @@ void Weapon::muzzle_position(int spot, Position *position, WeaponAngles *angles,
     BYTE facing = mounted_on->heading;
     int x = 0, y = 0;
     if (turned) {
-        BYTE heading = FUN_0045e6b0();
+        BYTE heading = heading_on_carrier();
         ((GeometryMesh *)mesh)->spot_light_place((ShortPlace *)&place, spot, tilt);
         turn(heading, place, &x, &y);
     }
@@ -2260,7 +2260,7 @@ int Weapon::way_to_point(Position position)
 
 // --- whether it can hit ------------------------------------------------------
 
-BYTE Weapon::FUN_00452b90(CountedObject *object)
+BYTE Weapon::find_path_to_object(CountedObject *object)
 {
     Position from(0, 0, 0);
     BYTE facing;
@@ -2268,7 +2268,7 @@ BYTE Weapon::FUN_00452b90(CountedObject *object)
     return way_to(this, (MapObject *)object, &from, facing);
 }
 
-BYTE Weapon::FUN_00453580(MapObject *object, Position *from, BYTE facing)
+BYTE Weapon::find_path_to_object_from(MapObject *object, Position *from, BYTE facing)
 {
     return way_to(this, object, from, facing);
 }
@@ -2332,7 +2332,7 @@ void Weapon::trace_shot(const Position *from, const Position *to,
             hit->y = last_y >> 8;
             hit->z = last_z >> 8;
             if (!*object && over_ground) {
-                int height = FUN_004a2f70(at.tile_x(), at.tile_y(), at.layer());
+                int height = top_at_tile(at.tile_x(), at.tile_y(), at.layer());
                 int low = hit->z & 0x1fff;
                 if (low < height && height - low < 0x17d)
                     hit->z = (hit->z & 0xe000) + height + 0x40;
@@ -2351,8 +2351,8 @@ void Weapon::trace_shot(const Position *from, const Position *to,
 
 // Whether a shot straight from a point gets to an object, or within a tile
 // of a point
-int Weapon::FUN_00453dd0(const Position *from, CountedObject *object,
-                         const Position *to)
+int Weapon::line_gets_there(const Position *from, CountedObject *object,
+                            const Position *to)
 {
     CountedObject *met = 0;
     Position hit(0, 0, 0);
@@ -2374,7 +2374,7 @@ int Weapon::FUN_00453dd0(const Position *from, CountedObject *object,
     return 0;
 }
 
-int Weapon::FUN_00453bf0(CountedObject *object, const Position *to,
+int Weapon::gets_to_object(CountedObject *object, const Position *to,
                                   const Position *from)
 {
     switch (values()->firing_kind) {
@@ -2384,9 +2384,9 @@ int Weapon::FUN_00453bf0(CountedObject *object, const Position *to,
     case 5:
     case 12:
     case 13:
-        return FUN_00453dd0(from, object, to) != 0;
+        return line_gets_there(from, object, to) != 0;
     case 10:
-        return FUN_00454af0(from, object, to) != 0;
+        return arc_gets_there(from, object, to) != 0;
     case 6:
         return shot_gets_there(from, values()->options & 1 ? 0 : (signed char)highest_tilt, object, to);
     case 9:
@@ -2402,7 +2402,7 @@ int Weapon::FUN_00453bf0(CountedObject *object, const Position *to,
     return 1;
 }
 
-int Weapon::FUN_00453ce0(PositionArgument to, const Position *from)
+int Weapon::gets_to_point(PositionArgument to, const Position *from)
 {
     switch (values()->firing_kind) {
     case 1:
@@ -2411,9 +2411,9 @@ int Weapon::FUN_00453ce0(PositionArgument to, const Position *from)
     case 5:
     case 12:
     case 13:
-        return FUN_00453dd0(from, 0, to.position()) != 0;
+        return line_gets_there(from, 0, to.position()) != 0;
     case 10:
-        return FUN_00454af0(from, 0, to.position()) != 0;
+        return arc_gets_there(from, 0, to.position()) != 0;
     case 6:
         return shot_gets_there(from, values()->options & 1 ? 0 : (signed char)highest_tilt, 0, to.position());
     case 9:
@@ -2431,7 +2431,7 @@ int Weapon::FUN_00453ce0(PositionArgument to, const Position *from)
 
 // --- what it is --------------------------------------------------------------
 
-int Weapon::FUN_0044dc30()
+int Weapon::fires_as_kind_2()
 {
     return values()->firing_kind == 2;
 }
@@ -2450,7 +2450,7 @@ int Weapon::weapon_range()
     return most * 0x100;
 }
 
-int Weapon::FUN_00455560()
+int Weapon::range_with_rank()
 {
     return values()->range + unit()->rank_value(4);
 }
@@ -2531,8 +2531,8 @@ int Weapon::harm_in_20_ticks()
 // The same of its parameters alone, with the best ammunition a player has
 // for it; how far it shoots, whether it can hit what flies, and the most
 // ammunition it holds
-extern "C" void __stdcall FUN_00455750(const WeaponValues *weapon, int *hits, int *distance,
-                                       int *flying, int *most, PlayerResearch *research)
+extern "C" void __stdcall weapon_values_with_best(const WeaponValues *weapon, int *hits, int *distance,
+                                                  int *flying, int *most, PlayerResearch *research)
 {
     int entry = research->best_entry_of_group(weapon->ammunition_entry);
     if (entry == -1)
@@ -2588,7 +2588,7 @@ extern "C" void __stdcall FUN_00455750(const WeaponValues *weapon, int *hits, in
         *flying = -1;
         break;
     default:
-        *flying = weapon->field_6c >> 1 & 1;
+        *flying = weapon->target_kinds >> 1 & 1;
         break;
     }
     *most = weapon->most_ammunition;
@@ -2602,12 +2602,12 @@ void Weapon::show_flash(const Position *position, const BYTE *directions)
     if (entry == -1)
         return;
     if (weapon_flags & 4) {
-        HeldGroundMark *made = (HeldGroundMark *)FUN_004601b0(sizeof(HeldGroundMark));
+        HeldGroundMark *made = (HeldGroundMark *)allocate_held_ground_mark(sizeof(HeldGroundMark));
         HeldGroundMark *flash = made ? made->construct() : 0;
         flash->make_from_entry(entry);
         flash->set_seen_by(players_seeing());
         flash->place_at(position, directions, 1);
-        flash->FUN_0045f830(mounted_on, 1);
+        flash->attach_to(mounted_on, 1);
         flash->mark_cell();
         if (flash)
             flash->give_up();
@@ -2623,7 +2623,7 @@ void Weapon::show_flash(const Position *position, const BYTE *directions)
     }
 }
 
-FoundUnit *FoundUnit::FUN_004559a0(const FoundUnit *other)
+FoundUnit *FoundUnit::copy(const FoundUnit *other)
 {
     start(unit, other->unit);
     distance = other->distance;
@@ -2642,7 +2642,7 @@ ShotArray *ShotArray::construct()
 
 ShotArray *ShotArray::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_0072dd80::vftable);
+    set_vftable(this, &ShotArrayBase::vftable);
     if (elements) {
         int count = this->count;
         for (CountedObject **gone = (CountedObject **)elements; count; count--, gone++)
@@ -2674,7 +2674,7 @@ void Shot::end_soon()
 // Done with a target: its unit told, and it turns back
 static __forceinline void done_with(Weapon *weapon, int how)
 {
-    weapon->unit()->FUN_00630160_s341(weapon, how);
+    weapon->unit()->tell_target_gone(weapon, how);
     weapon->idle_ticks = 40;
     weapon->state = 6;
     weapon->ticks_to_look = look_again(weapon);

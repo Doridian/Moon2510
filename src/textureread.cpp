@@ -31,10 +31,10 @@ struct JpegProperties {
 };
 
 // The library taken in, 0 without; its functions
-extern "C" int FUN_005c2850();
-extern "C" int (__stdcall *DAT_009db26c)(JpegProperties *image);            // begun
+extern "C" int load_image_library();
+extern "C" int (__stdcall *g_begin_image_library)(JpegProperties *image);   // begun
 extern "C" int (__stdcall *g_end_image_library)(JpegProperties *image);     // ended
-extern "C" int (__stdcall *DAT_009db264)(JpegProperties *image, int what);  // read: 1 the sizes, 3
+extern "C" int (__stdcall *g_read_with_image_library)(JpegProperties *image, int what);  // read: 1 the sizes, 3
                                         // the pixels
 
 // MFC's for the images' array
@@ -53,17 +53,17 @@ inline void destruct_elements(TextureImage *elements, int count)
 }
 
 // A file's or an image's start
-struct Type_00619e40 {
-    int field_0;                        // "TEX"
-    int field_4;                        // 1
-    DWORD field_8;                      // the flags
+struct TextureStart {
+    int magic;                          // "TEX"
+    int version;                        // 1
+    DWORD flags;                        // the flags
 };
 
-extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *name, int *sides,
-                                      int *second_count,
-                                      int *first_count)
+extern "C" int __stdcall read_texture_file(TextureImageArray *images, const char *name, int *sides,
+                                           int *second_count,
+                                           int *first_count)
 {
-    Type_00619e40 start;
+    TextureStart start;
     IndexedFile file;
     file.construct_opened(name, 1);
     if (!file.good()) {
@@ -74,42 +74,42 @@ extern "C" int __stdcall FUN_00619e40(TextureImageArray *images, const char *nam
         file.destruct_called();
         return 0;
     }
-    if (start.field_0 != TEX) {
+    if (start.magic != TEX) {
         file.destruct_called();
         return 0;
     }
-    if (start.field_4 != 1) {
+    if (start.version != 1) {
         file.destruct_called();
         return 0;
     }
     *sides = 1;
-    if (start.field_8 & 0x80000000 && !file.read(sides, 4)->good()) {
+    if (start.flags & 0x80000000 && !file.read(sides, 4)->good()) {
         file.destruct_called();
         return 0;
     }
     *first_count = 1;
-    if (start.field_8 & 0x40000000 && !file.read(first_count, 4)->good()) {
+    if (start.flags & 0x40000000 && !file.read(first_count, 4)->good()) {
         file.destruct_called();
         return 0;
     }
     *second_count = 1;
-    if (start.field_8 & 0x10000000 && !file.read(second_count, 4)->good()) {
+    if (start.flags & 0x10000000 && !file.read(second_count, 4)->good()) {
         file.destruct_called();
         return 0;
     }
     unsigned count = *sides * *second_count * *first_count;
     if (count <= 1) {
         images->set_size(1, -1, 1);
-        int result = images->elements->read(start.field_8, &file);
+        int result = images->elements->read(start.flags, &file);
         file.destruct_called();
         return result;
     }
     array_set_size(images, count);
     for (unsigned i = 0; i < count; i++) {
-        Type_00619e40 one;
+        TextureStart one;
         TextureImage *image = &images->elements[i];
-        if (!file.read(&one, sizeof one)->good() || one.field_0 != TEX || one.field_4 != 1
-            || !image->read(one.field_8, &file)) {
+        if (!file.read(&one, sizeof one)->good() || one.magic != TEX || one.version != 1
+            || !image->read(one.flags, &file)) {
             file.destruct_called();
             return 0;
         }
@@ -189,15 +189,15 @@ int TextureImage::read(DWORD flags, Stream *stream)
 int TextureImage::read_jpeg(BYTE *data, int size)
 {
     JpegProperties image;
-    if (!FUN_005c2850())
+    if (!load_image_library())
         return 0;
-    if (DAT_009db26c(&image)) {
+    if (g_begin_image_library(&image)) {
         g_end_image_library(&image);
         return 0;
     }
     image.JPGBytes = data;
     image.JPGSizeBytes = size;
-    if (DAT_009db264(&image, 1)) {
+    if (g_read_with_image_library(&image, 1)) {
         g_end_image_library(&image);
         return 0;
     }
@@ -224,7 +224,7 @@ int TextureImage::read_jpeg(BYTE *data, int size)
         image.JPGColor = 0xff;
         break;
     }
-    if (DAT_009db264(&image, 3)) {
+    if (g_read_with_image_library(&image, 3)) {
         g_end_image_library(&image);
         return 0;
     }

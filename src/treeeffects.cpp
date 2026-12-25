@@ -173,9 +173,9 @@ void TreeMesh::add_light(const MapObject *object)
     case 4:
     case 5: {
         double bright = light_now((const TimedEffect *)object);
-        FUN_00617610(object->position.x, object->position.y,
-                     (object->position.z & 0x1fff) + 0x100, (float)(light[0] * bright),
-                     (float)(light[1] * bright), (float)(light[2] * bright));
+        add_light_from_height(object->position.x, object->position.y,
+                              (object->position.z & 0x1fff) + 0x100, (float)(light[0] * bright),
+                              (float)(light[1] * bright), (float)(light[2] * bright));
         break;
     }
     case 6:

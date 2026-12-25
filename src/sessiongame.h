@@ -37,12 +37,12 @@ enum {
 // The game that's set up (0x70 bytes), as the host sends it to the guests
 // (GameSetup, src/setupnetwork.cpp)
 struct SessionSettings {
-    int FUN_0063b7f0(Stream *stream);           // written, and read: 0 if the stream's bad
-    int FUN_0063b960(Stream *stream);
+    int write_settings(Stream *stream);         // written, and read: 0 if the stream's bad
+    int read_settings(Stream *stream);
 
     int session_state;                  // bit 0: the races are given by the map; the rest says
                                         // what the setup does next (STATE_*, src/setupnetwork.cpp)
-    int field_4;                        // how many computer players' scripts file_ids has
+    int computer_script_count;          // how many computer players' scripts file_ids has
     int choices_size;
     BYTE *choices;                      // what's chosen of the kind's choices: its script's
                                         // variables

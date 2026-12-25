@@ -83,9 +83,9 @@ void PartAi::set_group_count(UnitListArray *groups, int count)
     array_set_size((DeletingArray *)groups, count);
     for (i = old_count; i < groups->count; i++) {
         UnitList *group = make_group();
-        part->FUN_004cc940(&id, &number);
-        group->FUN_004c1520(id, number);
-        group->FUN_004c1820(1);
+        part->name_for_new_group(&id, &number);
+        group->make_numbered(id, number);
+        group->start_own_script(1);
         group->set_player_part(part);
         part->add_group(group);
         hold(groups->elements[i], group);
@@ -134,10 +134,10 @@ static __forceinline DWORD *values_of(int id)
 
 // A unit made for a player's part: its script's and its entry's names, those
 // of what goes on its first two places and on those, and its shield
-extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *script,
-                                                 const char *name, const char *first,
-                                                 const char *second, const char *on_first,
-                                                 const char *on_second, int shield)
+extern "C" CountedObject *__stdcall make_unit_by_names(PlayerPart *part, const char *script,
+                                                       const char *name, const char *first,
+                                                       const char *second, const char *on_first,
+                                                       const char *on_second, int shield)
 {
     if (!name)
         return 0;
@@ -225,18 +225,18 @@ extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *part, const char *s
         g_tiles_to_search.put((y) << 16 | (x));       \
     }
 
-int PartAi::FUN_00583620(CountedObject *object, int layer, int x, int y, int *at_x,
-                         int *at_y)
+int PartAi::put_on_map_near(CountedObject *object, int layer, int x, int y, int *at_x,
+                            int *at_y)
 {
     Level *level = part->get_level();
     int left = level->edges.left + level->border;
     int right = level->edges.right - level->border;
     int top = level->edges.top + level->border;
     int bottom = level->edges.bottom - level->border;
-    FUN_005786b0();
+    mark_tiles_near_buildings();
     memset(&g_tiles_searched, 0, sizeof g_tiles_searched);
     g_tiles_to_search.clear();
-    g_tiles_to_search.field_0[0x800] = x | y << 16;
+    g_tiles_to_search.tiles[0x800] = x | y << 16;
     while (g_tiles_to_search.read_at != g_tiles_to_search.write_at) {
         int tile = g_tiles_to_search.take();
         int tile_x = tile & 0xffff;
@@ -323,10 +323,10 @@ static __forceinline void fill(UnitCommand *command, unsigned x, unsigned y, int
     command->parameters[1] = (BYTE)y;
     command->parameters[2] = (BYTE)layer;
     command->parameters[3] = (BYTE)direction;
-    command->field_1c = entry;
+    command->entry = entry;
 }
 
-void PartAi::FUN_00585140(unsigned x, unsigned y, int layer, int direction, int entry,
+void PartAi::order_failed(unsigned x, unsigned y, int layer, int direction, int entry,
                           CountedObject *building)
 {
     if (part->player->control != 2)
@@ -339,7 +339,7 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int layer, int direction, int 
                 if (asked_buildings.elements[i].tile.x == x
                     && asked_buildings.elements[i].tile.y == y) {
                     if (part->player->race == RACE_LC)
-                        field_e8--;
+                        orbital_orders_load--;
                     remove_at(&asked_buildings, i);
                     return;
                 }
@@ -351,7 +351,7 @@ void PartAi::FUN_00585140(unsigned x, unsigned y, int layer, int direction, int 
         add_command(this, building, command);
     } else {
         if (gives_up) {
-            FUN_005856a0(x, y);
+            remove_building_order(x, y);
             return;
         }
         if (part->player->race == RACE_LC) {

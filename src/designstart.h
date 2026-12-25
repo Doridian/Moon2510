@@ -8,7 +8,7 @@
 
 extern "C" WideText g_constructor_radio_chassis_in_designstart_text;
 extern "C" void destruct_constructor_radio_chassis_in_designstart_text();
-extern "C" BYTE DAT_00780d2c;
+extern "C" BYTE g_name_chassis_in_designstart_statics;
 
 // A design from nothing
 __forceinline void ConstructionDialog::start_design()
@@ -19,7 +19,7 @@ __forceinline void ConstructionDialog::start_design()
     VehicleDesign empty;
     original_design = *empty.construct();
     empty.design_name.release();
-    START_STATIC(g_constructor_radio_chassis_in_designstart_text, DAT_00780d2c, 1,
+    START_STATIC(g_constructor_radio_chassis_in_designstart_text, g_name_chassis_in_designstart_statics, 1,
                  destruct_constructor_radio_chassis_in_designstart_text)
     look_up(g_constructor_radio_chassis_in_designstart_text, "translateConstructorRadioChassis");
     make_kind_button(0, &g_constructor_radio_chassis_in_designstart_text, -2);

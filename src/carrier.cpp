@@ -98,7 +98,7 @@ __forceinline void CarrierVehicle::reserve(Building *const &building)
     if (building)
         ++building->references;
     let_go(old);
-    reserved_building->FUN_00423820();
+    reserved_building->reserve();
     has_reserved = 1;
 }
 
@@ -209,13 +209,13 @@ void CarrierVehicle::own_leave_map(int how)
     Vehicle::own_leave_map(how);
 }
 
-void CarrierVehicle::FUN_00459a50()
+void CarrierVehicle::own_after_set_up()
 {
-    FUN_00459a70();
-    FUN_005358a0();
+    find_carrying_mount();
+    ScriptedUnit::own_after_set_up();
 }
 
-void CarrierVehicle::FUN_00459a70()
+void CarrierVehicle::find_carrying_mount()
 {
     for (int i = 0; i < 4; i++) {
         MapObject *mount = child(i);
@@ -246,7 +246,7 @@ void CarrierVehicle::own_set_cursors(CursorTable *cursors)
 void CarrierVehicle::own_change_player(PlayerPart *part, int given)
 {
     if (!player_part()->is_friend(part)) {
-        FUN_0045ada0(1);
+        give_up_action(1);
         clear(source_building, g_null_object_carrier);
         clear(receiving_building, g_null_object_carrier);
     }
@@ -256,7 +256,7 @@ void CarrierVehicle::own_change_player(PlayerPart *part, int given)
 // Nothing under way any more, and the action done
 static __forceinline void end_action(CarrierVehicle *carrier)
 {
-    carrier->set_done(1);
+    carrier->set_gives_way(1);
     carrier->set_action_state(CARRIER_IDLE);
 }
 
@@ -266,8 +266,8 @@ static __forceinline int still_turns(CarrierVehicle *carrier)
     if (carrier->tick_move())
         return 1;
     if (carrier->flies()) {
-        carrier->FUN_004a9150();
-        carrier->set_done(0);
+        carrier->forget_height_to_keep();
+        carrier->set_gives_way(0);
     }
     return 0;
 }
@@ -283,7 +283,7 @@ static __forceinline void begin_taking(CarrierVehicle *carrier)
     Held<CountedObject> found(0, 0);
     first_object_on(carrier->source_tile.x, carrier->source_tile.y, carrier->source_tile.z, &found.object);
     if (found.object && is_load(found.object)) {
-        carrier->carrying_mount->FUN_0045bfc0();
+        carrier->carrying_mount->begin_reaching_out();
         carrier->set_action_state(CARRIER_REACH_TO_TAKE);
     } else {
         end_action(carrier);
@@ -295,9 +295,9 @@ static __forceinline void wait_for_load(CarrierVehicle *carrier)
     if (!is_there(carrier->source_building)) {
         clear(carrier->source_building, g_null_object_carrier);
         end_action(carrier);
-    } else if (carrier->source_building->FUN_004236e0()) {
+    } else if (carrier->source_building->has_load_to_take()) {
         carrier->reserve(carrier->source_building);
-        carrier->carrying_mount->FUN_0045bfc0();
+        carrier->carrying_mount->begin_reaching_out();
         carrier->set_action_state(CARRIER_REACH_TO_TAKE);
     } else {
         carrier->set_action_state(CARRIER_WAIT_TO_TAKE);
@@ -310,9 +310,9 @@ static __forceinline void take_load(CarrierVehicle *carrier)
     if (carrier->source_kind == TAKES_FROM_BUILDING) {
         carrier->unreserve();
         if (is_there(carrier->source_building)) {
-            Held<MapObject> load(carrier->source_building->FUN_00423670().object);
+            Held<MapObject> load(carrier->source_building->take_load_out().object);
             if (load.object)
-                carrier->carrying_mount->FUN_0045c1c0(load.object);
+                carrier->carrying_mount->put_load_on(load.object);
         }
         carrier->source_kind = 0;
     } else {
@@ -321,11 +321,11 @@ static __forceinline void take_load(CarrierVehicle *carrier)
                         &found.object);
         if (found.object && is_load(found.object)) {
             ((MapObject *)found.object)->leave_map(0);
-            carrier->carrying_mount->FUN_0045c1c0((MapObject *)found.object);
+            carrier->carrying_mount->put_load_on((MapObject *)found.object);
         }
         carrier->source_kind = 0;
     }
-    carrier->carrying_mount->FUN_0045c000();
+    carrier->carrying_mount->begin_drawing_load_back();
     carrier->set_action_state(CARRIER_DRAW_BACK_TAKING);
 }
 
@@ -334,9 +334,9 @@ static __forceinline void wait_for_room(CarrierVehicle *carrier)
     if (!is_there(carrier->receiving_building)) {
         clear(carrier->receiving_building, g_null_object_carrier);
         end_action(carrier);
-    } else if (carrier->receiving_building->FUN_004237e0()) {
+    } else if (carrier->receiving_building->has_room_for_load()) {
         carrier->reserve(carrier->receiving_building);
-        carrier->carrying_mount->FUN_0045c070();
+        carrier->carrying_mount->begin_reaching_out_with_load();
         carrier->set_action_state(CARRIER_REACH_TO_GIVE);
     } else {
         carrier->set_action_state(CARRIER_WAIT_TO_GIVE);
@@ -347,10 +347,10 @@ static __forceinline void give_load(CarrierVehicle *carrier)
 {
     carrier->unreserve();
     if (is_there(carrier->receiving_building)) {
-        Held<MapObject> load(carrier->carrying_mount->FUN_0045c140().object);
-        carrier->receiving_building->FUN_004237b0(load.object);
+        Held<MapObject> load(carrier->carrying_mount->take_load_off().object);
+        carrier->receiving_building->put_load_in(load.object);
     }
-    carrier->carrying_mount->FUN_0045c0b0();
+    carrier->carrying_mount->begin_drawing_back_empty();
     carrier->set_action_state(CARRIER_DRAW_BACK_GIVING);
 }
 
@@ -391,7 +391,7 @@ int CarrierVehicle::tick_action()
         wait_for_load(this);
         return 1;
     case CARRIER_REACH_TO_TAKE:
-        if (!carrying_mount->FUN_0045c030())
+        if (!carrying_mount->play_forward())
             set_action_state(CARRIER_TAKE);
         return 1;
     case CARRIER_TAKE:
@@ -400,7 +400,7 @@ int CarrierVehicle::tick_action()
     case CARRIER_DRAW_BACK_TAKING:
     case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
     case CARRIER_DRAW_BACK_TAKING_THEN_GIVE:
-        if (!carrying_mount->FUN_0045c030())
+        if (!carrying_mount->play_forward())
             end_drawing_back(this, CARRIER_DRAW_BACK_TAKING);
         return 1;
 
@@ -419,7 +419,7 @@ int CarrierVehicle::tick_action()
         wait_for_room(this);
         return 1;
     case CARRIER_REACH_TO_GIVE:
-        if (!carrying_mount->FUN_0045c0e0())
+        if (!carrying_mount->play_backward())
             set_action_state(CARRIER_GIVE);
         return 1;
     case CARRIER_GIVE:
@@ -428,7 +428,7 @@ int CarrierVehicle::tick_action()
     case CARRIER_DRAW_BACK_GIVING:
     case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
     case CARRIER_DRAW_BACK_GIVING_THEN_GIVE:
-        if (!carrying_mount->FUN_0045c0e0())
+        if (!carrying_mount->play_backward())
             end_drawing_back(this, CARRIER_DRAW_BACK_GIVING);
         return 1;
 
@@ -446,11 +446,11 @@ void CarrierVehicle::own_take_up_action()
     if (asked >= 0x10 && asked <= 0x12) {
         if (action_state == CARRIER_IDLE
             || (action_state > CARRIER_TURN_TO_TAKE - 1 && action_state <= CARRIER_END_WAIT)) {
-            FUN_0045a770();
+            take_up_carrying();
             return;
         }
     } else if (action_state >= CARRIER_TURN_TO_TAKE && action_state <= CARRIER_END_WAIT) {
-        FUN_0045ada0(0);
+        give_up_action(0);
         return;
     }
     Vehicle::own_take_up_action();
@@ -460,45 +460,45 @@ void CarrierVehicle::own_take_up_action()
 __forceinline void CarrierVehicle::turn_back()
 {
     if (takes()) {
-        carrying_mount->FUN_0045c000();
-        set_done(0);
+        carrying_mount->begin_drawing_load_back();
+        set_gives_way(0);
         set_state(CARRIER_DRAW_BACK_TAKING);
     } else if (gives()) {
-        carrying_mount->FUN_0045c0b0();
-        set_done(0);
+        carrying_mount->begin_drawing_back_empty();
+        set_gives_way(0);
         set_state(CARRIER_DRAW_BACK_GIVING);
     } else {
-        set_done(1);
+        set_gives_way(1);
         set_state(CARRIER_IDLE);
     }
 }
 
-void CarrierVehicle::FUN_0045a770()
+void CarrierVehicle::take_up_carrying()
 {
     UnitAction action;
     action.action_object.object = 0;
-    action.FUN_0043bc50(asked_action);
+    action.copy(asked_action);
     asked_action.action = 0;
     clear(asked_action.action_object.object, g_null_object_carrier);
     switch (action.action) {
     case 0x12:
         unreserve();
-        if (FUN_0045b130(action.x, action.y, action.z, &standing_heading, &standing_height)) {
+        if (is_at_load(action.x, action.y, action.z, &standing_heading, &standing_height)) {
             source_kind = TAKES_FROM_GROUND;
             source_tile.x = action.x;
             source_tile.y = action.y;
             source_tile.z = action.z;
             if (takes()) {
-                set_done(0);
-                carrying_mount->FUN_0045c000();
+                set_gives_way(0);
+                carrying_mount->begin_drawing_load_back();
                 set_state(CARRIER_DRAW_BACK_TAKING_THEN_TAKE);
             } else if (gives()) {
-                set_done(0);
-                carrying_mount->FUN_0045c0b0();
+                set_gives_way(0);
+                carrying_mount->begin_drawing_back_empty();
                 set_state(CARRIER_DRAW_BACK_GIVING_THEN_TAKE);
             } else {
                 if (!flies())
-                    set_done(0);
+                    set_gives_way(0);
                 turn_in_place(standing_heading, standing_height);
                 set_state(CARRIER_TURN_TO_TAKE);
             }
@@ -511,18 +511,18 @@ void CarrierVehicle::FUN_0045a770()
         if (!is_there(receiving_building))
             clear(receiving_building, g_null_object_carrier);
         if (carrying_mount->carries_load()
-            && FUN_0045af80(receiving_building, &standing_heading, &standing_height)) {
+            && is_at_dock(receiving_building, &standing_heading, &standing_height)) {
             if (takes()) {
-                set_done(0);
-                carrying_mount->FUN_0045c000();
+                set_gives_way(0);
+                carrying_mount->begin_drawing_load_back();
                 set_state(CARRIER_DRAW_BACK_TAKING_THEN_GIVE);
             } else if (gives()) {
-                set_done(0);
-                carrying_mount->FUN_0045c0b0();
+                set_gives_way(0);
+                carrying_mount->begin_drawing_back_empty();
                 set_state(CARRIER_DRAW_BACK_GIVING_THEN_GIVE);
             } else {
                 if (!flies())
-                    set_done(0);
+                    set_gives_way(0);
                 turn_in_place(standing_heading, standing_height);
                 set_state(CARRIER_TURN_TO_GIVE);
             }
@@ -535,19 +535,19 @@ void CarrierVehicle::FUN_0045a770()
         if (!is_there(source_building))
             clear(source_building, g_null_object_carrier);
         if (!carrying_mount->carries_load()
-            && FUN_0045af80(source_building, &standing_heading, &standing_height)) {
+            && is_at_dock(source_building, &standing_heading, &standing_height)) {
             source_kind = TAKES_FROM_BUILDING;
             if (takes()) {
-                set_done(0);
-                carrying_mount->FUN_0045c000();
+                set_gives_way(0);
+                carrying_mount->begin_drawing_load_back();
                 set_state(CARRIER_DRAW_BACK_TAKING_THEN_TAKE);
             } else if (gives()) {
-                set_done(0);
-                carrying_mount->FUN_0045c0b0();
+                set_gives_way(0);
+                carrying_mount->begin_drawing_back_empty();
                 set_state(CARRIER_DRAW_BACK_GIVING_THEN_TAKE);
             } else {
                 if (!flies())
-                    set_done(0);
+                    set_gives_way(0);
                 turn_in_place(standing_heading, standing_height);
                 set_state(CARRIER_TURN_TO_TAKE);
             }
@@ -559,7 +559,7 @@ void CarrierVehicle::FUN_0045a770()
     let_go(action.action_object.object);
 }
 
-void CarrierVehicle::FUN_0045ada0(int)
+void CarrierVehicle::give_up_action(int)
 {
     unreserve();
     switch (action_state) {
@@ -568,7 +568,7 @@ void CarrierVehicle::FUN_0045ada0(int)
         break;
     case CARRIER_REACH_TO_TAKE:
     case CARRIER_TAKE:
-        carrying_mount->FUN_0045c000();
+        carrying_mount->begin_drawing_load_back();
     case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
     case CARRIER_DRAW_BACK_TAKING_THEN_GIVE:
         set_state(CARRIER_DRAW_BACK_TAKING);
@@ -578,7 +578,7 @@ void CarrierVehicle::FUN_0045ada0(int)
         break;
     case CARRIER_REACH_TO_GIVE:
     case CARRIER_GIVE:
-        carrying_mount->FUN_0045c0b0();
+        carrying_mount->begin_drawing_back_empty();
     case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
     case CARRIER_DRAW_BACK_GIVING_THEN_GIVE:
         set_state(CARRIER_DRAW_BACK_GIVING);
@@ -593,31 +593,31 @@ void CarrierVehicle::FUN_0045ada0(int)
 void CarrierVehicle::own_stop_action()
 {
     Vehicle::own_stop_action();
-    FUN_0045ada0(1);
+    give_up_action(1);
     clear(source_building, g_null_object_carrier);
     clear(receiving_building, g_null_object_carrier);
     clear(reserved_building, g_null_object_carrier);
 }
 
-int CarrierVehicle::FUN_0045af80(Building *building, BYTE *angle, WORD *height)
+int CarrierVehicle::is_at_dock(Building *building, BYTE *angle, WORD *height)
 {
     if (building) {
         Position point(0, 0, 0);
         int direction;
         if (flies()) {
-            building->FUN_0042e7a0(&point, &direction, 2);
+            building->get_loading_point(&point, &direction, 2);
             if (same_tile(position, point)) {
                 *height = point.z;
                 *angle = (BYTE)direction;
                 return 1;
             }
         } else {
-            building->FUN_0042e7a0(&point, &direction, 0);
+            building->get_loading_point(&point, &direction, 0);
             if (same_tile(position, point)) {
                 *angle = (BYTE)direction;
                 return 1;
             }
-            building->FUN_0042e7a0(&point, &direction, 1);
+            building->get_loading_point(&point, &direction, 1);
             if (same_tile(position, point)) {
                 *angle = (BYTE)direction;
                 return 1;
@@ -627,11 +627,11 @@ int CarrierVehicle::FUN_0045af80(Building *building, BYTE *angle, WORD *height)
     return 0;
 }
 
-int CarrierVehicle::FUN_0045b130(int x, int y, int z, BYTE *angle, WORD *height)
+int CarrierVehicle::is_at_load(int x, int y, int z, BYTE *angle, WORD *height)
 {
     Held<CountedObject> found(0, 0);
     first_object_on(x, y, z, &found.object);
-    if (found.object && is_load(found.object)) {
+    if (found.object && ::is_load(found.object)) {
         int facing;
         int up;
         if (((Scenery *)found.object)->is_docking_place(&position, flies(), &facing, &up)) {
@@ -643,7 +643,7 @@ int CarrierVehicle::FUN_0045b130(int x, int y, int z, BYTE *angle, WORD *height)
     return 0;
 }
 
-int CarrierVehicle::FUN_0045b280(Building *building)
+int CarrierVehicle::set_source_building_called(Building *building)
 {
     int direction;
     if (source_building != building) {
@@ -657,7 +657,7 @@ int CarrierVehicle::FUN_0045b280(Building *building)
             if (action_state == CARRIER_TURN_TO_TAKE) {
                 set_state(CARRIER_END_TURN_TO_TAKE);
             } else if (takes()) {
-                carrying_mount->FUN_0045c000();
+                carrying_mount->begin_drawing_load_back();
                 set_state(CARRIER_DRAW_BACK_TAKING);
             }
             return 1;
@@ -668,7 +668,7 @@ int CarrierVehicle::FUN_0045b280(Building *building)
     return 1;
 }
 
-int CarrierVehicle::FUN_0045b450(Building *building)
+int CarrierVehicle::set_receiving_building_called(Building *building)
 {
     int direction;
     if (receiving_building != building) {
@@ -683,7 +683,7 @@ int CarrierVehicle::FUN_0045b450(Building *building)
             if (action_state == CARRIER_TURN_TO_GIVE) {
                 set_state(CARRIER_END_TURN_TO_GIVE);
             } else if (gives()) {
-                carrying_mount->FUN_0045c000();
+                carrying_mount->begin_drawing_load_back();
                 set_state(CARRIER_DRAW_BACK_TAKING);
             }
             return 1;
@@ -696,7 +696,7 @@ int CarrierVehicle::FUN_0045b450(Building *building)
 
 // --- what a script asks of it -------------------------------------------------
 
-int CarrierVehicle::FUN_0045b620()
+int CarrierVehicle::own_has_source_building()
 {
     return source_building != 0;
 }
@@ -768,7 +768,7 @@ int CarrierVehicle::own_carries_load()
 int CarrierVehicle::own_set_source_building(Building *building)
 {
     if (building)
-        return FUN_0045b280(building);
+        return set_source_building_called(building);
     clear(source_building, g_null_object_carrier);
     return 0;
 }
@@ -807,7 +807,7 @@ int CarrierVehicle::own_source_place_layer()
 int CarrierVehicle::own_set_receiving_building(Building *building)
 {
     if (building)
-        return FUN_0045b450(building);
+        return set_receiving_building_called(building);
     clear(receiving_building, g_null_object_carrier);
     return 0;
 }
@@ -848,7 +848,7 @@ int CarrierVehicle::own_load_place_x(int x, int y, int z)
     if (is_in_level(x, y, z)) {
         Held<CountedObject> found(0, 0);
         first_object_on(x, y, z, &found.object);
-        if (found.object && is_load(found.object)) {
+        if (found.object && ::is_load(found.object)) {
             int facing;
             ((Scenery *)found.object)->docking_way_out(&g_place_to_go, flies(), &facing);
             return high_byte(g_place_to_go.x);
@@ -871,19 +871,19 @@ int CarrierVehicle::own_load_place_layer(int x, int y, int z)
     return g_place_to_go.z >> 13;
 }
 
-Building *CarrierVehicle::FUN_0045be10()
+Building *CarrierVehicle::own_nearest_mine()
 {
     Building *building = nearest_building_of_kind(9);
     return building && has_dock(building) ? building : 0;
 }
 
-Building *CarrierVehicle::FUN_0045be50()
+Building *CarrierVehicle::own_nearest_refinery()
 {
     Building *building = nearest_building_of_kind(10);
     return building && has_dock(building) ? building : 0;
 }
 
-Building *CarrierVehicle::FUN_0045be90()
+Building *CarrierVehicle::own_nearest_transport_base()
 {
     Building *building = nearest_building_of_kind(11);
     return building && has_dock(building) ? building : 0;
@@ -891,12 +891,12 @@ Building *CarrierVehicle::FUN_0045be90()
 
 CountedObject *CarrierVehicle::own_find_nearest_load()
 {
-    return FUN_00414990(sight_range());
+    return nearest_thing_to_take(sight_range());
 }
 
 // --- the mount it carries with -------------------------------------------------
 
-Held<MapObject> WorkingMount::FUN_0045c140()
+Held<MapObject> WorkingMount::take_load_off()
 {
     if (mounted_object(0)) {
         Held<MapObject> load(mounted_object(0));
@@ -906,14 +906,14 @@ Held<MapObject> WorkingMount::FUN_0045c140()
     return Held<MapObject>(g_null_object_carrier, 0);
 }
 
-void WorkingMount::FUN_0045c1c0(MapObject *load)
+void WorkingMount::put_load_on(MapObject *load)
 {
     load->heading = 0;
     mount_object(load, 0);
 }
 
 // An action copied, its object held
-UnitAction &UnitAction::FUN_0043bc50(const UnitAction &other)
+UnitAction &UnitAction::copy(const UnitAction &other)
 {
     action = other.action;
     x = other.x;

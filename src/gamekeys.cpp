@@ -41,24 +41,24 @@ extern "C" int g_restart_answer_action;  // while the question to start again is
 extern "C" int g_research_tree_first;   // the research shown last: 1 as the tree, 0 as lists
 
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
-extern "C" int __stdcall FUN_004876f0(NumberArray *entries, int kind, int second);
+extern "C" int __stdcall find_building_entry(NumberArray *entries, int kind, int second);
 extern "C" int save_quick_game();       // the game saved quickly
-extern "C" int FUN_00465910();          // the game begun again
+extern "C" int load_restart_game();     // the game begun again
 extern "C" void __stdcall follow_with_camera(int camera, CountedObject *object);
-extern "C" void __stdcall LS_006072c0(float *x, float *y, float *distance, float *angle,
-                                      float *slope, int view);
+extern "C" void __stdcall get_camera_values(float *x, float *y, float *distance, float *angle,
+                                            float *slope, int view);
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall FUN_00484b70(int surface, int view, int again);
-extern "C" int __stdcall LS_00485b40(int level, int view, int again);
+extern "C" int __stdcall show_surface_in_view(int surface, int view, int again);
+extern "C" int __stdcall show_level_in_view(int level, int view, int again);
 extern "C" void __stdcall show_map(int shown);
 extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall show_other_views(int shown);
-extern "C" void FUN_00654250();
+extern "C" void show_next_level();
 extern "C" int __stdcall open_level_bits();         // the levels there are, a bit each
-extern "C" void FUN_00487250();
-extern "C" void FUN_004873d0();
-extern "C" void LS_00488190();
-extern "C" void LS_00488330();
+extern "C" void scroll_panel_back();
+extern "C" void scroll_panel_forward();
+extern "C" void scroll_panel_vertical_back();
+extern "C" void scroll_panel_vertical_forward();
 
 const int LEVELS = 4;
 
@@ -165,7 +165,7 @@ static __forceinline void show_object(CountedObject *object)
     if (!object)
         return;
     if (is_kind(object, OBJECT_UNIT_LIST))
-        object = ((UnitList *)object)->FUN_004c2f70();
+        object = ((UnitList *)object)->get_given_unit();
     if (!object)
         return;
     const Position *place = &((MapObject *)object)->position;
@@ -175,7 +175,7 @@ static __forceinline void show_object(CountedObject *object)
 // The one object selected, or 0
 static __forceinline CountedObject *only_selected(GameInterface *game)
 {
-    game->selected[game->level_index].FUN_00495e80();
+    game->selected[game->level_index].drop_dead();
     if (!game->selected[game->level_index].array)
         return 0;
     int index = -1;
@@ -372,7 +372,7 @@ void GameInterface::give_money_to_owner_allies()
 {
     if (dialog_open(this))
         return;
-    if (part->player->field_28c && part->FUN_004c9000() && can_order_selected()) {
+    if (part->player->can_give_units && part->has_ally_with_ai() && can_order_selected()) {
         close_tip(this);
         let_go_shown(dialog);
         GiftDialog *dialog = make(&GiftDialog::construct);
@@ -383,8 +383,8 @@ void GameInterface::give_money_to_owner_allies()
 
 void GameInterface::show_give_money()
 {
-    if (part->FUN_004c9000() && levels_open() < 2 && !dialog_open(this)
-        && part->player->field_290) {
+    if (part->has_ally_with_ai() && levels_open() < 2 && !dialog_open(this)
+        && part->player->can_give_money) {
         close_tip(this);
         let_go_shown(dialog);
         GiftDialog *dialog = make(&GiftDialog::construct);
@@ -495,7 +495,7 @@ static __forceinline void construct_elements(KeptView *elements, int count)
 void GameInterface::keep_view(int number)
 {
     float x, y, distance, angle, slope;
-    LS_006072c0(&x, &y, &distance, &angle, &slope, -1);
+    get_camera_values(&x, &y, &distance, &angle, &slope, -1);
     WORD left = (WORD)x;
     WORD top = (WORD)y;
     Position place(left, top, !view_surface());
@@ -601,7 +601,7 @@ void GameInterface::make_group(int group)
 {
     if (set_group_for_made(group))
         return;
-    selected[level_index].FUN_00495e80();
+    selected[level_index].drop_dead();
     if (!selected[level_index].array)
         return;
     int index = -1;
@@ -687,7 +687,7 @@ void GameInterface::choose_building_of_kind(int kind, int second)
     if (part->player->race == RACE_LC) {
         if (build_page) {
             NumberArray *entries = (NumberArray *)&build_page->building_ids;
-            int index = FUN_004876f0(entries, kind, second);
+            int index = find_building_entry(entries, kind, second);
             if (index != -1)
                 choose_building(build_page->building_ids.elements[index]);
         }
@@ -703,10 +703,10 @@ void GameInterface::choose_building_of_kind(int kind, int second)
         if (page->class_bits() != 9)
             continue;
         BuilderPage *buildings = (BuilderPage *)page;
-        int index = FUN_004876f0((NumberArray *)&buildings->building_ids, kind, second);
+        int index = find_building_entry((NumberArray *)&buildings->building_ids, kind, second);
         if (index != -1) {
             int entry = buildings->building_ids.elements[index];
-            field_218 = 0;
+            is_putting_building = 0;
             has_building_to_order = 0;
             if (mouse_state == 1) {
                 pressed_x = -1;
@@ -731,10 +731,10 @@ void GameInterface::choose_building_of_kind(int kind, int second)
 // --- the question to start again
 // ------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param);
 
 // Its procedure: as it closes after yes, the game begins again
-extern "C" int __stdcall FUN_004877d0(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall restart_question_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case 0:
@@ -747,11 +747,11 @@ extern "C" int __stdcall FUN_004877d0(Dialog *window, unsigned message, int id, 
         if (g_restart_answer_action == 6) {
             g_restart_answer_action = 7;
             if (g_interface)
-                FUN_00465910();
+                load_restart_game();
         }
         break;
     }
-    return FUN_006299b0(window, message, id, param);
+    return message_box_procedure(window, message, id, param);
 }
 
 extern "C" WideText g_restart_base_message_text;
@@ -787,7 +787,7 @@ extern "C" void restart_game()
             look_up_text(&g_restart_mission_message_text, "translateRestartMissionMessage");
         share(text, g_restart_mission_message_text);
     }
-    show_message_box(text.buffer->text, 0x1004, FUN_004877d0, 0, 0, 0, 0);
+    show_message_box(text.buffer->text, 0x1004, restart_question_procedure, 0, 0, 0, 0);
     text.release();
 }
 
@@ -841,7 +841,7 @@ static __forceinline int level_of_kind(GameInterface *game, int kind)
 static __forceinline void show_level(int level)
 {
     if (level < LEVELS && g_levels[level] && open_level_bits() & 1 << level)
-        LS_00485b40(level, -1, 0);
+        show_level_in_view(level, -1, 0);
 }
 
 // The dialog that's shown let go of, before another is made
@@ -861,7 +861,7 @@ static __forceinline void show_dialog(GameInterface *game, Dialog *dialog)
 
 static __forceinline void open_dialog_0x87(GameInterface *game)
 {
-    if (!dialog_open(game) && game->FUN_0048d520()) {
+    if (!dialog_open(game) && game->has_painting_vehicle()) {
         game->close_building_tip();
         drop_dialog(game);
         PlayerChoiceDialog *dialog = make(&PlayerChoiceDialog::construct);
@@ -912,11 +912,11 @@ static __forceinline void show_teleport_destination(GameInterface *game)
         if (other) {
             Position tile(0, 0, 0);
             Position found(0, 0, 0);
-            tile.FUN_0042cb30(&other->position);
+            tile.assign_called(&other->position);
             tile.z >>= 13;
             tile.x = tile.x >> 8;
             tile.y = tile.y >> 8;
-            found.FUN_0042cb30(&tile);
+            found.assign_called(&tile);
             place.assign(&found);
             game->show_tile(place.x, place.y, place.z);
         }
@@ -1079,8 +1079,8 @@ void GameInterface::do_interface_command(int command, int pressed, int a)
     case COMMAND_SELECT_CIVIL_VISIBLE: select_all(this, 4); return;
     case COMMAND_TOGGLE_MAP: show_map(~g_panels_shown >> 6 & 1); return;
     case COMMAND_TOGGLE_PANEL: show_selection_panel(~g_panels_shown >> 4 & 1); return;
-    case COMMAND_TOGGLE_TUNNELS: FUN_00484b70(!is_camera_on_surface(-1), -1, 0); return;
-    case COMMAND_NEXT_WORLD: FUN_00654250(); return;
+    case COMMAND_TOGGLE_TUNNELS: show_surface_in_view(!is_camera_on_surface(-1), -1, 0); return;
+    case COMMAND_NEXT_WORLD: show_next_level(); return;
     case COMMAND_GO_TO_MISSION: show_level(level_of_kind(this, 0)); return;
     case COMMAND_GO_TO_MAIN_BASE: show_level(level_of_kind(this, 1)); return;
     case COMMAND_GO_TO_BASE_1: show_level(level_of_kind(this, 2)); return;
@@ -1099,10 +1099,10 @@ void GameInterface::do_interface_command(int command, int pressed, int a)
     case COMMAND_SELECT_UNITS_TAB: show_vehicles_tab(); return;
     case COMMAND_NEXT_PANEL_TAB: show_next_tab(); return;
     case COMMAND_NEXT_BUILDER_TAB: show_next_production_tab(); return;
-    case COMMAND_SCROLL_HORZ_PREV: FUN_00487250(); return;
-    case COMMAND_SCROLL_HORZ_NEXT: FUN_004873d0(); return;
-    case COMMAND_SCROLL_VERT_PREV: LS_00488190(); return;
-    case COMMAND_SCROLL_VERT_NEXT: LS_00488330(); return;
+    case COMMAND_SCROLL_HORZ_PREV: scroll_panel_back(); return;
+    case COMMAND_SCROLL_HORZ_NEXT: scroll_panel_forward(); return;
+    case COMMAND_SCROLL_VERT_PREV: scroll_panel_vertical_back(); return;
+    case COMMAND_SCROLL_VERT_NEXT: scroll_panel_vertical_forward(); return;
     case COMMAND_GO_TO_NEXT_UNIT: select_next_unit(); return;
     TEN(COMMAND_CREATE_MARKER_1): keep_view(command - COMMAND_CREATE_MARKER_1); return;
     TEN(COMMAND_SELECT_MARKER_1): go_back_to_view(command - COMMAND_SELECT_MARKER_1); return;

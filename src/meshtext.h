@@ -82,15 +82,15 @@ struct TextVertex {
     void set(int position, int coordinate, int normal, int number)
     {
         position_index = position;
-        field_4 = coordinate;
-        field_8 = normal;
-        field_c = number;
+        coordinate_index = coordinate;
+        normal_index = normal;
+        this->number = number;
     }
 
     int position_index;
-    int field_4;
-    int field_8;
-    int field_c;
+    int coordinate_index;
+    int normal_index;
+    int number;
 };
 
 class __declspec(novtable) TextVertexArray {

@@ -17,8 +17,8 @@ enum {
 extern "C" WORD g_heights_reached[2][256][256];  // by layer that of what's on it
 
 // The player's part it's of, read and written
-extern "C" int __stdcall FUN_00477350(Stream *stream, PlayerPart **part);
-extern "C" int __stdcall FUN_004773e0(Stream *stream, PlayerPart *part);
+extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part);
+extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part);
 
 extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
 extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
@@ -50,7 +50,7 @@ int ConstructionSite::own_read(Stream *stream)
 {
     if (!Scenery::own_read(stream))
         return 0;
-    if (!FUN_00477350(stream, &paying_part))
+    if (!read_player_part(stream, &paying_part))
         return 0;
     read_object(stream, planned);
     read_value(stream, ticks_left);
@@ -70,7 +70,7 @@ int ConstructionSite::own_write(Stream *stream)
 {
     if (!Scenery::own_write(stream))
         return 0;
-    if (!FUN_004773e0(stream, paying_part))
+    if (!write_player_part(stream, paying_part))
         return 0;
     stream->write_object(planned);
     write_value(stream, ticks_left);
@@ -88,7 +88,7 @@ int ConstructionSite::own_write(Stream *stream)
 
 void ConstructionSite::own_release_all()
 {
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
     clear(planned, 0);
 }
 
@@ -188,7 +188,7 @@ void ConstructionSite::own_set_footprint_tiles(int what, int x, int y, int layer
 
 int ConstructionSite::own_tick(int a)
 {
-    if (!PlacedObject::FUN_004be0c0(a))
+    if (!PlacedObject::is_seen_by_all(a))
         return 0;
     int frame;
     switch (site_state) {
@@ -205,7 +205,7 @@ int ConstructionSite::own_tick(int a)
         }
         if (frame >= mesh->frames(1)) {
             site_state = 1;
-            set_flags(0x20);
+            begin_sounds(0x20);
         } else if (frame < mesh->frames(1)) {
             animation_frames[1] = frame;
         }
@@ -284,8 +284,8 @@ int ConstructionSite::tick_building()
                                   position.z >> 13, heading, 1);
             site_state = 2;
             animation_frames[2] = 0;
-            clear_flags(0x20);
-            set_timed_flags(4);
+            end_sounds(0x20);
+            make_sounds_once(4);
             return 1;
         }
         ticks_left = 0;
@@ -293,7 +293,7 @@ int ConstructionSite::tick_building()
     return 0;
 }
 
-void ConstructionSite::FUN_00439fc0(CountedObject *object, const Position *, int, int, int)
+void ConstructionSite::own_set_planned(CountedObject *object, const Position *, int, int, int)
 {
     hold(planned, (Scenery *)object);
     ticks_left = all_ticks = planned->entry_values[0x14 / 4];
@@ -302,7 +302,7 @@ void ConstructionSite::FUN_00439fc0(CountedObject *object, const Position *, int
         animation_frames[2] = 0;
     if (mesh->frames(1) > 0)
         animation_frames[1] = 0;
-    set_timed_flags(2);
+    make_sounds_once(2);
     payment_ticks = 0;
     paid = 0;
     cost = planned->entry_values[0x10 / 4];
@@ -318,7 +318,7 @@ void ConstructionSite::set_paying_part(PlayerPart *part)
     paying_part = part;
 }
 
-void ConstructionSite::FUN_0043a0b0(int height, signed char kind)
+void ConstructionSite::set_bridge(int height, signed char kind)
 {
     bridge_height = height;
     bridge_kind = kind;

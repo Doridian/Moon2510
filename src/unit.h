@@ -41,18 +41,18 @@ class MapObject : public CountedObject {
 public:
     virtual int make_from_entry(unsigned id);  // its parameter entry given: 0 if it has no mesh
     virtual int set_up(int number);
-    virtual void FUN_004a7da0();
+    virtual void after_set_up();
     virtual int set_script(LoadedScript *script);
     virtual int fit_shield(int shield);
-    virtual int FUN_00547ac0_s11(int a);
-    virtual int FUN_004769d0();
+    virtual int set_record_id(int a);
+    virtual int record_id();
     virtual int put_at_tile(int x, int y, int layer, int direction, int flags);
     virtual int release_all();
     virtual int leave_level(Level *level);                // a level going (CActive::own_leave_level)
     virtual void leave_map(int how);
     virtual BYTE answer_shot(CountedObject *object);         // a shot coming at it
     virtual int forget_target(CountedObject *object, CountedObject *other);     // what it aims at let go of, if it's object
-    virtual int FUN_004a7da0_s19();
+    virtual int mounted_on_changed();
     virtual void set_lights(BYTE lights);  // lights set
     virtual void get_position(int place, Position *position);   // its position, four times
     virtual void get_target_point(Position *position);      // a point of it, and
@@ -73,12 +73,12 @@ public:
                                         // and put there by s34
     virtual int mount_object(MapObject *object, int place);
     virtual int unmount_object(int place);
-    virtual int FUN_00630160_s36(MapObject *part, int place);
+    virtual int remove_mounted(MapObject *part, int place);
     virtual int is_on_flier();
     virtual PlayerPart *player_part();       // its player's part: GetNumberOfUnits'
     virtual int set_player_part(PlayerPart *part);      // its player's part set
     virtual int sight_range();
-    virtual BYTE FUN_00546c40();        // a vehicle's rotor's angle
+    virtual BYTE rotor_angle_drawn();   // a vehicle's rotor's angle
     virtual int tick(int bits);
     virtual int move_by(WORD x, WORD y, BYTE turn);     // moved by so much
     virtual int place_at(const Position *position, const BYTE *directions,
@@ -87,9 +87,9 @@ public:
     virtual WORD players_seeing();
     virtual int is_wall();
     virtual int is_flier_down();
-    virtual DWORD FUN_00477680();
+    virtual DWORD get_shadow_kind();
     virtual WORD GetHP();               // the hit points, and the most of them
-    WORD FUN_005463b0();                // none
+    WORD give_none();                   // none
     virtual WORD max_hp();
     virtual WORD GetShield();           // GetShield's and GetMaxShield's
     virtual WORD get_max_shield();
@@ -116,7 +116,7 @@ public:
     virtual int find_units_around(int kinds, int players, int layers, const Position *position, int radius);  // a unit's
                                         // next slot calls it with its own position
     virtual int find_units_around_it(int kinds, int players, int layers, int radius);
-    virtual int FUN_004a7da0_s69();
+    virtual int after_finding_units();
     virtual int found_unit_count();
     virtual int start_found_units();
     virtual CountedObject *next_found_unit();
@@ -132,9 +132,9 @@ public:
     virtual int get_player_number();
     virtual int get_player_colour();
     virtual int is_tile_unexplored(int x, int y, int z);
-    virtual int FUN_00667c90_s84(int x, int y, int layer);
-    virtual int FUN_00667c90_s85(int x, int y, int layer);
-    virtual int FUN_00667c90_s86(int x, int y, int layer);
+    virtual int has_resources_at(int x, int y, int layer);
+    virtual int resources_seen_at(int x, int y, int layer);
+    virtual int has_load_at(int x, int y, int layer);
     virtual int is_object_enemy(CountedObject *object);
     virtual int is_object_neutral(CountedObject *object);
     virtual int is_object_friend(CountedObject *object);
@@ -170,11 +170,11 @@ public:
     virtual int can_stand_on_tile(int x, int y, int z);
     virtual int is_on_ground();
     virtual int ask_for_supply();
-    virtual int LS_00557310_s126();
+    virtual int can_be_transported();
     virtual int weapon_count();
     virtual int firing_kind_of_weapon(int weapon);
     virtual int range_of_weapon(int weapon);
-    virtual int FUN_005463a0_s122(int weapon);
+    virtual int range_with_rank_of_weapon(int weapon);
     virtual int fire_weapon_at_object(int weapon, CountedObject *object, int shots);
     virtual void fire_weapon_at_tile(int weapon, int x, int y, int z, int shots);
     virtual int check_shot_at_object(int weapon, CountedObject *object);
@@ -183,11 +183,11 @@ public:
     virtual int clear_weapon_target(int weapon);
     virtual int weapon_waits_for_ammunition(int weapon);
     virtual int FUN_005463a0_s130(int a);
-    virtual int LS_00478fe0_s139(int weapon);
-    virtual int FUN_0049bd90_s131();
-    virtual int FUN_0049bd90_s132();
-    virtual int FUN_0049bd90_s133();
-    virtual int FUN_0049bd90_s134();
+    virtual int can_weapon_hit_ground(int weapon);
+    virtual int raises_ranks();
+    virtual int has_radar();
+    virtual int jams_enemies();
+    virtual int hides_friends();
     virtual CountedObject *get_last_shooter();
     virtual int forget_last_shooter();
     virtual int set_followed(CountedObject *object);
@@ -196,7 +196,7 @@ public:
     virtual int direction_to_tile(int x, int y, int z);
     virtual int weapon_direction_to_object(int weapon, CountedObject *object);
     virtual int weapon_direction_to_tile(int weapon, int x, int y, int z);
-    virtual int FUN_005463a0_s143(int a);
+    virtual int weapon_turns_all_round(int a);
     virtual int lacks_ammunition();
     virtual int FUN_0049bd90_s145();
     virtual int found_object_x();
@@ -218,9 +218,9 @@ public:
     virtual int has_mines();
     virtual int mines_left();
     virtual int can_lay_mine_at(int x, int y, int z);
-    virtual int FUN_00478730(int a, int b, int c, int d, int e, int f);
-    virtual int FUN_00478730_s163(int a, int b, int c, int d, int e, int f);
-    virtual int FUN_00478730_s164(int a, int b, int c, int d, int e, int f);
+    virtual int lay_in_rows(int a, int b, int c, int d, int e, int f);
+    virtual int lay_every_other(int a, int b, int c, int d, int e, int f);
+    virtual int lay_by_chance(int a, int b, int c, int d, int e, int f);
     virtual int lay_along_line(int x, int y, int z, int to_x, int to_y, int to_z);
     virtual int add_tile_to_lay(int x, int y, int z);
     virtual int clear_tiles_to_lay();
@@ -230,14 +230,14 @@ public:
     virtual int next_laying_layer();
     virtual int find_next_laying_tile();
     virtual int is_laying_area();
-    virtual int FUN_0049bd90_s174();
-    virtual int FUN_0049bd90_s175();
-    virtual int FUN_0049bd90_s176();
+    virtual int is_laying_in_rows();
+    virtual int is_laying_every_other();
+    virtual int is_laying_by_chance();
     virtual int is_laying_tiles();
-    virtual int FUN_004a7da0_s178();
-    virtual int FUN_004a7da0_s179();
-    virtual int FUN_0049bd90_s180();
-    virtual int FUN_0049bd90_s181();
+    virtual int start_loading();
+    virtual int start_unloading();
+    virtual int is_loading();
+    virtual int is_unloading();
     virtual int set_harvest_building(CountedObject *building);
     virtual CountedObject *get_harvest_building();
     virtual int set_harvest_tile(int x, int y, int layer);
@@ -251,8 +251,8 @@ public:
     virtual int found_harvest_x();
     virtual int found_harvest_y();
     virtual int found_harvest_layer();
-    virtual CountedObject *FUN_0049bd90_s195();
-    virtual CountedObject *FUN_0049bd90_s196();
+    virtual CountedObject *nearest_unloading_refinery();
+    virtual CountedObject *nearest_unloading_base();
     virtual int take_load();
     virtual int deliver_load();
     virtual int take_load_at_tile(int x, int y, int z);
@@ -272,9 +272,9 @@ public:
     virtual int load_place_x(int x, int y, int z);
     virtual int load_place_y(int x, int y, int z);
     virtual int load_place_layer(int x, int y, int z);
-    virtual CountedObject *FUN_0049bd90_s216();
-    virtual CountedObject *FUN_0049bd90_s217();
-    virtual CountedObject *FUN_0049bd90_s218();
+    virtual CountedObject *nearest_mine();
+    virtual CountedObject *nearest_refinery();
+    virtual CountedObject *nearest_transport_base();
     virtual CountedObject *find_nearest_load();
     virtual int repair_object(CountedObject *object);
     virtual int capture_object(CountedObject *object);
@@ -366,7 +366,7 @@ public:
     virtual int set_putting_tile(int x, int y, int layer);
     virtual int clear_putting_tile();
 
-    int FUN_00536ae0();                 // its values' word 21 has the bit 0x20
+    int is_load();                      // its values' word 21 has the bit 0x20
     static const Vftable vftable;
 
     // Made part of an object, unless it's one's already
@@ -381,36 +381,36 @@ public:
     void own_release_held();            // what it holds let go of
     void position_on_map(Position *position);    // its position on the map, with those of
                                         // what it's a part of
-    void FUN_00477650(BYTE *angle);     // its angles and those of what it's a part of, summed
-    void set_flags(BYTE bits);          // sounds that go on begun
+    void whole_heading(BYTE *angle);    // its angles and those of what it's a part of, summed
+    void begin_sounds(BYTE bits);       // sounds that go on begun
     // Its position and its three angles set, and nothing more
-    void FUN_004a4790(const Position *position, const BYTE *directions);
-    BYTE FUN_00477850();                // the sounds to play now; those played once then forgotten
-    void clear_flags(BYTE bits);        // and ended
-    void set_timed_flags(BYTE bits);    // sounds to be played once
+    void set_place(const Position *position, const BYTE *directions);
+    BYTE take_sounds();                 // the sounds to play now; those played once then forgotten
+    void end_sounds(BYTE bits);         // and ended
+    void make_sounds_once(BYTE bits);   // sounds to be played once
     void tell_and_destroy(int amount, int kinds);  // destroyed, and what holds it told
 
-    void FUN_00536f20(Position *position);       // its position copied out
+    void copy_position(Position *position);      // its position copied out
     BYTE *get_heading();                // its angles
-    void FUN_0045ea60(BYTE direction);  // and set
+    void set_heading(BYTE direction);   // and set
     int own_read(Stream *stream);               // read,
     int own_write(Stream *stream);              // written
-    int FUN_00536f50();                 // a building: whether it's a teleport,
-    int FUN_00536f60();                 // or a tunnel's entrance
-    int LS_005380b0(unsigned bits);     // whether it has some of these flags
-    int LS_00537a50();                  // or a recycle center
+    int is_teleport();                  // a building: whether it's a teleport,
+    int is_tunnel_entrance();           // or a tunnel's entrance
+    int flags_among(unsigned bits);     // whether it has some of these flags
+    int is_recycle_centre();            // or a recycle center
 
     unsigned entry_id;                  // its parameter entry: the group's index in the
                                         // high word, the entry's in the low (make_from_entry)
     DWORD *entry_values;                // that entry's values (ParameterEntry's), one a
                                         // field: a word, or a string by the entry's kinds
     Mesh *mesh;                         // its mesh, counted: the entry's value 1 names it
-    MessageSoundArray *message_sounds;   // made from the entry's value 7 unless that's -1, counted
-    BYTE timed_flags;                   // which of its eight sounds are to be heard, by bit
+    MessageSoundArray *object_sounds;    // made from the entry's value 7 unless that's -1, counted
+    BYTE sounds_made;                   // which of its eight sounds are to be heard, by bit
                                         // (ObjectSound); a unit keeps the high four in
                                         // kept_timed_flags while it's disabled
     BYTE unknown_1d[3];
-    unsigned timed_flags_tick;          // the tick set_timed_flags was called at
+    unsigned once_sounds_tick;          // the tick set_timed_flags was called at
     Position position;                  // its position: cleared by the constructor
     BYTE heading;                       // the angle it faces, 256 to a turn
     BYTE tilt;                          // how far its front is up or down
@@ -428,7 +428,7 @@ public:
 };
 
 // A point's height, from the ground's under it
-typedef int (__stdcall *Type_00547ba0)(Position *position);
+typedef int (__stdcall *HeightFunction)(Position *position);
 
 class PlacedObject : public MapObject {
 public:
@@ -449,27 +449,27 @@ public:
     WORD own_max_hp();                  // the most hit points
     void join_numbered_objects();       // in a multiplayer game, put among the objects by
                                         // their number (src/objectmap.cpp), 291's
-    void FUN_0054c140();                // and taken out
-    void FUN_005474c0();                // its player counted in its cell
+    void leave_numbered_objects();      // and taken out
+    void count_in_cell();               // its player counted in its cell
     void show_on_tile(BYTE kind, int x, int y, int layer, int shown);
     // What stands on a tile set, and so high above it; and how far that is
     // over 0x180 (src/unitroot.cpp)
     void set_tile_occupant(int what, int x, int y, int layer, int height);
-    void FUN_0054be60(int on, int x, int y, int value);
+    void set_tile_height_over(int on, int x, int y, int value);
     int settle_on_ground(Position *position, BYTE *facing, int everywhere, int only_height);
 
     PlacedObject *construct();          // the constructor
     PlacedObject *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                    // the destructor
-    int FUN_00548560(UnitPart *part, int index);        // one of its parts let go of
-    int FUN_005485f0(int index);        // one, or with -1 all of them
+    int remove_part(UnitPart *part, int index);         // one of its parts let go of
+    int remove_part_at(int index);      // one, or with -1 all of them
     int footprint_bits_at(int x, int y, unsigned layer);  // whether it stands on the tile
     int stands_on(int x, int y);        // whether its footprint has the cell
-    int FUN_005484b0(int x, int y, int layer);  // a part added, at the first free place
+    int add_part(int x, int y, int layer);      // a part added, at the first free place
     // Which sides of a footprint's tiles a tile is on, by bit
-    BYTE FUN_005486d0(DWORD footprint, int x, int y);
+    BYTE sides_reached(DWORD footprint, int x, int y);
     // The function that gives a point's height, by the kind of ground
-    Type_00547ba0 FUN_00547ba0(int kind);
+    HeightFunction height_function(int kind);
     // Its place, and where one of its mesh's slots is, turned as it is
     void own_get_position(int slot, Position *out);     // the slot, from 24 on
     void own_get_target_point(Position *out);           // as high as its mesh there
@@ -478,76 +478,76 @@ public:
     // How far a point is from its footprint, turned: the first with its own
     // place and facing put in
     int distance_to_footprint(int to_x, int to_y, int to_layer);
-    int FUN_0054a420(int x, int y, int layer, BYTE facing, int to_x, int to_y, int to_layer);
-    int FUN_0054a5c0(const Position *from, int kind, Position *found);
+    int is_beside_at(int x, int y, int layer, BYTE facing, int to_x, int to_y, int to_layer);
+    int find_tile_beside(const Position *from, int kind, Position *found);
     // a tile of those around it found, for something at a point: 0 for none
-    int FUN_0054a610(const Position *from, int kind, int not_x, int not_y, int nor_x, int nor_y,
-                     Position *found);
-    int FUN_0054a660(int x, int y, int layer, BYTE facing, const Position *from,
-                     int kind, int not_x, int not_y, int nor_x, int nor_y, Position *found);
-    BYTE FUN_0054b2a0(int to_x, int to_y, int to_layer);
+    int find_tile_beside_but(const Position *from, int kind, int not_x, int not_y, int nor_x, int nor_y,
+                             Position *found);
+    int find_tile_beside_at(int x, int y, int layer, BYTE facing, const Position *from,
+                            int kind, int not_x, int not_y, int nor_x, int nor_y, Position *found);
+    BYTE direction_from(int to_x, int to_y, int to_layer);
     // where to stand to build it at a place, from a point: 0 for nowhere
-    int FUN_0054ad70(int x, int y, int layer, BYTE facing, const Position *from, int kind,
-                     int height, int not_x, int not_y, int nor_x, int nor_y, Position *found);
+    int find_flat_tile_beside(int x, int y, int layer, BYTE facing, const Position *from, int kind,
+                              int height, int not_x, int not_y, int nor_x, int nor_y, Position *found);
     // the way to a point beside its footprint, in 256ths of a turn
-    BYTE FUN_0054b2e0(int x, int y, int layer, BYTE facing, int to_x, int to_y, int to_layer);
+    BYTE direction_from_at(int x, int y, int layer, BYTE facing, int to_x, int to_y, int to_layer);
     WORD own_get_hp();                  // the hit points
     WORD own_players_seeing();          // who sees it, by bit
     int own_take_shot(Shot *shot, const Position *position, int part, int amount,
                       int kinds, int *held, int now);   // hit by a shot
-    void FUN_0054b6b0(WORD hp);         // the hit points set
-    virtual int FUN_0054bcc0(int x, int y, int layer, int facing);
+    void set_hp(WORD hp);               // the hit points set
+    virtual int move_to_tile(int x, int y, int layer, int facing);
     virtual void put_from_save();
     virtual int FUN_005463a0_s292(int a);
-    virtual int FUN_00546c40_s294();
+    virtual int weapon_kinds();
     virtual int is_selected();
-    virtual int FUN_00546c50();
+    virtual int has_bars();
     virtual int is_numbered();
-    virtual void FUN_00549f90(int slot, Position *out);         // the slot, from 28 on
-    virtual void FUN_0054a070(const Position *position, int slot);       // what leaves its
+    virtual void exit_point(int slot, Position *out);           // the slot, from 28 on
+    virtual void make_damage_puffs(const Position *position, int slot);  // what leaves its
                                         // entry's puffs made there, or on the slot
     virtual int take_hit(const Position *position, int part, int amount, int kinds);
                                         // hit at a position (DamageArea, damage_area)
-    virtual int FUN_0054a260(int amount);
+    virtual int take_plain_hit(int amount);
     virtual int can_be_hit();
     virtual int set_seen_by_player(int slow);
     virtual int is_seen_by(WORD bits);      // whether players with the bits see it
-    virtual int FUN_004be0c0(int players);
-    virtual int FUN_005463a0_s306(int players);
-    virtual int FUN_005463a0_s307(int players);
+    virtual int is_seen_by_all(int players);
+    virtual int is_hidden_from(int players);
+    virtual int is_hidden_from_others(int players);
     virtual int LS_004ede90();
     virtual void set_seen_by(WORD players);     // a building's two objects' (Building::own_seen_by_more)
     virtual int seen_by_more(int players);
-    virtual int FUN_00547ac0_s310(int a);
-    virtual int FUN_00547ac0_s311(int a);
-    virtual int FUN_004a7da0_s312();
-    virtual int FUN_00547ac0_s313(int ranks);
-    virtual int FUN_00547ac0_s314(int times);
-    virtual int FUN_00547ac0_s315(int times);
-    virtual int FUN_0049bd90_s316();
-    virtual int FUN_0054b700();
+    virtual int add_seen_by(int a);
+    virtual int hide_from(int a);
+    virtual int jam();
+    virtual int raise_rank(int ranks);
+    virtual int speed_up_repair(int times);
+    virtual int speed_up_shield(int times);
+    virtual int counts_without_player();
+    virtual int height_of_top();
     virtual int show_on_tiles(int shown);
     virtual void leave_ways();          // taken off the ways between tiles
-    virtual void FUN_00547a70();
+    virtual void settle_unless_flying();
     virtual int get_far_end(Position *position);
-    virtual int FUN_0054b720_s322(CountedObject *object, const Position *position,
-                                  int direction, int d, int e);     // what's to stand here, for a site
-    virtual int FUN_0049bd90_s323();
+    virtual int set_planned(CountedObject *object, const Position *position,
+                            int direction, int d, int e);           // what's to stand here, for a site
+    virtual int is_copula();
     virtual int FUN_0049bd90_s324();
-    virtual int FUN_00547ac0_s325(int daylight);
+    virtual int daylight_changed(int daylight);
     // What stands on its footprint's tiles set; -1 where it stands, or as it
     // faces
     virtual void set_footprint_tiles(int what, int x, int y, int layer, int facing);
 
     BYTE own_answer_shot(CountedObject *object);  // Lost Souls' own
-    void LS_005477a0(const Position *position);         // its position set, nothing else
+    void set_position(const Position *position);        // its position set, nothing else
     int height_on_tile(int x, int y, int layer);  // the height of the ground at a tile
-    int LS_0054c0a0();                 // its object_number
+    int get_object_number();           // its object_number
 
     WORD hit_points;                    // the hit points it has (own_get_hp)
     WORD max_hit_points;                // the most it can have, without its rank's
     UnitPart *parts[3];                 // held; each one's parent is this object
-    int field_4c[2];                    // by own_visit_once: the last value it saw of a counter
+    int last_visits[2];                 // by own_visit_once: the last value it saw of a counter
     int is_one_tile;                    // whether its footprint is one tile (CActive::own_make_from_entry):
                                         // an order for one takes 1 of the room, else 3
                                         // (OrderedVehicle::construct)
@@ -563,46 +563,47 @@ public:
 
 class CActive : public PlacedObject {
 public:
-    virtual int FUN_004c62b0_s327(Position *position, BYTE *facing, int down);
-    virtual int FUN_005e4480_s328(CActive *building, const Position *position);
-    virtual int FUN_005e4480_s329(CountedObject *building, int is_new);
-    virtual void FUN_00410c40(Position *position, int *facing);       // where it stands, for who comes to it
-    virtual int best_weapon_range(Position *position, int *direction);
-    virtual int FUN_00547ac0_s332(CActive *vehicle);
-    virtual int FUN_00547ac0_s333(CActive *vehicle);
-    virtual int FUN_00547ac0_s334(CActive *vehicle);
-    virtual int FUN_005463a0_s335(ScriptedUnit *vehicle);
-    virtual void FUN_004152c0(Position *position, BYTE *facing);
-    virtual int FUN_0049bd90_s337();
-    virtual int FUN_005463a0_s338(CountedObject *weapon);
-    virtual int FUN_005463a0_s339(CountedObject *weapon);
-    virtual int FUN_00630160_s340(CountedObject *weapon, CountedObject *target);
-    virtual int FUN_00630160_s341(CountedObject *weapon, int why);
-    virtual int FUN_005463a0_s342(int ticks);
+    virtual int put_at_door(Position *position, BYTE *facing, int down);
+    virtual int send_on_from_building(CActive *building, const Position *position);
+    virtual int has_left_building(CountedObject *building, int is_new);
+    virtual void place_and_facing(Position *position, int *facing);   // where it stands, for who comes to it
+    virtual int place_outside_door(Position *position, int *direction);
+    virtual int vehicle_has_left(CActive *vehicle);
+    virtual int vehicle_has_entered(CActive *vehicle);
+    virtual int forget_leaving_vehicle(CActive *vehicle);
+    virtual int let_vehicle_in(ScriptedUnit *vehicle);
+    virtual void next_position(Position *position, BYTE *facing);
+    virtual int tell_attacked();
+    virtual int tell_ammunition_low(CountedObject *weapon);
+    virtual int tell_ammunition_short(CountedObject *weapon);
+    virtual int tell_enemy_found(CountedObject *weapon, CountedObject *target);
+    virtual int tell_target_gone(CountedObject *weapon, int why);
+    virtual int tell_served(int ticks);
     virtual void fill_weapon(MapObject *weapon);
     virtual int set_leader(UnitList *list, int leaves_first);  // the group it's in
-    virtual int FUN_0040df50(UnitList *list);
+    virtual int own_keep_leader(UnitList *list);
     virtual int give_command(UnitCommand *command);          // a command given: the Command* natives'
-    virtual int FUN_0049bd90_s347();
+    virtual int has_command_in_hand();
     virtual int take_command(UnitCommand *command);     // a command carried out
     virtual void end_command(UnitCommand *command, int done);
     virtual int set_cursors(class CursorTable *cursors);            // the cursors it has here
-    virtual void LS_00415d10(BYTE percent);  // how much of its cost comes back when it's recycled set,
+    virtual void set_recycle_percent(BYTE percent);  // how much of its cost comes back when it's recycled
+                                                     // set,
     virtual int get_recycle_percent();  // and given
-    virtual int FUN_00415120();
+    virtual int harm_in_20_ticks();
     virtual int longest_weapon_range();
-    virtual int FUN_00411b00(int a);
-    virtual void LS_0040ed90();         // what it sees marked, on the surface or in a tunnel
-    virtual int FUN_004a7da0_s354();
-    virtual void FUN_00411e50();
-    virtual void FUN_00411e70();
-    virtual void FUN_00410720(int message, const Position *position);
-    virtual void FUN_00410690(int message);
+    virtual int weapon_change_entry(int a);
+    virtual void look_around();         // what it sees marked, on the surface or in a tunnel
+    virtual int find_mines_around();
+    virtual void disable();
+    virtual void end_disabling();
+    virtual void say_voice_at(int message, const Position *position);
+    virtual void say_voice(int message);
     virtual void set_told(int on, int told);
     virtual int ChangePlayer(PlayerPart *player, int given);   // ChangePlayer's and GiveTo's (b 1)
     virtual int add_script_commands(SelectionCommandArray *commands);  // the commands it can be given added
     virtual int has_command(int command);
-    virtual int FUN_00630160_s362(int slot, WideText *out);
+    virtual int command_state_text(int slot, WideText *out);
 
     static const Vftable vftable;
 
@@ -611,7 +612,7 @@ public:
     // that works sooner than one that doesn't
     Building *nearest_building_of_kind(int kind);
     // The same, but in turn one of those not half as far again as that one
-    Building *FUN_00413240(int kind);
+    Building *next_building_of_kind(int kind);
     // The unit or object around it (cells within a radius) that's the best by
     // one measure, of the kinds and players wanted
     CActive *own_find_unit_in_sight(int kinds, unsigned players, int measure, int layers, int radius);
@@ -622,12 +623,12 @@ public:
     int own_make_from_entry(int entry);  // made from a parameter entry
     void own_set_up(int number);
     void own_fit_shield(int shield);    // its shield's entry chosen
-    void FUN_0040d860(int id);
-    int FUN_0040d870();
+    void own_set_record_id(int id);
+    int own_record_id();
     void own_release_all();
     void own_leave_map(int how);
     BYTE own_answer_shot(CountedObject *object);
-    void FUN_00411e20();
+    void own_mounted_on_changed();
     void own_set_lights(int lights);
     MapObject *own_child(int index);            // a weapon
     int own_put_child(MapObject *weapon, int index, int on_it);     // one put in place
@@ -638,7 +639,7 @@ public:
     MapObject *own_mounted_object(int index);   // the same for what's mounted on it
     int own_mount_object(MapObject *object, int index);
     int own_unmount_object(int index);
-    int FUN_0040d4a0(MapObject *object, int index);
+    int own_remove_mounted(MapObject *object, int index);
     int own_set_player_part(PlayerPart *part);  // its player's part set
     int own_sight_range();
     WORD own_players_seeing();
@@ -656,28 +657,28 @@ public:
     void own_be_destroyed();
     void own_leave_track();
     MapObject *own_leave_remains(int amount, int kinds);
-    int FUN_0040d2f0();                 // paint_number, or its player's colour
+    int paint_colour();                 // paint_number, or its player's colour
     void set_changed();                 // FLAG_CHANGED set
     CountedObject *own_get_last_shooter();
     void own_forget_last_shooter();     // let go of
     int own_lacks_ammunition();
     void own_put_from_save();
-    BYTE FUN_0040d2e0();
-    int FUN_00410680();                 // whether it's selected
+    BYTE own_weapon_kinds();
+    int own_is_selected();              // whether it's selected
     int Hit(const Position *position, int part, int amount, unsigned kinds);       // hit
     int HitByLaserWall(int amount);       // hit by a laser wall
     void own_set_seen_by_player(int slow);
     int own_is_seen_by(WORD bits);
-    int FUN_00410490(WORD bits);
-    int FUN_004104c0(WORD bits);
+    int own_is_hidden_from(WORD bits);
+    int own_is_hidden_from_others(WORD bits);
     void own_seen_by_more(WORD bits);
-    void FUN_00410560(WORD bits);
-    void FUN_00410570(WORD bits);
-    void FUN_00410590();
-    void FUN_004105a0(BYTE ranks);
-    void FUN_004105d0(BYTE times);
-    void FUN_00410610(BYTE times);
-    void FUN_00410380(int daylight);    // the temperature around it changed
+    void mark_seen_by(WORD bits);
+    void own_hide_from(WORD bits);
+    void own_jam();
+    void own_raise_rank(BYTE ranks);
+    void own_speed_up_repair(BYTE times);
+    void own_speed_up_shield(BYTE times);
+    void own_daylight_changed(int daylight);  // the temperature around it changed
 
     // Its other functions
     CActive *construct();               // the constructor
@@ -693,32 +694,32 @@ public:
     void recharge();
     // uncover_around's: for the players with the first bits, and those with the others
     void uncover_around(WORD players, WORD others, int told);  // on the surface
-    void FUN_0040f650(WORD players, WORD others, int told);  // and in a tunnel
+    void uncover_around_in_tunnel(WORD players, WORD others, int told);  // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
-    static int __stdcall FUN_0040fc20(int x, int y, int to_x, int to_y);
-    int FUN_0040ff20(WORD hp, int electronics, int both);   // repaired by so much
-    void FUN_00410200();                // the electronics whole again
+    static int __stdcall is_dug_between(int x, int y, int to_x, int to_y);
+    int repair_by(WORD hp, int electronics, int both);      // repaired by so much
+    void restore_electronics();         // the electronics whole again
     void say_message_at(int message, Position *position, int wait);
-    void FUN_00410800();                // short of money: message 5 in the base, 4 in the mission
-    void FUN_00410840();                // the messages 7 and 6, the same way
-    void FUN_00410890(int x, int y);    // told at a cell that it was hit, its allies too
+    void say_short_of_money();          // short of money: message 5 in the base, 4 in the mission
+    void say_no_power();                // the messages 7 and 6, the same way
+    void say_resources_found(int x, int y);  // told at a cell that it was hit, its allies too
     void count_destroyed(CActive *other);       // it has destroyed the other
     // The weapon with that number told to forget a target
-    void FUN_00410b20(int number, CountedObject *object, CountedObject *other);
+    void forget_weapon_target(int number, CountedObject *object, CountedObject *other);
     int rank_value(int column);         // a value of its rank's (g_rank_values)
-    int FUN_00410c30();                 // light_mode
+    int get_light_mode();               // light_mode
     int find_better_shield();           // whether its player has a better shield for it
-    int FUN_00410cf0();                 // that shield's entry, or -1
-    int FUN_00411280();                 // whether its player has a better weapon for it
-    int FUN_00411330();                 // whether its player has a better one of it
-    int FUN_00411370();                 // whether it has a weapon of the kind 0x1002
+    int better_shield_entry();          // that shield's entry, or -1
+    int has_better_weapon();            // whether its player has a better weapon for it
+    int has_better_kind();              // whether its player has a better one of it
+    int is_changing_weapon();           // whether it has a weapon of the kind 0x1002
     void buy_better_shield();           // the better shield bought
-    void FUN_00411b30(int shield);      // a shield bought, or with -1 taken off
-    void FUN_004113b0();                // its weapons made the best its player has
-    void FUN_00411ce0();                // made the better one of its player's
+    void buy_shield(int shield);        // a shield bought, or with -1 taken off
+    void improve_weapons();             // its weapons made the best its player has
+    void become_better_kind();          // made the better one of its player's
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer's
-    void FUN_00414ec0();
+    void look_around_called();
     void uncover(int x, int y, int layer, unsigned players, int told);
     void meet(CActive *object, const Position *at);
     CActive *own_find_nearest_artefact(unsigned kinds, int radius);  // the nearest artefact of
@@ -727,30 +728,30 @@ public:
     void own_find_units_around(int kinds, int players, int layers, const Position *position,
                      int radius);       // g_found_units filled
     int own_find_units_around_it(int kinds, int players, int layers, int radius);  // the same from its own position
-    void FUN_0040fd00(int x, int y, int layer);
-    int LS_0040e020();                  // last_hit_tick
-    int LS_004104a0();                  // whether it's seen with its lights off too
-    int LS_00415740();                  // whether it has a weapon that fires as 10
+    void tell_of_resources(int x, int y, int layer);
+    int get_last_hit_tick();            // last_hit_tick
+    int is_seen_without_lights();       // whether it's seen with its lights off too
+    int has_weapon_firing_as_10();      // whether it has a weapon that fires as 10
     int is_in_level(int x, int y, int layer);   // whether a point is in its level
-    int FUN_00414e20(int place);        // whether it's 0 to 3
-    int FUN_00414e40(int id);           // whether an entry is one of its race's kind 4
-    void FUN_00414f00(Position *position, int *facing);
-    int FUN_00414fe0();                 // whether it can fire at once (Vehicle::own_ask_for_supply)
+    int is_weapon_place(int place);     // whether it's 0 to 3
+    int is_building_of_its_race(int id);  // whether an entry is one of its race's kind 4
+    void supply_point(Position *position, int *facing);
+    int can_be_supplied();              // whether it can fire at once (Vehicle::own_ask_for_supply)
     int own_found_unit_count();         // those found (g_found_units), one by one,
     int own_start_found_units();        // the first again, and all dropped
     CountedObject *own_next_found_unit();
     void own_clear_found_units();
-    SortedFoundUnitArray *FUN_00413fa0();  // the array find_nearest_... look in
+    SortedFoundUnitArray *get_found_units();  // the array find_nearest_... look in
     CActive *own_find_nearest_enemy(int radius);    // of any kind
     CActive *own_find_nearest_enemy_of_kinds(int kinds, int radius);
-    int FUN_00415240();
-    int FUN_004154f0();                 // ammunition filled up: weapons with bit 8 of field_78
-    int FUN_00415640();                 // and those without it
-    CountedObject *FUN_00414990(int radius);    // the nearest thing on the ground that can be
+    int has_weapon_to_aim();
+    int fill_waiting_weapons();         // ammunition filled up: weapons with bit 8 of field_78
+    int fill_other_weapons();           // and those without it
+    CountedObject *nearest_thing_to_take(int radius);  // the nearest thing on the ground that can be
                                         // taken by a carrier, in the cells around it
-    int FUN_00415750(int shield);       // a shield given, up to the best it takes
+    int give_shield(int shield);        // a shield given, up to the best it takes
     UnitList *get_leader();             // the group it's in
-    int FUN_00537280();
+    int flies_called();
     // Whether it flies
     int flies()
     {
@@ -760,29 +761,29 @@ public:
         return kind == 3 || kind == 4 || kind == 5;
     }
     void set_light_mode(BYTE mode);
-    void FUN_0040deb0(int player);      // painted as that player's
-    int FUN_004152f0();                 // its hit points all given back: whether any lacked
-    int FUN_00415310();                 // the same of its temperature,
-    int FUN_00415340();                 // its electronics,
-    int FUN_00415370();                 // its shield,
-    int FUN_004153b0();                 // and its ammunition
+    void paint_as(int player);          // painted as that player's
+    int restore_hp();                   // its hit points all given back: whether any lacked
+    int cool_down();                    // the same of its temperature,
+    int recover_electronics();          // its electronics,
+    int restore_shield();               // its shield,
+    int restore_ammo();                 // and its ammunition
     void say_message(int message, int wait);  // its part's message (PlayerPart::say)
-    int FUN_00535fa0(GUID script);      // another script given to a vehicle
-    void FUN_00410d60(int what, int place, int entry, int upper);  // the weapon on a place changed for another
-    void FUN_0040c7a0();
+    int change_script(GUID script);     // another script given to a vehicle
+    void change_weapon(int what, int place, int entry, int upper);  // the weapon on a place changed for another
+    void own_after_set_up_called();
     int own_take_shot(Shot *shot, const Position *position, int part, int amount,
                       int kinds, int *held, int now);   // hit by a shot; 1 if it's gone
     int own_tick(int bits);             // its tick; 0 while it's stopped
-    int FUN_0040eaf0(int bits);         // the tick of an artefact's carrier: without its
+    int tick_working_building(int bits);  // the tick of an artefact's carrier: without its
                                         // base's, its command and its weapons
 
     PlayerPart *owner_part;             // its player's part in the level (own_set_player_part); while 0,
                                         // a building looks for no source (Building::next_source_reaching)
     UnitList *leader;                   // the unit whose list it's in, or 0 (set_leader)
-    MapObject *ammunition_objects[4];   // what is mounted on its four places: weapons and
+    MapObject *children[4];             // what is mounted on its four places: weapons and
                                         // equipment, held, 0 none
     MapObject *mounts[4];               // held the same way
-    int field_90;
+    int record_id_made_from;
     MessageSoundArray *voice;            // how its messages sound, held; 0 if it isn't the
                                         // shown player's (own_set_up)
     BYTE paint_number;                  // the number of the player whose colour it has
@@ -806,19 +807,19 @@ public:
     BYTE rank;                          // its rank by them, 0 to 8 (g_rank_values)
     BYTE unknown_bb;
     WORD seen_by_before;                // seen_by as it was before (own_set_seen_by_player)
-    WORD field_be;                      // players it's hidden from, by bit
-    WORD field_c0;                      // field_be as it was before
+    WORD hidden_from;                   // players it's hidden from, by bit
+    WORD hidden_from_before;            // hidden_from as it was before
     BYTE weapon_flags;                  // bit 0: it has a weapon
-    BYTE field_c3;                      // bits 0 to 3: what friends near it do for it now, 4 to
+    BYTE influences;                    // bits 0 to 3: what friends near it do for it now, 4 to
                                         // 7 the same as of the turn before; with 0 or 4,
                                         // commands are ignored (ScriptedUnit::own_give_command)
-    WORD field_c4;                      // how much of it, four bits each: the ranks they add,
+    WORD influence_amounts;             // how much of it, four bits each: the ranks they add,
                                         // and by how much it's repaired faster, and its shield
     BYTE light_mode;                    // 0 its lights go by the time of day, 1 on, 2 off
-    BYTE kept_timed_flags;              // what goes on of timed_flags, while it's disabled
+    BYTE kept_sounds;                   // what goes on of timed_flags, while it's disabled
     BYTE recycle_percent;               // how much of its cost recycling it gives back
     BYTE unknown_c9[3];
-    CountedObject *held_target;         // the last that shot at it, held (get_last_shooter)
+    CountedObject *last_shooter;        // the last that shot at it, held (get_last_shooter)
     unsigned last_hit_tick;             // the tick it was last hit by someone
     UnitCommand *command;               // the command it's carrying out, held: end_command
                                         // takes the next of commands
@@ -839,7 +840,7 @@ static CountedObject *const g_null_object_unit = 0;
 struct UnitAction {
     UnitAction *construct();            // the constructor: no object, the rest not set
     void destruct();                    // the destructor
-    UnitAction &FUN_0043bc50(const UnitAction &other);          // copied, its object held
+    UnitAction &copy(const UnitAction &other);                  // copied, its object held
 
     WORD action;                        // ACTION_...
     WORD x;                             // a point: x, y and z (tiles; z the layer,
@@ -856,13 +857,13 @@ struct UnitAction {
 class ScriptedUnit : public CActive {
 public:
     virtual int tick_fall();
-    void FUN_004a7da0();                        // Vehicle's in that slot: nothing
+    void after_set_up();                        // Vehicle's in that slot: nothing
     virtual int carry_out_action();     // its action's tick: 1 while it waits (state 1)
                                         // or does nothing (0); the vehicles' Vehicle::own_carry_out_action
                                         // carries out the rest
     virtual void take_up_action();       // the action asked for taken up
     virtual void stop_action();
-    virtual void set_done(int done);     // whether it's done, so that it may go aside for
+    virtual void set_gives_way(int done);  // whether it's done, so that it may go aside for
                                         // others: FLAG_STAYS_FOR_ACTION cleared, or set
 
     static const Vftable vftable;
@@ -882,23 +883,23 @@ public:
     // the command done
     void own_change_player(PlayerPart *player, int given);
     int own_give_command(UnitCommand *command);
-    int FUN_00535940();                 // whether commands are ignored (field_c3)
-    int FUN_00535950();
-    void FUN_005359e0(UnitCommand *command);
+    int ignores_commands();             // whether commands are ignored (field_c3)
+    int own_has_command_in_hand();
+    void carry_out_command(UnitCommand *command);
     void own_command_done(int done);
 
     // The script, another by its file's id
-    int FUN_00535fa0(GUID id);
-    void FUN_00536110(GUID *id);        // the script's id, or 0
-    int FUN_00536560(int slot, WideText *out);            // a command's name
+    int change_script(GUID id);
+    void script_id_of(GUID *id);        // the script's id, or 0
+    int own_command_name(int slot, WideText *out);        // a command's name
 
     // For scripts: its player's number, what its player sees
     // of a point, whose side an object is on, the level's edges, a distance
     int own_get_player_colour();
     int own_is_tile_unexplored(int x, int y, int z);
-    int FUN_005368a0(int x, int y, int z);
-    int FUN_00536950(int x, int y, int z);
-    int FUN_005369e0(int x, int y, int z);
+    int own_has_resources_at(int x, int y, int z);
+    int own_resources_seen_at(int x, int y, int z);
+    int own_has_load_at(int x, int y, int z);
     int own_is_object_enemy(MapObject *object);
     int own_is_object_neutral(MapObject *object);
     int own_is_object_friend(MapObject *object);
@@ -920,12 +921,12 @@ public:
     // Its script given, started and ticked, and its script's events with 0 to
     // 2 arguments
     void own_set_script(LoadedScript *script);
-    void FUN_005358a0();
+    void own_after_set_up();
     int own_tick(int bits);
     void call_script_event(int event);
     void call_script_event_with(int event, int value);
-    int FUN_005359a0(int event, int a, int b);
-    void FUN_005359c0(int event, int a, int b);
+    int ask_script_event(int event, int a, int b);
+    void call_script_event_with_two(int event, int a, int b);
 
     // Told to wait, whether it does, and whether no action is asked for
     void own_wait(int ticks);
@@ -934,21 +935,21 @@ public:
 
     // Its action: one asked for with what it needs, the state it's in
     void start_action(WORD action);
-    void FUN_00535e40(WORD action, WORD value);
+    void start_action_with(WORD action, WORD value);
     void start_action_at_point(WORD action, WORD x, WORD y, WORD z);
     void start_action_at_point_with(WORD action, WORD x, WORD y, WORD z, WORD value);
-    void FUN_00535e80(WORD action, CountedObject *object);      // with an object
-    void FUN_00535eb0(WORD action, CountedObject *object, WORD value);  // and one word
+    void ask_for_action_on(WORD action, CountedObject *object);  // with an object
+    void ask_for_action_on_with(WORD action, CountedObject *object, WORD value);  // and one word
     void take_up_when_idle();           // taken up at once while it's in state 0
-    void FUN_00535ca0();                // action 1 taken up: the ticks, state 1
-    void FUN_00535cf0(UnitAction *out);     // the action copied out, and none asked for
+    void start_waiting();               // action 1 taken up: the ticks, state 1
+    void take_asked_action(UnitAction *out);  // the action copied out, and none asked for
     void set_action_state(int state);   // the state set, and the action asked for taken up
-    int FUN_00535be0();                 // whether one is asked for
+    int has_asked_action();             // whether one is asked for
     void set_state(int state);
     void set_flags(DWORD bits, int on);     // bits of flags set or cleared
 
     int get_state();                    // the state
-    int FUN_00535c90();                 // the action asked for
+    int get_asked_action();             // the action asked for
 
     RunningScript *script;              // its script, running
     int action_state;                   // its action's state: VEHICLE_..., or its class's own
@@ -992,10 +993,10 @@ struct UnitListEntry {
     {
         let_go(listed_unit);
     }
-    UnitListEntry *FUN_004c71f0(const UnitListEntry *other);    // the same out of line
+    UnitListEntry *copy(const UnitListEntry *other);            // the same out of line
 
     CActive *listed_unit;               // the unit, held
-    Type_006ff990 place_offset;         // its place in the group, in tiles from the first's
+    SavedPosition place_offset;         // its place in the group, in tiles from the first's
     int occupant_here;                  // what stood on its tile, and on the one it steps
     int occupant_ahead;                 // to, while UnitList::put_occupants_back has them cleared
     int state_bits;                     // bits: 0 its place is kept, 2 it's where it was sent,
@@ -1008,8 +1009,8 @@ struct UnitListEntry {
 class UnitListEntryArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004c6bf0(Stream *stream);           // read
-    virtual int FUN_004c6dc0(Stream *stream);           // written
+    virtual int read(Stream *stream);                   // read
+    virtual int write(Stream *stream);                  // written
     virtual UnitListEntryArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -1037,42 +1038,42 @@ class RegionArray;
 
 class UnitList : public CActive {
 public:
-    virtual int FUN_004c1520(int entry, int number);
-    virtual int FUN_004c14c0(int players);
+    virtual int make_numbered(int entry, int number);
+    virtual int is_any_unit_seen_by(int players);
 
     static const Vftable vftable;
     UnitList *construct();              // the constructor
-    void FUN_004c6b00(int bits);        // all of its units let go of
+    void turn_places(int bits);         // all of its units let go of
     void make_first(int index);         // native_list_make_first's
     void send_to_places(int x, int y, int layer);   // sent to a point, in their places
     int let_go_of_unit(CountedObject *unit, int force, int told, int mark);  // a unit added to the list
-    void FUN_004c4150(CActive *unit);           // CActive::own_leave_map's, as a unit in it goes
-    int FUN_004c2a70(CActive *unit);            // CActive::set_leader's, as the unit joins it
-    void FUN_004c54b0(int on);          // whether its units keep the places they have
-    int FUN_004c1880(GUID script);      // another script given to it
+    void let_go_and_tell(CActive *unit);        // CActive::own_leave_map's, as a unit in it goes
+    int add_unit(CActive *unit);                // CActive::set_leader's, as the unit joins it
+    void set_places_kept(int on);       // whether its units keep the places they have
+    int change_script(GUID script);     // another script given to it
     // What it is by the values of its units (src/unitlist.cpp)
-    void FUN_004c1560(int entry, int number);
-    void FUN_004c15a0(WideText *out);           // its title: its entry's, and its number
-    void FUN_004c1820(int which);       // one of the two scripts of its own
-    void FUN_004c19a0(GUID *id);        // the script's id, or 0
-    void FUN_004c2820(UnitCommand *command);        // a command given to each one
-    CActive *FUN_004c2f70();            // the one given_index says
-    void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
+    void make_again(int entry, int number);
+    void get_title(WideText *out);              // its title: its entry's, and its number
+    void start_own_script(int which);   // one of the two scripts of its own
+    void get_script_id(GUID *id);       // the script's id, or 0
+    void give_command_to_each(UnitCommand *command);  // a command given to each one
+    CActive *get_given_unit();          // the one given_index says
+    void add_up(int *hp, int *max_hp, int *count, int *ammo);
     __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int is_in_place(int index);         // whether a unit is in its place
-    void LS_004c36d0();                 // those that don't move out of it, and it gone if none is
+    void let_go_of_those_standing();    // those that don't move out of it, and it gone if none is
                                         // left
     void own_add_script_commands(SelectionCommandArray *commands);  // its script's commands added
     int own_has_command(int slot);      // whether its script has a name for a command
-    int LS_004c4970();                  // bit 2 of native_flags
-    int LS_004c50f0();                  // and bit 0
+    int is_afloat();                    // bit 2 of native_flags
+    int is_flying();                    // and bit 0
     int has_repair_vehicle();           // whether one of them is a repair vehicle
-    void FUN_004c5160();                // places given, four a row
-    const int *FUN_004c5400(CActive *unit);             // its speeds, by the kinds of ground
-    void FUN_004c5ae0(CActive *);
-    void FUN_004c3680();
-    void FUN_004c5af0(CountedObject *unit);     // told that a unit of it stands: it's there
-    int FUN_004c5b40(CActive *unit, CActive *other);                // whether another of the
+    void place_in_rows();               // places given, four a row
+    const int *slowest_speeds(CActive *unit);           // its speeds, by the kinds of ground
+    void restore_occupants_for(CActive *);
+    void restore_occupants();
+    void unit_arrived(CountedObject *unit);     // told that a unit of it stands: it's there
+    int asks_to_go_first(CActive *unit, CActive *other);            // whether another of the
                                         // group is only in its way for now: not one that has
                                         // arrived already
     int first_unit_x();                 // the first one's tile
@@ -1080,14 +1081,14 @@ public:
     int first_unit_layer();
     void destruct();                    // the destructor
     void find_slowest_speeds();         // the slowest speeds found
-    int FUN_004c32c0(int slot, WideText *out);            // a handler's text, if it has one
-    void put_occupants_back(int found);  // the units no longer live dropped, what stands on
+    int own_command_state_text(int slot, WideText *out);  // a handler's text, if it has one
+    void take_occupants_off(int found);  // the units no longer live dropped, what stands on
                                         // the others' tiles kept (if asked) and cleared
     int can_take_route(int index, unsigned __int64 route, int x, int y, int layer);  // whether
                                         // a unit can take a route from a tile
     int list_route_regions(RegionArray *regions, unsigned __int64 route, CActive *unit);
                                         // the regions a route goes through
-    __int64 FUN_004c59f0(CActive *unit, RegionArray *regions);              // the first one's
+    __int64 route_for(CActive *unit, RegionArray *regions);                 // the first one's
                                         // route, for one that can take it
 
     // Its own functions in the base's slots
@@ -1111,24 +1112,24 @@ public:
     int own_distance_to(int x, int y);  // DistanceTo: from the first one
     void own_stop_moving();             // StopMoving
     int own_is_moving();                // IsMoving: whether one of them is
-    int FUN_004c4d90();                 // whether one of them has
-    int FUN_004c4de0();
-    int FUN_004c4e30();
-    int FUN_004c4e80();
+    int own_raises_ranks();             // whether one of them has
+    int own_has_radar();
+    int own_jams_enemies();
+    int own_hides_friends();
     int own_set_leader(UnitList *list, int leaves_first);  // its units into another
     int own_give_command(UnitCommand *command);
     int own_tick(int bits);             // a tick: 0 once it has no units left
     void own_end_command(UnitCommand *command, int done);
     void own_set_cursors(class CursorTable *cursors); // as a vehicle's (Vehicle::own_set_cursors)
-    void FUN_004c2310(int message, const Position *position);
-    void FUN_004c2250(int message);
+    void own_say_voice_at(int message, const Position *position);
+    void own_say_voice(int message);
     void own_set_told(int on, int told);    // each one's too
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer
 
     RunningScript *script;              // its script, running
     DWORD speeds[7];                    // its slowest units' speeds, by the kinds of ground
     UnitListEntryArray units;           // the list
-    int given_index;                    // which one FUN_004c2f70 gives
+    int given_index;                    // which one get_given_unit gives
     BYTE unknown_12c[4];
     __int64 first_unit_route;           // the first one's route
     int first_x;                        // where the first one is; still given once the list
@@ -1150,7 +1151,7 @@ extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject
 
 // The same by other tests
 extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject **out);
-extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObject **out);
 
 // An object made of an entry, held; its part given unless it's 0,
 // and set up if a is set. 0 if it couldn't be

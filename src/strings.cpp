@@ -145,7 +145,7 @@ static __forceinline void assign_inline(ByteText *string, const char *text)
     buffer->text[length] = 0;
 }
 
-extern "C" int __stdcall FUN_006fe4d0(WideText *out, const char *key)
+extern "C" int __stdcall widen_text(WideText *out, const char *key)
 {
     ByteText bytes;
     unsigned length = strlen(key);

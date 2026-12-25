@@ -98,7 +98,7 @@ struct VehicleDesign {
 
     VehicleDesign *construct();         // the constructor: empty
     VehicleDesign *construct_from_record(const ProductionRecord *record);  // from a record
-    VehicleDesign *FUN_00503460(const VehicleDesign *other);    // operator =, out of line
+    VehicleDesign *assign(const VehicleDesign *other);          // operator =, out of line
     __forceinline void operator=(const VehicleDesign &other)
     {
         chassis = other.chassis;
@@ -123,8 +123,8 @@ struct VehicleDesign {
 class __declspec(novtable) ProductionRecord {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004b9490(Stream *stream);           // read from a stream
-    virtual int FUN_004b9550(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ProductionRecord *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -164,8 +164,8 @@ public:
     ProductionRecord *construct_from_unit(CActive *unit);   // from a unit there is
     void destruct_called();
     int makes_the_same(const ProductionRecord *other);  // whether they make the same
-    int FUN_004b9700(const VehicleDesign *design);  // whether it makes the design's
-    ProductionRecord *FUN_004d1fd0(const ProductionRecord *other);  // operator =, out of line
+    int makes_design(const VehicleDesign *design);  // whether it makes the design's
+    ProductionRecord *assign_called(const ProductionRecord *other);  // operator =, out of line
 
     // The destructor, inline. The game's stores the vtable before it reads
     // anything, as the compiler's own does.
@@ -202,14 +202,14 @@ public:
 };
 
 // A name put together of a record's entries' (name_of_record) or a design's
-// (FUN_0052baf0), through the language table (not decompiled)
+// (name_of_design), through the language table (not decompiled)
 extern "C" WideText *__stdcall name_of_record(WideText *out, const ProductionRecord *record);
-extern "C" WideText *__stdcall FUN_0052baf0(WideText *out, const VehicleDesign *design);
+extern "C" WideText *__stdcall name_of_design(WideText *out, const VehicleDesign *design);
 
 // Whether a record makes a design, its script and its name with it
 static __forceinline int makes(ProductionRecord *record, const VehicleDesign &design)
 {
-    return record->FUN_004b9700(&design) && record->script_id == design.script_id
+    return record->makes_design(&design) && record->script_id == design.script_id
         && record->record_name.is(design.design_name.chars());
 }
 

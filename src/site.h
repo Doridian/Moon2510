@@ -25,8 +25,8 @@ public:
     int own_tick(int a);                // slot 40: a tick
     int tick_building();                // of building: 1 once it's done
     void set_paying_part(PlayerPart *part);     // the part that pays,
-    void FUN_0043a0b0(int height, signed char kind);    // a bridge's height and kind
-    void FUN_00439fc0(CountedObject *object, const Position *, int, int, int);        // slot 322: told what it's to be
+    void set_bridge(int height, signed char kind);      // a bridge's height and kind
+    void own_set_planned(CountedObject *object, const Position *, int, int, int);     // slot 322: told what it's to be
 
     PlayerPart *paying_part;            // the part that pays for it
     Scenery *planned;                   // what it's to be, held

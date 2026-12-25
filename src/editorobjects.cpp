@@ -51,9 +51,9 @@ __forceinline void MapEditor::mark_at(int x, int y)
 // --- taken away -------------------------------------------------------------
 
 extern "C" ObjectArray g_removed_cargo;     // those a building carried, held while they go
-extern "C" BYTE DAT_00a3ea34;               // bit 0: it's made
+extern "C" BYTE g_removed_cargo_statics;    // bit 0: it's made
 
-extern "C" void FUN_006c01d0()
+extern "C" void destruct_removed_cargo()
 {
     set_vftable(&g_removed_cargo, &HeldObjectArrayBase::vftable);
     if (g_removed_cargo.elements) {
@@ -70,10 +70,10 @@ void MapEditor::remove_building(Building *building)
         return;
     ++building->references;
     building->leave_supply();
-    if (!(DAT_00a3ea34 & 1)) {
-        DAT_00a3ea34 |= 1;
+    if (!(g_removed_cargo_statics & 1)) {
+        g_removed_cargo_statics |= 1;
         construct_array(&g_removed_cargo);
-        atexit(FUN_006c01d0);
+        atexit(destruct_removed_cargo);
     }
     ObjectArray *gone = &g_removed_cargo;
     int i;
@@ -150,9 +150,9 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
             int point_x = -1, point_y = -1;
             unsigned z;
             WORD w;
-            PointTable::Entry *entry = level->FUN_00562a70();
+            PointTable::Entry *entry = level->first_numbered_point();
             while (entry && (x != point_x || y != point_y))
-                entry = level->FUN_00562a80(entry, &point, &point_x, &point_y, &z, &w);
+                entry = level->next_numbered_point(entry, &point, &point_x, &point_y, &z, &w);
             if (g_editor_bits & 0x400 && g_editor_bits & 4) {
                 int line = -1;          // the point's line in the list
                 for (int i = 0; i <= (int)point; i++)
@@ -166,8 +166,8 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
         }
         Building *building = (Building *)object;
         if (held_object == object) {
-            if (held_object == field_e04)
-                clear(field_e04, g_null_object_editor);
+            if (held_object == last_joined_building)
+                clear(last_joined_building, g_null_object_editor);
             building = (Building *)held_object;
             if (is_kind(building, OBJECT_BUILDING) && building_type(building) == 0x19
                 && building->get_linked_building())
@@ -198,7 +198,7 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
                     && building_type(held) == 0x1b
                     && same_part(held, building)) {
                     building->toggle_join(held);
-                    hold(field_e04, (CountedObject *)building);
+                    hold(last_joined_building, (CountedObject *)building);
                 } else if (building_type(building) == 0x10 && held && is_kind(held, OBJECT_BUILDING)
                            && building_type(held) == 0x10
                            && same_part(held, building))
@@ -209,7 +209,7 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
         } else {
             select_only(0, 1);
             clear(held_object, g_null_object_editor);
-            clear(field_e04, g_null_object_editor);
+            clear(last_joined_building, g_null_object_editor);
         }
     }
     if (g_editor_bits & 0x800 && can_put) {
@@ -219,11 +219,11 @@ void MapEditor::object_clicked(Held<MapObject> clicked)
             order_marks.get_ends(&from, &to);
             const char *name = laid_entry_names[laid];
             if (laid_brush == 1)
-                FUN_004432b0((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
-                             (BYTE)to.y, g_parameters.find_entry(name));
+                make_narrow_bridge((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
+                                   (BYTE)to.y, g_parameters.find_entry(name));
             else
-                FUN_004421a0((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
-                             (BYTE)to.y, g_parameters.find_entry(name));
+                make_wide_bridge((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
+                                 (BYTE)to.y, g_parameters.find_entry(name));
             if (laid_brush == 1)
                 order_marks.begin_narrow_bridge(1);
             else
@@ -276,7 +276,7 @@ extern "C" void __stdcall clear_things(int left, int top, int right, int bottom)
 // What stands on some tiles of a layer, by bit: 1 a kind 0x201, 2 a kind
 // 0xc00101, 4 a kind 0x1020201 (they have the bits of the first too: never)
 // and 8 a building
-extern "C" int __stdcall FUN_006c5a00(const RECT *tiles, int layer)
+extern "C" int __stdcall things_on_tiles(const RECT *tiles, int layer)
 {
     int found = 0;
     for (int cell_y = tiles->top >> 2; cell_y <= tiles->bottom >> 2; cell_y++)
@@ -336,12 +336,12 @@ void MapEditor::show_points()
     unsigned bits = g_editor_bits;
     Level *level = g_current_level;
     g_editor_bits = bits | EDIT_KEEP;
-    PointTable::Entry *entry = level->FUN_00562a70();
+    PointTable::Entry *entry = level->first_numbered_point();
     while (entry) {
         unsigned point, z;
         int x, y;
         WORD w;
-        entry = level->FUN_00562a80(entry, &point, &x, &y, &z, &w);
+        entry = level->next_numbered_point(entry, &point, &x, &y, &z, &w);
         make_map_object(point_entry, get_part(), 1)->put_at_tile(x, y, z, 0, 1);
     }
     g_editor_bits = bits;

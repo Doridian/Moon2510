@@ -10,7 +10,7 @@
 #include "screen.h"
 #include "terrain.h"
 
-extern "C" void FUN_006193b0()
+extern "C" void drop_console_textures()
 {
     set_texture(g_screen_texture_1, g_null_texture_screen);
     set_texture(g_screen_texture_2, g_null_texture_screen);
@@ -53,12 +53,12 @@ extern "C" void print_console_at(int column, int row, const char *format, ...)
     memcpy(&g_console_screen[row][column], text, strlen(text));
 }
 
-extern "C" void FUN_006198a0()
+extern "C" void clear_console()
 {
     memset(g_console_screen, 0, sizeof g_console_screen);
 }
 
-extern "C" int DAT_00a308c0;            // Display.Show
+extern "C" int g_console_shown;         // Display.Show
 
 // A dot of Windows' picture of the characters, 128 by 256
 static __forceinline DWORD dot(const char *bits, int x, int y)
@@ -66,10 +66,10 @@ static __forceinline DWORD dot(const char *bits, int x, int y)
     return 1 << (7 - x % 8) & bits[y * 16 + x / 8] ? 0xffffffff : 0;
 }
 
-extern "C" int FUN_00619000()
+extern "C" int make_console_textures()
 {
     memset(g_console_screen, 0, sizeof g_console_screen);
-    DAT_00a308c0 = 0;
+    g_console_shown = 0;
     g_next_character_x = 0;
     HDC dc = CreateCompatibleDC(0);
     HBITMAP bitmap = CreateBitmap(128, 256, 1, 1, 0);
@@ -126,9 +126,9 @@ static __forceinline void draw_character(int column, int row, BYTE character)
                      edge + top + 1 / 8.0f, 0xffffffff, 0.001f);
 }
 
-extern "C" void FUN_006193f0()
+extern "C" void draw_console()
 {
-    if (!DAT_00a308c0)
+    if (!g_console_shown)
         return;
     g_screen_texture_1->use(0, 0x1000);
     g_set_texture_filter(0, 0);

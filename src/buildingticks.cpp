@@ -32,84 +32,84 @@ extern "C" CountedObject *__stdcall make_from_record(const ProductionRecord *rec
 void Building::choose_tick_function()
 {
     if (building_kind == BUILDING_DEFENCE)
-        tick_function = &Building::FUN_00546c50_s0;
+        tick_function = &Building::tick_idle;
     else if (building_kind == BUILDING_POWER_PLANT)
-        tick_function = &Building::FUN_00546c50_s0;
+        tick_function = &Building::tick_idle;
     else if (building_kind == BUILDING_SOLAR_POWER_PLANT)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_ENERGY_TRANSMITTER)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_ENERGY_BATTERY)
-        tick_function = &Building::FUN_004255d0;
+        tick_function = &Building::tick_battery;
     else if (building_kind == BUILDING_BASE || building_kind == BUILDING_FACTORY_LC)
-        tick_function = &Building::FUN_00425da0;
+        tick_function = &Building::tick_factory;
     else if (building_kind == BUILDING_FACTORY)
-        tick_function = &Building::FUN_00425da0;
+        tick_function = &Building::tick_factory;
     else if (building_kind == BUILDING_WATER_BASE)
-        tick_function = &Building::FUN_00425da0;
+        tick_function = &Building::tick_factory;
     else if (building_kind == BUILDING_SUPPLY_CENTER)
-        tick_function = &Building::FUN_00425db0;
+        tick_function = &Building::tick_supply_center;
     else if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
         || building_kind == BUILDING_MINE_TRANSPORT_LC) {
-        tick_function = &Building::FUN_004260a0;
+        tick_function = &Building::tick_mine;
         if (building_kind == BUILDING_REFINERY || building_kind == BUILDING_MINE_LC)
-            tick_function = &Building::FUN_004262c0;
+            tick_function = &Building::tick_mine_lc;
         else if (building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
             || building_kind == BUILDING_MINE_TRANSPORT_LC)
-            tick_function = &Building::FUN_004268c0;
+            tick_function = &Building::tick_mine_transport_lc;
     } else if (building_kind == BUILDING_REFINERY)
-        tick_function = &Building::FUN_00426580;
+        tick_function = &Building::tick_refinery;
     else if (building_kind == BUILDING_RESOURCE_TRANSPORT_BASE)
-        tick_function = &Building::FUN_00426750;
+        tick_function = &Building::tick_resource_transport_base;
     else if (building_kind == BUILDING_RESEARCH_CENTER)
-        tick_function = &Building::FUN_00546c50_s0;
+        tick_function = &Building::tick_idle;
     else if (building_kind == BUILDING_HEADQUARTERS)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_BALLISTIC_CONTROL)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_PLASMA_CONTROL)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_TELEPORT)
-        tick_function = &Building::FUN_004274d0;
+        tick_function = &Building::tick_passage;
     else if (building_kind == BUILDING_SDI_DEFENCE)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_SHADOW_TOWER)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_RADAR)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_SILO)
-        tick_function = &Building::FUN_00426ac0;
+        tick_function = &Building::tick_silo;
     else if (building_kind == BUILDING_PLASMA_CANNON)
-        tick_function = &Building::FUN_00426f50;
+        tick_function = &Building::tick_plasma_cannon;
     else if (building_kind == BUILDING_GENERATOR)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_SOLAR_BATTERY)
-        tick_function = &Building::FUN_004272a0;
+        tick_function = &Building::tick_solar_battery;
     else if (building_kind == BUILDING_WEATHER_CONTROL)
-        tick_function = &Building::FUN_004273f0;
+        tick_function = &Building::tick_weather_control;
     else if (building_kind == BUILDING_TUNNEL_ENTRANCE)
-        tick_function = &Building::FUN_004274d0;
+        tick_function = &Building::tick_passage;
     else if (building_kind == BUILDING_COPULA)
-        tick_function = &Building::FUN_00427d80;
+        tick_function = &Building::tick_copula;
     else if (building_kind == BUILDING_LASER_WALL)
-        tick_function = &Building::FUN_004280d0;
+        tick_function = &Building::tick_laser_wall;
     else if (building_kind == BUILDING_SPACE_STATION)
-        tick_function = &Building::FUN_00428190;
+        tick_function = &Building::tick_space_station;
     else if (building_kind == BUILDING_TRANSPORT_CENTER)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_RECYCLE_CENTER)
-        tick_function = &Building::LS_00428830;
+        tick_function = &Building::tick_recycle_center;
     else if (building_kind == BUILDING_OF_ANOTHER_RACE)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_UNDER_COPULA)
-        tick_function = &Building::LS_00557310;
+        tick_function = &Building::tick_nothing;
     else if (building_kind == BUILDING_WALL)
-        tick_function = &Building::FUN_00428430;
+        tick_function = &Building::tick_wall;
     else
-        tick_function = &Building::FUN_00546c50_s0;
+        tick_function = &Building::tick_idle;
 }
 
-void Building::FUN_00417d00()
+void Building::reset_by_kind()
 {
     state = STATE_IDLE;
     if (building_kind == BUILDING_DEFENCE) {
@@ -121,9 +121,9 @@ void Building::FUN_00417d00()
     } else if (building_kind == BUILDING_ENERGY_TRANSMITTER) {
     } else if (building_kind == BUILDING_ENERGY_BATTERY) {
         state = STATE_IDLE;
-        energy_room = values()->field_f0 << 14;
+        energy_room = values()->battery_room << 14;
         energy = (unsigned)(energy_room * 25) / 100;
-        field_198 = 10;
+        energy_per_tick = 10;
         state_ticks = 0;
         set_frame(2, (mesh->frames(2) - 1) * 25 / 100);
     } else if (building_kind == BUILDING_BASE) {
@@ -135,41 +135,41 @@ void Building::FUN_00417d00()
     } else if (building_kind == BUILDING_MINE || building_kind == BUILDING_MINE_LC
         || building_kind == BUILDING_MINE_TRANSPORT_LC) {
         if (building_kind == BUILDING_REFINERY || building_kind == BUILDING_MINE_LC) {
-            field_208 = 0;
+            is_processing_loads = 0;
             resources_brought = 0;
-            field_210 = 0;
-            field_214 = 0;
+            load_ticks_left = 0;
+            vehicle_at_door = 0;
         } else if (building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
             || building_kind == BUILDING_MINE_TRANSPORT_LC) {
             money_to_go = 0;
             money = 0;
-            field_214 = 0;
+            vehicle_at_door = 0;
         }
         next_exit_slot = 1;
         is_reserved = 0;
         state = STATE_IDLE;
     } else if (building_kind == BUILDING_REFINERY) {
-        field_208 = 0;
+        is_processing_loads = 0;
         resources_brought = 0;
-        field_210 = 0;
+        load_ticks_left = 0;
         next_exit_slot = 0;
         is_reserved = 0;
-        field_214 = 0;
+        vehicle_at_door = 0;
         state = STATE_IDLE;
     } else if (building_kind == BUILDING_RESOURCE_TRANSPORT_BASE) {
         next_exit_slot = 0;
         is_reserved = 0;
         money_to_go = 0;
         money = 0;
-        field_214 = 0;
+        vehicle_at_door = 0;
         state = STATE_IDLE;
     } else if (building_kind == BUILDING_RESEARCH_CENTER) {
     } else if (building_kind == BUILDING_HEADQUARTERS) {
-        field_2ef = -1;
+        headquarters_ai = -1;
     } else if (building_kind == BUILDING_BALLISTIC_CONTROL) {
     } else if (building_kind == BUILDING_PLASMA_CONTROL) {
     } else if (building_kind == BUILDING_TELEPORT) {
-        field_298 = 0;
+        has_passing_vehicle = 0;
         state = STATE_IDLE;
     } else if (building_kind == BUILDING_SDI_DEFENCE) {
         state = STATE_READY_TO_SHOOT;
@@ -181,7 +181,7 @@ void Building::FUN_00417d00()
     } else if (building_kind == BUILDING_PLASMA_CANNON) {
         ammunition_entry = values()->ammunition_entry;
         state = STATE_CANNON_CHARGES;
-        state_ticks = values()->field_128;
+        state_ticks = values()->recharge_ticks;
     } else if (building_kind == BUILDING_GENERATOR) {
         supply_given = values()->supply_given;
     } else if (building_kind == BUILDING_SOLAR_BATTERY) {
@@ -192,7 +192,7 @@ void Building::FUN_00417d00()
         state = STATE_WEATHER_CHARGES;
         state_ticks = 0;
     } else if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
-        field_298 = 0;
+        has_passing_vehicle = 0;
         state = STATE_IDLE;
     } else if (building_kind == BUILDING_COPULA) {
     } else if (building_kind == BUILDING_LASER_WALL) {
@@ -201,8 +201,8 @@ void Building::FUN_00417d00()
     } else if (building_kind == BUILDING_SPACE_STATION) {
         money_to_go = 0;
         money = 0;
-        field_28c = 0;
-        field_290 = ((int *)g_parameters.values(values()->field_110))[0x24];
+        money_being_sent = 0;
+        money_goal = ((int *)g_parameters.values(values()->money_transport_entry))[0x24];
     } else if (building_kind == BUILDING_TRANSPORT_CENTER) {
     } else if (building_kind == BUILDING_RECYCLE_CENTER) {
         state_ticks = 0;
@@ -235,8 +235,8 @@ void Building::own_set_up(int number)
     mount(weapon, ((int *)values())[0x25], 1);
     mount(weapon, ((int *)values())[0x27], 2);
     mount(weapon, ((int *)values())[0x29], 3);
-    if (LS_00415740())
-        LS_004353d0(player_part()->player->control == 2);
+    if (has_weapon_firing_as_10())
+        set_weapons_seek_targets(player_part()->player->control == 2);
 }
 
 // --- the way in or out of one under ground -----------------------------------
@@ -253,8 +253,8 @@ void Building::own_leave_ways()
         Position to(0, 0, 0);
         int direction;
         int other;
-        FUN_00410c40(&from, &direction);
-        best_weapon_range(&to, &other);
+        place_and_facing(&from, &direction);
+        place_outside_door(&to, &other);
         int side;
         if (direction > 0xe0 || direction <= 0x20)
             side = 0;
@@ -293,7 +293,7 @@ void Building::own_leave_ways()
             }
         } while ((x != to.tile_x() || y != to.tile_y()) && count < 4);
     } else if (building_kind == BUILDING_LASER_WALL) {
-        FUN_0042cba0();
+        open_joined_lines();
     }
 }
 
@@ -316,16 +316,16 @@ static __forceinline void take_load(const Position *tile)
 // The next of a load's money
 __forceinline void Building::start_money()
 {
-    field_210 = values()->field_104;
+    load_ticks_left = values()->load_sale_ticks;
     money_so_far = 0;
-    money_step = (unsigned)g_money_per_load / (unsigned)values()->field_104;
+    money_step = (unsigned)g_money_per_load / (unsigned)values()->load_sale_ticks;
 }
 
 // The money for its loads, a part in each tick; whether the last is paid
 __forceinline int Building::sell()
 {
-    if (field_208) {
-        if (field_210-- > 0) {
+    if (is_processing_loads) {
+        if (load_ticks_left-- > 0) {
             player_part()->receive_money(money_step, 1);
             money_so_far += money_step;
         } else {
@@ -334,7 +334,7 @@ __forceinline int Building::sell()
                 money_so_far = g_money_per_load;
             }
             if (--resources_brought == 0) {
-                field_208 = 0;
+                is_processing_loads = 0;
                 return 1;
             }
             start_money();
@@ -346,8 +346,8 @@ __forceinline int Building::sell()
 __forceinline void Building::add_load()
 {
     resources_brought++;
-    if (!field_208) {
-        field_208 = 1;
+    if (!is_processing_loads) {
+        is_processing_loads = 1;
         start_money();
     }
 }
@@ -368,7 +368,7 @@ __forceinline void Building::send_kept()
         player_part()->send_money_from(this);
 }
 
-int Building::FUN_004260a0()
+int Building::tick_mine()
 {
     switch (state) {
     case STATE_WORKING:
@@ -392,7 +392,7 @@ int Building::FUN_004260a0()
                 state_ticks = mesh->frames(1);
                 set_frame(1, 0);
                 state = STATE_LOAD_MOVES;
-                MapObject *load = make_map_object(values()->field_100, 0, 1);
+                MapObject *load = make_map_object(values()->load_entry, 0, 1);
                 load->heading = mesh->slot(9).direction;
                 mount_object(load, 0);
                 load->give_up();
@@ -425,7 +425,7 @@ static __forceinline void mine_load(Building *mine)
     }
 }
 
-int Building::FUN_004262c0()
+int Building::tick_mine_lc()
 {
     if (sell() && state == STATE_MINED_OUT) {
         switch_off();
@@ -453,7 +453,7 @@ int Building::FUN_004262c0()
 __forceinline void Building::move_door()
 {
     int frame = animation_frames[1];
-    if (field_214 == 1) {
+    if (vehicle_at_door == 1) {
         if (frame >= mesh->frames(1) - 1) {
             state = STATE_IDLE;
             return;
@@ -469,7 +469,7 @@ __forceinline void Building::move_door()
     set_frame(1, frame);
 }
 
-int Building::FUN_00426580()
+int Building::tick_refinery()
 {
     sell();
     switch (state) {
@@ -491,7 +491,7 @@ int Building::FUN_00426580()
     return 0;
 }
 
-int Building::FUN_00426750()
+int Building::tick_resource_transport_base()
 {
     switch (state) {
     case STATE_LOAD_MOVES: {
@@ -515,7 +515,7 @@ int Building::FUN_00426750()
     return 0;
 }
 
-int Building::FUN_004268c0()
+int Building::tick_mine_transport_lc()
 {
     if (state == STATE_WORKING && --state_ticks <= 0) {
         if (g_resources[mined_tile.y][mined_tile.x] == 0) {
@@ -556,7 +556,7 @@ __forceinline int Building::pay(int amount, int reason)
         player_part()->pay(money, reason);
         payment_failed = 1;
         money_so_far += money;
-        FUN_00410800();
+        say_short_of_money();
         return 0;
     }
     payment_failed = 0;
@@ -584,7 +584,7 @@ __forceinline void Building::make_next(int index)
     say_message(9, 1);
 }
 
-int Building::FUN_00425750()
+int Building::make_units()
 {
     switch (state) {
     case STATE_WORKING:
@@ -631,10 +631,10 @@ int Building::FUN_00425750()
             leaving_vehicle->set_seen_by(players_seeing());
             int direction;
             int other;
-            FUN_00410c40(&from, &direction);
-            best_weapon_range(&to, &other);
+            place_and_facing(&from, &direction);
+            place_outside_door(&to, &other);
             directions[0] = direction;
-            leaving_vehicle->FUN_004c62b0_s327(&from, directions, 1);
+            leaving_vehicle->put_at_door(&from, directions, 1);
             if (production_mode == 1)
                 production_index++;
             else
@@ -643,7 +643,7 @@ int Building::FUN_00425750()
                 state = STATE_DOOR_OPENS;
                 state_ticks = mesh->frames(1);
                 set_frame(1, 0);
-                set_timed_flags(2);
+                make_sounds_once(2);
             } else {
                 state = STATE_DOOR_IS_OPEN;
             }
@@ -660,9 +660,9 @@ int Building::FUN_00425750()
     case STATE_DOOR_IS_OPEN: {
         Position to(0, 0, 0);
         int other;
-        best_weapon_range(&to, &other);
+        place_outside_door(&to, &other);
         state = STATE_VEHICLE_LEAVES;
-        leaving_vehicle->FUN_005e4480_s328(this, &to);
+        leaving_vehicle->send_on_from_building(this, &to);
         say_message_at(10, &position, 0);
         break;
     }
@@ -694,9 +694,9 @@ int Building::FUN_00425750()
     return 1;
 }
 
-int Building::FUN_00425da0()
+int Building::tick_factory()
 {
-    return FUN_00425750();
+    return make_units();
 }
 
 // --- effects as it shoots or lets something out ------------------------------
@@ -733,12 +733,12 @@ __forceinline Shot *Building::make_rocket()
 
 __forceinline void Building::aim(Shot *shot)
 {
-    int harm = shot->values()->field_84;
-    int distance = rank_value(5) + values()->field_11c;
+    int harm = shot->values()->damage_by_rank;
+    int distance = rank_value(5) + values()->range_bonus;
     shot->set_shooter(rank_value(2) * harm / 100, distance, this, -1, 0);
 }
 
-int Building::FUN_00426ac0()
+int Building::tick_silo()
 {
     switch (state) {
     case STATE_READY_TO_SHOOT:
@@ -757,16 +757,16 @@ int Building::FUN_00426ac0()
             point_at(POINT_MOUNTS, &position);
             shot()->place_at(&position, directions, 1);
             shot()->aim_at_position(&shot_target);
-            shot()->FUN_0049cfc0();
+            shot()->hold_in_silo();
         }
         break;
     case STATE_SHOOTS: {
         unsigned frame = animation_frames[1] + 1;
         set_frame(1, frame);
         if ((int)frame >= mesh->frames(1) / 2) {
-            shot()->FUN_0049cfd0();
+            shot()->release_from_silo();
             clear(shot_in_silo, g_null_object_building);
-            set_timed_flags(1);
+            make_sounds_once(1);
             if (values()->effect_entry != -1) {
                 GroundMark *effect = new_effect();
                 effect->make_from_entry(values()->effect_entry);
@@ -805,7 +805,7 @@ int Building::FUN_00426ac0()
     return 1;
 }
 
-int Building::FUN_00426f50()
+int Building::tick_plasma_cannon()
 {
     switch (state) {
     case STATE_READY_TO_SHOOT:
@@ -829,7 +829,7 @@ int Building::FUN_00426f50()
         point_at(POINT_MOUNTS, &position);
         made->place_at(&position, directions, 1);
         made->aim_at_position(&shot_target);
-        set_timed_flags(1);
+        make_sounds_once(1);
         if (values()->effect_entry != -1) {
             GroundMark *effect = new_effect();
             effect->make_from_entry(values()->effect_entry);
@@ -848,7 +848,7 @@ int Building::FUN_00426f50()
         if (animation_frames[2] >= mesh->frames(2) - 1) {
             animation_frames[2] = 0;
             state = STATE_CANNON_CHARGES;
-            state_ticks = values()->field_128;
+            state_ticks = values()->recharge_ticks;
         } else {
             set_frame(2, animation_frames[2] + 1);
         }
@@ -864,7 +864,7 @@ static __forceinline void show_frame(MapObject *object, int animation, int frame
         object->animation_frames[animation] = frame;
 }
 
-int Building::FUN_004272a0()
+int Building::tick_solar_battery()
 {
     switch (state) {
     case STATE_PANEL_TURNS: {
@@ -909,9 +909,9 @@ int Building::FUN_004272a0()
 
 // --- vehicles let through ----------------------------------------------------
 
-int Building::FUN_004274d0()
+int Building::tick_passage()
 {
-    return FUN_004274e0();
+    return let_vehicles_through();
 }
 
 // An effect at its door as a vehicle goes through, unless it has a door that
@@ -926,14 +926,14 @@ __forceinline void Building::flash_door(int index)
     Position position(0, 0, 0);
     BYTE directions[3] = { 0, 0, 0 };
     int direction;
-    FUN_00410c40(&position, &direction);
+    place_and_facing(&position, &direction);
     directions[0] = direction;
     effect->place_at(&position, directions, 1);
     effect->mark_cell();
     effect->give_up();
 }
 
-int Building::FUN_004274e0()
+int Building::let_vehicles_through()
 {
     switch (state) {
     case STATE_DOOR_OPENS: {
@@ -951,7 +951,7 @@ int Building::FUN_004274e0()
         }
         int frame = animation_frames[1];
         if (frame == 0)
-            set_timed_flags(2);
+            make_sounds_once(2);
         if (frame < mesh->frames(1) - 1)
             set_frame(1, frame + 1);
         else if (leaving_vehicle)
@@ -962,9 +962,9 @@ int Building::FUN_004274e0()
         if (leaving_vehicle) {
             Position to(0, 0, 0);
             int other;
-            best_weapon_range(&to, &other);
+            place_outside_door(&to, &other);
             state = STATE_VEHICLE_LEAVES;
-            leaving_vehicle->FUN_005e4480_s328(this, &to);
+            leaving_vehicle->send_on_from_building(this, &to);
         } else {
             state = STATE_IDLE;
         }
@@ -972,7 +972,7 @@ int Building::FUN_004274e0()
     case STATE_DOOR_CLOSES: {
         int frame = animation_frames[1];
         if (frame == mesh->frames(1) - 1)
-            set_timed_flags(4);
+            make_sounds_once(4);
         if (frame == 0)
             state = leaving_vehicle ? STATE_VEHICLE_IS_IN : STATE_IDLE;
         else
@@ -987,11 +987,11 @@ int Building::FUN_004274e0()
         Position from(0, 0, 0);
         BYTE directions[3] = { 0, 0, 0 };
         int direction;
-        FUN_00410c40(&from, &direction);
+        place_and_facing(&from, &direction);
         directions[0] = direction;
-        leaving_vehicle->FUN_004c62b0_s327(&from, directions, 0);
+        leaving_vehicle->put_at_door(&from, directions, 0);
         leaving_vehicle->set_seen_by(leaving_vehicle->players_seeing() | players_seeing());
-        leaving_vehicle->FUN_00414ec0();
+        leaving_vehicle->look_around_called();
         if (mesh->frames(1) > 1) {
             animation_frames[1] = 0;
             state = STATE_DOOR_OPENS;
@@ -1020,11 +1020,11 @@ int Building::FUN_004274e0()
             other->state = STATE_VEHICLE_ARRIVES;
             clear(leaving_vehicle, g_null_object_building);
             exit_target_to_send = 0;
-            field_298 = 0;
+            has_passing_vehicle = 0;
             state = STATE_IDLE;
             mark_exit_tiles();
         } else {
-            field_298 = 0;
+            has_passing_vehicle = 0;
             clear(linked_building, g_null_object_building);
             state = STATE_DOOR_IS_OPEN;
         }
@@ -1056,7 +1056,7 @@ static __forceinline unsigned worth_now(CActive *const &held)
 {
     CActive *vehicle = held;
     unsigned share = vehicle->get_recycle_percent();
-    return by_hit_points(held, share * FUN_004cba20(vehicle));
+    return by_hit_points(held, share * unit_cost(vehicle));
 }
 
 __forceinline void Building::take_off_map()
@@ -1073,23 +1073,23 @@ __forceinline void Building::turn_work()
         animation_frames[3] = 0;
 }
 
-void Building::FUN_0042ad00(CountedObject *object, const Position *position,
-                            int direction, int levels_ground, int second)
+void Building::own_set_planned(CountedObject *object, const Position *position,
+                               int direction, int levels_ground, int second)
 {
     Building *building = (Building *)object;
     hold(raised_building, (MapObject *)object);
     state_ticks = raising_ticks = building->values()->build_ticks;
     raised_position.copy(*position);
     raised_direction = direction;
-    field_248 = levels_ground;
+    this->levels_ground = levels_ground;
     if (values()->sides.bits_0) {
         state = STATE_COPULA_OPENS;
         animation_frames[2] = 0;
         if (values()->sides.bits_0 & 2)
             set_frame(1, 0);
-        set_timed_flags(2);
+        make_sounds_once(2);
     } else {
-        set_flags(0x20);
+        begin_sounds(0x20);
         state = STATE_RAISES;
     }
     set_money(building->values()->cost);
@@ -1111,8 +1111,8 @@ void Building::FUN_0042ad00(CountedObject *object, const Position *position,
         let_go(linked_building);
         linked_building = other;
         hold(other->linked_building, this);
-        linked_building->FUN_0054b720_s322(building->linked_building, &place, direction,
-                                           levels_ground, 1);
+        linked_building->set_planned(building->linked_building, &place, direction,
+                                     levels_ground, 1);
     }
 }
 
@@ -1156,7 +1156,7 @@ __forceinline void Building::level_ground()
         }
 }
 
-int Building::FUN_0042b470()
+int Building::raise_further()
 {
     if (state_ticks <= 0)
         return 1;
@@ -1187,7 +1187,7 @@ int Building::FUN_0042b470()
     } else if (payment_failed) {
         return 0;
     }
-    if (field_248)
+    if (levels_ground)
         level_ground();
     state_ticks--;
     if (values()->sides.bits_0 & 2) {
@@ -1215,7 +1215,7 @@ int Building::FUN_0042b470()
         ((Building *)raised_building)->set_seen_by(players_seeing());
         if (values()->sides.bits_0 & 2 && hit_points < max_hit_points && max_hit_points)
             ((Building *)raised_building)
-                ->FUN_0054b6b0(raised_building->max_hp() * hit_points / max_hit_points);
+                ->set_hp(raised_building->max_hp() * hit_points / max_hit_points);
         raised_building->put_at_tile(raised_position.x, raised_position.y, position.layer(), raised_direction,
                                      1);
         if (values()->sides.bits_0 & 2)
@@ -1223,8 +1223,8 @@ int Building::FUN_0042b470()
         state = STATE_COPULA_CLOSES;
         set_frame(2, values()->door_open_frame);
         set_frame(3, 0);
-        clear_flags(0x20);
-        set_timed_flags(4);
+        end_sounds(0x20);
+        make_sounds_once(4);
         return 1;
     }
     references++;
@@ -1242,16 +1242,16 @@ int Building::FUN_0042b470()
     return 1;
 }
 
-int Building::FUN_00427d80()
+int Building::tick_copula()
 {
     switch (state) {
     case STATE_COPULA_OPENS:
         if (values()->sides.bits_0 & 1) {
             int frame = animation_frames[2] + 1;
             if (frame == 6)
-                FUN_0042b000();
+                make_far_side_panels();
             if (frame == values()->door_open_frame - 5)
-                FUN_0042b080();
+                make_near_side_panels();
             if (frame >= values()->door_open_frame) {
                 if (raising_ticks == -1) {
                     state_ticks = 0x28;
@@ -1259,13 +1259,13 @@ int Building::FUN_00427d80()
                 } else {
                     state = STATE_RAISES;
                 }
-                set_flags(0x20);
+                begin_sounds(0x20);
             }
             set_frame(2, frame);
         } else {
             int frame = animation_frames[1] + 1;
             if (frame == 1 && raising_ticks != -1)
-                FUN_0041a9a0(position.tile_x(), position.tile_y(), 0, heading);
+                mark_footprint(position.tile_x(), position.tile_y(), 0, heading);
             if (frame < mesh->frames(1)) {
                 set_frame(1, frame);
             } else {
@@ -1276,7 +1276,7 @@ int Building::FUN_00427d80()
                 } else {
                     state = STATE_RAISES;
                 }
-                set_flags(0x20);
+                begin_sounds(0x20);
                 set_frame(3, 0);
             }
         }
@@ -1284,7 +1284,7 @@ int Building::FUN_00427d80()
     case STATE_RAISES:
         if (values()->sides.bits_0 & 2)
             turn_work();
-        FUN_0042b470();
+        raise_further();
         break;
     case STATE_TAKES_DOWN:
         if (values()->sides.bits_0 & 2) {
@@ -1302,8 +1302,8 @@ int Building::FUN_00427d80()
             set_frame(2, values()->door_open_frame);
             set_frame(3, 0);
         }
-        clear_flags(0x20);
-        set_timed_flags(4);
+        end_sounds(0x20);
+        make_sounds_once(4);
         state = STATE_COPULA_CLOSES;
         break;
     case STATE_COPULA_CLOSES:
@@ -1330,7 +1330,7 @@ int Building::FUN_00427d80()
                 built.object->choose_tick_function();
                 built.object->set_changed();
                 if (built.object->flags & 2)
-                    built.object->FUN_0041b520();
+                    built.object->start_working();
             }
             give_up();
         } else {
@@ -1347,15 +1347,15 @@ int Building::FUN_00427d80()
     return 0;
 }
 
-int Building::FUN_00428190()
+int Building::tick_space_station()
 {
     switch (state) {
     case STATE_SHOOTS: {
         int frame = animation_frames[1] + 1;
         if (frame >= mesh->frames(1)) {
-            money_transport->FUN_00556e60();
+            money_transport->fly_off();
             clear(money_transport, g_null_object_building);
-            set_timed_flags(1);
+            make_sounds_once(1);
             if (values()->effect_entry != -1) {
                 GroundMark *effect = new_effect();
                 effect->make_from_entry(values()->effect_entry);
@@ -1421,18 +1421,18 @@ static __forceinline int is_to_recycle(CountedObject *object)
         return 0;
     Vehicle *vehicle = (Vehicle *)object;
     return vehicle->is_wall() && vehicle->is_down()
-        && ((vehicle->entry_values[38] & 7) != 2 || vehicle->wheel_frame / 6 == 0)
+        && ((vehicle->entry_values[38] & 7) != 2 || vehicle->rotor_speed / 6 == 0)
         && vehicle->flags & 0x2000000;
 }
 
-int Building::LS_00428830()
+int Building::tick_recycle_center()
 {
     switch (state) {
     case STATE_IDLE: {
         Position to(0, 0, 0);
         Held<Vehicle> vehicle(0, 0);
         int other;
-        best_weapon_range(&to, &other);
+        place_outside_door(&to, &other);
         standing_vehicle_on(to.tile_x(), to.tile_y(), to.layer(), (CountedObject **)&vehicle.object);
         if (is_to_recycle(vehicle.object)) {
             flags |= 0x2000000;
@@ -1466,7 +1466,7 @@ int Building::LS_00428830()
     case STATE_DOOR_OPENS: {
         int frame = animation_frames[1];
         if (frame == 0)
-            set_timed_flags(2);
+            make_sounds_once(2);
         if (frame < mesh->frames(1) - 1) {
             set_frame(1, frame + 1);
         } else if (flags & 0x2000000) {
@@ -1474,13 +1474,13 @@ int Building::LS_00428830()
             Position to(0, 0, 0);
             Held<Vehicle> vehicle(0, 0);
             int other;
-            best_weapon_range(&to, &other);
+            place_outside_door(&to, &other);
             standing_vehicle_on(to.tile_x(), to.tile_y(), to.layer(),
                                 (CountedObject **)&vehicle.object);
             if (is_to_recycle(vehicle.object)) {
                 hold(leaving_vehicle, (CActive *)vehicle.object);
                 vehicle.object->leave_map(0);
-                vehicle.object->LS_004b4030();
+                vehicle.object->start_rotor_at_once();
                 vehicle.object->heading -= mesh->slot(9).direction + heading;
                 mount_object(leaving_vehicle, vehicle.object->entry_values[20] == 2);
             }
@@ -1492,15 +1492,15 @@ int Building::LS_00428830()
     case STATE_DOOR_CLOSES: {
         int frame = animation_frames[1];
         if (frame == mesh->frames(1) - 1)
-            set_timed_flags(4);
+            make_sounds_once(4);
         if (frame == 0) {
             state = leaving_vehicle ? STATE_VEHICLE_IS_IN : STATE_IDLE;
             break;
         }
         if (mounted_object(0))
-            ((Vehicle *)mounted_object(0))->LS_004b4050();
+            ((Vehicle *)mounted_object(0))->tick_rotor();
         else if (mounted_object(1))
-            ((Vehicle *)mounted_object(1))->LS_004b4050();
+            ((Vehicle *)mounted_object(1))->tick_rotor();
         set_frame(1, frame - 1);
         break;
     }

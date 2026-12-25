@@ -26,17 +26,17 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM, LPARAM);
 extern "C" HINSTANCE g_program_instance;
 extern "C" const char *g_window_class_name;  // the window's class
 extern "C" const char g_main_wnd_title_key[]; // its title
-extern "C" int DAT_00759f4c;            // where the window is
-extern "C" int DAT_00759f50;
+extern "C" int g_window_x;              // where the window is
+extern "C" int g_window_y;
 
 extern "C" OwnedHandle g_tick_mutex;    // held by the ticks or a frame
 extern "C" OwnedHandle g_tick_thread_end;  // set: the ticks' thread is to end
 extern "C" HANDLE g_tick_thread;        // the ticks' thread,
-extern "C" unsigned DAT_00759f0c;       // and its id
+extern "C" unsigned g_tick_thread_id;   // and its id
 extern "C" int g_ticks_start_now;       // set: the ticks' time is counted anew from here, so
                                         // none are made up for
 extern "C" int g_frame_count;           // how many frames there have been,
-extern "C" int DAT_00759f30;            // and how many ticks
+extern "C" int g_ticks_run;             // and how many ticks
 // By the clock (game_clock):
 extern "C" volatile __int64 g_longest_frame_interval;  // the most between two frames, or 0: then
                                         // each tick has its frame and each frame its tick
@@ -47,13 +47,13 @@ extern "C" volatile __int64 g_next_tick_time;
 extern "C" unsigned g_turn_flags;       // TURNS_* (src/turnflags.h)
 
 // The C runtime's _beginthreadex
-extern "C" unsigned long __cdecl FUN_0071e60a(void *security, unsigned stack,
+extern "C" unsigned long __cdecl begin_thread(void *security, unsigned stack,
                                               unsigned (__stdcall *start)(void *), void *argument,
                                               unsigned flags, unsigned *id);
 
 extern "C" int measure_clock_rate();    // sets g_clock_rate, the clock's ticks a millisecond
 extern "C" __int64 game_clock();
-extern "C" void __stdcall LS_0066be60(HWND window);     // its messages go to the interface too
+extern "C" void __stdcall replace_window_procedure(HWND window);  // its messages go to the interface too
 
 // The game's window's class
 extern "C" int RegisterWindowClass()
@@ -89,7 +89,7 @@ extern "C" HWND __stdcall CreateMainWindow(int width, int height)
         held.release();
         bytes.release();
     }
-    LS_0066be60(g_hMainWindow);
+    replace_window_procedure(g_hMainWindow);
     g_tick_mutex.handle = CreateSemaphoreA(0, 1, 1, 0);
     g_tick_thread_end.handle = CreateEventA(0, TRUE, TRUE, 0);
     g_not_paused_event.handle = CreateEventA(0, TRUE, TRUE, 0);
@@ -118,8 +118,8 @@ extern "C" int __stdcall size_window_called(int width, int height)
         rect.right -= rect.left;
     if (rect.top < 0)
         rect.bottom -= rect.top;
-    rect.left = DAT_00759f4c;
-    rect.top = DAT_00759f50;
+    rect.left = g_window_x;
+    rect.top = g_window_y;
     MoveWindow(g_hMainWindow, rect.left, rect.top, rect.right, rect.bottom, TRUE);
     return 1;
 }
@@ -134,7 +134,7 @@ extern "C" int show_full_screen()
 }
 
 // The window shown before all others; show is WinMain's
-extern "C" void __stdcall FUN_0040a950(int show)
+extern "C" void __stdcall show_main_window(int show)
 {
     ShowWindow(g_hMainWindow, show);
     UpdateWindow(g_hMainWindow);
@@ -144,12 +144,12 @@ extern "C" void __stdcall FUN_0040a950(int show)
 // --- the frames and the ticks -----------------------------------------------
 
 // What a frame does
-extern "C" void __stdcall FUN_00657ec0(int ticks);      // the mouse and the keys move the views,
-extern "C" void FUN_005f9de0();                         // pushed cameras move on,
+extern "C" void __stdcall tick_view_controls(int ticks);  // the mouse and the keys move the views,
+extern "C" void move_pushed_cameras();                  // pushed cameras move on,
 extern "C" void __stdcall draw_screen(int still);       // and the screen is drawn;
                                                         // play_frame_sounds while no ticks run
-// What a tick does, after the network's turns (FUN_00699a20) and the sounds
-extern "C" void LS_00604e50();                          // cameras on their way,
+// What a tick does, after the network's turns (tick_turns) and the sounds
+extern "C" void step_cameras_on_way();                  // cameras on their way,
 extern "C" int __stdcall tick_world(unsigned bits);     // and the world
 
 static __forceinline int is_set(const OwnedHandle &event)
@@ -170,7 +170,7 @@ static __forceinline int end_ticks()
     if (is_set(g_tick_thread_end))
         return 0;
     SetEvent(g_tick_thread_end.handle);
-    if (DAT_00759f0c != GetCurrentThreadId() && g_tick_thread)
+    if (g_tick_thread_id != GetCurrentThreadId() && g_tick_thread)
         WaitForSingleObject(g_tick_thread, INFINITE);
     return 1;
 }
@@ -186,7 +186,7 @@ void moon_net_frame();                  // port/net/: a network game's connectio
 
 // The frames drawn until the window's quit: not faster than the shortest
 // time between two, and with one for each tick if there's no longest time
-extern "C" void FUN_0040a980()
+extern "C" void run_frames()
 {
     MSG msg;
     msg.message = WM_PAINT;
@@ -201,12 +201,12 @@ extern "C" void FUN_0040a980()
             break;
         WaitForSingleObject(g_tick_mutex.handle, INFINITE);
         g_last_frame_start = game_clock();
-        FUN_00657ec0(0);
+        tick_view_controls(0);
 #ifdef PORT
         moon_tell_given_up();
         moon_net_frame();
 #endif
-        FUN_005f9de0();
+        move_pushed_cameras();
 #ifdef PORT
         moon_random_frame();
         moon_show_later(true);
@@ -245,7 +245,7 @@ static __forceinline int until_tick()
 // The ticks' thread. Ticks that are late are made up for one after the other,
 // though never so many that a frame has to wait longer than the longest time
 // between two. While the game is paused (g_not_paused_event) there are none
-extern "C" unsigned __stdcall FUN_0040ab40(void *)
+extern "C" unsigned __stdcall run_ticks(void *)
 {
     HANDLE on[2] = {g_not_paused_event.handle, g_tick_thread_end.handle};
     HANDLE turn[2] = {g_tick_mutex.handle, g_tick_thread_end.handle};
@@ -265,12 +265,12 @@ extern "C" unsigned __stdcall FUN_0040ab40(void *)
                 g_ticks_start_now = 0;
             }
             g_console.run_due_lines(-1);
-            FUN_00699a20(0);
+            tick_turns(0);
             play_frame_sounds(0);
-            LS_00604e50();
+            step_cameras_on_way();
             tick_world(0);
             g_next_tick_time += g_tick_length;
-            DAT_00759f30++;
+            g_ticks_run++;
             int left = until_tick();
             frame = g_last_frame_start;
             if (left >= 0)
@@ -304,12 +304,12 @@ extern "C" int __stdcall run_tick_thread(int run)
     if (run) {
         if (stopped) {
             ResetEvent(g_tick_thread_end.handle);
-            g_tick_thread = (HANDLE)FUN_0071e60a(0, 0, FUN_0040ab40, 0, 0, &DAT_00759f0c);
+            g_tick_thread = (HANDLE)begin_thread(0, 0, run_ticks, 0, 0, &g_tick_thread_id);
             return 1;
         }
     } else if (!stopped) {
         SetEvent(g_tick_thread_end.handle);
-        if (DAT_00759f0c != GetCurrentThreadId() && g_tick_thread)
+        if (g_tick_thread_id != GetCurrentThreadId() && g_tick_thread)
             WaitForSingleObject(g_tick_thread, INFINITE);
         return 1;
     }
@@ -334,7 +334,7 @@ extern "C" int __stdcall set_game_paused(int pause)
 }
 
 // The window's messages that wait dealt with, and no more waited for
-extern "C" void FUN_0040b060()
+extern "C" void dispatch_waiting_messages()
 {
     MSG msg;
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
@@ -345,7 +345,7 @@ extern "C" void FUN_0040b060()
 
 // --- WinMain ----------------------------------------------------------------
 
-extern "C" WideText *__stdcall FUN_00695bd0(WideText *out);                 // the player's name
+extern "C" WideText *__stdcall lobby_player_name(WideText *out);            // the player's name
                                         // on the network
 extern "C" int __stdcall load_profile(const WCHAR *name, int kind);     // a player's file read,
 extern "C" int __stdcall create_profile(const WCHAR *name, int kind);   // and made
@@ -366,7 +366,7 @@ static __forceinline int with_wide(int (__stdcall *function)(const WCHAR *, int)
 
 // Where DirectPlay's lobby has started the program: the profile of the lobby's
 // player loaded, or made if there's none. Whether it has
-extern "C" int FUN_0040ae50()
+extern "C" int load_lobby_profile()
 {
     ByteText name;
     name.init();
@@ -377,7 +377,7 @@ extern "C" int FUN_0040ae50()
     {
         WideText wide;
         ByteText bytes;
-        FUN_00695bd0(&wide)->to_bytes(&bytes);
+        lobby_player_name(&wide)->to_bytes(&bytes);
         name.ref(&bytes);
         bytes.destroy();
         wide.release();
@@ -392,45 +392,45 @@ extern "C" int FUN_0040ae50()
 
 // What WinMain makes on its stack. The network: what the turns go by set, and at
 // the end the session left
-struct Type_0067d410 {
-    Type_0067d410 *construct();
+struct NetworkService {
+    NetworkService *construct();
     void destruct();
     BYTE unknown_00[0x24];
 };
 // What is set up before a game (src/setup.cpp)
-class Type_00463280 {
+class GameProgram {
 public:
-    Type_00463280 *construct();
+    GameProgram *construct();
     void destruct();
 };
 // The mouse and the keyboard
 struct ProgramInput {
-    ProgramInput *FUN_0066e4c0();
-    void FUN_0066e4d0();
+    ProgramInput *construct();
+    void destruct();
 };
 // The interface's globals set to nothing, and let go of at the end
 struct Type_0064e5f0 {
-    Type_0064e5f0 *FUN_0064e5f0();
-    void FUN_0064e850();
+    Type_0064e5f0 *construct();
+    void destruct();
     Vftable *field_0;
 };
 
 // A driver of DirectDraw's, and one of the renderer's devices that Direct3D gives
-struct Type_005c1bf0 {
+struct DirectDrawDriver {
     BYTE unknown_00[0x10];
-    int field_10;                       // whether it's the first monitor's
+    int is_first_monitor;               // whether it's the first monitor's
 };
 class LSDevice : public GraphicsDevice {
 public:
-    Type_005c1bf0 *field_20;            // the driver it's on
+    DirectDrawDriver *driver;           // the driver it's on
 };
 
 // GraphicsDevice::backend, and the settings' (src/rendererstart.cpp)
 enum { BACKEND_OPENGL = 1, BACKEND_GLIDE = 2, BACKEND_DIRECT3D = 3 };
 
-extern "C" void __stdcall FUN_00700ef0(unsigned state);     // Windows' SetThreadExecutionState
-extern "C" int __stdcall FUN_005c2860(const char *library); // the JPEG library loaded,
-extern "C" void FUN_005c2830();                             // and freed
+extern "C" void __stdcall set_execution_state(unsigned state);  // Windows' SetThreadExecutionState
+extern "C" int __stdcall load_jpeg_library(const char *library); // the JPEG library loaded,
+extern "C" void free_jpeg_library();                        // and freed
 
 // The films (the port has its own in port/runtime/replaced.cpp)
 extern "C" int can_show_films();
@@ -440,41 +440,41 @@ extern "C" ByteText *next_movie();                          // the name of the o
 extern "C" void __stdcall set_movie(const char *name);      // game's place, or none; and set
 
 // The devices each renderer has
-extern "C" int FUN_005c14b0();                              // Direct3D started,
-extern "C" void FUN_005c1bf0();                             // its devices found,
+extern "C" int start_direct3d();                            // Direct3D started,
+extern "C" void find_direct3d_devices();                    // its devices found,
 extern "C" void release_direct3d();                         // and its objects let go of
-extern "C" void FUN_005e4490();                             // Glide's found
-extern "C" void __stdcall FUN_005f4bf0(HWND window);        // and OpenGL's
+extern "C" void find_glide_devices();                       // Glide's found
+extern "C" void __stdcall find_opengl_devices(HWND window);  // and OpenGL's
 
 // The renderer (src/rendererstart.cpp)
-extern "C" int FUN_00600560();                              // the one that's set: BACKEND_*
-extern "C" int FUN_005fff70();                              // the index of the device that's set
-extern "C" void FUN_005ffd60();                             // the monitors found
+extern "C" int renderer_kind_in_settings();                 // the one that's set: BACKEND_*
+extern "C" int device_in_settings();                        // the index of the device that's set
+extern "C" void find_monitors();                            // the monitors found
 extern "C" int __stdcall start_renderer(int device, HWND window);
 extern "C" void __stdcall stop_renderer(int window);
 
 // What's loaded once, and let go of
-extern "C" int FUN_005eea20();                              // the meshes' textures,
-extern "C" void FUN_005eeb40();
+extern "C" int load_mesh_textures();                        // the meshes' textures,
+extern "C" void forget_mesh_textures();
 extern "C" void drop_unused_textures();
-extern "C" void FUN_00463370();                             // the tables made (src/start.cpp),
-extern "C" int __stdcall FUN_006ee3e0();                    // the language files read,
-extern "C" void LS_0066eab0();                              // and the looks let go of
+extern "C" void init_tables();                              // the tables made (src/start.cpp),
+extern "C" int __stdcall load_language_files();             // the language files read,
+extern "C" void release_looks();                            // and the looks let go of
 
 extern "C" void ignore_mouse();
 extern "C" void heed_mouse();
-extern "C" int __cdecl FUN_0046a400();                      // no game yet
-extern "C" void __stdcall FUN_0064f0c0(int width, int height);  // the screen's size set
-extern "C" void FUN_0065cf90();
+extern "C" int __cdecl clear_game_state();                  // no game yet
+extern "C" void __stdcall set_screen_size(int width, int height);  // the screen's size set
+extern "C" void open_font_setting_key();
 extern "C" void end_cameras();
 extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
-extern "C" int FUN_00695d70();                              // the page to go to at the end opened
-extern "C" void LS_00401030();                              // src/console_commands.cpp
+extern "C" int open_chosen_url();                           // the page to go to at the end opened
+extern "C" void add_cheat_commands();                       // src/console_commands.cpp
 extern "C" MapObject *g_object_under_mouse;  // the object the mouse is over
 
 extern "C" const char g_ijl10_dll_name[];  // the JPEG library
 // The settings' keys and values
-extern "C" const char DAT_00740ef0[];
+extern "C" const char g_enumeration_key_name[];
 extern "C" const char g_sound_name[];
 extern "C" const char g_frequency_name[];
 extern "C" const char g_sound_type_name[];
@@ -482,10 +482,10 @@ extern "C" const char g_hardware_channels_name[];
 extern "C" const char g_software_channels_name[];
 extern "C" const char g_intro_name[];
 extern "C" const char g_show_on_start_name[];
-extern "C" const char DAT_00740e70[];   // the films before the first game, by their numbers
-extern "C" const char DAT_00740ee0[];   // the console's first line: a file of commands
-extern "C" const char DAT_00740e6c[];   // a quote,
-extern "C" const char DAT_00740e68[];   // and one with a space after it
+extern "C" const char g_intro_film_format[];  // the films before the first game, by their numbers
+extern "C" const char g_start_console_line[];  // the console's first line: a file of commands
+extern "C" const char g_quote_text[];   // a quote,
+extern "C" const char g_quote_blank_quote_text[];  // and one with a space after it
 
 // The object the mouse is over forgotten
 static __forceinline void forget_object()
@@ -506,7 +506,7 @@ static __forceinline int on_first(GraphicsDevice *device)
         return !device->monitor
             || g_monitors.elements[monitor_index(device->monitor)].monitor_flags & 1;
     case BACKEND_DIRECT3D:
-        return ((LSDevice *)device)->field_20->field_10 != 0;
+        return ((LSDevice *)device)->driver->is_first_monitor != 0;
     }
     return 0;
 }
@@ -532,15 +532,15 @@ static __forceinline void run_setup()
     start.cb = sizeof(start);
     {
         ByteText quote;
-        quote.make(DAT_00740e6c);
+        quote.make(g_quote_text);
         ByteText first;
         ByteText second;
         ByteText third;
         ByteText fourth;
         join_byte_texts(&first, &quote, path);
-        join_byte_texts(&second, &first, DAT_00740e68);
+        join_byte_texts(&second, &first, g_quote_blank_quote_text);
         join_strings(&third, &second, &command);
-        command.ref(join_byte_texts(&fourth, &third, DAT_00740e6c));
+        command.ref(join_byte_texts(&fourth, &third, g_quote_text));
         fourth.destroy();
         third.destroy();
         second.destroy();
@@ -554,16 +554,16 @@ static __forceinline void run_setup()
 // The devices found that the renderer has which is set
 static __forceinline void find_devices()
 {
-    switch (FUN_00600560()) {
+    switch (renderer_kind_in_settings()) {
     case BACKEND_OPENGL:
-        FUN_005f4bf0(g_hMainWindow);
+        find_opengl_devices(g_hMainWindow);
         break;
     case BACKEND_GLIDE:
-        FUN_005e4490();
+        find_glide_devices();
         break;
     case BACKEND_DIRECT3D:
-        FUN_005c14b0();
-        FUN_005c1bf0();
+        start_direct3d();
+        find_direct3d_devices();
         release_direct3d();
         break;
     }
@@ -574,7 +574,7 @@ static __forceinline void show_intro_films()
 {
     for (int i = 0; i < 8; i++) {
         char name[0x104];
-        sprintf(name, DAT_00740e70, i);
+        sprintf(name, g_intro_film_format, i);
         ByteText path;
         show_film(find_file_path(&path, name)->chars());
         path.destroy();
@@ -589,17 +589,17 @@ static __forceinline void play()
     g_drawn_top = -1;
     g_drawn_bottom = -2;
     end_cameras();
-    FUN_0040b060();
-    g_console.run_line(DAT_00740ee0);
+    dispatch_waiting_messages();
+    g_console.run_line(g_start_console_line);
     ProgramInput input;
-    input.FUN_0066e4c0();
-    FUN_0040ae50();
+    input.construct();
+    load_lobby_profile();
     Type_0064e5f0 pictures;
-    pictures.FUN_0064e5f0();
+    pictures.construct();
     make_game_screen((int)g_screen_width_float, (int)g_screen_height_float, 0, 0);
-    FUN_0040a980();
-    pictures.FUN_0064e850();
-    input.FUN_0066e4d0();
+    run_frames();
+    pictures.destruct();
+    input.destruct();
 }
 
 // The film to be shown in the game's place, which starts again after it if the
@@ -628,20 +628,20 @@ static __forceinline void show_movie(int &again)
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
 {
     SetErrorMode(SEM_FAILCRITICALERRORS);
-    LS_00401030();
-    FUN_00700ef0(0x80000003);           // the machine and its screen stay awake
+    add_cheat_commands();
+    set_execution_state(0x80000003);    // the machine and its screen stay awake
     g_program_instance = instance;
     CoInitialize(0);
-    Type_0067d410 network;
+    NetworkService network;
     network.construct();
-    FUN_005c2860(g_ijl10_dll_name);
-    FUN_00463370();
+    load_jpeg_library(g_ijl10_dll_name);
+    init_tables();
     g_console.start((void (__stdcall *)(const WCHAR *))show_message, 0);
-    FUN_006ee3e0();
-    FUN_005eea20();
+    load_language_files();
+    load_mesh_textures();
     RegisterWindowClass();
-    FUN_005ffd60();
-    Type_00463280 setup;
+    find_monitors();
+    GameProgram setup;
     setup.construct();
     int intro = 1;                      // the films before the first game are still to come
     int again;                          // 1: the game starts again; -1: there's no device for it
@@ -649,16 +649,16 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
         ShowCursor(FALSE);
         ShowCursor(FALSE);
         ignore_mouse();
-        FUN_0046a400();
+        clear_game_state();
         if (g_hMainWindow)
             DestroyWindow(g_hMainWindow);
         CreateMainWindow(640, 480);
-        FUN_0040a950(show);
-        FUN_00619000();
+        show_main_window(show);
+        make_console_textures();
         {
-            SettingsKey graphics(DAT_00740ef0);
+            SettingsKey graphics(g_enumeration_key_name);
             find_devices();
-            int device = FUN_005fff70();
+            int device = device_in_settings();
             if (device == -1) {
                 run_setup();
                 again = -1;
@@ -698,8 +698,8 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                             height = mode->height;
                         }
                     }
-                    FUN_0064f0c0(width, height);
-                    FUN_0065cf90();
+                    set_screen_size(width, height);
+                    open_font_setting_key();
                     if (start_renderer(device, g_hMainWindow)) {
                         heed_mouse();
                         if (type)
@@ -709,9 +709,9 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                         heed_mouse();
                     }
                 }
-                FUN_006193b0();
+                drop_console_textures();
                 if (type)
-                    FUN_00672360();
+                    shut_down_sound();
                 stop_renderer(!first);
                 again = 0;
                 const ByteText::Buffer *movie = next_movie()->buffer;
@@ -733,12 +733,12 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
         return 0;
     }
     setup.destruct();
-    FUN_005eeb40();
+    forget_mesh_textures();
     free_level_meshes();
     drop_unused_textures();
-    LS_0066eab0();
-    FUN_005c2830();
-    FUN_00695d70();
+    release_looks();
+    free_jpeg_library();
+    open_chosen_url();
     network.destruct();
     CoUninitialize();
     return 0;
@@ -747,23 +747,23 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
 // --- one of them at a time ----------------------------------------------------------------
 
 #ifndef PORT
-extern "C" const char LSDAT_0075ed84[];
+extern "C" const char g_instance_mutex_name[];
 extern "C" HANDLE g_instance_mutex;
 
-extern "C" void LS_0040b840()
+extern "C" void close_instance_mutex()
 {
     CloseHandle(g_instance_mutex);
 }
 
 // As the program starts: it ends if another of it is running. The port lets
 // more than one run
-extern "C" void LS_0040b800()
+extern "C" void end_if_already_running()
 {
-    g_instance_mutex = CreateMutexA(0, TRUE, LSDAT_0075ed84);
+    g_instance_mutex = CreateMutexA(0, TRUE, g_instance_mutex_name);
     if (!g_instance_mutex || GetLastError() == ERROR_ALREADY_EXISTS)
         exit(0);
-    atexit(LS_0040b840);
+    atexit(close_instance_mutex);
 }
 #else
-extern "C" void LS_0040b800() {}
+extern "C" void end_if_already_running() {}
 #endif

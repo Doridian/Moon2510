@@ -8,12 +8,12 @@
 
 // The rate research takes time at, by the player's number of labs from 0
 // to 3; more than 3 take 3's
-extern "C" const float DAT_007455a4[4];
+extern "C" const float g_research_rates[4];
 
 // Console variables: research done at once, for every player, or for people's
 // only (Player::control is 1)
-extern "C" int DAT_0076bf70;
-extern "C" int DAT_0076bf74;
+extern "C" int g_research_is_instant;
+extern "C" int g_human_research_is_instant;
 
 // An entry out of the queue: the next one ready begun if it was the one
 // being researched, the ones after it renumbered
@@ -44,7 +44,7 @@ static __forceinline int find_entry(Player *player, int item)
 
 // The item researched: out of the queue, into the player's research, and
 // each of its parts and its ResearchAi told
-void Player::FUN_0046e170(int item)
+void Player::finish_researching(int item)
 {
     int i = find_entry(this, item);
     if (i != -1)
@@ -52,32 +52,32 @@ void Player::FUN_0046e170(int item)
     research->research_item(item);
     for (int level = 0; level < 4; level++)
         if (parts[level])
-            parts[level]->FUN_004cd800(item, 1);
+            parts[level]->research_item_done(item, 1);
     research_ai->item_researched(item);
 }
 
 // The player's command 0x152
-void Player::FUN_0046e880(int item)
+void Player::research_item(int item)
 {
     int refused = 0;
-    LS_004700b0(item, &refused);
+    queue_with_needed_items(item, &refused);
 }
 
 // The item queued, after each item it needs that the player hasn't got
 // and isn't queued, unless it or one of those is held back (its
 // PlayerResearch::held_back_items). If nothing is being researched and there are labs, the first
 // entry ready is begun.
-int Player::LS_004700b0(int item, int *refused)
+int Player::queue_with_needed_items(int item, int *refused)
 {
     int queued = 0;
-    if (FUN_0046f0a0(item) != -1)
+    if (index_in_queue(item) != -1)
         return 0;
     int needs_refused = 0;
     ResearchItem *it = &g_parameters.items.elements[item];
     for (int i = 0; i < it->needed_item_count; i++) {
         int need = it->needed_items[i];
         if (need != item && research->researched_items.index_of(need) == -1)
-            queued |= LS_004700b0(it->needed_items[i], &needs_refused);
+            queued |= queue_with_needed_items(it->needed_items[i], &needs_refused);
     }
     if (research->held_back_items.index_of(item) != -1 || needs_refused) {
         *refused = 1;
@@ -101,7 +101,7 @@ int Player::LS_004700b0(int item, int *refused)
 
 // The item out of the queue: what each part
 // paid for it given back, then the items queued that need it taken out too
-void Player::FUN_0046ea90(int item)
+void Player::take_out_of_queue(int item)
 {
     int i = find_entry(this, item);
     if (i == -1)
@@ -110,13 +110,13 @@ void Player::FUN_0046ea90(int item)
         if (research_queue.elements[i].paid_by_part[level] > 0 && parts[level])
             parts[level]->refund(research_queue.elements[i].paid_by_part[level], 8);
     remove_entry(this, i);
-    FUN_0046ee30(item);
+    take_out_dependent_items(item);
 }
 
 // The item held, or let go on. A held entry
 // isn't numbered; one let go on ahead of the one being researched is
 // begun in its place.
-void Player::FUN_0046ec50(int item)
+void Player::hold_or_go_on(int item)
 {
     int i = find_entry(this, item);
     if (i == -1)
@@ -149,8 +149,8 @@ void Player::FUN_0046ec50(int item)
 }
 
 // Every queued item of the player's race (or of none) that needs the item,
-// out of the queue (Player::FUN_0046ea90, which comes back here for what needs those)
-void Player::FUN_0046ee30(int item)
+// out of the queue (Player::take_out_of_queue, which comes back here for what needs those)
+void Player::take_out_dependent_items(int item)
 {
     int count = g_parameters.items.count;
     for (int other = 0; other < count; other++) {
@@ -158,7 +158,7 @@ void Player::FUN_0046ee30(int item)
         if ((it->race == race || it->race == 0) && other != item) {
             for (int k = 0; k < it->needed_item_count; k++)
                 if (it->needed_items[k] == item && find_entry(this, other) != -1)
-                    FUN_0046ea90(other);
+                    take_out_of_queue(other);
         }
     }
 }
@@ -171,9 +171,9 @@ void Player::labs_changed()
 {
     float old = research_rate;
     if (lab_count <= 3)
-        research_rate = DAT_007455a4[lab_count];
+        research_rate = g_research_rates[lab_count];
     else
-        research_rate = DAT_007455a4[3];
+        research_rate = g_research_rates[3];
     int count = research_queue.count;
     // (Lost Souls multiplies by the reciprocal first: cut to whole numbers, the order could show)
     for (int i = 0; i < count; i++) {
@@ -203,12 +203,12 @@ void Player::labs_changed()
     }
 }
 
-int Player::FUN_0046f0a0(int item)
+int Player::index_in_queue(int item)
 {
     return find_entry(this, item);
 }
 
-int Player::FUN_0046f0d0(int time)
+int Player::time_at_research_rate(int time)
 {
     return rate(time);
 }
@@ -250,7 +250,7 @@ ResearchQueue *Player::get_research_queue()
     return &research_queue;
 }
 
-int Player::FUN_0046ef10()
+int Player::queued_item_count()
 {
     return research_queue.count;
 }
@@ -265,7 +265,7 @@ static __forceinline void finish(Player *player)
     player->research->research_item(item);
     for (int level = 0; level < 4; level++)
         if (player->parts[level])
-            player->parts[level]->FUN_004cd800(item, 0);
+            player->parts[level]->research_item_done(item, 0);
     player->research_ai->item_researched(item);
     player->research_index = player->first_ready();
     if (player->research_index != -1)
@@ -278,11 +278,11 @@ static __forceinline void finish(Player *player)
 // more than what's left; all that's left in the entry's last 20 ticks). The
 // time goes down by one, but no further than what's paid and two payments
 // more would buy; when it's out and the entry is paid for the entry is done.
-void Player::FUN_0046f200()
+void Player::tick_research()
 {
     if (research_index == -1 || lab_count <= 0 || is_research_paused)
         return;
-    if (!DAT_0076bf70 && !(DAT_0076bf74 && control == 1)) {
+    if (!g_research_is_instant && !(g_human_research_is_instant && control == 1)) {
         if (ticks_to_research_payment-- <= 0) {
             pays_from_first_level = !pays_from_first_level;
             ticks_to_research_payment = 20;
@@ -291,7 +291,7 @@ void Player::FUN_0046f200()
                 int amount = research_payment;
                 if (entry->paid + amount > entry->cost)
                     amount = entry->cost - entry->paid;
-                if (!FUN_0046f5c0(amount, entry)) {
+                if (!pay_for_research(amount, entry)) {
                     research_payment_short = 1;
                 } else {
                     research_payment_short = 0;
@@ -299,7 +299,7 @@ void Player::FUN_0046f200()
                     if (entry->time_left < ticks_to_research_payment - 1) {
                         int left = entry->cost - entry->paid;
                         if (left > 0)
-                            research_payment_short = !FUN_0046f5c0(left, entry);
+                            research_payment_short = !pay_for_research(left, entry);
                     }
                 }
             } else {
@@ -323,7 +323,7 @@ void Player::FUN_0046f200()
 }
 
 // One part's share of a round of a payment, by its labs: all its money if
-// that's less, with a message the first time (inline in Player::FUN_0046f5c0)
+// that's less, with a message the first time (inline in Player::pay_for_research)
 static __forceinline void pay_share(Player *player, int level, int round,
                                     int &amount, ResearchQueueEntry *entry,
                                     int &short_of, int &paid_in_full)
@@ -360,7 +360,7 @@ static __forceinline void pay_share(Player *player, int level, int round,
 // The amount paid for the entry by the player's parts, in shares by their
 // labs, in rounds while some part pays its share in full (10 at most);
 // whether it was all paid
-int Player::FUN_0046f5c0(int amount, ResearchQueueEntry *entry)
+int Player::pay_for_research(int amount, ResearchQueueEntry *entry)
 {
     int short_of = 0;
     int rounds = 10;

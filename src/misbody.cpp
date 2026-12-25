@@ -31,15 +31,15 @@ extern "C" WORD g_heights_reached[2][256][256];  // the heights of what stands, 
 extern "C" WORD g_tunnel_heights[256][256];     // the tunnels', 0x200 more where there's none
 extern "C" BYTE g_terrain_kinds[256][256];      // the terrain's kinds, bits 0 to 2
 
-extern "C" const char DAT_00749460[];           // the tile set there is without another: a file's name
+extern "C" const char g_default_tile_set_name[];  // the tile set there is without another: a file's name
 
 extern "C" void __stdcall show_loading_step(int step);
-extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
+extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
 
 // An object's line read and written (src/objectfiles.cpp)
-extern "C" CountedObject *__stdcall FUN_00479420(const char *text, int scenery, int *link_x,
-                                                 int *link_y, int *linked);
-extern "C" int __stdcall FUN_00479d50(CActive *object, int x, int y, ByteText *out);
+extern "C" CountedObject *__stdcall read_object_line(const char *text, int scenery, int *link_x,
+                                                     int *link_y, int *linked);
+extern "C" int __stdcall write_object_line(CActive *object, int x, int y, ByteText *out);
 
 enum {
     NAME_TERRAIN = 0x1104,
@@ -57,9 +57,9 @@ enum {
 // tiles that one is at
 extern "C" ObjectArray g_unlinked_objects;
 extern "C" PositionArray g_unlinked_tiles;
-extern "C" BYTE DAT_00789dfc;                   // bits 0 and 1: they're made
+extern "C" BYTE g_read_mis_body_statics;        // bits 0 and 1: they're made
 
-extern "C" void FUN_0055f710()
+extern "C" void destruct_unlinked_tiles()
 {
     set_vftable(&g_unlinked_tiles, &PositionArrayBase::vftable);
     if (g_unlinked_tiles.elements) {
@@ -69,7 +69,7 @@ extern "C" void FUN_0055f710()
     set_vftable(&g_unlinked_tiles, &ArrayRoot::vftable);
 }
 
-extern "C" void FUN_0055f750()
+extern "C" void destruct_unlinked_objects()
 {
     set_vftable(&g_unlinked_objects, &HeldObjectArrayBase::vftable);
     if (g_unlinked_objects.elements) {
@@ -114,8 +114,8 @@ static __forceinline void set_point(PointTable &points, unsigned key, unsigned v
     if (!entry) {
         if (!points.buckets)
             points.make_buckets(points.bucket_count);
-        entry = points.FUN_0056d440();
-        entry->field_4 = hash;
+        entry = points.new_entry_called();
+        entry->bucket = hash;
         entry->key = key;
         entry->next = points.buckets[hash];
         points.buckets[hash] = entry;
@@ -189,7 +189,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
     if (!is_one_level_file()) {
         for (y = top >> 2; y < (height + top) >> 2; y++)
             for (x = left >> 2; x < (width + left) >> 2; x++)
-                if (!((Type_0056d370 *)&g_cells[y * GRID_WIDTH + x])->FUN_0056d370(stream))
+                if (!((CellSlot *)&g_cells[y * GRID_WIDTH + x])->read(stream))
                     stream->status = STATUS_MISUSE;
         // What's of no player, and what's on it, is only there if it's asked for
         for (y = top >> 2; y < (height + top) >> 2; y++)
@@ -218,7 +218,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
                     }
                 }
             }
-        FUN_0055e7b0();
+        finish_loading();
         unused.release();
         return 1;
     }
@@ -227,14 +227,14 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
     ByteText line;
     line.init();
     Building *other = 0;
-    make_once(g_unlinked_objects, DAT_00789dfc, 1, FUN_0055f750);
-    make_once(g_unlinked_tiles, DAT_00789dfc, 2, FUN_0055f710);
+    make_once(g_unlinked_objects, g_read_mis_body_statics, 1, destruct_unlinked_objects);
+    make_once(g_unlinked_tiles, g_read_mis_body_statics, 2, destruct_unlinked_tiles);
     empty_links();
     read_string(stream, &line);
     while (line.buffer && line.buffer->length) {
         int to_x, to_y, linked;
-        CountedObject *object = FUN_00479420(line.buffer->text, version & MIS_SCENERY,
-                                             &to_x, &to_y, &linked);
+        CountedObject *object = read_object_line(line.buffer->text, version & MIS_SCENERY,
+                                                 &to_x, &to_y, &linked);
         if (to_x != -1 && object) {
             add(&g_unlinked_objects, object);
             Position to(to_x, to_y, linked);
@@ -261,7 +261,7 @@ int Level::ReadMisBody(Stream *stream, unsigned version)
                     || kind == BUILDING_PLASMA_CANNON)
                    && other->values()->carried_building_entry == building->entry_id) {
             hold((CountedObject *&)building->carrier, (CountedObject *)other);
-            if (!other->FUN_0041ef80())
+            if (!other->carries_all_it_can())
                 other->start_carrying(building);
         }
     }
@@ -325,7 +325,7 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
         return 0;
     }
     WORD count;
-    if (field_44 == 0) {
+    if (is_land_unsaved == 0) {
         count = 0;
         stream->write(&count, sizeof count);
     } else {
@@ -413,7 +413,7 @@ int Level::WriteMisBody(Stream *stream, unsigned version)
             i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 CActive *object = (CActive *)(*cell)->elements[i];
-                if (!object->parent && FUN_00479d50(object, left, top, &line))
+                if (!object->parent && write_object_line(object, left, top, &line))
                     write_name(stream, line.buffer->text);
             }
         }
@@ -469,7 +469,7 @@ extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *head
             ByteText named;
             named.init();
             read_string(&stream, &named);
-            tiles = *FUN_00465e80(NAME_TERRAIN, g_empty_text, named.buffer->text);
+            tiles = *file_id_in_directory(NAME_TERRAIN, g_empty_text, named.buffer->text);
             named.release();
         }
         if (!stream.good())
@@ -483,7 +483,7 @@ extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *head
             found.release();
         }
         if (gone)
-            tiles = file_id(DAT_00749460, true);
+            tiles = file_id(g_default_tile_set_name, true);
         header->tile_set_id = tiles;
         {
             ByteText found;

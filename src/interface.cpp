@@ -99,13 +99,13 @@ Level *GameInterface::get_shown_level()
     return later_orders.get_level();
 }
 
-int GameInterface::FUN_0048e330(const ProductionRecord *record)
+int GameInterface::is_later_record(const ProductionRecord *record)
 {
     PlayerPart *part = this->part;
-    return FUN_005273f0(part->player->race, record);
+    return is_record_kept(part->player->race, record);
 }
 
-void GameInterface::FUN_0048e350(const ProductionRecord *record)
+void GameInterface::switch_later_record_of_race(const ProductionRecord *record)
 {
     switch_later_record(part->player->race, record);
 }
@@ -141,7 +141,7 @@ int SelectionCommandArray::index_of(int command)
     return -1;
 }
 
-int GameInterface::FUN_004834b0()
+int GameInterface::ticks_since_click()
 {
     return g_frame_count - clicked_frame;
 }
@@ -156,12 +156,12 @@ void GameInterface::give_up_level()
 extern "C" int g_drag_follows_camera;
 extern "C" int g_shows_temperature;     // one or the other, of these two
 extern "C" int g_shows_time;
-extern "C" int DAT_00745700;
-extern "C" int DAT_0076cbb4;
-extern "C" int DAT_00745704;
+extern "C" int g_pauses_in_construction;
+extern "C" int g_pauses_in_research;
+extern "C" int g_pauses_in_building_upgrade;
 extern "C" int g_building_tips_shown;
 
-extern "C" void __stdcall FUN_004911d0(int value)
+extern "C" void __stdcall set_drag_follows_camera(int value)
 {
     g_drag_follows_camera = value;
 }
@@ -194,7 +194,7 @@ extern "C" void __stdcall show_temperature(int value)
     show_again();
 }
 
-extern "C" int FUN_004912b0()
+extern "C" int get_shows_temperature()
 {
     return g_shows_temperature;
 }
@@ -207,47 +207,47 @@ extern "C" void __stdcall show_time(int value)
     show_again();
 }
 
-extern "C" int FUN_00491380()
+extern "C" int get_shows_time()
 {
     return g_shows_time;
 }
 
-extern "C" void __stdcall FUN_00491390(int value)
+extern "C" void __stdcall set_pauses_in_construction(int value)
 {
-    DAT_00745700 = value;
+    g_pauses_in_construction = value;
 }
 
-extern "C" int FUN_004913a0()
+extern "C" int get_pauses_in_construction()
 {
-    return DAT_00745700;
+    return g_pauses_in_construction;
 }
 
-extern "C" void __stdcall FUN_004913b0(int value)
+extern "C" void __stdcall set_pauses_in_research(int value)
 {
-    DAT_0076cbb4 = value;
+    g_pauses_in_research = value;
 }
 
-extern "C" int FUN_004913c0()
+extern "C" int get_pauses_in_research()
 {
-    return DAT_0076cbb4;
+    return g_pauses_in_research;
 }
 
-extern "C" void __stdcall FUN_004913d0(int value)
+extern "C" void __stdcall set_pauses_in_building_upgrade(int value)
 {
-    DAT_00745704 = value;
+    g_pauses_in_building_upgrade = value;
 }
 
-extern "C" int FUN_004913e0()
+extern "C" int get_pauses_in_building_upgrade()
 {
-    return DAT_00745704;
+    return g_pauses_in_building_upgrade;
 }
 
-extern "C" void __stdcall FUN_004913f0(int value)
+extern "C" void __stdcall set_building_tips_shown(int value)
 {
     g_building_tips_shown = value;
 }
 
-extern "C" int FUN_00491400()
+extern "C" int get_building_tips_shown()
 {
     return g_building_tips_shown;
 }
@@ -289,7 +289,7 @@ void GameInterface::object_removed(CountedObject *object)
         ((ConstructionDialog *)dialog)->object_removed(object);
 }
 
-void GameInterface::FUN_00489510(Building *building, int by_change)
+void GameInterface::show_reach_change(Building *building, int by_change)
 {
     if (building->building_kind == BUILDING_POWER_PLANT
         || building->building_kind == BUILDING_ENERGY_TRANSMITTER) {
@@ -341,15 +341,15 @@ void GameInterface::vehicle_removed(CActive *vehicle)
 
 // A file of the kind 0x1701 found by a name: its number, or 0
 extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
-extern "C" int __stdcall FUN_00553de0(const ByteText *name);
-class Type_00789d50;
-extern "C" Type_00789d50 g_film_names;
-extern "C" void __stdcall show_films(Type_00789d50 *queue, int film);
+extern "C" int __stdcall add_seen_film(const ByteText *name);
+class FilmNameQueue;
+extern "C" FilmNameQueue g_film_names;
+extern "C" void __stdcall show_films(FilmNameQueue *queue, int film);
 
 static __forceinline void tell(const ByteText &name)
 {
     if (find_file_stamp(0x1701, g_empty_text, name.buffer->text))
-        show_films(&g_film_names, FUN_00553de0(&name));
+        show_films(&g_film_names, add_seen_film(&name));
 }
 
 void GameInterface::research_item_done(int item, int silent)
@@ -462,10 +462,10 @@ static __forceinline void colour_text(WideText *text, int colour)
     colour_text_called((WideText *)text, colour);
 }
 
-STATIC_TEXT(g_former_console_text, FUN_0048e660)
-STATIC_TEXT(g_former_wide_console_text, FUN_0048e810)
+STATIC_TEXT(g_former_console_text, destruct_former_console_text)
+STATIC_TEXT(g_former_wide_console_text, destruct_former_wide_console_text)
 STATIC_TEXT(g_coloured_new_console_text, destruct_coloured_new_console_text)
-STATIC_TEXT(g_coloured_console_text, FUN_0048ea20)
+STATIC_TEXT(g_coloured_console_text, destruct_coloured_console_text)
 extern "C" BYTE g_set_console_text_statics;
 extern "C" BYTE g_set_console_wide_text_statics;
 extern "C" BYTE g_set_coloured_console_text_statics;
@@ -474,7 +474,7 @@ extern "C" BYTE g_set_coloured_console_wide_text_statics;
 void GameInterface::set_console_text(Level *level, const WCHAR *text)
 {
     int index = ::level_index(level);
-    START_STATIC(g_former_console_text, g_set_console_text_statics, 1, FUN_0048e660)
+    START_STATIC(g_former_console_text, g_set_console_text_statics, 1, destruct_former_console_text)
     share_static(g_former_console_text, console_texts[index]);
     if (!text) {
         WideText empty;
@@ -493,7 +493,8 @@ void GameInterface::set_console_text(Level *level, const WCHAR *text)
 void GameInterface::set_console_wide_text(Level *level, const WideText &text)
 {
     int index = ::level_index(level);
-    START_STATIC(g_former_wide_console_text, g_set_console_wide_text_statics, 1, FUN_0048e810)
+    START_STATIC(g_former_wide_console_text, g_set_console_wide_text_statics, 1,
+                 destruct_former_wide_console_text)
     share_static(g_former_wide_console_text, console_texts[index]);
     share(console_texts[index], text);
     if (!same(console_texts[index], g_former_wide_console_text.buffer->text) && level == part->get_level()
@@ -521,7 +522,8 @@ void GameInterface::set_coloured_console_text(Level *level, int colour, const WC
 
 void GameInterface::set_coloured_console_wide_text(Level *level, int colour, const WideText &text)
 {
-    START_STATIC(g_coloured_console_text, g_set_coloured_console_wide_text_statics, 1, FUN_0048ea20)
+    START_STATIC(g_coloured_console_text, g_set_coloured_console_wide_text_statics, 1,
+                 destruct_coloured_console_text)
     share_static(g_coloured_console_text, text);
     colour_text(&g_coloured_console_text, colour);
     set_console_wide_text(level, g_coloured_console_text);
@@ -531,7 +533,7 @@ void GameInterface::set_coloured_console_wide_text(Level *level, int colour, con
 
 STATIC_TEXT(g_clock_time_am_text, destruct_clock_time_am_text)
 STATIC_TEXT(g_clock_time_pm_text, destruct_clock_time_pm_text)
-STATIC_TEXT(g_money_text, FUN_0048f4a0)
+STATIC_TEXT(g_money_text, destruct_money_text)
 STATIC_TEXT(g_pause_mode_in_interface_1_text, destruct_pause_mode_in_interface_1_text)
 extern "C" BYTE g_format_time_statics;
 extern "C" BYTE g_refresh_money_statics;
@@ -563,11 +565,11 @@ void GameInterface::forget_shown_money()
 void GameInterface::refresh_money()
 {
     if (g_game_state != GAME_EDITOR && child(g_top_bar, 0x2110) && child(g_top_bar, 0x2111)) {
-        START_STATIC(g_money_text, g_refresh_money_statics, 1, FUN_0048f4a0)
+        START_STATIC(g_money_text, g_refresh_money_statics, 1, destruct_money_text)
         shown_money = part->money;
         format_wide(&g_money_text, L"%d", shown_money);
         ((Control *)child(g_top_bar, 0x2110))->set_text(&g_money_text);
-        shown_source_power = part->FUN_004ce120();
+        shown_source_power = part->sum_of_sources();
         format_wide(&g_money_text, L"%d", shown_source_power);
         ((Control *)child(g_top_bar, 0x2111))->set_text(&g_money_text);
     }
@@ -703,23 +705,23 @@ static __forceinline SelectionPage *shown_page()
 
 // The forms 0 and 1 of g_panels_shown have the panel move by the first two and
 // the window by the others; in the forms 2 and 3 it's the other way round
-extern "C" void FUN_00487250()
+extern "C" void scroll_panel_back()
 {
     MOVE_ITEMS((g_panels_shown & 3) == 0 || (g_panels_shown & 3) == 1, scroll_commands_back, scroll_back)
 }
 
-extern "C" void FUN_004873d0()
+extern "C" void scroll_panel_forward()
 {
     MOVE_ITEMS((g_panels_shown & 3) == 0 || (g_panels_shown & 3) == 1, scroll_commands_forward,
                scroll_forward)
 }
 
-extern "C" void LS_00488190()
+extern "C" void scroll_panel_vertical_back()
 {
     MOVE_ITEMS((g_panels_shown & 3) == 2 || (g_panels_shown & 3) == 3, scroll_commands_back, scroll_back)
 }
 
-extern "C" void LS_00488330()
+extern "C" void scroll_panel_vertical_forward()
 {
     MOVE_ITEMS((g_panels_shown & 3) == 2 || (g_panels_shown & 3) == 3, scroll_commands_forward,
                scroll_forward)
@@ -768,13 +770,13 @@ void GameInterface::show_part(PlayerPart *part)
 {
     if (this->part) {
         give_up_mouse_action(1);
-        this->part->FUN_004c8230(0);
+        this->part->set_game_interface(0);
     }
     this->part = part;
     if (!part)
         return;
-    part->FUN_004c8230(this);
-    if (!later_orders.field_4)
+    part->set_game_interface(this);
+    if (!later_orders.records_taken)
         later_orders.take_records(this->part->player->race, 1);
     level_music.set_race(this->part->player->race);
     int shown = 0;
@@ -813,7 +815,7 @@ void GameInterface::show_part(PlayerPart *part)
             if (DIALOG(16) || DIALOG(17) || DIALOG(20) || DIALOG(22)
                 || DIALOG(10) && ((ConstructionDialog *)dialog)->makes_records()
                 || DIALOG(12) || DIALOG(14) || DIALOG(20)
-                || DIALOG(18) && ((GiftDialog *)dialog)->FUN_0062f4c0() == 1)
+                || DIALOG(18) && ((GiftDialog *)dialog)->get_is_money() == 1)
                 return;
             dialog->close(-1);
             clear_window(dialog);
@@ -992,7 +994,7 @@ int GameInterface::press_command_key(int key, int pressed)
                 return 1;
             }
             int button = selection_commands.index_of(command);
-            if (button != -1 && selection_commands.elements[button].field_10) {
+            if (button != -1 && selection_commands.elements[button].works_by_key) {
                 if (selection_page)
                     selection_page->press_command(button);
                 return 1;
@@ -1016,7 +1018,7 @@ int GameInterface::right_pressed_on_map(const Position *position, int keys)
     return 1;
 }
 
-int GameInterface::FUN_00488420(const Position *position, int keys)
+int GameInterface::right_let_go_on_map(const Position *position, int keys)
 {
     return 1;
 }
@@ -1106,7 +1108,7 @@ void GameInterface::get_shown_cells(RECT *out)
 
 // 256 points of a shape, -1 for none, by fours: each four's least x and
 // greatest y, in the grid's cells
-extern "C" void __stdcall FUN_004812f0(const Span *points, Span *out)
+extern "C" void __stdcall cell_spans_of(const Span *points, Span *out)
 {
     memset(out, 0xff, 64 * sizeof *out);
     for (int i = 0; i < 256; i++)
@@ -1132,7 +1134,7 @@ extern "C" int __stdcall cell_corner_bits(int x, int y)
 }
 
 // Whether any tile of a cell has them
-extern "C" int __stdcall FUN_004819a0(int x, int y)
+extern "C" int __stdcall cell_has_corners(int x, int y)
 {
     int left = x * 4;
     int right = left + 3;
@@ -1337,8 +1339,8 @@ void GameInterface::get_end_question(WideText *out)
         share_from(*out, g_end_mission_question_text);
         return;
     }
-    if (base->FUN_004d0640(&money)) {
-        if (base->FUN_004cffe0())
+    if (base->has_money_to_send(&money)) {
+        if (base->has_no_enemy_left())
             format_wide(out, g_end_mission_question_good_resources_text.buffer->text, money);
         else
             format_wide(out, g_end_mission_question_resources_not_secure_text.buffer->text, money);
@@ -1401,7 +1403,7 @@ void GameInterface::forget_shown_status()
 extern "C" WordArray g_voices_found;
 extern "C" BYTE g_voices_found_made;
 
-extern "C" void FUN_00491190()
+extern "C" void destruct_voices_found()
 {
     destruct_array(&g_voices_found, &WordArray::vftable, (unsigned *)0);
 }
@@ -1428,7 +1430,7 @@ void GameInterface::find_voices()
         g_voices_found.grow_by = 0;
         g_voices_found.room = 0;
         g_voices_found.count = 0;
-        atexit(FUN_00491190);
+        atexit(destruct_voices_found);
     }
     if (g_voices_found.count > 0)
         g_voices_found.count = 0;

@@ -12,30 +12,30 @@
 #include "stream.h"
 
 // The console's messages and formats, each a pointer to its text
-extern "C" const char *DAT_00756948;    // a key of the language table: no such command
-extern "C" const char *DAT_0075694c;    // an argument is missing
+extern "C" const char *g_unknown_command_key;  // a key of the language table: no such command
+extern "C" const char *g_no_argument_text;  // an argument is missing
 extern "C" const char *g_wrong_argument_text;  // the argument is wrong
 extern "C" const char *g_outside_limits_text;  // it's outside the limits
-extern "C" const char *DAT_00756958;    // the format a variable is shown with
-extern "C" const char *DAT_0075695c;    // and a function's result
-extern "C" const char *DAT_00756960;    // the format a variable is described with
-extern "C" const char *DAT_00756964;    // and a function
-extern "C" const char *DAT_00756968;    // the head above several descriptions
-extern "C" const char *DAT_0075696c;    // a file of lines can't be opened
-extern "C" const char *DAT_00756970;    // it was read
-extern "C" const char *DAT_00756974;    // a line's time is past
-extern "C" const char *DAT_00756978[KIND_TEXT + 1];     // the kinds' names
+extern "C" const char *g_variable_value_format;  // the format a variable is shown with
+extern "C" const char *g_function_result_format;  // and a function's result
+extern "C" const char *g_variable_use_format;  // the format a variable is described with
+extern "C" const char *g_function_use_format;  // and a function
+extern "C" const char *g_uses_heading_text;  // the head above several descriptions
+extern "C" const char *g_no_command_file_text;  // a file of lines can't be opened
+extern "C" const char *g_command_file_read_text;  // it was read
+extern "C" const char *g_line_too_late_text;  // a line's time is past
+extern "C" const char *g_console_kind_names[KIND_TEXT + 1];  // the kinds' names
 extern "C" const char *g_variable_formats[KIND_TEXT + 1];  // and formats
 
 // Pieces of a description: its last format, without a help text and with one, and
 // what stands before a default, round the limits and between them
-extern "C" const char DAT_00754e48[];
-extern "C" const char DAT_00756b10[];
-extern "C" const char DAT_00756b14[];
-extern "C" const char DAT_00756b18[];
-extern "C" const char DAT_00756b1c[];
-extern "C" const char DAT_00756b20[];
-extern "C" const char DAT_00756b28[];   // the format a waiting line is shown with
+extern "C" const char g_string_format[];
+extern "C" const char g_default_sign_text[];
+extern "C" const char g_limits_start_text[];
+extern "C" const char g_limits_comma_text[];
+extern "C" const char g_limits_end_text[];
+extern "C" const char g_help_format[];
+extern "C" const char g_waiting_line_format[];  // the format a waiting line is shown with
 extern "C" const WCHAR g_line_end[];     // what ends a message
 
 // --- making a command -------------------------------------------------------
@@ -183,7 +183,7 @@ ConsoleEntry *ConsoleEntry::limits(ConsoleLimit lowest, ConsoleLimit highest)
     return this;
 }
 
-ConsoleEntry *ConsoleEntry::FUN_006f1430(ConsoleLimit bits)
+ConsoleEntry *ConsoleEntry::set_bits(ConsoleLimit bits)
 {
     lowest.as_int = 0;
     highest.as_int = 1;
@@ -192,7 +192,7 @@ ConsoleEntry *ConsoleEntry::FUN_006f1430(ConsoleLimit bits)
     return this;
 }
 
-ConsoleEntry *ConsoleEntry::FUN_006f1460(ConsoleLimit value)
+ConsoleEntry *ConsoleEntry::set_default(ConsoleLimit value)
 {
     default_argument = value.value;
     entry_flags |= COMMAND_DEFAULT;
@@ -310,7 +310,7 @@ int ConsoleEntry::read_argument(const char *text, ConsoleValue *argument, int *g
             return 1;
         }
         if (entry_flags & COMMAND_FUNCTION) {
-            g_console.write(DAT_0075694c);
+            g_console.write(g_no_argument_text);
             return 0;
         }
         *given = 0;
@@ -383,7 +383,7 @@ int ConsoleEntry::tell_result(const ConsoleValue *result, const ConsoleValue *ar
         argument_kind = entry_flags & 0xf;
         result_kind = entry_flags >> 4 & 0xf;
     }
-    _snprintf(format, sizeof format, function ? DAT_0075695c : DAT_00756958,
+    _snprintf(format, sizeof format, function ? g_function_result_format : g_variable_value_format,
               name.buffer->text, g_variable_formats[argument_kind], g_variable_formats[result_kind]);
 #ifdef PORT                             // (a text's address is no int at 64 bits; no command gives a float for one)
     if (argument_kind == KIND_TEXT)
@@ -423,14 +423,14 @@ void ConsoleEntry::tell_use()
     int lowest_kind = limit[0].as_int != lowest.as_int ? argument_kind : KIND_NONE;
     int highest_kind = limit[1].as_int != highest.as_int ? argument_kind : KIND_NONE;
     int limited = !(lowest_kind == KIND_NONE && highest_kind == KIND_NONE);
-    _snprintf(format, sizeof format, function ? DAT_00756964 : DAT_00756960,
-              DAT_00756978[result_kind], name.buffer->text, DAT_00756978[argument_kind],
-              has_default ? DAT_00756b10 : g_empty_text,
+    _snprintf(format, sizeof format, function ? g_function_use_format : g_variable_use_format,
+              g_console_kind_names[result_kind], name.buffer->text, g_console_kind_names[argument_kind],
+              has_default ? g_default_sign_text : g_empty_text,
               has_default ? g_variable_formats[argument_kind] : g_variable_formats[KIND_NONE],
-              limited ? DAT_00756b14 : g_empty_text, g_variable_formats[lowest_kind],
-              limited ? DAT_00756b18 : g_empty_text, g_variable_formats[highest_kind],
-              limited ? DAT_00756b1c : g_empty_text,
-              help.is_empty() ? DAT_00754e48 : DAT_00756b20);
+              limited ? g_limits_start_text : g_empty_text, g_variable_formats[lowest_kind],
+              limited ? g_limits_comma_text : g_empty_text, g_variable_formats[highest_kind],
+              limited ? g_limits_end_text : g_empty_text,
+              help.is_empty() ? g_string_format : g_help_format);
     if (argument_kind == KIND_FLOAT) {
         if (has_default) {
             if (limited)
@@ -456,7 +456,7 @@ void ConsoleEntry::tell_use()
 // --- the console ------------------------------------------------------------
 
 // WaitingLineArray::comes_after: whether the item's time isn't earlier
-extern "C" int __stdcall FUN_006f2790(WaitingLine *const *element, const WaitingLine *item)
+extern "C" int __stdcall comes_after_waiting_line(WaitingLine *const *element, const WaitingLine *item)
 {
     return (*element)->due_time <= item->due_time;
 }
@@ -468,7 +468,7 @@ Console *Console::construct()
     count = room = grow_by = 0;
     waiting_lines.elements = 0;
     waiting_lines.count = waiting_lines.room = waiting_lines.grow_by = 0;
-    waiting_lines.comes_after = FUN_006f2790;
+    waiting_lines.comes_after = comes_after_waiting_line;
     set_vftable(&waiting_lines, &LivingLineArray::vftable);
     write_function = 0;
     last_time = 0;
@@ -532,7 +532,7 @@ int Console::run_line(const char *line)
         IndexedFile file;
         file.construct_opened(text + 1, 0x51);
         if (!file.good()) {
-            write(DAT_0075696c, text + 1);
+            write(g_no_command_file_text, text + 1);
             file.destruct_called();
             return 0;
         }
@@ -542,7 +542,7 @@ int Console::run_line(const char *line)
             file.destruct_called();
             return 0;
         }
-        write(DAT_00756970, start + 1);
+        write(g_command_file_read_text, start + 1);
         file.destruct_called();
         return 1;
     }
@@ -578,7 +578,7 @@ int Console::run_line(const char *line)
     if (i < 0) {
         WideText message;
         message.init();
-        look_up_text(&message, DAT_00756948);
+        look_up_text(&message, g_unknown_command_key);
         message.append(g_line_end);
         write_function(message.buffer->text);
         message.release();
@@ -615,7 +615,7 @@ int Console::run_later(unsigned time, int period, int count, int from, const cha
     else if (from == 2)
         time += last_time;
     if (time < current_time) {
-        write(DAT_00756974);
+        write(g_line_too_late_text);
         return 0;
     }
     WaitingLine *block = (WaitingLine *)allocate_cleared(sizeof(WaitingLine));
@@ -750,7 +750,7 @@ extern "C" void __stdcall show_commands_command(const char *pattern)
             if (differs_from_pattern(pattern, g_console.elements[i]->name.buffer->text) == 0)
                 count++;
         if (count > 1)
-            g_console.write(DAT_00756968);
+            g_console.write(g_uses_heading_text);
         for (i = 0; i < g_console.count; i++)
             if (differs_from_pattern(pattern, g_console.elements[i]->name.buffer->text) == 0)
                 g_console.elements[i]->tell_use();
@@ -827,7 +827,7 @@ extern "C" int __stdcall show_waiting_lines_command(const char *times)
     for (int i = 0; i < g_console.waiting_lines.count; i++) {
         WaitingLine *line = g_console.waiting_lines.elements[i];
         if (line->due_time >= (unsigned)range[0] && line->due_time <= (unsigned)range[1])
-            g_console.write(DAT_00756b28, line->due_time, line->period, line->times_left,
+            g_console.write(g_waiting_line_format, line->due_time, line->period, line->times_left,
                             line->line.buffer->text);
     }
     return 1;
@@ -878,7 +878,7 @@ extern "C" const char *__stdcall read_numbers_called(const char *text, int count
 extern "C" const char g_console_help_name[];  // their names
 extern "C" const char g_console_list_name[];
 extern "C" const char g_console_delete_name[];
-extern "C" int DAT_00a66d70;            // whether they were all added
+extern "C" int g_own_commands_added;    // whether they were all added
 
 // One made to be added, "" standing for a missing argument
 static __forceinline int add_own(ConsoleEntry *command)
@@ -910,6 +910,6 @@ extern "C" void __stdcall add_console_commands()
             remove.destruct();
         }
     }
-    DAT_00a66d70 = added != 0;
+    g_own_commands_added = added != 0;
     help.destruct_called();
 }

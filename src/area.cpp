@@ -32,10 +32,10 @@ static __forceinline int cells(int radius)
 // --- arrays a function keeps between its calls ------------------------------
 
 extern "C" CellArray g_area_cell_objects;   // kill_area's: a cell's objects
-extern "C" BYTE DAT_0076cf44;
+extern "C" BYTE g_kill_area_statics;
 extern "C" CellArray g_area_objects;        // damage_area's, and their positions
 extern "C" PositionArray g_area_object_positions;
-extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
+extern "C" BYTE g_damage_area_statics;      // bits 0 and 1 for the two
 
 #define DESTRUCT_ARRAY(array, base, T)                                      \
     set_vftable(&array, &base::vftable);                                    \
@@ -50,19 +50,19 @@ extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
     }                                                                       \
     set_vftable(&array, &ArrayRoot::vftable);
 
-void __cdecl FUN_004d0de0()
+void __cdecl destruct_area_cell_objects()
 {
-    DESTRUCT_ARRAY(g_area_cell_objects, Class_00733c80, Reference)
+    DESTRUCT_ARRAY(g_area_cell_objects, CellArrayBase, Reference)
 }
 
-void __cdecl FUN_004d14a0()
+void __cdecl destruct_area_object_positions()
 {
     destruct_array(&g_area_object_positions, &PositionArrayBase::vftable, g_area_object_positions.elements);
 }
 
-void __cdecl FUN_004d14e0()
+void __cdecl destruct_area_objects()
 {
-    DESTRUCT_ARRAY(g_area_objects, Class_00733c80, Reference)
+    DESTRUCT_ARRAY(g_area_objects, CellArrayBase, Reference)
 }
 
 // MFC's RemoveAll of an array that's a variable of its own: given a pointer
@@ -96,10 +96,10 @@ static __forceinline bool is_for(MapObject *object, WORD players)
 extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y, int layer,
                                     int radius)
 {
-    if (!(DAT_0076cf44 & 1)) {
-        DAT_0076cf44 |= 1;
+    if (!(g_kill_area_statics & 1)) {
+        g_kill_area_statics |= 1;
         construct_array(&g_area_cell_objects);
-        register_exit(FUN_004d0de0);
+        register_exit(destruct_area_cell_objects);
     }
     REMOVE_ALL(g_area_cell_objects, ByDestructor)
     RECT edges = level->edges;
@@ -149,15 +149,15 @@ extern "C" void __stdcall kill_area(Level *level, WORD players, int x, int y, in
 extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, int layer,
                                       int radius, int percent)
 {
-    if (!(DAT_0076cf2c & 1)) {
-        DAT_0076cf2c |= 1;
+    if (!(g_damage_area_statics & 1)) {
+        g_damage_area_statics |= 1;
         construct_array(&g_area_objects);
-        register_exit(FUN_004d14e0);
+        register_exit(destruct_area_objects);
     }
-    if (!(DAT_0076cf2c & 2)) {
-        DAT_0076cf2c |= 2;
+    if (!(g_damage_area_statics & 2)) {
+        g_damage_area_statics |= 2;
         construct_array(&g_area_object_positions);
-        register_exit(FUN_004d14a0);
+        register_exit(destruct_area_object_positions);
     }
     REMOVE_ALL(g_area_objects, ByDestructor)
     remove_all(&g_area_object_positions);
@@ -227,7 +227,7 @@ extern "C" void __stdcall damage_area(Level *level, WORD players, int x, int y, 
                      || (kinds & 2 && IS_A(object, OBJECT_BUILDING))      \
                      || (kinds & 4 && IS_A(object, OBJECT_VEHICLE)))   \
                     && object->position.z >> 13 == layer                       \
-                    && !object->FUN_005463a0_s306(players))                    \
+                    && !object->is_hidden_from(players))                       \
                     object->seen_by_more(players);                             \
             }                                                                  \
         }                                                                      \

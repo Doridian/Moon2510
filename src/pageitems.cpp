@@ -618,7 +618,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         wrap_text(&g_added_item_own_text, page->item_text_width, g_looks[52], -1, 1);
         const WCHAR *text = g_added_item_own_text.buffer->text;
         label->make_text(text,
-                         page->FUN_0071f1df_s64() ? 0x9080000c
+                         page->has_marked_item_texts() ? 0x9080000c
                              : 0x9000000c, &line, button->mesh_window,
                          page->item_count + ITEMS_NAMES - 1, g_looks[52]);
         page->item_names.add(label);
@@ -634,7 +634,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         wrap_text(&g_added_item_name_text, page->item_text_width, g_looks[52], -1, 0);
         const WCHAR *text = g_added_item_name_text.buffer->text;
         label->make_text(text,
-                         page->FUN_0071f1df_s64() ? 0x9080000c
+                         page->has_marked_item_texts() ? 0x9080000c
                              : 0x9000000c, &line, button->mesh_window,
                          page->item_count + ITEMS_NAMES - 1, g_looks[52]);
         page->item_names.add(label);
@@ -647,7 +647,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         page->item_text_width = inside.right - inside.left;
         WideText empty;
         empty.init();
-        label->make_text(empty.buffer->text, page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c,
+        label->make_text(empty.buffer->text, page->has_marked_item_texts() ? 0x9080000c : 0x9000000c,
                          &line, button->mesh_window, page->item_count + ITEMS_NAMES - 1, g_looks[52]);
         empty.release();
         page->item_names.add(label);
@@ -901,7 +901,7 @@ static __forceinline void make_name(ItemPage *page, int item, const RECT &inside
         wrap_text(&g_made_item_own_text, page->item_text_width, g_looks[52], -1, 1);
         const WCHAR *text = g_made_item_own_text.buffer->text;
         label->make_text(text,
-                         page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
+                         page->has_marked_item_texts() ? 0x9080000c : 0x9000000c, &line,
                          button->mesh_window, item - page->first_item + ITEMS_NAMES, g_looks[52]);
         page->item_names.add(label);
     } else if (!g_items_have_tips || !page->has_item_names()) {
@@ -916,7 +916,7 @@ static __forceinline void make_name(ItemPage *page, int item, const RECT &inside
         wrap_text(&g_made_item_name_text, page->item_text_width, g_looks[52], -1, 0);
         const WCHAR *text = g_made_item_name_text.buffer->text;
         label->make_text(text,
-                         page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
+                         page->has_marked_item_texts() ? 0x9080000c : 0x9000000c, &line,
                          button->mesh_window, item - page->first_item + ITEMS_NAMES, g_looks[52]);
         page->item_names.add(label);
     } else if (page->has_own_tips()) {
@@ -929,7 +929,7 @@ static __forceinline void make_name(ItemPage *page, int item, const RECT &inside
         WideText empty;
         empty.init();
         label->make_text(empty.buffer->text,
-                         page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
+                         page->has_marked_item_texts() ? 0x9080000c : 0x9000000c, &line,
                          button->mesh_window, item - page->first_item + ITEMS_NAMES, g_looks[52]);
         empty.release();
         page->item_names.add(label);

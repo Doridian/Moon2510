@@ -13,7 +13,7 @@
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall remove_shown_window(Window *window);       // taken off the screen
 extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
-extern "C" void FUN_00651fe0();
+extern "C" void close_text_line_window();
 extern "C" void __stdcall hide_views(int hide);
 extern "C" void __stdcall pause_game(int pause);
 extern "C" int is_paused();             // whether the game stands still
@@ -105,7 +105,7 @@ int Dialog::make_dialog(unsigned style, const RECT *rect, Look *look)
 }
 
 // A size placed on the screen (src/windowbase.cpp)
-extern "C" RECT *__stdcall LS_0067c6a0(RECT *out, const SIZE *size, int);
+extern "C" RECT *__stdcall centred_on_screen(RECT *out, const SIZE *size, int);
 
 RECT Dialog::screen_rect(const RECT *rect, Look *look, unsigned style)
 {
@@ -143,7 +143,7 @@ RECT Dialog::screen_rect(const RECT *rect, Look *look, unsigned style)
     SIZE size = { place.right - place.left, place.bottom - place.top };
     if (style & 0x800 || style & 0x400) {
         RECT placed;
-        place = *LS_0067c6a0(&placed, &size, style & 0x800);
+        place = *centred_on_screen(&placed, &size, style & 0x800);
     }
     return place;
 }
@@ -313,7 +313,7 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
         return 2;
     this->procedure = procedure ? procedure : default_dialog_procedure;
     if (modal)
-        FUN_00651fe0();
+        close_text_line_window();
     if (!this->procedure(this, TOLD_OPENED, 0, opened_with))
         return 2;
     if (modal) {
@@ -336,7 +336,7 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
     return 1;
 }
 
-extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param)
 {
     if (message == TOLD_USED) {
         if (window->dialog_flags & DIALOG_PAUSED_GAME)
@@ -480,7 +480,7 @@ int Dialog::own_state()
     return dialog_flags & DIALOG_HIDDEN ? -1 : dialog_flags & DIALOG_STATE;
 }
 
-int Dialog::FUN_0062a130()
+int Dialog::own_covers_all_below()
 {
     return dialog_flags & DIALOG_HIDES_VIEWS;
 }

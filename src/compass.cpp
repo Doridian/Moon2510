@@ -31,7 +31,7 @@ static __forceinline void draw(const Corner *corners, const Colour &white, float
 
 // The compass drawn in a place of the screen: its picture, and over it the needle, turned by the
 // direction (0x100 all the way round); both as flat as the camera sees the ground
-extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom, int direction,
+extern "C" void __stdcall draw_compass(int left, int top, int right, int bottom, int direction,
                                        Texture *texture)
 {
     texture->use(0, 0x1000);

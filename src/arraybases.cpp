@@ -24,17 +24,17 @@ extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runt
     }
 
 // An element that lets go of itself by its first slot
-class Type_00474ad0 {
+class OrderedVehicleElement {
 public:
-    virtual Type_00474ad0 *FUN_0046b4e0(unsigned flags);
+    virtual OrderedVehicleElement *deleting_destructor(unsigned flags);
 
     int field_4[0xc];
 };
 
-static __forceinline void destruct_elements(Type_00474ad0 *elements, int count)
+static __forceinline void destruct_elements(OrderedVehicleElement *elements, int count)
 {
     for (; count; count--, elements++)
-        elements->FUN_0046b4e0(0);
+        elements->deleting_destructor(0);
 }
 
 static __forceinline void destruct_elements(ByteText *elements, int count)
@@ -47,19 +47,19 @@ static __forceinline void construct_elements(ByteText *elements, int count)
     construct_strings(elements, count);
 }
 
-ByteTextArrayBase *ByteTextArrayBase::FUN_0046b1a0(unsigned flags)
+ByteTextArrayBase *ByteTextArrayBase::base_deleting_destructor(unsigned flags)
 {
     return delete_array(this, &vftable, elements, flags);
 }
 
-ARRAY_BASE_DELETED(Class_007309a0, FUN_0046b1f0)
-ARRAY_BASE_DELETED(Class_00730a78, FUN_00474a90)
-ARRAY_BASE_DELETED(Class_00730a88, FUN_00474ad0)
-ARRAY_BASE_DELETED(Class_00730ac8, FUN_00474b40)
-ARRAY_BASE_DELETED(Class_00730ad8, FUN_00474bd0)
-ARRAY_BASE_DELETED(Class_00733c90, FUN_004d27a0)
-ARRAY_BASE_DELETED(Class_00733c80, FUN_004d2960)
-ARRAY_BASE_DELETED(Class_00733bd4, FUN_004d2830)
+ARRAY_BASE_DELETED(MessageTimeArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(MoneyTransferArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(OrderedVehicleArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(WaitingVehicleArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(TransportArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(UnitListArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(CellArrayBase, deleting_destructor)
+ARRAY_BASE_DELETED(MessageTimesBase, deleting_destructor)
 
 RectangleArray *RectangleArray::deleting_destructor(unsigned flags)
 {
@@ -68,7 +68,7 @@ RectangleArray *RectangleArray::deleting_destructor(unsigned flags)
 
 WaitingVehicleArray *WaitingVehicleArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_00730ac8::vftable, elements, flags);
+    return delete_array(this, &WaitingVehicleArrayBase::vftable, elements, flags);
 }
 
 UnitListArray *UnitListArray::construct()
@@ -82,9 +82,9 @@ UnitListArray *UnitListArray::construct()
 extern "C" CommandArray g_row_commands;   // commands
 extern "C" PositionArray g_row_tiles;     // tiles
 
-void __cdecl FUN_00471fb0()
+void __cdecl destruct_row_commands()
 {
-    set_vftable(&g_row_commands, &Class_0072bcb8::vftable);
+    set_vftable(&g_row_commands, &CommandArrayBase::vftable);
     if (g_row_commands.elements) {
         Reference *gone = (Reference *)g_row_commands.elements;
         int count = g_row_commands.count;
@@ -97,27 +97,27 @@ void __cdecl FUN_00471fb0()
     set_vftable(&g_row_commands, &ArrayRoot::vftable);
 }
 
-void __cdecl FUN_00472030()
+void __cdecl destruct_row_tiles()
 {
     destruct_array(&g_row_tiles, &PositionArrayBase::vftable, g_row_tiles.elements);
 }
 
 // --- a reference made once and let go of when the game ends --------------------
 
-extern "C" BYTE DAT_00781410;           // bit 0 once it's let go of
+extern "C" BYTE g_selected_object_gone;  // bit 0 once it's let go of
 
-void __cdecl FUN_004d2fb0()
+void __cdecl destruct_selected_object()
 {
-    if (!(DAT_00781410 & 1)) {
-        DAT_00781410 |= 1;
+    if (!(g_selected_object_gone & 1)) {
+        g_selected_object_gone |= 1;
         let_go(g_selected_object);
     }
 }
 
-void __cdecl FUN_004d2f90()
+void __cdecl make_selected_object()
 {
     g_selected_object = 0;
-    register_exit(FUN_004d2fb0);
+    register_exit(destruct_selected_object);
 }
 
 // --- saved games ---------------------------------------------------------------
@@ -132,33 +132,33 @@ int ObjectArray::write(Stream *stream)
 }
 
 // A list read: whether there is one, then its array
-int Type_004d29f0::FUN_004d29f0(Stream *stream)
+int SavedUnitListList::read(Stream *stream)
 {
     BYTE there;
     read_value(stream, there);
     if (there) {
-        field_0 = new_array((UnitListArray *)0);
-        field_0->read(stream);
+        list = new_array((UnitListArray *)0);
+        list->read(stream);
     }
     return 1;
 }
 
-int Type_004d2a60::FUN_004d2a60(Stream *stream)
+int SavedVehicleList::read(Stream *stream)
 {
     BYTE there;
     read_value(stream, there);
     if (there) {
-        field_0 = new_array((VehicleArray *)0);
-        field_0->read(stream);
+        list = new_array((VehicleArray *)0);
+        list->read(stream);
     }
     return 1;
 }
 
-int OrderedVehicleArray::FUN_00473d40(Stream *stream)
+int OrderedVehicleArray::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
-        FUN_0046b730(stream, elements + i);
+        write_ordered_vehicle(stream, elements + i);
     return 1;
 }
 
@@ -186,7 +186,7 @@ static __forceinline void read_sizes(Stream *stream, A *array, int &size)
 }
 
 // A player's research queue
-int ResearchQueue::FUN_00473dc0(Stream *stream)
+int ResearchQueue::read(Stream *stream)
 {
     int size = 0;
     read_sizes(stream, this, size);
@@ -208,7 +208,7 @@ int ResearchQueue::FUN_00473dc0(Stream *stream)
     return 1;
 }
 
-int ResearchQueue::FUN_00473f60(Stream *stream)
+int ResearchQueue::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++) {
@@ -227,7 +227,7 @@ int ResearchQueue::FUN_00473f60(Stream *stream)
 }
 
 // Arrays of plain records, read and written whole
-int IdArray::FUN_0046a5d0(Stream *stream)
+int IdArray::read(Stream *stream)
 {
     int size = 0;
     read_sizes(stream, this, size);
@@ -241,7 +241,7 @@ int IdArray::FUN_0046a5d0(Stream *stream)
     return 1;
 }
 
-int IdArray::FUN_0046a6a0(Stream *stream)
+int IdArray::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -249,7 +249,7 @@ int IdArray::FUN_0046a6a0(Stream *stream)
     return 1;
 }
 
-int FileValueArray::FUN_0046a900(Stream *stream)
+int FileValueArray::read(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -267,7 +267,7 @@ int FileValueArray::FUN_0046a900(Stream *stream)
     return 1;
 }
 
-int FileValueArray::FUN_0046a9d0(Stream *stream)
+int FileValueArray::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -275,7 +275,7 @@ int FileValueArray::FUN_0046a9d0(Stream *stream)
     return 1;
 }
 
-int Class_007309b0::FUN_0046aa50(Stream *stream)
+int SavedRectangleArray::read(Stream *stream)
 {
     int size = 0;
     read_sizes(stream, this, size);
@@ -290,7 +290,7 @@ int Class_007309b0::FUN_0046aa50(Stream *stream)
     return 1;
 }
 
-int Class_007309b0::FUN_0046ab30(Stream *stream)
+int SavedRectangleArray::write(Stream *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < count; i++)
@@ -299,7 +299,7 @@ int Class_007309b0::FUN_0046ab30(Stream *stream)
     return 1;
 }
 
-void Class_007309b0::set_size(int size, int grow, int release)
+void SavedRectangleArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }

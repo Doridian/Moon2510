@@ -11,7 +11,7 @@
 #include "widgets.h"
 
 // The room for a rectangle's 0x34 bytes, given back to its pool (src/pool.cpp)
-extern "C" void __stdcall FUN_00461390(void *block);
+extern "C" void __stdcall free_screen_picture(void *block);
 
 // A rectangle of a texture on the screen (0x5c bytes). Its moments are ticks (g_frame_count).
 class ScreenPicture {
@@ -84,7 +84,7 @@ public:
 // The looks: their array (g_looks its elements)
 class LookArray : public OwnedArray<Look> {
 public:
-    virtual LookArray *FUN_006692c0(unsigned flags);       // the deleting destructor
+    virtual LookArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void set_size(int size, int grow, int release);         // MFC's SetSize, ScreenPictureArray's too
 
@@ -121,7 +121,7 @@ public:
         int height;                     // its height
     };
 
-    TextLineArray *FUN_006696b0(unsigned flags);
+    TextLineArray *own_deleting_destructor(unsigned flags);
     void set_size(int size, int grow, int release);         // MFC's SetSize, MoneyTransferArray's
 
     static const Vftable vftable;
@@ -274,7 +274,7 @@ public:
     virtual int write(int stream);
     virtual LineCharacters *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    void FUN_00496090(int size, int grow, int release);     // WordArray's
+    void set_size(int size, int grow, int release);         // WordArray's
 
     int *elements;                      // the elements
     int count;                          // how many

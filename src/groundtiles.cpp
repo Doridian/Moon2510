@@ -10,17 +10,17 @@
 #include "port.h"
 
 extern "C" int g_bridge_height_tolerance;  // how much the ground may bend from a cell to the next,
-extern "C" int DAT_0074941c;            // across a corner,
+extern "C" int g_diagonal_height_tolerance;  // across a corner,
 extern "C" int g_most_tile_bend;        // and within a cell;
 extern "C" int g_most_tile_rise;        // from which rise on a cell can't be gone over,
-extern "C" int DAT_00749428;            // or not by all;
-extern "C" int DAT_0074942c;            // and from which depth on water is deep
+extern "C" int g_most_flat_tile_rise;   // or not by all;
+extern "C" int g_deep_water_depth;      // and from which depth on water is deep
 extern "C" DWORD g_way_back_steps[0x19cc];    // the way a search has come, ten steps in each
 
 extern "C" int __stdcall corners_kind(const int *corners);
 extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);
-extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer);
-extern "C" int __stdcall FUN_0054ba20(const RECT *area, int layer);
+extern "C" int __stdcall leave_ways_in_area(const RECT *area, int layer);
+extern "C" int __stdcall settle_all_in(const RECT *area, int layer);
 
 // What a cell is, in the low bits of its word (g_tiles). GROUND_WIDE,
 // ROUGH_WIDE and DEEP_WIDE have none but their own around them.
@@ -328,10 +328,10 @@ extern "C" int __stdcall mark_steep_cells(RECT tiles)
             if (back && can_leave(cell[-1]) && goes_on(height[-1], own, right, g_bridge_height_tolerance))
                 *cell |= WEST;
             if (up && back && can_leave(cell[-0x101])
-                && goes_on(height[-0x101], own, across, DAT_0074941c))
+                && goes_on(height[-0x101], own, across, g_diagonal_height_tolerance))
                 *cell |= NORTH_WEST;
             if (up && x < edges.right - border - 2 && x < edges.right - 1 && can_leave(cell[-0xff])
-                && goes_on(height[-0xfe], right, below, DAT_0074941c))
+                && goes_on(height[-0xfe], right, below, g_diagonal_height_tolerance))
                 *cell |= NORTH_EAST;
             // (the original compares them with what there was, already cleared)
             if (*cell & (NORTH | WEST | NORTH_WEST | NORTH_EAST))
@@ -400,11 +400,11 @@ static __forceinline void close_off(int x, int y)
 // The ground one can go over from among some cells (the last row and column
 // with them) and that's too small to be of use made ground one can't. 1 if
 // there was any.
-extern "C" int __stdcall FUN_006bb010(RECT tiles)
+extern "C" int __stdcall block_small_ground(RECT tiles)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
-    int least = level->field_38;
+    int least = level->least_passable_cells;
     int size = (edges.bottom - edges.top + 1) * (edges.right - edges.left + 1);
     DWORD seen[256][8];
     memset(seen, 0, sizeof seen);
@@ -555,7 +555,7 @@ static __forceinline int is_dry(int x, int y)
 }
 
 // The water taken from under ground that's dry all around
-extern "C" void __stdcall FUN_006b1f60(RECT tiles)
+extern "C" void __stdcall remove_water_under_dry_ground(RECT tiles)
 {
     Level *level = g_current_level;
     const RECT &edges = level->edges;
@@ -802,17 +802,17 @@ static __forceinline void set_passable(const Level *level, int x, int y, int *ki
     const RECT &edges = level->edges;
     if (high - low > some)
         set_cell(x, y, high - low > most ? BLOCKED : slope(kinds));
-    else if (DAT_00a66a20 && corners_kind(kinds) == BLOCKED)
+    else if (g_paints_blocked_ground && corners_kind(kinds) == BLOCKED)
         set_cell(x, y, GROUND);
     else
         set_cell(x, y, corners_kind(kinds));
-    if (DAT_00a66a20 && is_blocked(x, y) && !alike(kinds, 1)) {
+    if (g_paints_blocked_ground && is_blocked(x, y) && !alike(kinds, 1)) {
         paint(1, x, y);
         kinds[0] = kinds[1] = kinds[2] = kinds[3] = 1;
     }
     if (can_leave(g_tiles[y][x]) && is_under(edges, x, y, high)) {
         set_cell(x, y, slope(kinds));
-        if (DAT_00a66a20 && !alike(kinds, 3))
+        if (g_paints_blocked_ground && !alike(kinds, 3))
             paint(2, x, y);
     }
     if (y <= edges.top + level->border || y >= edges.bottom - level->border - 1
@@ -833,10 +833,10 @@ extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
     if (layer == 1) {
         // (the original ors a variable to it that it hasn't set)
         int changed = make_tunnel_walls(tiles.left, tiles.top, tiles.right, tiles.bottom);
-        return FUN_0054b730(&tiles, 1) | changed;
+        return leave_ways_in_area(&tiles, 1) | changed;
     }
 
-    int most = g_most_tile_rise, some = DAT_00749428;
+    int most = g_most_tile_rise, some = g_most_flat_tile_rise;
     int x, y, i;
     for (y = tiles.top; y < tiles.bottom; y++) {
         int turn = 0;                   // how the cell is cut: goes on from the one before it
@@ -888,7 +888,7 @@ extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
         }
     }
     int changed = mark_steep_cells(tiles);
-    FUN_006b1f60(tiles);
+    remove_water_under_dry_ground(tiles);
 
     // The water, within the border
     at_least(tiles.top, edges.top + level->border + 1);
@@ -912,7 +912,7 @@ extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
                     set_way(cell, -0x101, NORTH_WEST, bare);
                 if (y > tiles.top && x < tiles.right)
                     set_way(cell, -0xff, NORTH_EAST, bare);
-                set_cell(x, y, -lower(lower(lower(a, b), c), d) < DAT_0074942c ? SHALLOW : DEEP);
+                set_cell(x, y, -lower(lower(lower(a, b), c), d) < g_deep_water_depth ? SHALLOW : DEEP);
             } else if ((a < 0 || b < 0 || c < 0 || d < 0) && cell_is(*cell) != BLOCKED) {
                 set_cell(x, y, bare ? SHORE : BLOCKED);
                 if (!bare)
@@ -920,12 +920,12 @@ extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer)
                         close_way(x, y, way);
             }
         }
-    mark_roomy_cells(tiles, level->field_3c);
+    mark_roomy_cells(tiles, level->roomy_square_size);
     if (tiles.top >= tiles.bottom || tiles.left >= tiles.right)
         return changed;
-    changed |= FUN_006bb010(tiles);
-    changed |= FUN_0054b730(&tiles, layer);
-    FUN_0054ba20(&tiles, layer);
+    changed |= block_small_ground(tiles);
+    changed |= leave_ways_in_area(&tiles, layer);
+    settle_all_in(&tiles, layer);
     return changed;
 }
 
@@ -985,7 +985,7 @@ static __forceinline void set_water_cell(const RECT &tiles, int x, int y, int ba
             set_way(cell, -0x101, NORTH_WEST, bare);
         if (y > tiles.top && x < tiles.right)
             set_way(cell, -0xff, NORTH_EAST, bare);
-        if (-lower(lower(lower(a, b), c), d) < DAT_0074942c)
+        if (-lower(lower(lower(a, b), c), d) < g_deep_water_depth)
             set_cell(x, y, bare ? SHALLOW : BLOCKED);
         else
             set_cell(x, y, bare ? DEEP : BLOCKED);
@@ -1006,11 +1006,11 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
     const RECT &edges = level->edges;
     int x, y;
     if (what & REDRAW_LIGHT)
-        level->FUN_00618500(&tiles, 0);
+        level->find_ground_normal_scales(&tiles, 0);
     at_most(tiles.right, edges.right - 1);
     at_most(tiles.bottom, edges.bottom - 1);
     if (what & (REDRAW_GROUND | REDRAW_HEIGHTS)) {
-        int most = g_most_tile_rise, some = DAT_00749428;
+        int most = g_most_tile_rise, some = g_most_flat_tile_rise;
         for (y = tiles.top; y < tiles.bottom; y++) {
             int turn = 0;               // how the cell is cut: goes on from the one before it
             for (x = tiles.left; x < tiles.right; x++) {
@@ -1032,11 +1032,11 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
     }
     if (what & REDRAW_STEEP) {
         mark_steep_cells(tiles);
-        FUN_0054b730(&tiles, 0);
+        leave_ways_in_area(&tiles, 0);
     }
     if (what & REDRAW_WATER) {
         int bare = level->header.liquid != LAVA;
-        FUN_006b1f60(tiles);
+        remove_water_under_dry_ground(tiles);
         tiles.top--;
         tiles.left--;
         tiles.right++;
@@ -1050,8 +1050,8 @@ void MapEditor::redraw_tiles(RECT tiles, unsigned what)
                 set_water_cell(tiles, x, y, bare);
     }
     if (what & REDRAW_ROOMY)
-        mark_roomy_cells(tiles, level->field_3c);
+        mark_roomy_cells(tiles, level->roomy_square_size);
     if (what & REDRAW_WAYS)
-        FUN_006bb010(tiles);
-    FUN_0054ba20(&tiles, 0);
+        block_small_ground(tiles);
+    settle_all_in(&tiles, 0);
 }

@@ -20,7 +20,7 @@ public:
     virtual unsigned class_bits();
     virtual int read(int a);
     virtual int write(int a);
-    virtual DrawnObjectArray *FUN_005d9d20(unsigned flags);  // the deleting destructor
+    virtual DrawnObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
@@ -67,8 +67,8 @@ extern "C" void draw_test_pictures();
 
 // A day's, in six parts of it (set_day_light), and what each part has
 #define PARTS 6
-extern "C" float DAT_009db4e0[PARTS][3];
-extern "C" float DAT_009db498[PARTS][3];
+extern "C" float g_underwater_ambient_colours[PARTS][3];
+extern "C" float g_underwater_sun_colours[PARTS][3];
 extern "C" float g_ambient_light_colours[PARTS][3];  // the light everywhere,
 extern "C" float g_sun_light_colours[PARTS][3];  // the sun's,
 extern "C" float g_fog_colours[PARTS][3];   // the fog's colour,

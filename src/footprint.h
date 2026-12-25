@@ -15,6 +15,6 @@ extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, REC
 extern "C" int __stdcall can_be_levelled(RECT tiles, const RECT *edges, int *height, float *volume);
 // Whether a building near has a tile as that before its door, or where units land or
 // load there (src/buildingjoin.cpp)
-extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
+extern "C" int __stdcall is_access_tile_of_any(int x, int y, int layer, const RECT *edges);
 
 #endif

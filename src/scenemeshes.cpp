@@ -17,15 +17,15 @@
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
-extern "C" int DAT_009db7e0;            // where the camera is, in 1/256: x,
-extern "C" int DAT_009db7dc;            // y
-extern "C" int DAT_009db7d8;            // and z
+extern "C" int g_camera_map_x;          // where the camera is, in 1/256: x,
+extern "C" int g_camera_map_y;          // y
+extern "C" int g_camera_map_z;          // and z
 
 // The console's commands' settings
-extern "C" int DAT_007501d0;            // the way every mesh faces, or -1
+extern "C" int g_forced_mesh_direction;  // the way every mesh faces, or -1
 extern "C" ByteText g_shown_texture_name;  // a texture shown
-extern "C" int DAT_009db878;            // the meshes in one texture
-extern "C" int DAT_009db8c4;            // what isn't seen is drawn too
+extern "C" int g_shows_side_colours;    // the meshes in one texture
+extern "C" int g_draws_unseen_objects;  // what isn't seen is drawn too
 
 // The marks over the units and buildings (src/screendraw.cpp)
 extern "C" Mesh *g_noise_mesh;
@@ -34,8 +34,8 @@ extern "C" Mesh *g_disabled_mesh;
 extern "C" Mesh *g_disabled_building_mesh;
 extern "C" Mesh *g_no_power_mesh;
 
-extern "C" const char DAT_00750bf8[];   // what tells of a mesh with no texture
-extern "C" const char DAT_00750c0c[];   // that texture's file
+extern "C" const char g_untextured_mesh_caption[];  // what tells of a mesh with no texture
+extern "C" const char g_side_colour_texture_name[];  // that texture's file
 
 // --- gathered ----------------------------------------------------------------------------
 
@@ -111,7 +111,7 @@ extern "C" void __stdcall gather_objects(int all, int layer)
             while (cell->next(&index)) {
                 PlacedObject *object = ((MapObject *)cell->array->elements[index])->visit_once(0);
                 if (object && (WORD)object->position.z >> 13 == layer
-                    && (all || object->is_seen_by(player) || DAT_009db8c4))
+                    && (all || object->is_seen_by(player) || g_draws_unseen_objects))
                     gather(object);
             }
         }
@@ -130,9 +130,9 @@ int TreeMesh::is_drawn_first()
 // next and a quarter of the shortest
 static __forceinline int distance(const MapObject *object)
 {
-    int z = abs((WORD)object->position.z - DAT_009db7d8);
-    int y = abs((WORD)object->position.y - DAT_009db7dc);
-    int x = abs((WORD)object->position.x - DAT_009db7e0);
+    int z = abs((WORD)object->position.z - g_camera_map_z);
+    int y = abs((WORD)object->position.y - g_camera_map_y);
+    int x = abs((WORD)object->position.x - g_camera_map_x);
     if (x > z) {
         if (x > y) {
             if (y > z)
@@ -259,12 +259,12 @@ static __forceinline unsigned draw_part(MapObject *part, const float *place)
 // hot it is
 static __forceinline void set_looks(PlacedObject *object, Texture *texture)
 {
-    g_view_turn = object->FUN_00546c40();
+    g_view_turn = object->rotor_angle_drawn();
     unsigned harm = object->max_hp();
     if (harm)
         harm = ((harm - object->GetHP()) << 4) / (harm + 1);
     g_texture_image_index = (object->get_player_number() | harm << 12) << 12;
-    if (DAT_009db878) {
+    if (g_shows_side_colours) {
         g_takes_no_images = 0;
         texture->use(g_texture_image_index, 0x1000);
         g_takes_no_images = 1;
@@ -320,12 +320,12 @@ extern "C" void __stdcall draw_objects(MapObject **under)
     float nearest = FAR_AWAY;
     PlayerPart *part_of_player = g_interface->get_part();
     WORD player = part_of_player->player->player_bit;
-    Texture *texture = find_texture(DAT_00750c0c);
+    Texture *texture = find_texture(g_side_colour_texture_name);
     float x, y, z;
     camera_place(&x, &y, &z);
-    DAT_009db7e0 = (int)(x * 256.0f);
-    DAT_009db7dc = (int)(y * 256.0f);
-    DAT_009db7d8 = (int)(z * 256.0f);
+    g_camera_map_x = (int)(x * 256.0f);
+    g_camera_map_y = (int)(y * 256.0f);
+    g_camera_map_z = (int)(z * 256.0f);
     qsort(g_seen_objects.elements, g_seen_objects.count, sizeof *g_seen_objects.elements,
           nearer_first);
     for (int i = 0; i < g_seen_objects.count; i++) {
@@ -334,11 +334,11 @@ extern "C" void __stdcall draw_objects(MapObject **under)
         mesh->animation_places = frames_of(object);
         put_node((WORD)object->position.x * TILE, (WORD)object->position.y * TILE,
                  height_of(object) * TILE);
-        turn_node(DAT_007501d0 != -1 ? DAT_007501d0 : object->heading,
+        turn_node(g_forced_mesh_direction != -1 ? g_forced_mesh_direction : object->heading,
                   -object->tilt & 0xff, object->roll);
         set_looks(object, texture);
         if (!((GeometryMesh *)mesh)->first_node.texture)
-            MessageBoxA(0, DAT_00750bf8, mesh->name.chars(), 0);
+            MessageBoxA(0, g_untextured_mesh_caption, mesh->name.chars(), 0);
         if (mesh->draw(object) && g_looks_under_mouse && object->is_numbered())
             UNDER_MOUSE(object_depth(object));
         for (int slot = 0; slot < 4; slot++) {
@@ -363,13 +363,13 @@ extern "C" void __stdcall draw_objects(MapObject **under)
         g_takes_no_images = 0;
 
         // The marks over it
-        if (object->FUN_005463a0_s307(player) && object->LS_004ede90()) {
+        if (object->is_hidden_from_others(player) && object->LS_004ede90()) {
             put_mark(object);
             g_noise_mesh->draw(0);
         }
         if (IS(object, OBJECT_ACTIVE)) {
             CActive *unit = (CActive *)object;
-            if (unit->field_c3 & 0x11) {
+            if (unit->influences & 0x11) {
                 put_mark(unit);
                 g_scream_mesh->draw(0);
             }

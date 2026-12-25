@@ -21,28 +21,28 @@ static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 // What it changes, kept while it's open
 extern "C" MapObject *g_designed_object;
 
-extern "C" const MeshPose *__stdcall FUN_004e47c0(const ProductionRecord *record,
-                                                  Mesh **meshes, int page);
+extern "C" const MeshPose *__stdcall load_record_meshes(const ProductionRecord *record,
+                                                        Mesh **meshes, int page);
 // The scripts of a kind of unit: their ids and their names
 extern "C" void __stdcall sort_scripts(unsigned kind, int weapon, int flies, IdArray *ids,
                                        WideTextArrayInUse *names);
 
 // A mesh held: let go of
 struct HeldModelMesh {
-    void FUN_005247f0();
+    void let_go();
 
-    Mesh *field_0;
+    Mesh *mesh;
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
-extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
-                                       void (HeldCounted::*make)());
-extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
-                                       void (HeldModelMesh::*unmake)());
+extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
+                                            void (HeldCounted::*make)());
+extern "C" void __stdcall destruct_elements_by(void *elements, unsigned size, int count,
+                                               void (HeldModelMesh::*unmake)());
 
 // The second, from the last down
-extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
-                                       void (HeldModelMesh::*unmake)())
+extern "C" void __stdcall destruct_elements_by(void *elements, unsigned size, int count,
+                                               void (HeldModelMesh::*unmake)())
 {
     BYTE *element = (BYTE *)elements + size * count;
     while (--count >= 0) {
@@ -51,14 +51,14 @@ extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
     }
 }
 
-void HeldModelMesh::FUN_005247f0()
+void HeldModelMesh::let_go()
 {
-    if (field_0)
-        field_0->release_reference();
+    if (mesh)
+        mesh->release_reference();
 }
 
 // The guards of the functions' own static strings, and arrays
-extern "C" BYTE DAT_00780cf4, g_refresh_change_buttons_statics, g_show_time_statics;
+extern "C" BYTE g_list_scripts_statics, g_refresh_change_buttons_statics, g_show_time_statics;
 
 static __forceinline const ParameterValue *values_of(int id)
 {
@@ -147,7 +147,7 @@ STATIC_TEXT(g_tab_production_land_long_in_designparts_text,
 
 // --- a design ----------------------------------------------------------------------
 
-VehicleDesign *VehicleDesign::FUN_00503460(const VehicleDesign *other)
+VehicleDesign *VehicleDesign::assign(const VehicleDesign *other)
 {
     *this = *other;
     return this;
@@ -158,7 +158,7 @@ void ConstructionDialog::show_design_picture(const VehicleDesign *design)
     Mesh *meshes[9];
     memset(meshes, 0, sizeof meshes);
     ProductionRecord record;
-    const MeshPose *look = FUN_004e47c0(record.construct_from_design(design), meshes, 0);
+    const MeshPose *look = load_record_meshes(record.construct_from_design(design), meshes, 0);
     record.destruct_called();
     if (g_animbutton_useconsole) {
         PlayerPart *part = g_interface->get_part();
@@ -275,7 +275,8 @@ void ConstructionDialog::show_design(int picture)
     get_record_values(&record, &cost, &time, &hit_points, &shield, &armour, &speed);
     int damage, range, shoots_at_air, ammunition, mines;
     PlayerPart *part = g_interface->get_part();
-    part->player->research->FUN_0052b390(&record, &damage, &range, &shoots_at_air, &ammunition, &mines);
+    part->player->research->get_record_weapon_values(&record, &damage, &range, &shoots_at_air, &ammunition,
+                                                     &mines);
     if (is_for_buildings == 0) {
         show_protection_text(1, hit_points, shield, armour, speed);
         show_weapon_text(1, damage, range, shoots_at_air, ammunition, mines);
@@ -543,7 +544,7 @@ void ConstructionDialog::press_add()
     ProductionRecord *record = part->player->research->record_by_id(chosen_record_id);
     if (!record)
         return;
-    g_interface->FUN_0048e350(record);
+    g_interface->switch_later_record_of_race(record);
     ProductionItemPage *page;
     for (int i = 0; (page = (ProductionItemPage *)kind_tabs->page(i)) != 0; i++)
         page->refill();
@@ -651,12 +652,12 @@ void ConstructionDialog::clear_design_shown()
         scripts.count = 0;
     {
         Mesh *meshes[9];
-        FUN_00401000(meshes, sizeof *meshes, 9, &HeldCounted::construct);
+        call_for_elements(meshes, sizeof *meshes, 9, &HeldCounted::construct);
         PlayerPart *part = g_interface->get_part();
         design_picture->set_meshes(meshes, part->player->colour, g_animbutton_z, g_animbutton_x,
                                    g_animbutton_y,
                                    g_animbutton_alpha, g_animbutton_beta);
-        FUN_00404870(meshes, sizeof *meshes, 9, &HeldModelMesh::FUN_005247f0);
+        destruct_elements_by(meshes, sizeof *meshes, 9, &HeldModelMesh::let_go);
     }
     clear(g_designed_object, g_null_object_pages);
     if (g_dialog_objects.count > 0) {
@@ -673,14 +674,14 @@ void ConstructionDialog::clear_design_shown()
     shown_source = 0;
     {
         VehicleDesign empty;
-        shown_design.FUN_00503460(empty.construct());
+        shown_design.assign(empty.construct());
         empty.design_name.release();
     }
     changes_record = 0;
     changed_record_id = -1;
     {
         VehicleDesign empty;
-        original_design.FUN_00503460(empty.construct());
+        original_design.assign(empty.construct());
         empty.design_name.release();
     }
 }
@@ -707,9 +708,9 @@ void ConstructionDialog::split_picture_room(const RECT *room, RECT *left, RECT *
 
 extern "C" CommandArray g_design_commands;  // let go of when the game ends
 
-extern "C" void FUN_00504f80()
+extern "C" void destruct_design_commands()
 {
-    set_vftable(&g_design_commands, &Class_0072bcb8::vftable);
+    set_vftable(&g_design_commands, &CommandArrayBase::vftable);
     if (g_design_commands.elements) {
         Reference *gone = (Reference *)g_design_commands.elements;
         int count = g_design_commands.count;
@@ -726,7 +727,7 @@ extern "C" void FUN_00504f80()
 
 extern "C" WideTextArrayInUse g_design_command_names;  // their names
 
-extern "C" void FUN_005065e0()
+extern "C" void destruct_design_command_names()
 {
     g_design_command_names.destruct();
 }
@@ -741,12 +742,12 @@ static __forceinline void empty_names()
 
 void ConstructionDialog::list_scripts(GUID script)
 {
-    if (!(DAT_00780cf4 & 1)) {
-        DAT_00780cf4 |= 1;
+    if (!(g_list_scripts_statics & 1)) {
+        g_list_scripts_statics |= 1;
         g_design_command_names.elements = 0;
         g_design_command_names.count = g_design_command_names.room = g_design_command_names.grow_by = 0;
         set_vftable(&g_design_command_names, &WideTextArrayInUse::vftable);
-        atexit(FUN_005065e0);
+        atexit(destruct_design_command_names);
     }
     empty_names();
     ComboBox *list = (ComboBox *)control(0x602a);
@@ -758,7 +759,7 @@ void ConstructionDialog::list_scripts(GUID script)
     if (scripts->count > 0)
         scripts->count = 0;
     sort_scripts(script_unit_kind, script_has_weapon, script_flies, scripts, &g_design_command_names);
-    g_interface->FUN_00494000(scripts, &g_design_command_names);
+    g_interface->ignore_script_names(scripts, &g_design_command_names);
     ComboBox *shown = (ComboBox *)control(0x602a);
     int count = g_design_command_names.count;
     for (int n = 0; n < count; n++) {

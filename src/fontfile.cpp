@@ -25,8 +25,8 @@ enum {
 };
 
 // The widths from the file for this font: 0 if there's none
-extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, int italic,
-                                     int charset, const char *font)
+extern "C" int __stdcall read_font_widths(int *widths, short height, short weight, int italic,
+                                          int charset, const char *font)
 {
     ByteText name;
     name.buffer = 0;
@@ -74,8 +74,8 @@ extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, in
 }
 
 // And written to a new one
-extern "C" void __stdcall LS_0066fd80(const int *widths, short height, short weight, int italic,
-                                      int charset, const char *font)
+extern "C" void __stdcall write_font_widths(const int *widths, short height, short weight, int italic,
+                                            int charset, const char *font)
 {
     ObjectStream stream;
     ByteText name;
@@ -117,21 +117,21 @@ static __forceinline void program_text(ByteText *text, unsigned id)
 }
 
 // The characters' widths in a font: kept ones, or Windows' own, which are kept
-extern "C" void __stdcall LS_0066f940(HDC dc, int *widths, int height, int weight, int italic,
-                                      int charset, const char *font)
+extern "C" void __stdcall get_font_widths(HDC dc, int *widths, int height, int weight, int italic,
+                                          int charset, const char *font)
 {
     ByteText key;
     program_text(&key, SETTINGS_KEY);
     SettingsKey settings(key.buffer->text);
     key.release();
     int keep = settings.read_or(g_use_fonts_cache_name, 1);
-    if (keep && LS_0066fb70(widths, height, weight, italic, charset, font))
+    if (keep && read_font_widths(widths, height, weight, italic, charset, font))
         return;
     for (int i = 0; i < CHARACTERS - 1; i++)
         GetCharWidthW(dc, i, i, &widths[i]);
     widths[CHARACTERS - 1] = 0;
     if (keep)
-        LS_0066fd80(widths, height, weight, italic, charset, font);
+        write_font_widths(widths, height, weight, italic, charset, font);
 }
 
 static __forceinline void white_on_black(HDC dc)
@@ -185,7 +185,7 @@ int GameFont::load(Stream *stream, int length)
     int *widths = (int *)allocate_cleared(CHARACTERS * sizeof(int));
     if (!widths)
         return 0;
-    LS_0066f940(device_context, widths, height, weight, italic, charset, font);
+    get_font_widths(device_context, widths, height, weight, italic, charset, font);
     white_on_black(device_context);
     glyph_bitmap = 0;
     widths[0xf0] = widths[0x20];

@@ -32,14 +32,14 @@ enum { KIND_UCS, KIND_ED, KIND_LC, KIND_SKIRMISH, KIND_EDITOR = -1, KIND_NONE = 
 
 const int MAGIC_PLAYER = 0xd4955;
 
-extern "C" WideText g_default_computer_name;  // the player's name,
+extern "C" WideText g_player_name;            // the player's name,
 extern "C" ByteText g_look_scheme;          // the looks' scheme of the player's kind,
 extern "C" ByteText g_player_name_bytes;    // and two texts that are saved with them
-extern "C" ByteText DAT_00789da4;
+extern "C" ByteText g_player_saved_text;
 extern "C" ByteTextArray g_last_skirmish_choices;  // a skirmish's lists of what was last chosen, the
 extern "C" ByteTextArray g_recent_saves;    // latest first
-extern "C" ByteText DAT_00789d08;           // and its text, id and two numbers
-extern "C" GUID DAT_00789d40;
+extern "C" ByteText g_skirmish_saved_text;  // and its text, id and two numbers
+extern "C" GUID g_skirmish_saved_id;
 extern "C" int LSDAT_007aaef0;
 extern "C" int LSDAT_007aaeec;
 extern "C" ProductionRecordArray g_race_production_records[3];  // the races' production records
@@ -50,24 +50,24 @@ extern "C" int g_profile_kind;              // the player's kind
 extern "C" int g_message_ticks;             // and the ticks each stays
 extern "C" int g_delete_player_answer;      // whether to delete a player: the answer
 extern "C" BYTE g_ended_profile_statics;    // bits: the statics that are gone already
-extern "C" BYTE DAT_00789cfd;
-extern "C" BYTE DAT_00789cfc;
+extern "C" BYTE g_ended_profile_statics_2;
+extern "C" BYTE g_film_names_gone;
 
-extern "C" const char DAT_00749104[];       // a player's file's name and extension, with a
-extern "C" const char DAT_00749110[];       // number between them, and without
-extern "C" const char DAT_0074919c[];       // every file of a directory
-extern "C" const char DAT_00749194[];       // the two that aren't
-extern "C" const char DAT_00749198[];
+extern "C" const char g_numbered_player_file_format[];  // a player's file's name and extension, with a
+extern "C" const char g_player_file_format[];  // number between them, and without
+extern "C" const char g_every_file_pattern[];  // every file of a directory
+extern "C" const char g_parent_directory_name[];  // the two that aren't
+extern "C" const char g_this_directory_name[];
 
 extern "C" void __stdcall write_options(Stream *stream);            // the settings written,
-extern "C" void __stdcall FUN_004080b0(Stream *stream);             // and read
+extern "C" void __stdcall read_player_options(Stream *stream);      // and read
 extern "C" __int64 __cdecl find_file_stamp(int kind, const char *directory, const char *name);
 
 extern "C" ByteText *__stdcall find_profile_file(ByteText *out, const WCHAR *name, int kind);
-extern "C" int __stdcall FUN_00551cf0(ListControl *list, int kind);
+extern "C" int __stdcall list_players(ListControl *list, int kind);
 extern "C" int __stdcall load_profile(const WCHAR *name, int kind);
 extern "C" int __stdcall create_profile(const WCHAR *name, int kind);
-extern "C" int __stdcall FUN_00553420(const char *file);
+extern "C" int __stdcall delete_player_directory(const char *file);
 extern "C" int write_player_file();
 
 // A string that lets go of itself, for the ones a function returns
@@ -98,11 +98,15 @@ static __forceinline Text *text(ByteText *string)
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());   // the CRT's atexit
 
-STATIC_STRING(g_default_computer_name, g_ended_profile_statics, 1, FUN_005510a0, FUN_005510c0)
-STATIC_STRING(DAT_00789dac, g_ended_profile_statics, 2, FUN_00551100, FUN_00551120)
-STATIC_STRING(g_look_scheme, g_ended_profile_statics, 4, FUN_00551160, FUN_00551180)
-STATIC_STRING(g_player_name_bytes, g_ended_profile_statics, 8, FUN_005511c0, FUN_005511e0)
-STATIC_STRING(DAT_00789da4, g_ended_profile_statics, 0x10, FUN_00551220, FUN_00551240)
+STATIC_STRING(g_player_name, g_ended_profile_statics, 1, make_default_computer_name,
+              destruct_default_computer_name)
+STATIC_STRING(g_player_directory, g_ended_profile_statics, 2, make_player_directory_text,
+              destruct_player_directory)
+STATIC_STRING(g_look_scheme, g_ended_profile_statics, 4, make_look_scheme, destruct_look_scheme)
+STATIC_STRING(g_player_name_bytes, g_ended_profile_statics, 8, make_player_name_bytes,
+              destruct_player_name_bytes)
+STATIC_STRING(g_player_saved_text, g_ended_profile_statics, 0x10, make_player_saved_text,
+              destruct_player_saved_text)
 
 static __forceinline void destroy_strings(void *array, const Vftable *table,
                                           ByteText *&elements, int count)
@@ -130,18 +134,20 @@ static __forceinline void destroy_strings(void *array, const Vftable *table,
         register_exit(destroy_it);                                              \
     }
 
-STATIC_LIST(g_last_skirmish_choices, g_ended_profile_statics, 0x20, FUN_00551280, FUN_005512a0)
-STATIC_LIST(g_recent_saves, DAT_00789cfd, 1, FUN_00551300, FUN_00551320)
-STATIC_STRING(DAT_00789d08, DAT_00789cfd, 2, FUN_00551380, FUN_005513a0)
+STATIC_LIST(g_last_skirmish_choices, g_ended_profile_statics, 0x20, make_last_skirmish_choices,
+            destruct_last_skirmish_choices)
+STATIC_LIST(g_recent_saves, g_ended_profile_statics_2, 1, make_recent_saves, destruct_recent_saves)
+STATIC_STRING(g_skirmish_saved_text, g_ended_profile_statics_2, 2, make_skirmish_saved_text,
+              destruct_skirmish_saved_text)
 
-extern "C" void __cdecl FUN_00551420()
+extern "C" void __cdecl destruct_race_production_records()
 {
-    if (!(DAT_00789cfd & 4)) {
-        DAT_00789cfd |= 4;
+    if (!(g_ended_profile_statics_2 & 4)) {
+        g_ended_profile_statics_2 |= 4;
         ProductionRecordArray *records = &g_race_production_records[3];
         for (int count = 3; count; count--) {
             records--;
-            set_vftable(records, &Class_00735120::vftable);
+            set_vftable(records, &ProductionRecordArrayBase::vftable);
             if (records->elements) {
                 ProductionRecord *record = records->elements;
                 for (int left = records->count; left; left--, record++)
@@ -154,7 +160,7 @@ extern "C" void __cdecl FUN_00551420()
     }
 }
 
-extern "C" void __cdecl FUN_005513e0()
+extern "C" void __cdecl make_race_production_records()
 {
     for (int i = 0; i < 3; i++) {
         g_race_production_records[i].elements = 0;
@@ -163,26 +169,26 @@ extern "C" void __cdecl FUN_005513e0()
         g_race_production_records[i].count = 0;
         set_vftable(&g_race_production_records[i], &ProductionRecordArray::vftable);
     }
-    register_exit(FUN_00551420);
+    register_exit(destruct_race_production_records);
 }
 
-extern "C" void __cdecl FUN_005514d0()
+extern "C" void __cdecl destruct_film_names()
 {
-    if (!(DAT_00789cfc & 1)) {
-        DAT_00789cfc |= 1;
+    if (!(g_film_names_gone & 1)) {
+        g_film_names_gone |= 1;
         destroy_strings(&g_film_names, &ByteTextArrayBase::vftable, g_film_names.elements,
                         g_film_names.count);
     }
 }
 
-extern "C" void __cdecl FUN_005514a0()
+extern "C" void __cdecl make_film_names()
 {
     g_film_names.elements = 0;
     g_film_names.grow_by = 0;
     g_film_names.room = 0;
     g_film_names.count = 0;
     set_vftable(&g_film_names, &ByteTextArrayInUse::vftable);
-    register_exit(FUN_005514d0);
+    register_exit(destruct_film_names);
 }
 
 // --- the page ----------------------------------------------------------------------
@@ -226,7 +232,7 @@ static __forceinline void read_chosen(Dialog *window, WideText &name)
     }
 
 // The dialog that asks for a player's name: one of those there chosen or deleted, or a new one
-extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall choose_player_message(Dialog *window, unsigned message, int id, int param)
 {
     WideText name;
     name.init();
@@ -286,7 +292,7 @@ extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, 
         break;
     case 1:
         g_delete_player_answer = -1;
-        FUN_00551cf0(players_of(window), kind_of(race));
+        list_players(players_of(window), kind_of(race));
         if (players_of(window)->texts.count > 0)
             players_of(window)->select_line(0);
         break;
@@ -305,7 +311,7 @@ extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, 
             }
             if (empty)
                 LEAVE(0)
-            FUN_00553420(file.chars());
+            delete_player_directory(file.chars());
         }
         g_delete_player_answer = -1;
         break;
@@ -339,7 +345,7 @@ static __forceinline void load(ByteText &string, unsigned id)
 
 // The players of a kind added to a list, by the files there are: 0 if there
 // are none
-extern "C" int __stdcall FUN_00551cf0(ListControl *list, int kind)
+extern "C" int __stdcall list_players(ListControl *list, int kind)
 {
     ByteText file;
     file.init();
@@ -487,7 +493,7 @@ extern "C" ByteText *__stdcall new_player_file_name(ByteText *out, const WCHAR *
         extension.to_bytes(&bytes);
         ByteText its_extension;
         its_extension.copy(&bytes);
-        format_bytes(&file, DAT_00749110, base.chars(), its_extension.chars());
+        format_bytes(&file, g_player_file_format, base.chars(), its_extension.chars());
         its_extension.release();
         bytes.release();
     }
@@ -499,7 +505,7 @@ extern "C" ByteText *__stdcall new_player_file_name(ByteText *out, const WCHAR *
             extension.to_bytes(&bytes);
             ByteText its_extension;
             its_extension.copy(&bytes);
-            format_bytes(&file, DAT_00749104, base.chars(), number, its_extension.chars());
+            format_bytes(&file, g_numbered_player_file_format, base.chars(), number, its_extension.chars());
             its_extension.release();
             bytes.destroy();
             number++;
@@ -611,7 +617,7 @@ extern "C" int __stdcall create_profile(const WCHAR *name, int kind)
     remove_all(g_film_names);
     if (kind >= KIND_UCS && kind <= KIND_LC) {
         ADDRESS_FIELD(const char) *video = (ADDRESS_FIELD(const char) *)g_parameters.values(
-            (g_parameters.FUN_004ba710(0x10) & 0xffff0000) + kind);
+            (g_parameters.special_entry_id(0x10) & 0xffff0000) + kind);
         if (video && *video && find_file_stamp(0x1701, g_empty_text, *video)) {
             ByteText made;
             made.make(*video);
@@ -667,9 +673,9 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
         int magic;
         read(&stream, magic);
         read(&stream, g_profile_kind);
-        read_wide_string(&stream, &g_default_computer_name);
+        read_wide_string(&stream, &g_player_name);
         read_string(&stream, &g_player_name_bytes);
-        read_string(&stream, &DAT_00789da4);
+        read_string(&stream, &g_player_saved_text);
         ProductionRecordArray *records;
         for (records = g_race_production_records; records < &g_race_production_records[3]; records++)
             records->set_size(0, -1, 1);
@@ -677,24 +683,24 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
             check(&stream, records->read(&stream));
         remove_all(g_film_names);
         load(&stream, &g_film_names);
-        FUN_004080b0(&stream);
+        read_player_options(&stream);
         if (stream.good()) {
             if (kind == KIND_SKIRMISH) {
                 g_last_skirmish_choices.set_size(0, -1, 1);
                 g_recent_saves.set_size(0, -1, 1);
-                stream.read(&DAT_00789d40, sizeof DAT_00789d40);
+                stream.read(&g_skirmish_saved_id, sizeof g_skirmish_saved_id);
                 if (stream.good()) {
-                    read_string(&stream, &DAT_00789d08);
+                    read_string(&stream, &g_skirmish_saved_text);
                     read(&stream, LSDAT_007aaef0);
                     read(&stream, LSDAT_007aaeec);
                     load(&stream, &g_last_skirmish_choices);
                     load(&stream, &g_recent_saves);
                 } else {
                     // a file from before there was more to a skirmish's player
-                    DAT_00789d40 = g_no_guid;
+                    g_skirmish_saved_id = g_no_guid;
                     ByteText none;
                     none.init();
-                    DAT_00789d08.ref(&none);
+                    g_skirmish_saved_text.ref(&none);
                     none.release();
                     LSDAT_007aaef0 = -1;
                     LSDAT_007aaeec = -1;
@@ -712,7 +718,7 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
             }
             {
                 ByteText part;
-                DAT_00789dac.ref(file.left(&part, file.find_last('\\', -1) + 1));
+                g_player_directory.ref(file.left(&part, file.find_last('\\', -1) + 1));
                 part.release();
             }
             if (g_look_scheme.is("Interface") || g_look_scheme.is(g_empty_text))
@@ -736,7 +742,7 @@ static __forceinline ByteText *data_directory(ByteText *out)
 }
 
 // A player's directory deleted, with all that's in it: 0 if there's none
-extern "C" int __stdcall FUN_00553420(const char *file)
+extern "C" int __stdcall delete_player_directory(const char *file)
 {
     ByteText directory;
     {
@@ -754,7 +760,7 @@ extern "C" int __stdcall FUN_00553420(const char *file)
         ByteText pattern;
         find = FindFirstFileA(join_byte_texts(&pattern, join_strings(&path, data_directory(&data),
                                                                  &directory),
-                                              DAT_0074919c)->chars(), &found);
+                                              g_every_file_pattern)->chars(), &found);
         failed = find == INVALID_HANDLE_VALUE;
         pattern.destroy();
         path.destroy();
@@ -765,7 +771,8 @@ extern "C" int __stdcall FUN_00553420(const char *file)
         return 0;
     }
     do {
-        if (_stricmp(found.cFileName, DAT_00749198) && _stricmp(found.cFileName, DAT_00749194)) {
+        if (_stricmp(found.cFileName, g_this_directory_name)
+            && _stricmp(found.cFileName, g_parent_directory_name)) {
             {
                 ByteText data;
                 ByteText path;
@@ -807,7 +814,7 @@ extern "C" int write_player_file()
     int empty;
     {
         ByteText found;
-        file.ref(find_profile_file(&found, g_default_computer_name.chars(), g_profile_kind));
+        file.ref(find_profile_file(&found, g_player_name.chars(), g_profile_kind));
         empty = !file.buffer->length;
         found.destroy();
     }
@@ -820,17 +827,17 @@ extern "C" int write_player_file()
     stream.construct_on(opened ? opened->construct_opened(file.chars(), MODE_WRITE | 0x6000) : 0);
     write(&stream, MAGIC_PLAYER);
     write(&stream, g_profile_kind);
-    write_text(&stream, g_default_computer_name.chars());
+    write_text(&stream, g_player_name.chars());
     write_text(&stream, g_player_name_bytes.chars());
-    write_text(&stream, DAT_00789da4.chars());
+    write_text(&stream, g_player_saved_text.chars());
     for (ProductionRecordArray *records = g_race_production_records; records < &g_race_production_records[3];
          records++)
         check(&stream, records->write(&stream));
     write(&stream, &g_film_names);
     write_options(&stream);
     if (g_profile_kind == KIND_SKIRMISH) {
-        stream.write(&DAT_00789d40, sizeof DAT_00789d40);
-        write_text(&stream, DAT_00789d08.chars());
+        stream.write(&g_skirmish_saved_id, sizeof g_skirmish_saved_id);
+        write_text(&stream, g_skirmish_saved_text.chars());
         write(&stream, LSDAT_007aaef0);
         write(&stream, LSDAT_007aaeec);
         write(&stream, &g_last_skirmish_choices);
@@ -864,19 +871,19 @@ static __forceinline int put_first(ByteTextArray &list, const char *text)
     return i > 0;
 }
 
-extern "C" int __stdcall FUN_00553ae0(const char *text)
+extern "C" int __stdcall add_skirmish_choice(const char *text)
 {
     return put_first(g_last_skirmish_choices, text);
 }
 
-extern "C" int __stdcall FUN_00553c60(const char *text)
+extern "C" int __stdcall add_recent_save(const char *text)
 {
     return put_first(g_recent_saves, text);
 }
 
 // A video's place among those seen, one not seen yet put last and the
 // player's file written
-extern "C" int __stdcall FUN_00553de0(const ByteText *name)
+extern "C" int __stdcall add_seen_film(const ByteText *name)
 {
     int count = g_film_names.count;
     for (int i = 0; i < count; i++)

@@ -26,7 +26,7 @@ static inline void destruct_elements(ProductionRecord *elements, int count)
         elements->deleting_destructor(0);
 }
 
-// An array of words kept sorted (0x18 bytes; constructor SortedNumberArray::FUN_004381b0, which
+// An array of words kept sorted (0x18 bytes; constructor SortedNumberArray::construct_ascending, which
 // sets the order to is_less's): NumberArray's slots and fields, and
 // the order its binary searches use
 class SortedNumberArray : public NumberArray {
@@ -37,9 +37,9 @@ public:
 
     static const Vftable vftable;
 
-    // The constructor, given its order; and with is_less's (SortedNumberArray::FUN_004381b0)
+    // The constructor, given its order; and with is_less's (SortedNumberArray::construct_ascending)
     SortedNumberArray *construct(int (__stdcall *order)(const int *element, int value));
-    SortedNumberArray *FUN_004381b0();
+    SortedNumberArray *construct_ascending();
     void destruct();
     int insert_called(int value);       // the value added in its place: its index
     int index_of_called(int value);     // index_of, out of line
@@ -119,7 +119,7 @@ public:
         }
     }
 
-    // The value's index, or -1: a binary search (inline in Player::FUN_0046e880 and
+    // The value's index, or -1: a binary search (inline in Player::research_item and
     // PlayerResearch::has_needed_items)
     __forceinline int index_of(int value)
     {
@@ -162,7 +162,7 @@ __forceinline int find_in_group(const SortedNumberArray &array, int id)
 
 // The records' array once it's being given back: only its vtable, which the
 // destructors store
-class Class_00735120 {
+class ProductionRecordArrayBase {
 public:
     static const Vftable vftable;
 };
@@ -209,7 +209,7 @@ public:
     {
         int n = count;
         set_size(n + 1, -1, 1);
-        elements[n].FUN_004d1fd0(&record);
+        elements[n].assign_called(&record);
     }
     __forceinline void remove_at(int index)
     {
@@ -242,7 +242,7 @@ public:
         int count = 1;                  // the same, operator= called
         make_room(index, count);
         for (; count; count--)
-            elements[index++].FUN_004d1fd0(&record);
+            elements[index++].assign_called(&record);
     }
     __forceinline void make_room(int index, int count)
     {
@@ -306,8 +306,8 @@ public:
     // What a record's weapons are good for, -1 for nothing: the harm they do, how far
     // they shoot, whether they can hit what flies, and the ammunition they hold; and
     // the mines it carries
-    void FUN_0052b390(const ProductionRecord *record, int *hits, int *distance, int *flying,
-                      int *ammunition, int *mines);
+    void get_record_weapon_values(const ProductionRecord *record, int *hits, int *distance, int *flying,
+                                  int *ammunition, int *mines);
     // A record as a player can make it, with its own entries of the same
     // groups: 0 if it lacks one
     static int __stdcall improve_record(PlayerResearch *player, const ProductionRecord *from,
@@ -327,9 +327,9 @@ public:
     ProductionRecord *record_like_design(const VehicleDesign *design);  // the one like a design
     // A record by its id, or 0: in the first list, the second, the third,
     // and in any of them
-    ProductionRecord *FUN_0052d2b0(int id);
-    ProductionRecord *FUN_0052d300(int id);
-    ProductionRecord *FUN_0052d350(int id);
+    ProductionRecord *find_armed_record(int id);
+    ProductionRecord *find_unarmed_record(int id);
+    ProductionRecord *find_ship_record(int id);
     ProductionRecord *record_by_id(int id);
     // The equipment the player has that fits a place, by its mask
     void list_fitting_equipment(unsigned fits, NumberArray *out);
@@ -418,8 +418,8 @@ public:
     typedef ResearchQueueEntry Element;
 
     virtual unsigned class_bits();
-    virtual int FUN_00473dc0(Stream *stream);           // read from a stream
-    virtual int FUN_00473f60(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ResearchQueue *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -479,8 +479,8 @@ extern "C" ProductionRecordArray g_kept_records[4];
 // name; whether one of g_kept_records's is like the record; and whether an
 // entry's id is in the record, by the group type: its own entry, one in a
 // place, or its shield's
-extern "C" int __stdcall FUN_00527460(const ProductionRecord *a, const ProductionRecord *b);
-extern "C" int __stdcall FUN_005273f0(int index, const ProductionRecord *record);
-extern "C" int __stdcall FUN_005279e0(int id, int type, const ProductionRecord *record);
+extern "C" int __stdcall are_records_alike(const ProductionRecord *a, const ProductionRecord *b);
+extern "C" int __stdcall is_record_kept(int index, const ProductionRecord *record);
+extern "C" int __stdcall record_uses_entry(int id, int type, const ProductionRecord *record);
 
 #endif

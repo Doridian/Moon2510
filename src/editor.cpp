@@ -38,7 +38,7 @@ REGISTER(add_editor_load_bmp_command, g_editor_load_bmp_added, set_int_text_func
 extern "C" int g_game_state;            // the game's state: 3 the editor
 
 // The object put with the mouse given to a player, by number
-extern "C" int __stdcall LS_006d7470(int number)
+extern "C" int __stdcall set_held_object_player(int number)
 {
     if (number < 0 || number >= 16 || !g_players[number] || g_game_state != GAME_EDITOR)
         return 0;
@@ -52,22 +52,22 @@ extern "C" int __stdcall LS_006d7470(int number)
     let_go(editor->held_object);
     editor->held_object = 0;
     editor = (MapEditor *)g_interface;
-    let_go(editor->field_e04);
-    editor->field_e04 = 0;
+    let_go(editor->last_joined_building);
+    editor->last_joined_building = 0;
     return 1;
 }
 
 extern "C" int LSDAT_00a89a38;
-extern "C" void LS_006b8840()
+extern "C" void add_set_object_player_command()
 {
-    LSDAT_00a89a38 = Command().set_int_int_function("Editor.SetObjectPlayer", LS_006d7470)->add();
+    LSDAT_00a89a38 = Command().set_int_int_function("Editor.SetObjectPlayer", set_held_object_player)->add();
 }
 
-extern "C" int DAT_00a66a14;
+extern "C" int g_editor_singleplayer_command_added;
 extern "C" const char g_editor_singleplayer_name[];
-extern "C" void FUN_006a1340()
+extern "C" void add_editor_singleplayer_command()
 {
-    DAT_00a66a14 = Command().add_int(g_editor_singleplayer_name, g_editor_singleplayer)
+    g_editor_singleplayer_command_added = Command().add_int(g_editor_singleplayer_name, g_editor_singleplayer)
                        ->limits(0, 1)->add();
 }
 
@@ -88,13 +88,13 @@ extern "C" int __stdcall editor_update_command()
 
 // --- what's there from the program's start to its end -----------------------
 
-extern "C" BYTE DAT_00a669ec;           // those already ended, by bit
-extern "C" BYTE DAT_00a469d8;
+extern "C" BYTE g_ended_editor_commands;  // those already ended, by bit
+extern "C" BYTE g_ended_editor_windows;
 
-extern "C" void FUN_006a15d0()
+extern "C" void release_editor_commands()
 {
-    if (!(DAT_00a669ec & 1)) {
-        DAT_00a669ec |= 1;
+    if (!(g_ended_editor_commands & 1)) {
+        g_ended_editor_commands |= 1;
         CountedObject **slot = g_editor_commands + 5;
         int count = 5;
         do {
@@ -103,42 +103,42 @@ extern "C" void FUN_006a15d0()
     }
 }
 
-extern "C" void FUN_006a15a0()
+extern "C" void clear_editor_commands()
 {
     for (int i = 0; i < 5; i++)
         g_editor_commands[i] = 0;
-    atexit(FUN_006a15d0);
+    atexit(release_editor_commands);
 }
 
-extern "C" void LS_006b8b20()
+extern "C" void destruct_editor_level_name()
 {
-    if (!(DAT_00a469d8 & 1)) {
-        DAT_00a469d8 |= 1;
+    if (!(g_ended_editor_windows & 1)) {
+        g_ended_editor_windows |= 1;
         g_editor_level_name.destroy();
     }
 }
 
-extern "C" void LS_006b8b00()
+extern "C" void construct_editor_level_name()
 {
     g_editor_level_name.init();
-    atexit(LS_006b8b20);
+    atexit(destruct_editor_level_name);
 }
 
-extern "C" void LS_006b8b80()
+extern "C" void destruct_editor_file_name()
 {
-    if (!(DAT_00a469d8 & 2)) {
-        DAT_00a469d8 |= 2;
+    if (!(g_ended_editor_windows & 2)) {
+        g_ended_editor_windows |= 2;
         g_editor_file_name.destroy();
     }
 }
 
-extern "C" void LS_006b8b60()
+extern "C" void construct_editor_file_name()
 {
     g_editor_file_name.init();
-    atexit(LS_006b8b80);
+    atexit(destruct_editor_file_name);
 }
 
-extern "C" void FUN_006a16e0()
+extern "C" void clear_flooded_area()
 {
     g_flooded_area.left = 0;
     g_flooded_area.top = 0;
@@ -146,19 +146,19 @@ extern "C" void FUN_006a16e0()
     g_flooded_area.bottom = 0;
 }
 
-extern "C" void FUN_006a1720()
+extern "C" void release_editor_preview()
 {
-    if (!(DAT_00a469d8 & 4)) {
-        DAT_00a469d8 |= 4;
+    if (!(g_ended_editor_windows & 4)) {
+        g_ended_editor_windows |= 4;
         if (g_editor_preview)
             g_editor_preview->give_up();
     }
 }
 
-extern "C" void FUN_006a1700()
+extern "C" void clear_editor_preview()
 {
     g_editor_preview = 0;
-    atexit(FUN_006a1720);
+    atexit(release_editor_preview);
 }
 
 // An array of strings given back
@@ -200,12 +200,12 @@ extern "C" void set_editor_defaults()
     for (int kind = 0; kind < 8; kind++)
         g_paint_over_kinds[kind] = 1;
     g_brush_size = 2;
-    DAT_00a66a20 = 0;
+    g_paints_blocked_ground = 0;
     g_editor_mouse_is_off_map = 0;
     g_edited_player = 0;
     g_brush_is_corner = 0;
     g_editor_singleplayer = 0;
-    DAT_00753b84 = 1;
+    g_editor_switch = 1;
     g_editor_kinds_set = 0;
     clear_names();
     RECT none;
@@ -223,7 +223,7 @@ MapEditor *MapEditor::construct()
     GameInterface::construct();
     memset(&preview_place, 0, sizeof preview_place);
     chosen = 0;
-    field_e04 = 0;
+    last_joined_building = 0;
     held_object = 0;
     race_1_buildings.construct_called();
     race_2_buildings.construct_called();
@@ -232,7 +232,7 @@ MapEditor *MapEditor::construct()
     race_2_units.construct_called();
     race_3_units.construct_called();
     neutral_objects.construct_called();
-    field_10ac.construct_called();
+    artefacts.construct_called();
     memset(point_objects, 0, sizeof point_objects);
     memset(&field_1118, 0, sizeof field_1118);
     memset(&marked_tiles, 0, sizeof marked_tiles);
@@ -270,7 +270,7 @@ MapEditor *MapEditor::construct()
     can_put = 1;
     srand(GetTickCount());
     menu = 0;
-    DAT_00753b84 = 1;
+    g_editor_switch = 1;
     g_editor_mouse_is_off_map = 0;
     g_brush_is_corner = 0;
     clear_names();
@@ -279,7 +279,7 @@ MapEditor *MapEditor::construct()
 
 MapEditor *MapEditor::own_deleting_destructor(unsigned flags)
 {
-    FUN_006a1c30();
+    destruct();
     if (flags & 1)
         deallocate(this);
     return this;
@@ -290,7 +290,7 @@ extern "C" float g_distance_share;
 extern "C" float g_slope_share;
 extern "C" float g_distance_slope_limit;
 
-void MapEditor::FUN_006a1c30()
+void MapEditor::destruct()
 {
     int i;
     set_vftable(this, &vftable);
@@ -316,7 +316,7 @@ void MapEditor::FUN_006a1c30()
         if (pages[i])
             pages[i]->give_up();
     let_go_all(point_objects, 16);
-    field_10ac.destruct_called();
+    artefacts.destruct_called();
     neutral_objects.destruct_called();
     race_3_units.destruct_called();
     race_2_units.destruct_called();
@@ -325,12 +325,12 @@ void MapEditor::FUN_006a1c30()
     end((ByteTextList *)&race_2_buildings);
     end((ByteTextList *)&race_1_buildings);
     let_go(held_object);
-    let_go(field_e04);
+    let_go(last_joined_building);
     let_go(chosen);
-    destruct();
+    GameInterface::destruct();
 }
 
-MenuWindow *MapEditor::FUN_006a1bf0()
+MenuWindow *MapEditor::own_get_menu_window()
 {
     return menu;
 }
@@ -368,23 +368,23 @@ void MapEditor::drop_chosen_and_marks()
             order_marks.hide_place();
             can_put = 0;
             if (tunnel_size <= 1)
-                order_marks.FUN_00539490(2);
+                order_marks.begin_narrow_tunnel(2);
             else
-                order_marks.FUN_00539450(2);
+                order_marks.begin_wide_tunnel(2);
         }
     } else if (held_object) {
         select_only(0, 1);
         clear(held_object, g_null_object_editor);
-        clear(field_e04, g_null_object_editor);
+        clear(last_joined_building, g_null_object_editor);
     }
 }
 
-int MapEditor::FUN_006b2760(int x, int y, int keys)
+int MapEditor::own_left_dragged(int x, int y, int keys)
 {
     return 1;
 }
 
-int MapEditor::FUN_006b2770(const Position *position, int keys)
+int MapEditor::own_right_released_on_map(const Position *position, int keys)
 {
     if (right_button_down) {
         right_button_down = 0;
@@ -513,7 +513,7 @@ void GameInterface::screen_size_changed()
         show_mode(editor);
 }
 
-void MapEditor::FUN_006c5970(int show)
+void MapEditor::show_preview(int show)
 {
     if (page == 2 || page == 3 && g_editor_bits & 0x1a800) {
         if (g_editor_preview)
@@ -526,7 +526,7 @@ void MapEditor::FUN_006c5970(int show)
 // --- its dialogs ------------------------------------------------------------
 
 extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int version);
-extern "C" const WCHAR DAT_007544e0[];   // "!%s"
+extern "C" const WCHAR g_invalid_name_format[];  // "!%s"
 extern "C" const char g_editor_invalid_name_key[];  // "translateEditorInvalidName"
 
 // The procedure of the dialog a level is saved with, by the name in its
@@ -550,7 +550,7 @@ extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, i
         WideText invalid;
         invalid.init();
         look_up_text(&invalid, g_editor_invalid_name_key);
-        format_wide(&name, DAT_007544e0, invalid.buffer->text);
+        format_wide(&name, g_invalid_name_format, invalid.buffer->text);
         dialog->set_wide_text(0x46c, &name);
         invalid.release();
     }
@@ -574,7 +574,7 @@ extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, i
 }
 
 // A window's procedure that does what every dialog's does
-extern "C" int __stdcall FUN_006c5050(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall pass_to_default_procedure(Dialog *window, unsigned message, int id, int param)
 {
     return default_dialog_procedure(window, message, id, param);
 }
@@ -618,14 +618,14 @@ void MapEditor::refresh_buildings(PlayerPart *part)
         while (List<ByDestructor>::next_live(*list, index)) {
             Building *building = (Building *)(*list)->elements[index];
             if (building->seeks_source)
-                building->FUN_00425590();
+                building->look_for_source_now();
         }
         list = part->get_carried_buildings();
         index = -1;
         while (List<Inline>::next_live(*list, index)) {
             Building *building = (Building *)(*list)->elements[index];
             if (building->seeks_source)
-                building->FUN_00425590();
+                building->look_for_source_now();
         }
     }
 }
@@ -640,7 +640,7 @@ void MapEditor::level_left(Level *level, int how)
     clear(held_object, g_null_object_editor);
     show_part(0);
     clear(chosen, g_null_object_editor);
-    clear(field_e04, g_null_object_editor);
+    clear(last_joined_building, g_null_object_editor);
     for (int i = 0; i < 16; i++) {
         clear(point_objects[i], g_null_object_editor);
         if (g_players[i])

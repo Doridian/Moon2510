@@ -19,7 +19,7 @@
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
 extern "C" int g_shortcuts_in_tips;     // the keys in them,
-extern "C" int DAT_00746590;            // the buildings' numbers
+extern "C" int g_shows_building_numbers;  // the buildings' numbers
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
 extern "C" const WCHAR g_line_end[];    // the end of a line
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
@@ -35,7 +35,7 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
         return;
     }
     if (IS_A(object, OBJECT_UNIT_LIST)) {
-        ((UnitList *)object)->FUN_004c15a0(name);
+        ((UnitList *)object)->get_title(name);
         return;
     }
     int id;
@@ -61,9 +61,9 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
 
 // The words of the text broken now
 extern "C" WideTextArrayInUse g_broken_words;
-extern "C" BYTE DAT_00781194;
+extern "C" BYTE g_wrap_text_statics;
 
-void __cdecl FUN_004e1f80()
+void __cdecl destruct_broken_words()
 {
     g_broken_words.destruct();
 }
@@ -89,11 +89,11 @@ static __forceinline void add_word(const WideText *word)
 extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
                                    int most_lines, int marked)
 {
-    if (!(DAT_00781194 & 1)) {
-        DAT_00781194 |= 1;
+    if (!(g_wrap_text_statics & 1)) {
+        g_wrap_text_statics |= 1;
         g_broken_words.construct();
         set_vftable(&g_broken_words, &WideTextArrayInUse::vftable);
-        register_exit(FUN_004e1f80);
+        register_exit(destruct_broken_words);
     }
     GameFont *font = look->called_font_first(0);
     forget_words();
@@ -178,7 +178,7 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
     START_STATIC(name, g_refresh_command_texts_statics, bit, destroyed)        \
     name.ref(&command->description);                                           \
     wrap_text(&name, half_tip_width * 2, g_looks[19], -1, 0);                  \
-    if (command->field_10 && g_shortcuts_in_tips) {                            \
+    if (command->works_by_key && g_shortcuts_in_tips) {                        \
         int place = g_command_places[command->command_type];                   \
         if (place != -1 && g_command_keys[place].command_number && g_command_keys[place].key) { \
             START_STATIC(keys, g_refresh_command_texts_statics, bit_2, destroyed_2) \
@@ -216,7 +216,7 @@ void SelectionPage::refresh_command_texts(int tips_too)
         if (index >= commands->count)
             continue;
         MenuCommand *command = &commands->elements[index];
-        if (!command->field_8) {
+        if (!command->units_differ) {
             if (same(command->command_name, g_former_command_text.buffer->text))
                 continue;
             button->set_text(&command->command_name);
@@ -274,7 +274,7 @@ void SelectionPage::show_object_texts(CountedObject *object)
             picture_text->set_text(&g_object_description_text);
         }
         if (IS_A(object, OBJECT_BUILDING)
-            && ((Building *)object)->number != -1 && is_own && DAT_00746590) {
+            && ((Building *)object)->number != -1 && is_own && g_shows_building_numbers) {
             if (g_interface->get_part()->is_base == 1) {
                 FORMAT(g_interface_our_base_prefix_in_selectedtext_text, g_show_object_texts_statics, 2,
                        destruct_interface_our_base_prefix_in_selectedtext_text,
@@ -291,19 +291,19 @@ void SelectionPage::show_object_texts(CountedObject *object)
             name_text->set_text(&empty);
             empty.release();
         }
-        if (!field_1d9) {
+        if (!is_unit_list) {
             MapObject *hit = (MapObject *)object;
             shown_hit_points = 0xdefabcde;
             shown_shield = 0xefabcdef;
-            field_230 = 0xfabcdefa;
+            shown_most_shield = 0xfabcdefa;
             shown_armour = 0xabcdefab;
             shown_hit_points = hit->GetHP();
             shown_shield = hit->max_hp();
-            field_230 = hit->GetShield();
+            shown_most_shield = hit->GetShield();
             shown_armour = hit->get_max_shield();
-            set_bars(shown_hit_points, shown_shield, field_230, shown_armour);
+            set_bars(shown_hit_points, shown_shield, shown_most_shield, shown_armour);
         }
-    } else if (!field_1d9) {
+    } else if (!is_unit_list) {
         show_object_values((MapObject *)object);
     } else {
         shown_state = 0xabcdefab;
@@ -311,15 +311,15 @@ void SelectionPage::show_object_texts(CountedObject *object)
         field_224 = 0xcdefabcd;
         shown_hit_points = 0xdefabcde;
         shown_shield = 0xefabcdef;
-        field_230 = 0xfabcdefa;
+        shown_most_shield = 0xfabcdefa;
         shown_armour = 0xabcdefab;
-        field_238 = 0xbcdefabc;
-        field_23c = 0xcdefabcd;
-        field_240 = 0xdefabcde;
-        field_244 = 0xefabcdef;
-        field_248 = 0xfabcdefa;
-        ((UnitList *)object)->FUN_004c2eb0(&shown_shield, &field_230, &shown_hit_points, &shown_armour);
-        show_group_texts(shown_hit_points, shown_shield, field_230, shown_armour);
+        shown_damage = 0xbcdefabc;
+        shown_range = 0xcdefabcd;
+        shown_ammunition = 0xdefabcde;
+        shown_mines = 0xefabcdef;
+        shown_resources = 0xfabcdefa;
+        ((UnitList *)object)->add_up(&shown_shield, &shown_most_shield, &shown_hit_points, &shown_armour);
+        show_group_texts(shown_hit_points, shown_shield, shown_most_shield, shown_armour);
     }
 }
 
@@ -366,7 +366,7 @@ void SelectionPage::refresh()
         return;
     if (shown_kind != 2) {
         if (g_picture_replaces_texts) {
-            if (!field_1d9) {
+            if (!is_unit_list) {
                 int hp, most, shield, most_shield;
                 if (g_selected_object) {
                     MapObject *object = (MapObject *)g_selected_object;
@@ -375,43 +375,43 @@ void SelectionPage::refresh()
                     shield = object->GetShield();
                     most_shield = object->get_max_shield();
                 }
-                if (shown_hit_points != hp || shown_shield != most || field_230 != shield
+                if (shown_hit_points != hp || shown_shield != most || shown_most_shield != shield
                     || shown_armour != most_shield) {
                     shown_hit_points = hp;
                     shown_shield = most;
-                    field_230 = shield;
+                    shown_most_shield = shield;
                     shown_armour = most_shield;
                     set_bars(hp, most, shield, most_shield);
                 }
             }
-        } else if (!field_1d9) {
+        } else if (!is_unit_list) {
             int state, hp, shield, max_shield, armour, damage, range, ammo, mines, resources;
             get_object_values((MapObject *)g_selected_object, &state, &hp, &shield, &max_shield, &armour,
                               &damage, &range, &ammo, &mines, &resources);
             if (shown_state != state || shown_hit_points != hp || shown_shield != shield
-                || field_230 != max_shield || shown_armour != armour || field_238 != damage
-                || field_23c != range || field_240 != ammo
-                || field_244 != mines || field_248 != resources) {
+                || shown_most_shield != max_shield || shown_armour != armour || shown_damage != damage
+                || shown_range != range || shown_ammunition != ammo
+                || shown_mines != mines || shown_resources != resources) {
                 shown_state = state;
                 shown_hit_points = hp;
                 shown_shield = shield;
-                field_230 = max_shield;
+                shown_most_shield = max_shield;
                 shown_armour = armour;
-                field_238 = damage;
-                field_23c = range;
-                field_240 = ammo;
-                field_244 = mines;
-                field_248 = resources;
+                shown_damage = damage;
+                shown_range = range;
+                shown_ammunition = ammo;
+                shown_mines = mines;
+                shown_resources = resources;
                 show_values(state, hp, shield, max_shield, armour, damage, range, ammo, mines, resources);
             }
         } else {
             int hp, most, count, ammo;
-            ((UnitList *)g_selected_object)->FUN_004c2eb0(&hp, &most, &count, &ammo);
-            if (shown_hit_points != count || shown_shield != hp || field_230 != most || shown_armour
+            ((UnitList *)g_selected_object)->add_up(&hp, &most, &count, &ammo);
+            if (shown_hit_points != count || shown_shield != hp || shown_most_shield != most || shown_armour
                 != ammo) {
                 shown_hit_points = count;
                 shown_shield = hp;
-                field_230 = most;
+                shown_most_shield = most;
                 shown_armour = ammo;
                 show_group_texts(count, hp, most, ammo);
             }
@@ -582,7 +582,7 @@ STATIC_TEXT(g_tab_selection_tip_text, destruct_tab_selection_tip_text)
 STATIC_TEXT(g_tab_platoons_tip_in_selectedtext_2_text, destruct_tab_platoons_tip_in_selectedtext_2_text)
 
 #define TAB_TIP(text, bit, destroyed, key)                                     \
-    FORMAT(text, DAT_0078115c, bit, destroyed, key)                            \
+    FORMAT(text, g_make_tab_tips_statics, bit, destroyed, key)                 \
     g_tab_tip_text.ref(&text);
 
 // The tips of the panel's tabs made again, if the options have them and the
@@ -594,7 +594,7 @@ void SelectionPage::make_tab_tips()
         || ((g_panels_shown & 3) != 2 && (g_panels_shown & 3) != 3))
         return;
     RECT rect = { 0, 0, 0, 0 };
-    START_STATIC(g_tab_tip_text, DAT_0078115c, 1, destruct_tab_tip_text)
+    START_STATIC(g_tab_tip_text, g_make_tab_tips_statics, 1, destruct_tab_tip_text)
     TabControl *tabs = (TabControl *)parent();
     Dialog *page;
     for (int i = 0; (page = tabs->page(i)) != 0; i++) {
@@ -690,7 +690,7 @@ void SelectionPage::show_commands_from(int first)
     int before = 0;
     int i;
     for (i = 0; i < commands->count; i++) {
-        if (elsewhere(commands->elements[i].command_type) || commands->elements[i].field_c)
+        if (elsewhere(commands->elements[i].command_type) || commands->elements[i].is_hidden)
             continue;
         if (before == first)
             break;
@@ -699,7 +699,7 @@ void SelectionPage::show_commands_from(int first)
     int id = first + 0x6180;
     for (; i < commands->count; i++) {
         MenuCommand *command = &commands->elements[i];
-        if (elsewhere(command->command_type) || command->field_c)
+        if (elsewhere(command->command_type) || command->is_hidden)
             continue;
         place.left = x;
         place.right = half_tip_width + x;
@@ -707,7 +707,7 @@ void SelectionPage::show_commands_from(int first)
         place.bottom = y + height;
         START_STATIC(g_command_group_default_text, g_show_commands_from_statics, 1,
                      destruct_command_group_default_text)
-        if (!command->field_8)
+        if (!command->units_differ)
             g_command_group_default_text.ref(&command->command_name);
         else if (command->second_name.buffer->length)
             g_command_group_default_text.ref(&command->second_name);
@@ -720,7 +720,7 @@ void SelectionPage::show_commands_from(int first)
         if (g_command_tips_shown) {
             if (!command->description.buffer->length) {
                 command_tips.add_window(0);
-                field_160.add(0);
+                commands_with_tip.add(0);
                 WideText empty;
                 empty.init();
                 add_text((WideTextArrayInUse *)&command_tip_texts, &empty);
@@ -730,7 +730,7 @@ void SelectionPage::show_commands_from(int first)
                 g_command_tip_text.ref(&command->description);
                 ControlTip *tip = new_tip();
                 wrap_text(&g_command_tip_text, half_tip_width * 2, g_looks[19], -1, 0);
-                if (command->field_10 && g_shortcuts_in_tips) {
+                if (command->works_by_key && g_shortcuts_in_tips) {
                     int key = g_command_places[command->command_type];
                     if (key != -1 && g_command_keys[key].command_number && g_command_keys[key].key) {
                         START_STATIC(g_command_tip_keys_text, g_show_commands_from_statics, 4,
@@ -745,7 +745,7 @@ void SelectionPage::show_commands_from(int first)
                 if (!on)
                     tip->set_on(0);
                 command_tips.add_window(tip);
-                field_160.add(1);
+                commands_with_tip.add(1);
                 add_text((WideTextArrayInUse *)&command_tip_texts, &g_command_tip_text);
             }
         }
@@ -875,7 +875,8 @@ void SelectionPage::refresh_transporter_text()
     }
     LONG_OR_SHORT(g_transporter_format_text, g_transporter_count_units_long_text, 0x80,
                   destruct_transporter_count_units_long_text,
-                  "translateTransporterCountUnitsLong", g_transporter_count_units_short_text, DAT_007811a0, 1,
+                  "translateTransporterCountUnitsLong", g_transporter_count_units_short_text,
+                  g_refresh_transporter_text_statics_2, 1,
                   destruct_transporter_count_units_short_text, "translateTransporterCountUnitsShort",
                   g_refresh_transporter_text_statics)
     format_wide(&g_transporter_line_text, g_transporter_format_text.buffer->text, shown_values[3],
@@ -888,10 +889,11 @@ void SelectionPage::refresh_transporter_text()
     }
     LONG_OR_SHORT(g_transporter_format_text, g_transporter_money_inside_long_text, 2,
                   destruct_transporter_money_inside_long_text,
-                  "translateTransporterMoneyInsideLong", g_transporter_money_inside_short_text, DAT_007811a0,
+                  "translateTransporterMoneyInsideLong", g_transporter_money_inside_short_text,
+                  g_refresh_transporter_text_statics_2,
                   4,
                   destruct_transporter_money_inside_short_text, "translateTransporterMoneyInsideShort",
-                  DAT_007811a0)
+                  g_refresh_transporter_text_statics_2)
     format_wide(&g_transporter_line_text, g_transporter_format_text.buffer->text, shown_values[5]);
     g_transporter_text.append(g_transporter_line_text.buffer->text);
     g_transporter_text.append(L"\n");

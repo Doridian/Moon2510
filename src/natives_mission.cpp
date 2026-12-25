@@ -31,8 +31,8 @@ extern "C" const char g_get_point_y_name[];  // GetPointY
 extern "C" const char g_get_point_z_name[];  // GetPointZ
 extern "C" const char g_enable_end_mission_button_name[];  // EnableEndMissionButton
 
-extern "C" void FUN_005722f0();         // sets DAT_009d08dc and clears DAT_009d08d8
-extern "C" void __stdcall FUN_005722c0(int first, int second);
+extern "C" void end_mission_by_script();  // sets g_mission_end_asked and clears g_mission_end_asked_by_button
+extern "C" void __stdcall tell_campaign(int first, int second);
 
 // Its level's index; 0 with no level
 extern "C" int __stdcall GetWorldNum(Mission *mission)
@@ -63,8 +63,8 @@ extern "C" void __stdcall SetTimer(Mission *mission, int timer, int ticks)
 extern "C" void __stdcall EndMission(Mission *mission, int value)
 {
     if (mission) {
-        mission->field_78 = value;
-        FUN_005722f0();
+        mission->result = value;
+        end_mission_by_script();
         return;
     }
     ReportScriptError_I(g_end_mission_name, 0, value);
@@ -79,9 +79,9 @@ extern "C" PlayerPart *__stdcall GetPlayer(Mission *mission, int number)
 }
 
 // An unnamed native: passes its two words on
-extern "C" void __stdcall FUN_00590740(int first, int second)
+extern "C" void __stdcall native_tell_campaign(int first, int second)
 {
-    FUN_005722c0(first, second);
+    tell_campaign(first, second);
 }
 
 extern "C" void __stdcall EnableGoal(Mission *mission, int goal, int enabled)
@@ -193,7 +193,7 @@ extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enabl
 extern "C" void __stdcall EnableEndMissionButton_872(Mission *mission, int enable, int value)
 {
     if (mission) {
-        mission->field_78 = value;
+        mission->result = value;
         if (enable) {
             mission->mission_flags |= MISSION_END_BUTTON;
             return;
@@ -213,10 +213,11 @@ PlayerPart *Player::part_in(int level)
 
 extern "C" const char g_get_mission_time_name[];  // GetMissionTime
 extern "C" const char g_resources_left_in_money_name[];  // ResourcesLeftInMoney
-extern "C" int g_resource_load;         // ResourcesLeftInMoney divides by it; FUN_005912e0 sets it
+extern "C" int g_resource_load;         // ResourcesLeftInMoney divides by it; native_set_resource_load sets
+                                        // it
 extern "C" int g_money_per_load;        // ResourcesLeftInMoney multiplies by it
-extern "C" int g_computer_level;        // FUN_00572a00 returns it
-extern "C" int g_campaign_mesh_index;   // FUN_00572a30 sets it, 0 to 255
+extern "C" int g_computer_level;        // native_computer_level returns it
+extern "C" int g_campaign_mesh_index;   // native_set_campaign_meshes sets it, 0 to 255
 
 extern "C" int __stdcall GetMissionTime(Mission *mission)
 {
@@ -236,18 +237,18 @@ extern "C" int __stdcall ResourcesLeftInMoney(Mission *mission)
 
 // These three are registered without the script's object (flag 1)
 
-extern "C" int __stdcall FUN_00572a00()
+extern "C" int __stdcall native_computer_level()
 {
     return g_computer_level;
 }
 
-extern "C" void __stdcall FUN_00572a30(int index)
+extern "C" void __stdcall native_set_campaign_meshes(int index)
 {
     if (index >= 0 && index < 256)
         g_campaign_mesh_index = index;
 }
 
-extern "C" void __stdcall FUN_005912e0(int load)
+extern "C" void __stdcall native_set_resource_load(int load)
 {
     g_resource_load = load;
 }
@@ -258,68 +259,76 @@ extern "C" void __stdcall Snow(Mission *mission, int x, int y, int radius, int g
                                int fade, int strength)
 {
     if (mission) {
-        mission->level->FUN_00567f10(x, y, radius, grow, stay, fade, strength);
+        mission->level->add_snow(x, y, radius, grow, stay, fade, strength);
         return;
     }
     ReportScriptError_IIIIIII(g_snow_name, 0, x, y, radius, grow, stay, fade, strength);
 }
 
 extern "C" const char g_create_artefact_name[];  // CreateArtefact
-extern "C" void __stdcall FUN_004165d0(const char *name, int a, int b, int layer, int c, int d, int e);
+extern "C" void __stdcall make_delayed_object_by_name(const char *name, int a, int b, int layer, int c, int d,
+                                                      int e);
 
-// Its arguments, and -1, to FUN_004165d0; the layer is 0 or 1
+// Its arguments, and -1, to make_delayed_object_by_name; the layer is 0 or 1
 extern "C" void __stdcall CreateArtefact(Mission *mission, const char *name, int x, int y,
                                          int layer, int script_number, int message_kind)
 {
     if (mission && (layer == 0 || layer == 1)) {
-        FUN_004165d0(name, x, y, layer, script_number, message_kind, -1);
+        make_delayed_object_by_name(name, x, y, layer, script_number, message_kind, -1);
         return;
     }
     ReportScriptError_SIIIII(g_create_artefact_name, mission, name, x, y, layer, script_number,
                              message_kind);
 }
 
-// Registered without the script's object (flag 1): native_assign and FUN_00469510
+// Registered without the script's object (flag 1): native_assign and make_game_player
 // with some of their arguments fixed
 
-extern "C" void __stdcall native_assign(int index, const char *mission_name,
-                                        const char *script_name, const char *text_key, int groups,
-                                        int longitude, int latitude, int time_1, int time_2,
-                                        int time_3, int next_1, int next_2, int next_3, int next_4);
+extern "C" void __stdcall native_add_mission_with_four_next(int index, const char *mission_name,
+                                                            const char *script_name, const char *text_key,
+                                                            int groups,
+                                                            int longitude, int latitude, int time_1,
+                                                            int time_2,
+                                                            int time_3, int next_1, int next_2, int next_3,
+                                                            int next_4);
 
-extern "C" void __stdcall FUN_00571b20(int index, const char *mission_name, const char *script_name,
-                                       const char *text_key, int groups, int longitude,
-                                       int latitude, int time_1, int time_2, int time_3)
+extern "C" void __stdcall native_add_mission(int index, const char *mission_name, const char *script_name,
+                                             const char *text_key, int groups, int longitude,
+                                             int latitude, int time_1, int time_2, int time_3)
 {
-    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
-                  time_2, time_3, -1, -1, -1, -1);
+    native_add_mission_with_four_next(index, mission_name, script_name, text_key, groups, longitude, latitude,
+                                      time_1,
+                                      time_2, time_3, -1, -1, -1, -1);
 }
 
-extern "C" void __stdcall FUN_00571ae0(int index, const char *mission_name, const char *script_name,
-                                       const char *text_key, int groups, int longitude,
-                                       int latitude, int time_1, int time_2, int time_3, int next_1)
+extern "C" void __stdcall native_add_mission_with_next(int index, const char *mission_name,
+                                                       const char *script_name,
+                                                       const char *text_key, int groups, int longitude,
+                                                       int latitude, int time_1, int time_2, int time_3,
+                                                       int next_1)
 {
-    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
-                  time_2, time_3, next_1, -1, -1, -1);
+    native_add_mission_with_four_next(index, mission_name, script_name, text_key, groups, longitude, latitude,
+                                      time_1,
+                                      time_2, time_3, next_1, -1, -1, -1);
 }
 
 // a 0 to 14, b 1 to 3; the string isn't used
-extern "C" void __stdcall FUN_005723a0(int number, int race, int by_computer, const char *)
+extern "C" void __stdcall native_make_player(int number, int race, int by_computer, const char *)
 {
     if ((race == 1 || race == 2 || race == 3) && number >= 0 && number < 15)
-        FUN_00469510(number, number, race, by_computer ? PLACE_COMPUTER : 0, by_computer == 0, 1,
-                     0);
+        make_game_player(number, number, race, by_computer ? PLACE_COMPUTER : 0, by_computer == 0, 1,
+                         0);
 }
 
-extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
+extern "C" void __stdcall load_mission_as_level(int a, int b, int c);
 
-extern "C" void __stdcall FUN_00572280(int index, int mission, int player)
+extern "C" void __stdcall native_load_mission_for_player(int index, int mission, int player)
 {
     if (index >= 0 && index < 4) {
         if (index == 0)
-            DAT_009d0900 = mission;
+            g_first_level_mission = mission;
         if (mission < g_mission_count && mission >= 0)
-            FUN_00571f70(index, mission, player);
+            load_mission_as_level(index, mission, player);
     }
 }
 
@@ -429,24 +438,27 @@ extern "C" void __stdcall DamageArea(Mission *mission, unsigned players, int x, 
     ReportScriptError_IIIIII(g_damage_area_name, mission, players, x, y, layer, radius, amount);
 }
 
-extern "C" int g_levels_taking_part;    // FUN_00572550 sets it
+extern "C" int g_levels_taking_part;    // native_set_levels_taking_part sets it
 
-extern "C" void __stdcall FUN_00572550(int level_bits)
+extern "C" void __stdcall native_set_levels_taking_part(int level_bits)
 {
     g_levels_taking_part = level_bits;
 }
 
-extern "C" void __stdcall FUN_00571aa0(int index, const char *mission_name, const char *script_name,
-                                       const char *text_key, int groups, int longitude,
-                                       int latitude, int time_1, int time_2, int time_3, int next_1,
-                                       int next_2)
+extern "C" void __stdcall native_add_mission_with_two_next(int index, const char *mission_name,
+                                                           const char *script_name,
+                                                           const char *text_key, int groups, int longitude,
+                                                           int latitude, int time_1, int time_2, int time_3,
+                                                           int next_1,
+                                                           int next_2)
 {
-    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
-                  time_2, time_3, next_1, next_2, -1, -1);
+    native_add_mission_with_four_next(index, mission_name, script_name, text_key, groups, longitude, latitude,
+                                      time_1,
+                                      time_2, time_3, next_1, next_2, -1, -1);
 }
 
 // The text, as a string of the game's, to the game object (GameInterface::show_text)
-extern "C" void __stdcall FUN_005723f0(const char *text)
+extern "C" void __stdcall native_show_film(const char *text)
 {
     if (text && g_interface) {
         ByteText string;
@@ -456,9 +468,9 @@ extern "C" void __stdcall FUN_005723f0(const char *text)
     }
 }
 
-extern "C" int g_can_choose_mission;    // FUN_00572540 sets it
+extern "C" int g_can_choose_mission;    // native_set_can_choose_mission sets it
 
-extern "C" void __stdcall FUN_00572540(int can_choose)
+extern "C" void __stdcall native_set_can_choose_mission(int can_choose)
 {
     g_can_choose_mission = can_choose;
 }
@@ -477,21 +489,24 @@ extern "C" int __stdcall IsGoalEnabled(Mission *mission, int goal)
 
 // The table at g_mission_table (src/mission.h): flag 1 natives
 
-extern "C" void __stdcall FUN_005715d0(int index);  // the table grown to the index
+extern "C" void __stdcall grow_mission_table(int index);  // the table grown to the index
 
-extern "C" void __stdcall native_assign(int index, const char *mission_name,
-                                        const char *script_name, const char *text_key, int groups,
-                                        int longitude, int latitude, int time_1, int time_2,
-                                        int time_3, int next_1, int next_2, int next_3, int next_4)
+extern "C" void __stdcall native_add_mission_with_four_next(int index, const char *mission_name,
+                                                            const char *script_name, const char *text_key,
+                                                            int groups,
+                                                            int longitude, int latitude, int time_1,
+                                                            int time_2,
+                                                            int time_3, int next_1, int next_2, int next_3,
+                                                            int next_4)
 {
-    FUN_005715d0(index);
+    grow_mission_table(index);
     g_mission_entries[index].state_bits = 0;
-    g_mission_entries[index].file_name.assign(script_name);
-    g_mission_entries[index].field_4.assign(mission_name);
+    g_mission_entries[index].script_name.assign(script_name);
+    g_mission_entries[index].mission_name.assign(mission_name);
     look_up_text(&g_mission_entries[index].text, text_key);
-    g_mission_entries[index].field_10 = groups;
-    g_mission_entries[index].field_14 = longitude;
-    g_mission_entries[index].field_18 = latitude;
+    g_mission_entries[index].group_bits = groups;
+    g_mission_entries[index].longitude = longitude;
+    g_mission_entries[index].latitude = latitude;
     g_mission_entries[index].travel_times[0] = time_1;
     g_mission_entries[index].travel_times[1] = time_2;
     g_mission_entries[index].travel_times[2] = time_3;
@@ -501,93 +516,96 @@ extern "C" void __stdcall native_assign(int index, const char *mission_name,
     g_mission_entries[index].travel_times[6] = next_4;
 }
 
-extern "C" void __stdcall FUN_00571a50(int index, const char *mission_name, const char *script_name,
-                                       const char *text_key, int groups, int longitude,
-                                       int latitude, int time_1, int time_2, int time_3, int next_1,
-                                       int next_2, int next_3)
+extern "C" void __stdcall native_add_mission_with_three_next(int index, const char *mission_name,
+                                                             const char *script_name,
+                                                             const char *text_key, int groups, int longitude,
+                                                             int latitude, int time_1, int time_2, int time_3,
+                                                             int next_1,
+                                                             int next_2, int next_3)
 {
-    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
-                  time_2, time_3, next_1, next_2, next_3, -1);
+    native_add_mission_with_four_next(index, mission_name, script_name, text_key, groups, longitude, latitude,
+                                      time_1,
+                                      time_2, time_3, next_1, next_2, next_3, -1);
 }
 
-extern "C" void __stdcall FUN_00571b60(int index, int set)
+extern "C" void __stdcall native_offer_mission(int index, int set)
 {
     set_entry_bits(index, MISSION_IS_OFFERED, set);
 }
 
-extern "C" void __stdcall FUN_00571bb0(int index, int set)
+extern "C" void __stdcall native_open_mission(int index, int set)
 {
     set_entry_bits(index, MISSION_IS_OPEN, set);
 }
 
 // Every entry offered, or no longer, whose groups under the mask are these
-extern "C" void __stdcall FUN_00571c00(unsigned mask, unsigned bits, int set)
+extern "C" void __stdcall native_offer_missions_matching(unsigned mask, unsigned bits, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits)
+        if ((g_mission_entries[i].group_bits & mask) == bits)
             set_entry_bits(i, MISSION_IS_OFFERED, set);
 }
 
 // Every entry with any group of the mask
-extern "C" void __stdcall FUN_00571c70(unsigned mask, int set)
+extern "C" void __stdcall native_offer_missions_with_any(unsigned mask, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if (g_mission_entries[i].field_10 & mask)
+        if (g_mission_entries[i].group_bits & mask)
             set_entry_bits(i, MISSION_IS_OFFERED, set);
 }
 
-extern "C" void __stdcall FUN_00571cd0(unsigned mask, unsigned bits, int set)
+extern "C" void __stdcall native_open_missions_matching(unsigned mask, unsigned bits, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits)
+        if ((g_mission_entries[i].group_bits & mask) == bits)
             set_entry_bits(i, MISSION_IS_OPEN, set);
 }
 
-extern "C" void __stdcall FUN_00571d40(unsigned mask, int set)
+extern "C" void __stdcall native_open_missions_with_any(unsigned mask, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if (g_mission_entries[i].field_10 & mask)
+        if (g_mission_entries[i].group_bits & mask)
             set_entry_bits(i, MISSION_IS_OPEN, set);
 }
 
 // Whether an entry with any bit of the mask is open
-extern "C" int __stdcall FUN_00571da0(unsigned mask)
+extern "C" int __stdcall native_has_open_mission_with_any(unsigned mask)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask)
+        if ((g_mission_entries[i].group_bits & mask)
             && (g_mission_entries[i].state_bits & MISSION_IS_OPEN))
             return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00571de0(unsigned mask)
+extern "C" int __stdcall native_has_offered_mission_with_any(unsigned mask)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask)
+        if ((g_mission_entries[i].group_bits & mask)
             && (g_mission_entries[i].state_bits & MISSION_IS_OFFERED))
             return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00571e20(unsigned mask, unsigned bits)
+extern "C" int __stdcall native_has_open_mission_matching(unsigned mask, unsigned bits)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits
+        if ((g_mission_entries[i].group_bits & mask) == bits
             && (g_mission_entries[i].state_bits & MISSION_IS_OPEN))
             return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00571e70(unsigned mask, unsigned bits)
+extern "C" int __stdcall native_has_offered_mission_matching(unsigned mask, unsigned bits)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits
+        if ((g_mission_entries[i].group_bits & mask) == bits
             && (g_mission_entries[i].state_bits & MISSION_IS_OFFERED))
             return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00571ec0(int index, int which)
+extern "C" int __stdcall native_next_mission(int index, int which)
 {
     if (index < g_mission_count && which < 4)
         return g_mission_entries[index].travel_times[3 + which];
@@ -595,23 +613,23 @@ extern "C" int __stdcall FUN_00571ec0(int index, int which)
 }
 
 // No check of the index
-extern "C" int __stdcall FUN_00571f20(int index)
+extern "C" int __stdcall native_is_mission_open(int index)
 {
     return g_mission_entries[index].state_bits & MISSION_IS_OPEN;
 }
 
-extern "C" int __stdcall FUN_00571f40(int index)
+extern "C" int __stdcall native_is_mission_offered(int index)
 {
     return g_mission_entries[index].state_bits & MISSION_IS_OFFERED;
 }
 
-extern "C" int __stdcall FUN_00571f60()
+extern "C" int __stdcall native_present_mission()
 {
-    return DAT_009d0900;
+    return g_first_level_mission;
 }
 
 // Bits 0 to 3
-extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
+extern "C" void __stdcall native_set_mission_outcome(int index, unsigned value)
 {
     if (index < g_mission_count && !(value & ~MISSION_OUTCOME)) {
         g_mission_entries[index].state_bits &= ~MISSION_OUTCOME;
@@ -619,24 +637,24 @@ extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
     }
 }
 
-extern "C" int __stdcall FUN_00572ae0(int index)
+extern "C" int __stdcall native_get_mission_outcome(int index)
 {
     if (index < g_mission_count)
         return g_mission_entries[index].state_bits & MISSION_OUTCOME;
     return 0;
 }
 
-// As FUN_00572280, with -1
-extern "C" int DAT_009d08d4;
+// As native_load_mission_for_player, with -1
+extern "C" int g_last_save_is_due;
 
-extern "C" void __stdcall FUN_00572240(int index, int mission)
+extern "C" void __stdcall native_load_mission(int index, int mission)
 {
     if (index >= 0 && index < 4) {
         if (index == 0)
-            DAT_009d0900 = mission;
+            g_first_level_mission = mission;
         if (mission < g_mission_count && mission >= 0) {
-            FUN_00571f70(index, mission, -1);
-            DAT_009d08d4 = 1;
+            load_mission_as_level(index, mission, -1);
+            g_last_save_is_due = 1;
         }
     }
 }
@@ -684,15 +702,15 @@ extern "C" int __stdcall GetBottom(Mission *mission)
     return 0;
 }
 
-extern "C" unsigned __stdcall FUN_005715c0()
+extern "C" unsigned __stdcall native_world_tick()
 {
     return g_world_tick;
 }
 
-extern "C" void __stdcall FUN_00572a10(int time)
+extern "C" void __stdcall native_set_time_of_day(int time)
 {
     if (time >= 0 && time <= 0x3fff)
-        FUN_00469930(time);
+        set_time_of_day(time);
 }
 
 extern "C" const char g_set_console_text_name[];  // SetConsoleText
@@ -716,7 +734,7 @@ extern "C" void __stdcall Rain(Mission *mission, int x, int y, int radius, int g
                                int fade, int strength)
 {
     if (mission) {
-        mission->level->FUN_00567ee0(x, y, radius, grow, stay, fade, strength);
+        mission->level->add_rain(x, y, radius, grow, stay, fade, strength);
         return;
     }
     ReportScriptError_IIIIIII(g_rain_name, 0, x, y, radius, grow, stay, fade, strength);
@@ -729,15 +747,15 @@ extern "C" void __stdcall CreateArtefact2(Mission *mission, const char *name, in
                                           int layer, int c, int d, int e)
 {
     if (mission && (layer == 0 || layer == 1)) {
-        FUN_004165d0(name, x, y, layer, c, d, e);
+        make_delayed_object_by_name(name, x, y, layer, c, d, e);
         return;
     }
     ReportScriptError_SIIIII(g_create_artefact2_name, mission, name, x, y, layer, c, d);
 }
 
-extern "C" int g_research_divisor;      // FUN_00591310 sets it, above 0 only
+extern "C" int g_research_divisor;      // native_set_research_divisor sets it, above 0 only
 
-extern "C" void __stdcall FUN_00591310(int divisor)
+extern "C" void __stdcall native_set_research_divisor(int divisor)
 {
     if (divisor > 0)
         g_research_divisor = divisor;
@@ -747,11 +765,11 @@ extern "C" void __stdcall FUN_00591310(int divisor)
 // returned; __stdcall)
 extern "C" ByteText *__stdcall find_file_path(ByteText *out, const char *name);
 extern "C" void __stdcall set_movie(const char *name);
-extern "C" void __stdcall FUN_00657bf0(int a);
-extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
+extern "C" void __stdcall quit_after_game(int a);
+extern "C" void __stdcall end_game_with_text(const WCHAR *text);
 
-// The file to set_movie if it's found; FUN_00657b80 either way
-extern "C" void __stdcall FUN_005724d0(const char *name)
+// The file to set_movie if it's found; end_game_with_text either way
+extern "C" void __stdcall native_end_game_with_film(const char *name)
 {
     if (name) {
         ByteText path;
@@ -759,41 +777,42 @@ extern "C" void __stdcall FUN_005724d0(const char *name)
         path.release();
         if (found) {
             set_movie(name);
-            FUN_00657bf0(0);
+            quit_after_game(0);
         }
     }
-    FUN_00657b80(0);
+    end_game_with_text(0);
 }
 
 // Event n (0 to 8) to the scripts: function 11 + n of the copy at g_campaign_script,
 // and 14 + n of each level's mission's script
-extern "C" void __stdcall FUN_00572b10(int event, int value_1, int value_2, int value_3,
-                                       int value_4)
+extern "C" void __stdcall native_call_event_in_all_scripts(int event, int value_1, int value_2, int value_3,
+                                                           int value_4)
 {
     if (event >= 0 && event <= 8) {
         if (g_campaign_script)
-            FUN_006ce430(g_campaign_script, event + 12, value_1, value_2, value_3, value_4);
+            call_script_event_with_four(g_campaign_script, event + 12, value_1, value_2, value_3, value_4);
         for (int i = 0; i < 4; i++)
             if (g_levels[i] && g_levels[i]->mission->script)
-                FUN_006ce430(g_levels[i]->mission->script, event + 14, value_1, value_2, value_3,
-                             value_4);
+                call_script_event_with_four(g_levels[i]->mission->script, event + 14, value_1, value_2,
+                                            value_3,
+                                            value_4);
     }
 }
 
-extern "C" int __stdcall FUN_00572a50()
+extern "C" int __stdcall native_campaign_meshes()
 {
     return g_campaign_mesh_index;
 }
 
-extern "C" int DAT_00748e9c;            // FUN_005912f0 sets it, above 0 only
+extern "C" int g_research_cost_divisor;  // native_set_price_divisor sets it, above 0 only
 
-extern "C" void __stdcall FUN_005912f0(int divisor)
+extern "C" void __stdcall native_set_price_divisor(int divisor)
 {
     if (divisor > 0)
-        DAT_00748e9c = divisor;
+        g_research_cost_divisor = divisor;
 }
 
-extern "C" void __stdcall FUN_00571f00(int index, int ticks)
+extern "C" void __stdcall native_set_campaign_timer(int index, int ticks)
 {
     if (index < 8)
         g_campaign_timers[index] = ticks;
@@ -820,7 +839,7 @@ extern "C" const char g_meteor_name[];  // Meteor
 extern "C" void __stdcall Lighting(Mission *mission, int x, int y, int z)
 {
     if (mission) {
-        mission->level->FUN_00568050(x, y, z);
+        mission->level->strike_lightning(x, y, z);
         return;
     }
     ReportScriptError_III(g_lighting_name, 0, x, y, z);
@@ -829,7 +848,7 @@ extern "C" void __stdcall Lighting(Mission *mission, int x, int y, int z)
 extern "C" void __stdcall Meteor(Mission *mission, int x, int y, int z)
 {
     if (mission) {
-        mission->level->FUN_00568070(x, y, z);
+        mission->level->drop_meteor(x, y, z);
         return;
     }
     ReportScriptError_III(g_meteor_name, 0, x, y, z);
@@ -851,7 +870,7 @@ extern "C" const char g_wind_name[];    // Wind
 extern "C" void __stdcall Wind(Mission *mission, int a, int b, int c, int d, int e)
 {
     if (mission) {
-        mission->level->FUN_00568000(a, b, c, d, e);
+        mission->level->add_wind(a, b, c, d, e);
         return;
     }
     ReportScriptError_IIIII(g_wind_name, 0, a, b, c, d, e);
@@ -859,7 +878,7 @@ extern "C" void __stdcall Wind(Mission *mission, int a, int b, int c, int d, int
 
 
 // A text by its key to show_message_box
-extern "C" void __stdcall FUN_00572470(const char *key)
+extern "C" void __stdcall native_show_message(const char *key)
 {
     WideText text;
     text.init();
@@ -875,7 +894,7 @@ extern "C" void __stdcall MeteorRain(Mission *mission, int a, int b, int c, int 
                                      int f, int g, int h)
 {
     if (mission) {
-        mission->level->FUN_00567fc0(a, b, c, d, e, f, g, h, -1, -1);
+        mission->level->add_meteor_rain(a, b, c, d, e, f, g, h, -1, -1);
         return;
     }
     ReportScriptError_IIIIIIII(g_meteor_rain_name, 0, a, b, c, d, e, f, g, h);
@@ -885,7 +904,7 @@ extern "C" void __stdcall Storm(Mission *mission, int a, int b, int c, int d, in
                                 int f, int g, int h, int i)
 {
     if (mission) {
-        mission->level->FUN_00567f80(a, b, c, d, e, f, g, h, i);
+        mission->level->add_rain_storm(a, b, c, d, e, f, g, h, i);
         return;
     }
     ReportScriptError_IIIIIIIII(g_storm_name, 0, a, b, c, d, e, f, g, h, i);
@@ -908,34 +927,34 @@ extern "C" void __stdcall SetConsoleTextCol(Mission *mission, int colour, const 
 
 // --- Lost Souls' own --------------------------------------------------------
 
-extern "C" void __stdcall LS_0046b500(int a);
-extern "C" void __stdcall LS_0046b520();
-extern "C" void __stdcall LS_0046b530();
+extern "C" void __stdcall keep_progress_for_levels(int a);
+extern "C" void __stdcall hide_progress_after_level();
+extern "C" void __stdcall keep_briefing_picture();
 
-extern "C" void __stdcall LS_00574210(int levels)
+extern "C" void __stdcall native_keep_progress_for_levels(int levels)
 {
-    LS_0046b500(levels);
+    keep_progress_for_levels(levels);
 }
 
-extern "C" void __stdcall LS_00574220()
+extern "C" void __stdcall native_hide_progress_after_level()
 {
-    LS_0046b520();
+    hide_progress_after_level();
 }
 
-extern "C" void __stdcall LS_00574230()
+extern "C" void __stdcall native_keep_briefing_picture()
 {
-    LS_0046b530();
+    keep_briefing_picture();
 }
 
 // A player's colour, by its number
-extern "C" int __stdcall LS_00574370(int number)
+extern "C" int __stdcall native_colour_of_player(int number)
 {
     if (g_players[number])
         return g_players[number]->colour;
     return 0;
 }
 
-extern "C" void __stdcall LS_00574390(int number, int color)
+extern "C" void __stdcall native_set_colour_of_player(int number, int color)
 {
     if (g_players[number] && color >= 0 && color < 16)
         g_players[number]->colour = color;
@@ -944,7 +963,7 @@ extern "C" void __stdcall LS_00574390(int number, int color)
 extern "C" unsigned g_panels_shown;     // bits: the interface's, the panels shown
 
 // Bits 24 and 23 of the interface's (g_panels_shown), set to turn off what they're for
-extern "C" void __stdcall LS_00574520(int on)
+extern "C" void __stdcall native_enable_map_clicks(int on)
 {
     if (on)
         g_panels_shown &= ~0x1000000;
@@ -952,7 +971,7 @@ extern "C" void __stdcall LS_00574520(int on)
         g_panels_shown |= 0x1000000;
 }
 
-extern "C" void __stdcall LS_00574550(int on)
+extern "C" void __stdcall native_enable_view_mouse(int on)
 {
     if (on)
         g_panels_shown &= ~0x800000;
@@ -961,15 +980,15 @@ extern "C" void __stdcall LS_00574550(int on)
 }
 
 extern "C" int __stdcall play_track_next(const char *file);  // a track played (src/music.cpp)
-extern "C" void __stdcall LS_00689fb0(Sound *sound, int volume);    // at one of six volumes
+extern "C" void __stdcall play_sound_of_kind(Sound *sound, int volume);  // at one of six volumes
 
-extern "C" void __stdcall LS_00574bc0(const char *file)
+extern "C" void __stdcall native_play_track(const char *file)
 {
     if (file)
         play_track_next(file);
 }
 
-extern "C" void __stdcall LS_00574be0(const char *name)
+extern "C" void __stdcall native_play_sound(const char *name)
 {
     if (name) {
         Sound *sound = load_sound(name);
@@ -979,17 +998,17 @@ extern "C" void __stdcall LS_00574be0(const char *name)
     }
 }
 
-extern "C" void __stdcall LS_00574c10(const char *name, int volume)
+extern "C" void __stdcall native_play_sound_at_volume(const char *name, int volume)
 {
     if (name && volume >= 0 && volume <= 5) {
         Sound *sound = load_sound(name);
-        LS_00689fb0(sound, volume);
+        play_sound_of_kind(sound, volume);
         if (sound)
             sound->release_reference();
     }
 }
 
-extern "C" void __stdcall LS_00574c50(unsigned bits, int on)
+extern "C" void __stdcall native_forbid_commands(unsigned bits, int on)
 {
     if (on)
         g_forbidden_commands |= bits & 7;
@@ -998,8 +1017,9 @@ extern "C" void __stdcall LS_00574c50(unsigned bits, int on)
 }
 
 // ShowArea with the last argument given
-extern "C" void __stdcall LS_00593d70(Mission *mission, unsigned players, int x, int y, int layer,
-                                      int radius, int c)
+extern "C" void __stdcall native_show_area_of_kinds(Mission *mission, unsigned players, int x, int y,
+                                                    int layer,
+                                                    int radius, int c)
 {
     if (mission && !(players & 0xffff0000)) {
         POINT pt = {x, y};

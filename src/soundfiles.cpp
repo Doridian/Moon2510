@@ -17,7 +17,7 @@
 #include "stream.h"
 
 extern "C" unsigned __int64 game_clock();
-extern "C" int DAT_00a3e1f4;            // the console has Wavepack.ReloadAll
+extern "C" int g_wavepack_reload_added;  // the console has Wavepack.ReloadAll
 
 // --- the maps --------------------------------------------------------------
 
@@ -147,8 +147,8 @@ public:
 struct SoundLoop {
     int operator=(int) { return 0; }    // made as it is
 
-    int field_0;                        // the sample it goes on from,
-    int field_4;                        // and how many before its end it does
+    int start;                          // the sample it goes on from,
+    int margin;                         // and how many before its end it does
 };
 
 // The sounds read, by file (0x1c bytes; vtable 0x73cc4c)
@@ -181,7 +181,7 @@ class __declspec(novtable) EntrySoundMap {
 public:
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
-        unsigned field_4;               // which bucket it's in
+        unsigned bucket;                // which bucket it's in
         int entry_id;                   // the parameters' entry
         MessageSoundArray *sounds;
     };
@@ -227,7 +227,7 @@ public:
             count++;
             entry->entry_id = 0;
             entry->sounds = 0;
-            entry->field_4 = bucket;
+            entry->bucket = bucket;
             entry->entry_id = number;
             entry->next = buckets[bucket];
             buckets[bucket] = entry;
@@ -278,19 +278,19 @@ public:
 };
 
 // Which of the statics here have been let go of already, a bit for each
-extern "C" BYTE DAT_00a3e180;           // bit 0: g_entry_sounds
+extern "C" BYTE g_ended_entry_sounds_static;  // bit 0: g_entry_sounds
 extern "C" EntrySoundMap g_entry_sounds;
 extern "C" BYTE g_ended_sound_file_statics;  // bit 0: g_sounds, bit 1: g_sound_loops
 extern "C" SoundMap g_sounds;
 extern "C" SoundLoopMap g_sound_loops;
-extern "C" BYTE DAT_00a3e1f0;           // bit 0: g_sound_packs
+extern "C" BYTE g_ended_sound_packs_static;  // bit 0: g_sound_packs
 extern "C" SoundPackMap g_sound_packs;
 
-extern "C" void FUN_00675880();
-extern "C" void FUN_00675fe0();
-extern "C" void FUN_006760d0();
-extern "C" void FUN_00676b20();
-extern "C" void __stdcall FUN_00677420();
+extern "C" void destruct_entry_sounds();
+extern "C" void destruct_sounds();
+extern "C" void destruct_sound_loops();
+extern "C" void destruct_sound_packs();
+extern "C" void __stdcall wavepack_reload_command();
 
 template <class M>
 static __forceinline void end_map(M *map)
@@ -365,7 +365,7 @@ static __forceinline void end_messages(MessageSoundArray *messages)
 
 // --- what's said, by the parameters' entry --------------------------------------
 
-extern "C" void FUN_00675840()
+extern "C" void construct_entry_sounds()
 {
     set_vftable(&g_entry_sounds, &EntrySoundMap::vftable);
     g_entry_sounds.buckets = 0;
@@ -374,13 +374,13 @@ extern "C" void FUN_00675840()
     g_entry_sounds.free_entries = 0;
     g_entry_sounds.blocks = 0;
     g_entry_sounds.block_size = 10;
-    atexit(FUN_00675880);
+    atexit(destruct_entry_sounds);
 }
 
-extern "C" void FUN_00675880()
+extern "C" void destruct_entry_sounds()
 {
-    if (!(DAT_00a3e180 & 1)) {
-        DAT_00a3e180 |= 1;
+    if (!(g_ended_entry_sounds_static & 1)) {
+        g_ended_entry_sounds_static |= 1;
         end_map(&g_entry_sounds);
     }
 }
@@ -465,14 +465,14 @@ HeldSoundPack *HeldSoundPack::deleting_destructor(unsigned flags)
 
 // --- the sounds ------------------------------------------------------------------
 
-extern "C" void FUN_00675fa0()
+extern "C" void construct_sounds()
 {
     set_vftable(&g_sounds, &SoundMap::vftable);
     g_sounds.construct();
-    atexit(FUN_00675fe0);
+    atexit(destruct_sounds);
 }
 
-extern "C" void FUN_00675fe0()
+extern "C" void destruct_sounds()
 {
     if (!(g_ended_sound_file_statics & 1)) {
         g_ended_sound_file_statics |= 1;
@@ -480,14 +480,14 @@ extern "C" void FUN_00675fe0()
     }
 }
 
-extern "C" void FUN_00676090()
+extern "C" void construct_sound_loops()
 {
     set_vftable(&g_sound_loops, &SoundLoopMap::vftable);
     g_sound_loops.construct();
-    atexit(FUN_006760d0);
+    atexit(destruct_sound_loops);
 }
 
-extern "C" void FUN_006760d0()
+extern "C" void destruct_sound_loops()
 {
     if (!(g_ended_sound_file_statics & 2)) {
         g_ended_sound_file_statics |= 2;
@@ -528,8 +528,8 @@ extern "C" Sound *__stdcall load_sound(const char *name)
     made->is_loaded = 0;
     g_sounds.at(name) = made;
     if (SoundLoop *loop = g_sound_loops.lookup(name)) {
-        int from = loop->field_0;
-        int before = loop->field_4;
+        int from = loop->start;
+        int before = loop->margin;
         if (g_sample_rate == 22050) {
             made->loop_start = from;
             made->loop_margin = before;
@@ -544,12 +544,12 @@ extern "C" Sound *__stdcall load_sound(const char *name)
 // The format a .wav file has its samples in, WAVEFORMATEX' first 16 bytes. Those the
 // game has must be plain samples of 16 bits, one channel, at g_sample_rate
 struct RiffFormat {
-    WORD field_0;                       // 1: plain samples
-    WORD field_2;
-    DWORD field_4;                      // samples a second
-    DWORD field_8;
-    WORD field_c;                       // the bytes of a sample, of all channels
-    WORD field_e;
+    WORD coding;                        // 1: plain samples
+    WORD channel_count;
+    DWORD sample_rate;                  // samples a second
+    DWORD bytes_a_second;
+    WORD block_size;                    // the bytes of a sample, of all channels
+    WORD sample_bits;
 };
 
 const DWORD RIFF_MARK = 0x46464952;     // four characters each, the first lowest
@@ -612,8 +612,8 @@ int SoundSamples::load_file()
                 goto failed;
         }
         READ(size)
-        if (format.field_0 != 1 || format.field_2 != 1 || format.field_4 != (DWORD)g_sample_rate
-            || format.field_c != 2)
+        if (format.coding != 1 || format.channel_count != 1 || format.sample_rate != (DWORD)g_sample_rate
+            || format.block_size != 2)
             break;
         short *samples = (short *)allocate_cleared(size + 7 & ~7);
         if (this->samples)
@@ -661,27 +661,27 @@ SoundLoopMap *SoundLoopMap::deleting_destructor(unsigned flags)
 
 static __forceinline int add_command()
 {
-    if (!Command().set_function("Wavepack.ReloadAll", FUN_00677420)->add())
+    if (!Command().set_function("Wavepack.ReloadAll", wavepack_reload_command)->add())
         return 0;
     return 1;
 }
 
-extern "C" void FUN_00676a60()
+extern "C" void add_wavepack_reload_command()
 {
-    DAT_00a3e1f4 = add_command();
+    g_wavepack_reload_added = add_command();
 }
 
-extern "C" void FUN_00676ae0()
+extern "C" void construct_sound_packs()
 {
     set_vftable(&g_sound_packs, &SoundPackMap::vftable);
     g_sound_packs.construct();
-    atexit(FUN_00676b20);
+    atexit(destruct_sound_packs);
 }
 
-extern "C" void FUN_00676b20()
+extern "C" void destruct_sound_packs()
 {
-    if (!(DAT_00a3e1f0 & 1)) {
-        DAT_00a3e1f0 |= 1;
+    if (!(g_ended_sound_packs_static & 1)) {
+        g_ended_sound_packs_static |= 1;
         end_map(&g_sound_packs);
     }
 }
@@ -723,12 +723,12 @@ extern "C" SoundPack *__stdcall load_sound_pack(const char *name)
 
 // How a pack's file starts (0x18 bytes)
 struct PackHeader {
-    DWORD field_0;                      // PACK_MARK
-    int field_4;                        // 0
-    int field_8;                        // how many sounds the first lot has,
-    int field_c;                        // the second
-    int field_10;                       // and the third
-    int field_14;                       // the bytes that follow: for each its volume (4
+    DWORD mark;                         // PACK_MARK
+    int version;                        // 0
+    int first_lot_count;                // how many sounds the first lot has,
+    int second_lot_count;               // the second
+    int third_lot_count;                // and the third
+    int names_size;                     // the bytes that follow: for each its volume (4
                                         // bytes) and its file's name, ended by a 0
 };
 
@@ -740,15 +740,16 @@ int SoundPack::read_pack(const char *name)
     IndexedFile stream;
     stream.construct_called();
     PackHeader header;
-    if (FUN_006f5980(&stream, "sounds", "%s.wpk", name)
+    if (open_formatted_name(&stream, "sounds", "%s.wpk", name)
         && stream.read(&header, sizeof header)->good()
-        && header.field_0 == PACK_MARK && header.field_4 == 0) {
-        first_lot_count = header.field_8;
-        second_lot_count = header.field_c;
-        third_lot_count = header.field_10;
-        array_set_size(&sounds, header.field_8 + header.field_c + header.field_10, -1, 1);
-        char *text = (char *)allocate_cleared(header.field_14 + 1);
-        if (stream.read(text, header.field_14)->good()) {
+        && header.mark == PACK_MARK && header.version == 0) {
+        first_lot_count = header.first_lot_count;
+        second_lot_count = header.second_lot_count;
+        third_lot_count = header.third_lot_count;
+        array_set_size(&sounds, header.first_lot_count + header.second_lot_count + header.third_lot_count, -1,
+                       1);
+        char *text = (char *)allocate_cleared(header.names_size + 1);
+        if (stream.read(text, header.names_size)->good()) {
             char *from = text;
             for (int i = 0; i < sounds.count; i++) {
                 int volume;
@@ -795,7 +796,7 @@ Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 }
 
 // Every pack read again from its file, for who changes them while the game runs
-extern "C" void __stdcall FUN_00677420()
+extern "C" void __stdcall wavepack_reload_command()
 {
     typedef SoundPackMap::Entry Entry;
     Entry *position = g_sound_packs.count ? (Entry *)-1 : 0;

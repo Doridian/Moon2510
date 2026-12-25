@@ -15,8 +15,8 @@
 extern "C" CountedObject *g_selected_object;  // the one shown, counted
 
 // The ends of its static texts, which the compiler makes
-STATIC_TEXT(g_building_text_line, FUN_004e0970)
-STATIC_TEXT(g_building_text_numbers, FUN_004e0940)
+STATIC_TEXT(g_building_text_line, destruct_building_text_line)
+STATIC_TEXT(g_building_text_numbers, destruct_building_text_numbers)
 STATIC_TEXT(g_building_state_text, destruct_building_state_text)
 STATIC_TEXT(g_building_power_on_long_text, destruct_building_power_on_long_text)
 STATIC_TEXT(g_building_power_on_short_text, destruct_building_power_on_short_text)
@@ -194,8 +194,8 @@ static __forceinline void keep_power(SelectionPage *page, Building *building, in
             int count = building->carried_count();
             KEEP_BOTH(4, count, 5, most)
         }
-        int available = building->FUN_00422d30();
-        int needed = building->FUN_00422db0();
+        int available = building->power_available();
+        int needed = building->network_power_wanted();
         KEEP_BOTH(6, available, 7, needed)
     } else {
         int power = given_by(building);
@@ -240,7 +240,7 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
     case BUILDING_MINE:
     case BUILDING_MINE_LC:
     case BUILDING_MINE_TRANSPORT_LC: {
-        int left = building->FUN_00423620();
+        int left = building->resources_left_in_money();
         KEEP(3, left)
         if (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
             || building->building_kind == BUILDING_MINE_TRANSPORT_LC) {
@@ -257,9 +257,9 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
     case BUILDING_SPACE_STATION: {
         int money = building->money + building->money_to_go;
         KEEP(3, money)
-        int needed = building->FUN_004240e0();
+        int needed = building->money_still_needed();
         KEEP(4, needed)
-        int sent = building->player_part()->player->FUN_004739b0();
+        int sent = building->player_part()->player->sum_money_on_its_way();
         KEEP(5, sent)
         break;
     }
@@ -282,20 +282,20 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
     }
     case BUILDING_SILO: {
         int carried = building->carrier != 0;
-        int ready = building->FUN_0042eed0();
+        int ready = building->is_ready_to_shoot();
         KEEP_BOTH(1, carried, 2, ready)
         break;
     }
     case BUILDING_PLASMA_CANNON: {
         int carried = building->carrier != 0;
-        int ready = building->FUN_0042eed0();
-        int charge = building->FUN_0042ef50();
+        int ready = building->is_ready_to_shoot();
+        int charge = building->seconds_to_ready();
         KEEP_THREE(1, carried, 2, ready, 3, charge)
         break;
     }
     case BUILDING_SDI_DEFENCE: {
-        int ready = building->FUN_0042eed0();
-        int charge = building->FUN_0042ef50();
+        int ready = building->is_ready_to_shoot();
+        int charge = building->seconds_to_ready();
         KEEP_BOTH(1, ready, 3, charge)
         break;
     }
@@ -314,16 +314,16 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
     }
     case BUILDING_SUPPLY_CENTER: {
         int all, idle;
-        building->FUN_00433000(&all, &idle);
+        building->count_supply_units(&all, &idle);
         KEEP(3, all)
         KEEP(4, building->waiting_orders.count)
         break;
     }
     case BUILDING_WEATHER_CONTROL: {
-        int state = building->FUN_00434a20();
+        int state = building->get_state();
         KEEP(1, state)
         if (page->shown_values[1] == 0x25) {
-            int charge = building->FUN_00434a30();
+            int charge = building->weather_charge_percent();
             KEEP(3, charge)
         }
         break;
@@ -334,16 +334,16 @@ static __forceinline void keep_values(SelectionPage *page, Building *building, i
         break;
     }
     case BUILDING_TRANSPORT_CENTER: {
-        int landing = building->FUN_00434680();
+        int landing = building->is_transport_here_or_coming();
         KEEP(1, landing)
         if (landing) {
-            int time = building->FUN_004346a0();
+            int time = building->seconds_to_transport();
             KEEP(3, time)
         }
         break;
     }
     case BUILDING_HEADQUARTERS: {
-        int state = building->FUN_00434b00();
+        int state = building->get_headquarters_ai();
         KEEP(3, state)
         break;
     }
@@ -359,25 +359,28 @@ static __forceinline void add_battery_lines(SelectionPage *page)
                              0x80, destruct_building_accumulator_charging_long_text,
                              "translateBuildingAccumulatorChargingLong",
                              g_building_accumulator_charging_short_text,
-                             LSDAT_007a24c0, 1, destruct_building_accumulator_charging_short_text,
-                             "translateBuildingAccumulatorChargingShort", LSDAT_007a24e4)
+                             g_refresh_building_text_statics_9, 1,
+                             destruct_building_accumulator_charging_short_text,
+                             "translateBuildingAccumulatorChargingShort", g_refresh_building_text_statics_10)
         } else {
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line,
                              g_building_accumulator_discharging_long_text, 2,
                              destruct_building_accumulator_discharging_long_text,
                              "translateBuildingAccumulatorDischargingLong",
                              g_building_accumulator_discharging_short_text,
-                             LSDAT_007a24c0, 4, destruct_building_accumulator_discharging_short_text,
-                             "translateBuildingAccumulatorDischargingShort", LSDAT_007a24c0)
+                             g_refresh_building_text_statics_9, 4,
+                             destruct_building_accumulator_discharging_short_text,
+                             "translateBuildingAccumulatorDischargingShort",
+                             g_refresh_building_text_statics_9)
         }
         ADD_LINE(g_building_text_line)
     }
     LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_accumulator_energy_long_text, 8,
                      destruct_building_accumulator_energy_long_text,
                      "translateBuildingAccumulatorEnergyLong", g_building_accumulator_energy_short_text,
-                     LSDAT_007a24c0, 0x10,
+                     g_refresh_building_text_statics_9, 0x10,
                      destruct_building_accumulator_energy_short_text,
-                     "translateBuildingAccumulatorEnergyShort", LSDAT_007a24c0)
+                     "translateBuildingAccumulatorEnergyShort", g_refresh_building_text_statics_9)
     ADD_NUMBER(page->shown_values[3])
 }
 
@@ -388,17 +391,17 @@ static __forceinline void add_mine_lines(SelectionPage *page, Building *building
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_mine_money_left_long_text, 0x20,
                          destruct_building_mine_money_left_long_text,
                          "translateBuildingMineMoneyLeftLong", g_building_mine_money_left_short_text,
-                         LSDAT_007a24c0, 0x40,
+                         g_refresh_building_text_statics_9, 0x40,
                          destruct_building_mine_money_left_short_text, "translateBuildingMineMoneyLeftShort",
-                         LSDAT_007a24c0)
+                         g_refresh_building_text_statics_9)
         ADD_NUMBER(page->shown_values[3])
     } else {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_mine_exploited_long_text, 0x80,
                          destruct_building_mine_exploited_long_text,
                          "translateBuildingMineExploitedLong", g_building_mine_exploited_short_text,
-                         LSDAT_007a249c, 1,
+                         g_refresh_building_text_statics_8, 1,
                          destruct_building_mine_exploited_short_text, "translateBuildingMineExploitedShort",
-                         LSDAT_007a24c0)
+                         g_refresh_building_text_statics_9)
         ADD_LINE(g_building_text_line)
     }
     if (building->building_kind == BUILDING_RESOURCE_TRANSPORT_BASE
@@ -408,9 +411,9 @@ static __forceinline void add_mine_lines(SelectionPage *page, Building *building
                          destruct_building_transport_base_resources_long_in_buildingtext_1_text,
                          "translateBuildingTransportBaseResourcesLong",
                          g_building_transport_base_resources_short_in_buildingtext_1_text,
-                         LSDAT_007a249c, 4,
+                         g_refresh_building_text_statics_8, 4,
                          destruct_building_transport_base_resources_short_in_buildingtext_1_text,
-                         "translateBuildingTransportBaseResourcesShort", LSDAT_007a249c)
+                         "translateBuildingTransportBaseResourcesShort", g_refresh_building_text_statics_8)
         ADD_NUMBER(page->shown_values[4])
     }
 }
@@ -422,17 +425,18 @@ static __forceinline void add_station_lines(SelectionPage *page)
                      g_building_transport_base_resources_long_in_buildingtext_3_text, 0x20,
                      destruct_building_transport_base_resources_long_in_buildingtext_3_text,
                      "translateBuildingTransportBaseResourcesLong",
-                     g_building_transport_base_resources_short_in_buildingtext_3_text, LSDAT_007a249c,
+                     g_building_transport_base_resources_short_in_buildingtext_3_text,
+                     g_refresh_building_text_statics_8,
                      0x40, destruct_building_transport_base_resources_short_in_buildingtext_3_text,
                      "translateBuildingTransportBaseResourcesShort",
-                     LSDAT_007a249c)
+                     g_refresh_building_text_statics_8)
     ADD_NUMBER(page->shown_values[3])
     LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_space_station_needed_long_text, 0x80,
                      destruct_building_space_station_needed_long_text,
                      "translateBuildingSpaceStationNeededLong", g_building_space_station_needed_short_text,
-                     LSDAT_007a2478, 1,
+                     g_refresh_building_text_statics_7, 1,
                      destruct_building_space_station_needed_short_text,
-                     "translateBuildingSpaceStationNeededShort", LSDAT_007a249c)
+                     "translateBuildingSpaceStationNeededShort", g_refresh_building_text_statics_8)
     ADD_NUMBER(page->shown_values[4])
     if (page->shown_values[5] > 0) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line,
@@ -440,8 +444,9 @@ static __forceinline void add_station_lines(SelectionPage *page)
                          destruct_building_space_station_from_missions_long_text,
                          "translateBuildingSpaceStationFromMissionsLong",
                          g_building_space_station_from_missions_short_text,
-                         LSDAT_007a2478, 4, destruct_building_space_station_from_missions_short_text,
-                         "translateBuildingSpaceStationFromMissionsShort", LSDAT_007a2478)
+                         g_refresh_building_text_statics_7, 4,
+                         destruct_building_space_station_from_missions_short_text,
+                         "translateBuildingSpaceStationFromMissionsShort", g_refresh_building_text_statics_7)
         ADD_NUMBER(page->shown_values[5])
     }
 }
@@ -453,18 +458,18 @@ static __forceinline void add_refinery_line(SelectionPage *page, Building *build
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_rafinery_containers_long_text, 8,
                          destruct_building_rafinery_containers_long_text,
                          "translateBuildingRafineryContainersLong", g_building_rafinery_containers_short_text,
-                         LSDAT_007a2478,
+                         g_refresh_building_text_statics_7,
                          0x10, destruct_building_rafinery_containers_short_text,
                          "translateBuildingRafineryContainersShort",
-                         LSDAT_007a2478)
+                         g_refresh_building_text_statics_7)
     } else {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_rafinery_resources_long_text, 0x20,
                          destruct_building_rafinery_resources_long_text,
                          "translateBuildingRafineryResourcesLong", g_building_rafinery_resources_short_text,
-                         LSDAT_007a2478,
+                         g_refresh_building_text_statics_7,
                          0x40, destruct_building_rafinery_resources_short_text,
                          "translateBuildingRafineryResourcesShort",
-                         LSDAT_007a2478)
+                         g_refresh_building_text_statics_7)
     }
     ADD_NUMBER(page->shown_values[3])
 }
@@ -477,16 +482,16 @@ static __forceinline void add_silo_lines(SelectionPage *page)
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_silos_ready_long_text, 8,
                              destruct_building_silos_ready_long_text,
                              "translateBuildingSilosReadyLong", g_building_silos_ready_short_text,
-                             LSDAT_007a2454, 0x10,
+                             g_refresh_building_text_statics_6, 0x10,
                              destruct_building_silos_ready_short_text, "translateBuildingSilosReadyShort",
-                             LSDAT_007a2454)
+                             g_refresh_building_text_statics_6)
         } else {
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_silos_empty_long_text, 0x20,
                              destruct_building_silos_empty_long_text,
                              "translateBuildingSilosEmptyLong", g_building_silos_empty_short_text,
-                             LSDAT_007a2454, 0x40,
+                             g_refresh_building_text_statics_6, 0x40,
                              destruct_building_silos_empty_short_text, "translateBuildingSilosEmptyShort",
-                             LSDAT_007a2454)
+                             g_refresh_building_text_statics_6)
         }
         ADD_LINE(g_building_text_line)
     }
@@ -501,19 +506,21 @@ static __forceinline void add_cannon_lines(SelectionPage *page)
                              g_building_plasma_ready_long_in_buildingtext_1_text, 0x80,
                              destruct_building_plasma_ready_long_in_buildingtext_1_text,
                              "translateBuildingPlasmaReadyLong",
-                             g_building_plasma_ready_short_in_buildingtext_1_text, LSDAT_007a2430, 1,
+                             g_building_plasma_ready_short_in_buildingtext_1_text,
+                             g_refresh_building_text_statics_5, 1,
                              destruct_building_plasma_ready_short_in_buildingtext_1_text,
-                             "translateBuildingPlasmaReadyShort", LSDAT_007a2454)
+                             "translateBuildingPlasmaReadyShort", g_refresh_building_text_statics_6)
             ADD_LINE(g_building_text_line)
         } else {
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line,
                              g_building_plasma_charging_long_in_buildingtext_1_text, 2,
                              destruct_building_plasma_charging_long_in_buildingtext_1_text,
                              "translateBuildingPlasmaChargingLong",
-                             g_building_plasma_charging_short_in_buildingtext_1_text, LSDAT_007a2430,
+                             g_building_plasma_charging_short_in_buildingtext_1_text,
+                             g_refresh_building_text_statics_5,
                              4, destruct_building_plasma_charging_short_in_buildingtext_1_text,
                              "translateBuildingPlasmaChargingShort",
-                             LSDAT_007a2430)
+                             g_refresh_building_text_statics_5)
             ADD_NUMBER(page->shown_values[3])
         }
     }
@@ -527,18 +534,20 @@ static __forceinline void add_defence_line(SelectionPage *page)
                          g_building_plasma_ready_long_in_buildingtext_2_text, 8,
                          destruct_building_plasma_ready_long_in_buildingtext_2_text,
                          "translateBuildingPlasmaReadyLong",
-                         g_building_plasma_ready_short_in_buildingtext_2_text, LSDAT_007a2430, 0x10,
+                         g_building_plasma_ready_short_in_buildingtext_2_text,
+                         g_refresh_building_text_statics_5, 0x10,
                          destruct_building_plasma_ready_short_in_buildingtext_2_text,
-                         "translateBuildingPlasmaReadyShort", LSDAT_007a2430)
+                         "translateBuildingPlasmaReadyShort", g_refresh_building_text_statics_5)
         ADD_LINE(g_building_text_line)
     } else {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line,
                          g_building_plasma_charging_long_in_buildingtext_2_text, 0x20,
                          destruct_building_plasma_charging_long_in_buildingtext_2_text,
                          "translateBuildingPlasmaChargingLong",
-                         g_building_plasma_charging_short_in_buildingtext_2_text, LSDAT_007a2430, 0x40,
+                         g_building_plasma_charging_short_in_buildingtext_2_text,
+                         g_refresh_building_text_statics_5, 0x40,
                          destruct_building_plasma_charging_short_in_buildingtext_2_text,
-                         "translateBuildingPlasmaChargingShort", LSDAT_007a2430)
+                         "translateBuildingPlasmaChargingShort", g_refresh_building_text_statics_5)
         ADD_NUMBER(page->shown_values[3])
     }
 }
@@ -550,18 +559,18 @@ static __forceinline void add_teleport_line(SelectionPage *page)
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_teleport_connected_long_text, 0x80,
                          destruct_building_teleport_connected_long_text,
                          "translateBuildingTeleportConnectedLong", g_building_teleport_connected_short_text,
-                         LSDAT_007a240c, 1,
+                         g_refresh_building_text_statics_4, 1,
                          destruct_building_teleport_connected_short_text,
-                         "translateBuildingTeleportConnectedShort", LSDAT_007a2430)
+                         "translateBuildingTeleportConnectedShort", g_refresh_building_text_statics_5)
         ADD_LINE(g_building_text_line)
     } else {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_teleport_not_connected_long_text, 2,
                          destruct_building_teleport_not_connected_long_text,
                          "translateBuildingTeleportNotConnectedLong",
-                         g_building_teleport_not_connected_short_text, LSDAT_007a240c,
+                         g_building_teleport_not_connected_short_text, g_refresh_building_text_statics_4,
                          4, destruct_building_teleport_not_connected_short_text,
                          "translateBuildingTeleportNotConnectedShort",
-                         LSDAT_007a240c)
+                         g_refresh_building_text_statics_4)
         ADD_NUMBER(page->shown_values[3])
     }
 }
@@ -572,18 +581,19 @@ static __forceinline void add_supply_lines(SelectionPage *page)
     LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_supply_centers_suppliers_long_text, 8,
                      destruct_building_supply_centers_suppliers_long_text,
                      "translateBuildingSupplyCentersSuppliersLong",
-                     g_building_supply_centers_suppliers_short_text, LSDAT_007a240c,
+                     g_building_supply_centers_suppliers_short_text, g_refresh_building_text_statics_4,
                      0x10, destruct_building_supply_centers_suppliers_short_text,
                      "translateBuildingSupplyCentersSuppliersShort",
-                     LSDAT_007a240c)
+                     g_refresh_building_text_statics_4)
     ADD_NUMBER(page->shown_values[3])
     if (page->shown_values[4]) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_supply_centers_requests_long_text,
                          0x20, destruct_building_supply_centers_requests_long_text,
                          "translateBuildingSupplyCentersRequestsLong",
                          g_building_supply_centers_requests_short_text,
-                         LSDAT_007a240c, 0x40, destruct_building_supply_centers_requests_short_text,
-                         "translateBuildingSupplyCentersRequestsShort", LSDAT_007a240c)
+                         g_refresh_building_text_statics_4, 0x40,
+                         destruct_building_supply_centers_requests_short_text,
+                         "translateBuildingSupplyCentersRequestsShort", g_refresh_building_text_statics_4)
         ADD_NUMBER(page->shown_values[4])
     }
 }
@@ -598,7 +608,7 @@ static __forceinline void add_weather_line(SelectionPage *page)
                          g_building_wether_control_charging_short_text,
                          g_refresh_building_text_statics_3, 1,
                          destruct_building_wether_control_charging_short_text,
-                         "translateBuildingWetherControlChargingShort", LSDAT_007a240c)
+                         "translateBuildingWetherControlChargingShort", g_refresh_building_text_statics_4)
         ADD_NUMBER(page->shown_values[3])
     } else if (page->shown_values[1] == 0x26) {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_wether_control_ready_long_text, 2,
@@ -710,7 +720,7 @@ static __forceinline void add_power_lines(SelectionPage *page, Building *buildin
                 LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_solar_battery_long_text,
                                  0x80, destruct_building_solar_battery_long_text,
                                  "translateBuildingSolarBatteryLong", g_building_solar_battery_short_text,
-                                 LSDAT_007a2508,
+                                 g_refresh_building_text_statics_11,
                                  1, destruct_building_solar_battery_short_text,
                                  "translateBuildingSolarBatteryShort",
                                  g_refresh_building_text_statics)
@@ -720,34 +730,34 @@ static __forceinline void add_power_lines(SelectionPage *page, Building *buildin
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_power_plant_power_sum_long_text, 2,
                          destruct_building_power_plant_power_sum_long_text,
                          "translateBuildingPowerPlantPowerSumLong",
-                         g_building_power_plant_power_sum_short_text, LSDAT_007a2508,
+                         g_building_power_plant_power_sum_short_text, g_refresh_building_text_statics_11,
                          4, destruct_building_power_plant_power_sum_short_text,
                          "translateBuildingPowerPlantPowerSumShort",
-                         LSDAT_007a2508)
+                         g_refresh_building_text_statics_11)
         ADD_LINE(g_building_text_line)
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_power_plant_available_long_text, 8,
                          destruct_building_power_plant_available_long_text,
                          "translateBuildingPowerPlantAvailableLong",
-                         g_building_power_plant_available_short_text, LSDAT_007a2508,
+                         g_building_power_plant_available_short_text, g_refresh_building_text_statics_11,
                          0x10, destruct_building_power_plant_available_short_text,
                          "translateBuildingPowerPlantAvailableShort",
-                         LSDAT_007a2508)
+                         g_refresh_building_text_statics_11)
         ADD_NUMBER(page->shown_values[6])
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_power_plant_needed_long_text, 0x20,
                          destruct_building_power_plant_needed_long_text,
                          "translateBuildingPowerPlantNeededLong", g_building_power_plant_needed_short_text,
-                         LSDAT_007a2508,
+                         g_refresh_building_text_statics_11,
                          0x40, destruct_building_power_plant_needed_short_text,
                          "translateBuildingPowerPlantNeededShort",
-                         LSDAT_007a2508)
+                         g_refresh_building_text_statics_11)
         ADD_NUMBER(page->shown_values[7])
     } else {
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_generator_power_long_text, 0x80,
                          destruct_building_generator_power_long_text,
                          "translateBuildingGeneratorPowerLong", g_building_generator_power_short_text,
-                         LSDAT_007a24e4, 1,
+                         g_refresh_building_text_statics_10, 1,
                          destruct_building_generator_power_short_text, "translateBuildingGeneratorPowerShort",
-                         LSDAT_007a2508)
+                         g_refresh_building_text_statics_11)
         ADD_NUMBER(page->shown_values[3])
     }
 }
@@ -760,17 +770,19 @@ static __forceinline void add_on_line(SelectionPage *page, Building *building)
         if (page->shown_values[0]) {
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_power_on_long_text, 2,
                              destruct_building_power_on_long_text,
-                             "translateBuildingPowerOnLong", g_building_power_on_short_text, LSDAT_007a24e4,
+                             "translateBuildingPowerOnLong", g_building_power_on_short_text,
+                             g_refresh_building_text_statics_10,
                              4,
                              destruct_building_power_on_short_text, "translateBuildingPowerOnShort",
-                             LSDAT_007a24e4)
+                             g_refresh_building_text_statics_10)
         } else {
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_power_off_long_text, 8,
                              destruct_building_power_off_long_text,
-                             "translateBuildingPowerOffLong", g_building_power_off_short_text, LSDAT_007a24e4,
+                             "translateBuildingPowerOffLong", g_building_power_off_short_text,
+                             g_refresh_building_text_statics_10,
                              0x10,
                              destruct_building_power_off_short_text, "translateBuildingPowerOffShort",
-                             LSDAT_007a24e4)
+                             g_refresh_building_text_statics_10)
         }
         ADD_LINE(g_building_text_line)
     }
@@ -787,10 +799,10 @@ static __forceinline void add_lines(SelectionPage *page, Building *building)
             LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_units_limit_left_long_text, 0x20,
                              destruct_building_units_limit_left_long_text,
                              "translateBuildingUnitsLimitLeftLong", g_building_units_limit_left_short_text,
-                             LSDAT_007a24e4,
+                             g_refresh_building_text_statics_10,
                              0x40, destruct_building_units_limit_left_short_text,
                              "translateBuildingUnitsLimitLeftShort",
-                             LSDAT_007a24e4)
+                             g_refresh_building_text_statics_10)
             ADD_NUMBER(page->shown_values[3])
         }
         break;
@@ -808,9 +820,9 @@ static __forceinline void add_lines(SelectionPage *page, Building *building)
                          destruct_building_transport_base_resources_long_in_buildingtext_2_text,
                          "translateBuildingTransportBaseResourcesLong",
                          g_building_transport_base_resources_short_in_buildingtext_2_text,
-                         LSDAT_007a249c, 0x10,
+                         g_refresh_building_text_statics_8, 0x10,
                          destruct_building_transport_base_resources_short_in_buildingtext_2_text,
-                         "translateBuildingTransportBaseResourcesShort", LSDAT_007a249c)
+                         "translateBuildingTransportBaseResourcesShort", g_refresh_building_text_statics_8)
         ADD_NUMBER(page->shown_values[3])
         break;
     case BUILDING_SPACE_STATION:
@@ -823,18 +835,18 @@ static __forceinline void add_lines(SelectionPage *page, Building *building)
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_balistic_control_long_text, 0x80,
                          destruct_building_balistic_control_long_text,
                          "translateBuildingBalisticControlLong", g_building_balistic_control_short_text,
-                         LSDAT_007a2454, 1,
+                         g_refresh_building_text_statics_6, 1,
                          destruct_building_balistic_control_short_text,
-                         "translateBuildingBalisticControlShort", LSDAT_007a2478)
+                         "translateBuildingBalisticControlShort", g_refresh_building_text_statics_7)
         ADD_NUMBERS(page->shown_values[3], page->shown_values[4])
         break;
     case BUILDING_PLASMA_CONTROL:
         LONG_OR_SHORT_OF(page->is_wide, g_building_text_line, g_building_plasma_control_long_text, 2,
                          destruct_building_plasma_control_long_text,
                          "translateBuildingPlasmaControlLong", g_building_plasma_control_short_text,
-                         LSDAT_007a2454, 4,
+                         g_refresh_building_text_statics_6, 4,
                          destruct_building_plasma_control_short_text, "translateBuildingPlasmaControlShort",
-                         LSDAT_007a2454)
+                         g_refresh_building_text_statics_6)
         ADD_NUMBERS(page->shown_values[3], page->shown_values[4])
         break;
     case BUILDING_SILO:
@@ -927,8 +939,8 @@ void SelectionPage::refresh_building_text()
     if (!(building->building_flags & BUILDING_IS_TAKEN_DOWN) && !changed)
         return;
 
-    START_STATIC(g_building_text_line, g_refresh_building_text_statics, 1, FUN_004e0970)
-    START_STATIC(g_building_text_numbers, g_refresh_building_text_statics, 2, FUN_004e0940)
+    START_STATIC(g_building_text_line, g_refresh_building_text_statics, 1, destruct_building_text_line)
+    START_STATIC(g_building_text_numbers, g_refresh_building_text_statics, 2, destruct_building_text_numbers)
     START_STATIC(g_building_state_text, g_refresh_building_text_statics, 4, destruct_building_state_text)
     g_building_state_text.assign(g_empty_wide_text);
     if (is_power_plant(building)) {

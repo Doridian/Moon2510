@@ -25,7 +25,7 @@ extern "C" void __stdcall switch_later_record(int index, const ProductionRecord 
     ProductionRecordArray *records = &g_kept_records[index];
     int count = records->count;
     for (int i = 0; i < count; i++)
-        if (FUN_00527460(record, &g_kept_records[index].elements[i])) {
+        if (are_records_alike(record, &g_kept_records[index].elements[i])) {
             if (i != -1) {
                 g_kept_records[index].remove_at(i);
                 return;
@@ -52,7 +52,7 @@ extern "C" void __stdcall switch_later_record(int index, const ProductionRecord 
 
 static __forceinline void destruct_records(ProductionRecordArray *records)
 {
-    set_vftable(records, &Class_00735120::vftable);
+    set_vftable(records, &ProductionRecordArrayBase::vftable);
     if (records->elements) {
         destruct_elements(records->elements, records->count);
         deallocate(records->elements);
@@ -67,9 +67,9 @@ LaterOrders *LaterOrders::construct()
     records.count = records.room = records.grow_by = 0;
     set_vftable(&records, &ProductionRecordArray::vftable);
     set_vftable(this, &vftable);
-    field_4 = 0;
+    records_taken = 0;
     field_8 = 0;
-    field_c = 0;
+    is_on = 0;
     race = 0;
     return this;
 }
@@ -104,9 +104,9 @@ static __forceinline void copy_records(ProductionRecordArray *to, const Producti
 // The records themselves aren't saved: the race says them
 int LaterOrders::read_orders(Stream *stream)
 {
-    read_value(stream, field_4);
+    read_value(stream, records_taken);
     read_value(stream, field_8);
-    read_value(stream, field_c);
+    read_value(stream, is_on);
     read_value(stream, race);
     if (race)
         copy_records(&records, &g_kept_records[race]);
@@ -115,26 +115,26 @@ int LaterOrders::read_orders(Stream *stream)
 
 int LaterOrders::write_orders(Stream *stream)
 {
-    write_value(stream, field_4);
+    write_value(stream, records_taken);
     write_value(stream, field_8);
-    write_value(stream, field_c);
+    write_value(stream, is_on);
     write_value(stream, race);
     return 1;
 }
 
 void LaterOrders::take_records(int race, int is_on)
 {
-    field_c = is_on;
+    this->is_on = is_on;
     this->race = race;
-    field_4 = 1;
+    records_taken = 1;
     copy_records(&records, &g_kept_records[race]);
 }
 
 // Bits of the kind of game; 2: one of several
 extern "C" int g_turn_flags;
-extern "C" void __stdcall list_object_ids(IdArray *ids);
-extern "C" int __stdcall FUN_00494860(const IdArray *ids, const GUID *id);
-extern "C" void __stdcall FUN_004948a0(ProductionRecord *record);
+extern "C" void __stdcall list_script_ids(IdArray *ids);
+extern "C" int __stdcall index_of_id(const IdArray *ids, const GUID *id);
+extern "C" void __stdcall set_default_script(ProductionRecord *record);
 
 // A record of the orders' own
 #define MADE_RECORD(name)                                                       \
@@ -164,11 +164,11 @@ void LaterOrders::order_possible()
         ids.elements = 0;
         ids.count = ids.room = ids.grow_by = 0;
         set_vftable(&ids, &IdArray::vftable);
-        list_object_ids(&ids);
+        list_script_ids(&ids);
         int count = records.count;
         for (int i = 0; i < count; ) {
-            if (FUN_00494860(&ids, &records.elements[i].script_id) == -1)
-                FUN_004948a0(&records.elements[i]);
+            if (index_of_id(&ids, &records.elements[i].script_id) == -1)
+                set_default_script(&records.elements[i]);
             if (order(research, &records, i))
                 count--;
             else
@@ -208,7 +208,7 @@ static __forceinline int is_new(PlayerResearch *research, ParameterEntry *entry,
 // the records are ordered
 void LaterOrders::research_done(int item)
 {
-    if (!field_c || !records.count)
+    if (!is_on || !records.count)
         return;
     PlayerResearch *research = g_interface->get_part()->player->research;
     int groups = g_parameters.groups.count;
@@ -223,7 +223,7 @@ void LaterOrders::research_done(int item)
             continue;
         int count = records.count;
         for (int j = 0; j < count; ) {
-            if (FUN_005279e0(i << 16, group->entry_type, &records.elements[j])
+            if (record_uses_entry(i << 16, group->entry_type, &records.elements[j])
                 && order(research, &records, j))
                 count--;
             else
@@ -255,41 +255,41 @@ PartStatistics *PartStatistics::construct()
     player_name.buffer = 0;
     player_name.init();
     memset(money_by_reason, 0, sizeof money_by_reason);
-    field_3c = 0;
-    field_40[0] = 0;
-    field_40[1] = 0;
-    field_40[2] = 0;
+    buildings_made = 0;
+    building_counts[0] = 0;
+    building_counts[1] = 0;
+    building_counts[2] = 0;
     shields_bought = 0;
     research_done = 0;
     vehicles_made = 0;
-    vehicles_made_kind_2 = 0;
-    vehicles_made_kind_3 = 0;
+    vehicles_captured = 0;
+    vehicles_received = 0;
     vehicles_lost = 0;
-    vehicles_lost_kind_1 = 0;
-    vehicles_lost_kind_2 = 0;
+    vehicles_lost_to_capture = 0;
+    vehicles_given_away = 0;
     memset(buildings_destroyed_by_player, 0, sizeof buildings_destroyed_by_player);
     memset(vehicles_destroyed_by_player, 0, sizeof vehicles_destroyed_by_player);
     memset(vehicles_by_rank, 0, sizeof vehicles_by_rank);
-    field_124 = 0;
-    field_13c = *(const Type_0046de70 *)&g_no_guid;
+    player_is_shown = 0;
+    picture = *(const PlayerPictureId *)&g_no_guid;
     return this;
 }
 
-extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record)
+extern "C" Stream *__stdcall read_part_statistics(Stream *stream, PartStatistics *record)
 {
     read_many(stream, record->money_by_reason, 15);
-    read_value(stream, record->field_3c);
-    read_value(stream, record->field_40[0]);
-    read_value(stream, record->field_40[1]);
-    read_value(stream, record->field_40[2]);
+    read_value(stream, record->buildings_made);
+    read_value(stream, record->building_counts[0]);
+    read_value(stream, record->building_counts[1]);
+    read_value(stream, record->building_counts[2]);
     read_value(stream, record->shields_bought);
     read_value(stream, record->research_done);
     read_value(stream, record->vehicles_made);
-    read_value(stream, record->vehicles_made_kind_2);
-    read_value(stream, record->vehicles_made_kind_3);
+    read_value(stream, record->vehicles_captured);
+    read_value(stream, record->vehicles_received);
     read_value(stream, record->vehicles_lost);
-    read_value(stream, record->vehicles_lost_kind_1);
-    read_value(stream, record->vehicles_lost_kind_2);
+    read_value(stream, record->vehicles_lost_to_capture);
+    read_value(stream, record->vehicles_given_away);
     read_many(stream, record->buildings_destroyed_by_player, 16);
     read_many(stream, record->vehicles_destroyed_by_player, 16);
     read_many(stream, record->vehicles_by_rank, 9);
@@ -297,34 +297,34 @@ extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record
     read_value(stream, record->buildings_destroyed);
     read_value(stream, record->vehicles_destroyed);
     read_wide_string(stream, &record->player_name);
-    read_value(stream, record->field_120);
-    read_value(stream, record->field_124);
-    read_value(stream, record->field_128);
+    read_value(stream, record->player_control);
+    read_value(stream, record->player_is_shown);
+    read_value(stream, record->player_bit);
     read_value(stream, record->player_number);
     read_value(stream, record->race);
-    read_value(stream, record->field_134);
-    read_value(stream, record->field_138);
-    read_value(stream, record->field_13c);
+    read_value(stream, record->player_colour);
+    read_value(stream, record->money);
+    read_value(stream, record->picture);
     return stream;
 }
 
 // And written, the same way round
-extern "C" Stream *__stdcall FUN_00526460(Stream *stream,
-                                          const PartStatistics *record)
+extern "C" Stream *__stdcall write_part_statistics(Stream *stream,
+                                                   const PartStatistics *record)
 {
     write_many(stream, record->money_by_reason, 15);
-    write_value(stream, record->field_3c);
-    write_value(stream, record->field_40[0]);
-    write_value(stream, record->field_40[1]);
-    write_value(stream, record->field_40[2]);
+    write_value(stream, record->buildings_made);
+    write_value(stream, record->building_counts[0]);
+    write_value(stream, record->building_counts[1]);
+    write_value(stream, record->building_counts[2]);
     write_value(stream, record->shields_bought);
     write_value(stream, record->research_done);
     write_value(stream, record->vehicles_made);
-    write_value(stream, record->vehicles_made_kind_2);
-    write_value(stream, record->vehicles_made_kind_3);
+    write_value(stream, record->vehicles_captured);
+    write_value(stream, record->vehicles_received);
     write_value(stream, record->vehicles_lost);
-    write_value(stream, record->vehicles_lost_kind_1);
-    write_value(stream, record->vehicles_lost_kind_2);
+    write_value(stream, record->vehicles_lost_to_capture);
+    write_value(stream, record->vehicles_given_away);
     write_many(stream, record->buildings_destroyed_by_player, 16);
     write_many(stream, record->vehicles_destroyed_by_player, 16);
     write_many(stream, record->vehicles_by_rank, 9);
@@ -339,14 +339,14 @@ extern "C" Stream *__stdcall FUN_00526460(Stream *stream,
             write_bytes(stream, name, length * sizeof *name);
     } else
         write_value(stream, 0);
-    write_value(stream, record->field_120);
-    write_value(stream, record->field_124);
-    write_value(stream, record->field_128);
+    write_value(stream, record->player_control);
+    write_value(stream, record->player_is_shown);
+    write_value(stream, record->player_bit);
     write_value(stream, record->player_number);
     write_value(stream, record->race);
-    write_value(stream, record->field_134);
-    write_value(stream, record->field_138);
-    write_bytes(stream, &record->field_13c, sizeof record->field_13c);
+    write_value(stream, record->player_colour);
+    write_value(stream, record->money);
+    write_bytes(stream, &record->picture, sizeof record->picture);
     return stream;
 }
 
@@ -471,7 +471,7 @@ static __forceinline int is_placed_first(int need, SortedNumberArray *placed)
     return item->needed_item_count == 1 && item->needed_items[0] == need && placed->index_of(need) != -1;
 }
 
-extern "C" int __stdcall LS_00516cf0(const ResearchItem *item, SortedNumberArray *placed)
+extern "C" int __stdcall are_needs_placed(const ResearchItem *item, SortedNumberArray *placed)
 {
     if (!item->needed_item_count)
         return 1;
@@ -485,7 +485,8 @@ extern "C" int __stdcall LS_00516cf0(const ResearchItem *item, SortedNumberArray
 }
 
 // The same, where one of the needs is the item given, which isn't asked for
-extern "C" int __stdcall LS_00517300(const ResearchItem *item, int given, SortedNumberArray *placed)
+extern "C" int __stdcall are_other_needs_placed(const ResearchItem *item, int given,
+                                                SortedNumberArray *placed)
 {
     int i;
     for (i = 0; i < item->needed_item_count; i++)

@@ -139,7 +139,7 @@ __forceinline void drive_off(Building *building, int x, int y, int height,
 
 // What flies over its tiles as it goes up or down by so much: what it
 // touches is hit; put there (a), what's under or over it is sent away
-void Building::FUN_0041aef0(int is_put, int by)
+void Building::hit_or_drive_off_fliers(int is_put, int by)
 {
     int x = position.tile_x();
     int y = position.tile_y();
@@ -287,29 +287,29 @@ void Building::own_leave_map(int keeps_number)
             puff_sources[i]->end_with_last_puff();
             clear(puff_sources[i], g_null_object_building);
         }
-    FUN_0041baa0(0);
+    remove_from_part(0);
     if (building_kind == BUILDING_SUPPLY_CENTER) {
         int index = -1;
         while (List<ByDestructor>::next_live(supply_units, index))
-            ((SupplyVehicle *)supply_units->elements[index])->FUN_0054dd60(this);
+            ((SupplyVehicle *)supply_units->elements[index])->loading_building_gone(this);
         empty(supply_units);
-        player_part()->FUN_004cec10(this, &waiting_orders);
-        player_part()->FUN_004cec10(this, &field_2c0);
+        player_part()->supply_units_again(this, &waiting_orders);
+        player_part()->supply_units_again(this, &orders_without_ammunition);
         waiting_orders.set_size(0, -1, 1);
-        field_2c0.set_size(0, -1, 1);
+        orders_without_ammunition.set_size(0, -1, 1);
     }
     if ((building_kind == BUILDING_GENERATOR || building_kind == BUILDING_SOLAR_BATTERY
         || building_kind == BUILDING_SILO || building_kind == BUILDING_PLASMA_CANNON) && carrier) {
         carrier->stop_carrying(this);
         hold(carrier, (Building *)0);
     }
-    if (building_kind == BUILDING_HEADQUARTERS && field_2ef != -1) {
-        player_part()->FUN_004cfa80((BYTE)field_2ef, 0);
-        field_2ef = -1;
+    if (building_kind == BUILDING_HEADQUARTERS && headquarters_ai != -1) {
+        player_part()->set_ai_bit((BYTE)headquarters_ai, 0);
+        headquarters_ai = -1;
     }
     if (building_kind == BUILDING_SILO) {
         if (shot_in_silo && shot_in_silo->flags & 2)
-            shot()->FUN_004a1010();
+            shot()->burst_where_it_is();
         clear(shot_in_silo, g_null_object_building);
     }
     if (building_kind == BUILDING_SPACE_STATION) {
@@ -320,7 +320,7 @@ void Building::own_leave_map(int keeps_number)
     if (building_kind == BUILDING_TELEPORT) {
         Position position(0, 0, 0);
         int facing;
-        FUN_00410c40(&position, &facing);
+        place_and_facing(&position, &facing);
         int x = position.tile_x();
         int y = position.tile_y();
         int layer = position.layer();
@@ -330,7 +330,7 @@ void Building::own_leave_map(int keeps_number)
     if (building_kind == BUILDING_TUNNEL_ENTRANCE) {
         Position position(0, 0, 0);
         int facing;
-        FUN_00410c40(&position, &facing);
+        place_and_facing(&position, &facing);
         int x = position.tile_x();
         int y = position.tile_y();
         close_tile(this, x, y, position.layer());
@@ -343,7 +343,7 @@ void Building::own_leave_map(int keeps_number)
         production_money = 0;
     }
     if (building_kind == BUILDING_COPULA) {
-        player_part()->FUN_004cc440(this);
+        player_part()->remove_copula(this);
         if (state_ticks > 0 && raised_building) {
             RECT edges;
             find_edges_around(this, (PlacedObject *)raised_building, edges);

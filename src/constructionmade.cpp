@@ -44,7 +44,7 @@ ConstructionDialog *ConstructionDialog::construct()
     start_array(part_kinds);
     shown_design.construct();
     start_array(parts);
-    start_array(field_234);
+    start_array(part_costs);
     kinds_place.left = 0;
     kinds_place.top = 0;
     kinds_place.right = 0;
@@ -61,16 +61,16 @@ ConstructionDialog *ConstructionDialog::construct()
     start_empty(kind_buttons, &WordArray::vftable);
     start_empty(part_buttons, &WordArray::vftable);
     start_empty(part_tips, &TipArray::vftable);
-    start_empty(field_320, &WordArray::vftable);
-    start_empty(field_334, &WordArray::vftable);
+    start_empty(part_name_texts, &WordArray::vftable);
+    start_empty(part_cost_texts, &WordArray::vftable);
     start_empty(model_button_list, &WordArray::vftable);
     start_empty(model_tips, &TipArray::vftable);
-    start_empty(field_370, &WordArray::vftable);
-    start_empty(field_384, &WordArray::vftable);
-    start_empty(field_398, &WordArray::vftable);
+    start_empty(model_name_texts, &WordArray::vftable);
+    start_empty(model_number_texts, &WordArray::vftable);
+    start_empty(model_condition_texts, &WordArray::vftable);
     start_empty(model_state_texts, &WordArray::vftable);
     start_empty(model_hit_point_bars, &WordArray::vftable);
-    start_empty(field_3d4, &WordArray::vftable);
+    start_empty(model_lone_hit_point_bars, &WordArray::vftable);
     start_empty(model_shield_bars, &WordArray::vftable);
     start_array(shown_hit_points, &NumberArray::vftable);
     start_array(shown_shields, &NumberArray::vftable);
@@ -118,21 +118,21 @@ void ConstructionDialog::destruct()
     shown_shields.destruct_words();
     shown_hit_points.destruct_words();
     model_shield_bars.destroy();
-    field_3d4.destroy();
+    model_lone_hit_point_bars.destroy();
     model_hit_point_bars.destroy();
     model_state_texts.destroy();
-    field_398.destroy();
-    field_384.destruct_controls();
-    field_370.destruct_controls();
+    model_condition_texts.destroy();
+    model_number_texts.destruct_controls();
+    model_name_texts.destruct_controls();
     model_tips.destruct_tips();
     model_button_list.destruct_controls();
-    field_334.destruct_controls();
-    field_320.destruct_controls();
+    part_cost_texts.destruct_controls();
+    part_name_texts.destruct_controls();
     part_tips.destruct_tips();
     part_buttons.destruct_controls();
     kind_buttons.destruct_controls();
     kind_tips.destruct_tips();
-    field_234.destruct();
+    part_costs.destruct();
     parts.destruct();
     shown_design.design_name.release();
     shown_design.design_name.buffer = 0;
@@ -314,7 +314,7 @@ void ConstructionDialog::record_changed(int id, int other, BYTE)
         int record = changed_record_id;
         if (record == -1) {
             ProductionRecord *made = g_interface->get_part()->player->research->record_by_id(id);
-            if (!made || !made->FUN_004b9700(&original_design))
+            if (!made || !made->makes_design(&original_design))
                 return;
             record = id;
         } else if (id != record)
@@ -693,10 +693,10 @@ void ConstructionDialog::research_done(int)
 
 // --- every frame -------------------------------------------------------------
 
-extern "C" int LSDAT_007a263c;          // the button that stops the production has a look
+extern "C" int g_old_pause_button;      // the button that stops the production has a look
                                         // for each state, not two texts
-extern "C" int LSDAT_007650b0;          // there's a button for all the buildings' shields
-extern "C" int LSDAT_007a2640;          // with a look, not a text
+extern "C" int g_upgrade_shields_button_shown;  // there's a button for all the buildings' shields
+extern "C" int g_old_upgrade_shields_button;  // with a look, not a text
 extern "C" BYTE g_refresh_statics_2;
 
 STATIC_TEXT(g_construction_count_text, destruct_construction_count_text)
@@ -743,9 +743,9 @@ void ConstructionDialog::refresh()
                                 hp * 100
                                 / ((MapObject *)g_models_shown.elements[i])->max_hp());
                         }
-                        if (model_shown(i) && i - first_model < field_3d4.count) {
+                        if (model_shown(i) && i - first_model < model_lone_hit_point_bars.count) {
                             // (Its place first: the building's method comes after)
-                            ProgressBar **bar = &field_3d4.elements[i - first_model];
+                            ProgressBar **bar = &model_lone_hit_point_bars.elements[i - first_model];
                             (*bar)->set_value(
                                 hp * 100
                                 / ((MapObject *)g_models_shown.elements[i])->max_hp());
@@ -762,7 +762,7 @@ void ConstructionDialog::refresh()
                                 if (bar->control_flags & CONTROL_HIDDEN) {
                                     bar->set_shown(5);
                                     MODEL_CONTROL(model_hit_point_bars, i)->set_shown(0);
-                                    MODEL_CONTROL(field_3d4, i)->set_shown(5);
+                                    MODEL_CONTROL(model_lone_hit_point_bars, i)->set_shown(5);
                                     if (!parts_have_tips && i - first_model < model_state_texts.count)
                                         model_state_texts.elements[i - first_model]->move_by(
                                             0, -(g_looks[68]->height + scaled(2.0f)));
@@ -776,7 +776,7 @@ void ConstructionDialog::refresh()
                                 if (!(bar->control_flags & CONTROL_HIDDEN)) {
                                     bar->set_shown(0);
                                     MODEL_CONTROL(model_hit_point_bars, i)->set_shown(5);
-                                    MODEL_CONTROL(field_3d4, i)->set_shown(0);
+                                    MODEL_CONTROL(model_lone_hit_point_bars, i)->set_shown(0);
                                     if (!parts_have_tips && i - first_model < model_state_texts.count)
                                         model_state_texts.elements[i - first_model]->move_by(
                                             0, g_looks[68]->height + scaled(2.0f));
@@ -787,13 +787,13 @@ void ConstructionDialog::refresh()
                 }
             }
         }
-        if (LSDAT_007650b0 && !control(CONSTRUCTION_SHIELDS)
+        if (g_upgrade_shields_button_shown && !control(CONSTRUCTION_SHIELDS)
             && g_interface->get_part()->player->research->best_entries[6].count > 0) {
             if (is_for_buildings == 1)
                 building_changed(0, 1);
             RECT place = { 0, 0, 0, 0 };
             int width;
-            if (LSDAT_007a2640) {
+            if (g_old_upgrade_shields_button) {
                 place_inside_frame(&place);
                 width = g_looks[37]->width;
                 place.right -= g_looks[45]->width;
@@ -835,7 +835,7 @@ void ConstructionDialog::refresh()
     Control *button = (Control *)control(CONSTRUCTION_PAUSE);
     if (!button)
         return;
-    if (LSDAT_007a263c) {
+    if (g_old_pause_button) {
         RECT place = button->screen_place;
         button->close();
         new_button()->make_button(g_empty_text, 0x90000000, &place, this, CONSTRUCTION_PAUSE,
@@ -864,14 +864,14 @@ void ConstructionDialog::refresh()
 
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down,
 extern "C" BYTE g_right_shift_key;      // and the right one
-extern "C" BYTE DAT_00a3d43d;           // control,
-extern "C" BYTE DAT_00a3d4bd;           // the right one
+extern "C" BYTE g_left_control_key;     // control,
+extern "C" BYTE g_right_control_key;    // the right one
 extern "C" BYTE g_window_key;           // the key pressed or released, by its place
-extern "C" int DAT_0075e718;            // the keys that scroll it back
-extern "C" int DAT_0075e71c;            // and on
+extern "C" int g_scroll_items_back_key;  // the keys that scroll it back
+extern "C" int g_scroll_items_forward_key;  // and on
 extern "C" int __stdcall key_gives_command(int place, int key);
 extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall FUN_0050a480(int shown);
+extern "C" void __stdcall show_panel_tips(int shown);
 extern "C" int is_paused();             // whether the game is paused
 
 extern "C" WideText g_full_dialog_info_game_paused_in_constructionmade_text;  // src/gamedialogs.cpp
@@ -962,7 +962,7 @@ static __forceinline void change_with_next(ConstructionDialog *dialog)
     if (line >= ((ProductionItemPage *)dialog->kind_tabs->page(page))->record_ids.count - 1)
         return;
     GameInterface *game = g_interface;
-    game->FUN_0048e240(
+    game->move_design(
         dialog->chosen_record_id,
         ((ProductionItemPage *)dialog->kind_tabs->page_called(page))->record_at(line + 1));
 }
@@ -976,7 +976,7 @@ static __forceinline void change_with_one_before(ConstructionDialog *dialog)
     ProductionItemPage *page = (ProductionItemPage *)dialog->kind_tabs->page(dialog->record_page);
     int id = dialog->chosen_record_id;
     GameInterface *game = g_interface;
-    game->FUN_0048e240(page->record_at(line - 1), id);
+    game->move_design(page->record_at(line - 1), id);
 }
 
 static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
@@ -995,7 +995,7 @@ static __forceinline void closed(ConstructionDialog *dialog, int id, int param)
     if (dialog->paused_game)
         pause_game(0);
     g_statistics_open = 0;
-    FUN_0050a480(1);
+    show_panel_tips(1);
 }
 
 // A double click: a part, and the next kind
@@ -1054,11 +1054,11 @@ static __forceinline void press_key(ConstructionDialog *dialog, int id, int key)
         }
         return;
     }
-    if (DAT_0075e718 != -1 && key_gives_command(DAT_0075e718, g_window_key)) {
+    if (g_scroll_items_back_key != -1 && key_gives_command(g_scroll_items_back_key, g_window_key)) {
         scroll_up(dialog);
         return;
     }
-    if (DAT_0075e71c != -1 && key_gives_command(DAT_0075e71c, g_window_key)) {
+    if (g_scroll_items_forward_key != -1 && key_gives_command(g_scroll_items_forward_key, g_window_key)) {
         if (dialog->is_for_buildings)
             dialog->scroll_models_forward(0);
         else if (dialog->kind_tabs && dialog->kind_tabs->current())
@@ -1100,7 +1100,7 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
         case CONSTRUCTION_REMOVE:
             if (dialog->chosen_model == -1)
                 return 1;
-            g_interface->FUN_0048e2c0(dialog->chosen_record_id);
+            g_interface->remove_design(dialog->chosen_record_id);
             dialog->clear_design_shown();
             return 1;
         case CONSTRUCTION_SAVE:
@@ -1119,10 +1119,10 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
             dialog->scroll_models_forward(shift());
             return 1;
         case CONSTRUCTION_PAUSE:
-            g_interface->LS_004901b0(!g_interface->get_part()->player->is_production_paused);
+            g_interface->pause_production(!g_interface->get_part()->player->is_production_paused);
             return 1;
         case CONSTRUCTION_SHIELDS:
-            g_interface->LS_00490220();
+            g_interface->buy_better_shields();
             return 1;
         case CONSTRUCTION_CLOSE:
             dialog->close(-1);
@@ -1142,7 +1142,7 @@ extern "C" int __stdcall construction_dialog_message(Dialog *window, unsigned me
             else if (id >= CONSTRUCTION_MODEL_BUTTONS
                      && control_id < dialog->model_button_list.count + CONSTRUCTION_MODEL_BUTTONS)
                 dialog->press_model(control_id - CONSTRUCTION_MODEL_BUTTONS,
-                                    (DAT_00a3d43d & 0x80) || (DAT_00a3d4bd & 0x80), 0);
+                                    (g_left_control_key & 0x80) || (g_right_control_key & 0x80), 0);
             return 1;
         }
         }

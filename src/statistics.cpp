@@ -25,17 +25,17 @@ extern "C" ByteText g_look_scheme;      // the interface the game had before the
 extern "C" int g_screen_width, g_screen_height;  // the screen's size
 
 // The players' numbers as the level left them, copied to the dialog
-extern "C" PartStatistics *DAT_00767a3c;
+extern "C" PartStatistics *g_ended_player_records;
 extern "C" int g_ended_player_count;
 extern "C" int g_statistics_race, g_statistics_lost;  // the player's race, and whether it lost
-extern "C" void FUN_0046a140();         // and let go of
+extern "C" void clear_mission_records();  // and let go of
 
 extern "C" unsigned __int64 game_clock();       // the clock, and its rate measured
 extern "C" int measure_clock_rate();
 
 extern "C" void __stdcall play_music_command(int value);
-extern "C" void __stdcall FUN_004b8f50(int race, int lost);
-extern "C" void __stdcall FUN_0050a480(int shown);
+extern "C" void __stdcall play_result_music(int race, int lost);
+extern "C" void __stdcall show_panel_tips(int shown);
 extern "C" int __stdcall make_game_screen(int width, int height, const char *interface_name, int keep);
 extern "C" int __stdcall show_menu_page(int menu);
 extern "C" void __stdcall pause_game(int paused);
@@ -114,11 +114,11 @@ int BackgroundWindow::make_background(const RECT *where, int picture, int other,
 // --- the dialog ------------------------------------------------------------------
 
 // A part's destructor: its name let go of
-struct Type_0051a310 : public WideText {
+struct HeldPlayerName : public WideText {
     void release_called();
 };
 
-void Type_0051a310::release_called()
+void HeldPlayerName::release_called()
 {
     release();
     buffer = 0;
@@ -131,7 +131,7 @@ StatisticsDialog *StatisticsDialog::own_deleting_destructor(unsigned flags)
     if (statistics.elements) {
         PartStatistics *part = statistics.elements;
         for (int n = statistics.count; n; n--, part++)
-            ((Type_0051a310 *)&part->player_name)->release_called();
+            ((HeldPlayerName *)&part->player_name)->release_called();
         deallocate(statistics.elements);
         statistics.elements = 0;
     }
@@ -179,7 +179,7 @@ static __forceinline void set_held(BackgroundWindow *&slot, BackgroundWindow *wi
 extern "C" BackgroundWindow *g_statistics_background;
 extern "C" BYTE LSDAT_007a1ba1;
 
-extern "C" void LS_0051b350()
+extern "C" void release_statistics_background()
 {
     if (!(LSDAT_007a1ba1 & 1)) {
         LSDAT_007a1ba1 |= 1;
@@ -188,21 +188,21 @@ extern "C" void LS_0051b350()
     }
 }
 
-extern "C" void LS_0051b330()
+extern "C" void clear_statistics_background()
 {
     g_statistics_background = 0;
-    atexit(LS_0051b350);
+    atexit(release_statistics_background);
 }
 
-extern "C" int __stdcall FUN_00524b20(const PartStatistics *first, const PartStatistics *second);
-extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall has_higher_score(const PartStatistics *first, const PartStatistics *second);
+extern "C" int __stdcall statistics_procedure(Dialog *window, unsigned message, int id, int param);
 
 // The constructor: the level's parts copied, and sorted
 __forceinline StatisticsDialog *StatisticsDialog::construct()
 {
     Dialog::construct();
     background = 0;
-    statistics.construct(FUN_00524b20);
+    statistics.construct(has_higher_score);
     set_vftable(&statistics, &SortedStatistics::vftable);
     set_vftable(this, &StatisticsDialog::vftable);
     tabs = 0;
@@ -211,9 +211,9 @@ __forceinline StatisticsDialog *StatisticsDialog::construct()
     g_statistics_background = 0;
     statistics.set_size(g_ended_player_count, -1, 1);
     PartStatistics *to = statistics.elements;
-    const PartStatistics *from = DAT_00767a3c;
+    const PartStatistics *from = g_ended_player_records;
     for (int count = g_ended_player_count; count; count--, to++, from++)
-        to->FUN_0046b270(from);
+        to->assign(from);
     statistics.sort_range(0, -1);
     return this;
 }
@@ -248,12 +248,12 @@ extern "C" StatisticsDialog *__stdcall open_statistics(int paused)
     RECT where = all;
     set_held(dialog->background, behind);
     g_statistics_open = 1;
-    FUN_0050a480(0);
+    show_panel_tips(0);
     dialog->make_dialog(0x10000001, &where, g_looks[68]);
-    dialog->set_procedure(FUN_0051a350, 0, 1, 0);
+    dialog->set_procedure(statistics_procedure, 0, 1, 0);
     dialog->make_controls();
-    FUN_004b8f50(race, lost);
-    FUN_0046a140();
+    play_result_music(race, lost);
+    clear_mission_records();
     if (behind)
         behind->give_up();
     return dialog;
@@ -268,7 +268,7 @@ extern "C" void close_briefing_progress()
             g_statistics_background->give_up();
         g_statistics_background = 0;
         g_statistics_open = 0;
-        FUN_0050a480(1);
+        show_panel_tips(1);
         make_game_screen(g_screen_width, g_screen_height, g_look_scheme.buffer->text, 0);
     }
 }
@@ -283,7 +283,7 @@ static __forceinline void close_with_picture(StatisticsDialog *dialog)
     dialog->close(-1);
 }
 
-extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall statistics_procedure(Dialog *window, unsigned message, int id, int param)
 {
     StatisticsDialog *dialog = (StatisticsDialog *)window;
     switch (message) {
@@ -301,14 +301,14 @@ extern "C" int __stdcall FUN_0051a350(Dialog *window, unsigned message, int id, 
         if (g_game_state >= GAME_NONE) {
             show_menu_page(-2);
             g_statistics_open = 0;
-            FUN_0050a480(1);
+            show_panel_tips(1);
             return 1;
         }
         play_music_command(g_has_music);
         pause_game(0);
         if (!keeps_briefing_picture()) {
             g_statistics_open = 0;
-            FUN_0050a480(1);
+            show_panel_tips(1);
             make_game_screen(g_screen_width, g_screen_height, g_look_scheme.buffer->text, 0);
         }
         return 1;
@@ -519,7 +519,7 @@ int StatisticsPage::number_of(int part, int what)
     case 0:
         return statistics->elements[part].money_by_reason[14] + statistics->elements[part].money_by_reason[1];
     case 1:
-        return statistics->elements[part].field_3c;
+        return statistics->elements[part].buildings_made;
     case 2:
         return statistics->elements[part].vehicles_made;
     case 3:
@@ -554,12 +554,12 @@ int StatisticsPage::number_of(int part, int what)
     }
 }
 
-STATIC_TEXT(DAT_00780974, FUN_005206a0)
+STATIC_TEXT(g_grown_number_text, destruct_grown_number_text)
 extern "C" BYTE g_grow_to_statics;
 
 void StatisticsPage::grow_to(int percent)
 {
-    START_STATIC(DAT_00780974, g_grow_to_statics, 1, FUN_005206a0)
+    START_STATIC(g_grown_number_text, g_grow_to_statics, 1, destruct_grown_number_text)
     int control = 0;                    // the line's and the player's texts and bars
     int shown = 0;                      // the line, of those shown
     int lines = graph_lines.count;
@@ -594,9 +594,9 @@ void StatisticsPage::grow_to(int percent)
             }
             if (graph_lines.elements[i].line_bits & 4) {
                 Control *text = texts.elements[control];
-                format_wide(&DAT_00780974, L"%d", now);
+                format_wide(&g_grown_number_text, L"%d", now);
                 if (text)
-                    text->set_text(&DAT_00780974);
+                    text->set_text(&g_grown_number_text);
             }
         }
         shown++;

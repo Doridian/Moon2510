@@ -31,18 +31,18 @@ class RunningScript;
 // The vtables the arrays' destructors start with, the array template's by its
 // element (they end with their root's, ArrayRoot's): the array classes
 // themselves derive from it and add the streams' slots
-class Class_0073aad8 { public: static const Vftable vftable; };
-class Class_0073aae8 { public: static const Vftable vftable; };
-class Class_0073aaf8 { public: static const Vftable vftable; };
-class Class_0073ab08 { public: static const Vftable vftable; };
-class Class_0073ab18 { public: static const Vftable vftable; };
+class WeaponResearchArrayBase { public: static const Vftable vftable; };
+class AmmunitionResearchArrayBase { public: static const Vftable vftable; };
+class ChassisResearchArrayBase { public: static const Vftable vftable; };
+class EquipmentResearchArrayBase { public: static const Vftable vftable; };
+class MountResearchArrayBase { public: static const Vftable vftable; };
 class PlainResearchArrayInUse { public: static const Vftable vftable; };
 class OrderedBuildingArrayInUse { public: static const Vftable vftable; };
 class OrderedProductArrayInUse { public: static const Vftable vftable; };
-class Class_0073abd0 { public: static const Vftable vftable; };
-class Class_0073abe0 { public: static const Vftable vftable; };
-class Class_0073abf0 { public: static const Vftable vftable; };
-class Class_0073ac00 { public: static const Vftable vftable; };
+class BuildingPlanArrayBase { public: static const Vftable vftable; };
+class WantedUnitArrayBase { public: static const Vftable vftable; };
+class ObjectPairArrayBase { public: static const Vftable vftable; };
+class CountedObjectArrayBase { public: static const Vftable vftable; };
 
 // What ResearchAi knows of the parameter entries it could research
 // (ResearchAi::list_entries_to_research): each has its entry's id, the time and the
@@ -62,7 +62,7 @@ struct WeaponResearch {
     unsigned field_18;                  // WeaponValues::added_damage
     unsigned research_cost;             // the cost to research it
     unsigned mount_mask;                // the mounts it fits (masks_match)
-    unsigned field_24;                  // what fits on it in turn (value 0x40)
+    unsigned upper_mount_mask;          // what fits on it in turn (value 0x40)
 };
 struct AmmunitionResearch {
     AmmunitionResearch() : entry_id(0xffffffff) {}
@@ -85,7 +85,7 @@ struct ChassisResearch {
     unsigned first_mount_mask;          // what fits its mounts: compared with
     unsigned second_mount_mask;         // WeaponResearch's mount_mask
     unsigned hit_points;
-    unsigned field_20;                  // its armour (value 0x40)
+    unsigned armour;                    // its armour (value 0x40)
 };
 struct EquipmentResearch {
     EquipmentResearch() : entry_id(0xffffffff) {}
@@ -96,7 +96,7 @@ struct EquipmentResearch {
     unsigned equipment_kind;            // 0 or 1 by its class, or the bits of what it does
                                         // (ResearchAi::add_equipment)
     unsigned mount_mask;                // the mounts it fits
-    unsigned field_14;                  // what fits on it in turn (value 0x40)
+    unsigned upper_mount_mask;          // what fits on it in turn (value 0x40)
 };
 struct PlainResearch {
     unsigned entry_id;                  // the entry's id
@@ -108,8 +108,8 @@ struct PlainResearch {
 class WeaponResearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00577060(Stream *stream);
-    virtual int FUN_005771e0(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual WeaponResearchArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -136,8 +136,8 @@ public:
 class AmmunitionResearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00577340(Stream *stream);
-    virtual int FUN_00577470(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual AmmunitionResearchArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -164,8 +164,8 @@ public:
 class ChassisResearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00577580(Stream *stream);
-    virtual int FUN_005776f0(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual ChassisResearchArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -192,8 +192,8 @@ public:
 class EquipmentResearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00577840(Stream *stream);
-    virtual int FUN_00577970(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual EquipmentResearchArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -220,8 +220,8 @@ public:
 class MountResearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00577840(Stream *stream);
-    virtual int FUN_00577970(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual MountResearchArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -248,8 +248,8 @@ public:
 class PlainResearchArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00577a80(Stream *stream);
-    virtual int FUN_00577b70(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual PlainResearchArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
@@ -276,7 +276,7 @@ public:
 // each role, and what to research (0xe0 bytes, counted)
 class ResearchAi : public CountedRoot {
 public:
-    virtual int FUN_00573a20(int unused);  // its tick: what work_to_do says
+    virtual int tick(int unused);          // its tick: what work_to_do says
 
     static const Vftable vftable;
 
@@ -287,7 +287,7 @@ public:
     ResearchAi *own_deleting_destructor(unsigned flags);
 
     ResearchAi *construct(Player *player);                  // the constructor
-    ResearchAi *FUN_005735f0();         // the same, for a stream to fill
+    ResearchAi *construct_to_read();    // the same, for a stream to fill
 
     // What to research
     // The best damage of the ammunition of that kind it can research, in id's group
@@ -316,24 +316,24 @@ public:
     int record_for_role(int role, int update);  // the role's record, chosen again first
     // Each of these: the best record the player can make now for its role, put in
     // place of the one with the id, or added; gives its id
-    int FUN_00575b40(int id);           // ROLE_BUILDER
-    int FUN_00575ca0(int id);           // ROLE_HARVESTER
-    int FUN_00575e10(int id);           // ROLE_MINE_LAYER
-    int FUN_00575f80(int id);           // ROLE_SUPPLY_VEHICLE
-    int FUN_005760e0(int id);           // ROLE_CARRIER
-    int FUN_005762b0(int id, int role); // ROLE_REPAIRER, ROLE_CAPTURER
-    int LS_00578170(int id);            // ROLE_TRANSPORTER
+    int choose_builder_record(int id);  // ROLE_BUILDER
+    int choose_harvester_record(int id);  // ROLE_HARVESTER
+    int choose_minelayer_record(int id);  // ROLE_MINE_LAYER
+    int choose_supply_vehicle_record(int id);  // ROLE_SUPPLY_VEHICLE
+    int choose_carrier_record(int id);  // ROLE_CARRIER
+    int choose_repairer_record(int id, int role); // ROLE_REPAIRER, ROLE_CAPTURER
+    int choose_transporter_record(int id);  // ROLE_TRANSPORTER
     int choose_record_of_kinds(int id, unsigned kinds);
     int choose_weapon_for_mask(unsigned mask, unsigned *worth, int chance, int wanted_targets);
     int choose_armed_record(int id, int role);
     void choose_all_records();          // record_for_role for each of its 16
     void item_researched(int item);     // a research item the player now has
     int accepts_alliance_with(int player);  // whether it takes the player's offer of an
-                                        // alliance (FUN_00470000, SetAlly's)
+                                        // alliance (offer_alliance, SetAlly's)
     // The parts for a unit's slot (PartAi::improve_mounts), or -1
     void choose_parts_for_slot(CActive *unit, int slot, unsigned *first, unsigned *second,
                                int wanted_targets);
-    int FUN_00577000(int role);         // whether the role's record makes a flier
+    int role_record_flies(int role);    // whether the role's record makes a flier
 
     Player *player;                     // its player
     unsigned work_to_do;                // for the next tick, both set at first: bit 0, the
@@ -398,8 +398,8 @@ __forceinline void assign_held(CountedObject *&slot, CountedObject *const &other
     release(old);
 }
 
-// A building ordered (PartAi::FUN_005855a0) or a thing asked for of one
-// (PartAi::FUN_0057ae90), until it's done
+// A building ordered (PartAi::add_building_order) or a thing asked for of one
+// (PartAi::order_building_part), until it's done
 struct OrderedBuilding {
     OrderedBuilding() : builder(0) {}
     ~OrderedBuilding()
@@ -422,7 +422,7 @@ struct OrderedBuilding {
     int building_number;                // its Building::ai_number to be
 };
 
-// A unit ordered of a building (PartAi::FUN_0057b690), until it's made
+// A unit ordered of a building (PartAi::order_unit), until it's made
 struct OrderedProduct {
     OrderedProduct() : maker(0), field_10(0) {}
     OrderedProduct(CountedObject *building) : maker(building), field_10(0)
@@ -438,12 +438,12 @@ struct OrderedProduct {
             maker->give_up();
     }
     OrderedProduct *deleting_destructor(unsigned flags);
-    OrderedProduct &FUN_0058fff0(const OrderedProduct &other);  // operator =
+    OrderedProduct &assign_called(const OrderedProduct &other);  // operator =
     __forceinline OrderedProduct &operator=(const OrderedProduct &other)
     {
         assign_held(maker, other.maker);
         role = other.role;
-        field_8 = other.field_8;
+        record_id = other.record_id;
         field_c = other.field_c;
         assign_held(field_10, other.field_10);
         building_number = other.building_number;
@@ -452,7 +452,7 @@ struct OrderedProduct {
 
     CountedObject *maker;               // the building, held
     int role;                           // AiRole
-    int field_8;                        // its production record's id
+    int record_id;                      // its production record's id
     int field_c;                        // not known: always 0
     CountedObject *field_10;            // not known: nothing sets it. Held
     int building_number;                // WantedUnit's
@@ -462,50 +462,50 @@ struct OrderedProduct {
 struct BuildingPlan {
     BuildingPlan() : field_c(0) {}
     __forceinline BuildingPlan(const BuildingPlan &other)
-        : field_0(other.field_0), building_kind(other.building_kind),
+        : plan_kind(other.plan_kind), building_kind(other.building_kind),
           building_number(other.building_number), field_c(other.field_c)
     {
         if (field_c)
             ++field_c->references;
         near_x = other.near_x;
         near_y = other.near_y;
-        field_18 = other.field_18;
+        wanted_parts = other.wanted_parts;
         field_1c = other.field_1c;
     }
-    BuildingPlan *FUN_0057d380();       // the same, out of line
+    BuildingPlan *construct();          // the same, out of line
     ~BuildingPlan()
     {
         if (field_c)
             field_c->give_up();
     }
     BuildingPlan *deleting_destructor(unsigned flags);
-    BuildingPlan &FUN_0058fda0(const BuildingPlan &other);      // operator =
+    BuildingPlan &assign_called(const BuildingPlan &other);     // operator =
     __forceinline BuildingPlan &operator=(const BuildingPlan &other)
     {
-        field_0 = other.field_0;
+        plan_kind = other.plan_kind;
         building_kind = other.building_kind;
         building_number = other.building_number;
         assign_held(field_c, other.field_c);
         near_x = other.near_x;
         near_y = other.near_y;
-        field_18 = other.field_18;
+        wanted_parts = other.wanted_parts;
         field_1c = other.field_1c;
         return *this;
     }
 
-    int field_0;
+    int plan_kind;
     int building_kind;
     int building_number;
     CountedObject *field_c;
     int near_x;
     int near_y;
-    int field_18;
+    int wanted_parts;
     int field_1c;
 };
 
 // A unit wanted, not ordered yet
 struct WantedUnit {
-    int field_0;                        // the AiBuilding it's for, or -1
+    int building_number;                // the AiBuilding it's for, or -1
     int role;                           // AiRole
 };
 
@@ -536,13 +536,13 @@ struct ObjectPair {
 class OrderedBuildingArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0058e2d0(Stream *stream);
-    virtual int FUN_0058e470(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual OrderedBuildingArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
-    OrderedBuildingArray *FUN_0058fbc0(unsigned flags);  // the template's deleting destructor
+    OrderedBuildingArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -565,13 +565,13 @@ public:
 class OrderedProductArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0058e530(Stream *stream);
-    virtual int FUN_0058e780(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual OrderedProductArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
-    OrderedProductArray *FUN_0058fc50(unsigned flags);  // the template's deleting destructor
+    OrderedProductArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -594,14 +594,14 @@ public:
 class BuildingPlanArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0058e880(Stream *stream);
-    virtual int FUN_0058eaa0(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual BuildingPlanArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
     void destruct();
-    BuildingPlanArray *FUN_0058fd10(unsigned flags);  // the template's deleting destructor
+    BuildingPlanArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -624,14 +624,14 @@ public:
 class WantedUnitArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0058ebd0(Stream *stream);
-    virtual int FUN_0058eca0(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual WantedUnitArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
     void destruct();
-    WantedUnitArray *FUN_0058fe10(unsigned flags);  // the template's deleting destructor
+    WantedUnitArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -654,14 +654,14 @@ public:
 class ObjectPairArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00438510(Stream *stream);
-    virtual int FUN_00438710(Stream *stream);
+    virtual int read(Stream *stream);
+    virtual int write(Stream *stream);
     virtual ObjectPairArray *deleting_destructor(unsigned flags);
 
     static const Vftable vftable;
 
     void destruct();
-    ObjectPairArray *FUN_0058fe50(unsigned flags);  // the template's deleting destructor
+    ObjectPairArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -720,8 +720,8 @@ public:
 
     struct Entry {
         Entry *next;                    // the next in its bucket, or free
-        unsigned field_4;               // the bucket's number
-        Counted *field_8;               // the region
+        unsigned bucket_number;         // the bucket's number
+        Counted *region;                // the region
         int field_c;                    // 0
     };
 
@@ -743,7 +743,7 @@ public:
         if (!buckets)
             return 0;
         for (Entry *entry = buckets[bucket]; entry; entry = entry->next)
-            if (entry->field_8 == key)
+            if (entry->region == key)
                 return entry;
         return 0;
     }
@@ -778,7 +778,7 @@ public:
         Entry *entry = free_entries;
         free_entries = entry->next;
         count++;
-        entry->field_8 = 0;
+        entry->region = 0;
         entry->field_c = 0;
         return entry;
     }
@@ -792,8 +792,8 @@ public:
             if (!buckets)
                 init_table(bucket_count);
             entry = new_entry();
-            entry->field_4 = bucket;
-            entry->field_8 = key;
+            entry->bucket_number = bucket;
+            entry->region = key;
             entry->next = buckets[bucket];
             buckets[bucket] = entry;
         }
@@ -836,36 +836,36 @@ struct TileQueue {
     {
         int at = write_at;
         write_at = (write_at + 1) % 0x801;
-        field_0[at] = tile;
+        tiles[at] = tile;
     }
     __forceinline int take()
     {
         int at = read_at;
         read_at = (read_at + 1) % 0x801;
-        return field_0[at];
+        return tiles[at];
     }
 
-    int field_0[0x801];                 // x and y << 16
+    int tiles[0x801];                   // x and y << 16
     int read_at;                        // the next to try
     int write_at;                       // where the next goes
 };
 
 // A bit a tile: put there already
-struct Type_009d8988 {
-    __forceinline int has(int tile) { return field_0[tile >> 5] & 1 << (tile & 31); }
-    __forceinline void add(int tile) { field_0[tile >> 5] |= 1 << (tile & 31); }
+struct TileBits {
+    __forceinline int has(int tile) { return words[tile >> 5] & 1 << (tile & 31); }
+    __forceinline void add(int tile) { words[tile >> 5] |= 1 << (tile & 31); }
 
-    unsigned field_0[256 * 256 / 32];
+    unsigned words[256 * 256 / 32];
 };
 
 extern "C" TileQueue g_tiles_to_search;
-extern "C" Type_009d8988 g_tiles_searched;
+extern "C" TileBits g_tiles_searched;
 
 // What the computer builds, orders and does with its units in one level, for a
 // player's part there (0x2cc bytes)
 class PartAi : public CountedRoot {
 public:
-    virtual int FUN_0057a430(int unused);  // its tick
+    virtual int tick(int unused);          // its tick
 
     static const Vftable vftable;
 
@@ -877,28 +877,28 @@ public:
     void destruct();
 
     PartAi *construct(PlayerPart *part); // the constructor
-    PartAi *FUN_00578b10();             // the same, for a stream to fill
-    void FUN_00579c80(RunningScript *script);   // its script set, and told its part
-    void FUN_00579ca0(Level *level);            // a level gone
+    PartAi *construct_to_read();        // the same, for a stream to fill
+    void set_script(RunningScript *script);     // its script set, and told its part
+    void forget_level(Level *level);            // a level gone
     int is_idle();                      // whether the computer doesn't play it
 
     // Buildings
-    Building *FUN_005784a0(int number);         // the one with the ai_number, or 0
+    Building *building_by_number(int number);   // the one with the ai_number, or 0
     int count_of_kind(unsigned kind);   // how many there are of the number's kind
-    void FUN_005786b0();                // the tiles near some of them, into g_tiles_near_buildings
+    void mark_tiles_near_buildings();   // the tiles near some of them, into g_tiles_near_buildings
     const char *building_name(int kind); // the parameter entry's name of a building's kind,
                                         // for the player's race, or 0
     // A builder that's free (only the first of its builders is tried), or 0; for the LC,
     // which has none, 1 if there's room to order the building, else 0
     CountedObject *find_free_builder(const PlacedObject *building);
-    void FUN_0057adf0(CActive *unit, int x, int y, int entry, int number);         // the
+    void send_builder(CActive *unit, int x, int y, int entry, int number);         // the
                                         // unit told to build it
     void order_building(int x, int y, int entry, int number); // the same by a builder that's
                                         // free, or from orbit for the LC
-    void FUN_0057ae90(int number, WORD x, WORD y);  // a building told to
+    void order_building_part(int number, WORD x, WORD y);  // a building told to
                                         // make a building of its own for the point
     // The role's record ordered of a building free to make it; whether one was
-    int FUN_0057b690(int unused, int building_number, int role);
+    int order_unit(int unused, int building_number, int role);
     void defend(int attackers_too);     // its enemies found, and its units told of them
     // The place nearest a point that a function says is right for an
     // object, with a way there from a builder's if it's asked for: 0 without
@@ -915,75 +915,75 @@ public:
     void mark_building_tiles(Building *building, int x, int y, int kind);  // those one takes
     void look_for_enemies_near(Building *building);  // enemies near one of its buildings:
                                         // kept in enemies_near, and a tower meant to be built
-    void FUN_0057c160();                // a tower meant to be built if there are few
-    void FUN_0057fc50();                // its builders without a region counted out
-    void plan_transporters();           // supply centres and vehicles, by its units
-    void plan_defences();               // bases and factories, as many as its enemy has
-    void FUN_00586280();                // power for the buildings without: what makes it
-    void FUN_00580b30();                // its superweapons told to fire at its enemy's
+    void plan_towers();                 // a tower meant to be built if there are few
+    void plan_construction_vehicles();  // its builders without a region counted out
+    void plan_supply();                 // supply centres and vehicles, by its units
+    void plan_factories();              // bases and factories, as many as its enemy has
+    void plan_power();                  // power for the buildings without: what makes it
+    void fire_superweapons();           // its superweapons told to fire at its enemy's
                                         // buildings
-    void FUN_00580830();                // and more of them meant to be built
+    void plan_superweapon();            // and more of them meant to be built
     void find_middle(Position *point);          // its middle: a building, a builder, its
                                         // starting point or the level's middle, in tiles
     void give_waiting_commands();       // waiting_commands's commands given, and it emptied
-    void FUN_005855a0(CountedObject *unit, WORD x, WORD y, int entry, int number);
-    void FUN_005856a0(unsigned x, unsigned y);  // the building ordered at the point
+    void add_building_order(CountedObject *unit, WORD x, WORD y, int entry, int number);
+    void remove_building_order(unsigned x, unsigned y);  // the building ordered at the point
                                         // taken off its orders
-    void FUN_005857b0(unsigned x, unsigned y, Building *building);
-    void FUN_00585110(Building *building);          // a building added
-    void FUN_00585ab0(Building *building);          // and removed
+    void building_added_at(unsigned x, unsigned y, Building *building);
+    void building_added(Building *building);        // a building added
+    void building_removed(Building *building);      // and removed
     // An order for the point that couldn't be carried out: given again by a chance of
     // 13 in 17, else given up. With a building, something asked for of it; without, a
     // building to be built
-    void FUN_00585140(unsigned x, unsigned y, int layer, int direction, int entry,
+    void order_failed(unsigned x, unsigned y, int layer, int direction, int entry,
                       CountedObject *building);
-    void FUN_00586120(Building *carrier, Building *building);          // a building of its that
+    void building_part_added(Building *carrier, Building *building);   // a building of its that
                                         // carries others has one more
 
     // Units
     void set_group_count(UnitListArray *groups, int count);  // how many groups there are
-    void FUN_00580070();
-    void plan_builders();               // what repairs, wanted while there are few
-    void FUN_00582160();
+    void plan_mine_layers();
+    void plan_repairers();              // what repairs, wanted while there are few
+    void tick_computer_player();
     void find_reachable_start(int *x, int *y);  // the tile nearest its starting point that can
                                         // be driven on
     int carry_out_plans();              // the first it can of what's to be built, or asked
                                         // for of a building, ordered; 0 if there was none
     void plan_income();                 // what brings money in, by its race: the buildings and
                                         // the units wanted, and those units sent to them
-    void FUN_0057f040();                // its groups sent at the enemy: something of it chosen,
+    void send_attack();                 // its groups sent at the enemy: something of it chosen,
                                         // or out of a fight that goes on too far from home
-    int LS_00580da0(MapObject *unit);           // whether a unit is by its starting point
-    int send_hero_guards(int player);   // its transporters sent for the player's hero, or
+    int is_at_starting_point(MapObject *unit);  // whether a unit is by its starting point
+    int send_transporters_for_heroes(int player);  // its transporters sent for the player's hero, or
                                         // back home: 0 if there's none to fetch
-    void want_hero_guards();            // four transporters wanted
-    void LS_00583d10();                 // its supply vehicles shared out among its centres
+    void want_transporters();           // four transporters wanted
+    void share_out_supply_vehicles();   // its supply vehicles shared out among its centres
     // A vehicle put into a group that has none that repairs
     int put_in_group_without_repairer(CActive *vehicle, UnitListArray *first,
                                       UnitListArray *second);
     void improve_mounts(Building *unit);        // its mounts' parts changed for better ones
     void choose_enemy();                // its enemy chosen again
     PlayerPart *enemy_part();           // its enemy's part in the level
-    int FUN_005806b0();
-    int FUN_00583aa0(UnitListArray *groups, int most);      // the last group of fewer units
+    int wanted_research_centres();
+    int group_with_room(UnitListArray *groups, int most);   // the last group of fewer units
                                         // that's not empty or is the only one, or -1
     void join_group(UnitList *group, CActive *vehicle, int index);
     void put_in_smaller_group(UnitListArray *first, UnitListArray *second, CActive *vehicle,
                               int most);
-    int FUN_00583ca0(CActive *vehicle, UnitListArray *first, UnitListArray *second);
-    int FUN_00583e10(CActive *vehicle, UnitListArray *first, UnitListArray *second);
+    int add_hiding_vehicle_to_group(CActive *vehicle, UnitListArray *first, UnitListArray *second);
+    int add_radar_or_jammer_to_group(CActive *vehicle, UnitListArray *first, UnitListArray *second);
                                         // into the first group without one of its kind
     int units_in_groups(UnitListArray *groups);  // how many units the groups have
-    void FUN_00585be0(CountedObject *unit);     // taken out of vehicles_to_take_up
+    void forget_vehicle_to_take_up(CountedObject *unit);  // taken out of vehicles_to_take_up
     void assign_made_unit(CActive *vehicle, CountedObject *maker);      // one added
-    void FUN_00585ed0(CActive *vehicle); // and removed
+    void vehicle_removed(CActive *vehicle); // and removed
     void set_features(int bits, int set);   // AIEnableFeatures'
-    void FUN_005881b0();                // it plays no more, and the others are told by a text
+    void be_eliminated();               // it plays no more, and the others are told by a text
     // The object put on the map at a point, for the AI's player; 0 if it
     // couldn't be
-    int FUN_00583620(CountedObject *object, int layer, int x, int y, int *at_x, int *at_y);
+    int put_on_map_near(CountedObject *object, int layer, int x, int y, int *at_x, int *at_y);
 
-    int FUN_00580320(int player);       // whether it takes an offer of an alliance
+    int accepts_alliance(int player);   // whether it takes an offer of an alliance
 
     OrderedBuildingArray ordered_buildings;  // the buildings ordered
     OrderedBuildingArray asked_buildings;  // and those asked for of a building
@@ -998,7 +998,7 @@ public:
     OrderArray enemies_near;
     VehicleArray repair_vehicles;
     VehicleArray vehicles_to_take_up;
-    int field_e8;                       // for the LC, how much it has on order: 3 for a
+    int orbital_orders_load;            // for the LC, how much it has on order: 3 for a
                                         // building, 1 for one of a single tile or one asked
                                         // for of a building; no more is ordered from 7 on
     int chosen_enemy;                   // a player's number, ChooseEnemy's; -1 at first
@@ -1022,9 +1022,9 @@ public:
     WantedUnitArray wanted_units;       // the units wanted
     ObjectPairArray waiting_commands;
     CountedObjectArray buildings_to_attack;  // by the scripts: these first
-    int plan_failures[33];              // by AiBuilding: once there's been no place for one,
+    int plans_to_skip[33];              // by AiBuilding: once there's been no place for one,
                                         // how many more of them aren't looked at
-    int build_interval;                 // the ticks between its attacks, above 200
+    int attack_interval;                // the ticks between its attacks, above 200
     Position attack_point;              // where they go to; 0x8000 each at first
     BYTE unknown_2ae[2];
     NumberArray building_kinds_to_attack;  // by the scripts
@@ -1036,8 +1036,8 @@ extern "C" int g_next_building_direction;  // what the next building is turned b
                                            // (can_building_stand_turned)
 extern "C" int g_ai_natives_work;       // whether the AI's natives work
 extern "C" const char g_ai_enable_features_name[];  // AIEnableFeatures
-extern "C" const char DAT_007498c8[];   // the AI players' scripts' directory
-extern "C" const char DAT_00745498[];   // the scripts' extension
+extern "C" const char g_ai_scripts_directory[];  // the AI players' scripts' directory
+extern "C" const char g_eco_ending[];   // the scripts' extension
 extern "C" const char g_eliminated_message_key[];  // the key of the text Defeat shows the others
 
 #endif

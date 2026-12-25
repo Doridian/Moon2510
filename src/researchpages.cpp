@@ -12,7 +12,7 @@ extern "C" int g_hide_unusable_arrows;  // 1: buttons that can't scroll are hidd
 extern "C" int g_research_tips_shown;   // whether the pages have tips
 extern "C" int g_research_numbers_shown;
 extern "C" int g_ticks_a_second;        // ticks to a second of the times shown
-extern "C" BYTE DAT_00780bcc, g_research_time_text_statics, DAT_00780b30;
+extern "C" BYTE g_refresh_lab_page_statics, g_research_time_text_statics, g_queue_state_text_statics;
 
 // A distance, near enough: the longer side and half the shorter
 static __forceinline int distance(int x, int y)
@@ -58,7 +58,7 @@ LabPage *LabPage::construct()
     set_vftable(this, &LabPage::vftable);
     up_button = 0;
     down_button = 0;
-    field_94 = 0;
+    tips_are_on = 0;
     has_tips = g_research_tips_shown;
     hides_scroll_buttons = g_hide_unusable_arrows;
     shows_research_numbers = g_research_numbers_shown;
@@ -72,7 +72,7 @@ LabPage *LabPage::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &LabPage::vftable);
     close_tips();
-    destroy_array(queue, &Class_00730a98::vftable);
+    destroy_array(queue, &ResearchQueueBase::vftable);
     destroy_array(items, &NumberArrayBase::vftable);
     set_vftable(&tips, &TipArray::vftable);
     if (tips.elements) {
@@ -185,22 +185,22 @@ void LabPage::hold_item(int line)
         g_interface->give_research_hold_command(items.elements[line]);
 }
 
-extern "C" NumberArray DAT_00780bb8;        // LabPage::refresh's, kept between its calls: the items
+extern "C" NumberArray g_shown_research_items;  // LabPage::refresh's, kept between its calls: the items
 extern "C" ResearchQueue g_shown_research_queue;  // and the queue's entries
 
-extern "C" void __cdecl FUN_0050e000()
+extern "C" void __cdecl destruct_shown_research_queue()
 {
-    destroy_array(g_shown_research_queue, &Class_00730a98::vftable);
+    destroy_array(g_shown_research_queue, &ResearchQueueBase::vftable);
 }
 
-extern "C" void __cdecl FUN_0050e040()
+extern "C" void __cdecl destruct_shown_research_items()
 {
-    destroy_array(DAT_00780bb8, &NumberArrayBase::vftable);
+    destroy_array(g_shown_research_items, &NumberArrayBase::vftable);
 }
 
 __forceinline void LabPage::items_of_kind(NumberArray *out, int kind)
 {
-    SortedNumberArray *items = g_interface->get_part()->FUN_004c96a0();
+    SortedNumberArray *items = g_interface->get_part()->get_open_items();
     empty(*out);
     int count = items->count;
     for (int i = 0; i < count; i++) {
@@ -224,20 +224,20 @@ __forceinline void LabPage::queue_of_kind(ResearchQueue *out, int kind)
 
 void LabPage::refresh(int all)
 {
-    if (!(DAT_00780bcc & 1)) {
-        DAT_00780bcc |= 1;
-        start_array(DAT_00780bb8, &NumberArray::vftable);
-        atexit(FUN_0050e040);
+    if (!(g_refresh_lab_page_statics & 1)) {
+        g_refresh_lab_page_statics |= 1;
+        start_array(g_shown_research_items, &NumberArray::vftable);
+        atexit(destruct_shown_research_items);
     }
-    if (!(DAT_00780bcc & 2)) {
-        DAT_00780bcc |= 2;
+    if (!(g_refresh_lab_page_statics & 2)) {
+        g_refresh_lab_page_statics |= 2;
         start_array(g_shown_research_queue, &ResearchQueue::vftable);
-        atexit(FUN_0050e000);
+        atexit(destruct_shown_research_queue);
     }
     int changed = 0;
-    empty(DAT_00780bb8);
+    empty(g_shown_research_items);
     empty(g_shown_research_queue);
-    items_of_kind(&DAT_00780bb8, item_kind);
+    items_of_kind(&g_shown_research_items, item_kind);
     queue_of_kind(&g_shown_research_queue, item_kind);
     if (!all) {
         changed = g_shown_research_queue.count != queue.count
@@ -245,8 +245,8 @@ void LabPage::refresh(int all)
                 && memcmp(g_shown_research_queue.elements, queue.elements,
                           g_shown_research_queue.count * sizeof(ResearchQueueEntry)));
     }
-    if (DAT_00780bb8.count != items.count || all) {
-        copy_words(items, DAT_00780bb8);
+    if (g_shown_research_items.count != items.count || all) {
+        copy_words(items, g_shown_research_items);
         copy_queue(queue, g_shown_research_queue);
         show_lines_from(first_line);
         if (items.count <= rows_shown * 2) {
@@ -263,11 +263,11 @@ void LabPage::refresh(int all)
                 enable_down(0);
         }
     } else if (changed
-               || (DAT_00780bb8.elements && items.elements
-                   && memcmp(DAT_00780bb8.elements, items.elements,
+               || (g_shown_research_items.elements && items.elements
+                   && memcmp(g_shown_research_items.elements, items.elements,
                              items.count * sizeof(int))))
-        list_items(&DAT_00780bb8, &g_shown_research_queue, changed);
-    empty(DAT_00780bb8);
+        list_items(&g_shown_research_items, &g_shown_research_queue, changed);
+    empty(g_shown_research_items);
     empty(g_shown_research_queue);
 }
 
@@ -365,17 +365,19 @@ extern "C" void __stdcall queue_state_text(int state, WideText *out)
 {
     switch (state) {
     case 0:
-        START_STATIC(g_research_status_waiting_text, DAT_00780b30, 1, destruct_research_status_waiting_text)
+        START_STATIC(g_research_status_waiting_text, g_queue_state_text_statics, 1,
+                     destruct_research_status_waiting_text)
         look_up(g_research_status_waiting_text, "translateResearchStatusWaiting");
         take_text(out, g_research_status_waiting_text);
         break;
     case 1:
-        START_STATIC(g_research_status_paused_text, DAT_00780b30, 2, destruct_research_status_paused_text)
+        START_STATIC(g_research_status_paused_text, g_queue_state_text_statics, 2,
+                     destruct_research_status_paused_text)
         look_up(g_research_status_paused_text, "translateResearchStatusPaused");
         take_text(out, g_research_status_paused_text);
         break;
     case 2:
-        START_STATIC(g_research_status_researching_text, DAT_00780b30, 4,
+        START_STATIC(g_research_status_researching_text, g_queue_state_text_statics, 4,
                      destruct_research_status_researching_text)
         look_up(g_research_status_researching_text, "translateResearchStatusResearching");
         take_text(out, g_research_status_researching_text);
@@ -390,7 +392,7 @@ static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" BYTE g_make_lab_page_statics;
 
 // How high a line is, with that space (__stdcall)
-extern "C" int __stdcall FUN_00510a50(Dialog *window);
+extern "C" int __stdcall lab_line_height(Dialog *window);
 
 STATIC_TEXT(g_tab_chassis_text, destruct_tab_chassis_text)
 STATIC_TEXT(g_tab_weapon_text, destruct_tab_weapon_text)
@@ -407,7 +409,7 @@ static __forceinline void drop(WideText &text)
 // How many rows there's room for, with a space around the controls
 #define FIT(border)                                                                     \
     g_line_margin = (int)(g_screen_scale * border);                                     \
-    line_height = FUN_00510a50(this);                                                   \
+    line_height = lab_line_height(this);                                                \
     rows_shown = ((int)(g_screen_scale * -7.0f) - (int)(g_screen_scale * 4.0f) - area.top \
                   - buttons + area.bottom)                                              \
         / (line_height - (int)(g_screen_scale * -7.0f));
@@ -445,7 +447,7 @@ int LabPage::make_lab_page(TabControl *tabs, int index, int kind)
     if (tabs->page_index >= 0) {
         LabPage *shown = (LabPage *)tabs->pages.elements[tabs->page_index];
         if (shown) {
-            shown->field_94 = 0;
+            shown->tips_are_on = 0;
             shown->set_tips_on(0);
         }
     }
@@ -512,7 +514,7 @@ void LabPage::show_lines_from(int first)
                                          items.elements[i],
                                          entry(items.elements[i], &queue));
         lines.add(line);
-        if (!field_94 && has_tips)
+        if (!tips_are_on && has_tips)
             tip->set_on(0);
         if (has_tips)
             tips.add_window(tip);
@@ -556,7 +558,7 @@ void LabPage::list_items(NumberArray *items, ResearchQueue *queue, int changed)
             ControlTip *tip = lines.elements[number].make_line(
                 this, &at, has_tips, shows_research_numbers, number, this->items.elements[i],
                 entry(this->items.elements[i], queue));
-            if (!field_94 && has_tips)
+            if (!tips_are_on && has_tips)
                 tip->set_on(0);
             if (has_tips)
                 NEW_TIP(i, tip, tip)
@@ -569,7 +571,7 @@ void LabPage::list_items(NumberArray *items, ResearchQueue *queue, int changed)
             ControlTip *tip = lines.elements[i - first_line].refresh_line(
                 this, has_tips, shows_research_numbers, item, now == -1 ? 0 : &queue->elements[now]);
             if (tip) {
-                if (!field_94)
+                if (!tips_are_on)
                     tip->set_on(0);
                 NEW_TIP(i, tip, 1)
             }

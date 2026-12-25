@@ -101,7 +101,7 @@ public:
 
     static const Vftable vftable;
 
-    OrderMarkArray *FUN_0053f090();     // the constructor: empty
+    OrderMarkArray *construct();        // the constructor: empty
     void destruct();                    // the destructor
     void set_size(int size, int grow, int release);         // MFC's SetSize
     __forceinline void remove_at(int index);
@@ -181,13 +181,13 @@ public:
     // An order's place begun: layers, the layers it can be in; command, its
     // type. One for each kind there is (src/orderplace.h):
     void begin_tile(BYTE layers, int shown, int command);
-    void begin_area(BYTE layers, int command);          // a line, a tile wide
-    void begin_second_area(BYTE layers, int command);   // or two
+    void begin_narrow_line(BYTE layers, int command);   // a line, a tile wide
+    void begin_wide_line(BYTE layers, int command);     // or two
     void begin_wide_bridge(BYTE layers);
     void begin_narrow_bridge(BYTE layers);
-    void FUN_00539450(BYTE layers);     // a tunnel two tiles wide,
-    void FUN_00539490(BYTE layers);     // and one
-    void begin_line(BYTE layers, int command);          // a rectangle
+    void begin_wide_tunnel(BYTE layers);  // a tunnel two tiles wide,
+    void begin_narrow_tunnel(BYTE layers);  // and one
+    void begin_rectangle(BYTE layers, int command);     // a rectangle
     void begin_building(int entry, BYTE layers);
     void begin_builder_building(MapObject *builder, BYTE layers);
     // A command's marks and which builders it's for

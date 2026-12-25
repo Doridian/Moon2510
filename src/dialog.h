@@ -366,7 +366,7 @@ public:
     NumberArray part_kinds;             // the kinds of parts: -2 the chassis, -1 and 0 to 3 more
     VehicleDesign shown_design;         // the design shown
     NumberArray parts;                  // the parts of the kind chosen
-    NumberArray field_234;
+    NumberArray part_costs;
     int can_add;                        // it can be added to the records,
     int can_change;                     // or take the place of the one chosen
     int hides_scroll_buttons;           // 1: a button that can't scroll is hidden, not
@@ -397,16 +397,16 @@ public:
     Buttons kind_buttons;               // the buttons of the kinds of parts
     Buttons part_buttons;               // of the parts
     Tips part_tips;           // the parts' tips
-    Controls field_320;
-    Controls field_334;
+    Controls part_name_texts;
+    Controls part_cost_texts;
     Buttons model_button_list;          // the models' buttons
     Tips model_tips;                    // their tips
-    Controls field_370;                 // and the controls with them
-    Controls field_384;
-    Controls field_398;
+    Controls model_name_texts;          // and the controls with them
+    Controls model_number_texts;
+    Controls model_condition_texts;
     Controls model_state_texts;         // their states' texts
     Bars model_hit_point_bars;          // their bars of hit points
-    Bars field_3d4;
+    Bars model_lone_hit_point_bars;
     Bars model_shield_bars;             // and of shields
     int right_button_down;              // 1 while the right button is down,
     int is_dragging;                    // and once it has moved far enough
@@ -627,7 +627,7 @@ public:
     // set_tips_on, inline: its tips shown when the mouse is over them, or not
     __forceinline void show_tips(int on)
     {
-        field_94 = on;
+        tips_are_on = on;
         if (has_tips) {
             int count = tips.count;
             for (int i = 0; i < count; i++) {
@@ -671,7 +671,7 @@ public:
         }
     }
 
-    int field_94;
+    int tips_are_on;
     Control *up_button;                 // the buttons that scroll it: up
     Control *down_button;               // and down
     int line_width;                     // how wide a line is
@@ -1129,7 +1129,7 @@ public:
     int open_offer(int player);         // opened
     int own_class_bits();               // its kind
     void show_question();               // the question's text
-    int FUN_0062f4c0();                 // offering_player
+    int get_offering_player();          // offering_player
 
     int offering_player;                // the player who offers it
 };
@@ -1141,7 +1141,7 @@ public:
 
     GiftDialog *construct();            // the constructor
     GiftDialog *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    int FUN_0062f4c0();                 // is_money
+    int get_is_money();                 // is_money
     int open_gift(int money);           // opened
     int own_class_bits();               // its kind
     void refresh();                     // the lists filled again if the allies have changed
@@ -1177,7 +1177,7 @@ public:
 
 // PartStatisticsArrayBase (src/daystats.h) that sorts itself (0x18 bytes), and the base
 // whose vtable it has while it is made
-class Class_007350ec { public: static const Vftable vftable; };
+class PartStatisticsArrayRoot { public: static const Vftable vftable; };
 class SortedStatistics : public PartStatisticsArrayBase {
 public:
     static const Vftable vftable;
@@ -1187,7 +1187,7 @@ public:
     SortedStatistics *construct(Compare compare);       // the constructor
     void sort_range(int first, int last);       // sorted, the last element with -1
 
-    Compare compare;                    // the higher score first (FUN_00524b20)
+    Compare compare;                    // the higher score first (has_higher_score)
 };
 
 // A line of a page (0x58 bytes): a number of each player's
@@ -1197,7 +1197,7 @@ struct GraphLine {
     unsigned line_bits;                 // bits; 0 and 1: a bar shows it, 2: a number,
                                         // 4: the bar's whole is another line's
     int number_kind;                    // -1 at first
-    int field_10;
+    int group_columns;
     int whole_line;                     // that line
     int statistics_index;               // the player whose picture it has, by its index in the
                                         // statistics' elements, or -1

@@ -16,7 +16,7 @@
 static CountedObject *const g_null_object_active = 0;
 static CountedObject *const g_null_object_unitbase = 0;
 
-// By cell, the bits of the players with a stake in it (DAT_0088a0a0's), the
+// By cell, the bits of the players with a stake in it (g_object_counts_by_cell's), the
 // top bit for objects of no player
 extern "C" WORD g_player_stakes[];
 
@@ -24,7 +24,7 @@ extern "C" WORD g_player_stakes[];
 // what each adds, in hundredths or tiles, by rank
 extern "C" int g_rank_values[9][6];
 // How many destroyed enemies take a unit to each rank
-extern "C" int DAT_00740fd0[9];
+extern "C" int g_destroyed_for_rank[9];
 
 // An empty function, where the game's debug output was: a text and its values
 extern "C" void __cdecl FUN_004a7da0(const char *text, ...);
@@ -34,7 +34,7 @@ class UnitPart : public MapObject {
 public:
     static const Vftable vftable;
 
-    virtual int FUN_0055aea0(PlacedObject *owner);
+    virtual int make_for(PlacedObject *owner);
 
     UnitPart *construct();              // the constructor
     void take_off_map();                // off the map, if it's on it
@@ -95,8 +95,8 @@ struct FoundUnit {
         let_go(unit);
     }
     // The copy constructor and the assignment, out of line
-    FoundUnit *FUN_004559a0(const FoundUnit *other);
-    FoundUnit *FUN_004a58b0(const FoundUnit *other);
+    FoundUnit *copy(const FoundUnit *other);
+    FoundUnit *assign(const FoundUnit *other);
 
     CountedObject *unit;
     int distance;
@@ -109,8 +109,8 @@ public:
     typedef FoundUnit Element;
 
     virtual unsigned class_bits();
-    virtual int FUN_004157c0(Stream *stream);           // read, and
-    virtual int FUN_00415930(Stream *stream);           // written: 1
+    virtual int read(Stream *stream);                   // read, and
+    virtual int write(Stream *stream);                  // written: 1
     virtual FoundUnitArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -134,7 +134,7 @@ public:
                                         // is before b
 };
 extern "C" SortedFoundUnitArray g_found_units;
-extern "C" int __stdcall FUN_00415b80(const FoundUnit *a, const FoundUnit *b);
+extern "C" int __stdcall is_nearer(const FoundUnit *a, const FoundUnit *b);
 
 extern "C" FoundUnit *g_found_unit_elements;  // its elements
 extern "C" int g_found_unit_count;          // how many
@@ -144,13 +144,13 @@ extern "C" int g_next_found_unit;           // the one the next call gives (CAct
 __forceinline void count_in(int x, int y, int player)
 {
     int cell = y * GRID_WIDTH + x;
-    DAT_0088a0a0[cell][player]++;
+    g_object_counts_by_cell[cell][player]++;
     g_player_stakes[cell] |= 1 << player;
 }
 __forceinline void count_out(int x, int y, int player)
 {
     int cell = y * GRID_WIDTH + x;
-    if (--DAT_0088a0a0[cell][player] == 0)
+    if (--g_object_counts_by_cell[cell][player] == 0)
         g_player_stakes[cell] &= ~(1 << player);
 }
 

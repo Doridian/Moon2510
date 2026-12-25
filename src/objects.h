@@ -36,21 +36,21 @@ public:
     MapObject *own_mounted_object(int place);   // slot 33: one of the four more
     int own_mount_object(MapObject *object, int place);     // slot 34: one of them put on it,
                                         // in the first place free with -1
-    int FUN_0045e320(MapObject *object, int place);         // slot 36: taken off
+    int own_remove_mounted(MapObject *object, int place);   // slot 36: taken off
     int own_unmount_object(int place);  // slot 35: the same by its place, all with -1
     void own_be_destroyed();            // slot 61
     void own_leave_track();             // slot 63
-    BYTE FUN_0045e640();                // its heading, with what it's on's
+    BYTE heading_on_map();              // its heading, with what it's on's
     BYTE heading_of_mounted_on();       // the heading of what it's on
-    BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
-    BYTE FUN_0045e6b0();
+    BYTE heading_if_carrier_faces(BYTE heading);  // the same with another for the last
+    BYTE heading_on_carrier();
     MapObject *own_leave_remains(int amount, int kinds);    // slot 66: what its entry says it
                                         // leaves, there
     void own_position_of_part(MapObject *part, Position *position);  // 31, 32: the place on it,
     void own_place_of_part(MapObject *part, BYTE *heading, BYTE *tilt);  // and its angles
     int own_sight_range();              // slot 39
     BYTE own_answer_shot(CountedObject *object);  // slot 17
-    void FUN_0045e7b0();                // slot 19
+    void own_update_mounted_places();   // slot 19
     int own_tick(int bits);             // slot 40
     WORD own_get_ammo();                // slot 58, the first object's
     WORD own_max_ammo();                // slot 59, likewise
@@ -88,16 +88,16 @@ public:
     int own_write(Stream *stream);
     // An animation begun, by the frames its entry gives, and a tick of one:
     // 0 once it's over
-    void FUN_0045bfc0();
-    void FUN_0045c000();
-    int FUN_0045c030();
-    void FUN_0045c070();
-    void FUN_0045c0b0();
-    int FUN_0045c0e0();
+    void begin_reaching_out();
+    void begin_drawing_load_back();
+    int play_forward();
+    void begin_reaching_out_with_load();
+    void begin_drawing_back_empty();
+    int play_backward();
     int own_carries_load();             // slot 202: whether there's an object in the first
                                         // of the four places
-    Held<MapObject> FUN_0045c140();         // what's in it taken out, held,
-    void FUN_0045c1c0(MapObject *load);         // and put in
+    Held<MapObject> take_load_off();        // what's in it taken out, held,
+    void put_load_on(MapObject *load);          // and put in
 
     int work_ticks;                     // the ticks left
 };
@@ -105,7 +105,7 @@ public:
 class TimedEffect : public PlacedObject {
 public:
     virtual int set_ticks(int ticks);       // how long it lasts, set
-    virtual int FUN_0049bd90_s328();
+    virtual int get_shaking();
 
     static const Vftable vftable;
 
@@ -131,9 +131,9 @@ public:
     PlacedEffect *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);
     int own_write(Stream *stream);
-    void FUN_0045c540(Position *position); // slot 321: its position more
+    void own_other_end(Position *position); // slot 321: its position more
 
-    Position field_70;
+    Position other_end;
 };
 
 // The beam between two buildings that are joined, a laser wall's: seen while both are
@@ -147,10 +147,10 @@ public:
     int own_read(Stream *stream);
     int own_write(Stream *stream);
     int own_tick(int bits);             // slot 40, a tick: 1, its ticks over and over
-    void FUN_0055b3f0();
+    void end_if_live();
     int own_is_seen_by(WORD bits);      // slot 304: whether players see both
     // From a building's place to another's, by their number: turned that way
-    void FUN_0055b1e0(Building *to, Building *from, int slot);
+    void link_buildings(Building *to, Building *from, int slot);
 
     PlacedObject *first_object;
     PlacedObject *second_object;
@@ -168,9 +168,9 @@ public:
     int own_read(Stream *stream);
     int own_write(Stream *stream);
     int own_is_seen_by(WORD players);   // slot 304: whether both are seen
-    void FUN_00416e90(MapObject *from, MapObject *to);
-    void FUN_004171a0();                // moved with them
-    void FUN_00417250();                // both let go of
+    void link_objects(MapObject *from, MapObject *to);
+    void follow_objects();              // moved with them
+    void end_beam();                    // both let go of
 
     MapObject *from_object;             // the one it comes from, held
     Position from_place;                // where on it, by its mesh's slot 0x2d
@@ -201,7 +201,7 @@ public:
     int own_tick(int bits);             // slot 40: a tick
     __forceinline int end();
 
-    int field_70;
+    int animation_frame;
 };
 
 // The same on another object, held (kind 0x1020401)
@@ -215,16 +215,16 @@ public:
     int own_write(Stream *stream);
     void own_release_all();             // slot 14
     int own_tick(int bits);             // slot 40: a tick, moved and turned with its object
-    void FUN_0045f830(MapObject *object, int turns_with_object);        // its object set
+    void attach_to(MapObject *object, int turns_with_object);           // its object set
 
     MapObject *marked_object;           // the object
     Position last_position;             // where it was
     BYTE unknown_7e[2];
-    int field_80;
-    BYTE field_84;
-    BYTE field_85;
-    WORD field_86;
-    WORD field_88;
+    int turns_with_object;
+    BYTE object_heading;
+    BYTE angle_from_object;
+    WORD distance_from_object;
+    WORD height_over_object;
 };
 
 // A piece thrown off, which may break into others (kind 0x40401)
@@ -261,10 +261,10 @@ class CursorTable {
 public:
     static const Vftable vftable;
 
-    CursorTable *construct();           // the constructor: as DAT_0072e9e0 has them
-    int FUN_0045c200(Stream *stream);           // slot 1: read
-    int FUN_0045c230(Stream *stream);           // slot 2: written
-    void FUN_0045c270(const CursorTable *other); // another's where they're higher by
+    CursorTable *construct();           // the constructor: as g_no_cursors has them
+    int read(Stream *stream);                   // slot 1: read
+    int write(Stream *stream);                  // slot 2: written
+    void take_higher_ranked(const CursorTable *other); // another's where they're higher by
                                                     // the table
     void set_all(int value);            // all set
     void destruct();
@@ -283,15 +283,15 @@ public:
     static const Vftable vftable;
 
     Mine *construct();
-    int FUN_00498110(PlayerPart *part);         // whose it is, set; 1
-    PlayerPart *FUN_00498130();         // and returned
+    int own_set_player_part(PlayerPart *part);  // whose it is, set; 1
+    PlayerPart *own_player_part();      // and returned
     // Its own functions in the base's slots
     Mine *own_deleting_destructor(unsigned flags);
     int own_read(Stream *stream);
     int own_write(Stream *stream);
     int own_put_at_tile(int x, int y, int layer, BYTE facing, int flags);  // 13: at a tile
     void own_leave_map(int keeps_number);          // 16: taken away
-    int FUN_00498140(const Position *from, Position *out);              // 24: its place
+    int own_nearest_exit_point(const Position *from, Position *out);    // 24: its place
     int own_tick(int bits);             // 40, a tick: what's on it hit, and it's gone
     WORD own_players_seeing();          // 44: the players who can see it
     void own_put_from_save();           // 291

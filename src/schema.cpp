@@ -99,16 +99,16 @@ static __forceinline void make_empty(A *array, const Vftable *table)
         atexit(ended);                                                          \
     }
 #define KIND_SIZE(object, made, ended, guard, bit, kind, size)                  \
-    OBJECT(object, made, ended, guard, bit, FUN_004bcda0(kind, size))
+    OBJECT(object, made, ended, guard, bit, construct_kind_size(kind, size))
 #define TYPE_SIZE(object, made, ended, guard, bit, name, type, size)            \
-    OBJECT(object, made, ended, guard, bit, FUN_004bcf90(name, type, size))
+    OBJECT(object, made, ended, guard, bit, construct_type_size(name, type, size))
 #define KIND_NAME(object, made, ended, guard, bit, kind, name, id)              \
-    OBJECT(object, made, ended, guard, bit, FUN_004bd150(kind, name, id))
+    OBJECT(object, made, ended, guard, bit, construct_kind_name(kind, name, id))
 #define TYPE_NAME(object, made, ended, guard, bit, of, type, name, id)          \
-    OBJECT(object, made, ended, guard, bit, FUN_004bd310(of, type, name, id))
+    OBJECT(object, made, ended, guard, bit, construct_type_name(of, type, name, id))
 
-ARRAY(g_size_rules, SizeRuleArray, FUN_004bb090, FUN_004bb0c0, 1)
-ARRAY(g_name_rules, NameRuleArray, FUN_004bb110, FUN_004bb140, 2)
+ARRAY(g_size_rules, SizeRuleArray, make_size_rules, destruct_size_rules, 1)
+ARRAY(g_name_rules, NameRuleArray, make_name_rules, destruct_name_rules, 2)
 
 TYPE_SIZE(g_size_rule_of_shield_generator_data, make_size_rule_of_shield_generator_data,
           destruct_size_rule_of_shield_generator_data, g_schema_rules_gone_1, 0x04, "CShieldGeneratorData", 7,

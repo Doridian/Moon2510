@@ -9,8 +9,8 @@
 #include "view.h"
 #include "port.h"
 
-extern "C" const char DAT_0074f6c4[];   // %f,%f
-extern "C" const char DAT_007546fc[];   // %d,%f,%f
+extern "C" const char g_two_floats_format[];  // %f,%f
+extern "C" const char g_margins_format[];  // %d,%f,%f
 
 struct Complex {
     float real;
@@ -90,7 +90,7 @@ extern "C" int __stdcall add_fractal_ground(const char *text, int flat)
 {
     Level *level = g_current_level;
     float smooth, factor;
-    if (sscanf(text, DAT_0074f6c4, &smooth, &factor) < 2)
+    if (sscanf(text, g_two_floats_format, &smooth, &factor) < 2)
         return 0;
     int wide, high;
     Complex *field = random_field(level, smooth, wide, high);
@@ -361,7 +361,7 @@ extern "C" void __stdcall editor_create_margins_command(const char *text)
     int border = 2;
     float smooth = -1.0f, factor = -1.0f;
     Level *level = g_current_level;
-    if (sscanf(text, DAT_007546fc, &border, &smooth, &factor) < 1)
+    if (sscanf(text, g_margins_format, &border, &smooth, &factor) < 1)
         return;
     copy_outwards(level, border);
     if (smooth < 0 || factor < 0) {

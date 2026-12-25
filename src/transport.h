@@ -35,14 +35,14 @@ public:
     int own_make_from_entry(unsigned entry);  // made of an entry
     void own_leave_map(int how);        // off the map
     void own_set_cursors(CursorTable *values);  // what's drawn with, as at first
-    BYTE FUN_005541a0();                // its engine's turn
-    void FUN_005541b0();                // harm enough to destroy it
+    BYTE own_rotor_angle();             // its engine's turn
+    void own_disable();                 // harm enough to destroy it
     void put_at(const Position *position, const BYTE *angles);              // put there,
                                         // its speed its entry's
     void fly_to(const Position *position, const BYTE *angles);              // to go there
     int tick_down();                    // a tick down: whether it isn't there yet
     void rise();                        // to rise 0x1000, to 0x1f00 at most
-    int FUN_005543f0();                 // a tick up: whether it isn't there yet
+    int tick_rise();                    // a tick up: whether it isn't there yet
     void animate_landing(int way);      // a tick of its engine: 1 up, 0 on the ground,
                                         // -1 down
 
@@ -88,12 +88,12 @@ public:
     void own_leave_map(int how);        // off the map
     void own_release_all();             // let go of by a level
     void own_be_destroyed();          
-    void FUN_00556660(const Position *position, const BYTE *angles);        // moved
+    void own_move_to(const Position *position, const BYTE *angles);         // moved
     int own_tick(int bits);             // a tick
     void send_to_building(Building *building);      // sent to a building
-    void FUN_00556d00(int ticks);       // to wait
-    void FUN_00556d20(Building *building);          // made at a building, with its money
-    void FUN_00556e60();                // off now
+    void wait_ticks(int ticks);         // to wait
+    void begin_at(Building *building);              // made at a building, with its money
+    void fly_off();                     // off now
 
     int state;                          // its state: 1 and 4 down to the building, 6 and 7
                                         // on it, 2 and 5 up, 3 waiting, 8 as it's made, 9
@@ -107,7 +107,7 @@ public:
 // One that comes with a building and puts it up (0x14c bytes, kind
 // 0x1040101), up to two more like it with it
 // The pool of the lights (src/pool.cpp)
-extern "C" void *__stdcall FUN_00460b30(unsigned size);
+extern "C" void *__stdcall allocate_building_beam(unsigned size);
 
 class BuildingTransport : public FlyingTransport {
 public:
@@ -121,24 +121,24 @@ public:
     int own_tick(int bits);             // a tick
     // Sent with a building's entry to stand at a tile, for a building or 0; the four are
     // its own values. How many went: 3 or 1, or 0 where it can't stand
-    int FUN_00555b30(int x, int y, int direction, int entry, Building *from,
-                     int joined_x, int joined_y, int other_x, int other_y);
+    int give_order(int x, int y, int direction, int entry, Building *from,
+                   int joined_x, int joined_y, int other_x, int other_y);
     void own_be_destroyed();            // destroyed: ordered again, the others off
-    int FUN_00555a50();                 // whether the building can stand where it's to
+    int can_put_down();                 // whether the building can stand where it's to
     // Sent with an order's vehicle to a place: as many as its order takes,
     // none if that's 0 or less
-    int FUN_00555b30(int x, int y, int angle, int entry, CountedObject *orderer,
-                     int joined_x, int joined_y, int other_x, int other_y);
-    void FUN_005561f0(const Position *position, const BYTE *angles,
-                      Building *building, int how);         // to help another put one up,
+    int give_order(int x, int y, int angle, int entry, CountedObject *orderer,
+                   int joined_x, int joined_y, int other_x, int other_y);
+    void begin_with_building(const Position *position, const BYTE *angles,
+                             Building *building, int how);  // to help another put one up,
                                         // or (how is 2) take one away
-    void FUN_005562e0(const Position *position, const BYTE *angles);        // moved
+    void own_move_to(const Position *position, const BYTE *angles);         // moved
 
     // Its light let go of; none is the null object
     __forceinline void drop_light(CountedObject *const &none)
     {
         if (beam)
-            beam->FUN_00417250();
+            beam->end_beam();
         clear(beam, none);
     }
 
@@ -165,13 +165,13 @@ public:
     {
         Building *from = transported_building;
         int entry = building_to_place->entry_id;
-        player_part()->FUN_004ce330(stands, building_x, building_y, 0, building_heading, entry, from);
+        player_part()->order_arrived(stands, building_x, building_y, 0, building_heading, entry, from);
     }
     // Whether the one that was to be taken away is
     __forceinline void told_taken(int taken)
     {
         Building *from = transported_building;
-        player_part()->FUN_004ce330(taken, building_x, building_y, 0, building_heading, -1, from);
+        player_part()->order_arrived(taken, building_x, building_y, 0, building_heading, -1, from);
     }
 
     // Whether it has the building it's to take away, still there
@@ -180,12 +180,12 @@ public:
     // Its light made anew, on a building
     __forceinline void light_on(Building *const &building)
     {
-        BuildingBeam *light = (BuildingBeam *)FUN_00460b30(sizeof(BuildingBeam));
+        BuildingBeam *light = (BuildingBeam *)allocate_building_beam(sizeof(BuildingBeam));
         light = light ? light->construct() : 0;
         let_go(beam);
         beam = light;
         beam->make_from_entry(entry_values[0x88 / 4]);
-        beam->FUN_00416e90(this, building);
+        beam->link_objects(this, building);
     }
 
     // And the AI
@@ -193,7 +193,7 @@ public:
     {
         Building *from = transported_building;
         int entry = building_to_place->entry_id;
-        player_part()->FUN_004cc8e0(building_x, building_y, 0, building_heading, entry, from);
+        player_part()->event_for_ai(building_x, building_y, 0, building_heading, entry, from);
     }
 
     // Off, with another, after a time, with a building to take away or 0
@@ -226,10 +226,10 @@ public:
     int building_x;                     // where that stands: its tile
     int building_y;
     int building_heading;               // and its heading
-    int field_13c;                      // and four values for one of kind 0x1b
-    int field_140;
-    int field_144;
-    int field_148;
+    int joined_wall_x;                  // and four values for one of kind 0x1b
+    int joined_wall_y;
+    int other_wall_x;
+    int other_wall_y;
 };
 
 class Transport : public FlyingTransport {
@@ -246,27 +246,27 @@ public:
     void own_leave_level(Level *level);         // a level going
     void own_be_destroyed();            // destroyed, with its vehicles
     int own_give_command(UnitCommand *command);  // a command given
-    void FUN_005588d0(Position *position, int *heading);        // where it is
+    void own_place_and_facing(Position *position, int *heading);  // where it is
     void come_down_to(Building *building);          // put at a building of kind 0x1d
-    int FUN_005589d0();                 // whether it can take another vehicle on
-    int FUN_00558a00();                 // its entry's values 0x8c and 0x90 apart
-    void FUN_00558a20(Vehicle *vehicle); // one of its vehicles put down and
+    int can_take_vehicle();             // whether it can take another vehicle on
+    int loading_frames();               // its entry's values 0x8c and 0x90 apart
+    void put_vehicle_down(Vehicle *vehicle); // one of its vehicles put down and
                                         // sent to unloading_place
-    int FUN_00558b70();                 // on its way (its tick having returned 1)
+    int come_to_destination();          // on its way (its tick having returned 1)
     void carry_out_command(UnitCommand *command);   // the commands 0x111 (off, with its
                                         // vehicles) and 0x112 (to another level)
 
-    void FUN_0055a0a0(PlayerPart *part);        // given to another part, its vehicles too
+    void give_to_part(PlayerPart *part);        // given to another part, its vehicles too
     void find_unloading_place();        // unloading_place found again: a building's beside it, or a
                                         // free tile
     int take_heights(int height);       // the bits of its tile's heights moved to a height:
                                         // 0 if it's taken
     int own_tick(int bits);             // a tick
     void own_add_script_commands(SelectionCommandArray *menu);  // its commands added to a menu
-    MenuCommand LS_0055cd60(int level);         // the command that sends it to a level
-    int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
-    int FUN_0055a2b0();                 // and up and away
-    int FUN_0055a4a0(CountedObject **object);   // the next vehicle waiting for it, held:
+    MenuCommand command_to_level(int level);    // the command that sends it to a level
+    int tick_down();                    // a tick down to its place: whether it isn't there yet
+    int tick_up();                      // and up and away
+    int find_waiting_vehicle(CountedObject **object);  // the next vehicle waiting for it, held:
                                         // whether there's one
     void move_aside();                  // to another tile, as others wait lower here
 
@@ -274,7 +274,7 @@ public:
     __forceinline CountedObject *waiting_one()
     {
         CountedObject *found = 0;
-        if (FUN_0055a4a0(&found)) {
+        if (find_waiting_vehicle(&found)) {
             CountedObject *object = found;
             let_go(found);
             return object;

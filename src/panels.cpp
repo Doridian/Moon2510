@@ -24,7 +24,7 @@ extern "C" ScreenState g_panels_shown;
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
 extern "C" int g_view_layout;           // how the views share it: 4 and up for the main menu
-extern "C" int DAT_00a3d2f0;            // how many looks there are
+extern "C" int g_look_count;            // how many looks there are
 extern "C" Dialog *g_main_menu_window;      // the main menu's page, held, or 0
 extern "C" Dialog *g_main_menu_dialog;      // the dialog on it, held, or 0
 static Dialog *const g_null_object_interface = 0;  // the null one
@@ -49,7 +49,7 @@ extern "C" void __stdcall play_race_music(int race);  // the music of a race, 1 
 extern "C" Dialog *__stdcall open_statistics(int paused);   // the page after a mission made
 extern "C" Dialog *__stdcall open_files_dialog(int load, int page, BackgroundWindow *background);
 extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *background);
-extern "C" Dialog *__stdcall FUN_00625620(BackgroundWindow *background);
+extern "C" Dialog *__stdcall open_credits(BackgroundWindow *background);
 extern "C" int __stdcall show_menu_page(int page);
 extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, int id, int param);
 // The keys of a place in the list of commands, as a text
@@ -86,17 +86,17 @@ enum {
 };
 
 // The procedures of the main menu's pages
-extern "C" int __stdcall FUN_00551530(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_0063bc30(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_0067d8a0(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_00640f60(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_0063c550(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_00683f50(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_006840a0(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_0068fbc0(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall choose_player_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall skirmish_setup_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_4_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_5_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall network_setup_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_10_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_11_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_12_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_00693470(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_00644a00(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_14_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall menu_page_15_procedure(Dialog *window, unsigned message, int id, int param);
 // The usual procedure, and what the game's does before it: whether it was for that
 extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param);
@@ -105,21 +105,21 @@ extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id,
 extern "C" void __stdcall list_campaign_scripts(const char *directory, const char *name,
                                                 ByteTextArrayBase *names, WideTextList *titles,
                                                 WideTextList *descriptions);
-extern "C" int __stdcall FUN_00463580(const char *file);    // a campaign started
+extern "C" int __stdcall start_campaign_by_name(const char *file);  // a campaign started
 extern "C" int __stdcall version_text(ByteText *out);       // the version, as text
-extern "C" void __stdcall LS_00666f00();    // told once that files are missing (src/missingfiles.cpp)
-extern "C" Dialog *__stdcall FUN_005241f0(ByteTextArrayBase *files, WideTextList *titles,
-                                          WideTextList *descriptions, int campaigns,
-                                          BackgroundWindow *background);        // their page
-extern "C" int FUN_004648e0();          // the editor started
+extern "C" void __stdcall warn_of_missing_files();  // told once that files are missing (src/missingfiles.cpp)
+extern "C" Dialog *__stdcall open_campaigns_dialog(ByteTextArrayBase *files, WideTextList *titles,
+                                                   WideTextList *descriptions, int campaigns,
+                                                   BackgroundWindow *background);  // their page
+extern "C" int start_editor();          // the editor started
 
 extern "C" void __stdcall take_other_lines(WideTextArray *out);   // the lines come from others
 extern "C" int __stdcall show_message(const WCHAR *text);        // a line shown
 extern "C" void close_mission_window_state();
 extern "C" void __stdcall send_game_line(int result);
-extern "C" void __stdcall FUN_0046a1c0(int lost, int number);   // the mission ended
+extern "C" void __stdcall take_mission_records(int lost, int number);  // the mission ended
 extern "C" void __stdcall set_game_state(int state);            // the game's state set
-extern "C" void FUN_004054b0();
+extern "C" void open_options_window();
 extern "C" void __stdcall open_briefing(int text);
 extern "C" void __stdcall show_map(int shown);      // the map, shown or not
 extern "C" void __stdcall show_selection_panel(int shown);  // the panel
@@ -197,7 +197,7 @@ static __forceinline int has_dialog(const char *name)
 }
 
 // The slide show's texts measured
-STATIC_TEXT(g_menu_page_name_text, LS_00660170)
+STATIC_TEXT(g_menu_page_name_text, destruct_menu_page_name_text)
 extern "C" BYTE g_show_menu_page_statics;
 
 // A slide's texts: each a place, a look's number or a star, and the text on the lines
@@ -223,7 +223,7 @@ static __forceinline void add_slide_texts(int page)
             break;
         int look;
         if (look_text[0] == '*' || swscanf(look_text, L"%d", &look) != 1 || look < 0
-            || look >= DAT_00a3d2f0 || !g_looks[look])
+            || look >= g_look_count || !g_looks[look])
             look = 2;
         WideText shown;
         shown.make(rest + 1);
@@ -246,7 +246,7 @@ static __forceinline void add_slide_texts(int page)
     key.release();
 }
 
-// A page of its own making over the picture (FUN_0067d8a0's)
+// A page of its own making over the picture (menu_page_4_procedure's)
 static __forceinline void show_empty_page()
 {
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
@@ -300,7 +300,7 @@ static __forceinline void show_credits_page(RECT &rect)
 {
     BackgroundWindow *background = new_background();
     background->make_background(&rect, 0x99, 0, 0);
-    take_called(g_main_menu_window, FUN_00625620(background));
+    take_called(g_main_menu_window, open_credits(background));
     if (!g_main_menu_window) {
         background->close(-1);
         BackgroundWindow *none = 0;
@@ -361,7 +361,7 @@ static __forceinline void show_slide(int page, RECT &rect)
 {
     int gap = (int)(g_screen_scale * 7.0f);
     SIZE size;
-    START_STATIC(g_menu_page_name_text, g_show_menu_page_statics, 1, LS_00660170)
+    START_STATIC(g_menu_page_name_text, g_show_menu_page_statics, 1, destruct_menu_page_name_text)
     look_up_text(&g_menu_page_name_text, "translateSlideShowPrev");
     size = measure_text(g_menu_page_name_text.buffer->text, 0, g_looks[3]->found_font(0), -1,
                         0);
@@ -911,7 +911,7 @@ static __forceinline void open_campaigns(ByteTextArray &lines, int param)
     list_campaign_scripts(lines.elements[param - MENU_CAMPAIGNS].buffer->text,
                           names.elements[param - MENU_CAMPAIGNS].buffer->text, &a, &b, &c);
     if (a.count <= 1) {
-        if (!a.count || !FUN_00463580(a.elements[0].buffer->text)) {
+        if (!a.count || !start_campaign_by_name(a.elements[0].buffer->text)) {
             g_panels_shown.bits &= 0xffff00ff;
             show_menu_page(0);
         }
@@ -926,8 +926,8 @@ static __forceinline void open_campaigns(ByteTextArray &lines, int param)
         rect.bottom = g_screen_height;
         int page = (BYTE)(g_panels_shown.bits >> 8);
         background->make_background(&rect, page + 3, page, 0);
-        Dialog *made = FUN_005241f0(&a, &b, &c, (unsigned)param - MENU_CAMPAIGNS < 3,
-                                    background);
+        Dialog *made = open_campaigns_dialog(&a, &b, &c, (unsigned)param - MENU_CAMPAIGNS < 3,
+                                             background);
         if (g_main_menu_window)
             g_main_menu_window->give_up();
         g_main_menu_window = made;
@@ -977,10 +977,10 @@ static __forceinline void leave_game(int answer)
             number = g_interface->get_part()->player_number;
         } else {
             if (g_levels[0] && g_levels[0]->mission)
-                result = g_levels[0]->mission->field_78;
+                result = g_levels[0]->mission->result;
             number = -1;
         }
-        FUN_0046a1c0(result, number);
+        take_mission_records(result, number);
     }
 }
 
@@ -1031,18 +1031,18 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
         int page = g_panels_shown.bits >> 8 & 0xff;
         if ((page & 0xe0) != 0xe0) {
             int kind = page & ~0xe0;
-            PAGE_PROCEDURE(1, FUN_00551530)
-            PAGE_PROCEDURE(3, FUN_0063bc30)
-            PAGE_PROCEDURE(4, FUN_0067d8a0)
-            PAGE_PROCEDURE(5, FUN_00640f60)
-            PAGE_PROCEDURE(6, FUN_0063c550)
-            PAGE_PROCEDURE(7, FUN_0063c550)
-            PAGE_PROCEDURE(10, FUN_00683f50)
-            PAGE_PROCEDURE(11, FUN_006840a0)
-            PAGE_PROCEDURE(12, FUN_0068fbc0)
+            PAGE_PROCEDURE(1, choose_player_message)
+            PAGE_PROCEDURE(3, skirmish_setup_procedure)
+            PAGE_PROCEDURE(4, menu_page_4_procedure)
+            PAGE_PROCEDURE(5, menu_page_5_procedure)
+            PAGE_PROCEDURE(6, network_setup_procedure)
+            PAGE_PROCEDURE(7, network_setup_procedure)
+            PAGE_PROCEDURE(10, menu_page_10_procedure)
+            PAGE_PROCEDURE(11, menu_page_11_procedure)
+            PAGE_PROCEDURE(12, menu_page_12_procedure)
             PAGE_PROCEDURE(8, video_page_message)
-            PAGE_PROCEDURE(14, FUN_00693470)
-            PAGE_PROCEDURE(15, FUN_00644a00)
+            PAGE_PROCEDURE(14, menu_page_14_procedure)
+            PAGE_PROCEDURE(15, menu_page_15_procedure)
         }
         if (g_main_menu_window && message == TOLD_OPENED && !(page & ~0xe0))
             show_version();
@@ -1053,7 +1053,7 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
         }
         if (g_main_menu_window && message == TOLD_SLID) {
             if (!(page & ~0xe0))
-                LS_00666f00();
+                warn_of_missing_files();
         } else if (message == TOLD_USED) {
             if (is_refused(id, lines)) {
                 LEAVE();
@@ -1073,7 +1073,7 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
                 PostQuitMessage(0);
             if ((unsigned)param >= MENU_CAMPAIGNS && (unsigned)param <= MENU_CAMPAIGNS_LAST)
                 open_campaigns(lines, param);
-            if (param == MENU_EDITOR && !FUN_004648e0()) {
+            if (param == MENU_EDITOR && !start_editor()) {
                 g_panels_shown.bits &= 0xffff00ff;
                 show_menu_page(0);
             }
@@ -1117,7 +1117,7 @@ extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, i
                                                   : "translateMenuEndEditorQuestion");
             show_message_box(text.buffer->text, 4, 0, &g_message_answer, 0, 0, 0);
         } else if (id == 0x2009) {
-            FUN_004054b0();
+            open_options_window();
             LEAVE_INLINE();
             return 1;
         } else if (id == 0x9da8) {

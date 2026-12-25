@@ -1,6 +1,6 @@
 // The sounds played: up to 32 at once, each a channel (g_channels), mixed
 // by our own code into one buffer of DirectSound's or, where the hardware
-// can, each in a buffer of its own. A thread of its own (FUN_00674a20) does it
+// can, each in a buffer of its own. A thread of its own (run_sound) does it
 // every 5 ms; a semaphore keeps it and the game off each other's channels.
 //
 // From the top: the statics; the mixers, which add up samples; the channels,
@@ -37,10 +37,10 @@
 #include "port.h"
 
 // The libraries' functions, by the jumps the original has to them
-extern "C" HRESULT WINAPI FUN_0071e286(LPGUID, LPDIRECTSOUND *made, LPUNKNOWN);  // DirectSoundCreate
-extern "C" MMRESULT WINAPI FUN_0071e29e(HACMSTREAM stream, DWORD);  // acmStreamClose
-extern "C" MMRESULT WINAPI FUN_0071e2a4(HACMSTREAM stream, LPACMSTREAMHEADER header,
-                                        DWORD);     // acmStreamUnprepareHeader
+extern "C" HRESULT WINAPI direct_sound_create(LPGUID, LPDIRECTSOUND *made, LPUNKNOWN);  // DirectSoundCreate
+extern "C" MMRESULT WINAPI acm_stream_close(HACMSTREAM stream, DWORD);  // acmStreamClose
+extern "C" MMRESULT WINAPI acm_stream_unprepare_header(HACMSTREAM stream, LPACMSTREAMHEADER header,
+                                                       DWORD);  // acmStreamUnprepareHeader
 
 // --- what holds one ------------------------------------------------------------
 
@@ -81,7 +81,7 @@ struct ComHolder {
     // The same out of line
     T *get();
     T **put();                          // where one is put, the old one let go of
-    int FUN_005375f0(T *object);        // whether it holds another than this one
+    int holds_other_than(T *object);    // whether it holds another than this one
     ComHolder *assign(T *object);
 
     T *object;
@@ -89,10 +89,10 @@ struct ComHolder {
 
 struct BufferHolder : public ComHolder<IDirectSoundBuffer> {
     __forceinline BufferHolder() {}
-    BufferHolder(const BufferHolder &other) { FUN_006757f0(&other); }
+    BufferHolder(const BufferHolder &other) { copy_construct(&other); }
 
-    BufferHolder *FUN_006757f0(const BufferHolder *other);  // the copy constructor
-    BufferHolder *FUN_00675810(const BufferHolder *other);  // operator =
+    BufferHolder *copy_construct(const BufferHolder *other);  // the copy constructor
+    BufferHolder *assign_holder(const BufferHolder *other);  // operator =
 };
 
 struct SoundHolder {
@@ -131,7 +131,7 @@ struct SoundHolder {
 // A handle of Windows'
 struct HandleHolder {
     void wait(DWORD time);
-    int LS_00687460();                  // whether there is one
+    int is_open();                      // whether there is one
     void release_semaphore(LONG count);
 
     HANDLE handle;
@@ -143,7 +143,7 @@ enum { OWNER_NOBODY = 0, OWNER_RAIN = 1, OWNER_WIND = 2 };
 // A sound playing (0x3c bytes)
 struct Channel {
     __forceinline Channel() {}
-    Channel *FUN_006756d0(const Channel *other);    // the copy constructor
+    Channel *copy_construct(const Channel *other);  // the copy constructor
     Channel *assign(const Channel *other);          // operator =
     void destruct();                    // the destructor
 
@@ -156,8 +156,8 @@ struct Channel {
     int right_volume;                   // how loud on the right, of 127,
     int left_volume;                    // and on the left
     // What set_volume makes of them for the mixer or the buffer, of 32767; -1 at first
-    int mixed_right;                    // of the left,
-    int mixed_left;                     // and of the right
+    int scaled_left_volume;             // of the left,
+    int scaled_right_volume;            // and of the right
     int is_repeated;                    // 1: played again and again
     SoundHolder sample;
     int sample_place;                   // the sample it's at
@@ -180,31 +180,31 @@ public:
 
     StreamedTrack *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
     int own_load_file();                // slot 1: its file opened
-    int FUN_006709d0(int *position);    // slot 2: the next piece read
+    int own_loop_position(int *position);  // slot 2: the next piece read
     short *own_samples_from(int position);  // slot 3: the samples from there on
     int own_release_reference();        // slot 4: a reference given up
 
-    int FUN_0066f990(const char *file); // its file opened by DirectShow: 1 if it was
+    int open_with_direct_show(const char *file); // its file opened by DirectShow: 1 if it was
     void release_reader();              // all it reads with let go of
 
     // DirectShow's objects for reading it (amstream.h's), each got from the one before
-    ComHolder<IUnknown> field_2c;       // IAMMultiMediaStream,
-    ComHolder<IUnknown> field_30;       // its IMediaStream of audio,
-    ComHolder<IUnknown> field_34;       // that as an IAudioMediaStream,
-    ComHolder<IUnknown> field_38;       // the sample read into,
-    ComHolder<IUnknown> field_3c;       // and its IAudioData
+    ComHolder<IUnknown> multimedia_stream;  // IAMMultiMediaStream,
+    ComHolder<IUnknown> media_stream;   // its IMediaStream of audio,
+    ComHolder<IUnknown> audio_stream;   // that as an IAudioMediaStream,
+    ComHolder<IUnknown> stream_sample;  // the sample read into,
+    ComHolder<IUnknown> audio_data;     // and its IAudioData
     BYTE unknown_40[0xc];
-    int field_4c;                       // the bytes of a piece
+    int piece_size;                     // the bytes of a piece
     void *read_buffer;                  // where one is read to
-    int field_54;                       // whether it's converted to the speed all are played at,
+    int is_converted;                   // whether it's converted to the speed all are played at,
     HACMSTREAM converter;               // and what with
-    ACMSTREAMHEADER field_5c;
+    ACMSTREAMHEADER conversion;
 };
 
 // The volumes of a channel, twice over for the mixers
 struct Volume {
-    DWORD field_0;
-    DWORD field_4;
+    DWORD first_half;
+    DWORD second_half;
 };
 
 extern "C" int g_mixed_sample_count;    // the mixers': how many samples,
@@ -219,16 +219,16 @@ extern "C" Volume g_mixed_left_volumes[CHANNELS];  // and left
 // The mixers: by how many sounds, 33 more with a track
 extern "C" void (__cdecl *g_mixers[66])();
 
-extern "C" LPUNKNOWN DAT_00a3d550;      // nothing puts an object into these two
-extern "C" LPUNKNOWN DAT_00a3d554;
+extern "C" LPUNKNOWN g_third_unused_sound_object;  // nothing puts an object into these two
+extern "C" LPUNKNOWN g_second_unused_sound_object;
 extern "C" ByteText g_track_file;       // the track's file
 extern "C" HandleHolder g_sound_thread;  // the thread
-extern "C" unsigned DAT_00a3d90c;       // its id
+extern "C" unsigned g_sound_thread_id;  // its id
 extern "C" BYTE g_ended_sound_statics;  // the ends that have been, below
 extern "C" HandleHolder g_channels_semaphore;  // the semaphore over the channels
-extern "C" unsigned DAT_00a3d918;       // set as the sound starts; nothing reads them
-extern "C" unsigned DAT_00a3d91c;
-extern "C" unsigned DAT_00a3d920;
+extern "C" unsigned g_samples_in_4_seconds;  // set as the sound starts; nothing reads them
+extern "C" unsigned g_samples_in_600_ms;
+extern "C" unsigned g_samples_in_80_ms;
 extern "C" int g_mixed_bytes_a_second;  // of two channels of 16 bits
 extern "C" int g_mixes_in_hardware;     // whether each sound has a buffer in the hardware
 extern "C" DSCAPS g_sound_capabilities;
@@ -244,11 +244,11 @@ extern "C" ComHolder<IDirectSoundBuffer> g_primary_sound_buffer;  // the primary
 extern "C" ComHolder<IDirectSoundBuffer> g_mixed_sound_buffer;  // the one mixed into
 extern "C" SoundHolder g_wind_sound;    // the wind
 extern "C" SoundHolder g_rain_sound;    // the rain
-extern "C" ComHolder<IUnknown> DAT_00a3e138;    // nothing puts an object into it
+extern "C" ComHolder<IUnknown> g_unused_sound_object;  // nothing puts an object into it
 extern "C" BYTE g_ended_sound_buffer_statics;  // the ends that have been, below
 extern "C" ComHolder<IDirectSound> g_direct_sound;
 extern "C" unsigned g_mixed_step_bytes;  // how much is mixed at a time, in bytes
-extern "C" int DAT_00a3e150;            // the console has its variables
+extern "C" int g_sound_settings_added;  // the console has its variables
 extern "C" int g_sound_frame;           // the frames
 extern "C" int g_has_sound;             // whether there's sound
 extern "C" int g_track_repeats;         // the track is played again when it ends
@@ -258,7 +258,7 @@ extern "C" int g_track_to_stop_at_once;  // at once
 extern "C" int g_track_plays;           // one plays
 extern "C" int g_unseen_units_heard;    // units are heard that aren't seen
 extern "C" int g_sound_thread_runs;     // the thread is to go on
-extern "C" int DAT_0075266c;            // whether tracks can be played
+extern "C" int g_tracks_can_play;       // whether tracks can be played
 extern "C" int g_units_talk;            // whether units talk
 extern "C" int g_unit_sounds_heard;     // whether the units' sounds are heard
 extern "C" int g_track_volume;          // how loud, of 255: tracks,
@@ -279,29 +279,29 @@ extern "C" int g_game_state;            // src/gamestate.h: from GAME_NONE on no
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
 // The C runtime's _beginthreadex
-extern "C" unsigned long __cdecl FUN_0071e60a(void *, unsigned, unsigned (__stdcall *start)(void *),
+extern "C" unsigned long __cdecl begin_thread(void *, unsigned, unsigned (__stdcall *start)(void *),
                                               void *argument, unsigned, unsigned *id);
-extern "C" void FUN_006729b0();
-extern "C" int FUN_00672b00();
-extern "C" void __stdcall FUN_00672fb0(DWORD *out, unsigned count);
-extern "C" int FUN_006732b0();
-extern "C" int __cdecl FUN_006735b0(const Channel *a, const Channel *b);
-extern "C" void FUN_00673630();
+extern "C" void mix_without_mmx();
+extern "C" int fill_mixed_buffer();
+extern "C" void __stdcall mix_called(DWORD *out, unsigned count);
+extern "C" int refill_track_buffer();
+extern "C" int __cdecl compare_samples_left(const Channel *a, const Channel *b);
+extern "C" void drop_silent_channels();
 extern "C" void __stdcall set_volume(int volume);
-extern "C" void __stdcall FUN_00673bd0(int played);
+extern "C" void __stdcall drop_ended_channels(int played);
 extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int right, int again);
 extern "C" int __stdcall play_repeated(int owner, Sound *sound, int left, int right);
-extern "C" void __stdcall FUN_00674880(WAVEFORMATEX *format);
-extern "C" void FUN_006748c0();
-extern "C" unsigned __stdcall FUN_00674a20(void *);
-extern "C" int __stdcall FUN_00675630(const char *name);
-extern "C" StreamedTrack *__stdcall FUN_00670d10(const char *file);
-extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right);
-extern "C" int LS_00686da0();
+extern "C" void __stdcall set_mixed_format(WAVEFORMATEX *format);
+extern "C" void tick_track();
+extern "C" unsigned __stdcall run_sound(void *);
+extern "C" int __stdcall sound_test_command(const char *name);
+extern "C" StreamedTrack *__stdcall make_track(const char *file);
+extern "C" void __stdcall loudness_in_ears(float x, float y, float z, float *left, float *right);
+extern "C" int create_direct_sound();
 extern "C" void release_sound();
-extern "C" int LS_00689dc0();
-extern "C" int LS_00689dd0();
-extern "C" HWND LS_00689e00();
+extern "C" int has_mmx();
+extern "C" int has_3dnow();
+extern "C" HWND game_window();
 
 static __forceinline int magnitude(int value)
 {
@@ -332,15 +332,15 @@ static __forceinline int add_settings()
     ADDED(Command().add_int("Sound.Track.Loop", g_track_repeats)->limits(0, 1))
     ADDED(Command().add_int("Sound.Talks", g_units_talk)->limits(0, 1))
     ADDED(Command().add_int("Sound.FX", g_unit_sounds_heard)->limits(0, 1))
-    ADDED(Command().set_int_text_function("Sound.test", FUN_00675630))
+    ADDED(Command().set_int_text_function("Sound.test", sound_test_command))
     ADDED(Command().add_int("Sound.AllUnitsAudible", g_unseen_units_heard)->limits(0, 1))
     ADDED(Command().set_variable("Sound.CalcAhead", g_mixed_step_bytes)->limits(0, 0x1fffffff))
     return 1;
 }
 
-extern "C" void FUN_00671040()
+extern "C" void add_sound_settings()
 {
-    DAT_00a3e150 = add_settings();
+    g_sound_settings_added = add_settings();
 }
 
 // One object empty at first, and let go of at the end, by its bit
@@ -360,26 +360,32 @@ extern "C" void FUN_00671040()
         }                                                                       \
     }
 
-HELD_STATIC(FUN_00671310, FUN_00671330, g_direct_sound, g_ended_sound_buffer_statics, 1, Release)
-HELD_STATIC(FUN_00671360, FUN_00671380, g_mixed_sound_buffer, g_ended_sound_buffer_statics, 2, Release)
-HELD_STATIC(FUN_006713b0, FUN_006713d0, g_primary_sound_buffer, g_ended_sound_buffer_statics, 4, Release)
-HELD_STATIC(FUN_00671400, FUN_00671420, DAT_00a3e138, g_ended_sound_buffer_statics, 8, Release)
-HELD_STATIC(FUN_00671450, FUN_00671470, g_rain_sound, g_ended_sound_buffer_statics, 0x10, release_reference)
-HELD_STATIC(FUN_006714a0, FUN_006714c0, g_wind_sound, g_ended_sound_buffer_statics, 0x20, release_reference)
+HELD_STATIC(construct_direct_sound, destruct_direct_sound, g_direct_sound, g_ended_sound_buffer_statics, 1,
+            Release)
+HELD_STATIC(construct_mixed_sound_buffer, destruct_mixed_sound_buffer, g_mixed_sound_buffer,
+            g_ended_sound_buffer_statics, 2, Release)
+HELD_STATIC(construct_primary_sound_buffer, destruct_primary_sound_buffer, g_primary_sound_buffer,
+            g_ended_sound_buffer_statics, 4, Release)
+HELD_STATIC(construct_unused_sound_object, destruct_unused_sound_object, g_unused_sound_object,
+            g_ended_sound_buffer_statics, 8, Release)
+HELD_STATIC(construct_rain_sound, destruct_rain_sound, g_rain_sound, g_ended_sound_buffer_statics, 0x10,
+            release_reference)
+HELD_STATIC(construct_wind_sound, destruct_wind_sound, g_wind_sound, g_ended_sound_buffer_statics, 0x20,
+            release_reference)
 
-extern "C" void FUN_00671520();
+extern "C" void destruct_channels();
 
-extern "C" void FUN_006714f0()
+extern "C" void construct_channels()
 {
     Channel *channel = g_channels;
     for (int i = CHANNELS; i; i--, channel++) {
         channel->sample.object = 0;
         channel->buffer.object = 0;
     }
-    atexit(FUN_00671520);
+    atexit(destruct_channels);
 }
 
-extern "C" void FUN_00671520()
+extern "C" void destruct_channels()
 {
     if (!(g_ended_sound_buffer_statics & 0x40)) {
         g_ended_sound_buffer_statics |= 0x40;
@@ -394,15 +400,15 @@ extern "C" void FUN_00671520()
     }
 }
 
-extern "C" void LS_00686740();
+extern "C" void destruct_channels_semaphore();
 
-extern "C" void FUN_00671570()
+extern "C" void construct_channels_semaphore()
 {
     g_channels_semaphore.handle = 0;
-    atexit(LS_00686740);
+    atexit(destruct_channels_semaphore);
 }
 
-extern "C" void LS_00686740()
+extern "C" void destruct_channels_semaphore()
 {
     if (!(g_ended_sound_statics & 1)) {
         g_ended_sound_statics |= 1;
@@ -414,21 +420,21 @@ extern "C" void LS_00686740()
     }
 }
 
-extern "C" void FUN_006715d0()
+extern "C" void construct_sound_thread()
 {
     g_sound_thread.handle = 0;
-    DAT_00a3d90c = 0;
+    g_sound_thread_id = 0;
 }
 
-extern "C" void FUN_00671640();
+extern "C" void destruct_track_file();
 
-extern "C" void FUN_006715e0()
+extern "C" void construct_track_file()
 {
     g_track_file.make(g_empty_text);
-    atexit(FUN_00671640);
+    atexit(destruct_track_file);
 }
 
-extern "C" void FUN_00671640()
+extern "C" void destruct_track_file()
 {
     if (!(g_ended_sound_statics & 2)) {
         g_ended_sound_statics |= 2;
@@ -436,32 +442,32 @@ extern "C" void FUN_00671640()
     }
 }
 
-extern "C" void FUN_00671c10();
+extern "C" void destruct_second_unused_sound_object();
 
-extern "C" void FUN_00671bf0()
+extern "C" void construct_second_unused_sound_object()
 {
-    DAT_00a3d554 = 0;
-    atexit(FUN_00671c10);
+    g_second_unused_sound_object = 0;
+    atexit(destruct_second_unused_sound_object);
 }
 
-extern "C" void FUN_00671c10()
+extern "C" void destruct_second_unused_sound_object()
 {
-    if (DAT_00a3d554)
-        DAT_00a3d554->Release();
+    if (g_second_unused_sound_object)
+        g_second_unused_sound_object->Release();
 }
 
-extern "C" void FUN_00671c40();
+extern "C" void destruct_third_unused_sound_object();
 
-extern "C" void FUN_00671c20()
+extern "C" void construct_third_unused_sound_object()
 {
-    DAT_00a3d550 = 0;
-    atexit(FUN_00671c40);
+    g_third_unused_sound_object = 0;
+    atexit(destruct_third_unused_sound_object);
 }
 
-extern "C" void FUN_00671c40()
+extern "C" void destruct_third_unused_sound_object()
 {
-    if (DAT_00a3d550)
-        DAT_00a3d550->Release();
+    if (g_third_unused_sound_object)
+        g_third_unused_sound_object->Release();
 }
 
 // --- the mixers ----------------------------------------------------------------
@@ -469,54 +475,54 @@ extern "C" void FUN_00671c40()
 // A mixer puts the sum of all it's given, each sample times its volume, into
 // g_mixed_samples. The original's are written in assembly, one for each number
 // of sounds; from 33 on the same with a track. They stay in the original: the
-// port has one of its own (FUN_006729b0)
+// port has one of its own (mix_without_mmx)
 #define MMX_MIXERS(X)                                                           \
-    X(0, FUN_00706bd0) X(1, FUN_00706c24) X(2, FUN_00706c9c) \
-    X(3, FUN_00706d38) X(4, FUN_00706dfc) X(5, FUN_00706ee4) \
-    X(6, FUN_00706ff0) X(7, FUN_00707120) X(8, FUN_00707274) \
-    X(9, FUN_007073ec) X(10, FUN_00707588) X(11, FUN_00707748) \
-    X(12, FUN_0070792c) X(13, FUN_00707b34) X(14, FUN_00707d60) \
-    X(15, FUN_00707fb0) X(16, FUN_00708224) X(17, FUN_007084bc) \
-    X(18, FUN_00708778) X(19, FUN_00708a58) X(20, FUN_00708d5c) \
-    X(21, FUN_00709084) X(22, FUN_007093d0) X(23, FUN_00709740) \
-    X(24, FUN_00709ad4) X(25, FUN_00709e8c) X(26, FUN_0070a268) \
-    X(27, FUN_0070a668) X(28, FUN_0070aa8c) X(29, FUN_0070aed4) \
-    X(30, FUN_0070b340) X(31, FUN_0070b7d0) X(32, FUN_0070bc84) \
-    X(33, FUN_0070c15c) X(34, FUN_0070c1cd) X(35, FUN_0070c262) \
-    X(36, FUN_0070c31f) X(37, FUN_0070c400) X(38, FUN_0070c505) \
-    X(39, FUN_0070c62e) X(40, FUN_0070c77b) X(41, FUN_0070c8ec) \
-    X(42, FUN_0070ca81) X(43, FUN_0070cc3a) X(44, FUN_0070ce17) \
-    X(45, FUN_0070d018) X(46, FUN_0070d23d) X(47, FUN_0070d486) \
-    X(48, FUN_0070d6f3) X(49, FUN_0070d984) X(50, FUN_0070dc39) \
-    X(51, FUN_0070df12) X(52, FUN_0070e20f) X(53, FUN_0070e530) \
-    X(54, FUN_0070e875) X(55, FUN_0070ebde) X(56, FUN_0070ef6b) \
-    X(57, FUN_0070f31c) X(58, FUN_0070f6f1) X(59, FUN_0070faea) \
-    X(60, FUN_0070ff07) X(61, FUN_00710348) X(62, FUN_007107ad) \
-    X(63, FUN_00710c36) X(64, FUN_007110e3) X(65, FUN_007115b4)
+    X(0, mix_0_sounds_mmx) X(1, mix_1_sound_mmx) X(2, mix_2_sounds_mmx) \
+    X(3, mix_3_sounds_mmx) X(4, mix_4_sounds_mmx) X(5, mix_5_sounds_mmx) \
+    X(6, mix_6_sounds_mmx) X(7, mix_7_sounds_mmx) X(8, mix_8_sounds_mmx) \
+    X(9, mix_9_sounds_mmx) X(10, mix_10_sounds_mmx) X(11, mix_11_sounds_mmx) \
+    X(12, mix_12_sounds_mmx) X(13, mix_13_sounds_mmx) X(14, mix_14_sounds_mmx) \
+    X(15, mix_15_sounds_mmx) X(16, mix_16_sounds_mmx) X(17, mix_17_sounds_mmx) \
+    X(18, mix_18_sounds_mmx) X(19, mix_19_sounds_mmx) X(20, mix_20_sounds_mmx) \
+    X(21, mix_21_sounds_mmx) X(22, mix_22_sounds_mmx) X(23, mix_23_sounds_mmx) \
+    X(24, mix_24_sounds_mmx) X(25, mix_25_sounds_mmx) X(26, mix_26_sounds_mmx) \
+    X(27, mix_27_sounds_mmx) X(28, mix_28_sounds_mmx) X(29, mix_29_sounds_mmx) \
+    X(30, mix_30_sounds_mmx) X(31, mix_31_sounds_mmx) X(32, mix_32_sounds_mmx) \
+    X(33, mix_0_sounds_and_track_mmx) X(34, mix_1_sound_and_track_mmx) X(35, mix_2_sounds_and_track_mmx) \
+    X(36, mix_3_sounds_and_track_mmx) X(37, mix_4_sounds_and_track_mmx) X(38, mix_5_sounds_and_track_mmx) \
+    X(39, mix_6_sounds_and_track_mmx) X(40, mix_7_sounds_and_track_mmx) X(41, mix_8_sounds_and_track_mmx) \
+    X(42, mix_9_sounds_and_track_mmx) X(43, mix_10_sounds_and_track_mmx) X(44, mix_11_sounds_and_track_mmx) \
+    X(45, mix_12_sounds_and_track_mmx) X(46, mix_13_sounds_and_track_mmx) X(47, mix_14_sounds_and_track_mmx) \
+    X(48, mix_15_sounds_and_track_mmx) X(49, mix_16_sounds_and_track_mmx) X(50, mix_17_sounds_and_track_mmx) \
+    X(51, mix_18_sounds_and_track_mmx) X(52, mix_19_sounds_and_track_mmx) X(53, mix_20_sounds_and_track_mmx) \
+    X(54, mix_21_sounds_and_track_mmx) X(55, mix_22_sounds_and_track_mmx) X(56, mix_23_sounds_and_track_mmx) \
+    X(57, mix_24_sounds_and_track_mmx) X(58, mix_25_sounds_and_track_mmx) X(59, mix_26_sounds_and_track_mmx) \
+    X(60, mix_27_sounds_and_track_mmx) X(61, mix_28_sounds_and_track_mmx) X(62, mix_29_sounds_and_track_mmx) \
+    X(63, mix_30_sounds_and_track_mmx) X(64, mix_31_sounds_and_track_mmx) X(65, mix_32_sounds_and_track_mmx)
 
 #define AMD_MIXERS(X)                                                           \
-    X(0, FUN_00711aa9) X(1, FUN_00711afd) X(2, FUN_00711b77) \
-    X(3, FUN_00711c17) X(4, FUN_00711ce1) X(5, FUN_00711dd1) \
-    X(6, FUN_00711ee7) X(7, FUN_00712023) X(8, FUN_00712185) \
-    X(9, FUN_0071230d) X(10, FUN_007124bb) X(11, FUN_0071268f) \
-    X(12, FUN_00712889) X(13, FUN_00712aa9) X(14, FUN_00712cef) \
-    X(15, FUN_00712f5b) X(16, FUN_007131ed) X(17, FUN_007134a5) \
-    X(18, FUN_00713783) X(19, FUN_00713a87) X(20, FUN_00713db1) \
-    X(21, FUN_00714101) X(22, FUN_00714477) X(23, FUN_00714813) \
-    X(24, FUN_00714bd5) X(25, FUN_00714fbd) X(26, FUN_007153cb) \
-    X(27, FUN_007157ff) X(28, FUN_00715c59) X(29, FUN_007160d9) \
-    X(30, FUN_0071657f) X(31, FUN_00716a4b) X(32, FUN_00716f3d) \
-    X(33, FUN_00717455) X(34, FUN_007174c8) X(35, FUN_00717561) \
-    X(36, FUN_00717624) X(37, FUN_0071770d) X(38, FUN_0071781c) \
-    X(39, FUN_00717951) X(40, FUN_00717aac) X(41, FUN_00717c2d) \
-    X(42, FUN_00717dd4) X(43, FUN_00717fa1) X(44, FUN_00718194) \
-    X(45, FUN_007183ad) X(46, FUN_007185ec) X(47, FUN_00718851) \
-    X(48, FUN_00718adc) X(49, FUN_00718d8d) X(50, FUN_00719064) \
-    X(51, FUN_00719361) X(52, FUN_00719684) X(53, FUN_007199cd) \
-    X(54, FUN_00719d3c) X(55, FUN_0071a0d1) X(56, FUN_0071a48c) \
-    X(57, FUN_0071a86d) X(58, FUN_0071ac74) X(59, FUN_0071b0a1) \
-    X(60, FUN_0071b4f4) X(61, FUN_0071b96d) X(62, FUN_0071be0c) \
-    X(63, FUN_0071c2d1) X(64, FUN_0071c7bc) X(65, FUN_0071cccd)
+    X(0, mix_0_sounds_3dnow) X(1, mix_1_sound_3dnow) X(2, mix_2_sounds_3dnow) \
+    X(3, mix_3_sounds_3dnow) X(4, mix_4_sounds_3dnow) X(5, mix_5_sounds_3dnow) \
+    X(6, mix_6_sounds_3dnow) X(7, mix_7_sounds_3dnow) X(8, mix_8_sounds_3dnow) \
+    X(9, mix_9_sounds_3dnow) X(10, mix_10_sounds_3dnow) X(11, mix_11_sounds_3dnow) \
+    X(12, mix_12_sounds_3dnow) X(13, mix_13_sounds_3dnow) X(14, mix_14_sounds_3dnow) \
+    X(15, mix_15_sounds_3dnow) X(16, mix_16_sounds_3dnow) X(17, mix_17_sounds_3dnow) \
+    X(18, mix_18_sounds_3dnow) X(19, mix_19_sounds_3dnow) X(20, mix_20_sounds_3dnow) \
+    X(21, mix_21_sounds_3dnow) X(22, mix_22_sounds_3dnow) X(23, mix_23_sounds_3dnow) \
+    X(24, mix_24_sounds_3dnow) X(25, mix_25_sounds_3dnow) X(26, mix_26_sounds_3dnow) \
+    X(27, mix_27_sounds_3dnow) X(28, mix_28_sounds_3dnow) X(29, mix_29_sounds_3dnow) \
+    X(30, mix_30_sounds_3dnow) X(31, mix_31_sounds_3dnow) X(32, mix_32_sounds_3dnow) \
+    X(33, mix_0_sounds_and_track_3dnow) X(34, mix_1_sound_and_track_3dnow) X(35, mix_2_sounds_and_track_3dnow) \
+    X(36, mix_3_sounds_and_track_3dnow) X(37, mix_4_sounds_and_track_3dnow) X(38, mix_5_sounds_and_track_3dnow) \
+    X(39, mix_6_sounds_and_track_3dnow) X(40, mix_7_sounds_and_track_3dnow) X(41, mix_8_sounds_and_track_3dnow) \
+    X(42, mix_9_sounds_and_track_3dnow) X(43, mix_10_sounds_and_track_3dnow) X(44, mix_11_sounds_and_track_3dnow) \
+    X(45, mix_12_sounds_and_track_3dnow) X(46, mix_13_sounds_and_track_3dnow) X(47, mix_14_sounds_and_track_3dnow) \
+    X(48, mix_15_sounds_and_track_3dnow) X(49, mix_16_sounds_and_track_3dnow) X(50, mix_17_sounds_and_track_3dnow) \
+    X(51, mix_18_sounds_and_track_3dnow) X(52, mix_19_sounds_and_track_3dnow) X(53, mix_20_sounds_and_track_3dnow) \
+    X(54, mix_21_sounds_and_track_3dnow) X(55, mix_22_sounds_and_track_3dnow) X(56, mix_23_sounds_and_track_3dnow) \
+    X(57, mix_24_sounds_and_track_3dnow) X(58, mix_25_sounds_and_track_3dnow) X(59, mix_26_sounds_and_track_3dnow) \
+    X(60, mix_27_sounds_and_track_3dnow) X(61, mix_28_sounds_and_track_3dnow) X(62, mix_29_sounds_and_track_3dnow) \
+    X(63, mix_30_sounds_and_track_3dnow) X(64, mix_31_sounds_and_track_3dnow) X(65, mix_32_sounds_and_track_3dnow)
 
 #define DECLARE(index, mixer) extern "C" void mixer();
 #define USE(index, mixer) g_mixers[index] = mixer;
@@ -533,7 +539,7 @@ extern "C" void __stdcall choose_mixers(int kind)
     switch (kind) {
     case MIXERS_PLAIN:
         for (i = 0; i < 66; i++)
-            g_mixers[i] = FUN_006729b0;
+            g_mixers[i] = mix_without_mmx;
         break;
     case MIXERS_MMX:
         MMX_MIXERS(USE)
@@ -546,15 +552,15 @@ extern "C" void __stdcall choose_mixers(int kind)
 
 // The plain one, for any number of sounds: the track, if there's one, and the
 // sounds. Products of 16 bits by 16 are added in 32, and the high half is kept
-extern "C" void FUN_006729b0()
+extern "C" void mix_without_mmx()
 {
     if (g_mixed_track_samples) {
         for (int i = 0; i < g_mixed_sample_count; i++) {
-            int left = g_mixed_track_samples[i * 2] * (short)g_mixed_track_volume.field_0;
-            int right = g_mixed_track_samples[i * 2 + 1] * (short)g_mixed_track_volume.field_0;
+            int left = g_mixed_track_samples[i * 2] * (short)g_mixed_track_volume.first_half;
+            int right = g_mixed_track_samples[i * 2 + 1] * (short)g_mixed_track_volume.first_half;
             for (int j = 0; j < g_mixed_sound_count; j++) {
-                left += (short)g_mixed_left_volumes[j].field_0 * g_mixed_sound_samples[j][i];
-                right += (short)g_mixed_right_volumes[j].field_0 * g_mixed_sound_samples[j][i];
+                left += (short)g_mixed_left_volumes[j].first_half * g_mixed_sound_samples[j][i];
+                right += (short)g_mixed_right_volumes[j].first_half * g_mixed_sound_samples[j][i];
             }
             g_mixed_samples[i] = left >> 16 & 0xffff | right & 0xffff0000;
         }
@@ -563,8 +569,8 @@ extern "C" void FUN_006729b0()
             int left = 0;
             int right = 0;
             for (int j = 0; j < g_mixed_sound_count; j++) {
-                left += (short)g_mixed_left_volumes[j].field_0 * g_mixed_sound_samples[j][i];
-                right += (short)g_mixed_right_volumes[j].field_0 * g_mixed_sound_samples[j][i];
+                left += (short)g_mixed_left_volumes[j].first_half * g_mixed_sound_samples[j][i];
+                right += (short)g_mixed_right_volumes[j].first_half * g_mixed_sound_samples[j][i];
             }
             g_mixed_samples[i] = left >> 16 & 0xffff | right & 0xffff0000;
         }
@@ -573,7 +579,7 @@ extern "C" void FUN_006729b0()
 
 // --- the channels ----------------------------------------------------------------
 
-BufferHolder *BufferHolder::FUN_006757f0(const BufferHolder *other)
+BufferHolder *BufferHolder::copy_construct(const BufferHolder *other)
 {
     object = other->object;
     if (object)
@@ -581,18 +587,18 @@ BufferHolder *BufferHolder::FUN_006757f0(const BufferHolder *other)
     return this;
 }
 
-BufferHolder *BufferHolder::FUN_00675810(const BufferHolder *other)
+BufferHolder *BufferHolder::assign_holder(const BufferHolder *other)
 {
     *this = *other;
     return this;
 }
 
-Channel *Channel::FUN_006756d0(const Channel *other)
+Channel *Channel::copy_construct(const Channel *other)
 {
     right_volume = other->right_volume;
     left_volume = other->left_volume;
-    mixed_right = other->mixed_right;
-    mixed_left = other->mixed_left;
+    scaled_left_volume = other->scaled_left_volume;
+    scaled_right_volume = other->scaled_right_volume;
     is_repeated = other->is_repeated;
     sample.object = other->sample.object;
     if (sample.object)
@@ -731,8 +737,8 @@ extern "C" int __stdcall play_on_channel(int owner, Sound *sound, int left, int 
         channel.left_volume = left;
         channel.sample_place = 0;
         channel.right_volume = right;
-        channel.mixed_right = -1;
-        channel.mixed_left = -1;
+        channel.scaled_left_volume = -1;
+        channel.scaled_right_volume = -1;
         channel.is_repeated = again;
         Sound *played = channel.sample.object;
         if (!played->is_loaded)
@@ -818,7 +824,7 @@ static __forceinline void mix(DWORD *out, unsigned count)
     unsigned done = 0;
     g_mixed_track_samples = 0;
     qsort(g_channels, g_playing_channel_count, sizeof *g_channels,
-          (int (__cdecl *)(const void *, const void *))FUN_006735b0);
+          (int (__cdecl *)(const void *, const void *))compare_samples_left);
     for (int last = g_playing_channel_count - 1; last >= 0; last--) {
         unsigned end = g_channels[last].end();
         if ((unsigned)g_channels[last].sample_place < end) {
@@ -830,19 +836,21 @@ static __forceinline void mix(DWORD *out, unsigned count)
             for (int i = 0; i <= last; i++) {
                 Channel &channel = g_channels[i];
                 if (!channel.sample.object->is_track) {
-                    DWORD left = twice(channel.mixed_right);
-                    DWORD right = twice(channel.mixed_left);
-                    g_mixed_left_volumes[sounds].field_0 = left;
-                    g_mixed_left_volumes[sounds].field_4 = left;
-                    g_mixed_right_volumes[sounds].field_0 = right;
-                    g_mixed_right_volumes[sounds].field_4 = right;
+                    DWORD left = twice(channel.scaled_left_volume);
+                    DWORD right = twice(channel.scaled_right_volume);
+                    g_mixed_left_volumes[sounds].first_half = left;
+                    g_mixed_left_volumes[sounds].second_half = left;
+                    g_mixed_right_volumes[sounds].first_half = right;
+                    g_mixed_right_volumes[sounds].second_half = right;
                     g_mixed_sound_samples[sounds] = channel.sample.object->samples_from(channel.sample_place);
                     sounds++;
                     mixer++;
                 } else {
                     g_mixed_track_samples = channel.sample.object->samples_from(channel.sample_place);
-                    g_mixed_track_volume.field_4 = channel.mixed_left << 16 | channel.mixed_right & 0xffff;
-                    g_mixed_track_volume.field_0 = channel.mixed_left << 16 | channel.mixed_right & 0xffff;
+                    g_mixed_track_volume.second_half = channel.scaled_right_volume << 16
+                        | channel.scaled_left_volume & 0xffff;
+                    g_mixed_track_volume.first_half = channel.scaled_right_volume << 16
+                        | channel.scaled_left_volume & 0xffff;
                     mixer += 33;
                 }
             }
@@ -865,7 +873,7 @@ static __forceinline void mix(DWORD *out, unsigned count)
             if (done >= count)
                 break;
             qsort(g_channels, g_playing_channel_count, sizeof *g_channels,
-                  (int (__cdecl *)(const void *, const void *))FUN_006735b0);
+                  (int (__cdecl *)(const void *, const void *))compare_samples_left);
         }
     }
     g_mixed_samples = out;
@@ -885,7 +893,7 @@ static __forceinline unsigned whole(unsigned size)
 
 // The mixed buffer, which DirectSound plays round and round, written as far ahead
 // of what's heard as it's to be: g_write_ahead_bytes and a step more
-extern "C" int FUN_00672b00()
+extern "C" int fill_mixed_buffer()
 {
     void *first = 0;
     void *second = 0;
@@ -912,7 +920,7 @@ extern "C" int FUN_00672b00()
         if ((int)size < 0)
             size += g_mix_buffer_size;
     }
-    FUN_00673bd0(moved >> 2);
+    drop_ended_channels(moved >> 2);
     if (g_next_write_position >= g_mix_buffer_size)
         g_next_write_position -= g_mix_buffer_size;
     if (!size)
@@ -923,7 +931,7 @@ extern "C" int FUN_00672b00()
     if (first && first_size)
         mix((DWORD *)first, first_size >> 2);
     if (second && second_size)
-        FUN_00672fb0((DWORD *)second, second_size >> 2);
+        mix_called((DWORD *)second, second_size >> 2);
     g_mixed_sound_buffer.object->Unlock(first, first_size, second, second_size);
     g_next_write_position += size;
     if (g_next_write_position >= g_mix_buffer_size)
@@ -931,13 +939,13 @@ extern "C" int FUN_00672b00()
     return 1;
 }
 
-extern "C" void __stdcall FUN_00672fb0(DWORD *out, unsigned count)
+extern "C" void __stdcall mix_called(DWORD *out, unsigned count)
 {
     mix(out, count);
 }
 
 // With a buffer for each sound: the track's half that's been heard read anew
-extern "C" int FUN_006732b0()
+extern "C" int refill_track_buffer()
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++)
         if (g_channels[i].sample.object->is_track) {
@@ -984,7 +992,7 @@ extern "C" int FUN_006732b0()
 }
 
 // By how much is left of them, the most first
-extern "C" int __cdecl FUN_006735b0(const Channel *a, const Channel *b)
+extern "C" int __cdecl compare_samples_left(const Channel *a, const Channel *b)
 {
     if (!a->sample.object)
         return b->sample.object != 0;
@@ -997,10 +1005,10 @@ extern "C" int __cdecl FUN_006735b0(const Channel *a, const Channel *b)
 }
 
 // With a buffer for each: those that have ended, or aren't heard now, let go
-extern "C" void FUN_00673630()
+extern "C" void drop_silent_channels()
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++) {
-        if (g_channels[i].mixed_right != -1) {
+        if (g_channels[i].scaled_left_volume != -1) {
             DWORD status = 0;
             if (!g_channels[i].buffer.object) {
                 take_out(i);
@@ -1038,7 +1046,7 @@ extern "C" void __stdcall set_volume(int volume)
             right = g_playing_track_volume * 32767 / 255;
             left = right;
         }
-        if (channel.mixed_right != left || channel.mixed_left != right) {
+        if (channel.scaled_left_volume != left || channel.scaled_right_volume != right) {
             if (g_mixes_in_hardware) {
                 int both = right + left;
                 channel.buffer.object->SetVolume(
@@ -1047,17 +1055,17 @@ extern "C" void __stdcall set_volume(int volume)
                     channel.buffer.object->SetPan(
                         right == 0 ? -10000
                         : left == 0 ? 10000 : hundredths((double)right / left, 10000));
-                if (channel.mixed_right == -1)
+                if (channel.scaled_left_volume == -1)
                     channel.buffer.object->Play(0, 0, channel.is_repeated == 1);
             }
-            channel.mixed_right = left;
-            channel.mixed_left = right;
+            channel.scaled_left_volume = left;
+            channel.scaled_right_volume = right;
         }
     }
 }
 
 // Those let go whose last samples, so many, have been heard
-extern "C" void __stdcall FUN_00673bd0(int played)
+extern "C" void __stdcall drop_ended_channels(int played)
 {
     for (unsigned i = 0; i < g_playing_channel_count; i++) {
         Channel &channel = g_channels[i];
@@ -1083,13 +1091,13 @@ static __forceinline Sound *one_of(const MessageSoundArray *sounds, int which, u
     return pack ? pack->choose_sound(volume, lot) : 0;
 }
 
-// What an object does heard, by its bits (MapObject's FUN_00477850): the first
+// What an object does heard, by its bits (MapObject's take_sounds): the first
 // four once each, the others for as long as they're set. left and right: of 127
 extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int left, int right)
 {
     if (!g_unit_sounds_heard)
         return;
-    MessageSoundArray *sounds = object->message_sounds;
+    MessageSoundArray *sounds = object->object_sounds;
     if (!sounds)
         return;
     unsigned volume = 100;
@@ -1173,18 +1181,18 @@ extern "C" void __stdcall play_frame_sounds(int start)
                         g_cells[row * GRID_WIDTH + column]->elements[index])->visit_once(1);
                     if (unit && unit->position.z >> 13 == layer
                         && (unit->is_seen_by(player) || g_unseen_units_heard)) {
-                        BYTE does = unit->FUN_00477850();
+                        BYTE does = unit->take_sounds();
                         float left, right;
-                        FUN_005fb6c0(unit->position.x * (1.0f / 256),
-                                     unit->position.y * (1.0f / 256),
-                                     (unit->position.z & 0x1fff) * (1.0f / 256), &left,
-                                     &right);
+                        loudness_in_ears(unit->position.x * (1.0f / 256),
+                                         unit->position.y * (1.0f / 256),
+                                         (unit->position.z & 0x1fff) * (1.0f / 256), &left,
+                                         &right);
                         if (does)
                             play_object_sounds(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
                         for (int weapon = 0; weapon < 4; weapon++) {
                             MapObject *part = unit->child(weapon);
                             if (part) {
-                                does = part->FUN_00477850();
+                                does = part->take_sounds();
                                 if (does)
                                     play_object_sounds(part, does, (int)(left * 127.0f),
                                                        (int)(right * 127.0f));
@@ -1196,7 +1204,7 @@ extern "C" void __stdcall play_frame_sounds(int start)
                     for (int b = 0; b < 4; b++)
                         clouds += g_cell_darkness[(int)(row * 4 + b) >> 2][(int)(column * 4 + a) >> 2];
             }
-        if (g_current_level->FUN_00568110() && g_weather_volume > 0) {
+        if (g_current_level->is_raining() && g_weather_volume > 0) {
             KeptFloat rain = (float)clouds / (int)((to_x * 255 * 16 - from_x * 255 * 16) * (to_y - from_y));
             if (rain > 0.0f) {
                 int volume = (int)(g_weather_volume * rain);
@@ -1214,7 +1222,7 @@ extern "C" void __stdcall play_frame_sounds(int start)
         g_channels[i].is_heard = g_channels[i].is_in_frame;
     unlock_channels();
     if (g_mixes_in_hardware)
-        FUN_00673630();
+        drop_silent_channels();
 }
 
 // --- the tracks -------------------------------------------------------------------------
@@ -1246,7 +1254,7 @@ extern "C" int __stdcall play_track_next(const char *file)
 }
 
 // The format of the mixed buffer
-extern "C" void __stdcall FUN_00674880(WAVEFORMATEX *format)
+extern "C" void __stdcall set_mixed_format(WAVEFORMATEX *format)
 {
     format->wFormatTag = WAVE_FORMAT_PCM;
     format->nChannels = 2;
@@ -1258,7 +1266,7 @@ extern "C" void __stdcall FUN_00674880(WAVEFORMATEX *format)
 }
 
 // The next track started once none plays, or the one that does made quieter
-extern "C" void FUN_006748c0()
+extern "C" void tick_track()
 {
     int playing = 0;
     int which = 0;
@@ -1285,7 +1293,7 @@ extern "C" void FUN_006748c0()
         g_track_to_start = 0;
         g_playing_track_volume = g_track_volume / 2;
         ByteText path;
-        StreamedTrack *track = FUN_00670d10(
+        StreamedTrack *track = make_track(
             find_file_path(&path, g_track_file.chars())->chars());
         path.destroy();
         if (track) {
@@ -1299,9 +1307,9 @@ extern "C" void FUN_006748c0()
 }
 
 // A track of a file, which is opened as it starts to play
-extern "C" StreamedTrack *__stdcall FUN_00670d10(const char *file)
+extern "C" StreamedTrack *__stdcall make_track(const char *file)
 {
-    if (!DAT_0075266c)
+    if (!g_tracks_can_play)
         return 0;
     StreamedTrack *track = (StreamedTrack *)allocate_cleared(sizeof(StreamedTrack));
     if (track) {
@@ -1312,14 +1320,14 @@ extern "C" StreamedTrack *__stdcall FUN_00670d10(const char *file)
         track->byte_count = 0;
         track->sample_count = 0;
         track->playing_count = 0;
-        track->field_2c.object = 0;
-        track->field_30.object = 0;
-        track->field_34.object = 0;
-        track->field_38.object = 0;
-        track->field_3c.object = 0;
+        track->multimedia_stream.object = 0;
+        track->media_stream.object = 0;
+        track->audio_stream.object = 0;
+        track->stream_sample.object = 0;
+        track->audio_data.object = 0;
         track->read_buffer = 0;
         set_vftable(track, &StreamedTrack::vftable);
-        track->field_4c = 0;
+        track->piece_size = 0;
         track->is_track = 1;
         track->loop_margin = 0;
         track->loop_start = 0;
@@ -1350,16 +1358,16 @@ StreamedTrack *StreamedTrack::own_deleting_destructor(unsigned flags)
     release_reader();
     if (read_buffer)
         deallocate(read_buffer);
-    if (field_3c.object)
-        field_3c.object->Release();
-    if (field_38.object)
-        field_38.object->Release();
-    if (field_34.object)
-        field_34.object->Release();
-    if (field_30.object)
-        field_30.object->Release();
-    if (field_2c.object)
-        field_2c.object->Release();
+    if (audio_data.object)
+        audio_data.object->Release();
+    if (stream_sample.object)
+        stream_sample.object->Release();
+    if (audio_stream.object)
+        audio_stream.object->Release();
+    if (media_stream.object)
+        media_stream.object->Release();
+    if (multimedia_stream.object)
+        multimedia_stream.object->Release();
     end_sound(this);
     if (flags & 1)
         deallocate(this);
@@ -1388,7 +1396,7 @@ SoundSamples *SoundSamples::deleting_destructor(unsigned flags)
 int StreamedTrack::own_load_file()
 {
     if (!is_loaded)
-        return is_loaded = FUN_0066f990(file_name.chars());
+        return is_loaded = open_with_direct_show(file_name.chars());
     return 0;
 }
 
@@ -1407,18 +1415,18 @@ void StreamedTrack::release_reader()
     __try {
         __try {
             if (converter) {
-                FUN_0071e2a4(converter, &field_5c, 0);
+                acm_stream_unprepare_header(converter, &conversion, 0);
                 if (converter)
-                    FUN_0071e29e(converter, 0);
+                    acm_stream_close(converter, 0);
                 converter = 0;
             }
         } __except (EXCEPTION_EXECUTE_HANDLER) {
         }
-        field_38.assign(0);
-        field_3c.assign(0);
-        field_34.assign(0);
-        field_30.assign(0);
-        field_2c.assign(0);
+        stream_sample.assign(0);
+        audio_data.assign(0);
+        audio_stream.assign(0);
+        media_stream.assign(0);
+        multimedia_stream.assign(0);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
     is_loaded = 0;
@@ -1426,9 +1434,9 @@ void StreamedTrack::release_reader()
 
 // --- DirectSound -------------------------------------------------------------------------
 
-extern "C" int LS_00686da0()
+extern "C" int create_direct_sound()
 {
-    return FUN_0071e286(0, g_direct_sound.out(), 0) == 0;
+    return direct_sound_create(0, g_direct_sound.out(), 0) == 0;
 }
 
 void HandleHolder::wait(DWORD time)
@@ -1436,7 +1444,7 @@ void HandleHolder::wait(DWORD time)
     WaitForSingleObject(handle, time);
 }
 
-int HandleHolder::LS_00687460()
+int HandleHolder::is_open()
 {
     return handle != 0;
 }
@@ -1446,17 +1454,17 @@ void HandleHolder::release_semaphore(LONG count)
     ReleaseSemaphore(handle, count, 0);
 }
 
-extern "C" int LS_00689dc0()
+extern "C" int has_mmx()
 {
     return g_has_mmx;
 }
 
-extern "C" int LS_00689dd0()
+extern "C" int has_3dnow()
 {
     return g_has_3dnow;
 }
 
-extern "C" HWND LS_00689e00()
+extern "C" HWND game_window()
 {
     return g_game_window;
 }
@@ -1467,7 +1475,7 @@ extern "C" void release_sound()
     g_mixed_sound_buffer.clear();
     g_primary_sound_buffer.clear();
     g_direct_sound.clear();
-    DAT_00a3e138.clear();
+    g_unused_sound_object.clear();
 }
 
 // Sound started, and the thread: so many samples a second (22050 or 44100); kind
@@ -1490,10 +1498,10 @@ extern "C" int __stdcall start_sound(int speed, int kind, unsigned hardware, uns
     g_write_position = 0;
     g_last_write_position = 0;
     g_playing_channel_count = 0;
-    DAT_00a3d918 = (unsigned)speed * 4000 / 1000;
-    DAT_00a3d91c = (unsigned)speed * 600 / 1000;
-    DAT_00a3d920 = (unsigned)speed * 80 / 1000;
-    if (FUN_0071e286(0, g_direct_sound.put(), 0))
+    g_samples_in_4_seconds = (unsigned)speed * 4000 / 1000;
+    g_samples_in_600_ms = (unsigned)speed * 600 / 1000;
+    g_samples_in_80_ms = (unsigned)speed * 80 / 1000;
+    if (direct_sound_create(0, g_direct_sound.put(), 0))
         return 0;
     g_sound_capabilities.dwSize = sizeof g_sound_capabilities;
     if (g_direct_sound.object->GetCaps(&g_sound_capabilities)) {
@@ -1501,7 +1509,7 @@ extern "C" int __stdcall start_sound(int speed, int kind, unsigned hardware, uns
         g_mixed_sound_buffer.assign(0);
         g_primary_sound_buffer.assign(0);
         g_direct_sound.assign(0);
-        DAT_00a3e138.assign(0);
+        g_unused_sound_object.assign(0);
         return 0;
     }
     if ((g_sound_capabilities.dwFlags & (DSCAPS_PRIMARY16BIT | DSCAPS_PRIMARYSTEREO))
@@ -1544,9 +1552,9 @@ extern "C" int __stdcall start_sound(int speed, int kind, unsigned hardware, uns
             g_primary_sound_buffer.object->SetFormat(&format);
             g_primary_sound_buffer.clear();
             g_direct_sound.clear();
-            DAT_00a3e138.clear();
+            g_unused_sound_object.clear();
             g_channels_semaphore.handle = CreateSemaphoreA(0, 1, 1, 0);
-            g_sound_thread.handle = (HANDLE)FUN_0071e60a(0, 0, FUN_00674a20, 0, 0, &DAT_00a3d90c);
+            g_sound_thread.handle = (HANDLE)begin_thread(0, 0, run_sound, 0, 0, &g_sound_thread_id);
             g_sound_thread_runs = 1;
             SetThreadPriority(g_sound_thread.handle, THREAD_PRIORITY_HIGHEST);
             do {
@@ -1571,7 +1579,7 @@ failed:
     g_mixed_sound_buffer.clear();
     g_primary_sound_buffer.assign(0);
     g_direct_sound.assign(0);
-    DAT_00a3e138.assign(0);
+    g_unused_sound_object.assign(0);
     return 0;
 }
 
@@ -1579,7 +1587,7 @@ failed:
 // silent yet: whether that worked
 static __forceinline int start_buffers()
 {
-    if (!LS_00686da0()) {
+    if (!create_direct_sound()) {
         return 0;
     }
     g_sound_capabilities.dwSize = sizeof g_sound_capabilities;
@@ -1590,7 +1598,7 @@ static __forceinline int start_buffers()
     if ((g_sound_capabilities.dwFlags & (DSCAPS_PRIMARY16BIT | DSCAPS_PRIMARYSTEREO))
         != (DSCAPS_PRIMARY16BIT | DSCAPS_PRIMARYSTEREO))
         return 0;
-    if (g_direct_sound.get()->SetCooperativeLevel(LS_00689e00(), DSSCL_PRIORITY)) {
+    if (g_direct_sound.get()->SetCooperativeLevel(game_window(), DSSCL_PRIORITY)) {
         release_sound();
         return 0;
     }
@@ -1603,11 +1611,11 @@ static __forceinline int start_buffers()
     if (g_direct_sound.get()->CreateSoundBuffer(&wanted, g_primary_sound_buffer.put(), 0))
         release_sound();
     WAVEFORMATEX format;
-    FUN_00674880(&format);
+    set_mixed_format(&format);
     g_primary_sound_buffer.get()->SetFormat(&format);
     if (g_mixes_in_hardware)
         return 1;
-    FUN_00674880(&format);
+    set_mixed_format(&format);
     wanted.dwSize = sizeof wanted;
     wanted.dwReserved = 0;
     wanted.lpwfxFormat = &format;
@@ -1636,7 +1644,7 @@ static __forceinline int start_buffers()
 
 // The thread: DirectSound opened, the mixers chosen by the settings and the
 // processor, then all that plays kept going until the game ends it
-extern "C" unsigned __stdcall FUN_00674a20(void *)
+extern "C" unsigned __stdcall run_sound(void *)
 {
     CoInitialize(0);
     __try {
@@ -1645,12 +1653,12 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
         switch (settings.read_or("MixerType", 0)) {
         case 0:
         case 3:
-            if (LS_00689dd0()) {
+            if (has_3dnow()) {
                 choose_mixers(MIXERS_3DNOW);
                 break;
             }
         case 2:
-            if (LS_00689dc0()) {
+            if (has_mmx()) {
                 choose_mixers(MIXERS_MMX);
                 break;
             }
@@ -1663,18 +1671,18 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
         g_has_sound = 1;
         while (g_sound_thread_runs) {
             g_channels_semaphore.wait(INFINITE);
-            FUN_006748c0();
+            tick_track();
             if (g_mixes_in_hardware)
-                FUN_006732b0();
+                refill_track_buffer();
             else
-                FUN_00672b00();
+                fill_mixed_buffer();
             g_channels_semaphore.release_semaphore(1);
             Sleep(5);
         }
         g_channels_semaphore.wait(INFINITE);
         if (g_mixes_in_hardware) {
             for (int i = 0; i < CHANNELS; i++) {
-                if (g_channels[i].buffer.FUN_005375f0(0)) {
+                if (g_channels[i].buffer.holds_other_than(0)) {
                     __try {
                         g_channels[i].buffer.get()->Stop();
                         for (int tries = 0; tries < 1000; tries++) {
@@ -1704,11 +1712,11 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
 }
 
 // The thread ended, and all the sounds let go of
-extern "C" void FUN_00672360()
+extern "C" void shut_down_sound()
 {
     __try {
         g_sound_thread_runs = 0;
-        if (g_sound_thread.LS_00687460())
+        if (g_sound_thread.is_open())
             g_sound_thread.wait(INFINITE);
         __try {
             for (int i = 0; i < CHANNELS; i++)
@@ -1750,7 +1758,7 @@ extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
 }
 
 // A file played again and again, for a test
-extern "C" int __stdcall FUN_00675630(const char *name)
+extern "C" int __stdcall sound_test_command(const char *name)
 {
     if (!g_has_sound)
         return 0;
@@ -1790,7 +1798,7 @@ enum {
 };
 
 // A sound played once, as loud as those of a kind are (VOLUME_*)
-extern "C" void __stdcall LS_00689fb0(Sound *sound, int kind)
+extern "C" void __stdcall play_sound_of_kind(Sound *sound, int kind)
 {
     int volume = 0;
     switch (kind) {

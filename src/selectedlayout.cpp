@@ -12,8 +12,8 @@
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit; bit 16:
                                         // the narrow ones
-extern "C" void __stdcall FUN_004d53e0(const RECT *all, int width, int height, int index,
-                                       int upright, RECT *place);
+extern "C" void __stdcall place_of_four(const RECT *all, int width, int height, int index,
+                                        int upright, RECT *place);
 
 STATIC_TEXT(g_interface_button_width_text, destruct_interface_button_width_text)
 extern "C" BYTE g_make_controls_statics_4;
@@ -296,20 +296,20 @@ static __forceinline void make_orders(SelectionPage *page, const RECT &all, RECT
         buttons.left = buttons.right - order_x;
     }
     page->record_button = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 0, page->is_wide, &place);
+    place_of_four(&buttons, order_x, order_y, 0, page->is_wide, &place);
     page->record_button->make_button(g_empty_text, 0x80001003, &place, page, 0x6008, g_looks[37]);
     if (g_interface->recording_state == 1)
         page->record_button->set_checked(1);
     page->quick_record_button = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 1, page->is_wide, &place);
+    place_of_four(&buttons, order_x, order_y, 1, page->is_wide, &place);
     page->quick_record_button->make_button(g_empty_text, 0x80001003, &place, page, 0x6009, g_looks[39]);
     if (g_interface->recording_state == 2)
         page->quick_record_button->set_checked(1);
     page->repeat_button = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 2, page->is_wide, &place);
+    place_of_four(&buttons, order_x, order_y, 2, page->is_wide, &place);
     page->repeat_button->make_button(g_empty_text, 0x80000000, &place, page, 0x600a, g_looks[40]);
     page->carry_out_button = new_button();
-    FUN_004d53e0(&buttons, order_x, order_y, 3, page->is_wide, &place);
+    place_of_four(&buttons, order_x, order_y, 3, page->is_wide, &place);
     page->carry_out_button->make_button(g_empty_text, 0x80000000, &place, page, 0x600b, g_looks[53]);
 }
 
@@ -432,7 +432,7 @@ void SelectionPage::make_controls()
     empty_text(picture_tip_text);
     for (i = 0; i < 4; i++)
         close_tip_called(other_tips[i]);
-    field_160.clear();
+    commands_with_tip.clear();
     command_tip_texts.empty();
     clear(g_selected_object, 0);
     commands = 0;

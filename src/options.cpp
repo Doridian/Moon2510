@@ -283,9 +283,9 @@ extern "C" void __stdcall take_options(Options *options);
 extern "C" void __stdcall apply_options(Options *options);
 extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param);
 extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
-extern "C" void __stdcall FUN_00408150(Dialog *page, SchemeNameList *schemes);
+extern "C" void __stdcall fill_scheme_box(Dialog *page, SchemeNameList *schemes);
 extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options);
-extern "C" void __stdcall FUN_004088b0(Dialog *window, Options *options);
+extern "C" void __stdcall restore_default_keys(Dialog *window, Options *options);
 extern "C" void __stdcall assign_pressed_key(Dialog *window, Options *options, int key);
 extern "C" void __stdcall wait_for_key_of_line(ListControl *names, ListControl *keys, int line);
 extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
@@ -295,7 +295,7 @@ extern "C" void __stdcall write_keys_line(ListControl *names, ListControl *keys,
 
 extern "C" int g_draws_lamp_spots;      // the lamps' spots are drawn (Graph.Mesh.Spots)
 extern "C" int g_shadows_on;
-extern "C" int DAT_007501c8;
+extern "C" int g_shows_bars_under_mouse;
 extern "C" int g_side_colours_unlit;    // the sides' colours aren't lit:
 extern "C" Texture *g_second_side_texture;  // the second texture of them,
 extern "C" Texture *g_first_side_texture;   // and the first
@@ -336,29 +336,29 @@ extern "C" const char g_interface_name[];  // the schemes' names: the old one,
 extern "C" const char g_interface_ucs_name[];  // and what takes its place
 extern "C" HINSTANCE g_instance;        // the texts' module
 
-extern "C" void __stdcall FUN_004911d0(int value);
+extern "C" void __stdcall set_drag_follows_camera(int value);
 extern "C" int drag_follows_camera();
 extern "C" void __stdcall show_temperature(int value);
-extern "C" int FUN_004912b0();
+extern "C" int get_shows_temperature();
 extern "C" void __stdcall show_time(int value);
-extern "C" int FUN_00491380();
-extern "C" void __stdcall FUN_00491390(int value);
-extern "C" int FUN_004913a0();
-extern "C" void __stdcall FUN_004913b0(int value);
-extern "C" int FUN_004913c0();
-extern "C" void __stdcall FUN_004913d0(int value);
-extern "C" int FUN_004913e0();
-extern "C" void __stdcall FUN_004913f0(int value);
-extern "C" int FUN_00491400();
+extern "C" int get_shows_time();
+extern "C" void __stdcall set_pauses_in_construction(int value);
+extern "C" int get_pauses_in_construction();
+extern "C" void __stdcall set_pauses_in_research(int value);
+extern "C" int get_pauses_in_research();
+extern "C" void __stdcall set_pauses_in_building_upgrade(int value);
+extern "C" int get_pauses_in_building_upgrade();
+extern "C" void __stdcall set_building_tips_shown(int value);
+extern "C" int get_building_tips_shown();
 extern "C" void __stdcall play_music_command(int value);  // the music's
-extern "C" int __stdcall FUN_005fb620(int setting);     // a renderer's setting: whether it's on,
-extern "C" void __stdcall FUN_005fb650(int setting);    // on
-extern "C" void __stdcall FUN_005fb680(int setting);    // and off
-extern "C" void __stdcall FUN_0064f0f0(int bar_below, DWORD panel_place, int items_left);
+extern "C" int __stdcall are_speakers_straight(int setting);  // a renderer's setting: whether it's on,
+extern "C" void __stdcall set_speakers_straight(int setting);  // on
+extern "C" void __stdcall set_speakers_swapped(int setting);  // and off
+extern "C" void __stdcall set_panel_places(int bar_below, DWORD panel_place, int items_left);
 extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
-extern "C" int __stdcall FUN_0065a8e0(int rate);
+extern "C" int __stdcall set_speed_unless_network(int rate);
 extern "C" void __stdcall set_ticks_a_turn(int ticks);      // the command 0xac's
-extern "C" int FUN_006501e0();
+extern "C" int make_top_bar_again();
 extern "C" void __stdcall move_mission_button(int first, int level);
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
@@ -432,7 +432,7 @@ extern "C" void __stdcall take_options(Options *options)
         options->shown_in_game |= SHOWN_DAMAGED_SELECTION;
     if (drag_follows_camera() == 1)
         options->shown_in_game |= SHOWN_DRAG_FOLLOWS_CAMERA;
-    if (DAT_007501c8)
+    if (g_shows_bars_under_mouse)
         options->shown_in_game |= SHOWN_BARS_UNDER_MOUSE;
     if (g_command_tips_shown)
         options->shown_in_game |= SHOWN_COMMAND_TIPS;
@@ -442,17 +442,17 @@ extern "C" void __stdcall take_options(Options *options)
         options->shown_in_game |= SHOWN_ONLY_USABLE_ARROWS;
     if (g_items_have_tips)
         options->shown_in_game |= SHOWN_ITEM_TIPS;
-    if (FUN_004912b0())
+    if (get_shows_temperature())
         options->shown_in_game |= SHOWN_OUTSIDE_TEMPERATURE;
-    else if (FUN_00491380())
+    else if (get_shows_time())
         options->shown_in_game |= SHOWN_CLOCK;
     else
         options->shown_in_game &= ~(SHOWN_CLOCK | SHOWN_OUTSIDE_TEMPERATURE);
-    if (FUN_004913a0())
+    if (get_pauses_in_construction())
         options->shown_in_game |= SHOWN_PAUSE_IN_CONSTRUCTION;
-    if (FUN_004913c0())
+    if (get_pauses_in_research())
         options->shown_in_game |= SHOWN_PAUSE_IN_RESEARCH;
-    if (FUN_004913e0())
+    if (get_pauses_in_building_upgrade())
         options->shown_in_game |= SHOWN_PAUSE_IN_UPGRADE;
     if (g_saves_itself)
         options->shown_in_game |= SHOWN_SAVES_ITSELF;
@@ -461,7 +461,7 @@ extern "C" void __stdcall take_options(Options *options)
         options->shown_in_game |= SHOWN_PANEL_HIT_POINTS;
     if (g_shield_bars_shown)
         options->shown_in_game |= SHOWN_PANEL_SHIELD;
-    if (FUN_00491400())
+    if (get_building_tips_shown())
         options->shown_in_game |= SHOWN_BUILDING_TIPS;
     options->edge_scroll_speed = g_edge_scroll_speed;
     options->key_scroll_speed = g_key_scroll_speed;
@@ -478,18 +478,18 @@ extern "C" void __stdcall take_options(Options *options)
     options->weather_volume = g_weather_volume;
     if (g_has_music)
         options->sound_bits |= OPTION_MUSIC;
-    if (FUN_005fb620(0))
+    if (are_speakers_straight(0))
         options->sound_bits |= OPTION_SPEAKERS_STRAIGHT;
     if (g_speaks_fewer_messages)
         options->sound_bits |= OPTION_FEWER_MESSAGES;
     options->ticks_a_turn = g_ticks_a_turn;
-    options->field_60 = g_ticks_between_messages;
+    options->ticks_between_messages = g_ticks_between_messages;
     options->talk_bits = g_talk_options & 3;
     for (int i = 0; i < 210; i++) {
         options->keys[i].command_number = 1;
         if (!g_command_keys[i].command_number) {
-            options->keys[i].key = g_command_table[i].field_c;
-            options->keys[i].held_key = g_command_table[i].field_10;
+            options->keys[i].key = g_command_table[i].first_key;
+            options->keys[i].held_key = g_command_table[i].first_held_key;
         } else {
             options->keys[i].key = g_command_keys[i].key;
             options->keys[i].held_key = g_command_keys[i].held_key;
@@ -565,8 +565,8 @@ extern "C" void __stdcall apply_options(Options *options)
     g_least_view_distance = (float)options->least_view_distance;
     g_greatest_camera_distance = options->greatest_camera_distance;
     if (g_game_state != GAME_EDITOR && options->interface_bits & OPTION_PANELS_MOVED) {
-        FUN_0064f0f0(!(options->interface_bits & OPTION_BAR_ABOVE), options->panel_place,
-                     options->interface_bits & OPTION_ITEMS_LEFT_OR_ABOVE);
+        set_panel_places(!(options->interface_bits & OPTION_BAR_ABOVE), options->panel_place,
+                         options->interface_bits & OPTION_ITEMS_LEFT_OR_ABOVE);
         options->interface_bits &= ~OPTION_PANELS_MOVED;
     }
     g_most_messages = options->most_messages;
@@ -606,15 +606,15 @@ extern "C" void __stdcall apply_options(Options *options)
     g_shows_experience_bar = options->shown_in_game & SHOWN_EXPERIENCE;
     g_shows_temperature_bar = options->shown_in_game & SHOWN_TEMPERATURE;
     g_shows_damaged_selection = options->shown_in_game & SHOWN_DAMAGED_SELECTION;
-    FUN_004911d0((options->shown_in_game & SHOWN_DRAG_FOLLOWS_CAMERA) != 0);
-    DAT_007501c8 = (options->shown_in_game & SHOWN_BARS_UNDER_MOUSE) != 0;
+    set_drag_follows_camera((options->shown_in_game & SHOWN_DRAG_FOLLOWS_CAMERA) != 0);
+    g_shows_bars_under_mouse = (options->shown_in_game & SHOWN_BARS_UNDER_MOUSE) != 0;
     g_command_tips_shown = options->shown_in_game & SHOWN_COMMAND_TIPS;
     g_research_tips_shown = options->shown_in_game & SHOWN_RESEARCH_TIPS;
     g_hide_unusable_arrows = options->shown_in_game & SHOWN_ONLY_USABLE_ARROWS;
     g_items_have_tips = options->shown_in_game & SHOWN_ITEM_TIPS;
-    FUN_00491390(options->shown_in_game & SHOWN_PAUSE_IN_CONSTRUCTION);
-    FUN_004913b0(options->shown_in_game & SHOWN_PAUSE_IN_RESEARCH);
-    FUN_004913d0(options->shown_in_game & SHOWN_PAUSE_IN_UPGRADE);
+    set_pauses_in_construction(options->shown_in_game & SHOWN_PAUSE_IN_CONSTRUCTION);
+    set_pauses_in_research(options->shown_in_game & SHOWN_PAUSE_IN_RESEARCH);
+    set_pauses_in_building_upgrade(options->shown_in_game & SHOWN_PAUSE_IN_UPGRADE);
     if (options->shown_in_game & SHOWN_OUTSIDE_TEMPERATURE) {
         show_temperature(1);
         show_time(0);
@@ -631,8 +631,8 @@ extern "C" void __stdcall apply_options(Options *options)
         g_minutes_between_saves = 5;
     g_hit_point_bars_shown = options->shown_in_game & SHOWN_PANEL_HIT_POINTS;
     g_shield_bars_shown = options->shown_in_game & SHOWN_PANEL_SHIELD;
-    FUN_004913f0(options->shown_in_game & SHOWN_BUILDING_TIPS);
-    FUN_0065a8e0(options->game_rate);
+    set_building_tips_shown(options->shown_in_game & SHOWN_BUILDING_TIPS);
+    set_speed_unless_network(options->game_rate);
     g_edge_scroll_speed = options->edge_scroll_speed;
     g_key_scroll_speed = options->key_scroll_speed;
     g_wheel_zoom_speed = options->wheel_zoom_speed;
@@ -646,21 +646,21 @@ extern "C" void __stdcall apply_options(Options *options)
     LSDAT_00a60fb4 = (options->sound_bits & 0x40) != 0;
     play_music_command(options->sound_bits & OPTION_MUSIC);
     if (options->sound_bits & OPTION_SPEAKERS_STRAIGHT)
-        FUN_005fb650(0);
+        set_speakers_straight(0);
     else
-        FUN_005fb680(0);
+        set_speakers_swapped(0);
     g_speaks_fewer_messages = options->sound_bits & OPTION_FEWER_MESSAGES;
     if (g_ticks_a_turn != options->ticks_a_turn) {
         if (g_game_state < GAME_NONE && g_interface)
-            g_interface->FUN_004865d0(options->ticks_a_turn);
+            g_interface->send_ticks_a_turn(options->ticks_a_turn);
         else
             set_ticks_a_turn(options->ticks_a_turn);
     }
-    if (g_ticks_between_messages != options->field_60) {
+    if (g_ticks_between_messages != options->ticks_between_messages) {
         if (g_game_state < GAME_NONE && g_interface)
-            g_interface->FUN_00486640(options->field_60);
+            g_interface->send_ticks_between_messages(options->ticks_between_messages);
         else
-            g_ticks_between_messages = options->field_60;
+            g_ticks_between_messages = options->ticks_between_messages;
     }
     g_talk_options = options->talk_bits;
     for (int i = 0; i < 210; i++)
@@ -669,7 +669,7 @@ extern "C" void __stdcall apply_options(Options *options)
 
 // Read with a player, and put into force: the panels are placed anew and the
 // scheme is loaded
-extern "C" void __stdcall FUN_004080b0(Stream *stream)
+extern "C" void __stdcall read_player_options(Stream *stream)
 {
     Options options;
     stream->read(&options, sizeof options);
@@ -706,7 +706,7 @@ extern "C" int g_green_slider;          // green,
 extern "C" int g_red_slider;            // red
 extern "C" Options *g_options; // the options the window has
 extern "C" SchemeNameList g_scheme_names; // the interface's schemes, by the box's lines
-extern "C" BYTE DAT_00759ec4;           // whether it has been made
+extern "C" BYTE g_options_message_statics;  // whether it has been made
 extern "C" int g_options_paused_game;   // the window has paused the game
 extern "C" int g_options_accepted;      // it was closed by its button to accept
 extern "C" int g_gamma_moved;           // the gamma has been moved
@@ -737,7 +737,7 @@ extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...
     format.destroy();
 }
 
-extern "C" void __cdecl FUN_00408030()
+extern "C" void __cdecl destruct_scheme_names()
 {
     g_scheme_names.destruct();
 }
@@ -763,7 +763,7 @@ int SaveIntervalSlider::own_left_released(int x, int y, int)
 }
 
 // The window opened
-extern "C" void FUN_004054b0()
+extern "C" void open_options_window()
 {
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     if (window)
@@ -1044,7 +1044,7 @@ static __forceinline void put_into_force()
     apply_options(g_options);
     if (g_keys_changed && !(g_options->interface_bits & OPTION_PANELS_MOVED)
         && !(g_options->interface_bits & OPTION_SCHEME_CHANGED) && g_game_state < GAME_NONE)
-        FUN_006501e0();
+        make_top_bar_again();
     View *view = view_by_index(-1);
     int level = view && view->cameras[view->camera_index]
         ? g_camera_records.elements[view->cameras[view->camera_index]->record_index].level_index
@@ -1358,7 +1358,7 @@ static __forceinline int open_options(Dialog *window, int param)
         return 0;
     page->give_up();
     fill_interface_page(page);
-    FUN_00408150(page, &g_scheme_names);
+    fill_scheme_box(page, &g_scheme_names);
 
     int index = 2;
     if (g_game_state != GAME_EDITOR) {
@@ -1448,10 +1448,10 @@ static __forceinline int open_options(Dialog *window, int param)
 
 extern "C" int __stdcall options_message(Dialog *window, unsigned message, int id, int param)
 {
-    if (!(DAT_00759ec4 & 1)) {
-        DAT_00759ec4 |= 1;
+    if (!(g_options_message_statics & 1)) {
+        g_options_message_statics |= 1;
         g_scheme_names.construct();
-        atexit(FUN_00408030);
+        atexit(destruct_scheme_names);
     }
     switch (message) {
     case 1:                             // made
@@ -1467,7 +1467,7 @@ extern "C" int __stdcall options_message(Dialog *window, unsigned message, int i
             set_first_gamma(window);
             break;
         case FIRST_KEYS_BUTTON:
-            FUN_004088b0(window, g_options);
+            restore_default_keys(window, g_options);
             break;
         case IDOK:
             take_over_options(window);
@@ -1552,7 +1552,7 @@ static __forceinline const char *title_of(const char *name)
 
 // The box of the interface's schemes filled, by the files there are; the one
 // in use selected
-extern "C" void __stdcall FUN_00408150(Dialog *page, SchemeNameList *schemes)
+extern "C" void __stdcall fill_scheme_box(Dialog *page, SchemeNameList *schemes)
 {
     char text[256];
     ByteText file;

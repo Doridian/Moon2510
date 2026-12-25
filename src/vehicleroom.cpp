@@ -16,8 +16,8 @@
 #include "vehiclebits.h"
 
 extern "C" void __stdcall object_at_height(int x, int y, int height, CountedObject **out);
-extern "C" WORD FUN_00567820();         // a new number for a search
-extern "C" WORD DAT_009d08be;           // the last one
+extern "C" WORD next_room_search_number();  // a new number for a search
+extern "C" WORD g_room_search_number;   // the last one
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y;
 
@@ -52,8 +52,8 @@ int Vehicle::ask_for_room(int x, int y, int layer, int way, int steps,
         other->give_up();
         return -20;
     }
-    field_156 = FUN_00567820();
-    field_158 = 0xffff;
+    room_search_number = next_room_search_number();
+    room_search_ticks = 0xffff;
     int ticks = other->ticks_to_make_room(steps, route, !flies() || flags & FLAGS_DOWN ? 2 : 0);
     if (ticks < 0) {
         release(other);
@@ -70,10 +70,10 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
 {
     int best = 0x7fffffff;
     Vehicle *other = 0;
-    if (field_156 == DAT_009d08be)
-        return (short)field_158;
-    field_156 = DAT_009d08be;
-    field_158 = 0xffff;
+    if (room_search_number == g_room_search_number)
+        return (short)room_search_ticks;
+    room_search_number = g_room_search_number;
+    room_search_ticks = 0xffff;
     if (flags & (FLAGS_ROOM | FLAG_THROUGH_BUILDING | FLAGS_STAYS))
         return -1;
     int x = tile_x();
@@ -171,7 +171,7 @@ int Vehicle::ticks_to_make_room(int steps, unsigned __int64 route, int up)
     }
     if (best == 0x7fffffff)
         best = -1;
-    field_158 = best;
+    room_search_ticks = best;
     release(other);
     return (short)best;
 }
@@ -201,7 +201,7 @@ static __forceinline void set_step(Vehicle *vehicle, int way, int x, int y, int 
             vehicle->destination_flags = (on ? 2 : 0) | vehicle->destination_flags & 1 | 0xfffc;
             vehicle->way = (__int64)0xc000000 << 32 | (unsigned)way;
         }
-        vehicle->set_done(1);
+        vehicle->set_gives_way(1);
         if (!vehicle->IsMoving())
             vehicle->set_action_state(VEHICLE_MOVES);
     } else {
@@ -351,7 +351,7 @@ void Vehicle::replace_effects(CountedObject **slots, int entry, int first, int s
     }
 }
 
-extern "C" const BYTE DAT_00a671fc[256];    // how many bits a byte has
+extern "C" const BYTE g_bit_counts[256];    // how many bits a byte has
 
 // Something held where another was, and that let go of
 static __forceinline void hold_found(Vehicle *&slot, Vehicle *object)
@@ -365,7 +365,7 @@ static __forceinline void hold_found(Vehicle *&slot, Vehicle *object)
 
 // Whether there's room on a tile for the vehicles that fly: the ground's
 // steepness (its number in g_tile_nibbles) and what's over it leave some
-int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
+int Vehicle::find_free_air_place(int left, __int64 ways, int *x, int *y, int strict)
 {
     int best = 0x7fffffff;
     int i = -1;
@@ -375,7 +375,7 @@ int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
     int bits = 0;
     unsigned over = g_heights_taken[*y][*x];
     for (unsigned byte = 0; byte < 4; byte++)
-        bits += DAT_00a671fc[((BYTE *)&over)[byte]];
+        bits += g_bit_counts[((BYTE *)&over)[byte]];
     if ((!strict || bits < 3) && top_half(*x, *y) + bits < 10)
         return 0;
     if (left == 1) {
@@ -408,8 +408,8 @@ int Vehicle::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
         int next_y = g_way_steps_y[way] + *y;
         if ((g_height_halves[next_y][next_x] & 0xf000) == 0xf000)
             continue;
-        int steps = FUN_004b4c30(left - 1, (int)((unsigned __int64)ways >> 3), &next_x, &next_y,
-                                 strict);
+        int steps = find_free_air_place(left - 1, (int)((unsigned __int64)ways >> 3), &next_x, &next_y,
+                                        strict);
         if (steps < best) {
             best_x = next_x;
             best_y = next_y;

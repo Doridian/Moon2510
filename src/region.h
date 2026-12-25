@@ -92,8 +92,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-extern "C" void *__stdcall FUN_00461960(unsigned size);
-extern "C" void __stdcall FUN_00461aa0(void *region);
+extern "C" void *__stdcall allocate_map_region(unsigned size);
+extern "C" void __stdcall free_map_region(void *region);
 
 // A region of the map (0x50 bytes; src/regionmake.cpp makes them): tiles
 // of one kind of ground that a vehicle can go between, in a sector of 16 by
@@ -103,12 +103,12 @@ public:
     static const Vftable vftable;
 
     MapRegion *own_deleting_destructor(unsigned flags);
-    void FUN_00562d50(int index, int closed);       // the way to a neighbour closed, or opened
-    int FUN_00562d90(const MapRegion *region); // which neighbour it is; 0 too if none
+    void set_neighbour_closed(int index, int closed);  // the way to a neighbour closed, or opened
+    int neighbour_index(const MapRegion *region); // which neighbour it is; 0 too if none
 
     // They come from a pool of theirs
-    static void *operator new(size_t size) { return FUN_00461960(size); }
-    static void operator delete(void *region) { FUN_00461aa0(region); }
+    static void *operator new(size_t size) { return allocate_map_region(size); }
+    static void operator delete(void *region) { free_map_region(region); }
     __forceinline MapRegion(int x, int y, BYTE kind, const RECT &edges);
     __forceinline MapRegion() {}
 

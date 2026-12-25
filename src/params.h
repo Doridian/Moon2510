@@ -33,15 +33,15 @@ static_assert(sizeof(ParameterValue) == 4, "a value is a word");
 class __declspec(novtable) ParameterEntry {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00550230(Stream *stream);           // read from a stream
-    virtual int FUN_00550400(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ParameterEntry *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     ParameterEntry *construct();                   // the constructor
     void destruct();                    // the destructor
-    ParameterEntry *FUN_00550590(const ParameterEntry *other);  // operator =
+    ParameterEntry *assign(const ParameterEntry *other);        // operator =
 
     char *name;                         // the name
     int needed_item_count;              // how many words
@@ -61,18 +61,18 @@ public:
 class __declspec(novtable) ParameterGroup {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0047af00(Stream *stream);           // read from a stream
-    virtual int FUN_0047b050(Stream *stream);           // written to one
-    virtual ParameterGroup *FUN_0047aea0(unsigned flags);   // the deleting destructor
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
+    virtual ParameterGroup *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     ParameterGroup *construct();                   // the constructor
     void destruct();                    // the destructor
-    ParameterGroup *FUN_0047b0f0(const ParameterGroup *other);  // operator =
+    ParameterGroup *assign(const ParameterGroup *other);        // operator =
     int record_kind(int id);            // which of the player's three kinds of record an
                                         // entry of this group makes: 1, 2 or 3
-    int FUN_0047b230(unsigned id);      // which of the computer's kinds of chassis an entry is
+    int chassis_kind(unsigned id);      // which of the computer's kinds of chassis an entry is
                                         // (bits 3 to 5 of its value 38), 0 if it's no vehicle's
 
     int side;                           // the side, 0 to 3, by the entries' names
@@ -88,21 +88,21 @@ public:
 class __declspec(novtable) ResearchItem {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00531910(Stream *stream);           // read from a stream
-    virtual int FUN_00531b00(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ResearchItem *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     ResearchItem *construct();                     // the constructor
     void destruct();                    // the destructor
-    ResearchItem *FUN_00531d10(const ResearchItem *other);      // operator =
+    ResearchItem *assign(const ResearchItem *other);            // operator =
 
     // Its cost and its time where fewer than two levels are loaded (a
     // skirmish) and where more are (a campaign's base and a mission)
     int get_cost();                     // its cost: skirmish_cost or campaign_cost, /
                                         // g_research_cost_divisor
-    int FUN_00531ef0();                 // its time as it's written: skirmish_time or campaign_time
+    int written_time();                 // its time as it's written: skirmish_time or campaign_time
     int get_time();                     // its time: skirmish_time or campaign_time, * 1200 /
                                         // g_research_divisor
 
@@ -117,7 +117,7 @@ public:
     int research_kind;                  // which of the research's four kinds it's of: the
                                         // tree is laid out by it (ResearchTree::lay_out_tree)
     char *mesh_name;                    // the mesh shown for it, or 0 (ResearchTree::draw_node)
-    int field_2c;                       // and in which of its poses
+    int mesh_pose;                      // and in which of its poses
     int needed_item_count;              // how many items it needs
     int *needed_items;                  // the items it needs, by index
 };
@@ -126,8 +126,8 @@ public:
 class __declspec(novtable) ParameterGroupArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004ba7d0(Stream *stream);           // read from a stream
-    virtual int FUN_004ba8c0(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ParameterGroupArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -150,8 +150,8 @@ public:
 class __declspec(novtable) ResearchItemArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004ba940(Stream *stream);           // read from a stream
-    virtual int FUN_004baa30(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual ResearchItemArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -170,28 +170,28 @@ public:
 // An entry of the names (0x10 bytes)
 struct ParameterName {
     ParameterName *next;                // the next in its bucket, or in the free list
-    unsigned field_4;                   // its hash
-    ByteText field_8;                   // the key: the name
-    int field_c;                        // the entry's id: its group's index << 16, its own
+    unsigned hash;                      // its hash
+    ByteText name;                      // the key: the name
+    int entry_id;                       // the entry's id: its group's index << 16, its own
 };
 
 // The entries' ids by name (the shape of MFC's CMap: keys compared as text with
 // case ignored, hash_ignoring_case's hash), filled by index_entry_names
-class __declspec(novtable) Class_00732ce4 {
+class __declspec(novtable) ParameterNameTable {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
-    virtual Class_00732ce4 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual ParameterNameTable *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
     ParameterName **buckets;            // the buckets
     unsigned bucket_count;              // how many (the database makes 199)
-    int field_c;                        // how many entries
+    int count;                          // how many entries
     ParameterName *free_entries;        // the free ones
     BlockLink *blocks;                  // the blocks they come from
-    int field_18;                       // entries to a block
+    int block_size;                     // entries to a block
 
     // The buckets made, count of them (MFC's InitHashTable)
     __forceinline void init_buckets(unsigned count)
@@ -212,7 +212,7 @@ public:
         if (!buckets)
             return 0;
         for (ParameterName *entry = buckets[hash]; entry; entry = entry->next)
-            if (is_same_text(&entry->field_8, &key))
+            if (is_same_text(&entry->name, &key))
                 return entry;
         return 0;
     }
@@ -225,7 +225,7 @@ public:
         ParameterName *entry = 0;
         if (buckets) {
             for (entry = buckets[hash]; entry; entry = entry->next)
-                if (is_same_text(&entry->field_8, &key))
+                if (is_same_text(&entry->name, &key))
                     break;
         }
         if (!entry) {
@@ -236,24 +236,24 @@ public:
                 bucket_count = count;
             }
             if (!free_entries) {
-                BlockLink *block = add_pool_block(&blocks, field_18, sizeof(ParameterName));
-                ParameterName *free = (ParameterName *)(block + 1) + field_18 - 1;
-                for (int i = field_18 - 1; i >= 0; i--, free--) {
+                BlockLink *block = add_pool_block(&blocks, block_size, sizeof(ParameterName));
+                ParameterName *free = (ParameterName *)(block + 1) + block_size - 1;
+                for (int i = block_size - 1; i >= 0; i--, free--) {
                     free->next = free_entries;
                     free_entries = free;
                 }
             }
             entry = free_entries;
             free_entries = entry->next;
-            field_c++;
-            construct_strings(&entry->field_8, 1);
-            entry->field_c = 0;
-            entry->field_4 = hash;
-            entry->field_8.assign(key);
+            count++;
+            construct_strings(&entry->name, 1);
+            entry->entry_id = 0;
+            entry->hash = hash;
+            entry->name.assign(key);
             entry->next = buckets[hash];
             buckets[hash] = entry;
         }
-        return entry->field_c;
+        return entry->entry_id;
     }
 
     // Every entry's name let go, and the blocks: the destructor, inline
@@ -264,8 +264,8 @@ public:
 class __declspec(novtable) ParameterDatabase {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004ba160(Stream *stream);           // the .par file read from a stream
-    virtual int FUN_004ba360(Stream *stream);           // and written to one
+    virtual int read(Stream *stream);                   // the .par file read from a stream
+    virtual int write(Stream *stream);                  // and written to one
     virtual ParameterDatabase *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -273,17 +273,17 @@ public:
     ParameterDatabase *construct();     // the constructor
     void destruct_called();             // the destructor
     __forceinline void destruct();      // and inline
-    int FUN_004b9d40();                 // the .par file loaded
+    int load_file();                    // the .par file loaded
 
-    int FUN_004ba3d0();                 // ids_by_name made: 0 if a name is there twice
+    int index_entry_names();            // ids_by_name made: 0 if a name is there twice
     int find_entry(const char *name); // an entry's id by its name, or -1
-    int FUN_004ba6b0(const char *name); // an item's index by its name, or -1
+    int find_item(const char *name); // an item's index by its name, or -1
     // What an entry of one of the three groups of special ones says, by its
     // index: the id of the entry it's a link to, or -1 (9: the ranks', 0xa to
     // 0xc: the voices of the three races); a mesh's name and pose; a name
-    int FUN_004ba710(int index);
-    ParameterValue *FUN_004ba750(int index);
-    unsigned FUN_004ba790(int index);
+    int special_entry_id(int index);
+    ParameterValue *special_mesh_values(int index);
+    unsigned special_name(int index);
 
     __forceinline ParameterValue *values(int id)
     {
@@ -303,11 +303,11 @@ public:
     ParameterGroupArray groups;         // the groups
     ResearchItemArray items;            // the items
     ByteTextList loaded_files;          // the names of the .par files loaded
-    Class_00732ce4 ids_by_name;         // the entries' ids by name
-    int field_5c;                       // the id of the first of the links, which load_file
+    ParameterNameTable ids_by_name;     // the entries' ids by name
+    int first_special_update;           // the id of the first of the links, which load_file
                                         // looks up; the links 1 and 2 are to the first
-    int field_60;                       // of the special meshes
-    int field_64;                       // and of the special names
+    int first_special_mesh;             // of the special meshes
+    int first_special_name;             // and of the special names
 };
 extern "C" ParameterDatabase g_parameters;
 
@@ -325,10 +325,10 @@ struct SizeRule {
 
 // A name to resolve (0x10 bytes)
 struct NameRule {
-    BYTE field_0;                       // 0: for a kind; else a group type
-    unsigned field_4;                   // the kind, or the group type
-    unsigned field_8;                   // the name's offset in the values
-    unsigned field_c;                   // the offset its entry's id goes to
+    BYTE is_for_type;                   // 0: for a kind; else a group type
+    unsigned kind_or_type;              // the kind, or the group type
+    unsigned name_offset;               // the name's offset in the values
+    unsigned id_offset;                 // the offset its entry's id goes to
 };
 
 // The sizes (the shape of MFC's CArray): g_size_rules
@@ -380,15 +380,15 @@ public:
 
     // a struct's size, for a kind and for a group type (with the struct's
     // name, which isn't kept)
-    ParameterRule *FUN_004bcda0(unsigned kind, unsigned size);
-    ParameterRule *FUN_004bcf90(const char *name, unsigned type, unsigned size);
+    ParameterRule *construct_kind_size(unsigned kind, unsigned size);
+    ParameterRule *construct_type_size(const char *name, unsigned type, unsigned size);
     // a name's offset and its id's, for a kind and for a group type
-    ParameterRule *FUN_004bd150(unsigned kind, unsigned name, unsigned id);
-    ParameterRule *FUN_004bd310(const char *of, unsigned type, unsigned name, unsigned id);
+    ParameterRule *construct_kind_name(unsigned kind, unsigned name, unsigned id);
+    ParameterRule *construct_type_name(const char *of, unsigned type, unsigned name, unsigned id);
     void destruct();                    // the destructor
 };
 
-extern "C" int DAT_0076cedc;            // the schema checked: it's checked once
+extern "C" int g_schema_checked;        // the schema checked: it's checked once
 
 // A name read from a stream and looked up in the parameter database: the
 // entry's id, or -1; and an entry's name written

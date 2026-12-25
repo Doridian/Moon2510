@@ -4,7 +4,7 @@
 //
 // On the ground (begin_next_step) a step is a turn on the spot, half a tile
 // (from the middle to an edge or back) or a whole one (from edge to edge, along
-// a curve if it turns on the way). In the air (FUN_004ad420, hover_over_tile)
+// a curve if it turns on the way). In the air (begin_next_step_in_air, hover_over_tile)
 // there's also up, down, and landing. ticks_of_steps goes through the ground's
 // steps without taking them, to say how long they'd last.
 //
@@ -62,9 +62,9 @@ enum {
 
 // How fast a flying vehicle's rotor is to turn (wheel_frame): by what it does
 // next, as it rests (in the air, on the ground), and before it can leave the ground
-extern "C" const BYTE DAT_00745df8[8];
-extern "C" const BYTE DAT_00745e00[2];
-extern "C" const BYTE DAT_00745e02;
+extern "C" const BYTE g_rotor_speeds_by_step[8];
+extern "C" const BYTE g_rotor_speeds_at_rest[2];
+extern "C" const BYTE g_rotor_speed_to_lift;
 
 // What a vehicle does next
 enum {
@@ -128,7 +128,7 @@ static __forceinline void choose_from_standing(Vehicle *vehicle, int &turn, int 
             next = TURN;
         } else {
             if (!(vehicle->destination_flags & DESTINATION_GIVES_WAY))
-                vehicle->set_done(0);
+                vehicle->set_gives_way(0);
             next = STOP;
         }
     } else if (vehicle->flags & FLAG_IN_GROUP && !(vehicle->flags & (FLAGS_ROOM | FLAG_THROUGH_BUILDING))
@@ -205,7 +205,7 @@ static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y,
             || occupied(*cell, layer) != OCCUPANT_BUILDING)
             *cell = *cell & ~(7 << (layer * 3 + 12))
                 | (((vehicle->flags & FLAGS_STAYS) != 0) + 2) << (layer * 3 + 12);
-        vehicle->clear_flags(SOUND_RUNS);
+        vehicle->end_sounds(SOUND_RUNS);
         if (vehicle->flags & FLAG_REPAIRS_ITSELF)
             vehicle->flags |= FLAG_REPAIRING;
         vehicle->replace_effects(vehicle->moving_effects, -1, NO_PLACE, NO_PLACE, 1, 1);
@@ -224,7 +224,7 @@ static __forceinline void stand_still(Vehicle *vehicle, int &time, int x, int y,
             vehicle->destination_flags &= ~3;
     }
     if (vehicle->flags & FLAG_IN_GROUP && !(vehicle->flags & FLAG_THROUGH_BUILDING) && vehicle->leader)
-        vehicle->leader->FUN_004c5af0(vehicle);
+        vehicle->leader->unit_arrived(vehicle);
     vehicle->route_regions.set_size(0, -1, 1);
     vehicle->curve_points = 0;
     vehicle->curve_end_point = 0;
@@ -276,7 +276,7 @@ static __forceinline void set_off(Vehicle *vehicle, int layer, DWORD *&cell, int
     vehicle->flags |= FLAG_MOVING;
     if (!(vehicle->flags & FLAG_THROUGH_BUILDING) || occupied(*cell, layer) != OCCUPANT_BUILDING)
         *cell = *cell & ~(7 << (layer * 3 + 12)) | 1 << (layer * 3 + 12);
-    vehicle->MapObject::set_flags(SOUND_RUNS);
+    vehicle->MapObject::begin_sounds(SOUND_RUNS);
     vehicle->flags &= ~FLAG_REPAIRING;
     if (vehicle->entry_values[VALUE_MOVING_EFFECT] != -1)
         vehicle->replace_effects(vehicle->moving_effects,
@@ -509,11 +509,11 @@ static __forceinline void go_to_edge(Vehicle *vehicle, int way)
 // Its rotor a twelfth of the way on to the speed of what it does next
 static __forceinline void move_frame(Vehicle *vehicle, int next)
 {
-    BYTE frame = DAT_00745df8[next];
-    if (vehicle->wheel_frame < frame)
-        vehicle->step_end_frame = vehicle->wheel_frame + (frame - vehicle->wheel_frame) / 12 + 1;
-    else if (vehicle->wheel_frame > frame)
-        vehicle->step_end_frame = vehicle->wheel_frame - (vehicle->wheel_frame - frame) / 12 - 1;
+    BYTE frame = g_rotor_speeds_by_step[next];
+    if (vehicle->rotor_speed < frame)
+        vehicle->step_end_frame = vehicle->rotor_speed + (frame - vehicle->rotor_speed) / 12 + 1;
+    else if (vehicle->rotor_speed > frame)
+        vehicle->step_end_frame = vehicle->rotor_speed - (vehicle->rotor_speed - frame) / 12 - 1;
     else
         vehicle->step_end_frame = frame;
 }
@@ -537,7 +537,7 @@ static __forceinline void keep_differences(Vehicle *vehicle)
     vehicle->step_turn = vehicle->step_end_heading - vehicle->heading;
     vehicle->step_tilt = vehicle->step_end_tilt - vehicle->tilt;
     vehicle->step_z = vehicle->step_end_z - vehicle->position.z;
-    vehicle->step_frames = vehicle->step_end_frame - vehicle->wheel_frame;
+    vehicle->step_frames = vehicle->step_end_frame - vehicle->rotor_speed;
 }
 
 // How the step's curve begins and ends, unless it's straight
@@ -606,7 +606,7 @@ struct AirStep {
 // Whether its rotor has to turn faster before it can leave the ground
 static __forceinline int rotor_is_slow(Vehicle *vehicle)
 {
-    return vehicle->wheel_frame < DAT_00745e02 && moves_how(vehicle) == MOVES_WITH_ROTOR;
+    return vehicle->rotor_speed < g_rotor_speed_to_lift && moves_how(vehicle) == MOVES_WITH_ROTOR;
 }
 
 static __forceinline int spin_up_or(Vehicle *vehicle, int next)
@@ -764,7 +764,7 @@ static __forceinline void end_the_way(Vehicle *vehicle, AirStep &step)
     } else {
         step.next = REST;
         if (!(vehicle->destination_flags & DESTINATION_GIVES_WAY))
-            vehicle->set_done(0);
+            vehicle->set_gives_way(0);
     }
 }
 
@@ -786,7 +786,7 @@ static __forceinline void choose_in_middle(Vehicle *vehicle, AirStep &step)
         && step.now == ON_GROUND) {
         if (!(vehicle->flags & FLAG_THROUGH_BUILDING))
             set_occupant(step.x, step.y, step.layer, OCCUPANT_MOVES);
-        vehicle->MapObject::set_flags(SOUND_RUNS);
+        vehicle->MapObject::begin_sounds(SOUND_RUNS);
         vehicle->step_roll = vehicle->roll;
     }
     if (step.next != 9 && step.next != REST && (step.now == IN_AIR || step.now == ON_GROUND)) {
@@ -862,7 +862,7 @@ static __forceinline void begin_rest(Vehicle *vehicle, AirStep &step)
         if (vehicle->flags & FLAG_REPAIRS_ITSELF)
             vehicle->flags |= FLAG_REPAIRING;
         if (step.now == ON_GROUND) {
-            vehicle->clear_flags(SOUND_RUNS);
+            vehicle->end_sounds(SOUND_RUNS);
             vehicle->settle_on_ground(&vehicle->position, &vehicle->heading, 1, 0);
             if (moves_how(vehicle) == MOVES_KIND_4)
                 vehicle->animation_frames[1] = 0;
@@ -872,7 +872,7 @@ static __forceinline void begin_rest(Vehicle *vehicle, AirStep &step)
     }
     vehicle->step_end_tilt = vehicle->tilt;
     vehicle->step_end_z = vehicle->position.z;
-    vehicle->step_end_frame = DAT_00745e00[step.now == ON_GROUND];
+    vehicle->step_end_frame = g_rotor_speeds_at_rest[step.now == ON_GROUND];
     vehicle->curve_end_point = 0;
     vehicle->curve_points = 0;
 }
@@ -881,7 +881,7 @@ static __forceinline void begin_hold(Vehicle *vehicle, AirStep &step)
 {
     vehicle->step_curve = -1;
     vehicle->step_end_tilt = vehicle->tilt;
-    vehicle->step_end_frame = vehicle->wheel_frame;
+    vehicle->step_end_frame = vehicle->rotor_speed;
     vehicle->curve_end_point = 0;
     vehicle->curve_points = 0;
     step.time = -step.way;
@@ -976,10 +976,10 @@ static __forceinline void begin_turn(Vehicle *vehicle, AirStep &step)
 
 static __forceinline void begin_spinning_up(Vehicle *vehicle, AirStep &step)
 {
-    vehicle->step_end_frame = DAT_00745e02;
+    vehicle->step_end_frame = g_rotor_speed_to_lift;
     vehicle->step_roll = 0;
     vehicle->step_curve = -1;
-    step.time = (DAT_00745e02 - vehicle->wheel_frame) / 6 + 1;
+    step.time = (g_rotor_speed_to_lift - vehicle->rotor_speed) / 6 + 1;
     vehicle->step_end_tilt = vehicle->tilt;
 }
 
@@ -1006,7 +1006,7 @@ static __forceinline int time_of(Vehicle *vehicle, AirStep &step)
 }
 
 // The next step of a flying vehicle, chosen and begun: whether it takes any time
-int Vehicle::FUN_004ad420()
+int Vehicle::begin_next_step_in_air()
 {
     AirStep step;
     find_where_it_is(this, step);
@@ -1108,8 +1108,8 @@ int Vehicle::hover_over_tile(int x, int y, int *height)
     occupy_heights(0, x, y, at, at, 1);
     int now = (int)route & 15;
     BYTE flags;
-    if (!(FUN_004b23e0(1 << (int)((route & 15) - 1),
-                       (1 << top_half(x, y)) - 1 | g_heights_taken[y][x] & 0x7fff, &flags, 1)
+    if (!(add_next_heights(1 << (int)((route & 15) - 1),
+                           (1 << top_half(x, y)) - 1 | g_heights_taken[y][x] & 0x7fff, &flags, 1)
           & (__int64)1 << (now - 2))) {
         occupy_heights(1, x, y, now - 1, now - 1, 1);
         *height = ((g_height_halves[y][x] & 0xfff) + ((int)route & 15) * 32) * 2 - 64;

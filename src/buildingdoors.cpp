@@ -33,8 +33,8 @@ static __forceinline int is_free(int x, int y, int layer, int boat)
 // The free tile so far from a tile in a direction, or the first one in the
 // rings of up to 4 about that but not the tile itself; the one so far where
 // there's none
-void __stdcall FUN_00433cb0(int x, int y, int layer, int direction, int length, int boat,
-                            const RECT *edges, const Position *position)
+void __stdcall find_free_tile_ahead(int x, int y, int layer, int direction, int length, int boat,
+                                    const RECT *edges, const Position *position)
 {
     Position *point = (Position *)position;
     int along;
@@ -233,7 +233,7 @@ void Building::mark_exit_tiles()
 
 // The other ends: a teleport's, those switched on that go with it; a tunnel's, the
 // one it goes with
-void Building::FUN_00430d10(ObjectArray *out)
+void Building::find_linked_exits(ObjectArray *out)
 {
     out->set_size(0, -1, 1);
     if (building_kind == BUILDING_TELEPORT) {

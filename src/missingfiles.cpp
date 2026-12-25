@@ -37,7 +37,7 @@ static __forceinline void program_text(ByteText *text, unsigned id)
 }
 
 // Whether a directory of the two has no file
-extern "C" int __stdcall LS_006671c0()
+extern "C" int __stdcall is_a_directory_empty()
 {
     ByteText one;
     one.buffer = 0;
@@ -69,7 +69,7 @@ extern "C" int __stdcall LS_006671c0()
 }
 
 // The dialog's procedure
-extern "C" int __stdcall LS_00666d10(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int __stdcall missing_files_message(Dialog *dialog, unsigned message, int id, int param)
 {
     if (message == 0 && id == 1) {
         if (((Button *)dialog->control(NOT_AGAIN))->is_checked()) {
@@ -93,7 +93,7 @@ extern "C" int __stdcall LS_00666d10(Dialog *dialog, unsigned message, int id, i
 
 // Called as the main menu comes up: the second time it says once that files are missing, if they
 // are and the player has not said to be told no more
-extern "C" void __stdcall LS_00666f00()
+extern "C" void __stdcall warn_of_missing_files()
 {
     if (g_missing_files_state == 0) {
         g_missing_files_state = 1;
@@ -110,14 +110,14 @@ extern "C" void __stdcall LS_00666f00()
     ByteText name;
     name.buffer = 0;
     program_text(&name, SAY_IT);
-    int say = settings.read_or(name.buffer->text, 1) && LS_006671c0();
+    int say = settings.read_or(name.buffer->text, 1) && is_a_directory_empty();
     name.release();
     if (say) {
         Dialog *dialog = (Dialog *)allocate_cleared(sizeof *dialog);
         if (dialog)
             dialog = dialog->construct();
         dialog->make_from_resource((const char *)(size_t)DIALOG, g_looks[58]);
-        dialog->set_procedure(LS_00666d10, 0, 1, 0);
+        dialog->set_procedure(missing_files_message, 0, 1, 0);
         dialog->move_to((dialog->screen_place.left - dialog->screen_place.right + g_screen_width) / 2,
                         (dialog->screen_place.top - dialog->screen_place.bottom + g_screen_height) / 2,
                         -1);

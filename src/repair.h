@@ -27,18 +27,18 @@ public:
     int own_can_paint();
 
     // The third animation's frames, run from one of its values to the next
-    void FUN_0052e490();                // 0x78 to 0x7c
-    void FUN_0052e4d0();                // 0x80 to 0x84
+    void show_reaching_out();           // 0x78 to 0x7c
+    void show_repairing();              // 0x80 to 0x84
     void start_animation();             // 0x88 to 0x8c, either way
-    void FUN_0052e560();                // 0x90 to 0x94
-    void FUN_0052e5b0();                // 0x98 to 0x9c
-    void FUN_0052e600();                // 0xa0 to 0xa4, either way
-    void FUN_0052e660();                // 0xa8 to 0xac
-    void FUN_0052e6b0();                // 0xb0 to 0xb4
-    void FUN_0052e700();                // 0xb8 to 0xbc, either way
+    void show_reaching_to_capture();    // 0x90 to 0x94
+    void show_capturing();              // 0x98 to 0x9c
+    void show_drawing_in_from_capture();  // 0xa0 to 0xa4, either way
+    void show_reaching_to_paint();      // 0xa8 to 0xac
+    void show_painting();               // 0xb0 to 0xb4
+    void show_drawing_in_from_paint();  // 0xb8 to 0xbc, either way
     int show_next_frame();              // the next one: 0 at the end
-    int FUN_0052e7b0(int heading);      // whether it can turn to a heading
-    int FUN_0052e800(int heading);      // turned to one: 1 once it's there
+    int can_turn_to(int heading);       // whether it can turn to a heading
+    int turn_to(int heading);           // turned to one: 1 once it's there
     void turn_back();                   // it turns back to its middle
 
     int animation_frames_left;          // how many frames are left
@@ -57,7 +57,7 @@ public:
     RepairVehicle *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_read(Stream *stream);               // read
     int own_write(Stream *stream);              // written
-    void FUN_0052ece0();                // its part found, its colour its player's
+    void own_after_set_up();            // its part found, its colour its player's
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
     void own_repair_object(CountedObject *object);  // the actions 19 to 22
@@ -98,8 +98,8 @@ public:
     void own_stop_action();             // stopped, as its script is
 
     // Its other functions
-    void FUN_0052ed10();                // its part found: on it, or on one of its weapons
-    void FUN_0052fef0();                // the actions 19 to 22 taken up
+    void find_repair_part();            // its part found: on it, or on one of its weapons
+    void take_up_work();                // the actions 19 to 22 taken up
     int advance_repairer();             // a tick of its action
     void end_work(int done);            // what it does ended
 
@@ -132,9 +132,9 @@ public:
     BYTE repaint_number;                // the player's number to paint with
     Position work_tile;
     BYTE work_angle;
-    BYTE field_1b1;
+    BYTE work_paint_number;
     int is_in_reach;
-    int field_1b8;
+    int every_other_repair;
     BYTE unknown_1bc[4];
 };
 

@@ -12,10 +12,10 @@
 #endif
 
 extern "C" GUID g_program_id;           // the program's id: another one is another version
-extern "C" int DAT_00a3d158;            // how many times the host has told the state
+extern "C" int g_times_state_told;      // how many times the host has told the state
 extern "C" const GUID g_no_guid;         // the null id
 
-extern "C" void FUN_0063b700()
+extern "C" void construct_program_id()
 {
     g_program_id = file_id("LostSouls.exe", false);
 }
@@ -25,13 +25,13 @@ static __forceinline void write_int(Stream *stream, int value)
     stream->write(&value, sizeof value);
 }
 
-int SessionSettings::FUN_0063b7f0(Stream *stream)
+int SessionSettings::write_settings(Stream *stream)
 {
 #ifdef PORT
     moon_write_sums(stream, this);
 #endif
     stream->write(&g_program_id, sizeof g_program_id);
-    write_int(stream, DAT_00a3d158);
+    write_int(stream, g_times_state_told);
     write_int(stream, session_state);
     int i;
     for (i = 0; i < 15; i++)
@@ -43,7 +43,7 @@ int SessionSettings::FUN_0063b7f0(Stream *stream)
     write_int(stream, choices_size);
     if (choices_size && choices)
         stream->write(choices, choices_size);
-    write_int(stream, field_4);
+    write_int(stream, computer_script_count);
     write_int(stream, file_ids.count);
     for (i = 0; i < file_ids.count; i++) {
         GUID id = file_ids.elements[i];
@@ -52,13 +52,13 @@ int SessionSettings::FUN_0063b7f0(Stream *stream)
     return stream->good();
 }
 
-int SessionSettings::FUN_0063b960(Stream *stream)
+int SessionSettings::read_settings(Stream *stream)
 {
 #ifdef PORT
     moon_read_sums(stream);
 #endif
     stream->read(&g_program_id, sizeof g_program_id);
-    stream->read(&DAT_00a3d158, sizeof DAT_00a3d158);
+    stream->read(&g_times_state_told, sizeof g_times_state_told);
     stream->read(&session_state, sizeof session_state);
     int count;
     for (count = 0; count < 15; count++)
@@ -72,7 +72,7 @@ int SessionSettings::FUN_0063b960(Stream *stream)
         choices = (BYTE *)allocate_cleared(choices_size);
         stream->read(choices, choices_size);
     }
-    stream->read(&field_4, sizeof field_4);
+    stream->read(&computer_script_count, sizeof computer_script_count);
     stream->read(&count, sizeof count);
     array_set_size(&file_ids, count);
     if (count)
@@ -155,7 +155,7 @@ int GameSetup::find_missing_file(const SessionSettings *game, unsigned *found, G
         *found |= FOUND_LAND;
     }
     int i;
-    for (i = 0; i < game->field_4; i++) {
+    for (i = 0; i < game->computer_script_count; i++) {
         // (the original looks whether the id three before this one is there)
         if (game->file_ids.elements[i] != g_no_guid) {
             ByteText name;

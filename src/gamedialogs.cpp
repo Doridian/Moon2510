@@ -9,11 +9,12 @@
 static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 extern "C" int is_paused();             // whether the game is paused
 
-extern "C" int LSDAT_007a263c;          // the button that stops the researches has a look
+extern "C" int g_old_pause_button;      // the button that stops the researches has a look
 extern "C" const char g_empty_text[];   // an empty text
 
-extern "C" BYTE g_construction_dialog_message_statics, DAT_00780bf4, g_refresh_statics_3, g_refresh_statics_4,
-    DAT_00780b00;
+extern "C" BYTE g_construction_dialog_message_statics, g_researches_dialog_message_statics,
+    g_refresh_statics_3, g_refresh_statics_4,
+    g_research_tree_message_statics;
 
 // A control of a dialog's says that the game is paused, or nothing
 #define SAY_PAUSED(id, string, guard, destroyed)                              \
@@ -42,7 +43,7 @@ static __forceinline Button *new_button()
         shown = g_interface->get_part()->player->is_research_paused;          \
         Control *button = (Control *)control(id);                             \
         if (button) {                                                         \
-            if (LSDAT_007a263c) {                                             \
+            if (g_old_pause_button) {                                         \
                 RECT place = button->screen_place;                            \
                 button->close();                                              \
                 new_button()->make_button(g_empty_text, 0x90000000, &place, this, id,  \
@@ -170,11 +171,14 @@ int ResearchesDialog::own_class_bits()
     return 12;
 }
 
-STATIC_TEXT(DAT_00780bf0, FUN_0050c780)
+STATIC_TEXT(g_full_dialog_info_game_paused_in_gamedialogs_1_text,
+            destruct_full_dialog_info_game_paused_in_gamedialogs_1_text)
 
 void ResearchesDialog::say_paused()
 {
-    SAY_PAUSED(0x601c, DAT_00780bf0, DAT_00780bf4, FUN_0050c780)
+    SAY_PAUSED(0x601c, g_full_dialog_info_game_paused_in_gamedialogs_1_text,
+               g_researches_dialog_message_statics,
+               destruct_full_dialog_info_game_paused_in_gamedialogs_1_text)
 }
 
 int ResearchesDialog::take_paused()
@@ -206,8 +210,8 @@ void ResearchesDialog::labs_changed()
 }
 
 STATIC_TEXT(g_research_list_money_text, destruct_research_list_money_text)
-STATIC_TEXT(LSDAT_007a1d7c, LS_0050d8f0)
-STATIC_TEXT(LSDAT_007a1d78, LS_0050d8c0)
+STATIC_TEXT(g_pause_research_in_list_text, destruct_pause_research_in_list_text)
+STATIC_TEXT(g_resume_research_in_list_text, destruct_resume_research_in_list_text)
 
 void ResearchesDialog::refresh()
 {
@@ -222,8 +226,9 @@ void ResearchesDialog::refresh()
     LabPage *page;
     for (int i = 0; (page = (LabPage *)tabs->page(i)) != 0; i++)
         page->refresh(0);
-    SHOW_STOPPED(research_stopped, 0x601d, LSDAT_007a1d7c, LSDAT_007a1d78, g_refresh_statics_3, LS_0050d8f0,
-                 LS_0050d8c0, ;)
+    SHOW_STOPPED(research_stopped, 0x601d, g_pause_research_in_list_text, g_resume_research_in_list_text,
+                 g_refresh_statics_3, destruct_pause_research_in_list_text,
+                 destruct_resume_research_in_list_text, ;)
 }
 
 int LabPage::own_class_bits()
@@ -333,8 +338,8 @@ void ResearchTree::scroll_down(int page)
 }
 
 STATIC_TEXT(g_research_tree_money_text, destruct_research_tree_money_text)
-STATIC_TEXT(LSDAT_007a1c8c, LS_00515120)
-STATIC_TEXT(LSDAT_007a1c88, LS_005150f0)
+STATIC_TEXT(g_pause_research_in_tree_text, destruct_pause_research_in_tree_text)
+STATIC_TEXT(g_resume_research_in_tree_text, destruct_resume_research_in_tree_text)
 
 void ResearchTree::refresh()
 {
@@ -346,17 +351,20 @@ void ResearchTree::refresh()
         if (money_text)
             money_text->set_text(&g_research_tree_money_text);
     }
-    SHOW_STOPPED(research_stopped, 0x604e, LSDAT_007a1c8c, LSDAT_007a1c88, g_refresh_statics_4, LS_00515120,
-                 LS_005150f0,
+    SHOW_STOPPED(research_stopped, 0x604e, g_pause_research_in_tree_text, g_resume_research_in_tree_text,
+                 g_refresh_statics_4, destruct_pause_research_in_tree_text,
+                 destruct_resume_research_in_tree_text,
                  refresh_queue();)
     refresh_queue();
 }
 
-STATIC_TEXT(DAT_00780afc, FUN_00513d80)
+STATIC_TEXT(g_full_dialog_info_game_paused_in_gamedialogs_2_text,
+            destruct_full_dialog_info_game_paused_in_gamedialogs_2_text)
 
 void ResearchTree::say_paused()
 {
-    SAY_PAUSED(0x6049, DAT_00780afc, DAT_00780b00, FUN_00513d80)
+    SAY_PAUSED(0x6049, g_full_dialog_info_game_paused_in_gamedialogs_2_text, g_research_tree_message_statics,
+               destruct_full_dialog_info_game_paused_in_gamedialogs_2_text)
 }
 
 int ResearchTree::take_paused()

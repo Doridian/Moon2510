@@ -36,14 +36,14 @@ extern "C" const char g_ai_load_script_name[];  // the three commands' names
 extern "C" const char g_ai_features_name[];
 extern "C" const char g_ai_dump_flags_name[];
 extern "C" const char g_two_numbers_format[];  // two numbers
-extern "C" const char DAT_0074a530[];   // PartAi::features and features_2, shown
-extern "C" const char DAT_007498bc[];   // three numbers
+extern "C" const char g_ai_flags_format[];  // PartAi::features and features_2, shown
+extern "C" const char g_three_numbers_format[];  // three numbers
 extern "C" const char g_script_file_ending[]; // the scripts' ending
 extern "C" int g_ai_commands_added;     // whether the three commands were added
 
 extern "C" int __cdecl print_console(const char *format, ...);
 
-extern "C" void FUN_00578250()
+extern "C" void empty_tiles_to_search()
 {
     g_tiles_to_search.read_at = g_tiles_to_search.write_at = 0;
 }
@@ -77,10 +77,10 @@ static __forceinline PlayerPart *part_of(int number)
 }
 
 // AIEnableFeatures' for a player by its number
-extern "C" int __stdcall FUN_005783a0(const char *text)
+extern "C" int __stdcall ai_features_command(const char *text)
 {
     int number, features, enable;
-    if (sscanf(text, DAT_007498bc, &number, &features, &enable) == 3) {
+    if (sscanf(text, g_three_numbers_format, &number, &features, &enable) == 3) {
         PlayerPart *part = part_of(number);
         if (part) {
             enable_features(part, features, enable);
@@ -91,13 +91,13 @@ extern "C" int __stdcall FUN_005783a0(const char *text)
 }
 
 // A player's AI's features in a level shown
-extern "C" int __stdcall FUN_0058e050(const char *text)
+extern "C" int __stdcall ai_dump_flags_command(const char *text)
 {
     int level, number;
     if (sscanf(text, g_two_numbers_format, &level, &number) == 2 && g_players[number]) {
         PlayerPart *part = g_players[number]->part_in(level);
         if (part) {
-            print_console(DAT_0074a530, part->get_ai()->features,
+            print_console(g_ai_flags_format, part->get_ai()->features,
                           part->get_ai()->features_2);
             return 1;
         }
@@ -111,7 +111,7 @@ static __forceinline void set_script(PlayerPart *part, const char *name)
     PartAi *ai = part->get_ai();
     ByteText path;
     path.init();
-    path.assign(DAT_007498c8);
+    path.assign(g_ai_scripts_directory);
     path.append(name);
     path.append(g_script_file_ending);
     LoadedScript *script = load_script_by_path(path.buffer->text);
@@ -126,7 +126,7 @@ static __forceinline void set_script(PlayerPart *part, const char *name)
 
 // SetAIScript's for a player by its number, in a level: the script's name
 // follows the two numbers
-extern "C" void __stdcall FUN_0058db80(const char *text)
+extern "C" void __stdcall ai_load_script_command(const char *text)
 {
     int number, level;
     sscanf(text, g_two_numbers_format, &level, &number);
@@ -139,19 +139,19 @@ extern "C" void __stdcall FUN_0058db80(const char *text)
 
 static __forceinline int add_commands()
 {
-    int added = Command().set_text_function(g_ai_load_script_name, FUN_0058db80)->add();
+    int added = Command().set_text_function(g_ai_load_script_name, ai_load_script_command)->add();
     if (!added)
         return 0;
-    added = Command().set_int_text_function(g_ai_features_name, FUN_005783a0)->add();
+    added = Command().set_int_text_function(g_ai_features_name, ai_features_command)->add();
     if (!added)
         return 0;
-    added = Command().set_int_text_function(g_ai_dump_flags_name, FUN_0058e050)->add();
+    added = Command().set_int_text_function(g_ai_dump_flags_name, ai_dump_flags_command)->add();
     if (!added)
         return 0;
     return 1;
 }
 
-extern "C" void FUN_00578260()
+extern "C" void add_ai_commands()
 {
     if (add_commands())
         g_ai_commands_added = 1;
@@ -216,7 +216,7 @@ struct BuildingPair {
 };
 
 // What Building::can_carry_at says of a point for them
-extern "C" int __stdcall FUN_0057e380(const BuildingPair *pair, const int *x, const int *y)
+extern "C" int __stdcall can_carry_pair_at(const BuildingPair *pair, const int *x, const int *y)
 {
     return pair->building->can_carry_at(pair->building_to_join, *x, *y, 0, 0, 0);
 }
@@ -228,7 +228,7 @@ void PartAi::give_waiting_commands()
     for (int i = 0; i < waiting_commands.count; i++) {
         ObjectPair *order = &waiting_commands.elements[i];
         if (!order->commanded)
-            part->player->FUN_00471870((UnitCommand *)order->command, part);
+            part->player->carry_out_orbit_order((UnitCommand *)order->command, part);
         else
             ((CActive *)order->commanded)->give_command(
                 (UnitCommand *)order->command);
@@ -244,7 +244,7 @@ void PartAi::give_waiting_commands()
 }
 
 
-void PartAi::FUN_005881b0()
+void PartAi::be_eliminated()
 {
     if (part && part->get_ai()->features & FEATURE_PLAYS) {
         features &= ~FEATURE_PLAYS;
@@ -279,9 +279,9 @@ CountedObject *PartAi::find_free_builder(const PlacedObject *building)
     if (part->player->race == RACE_LC) {
         // Not a builder: only whether there's room, for as many as it takes
         if (building->is_one_tile) {
-            if (field_e8 + 1 <= 6)
+            if (orbital_orders_load + 1 <= 6)
                 return (CountedObject *)1;
-        } else if (field_e8 + 3 <= 6)
+        } else if (orbital_orders_load + 3 <= 6)
             return (CountedObject *)3;
         return 0;
     }
@@ -331,8 +331,8 @@ void PartAi::improve_mounts(Building *unit)
             if (second != -1 && (!upper || upper->entry_id != second))
                 command->parameters[0] |= 2;
             command->parameters[1] = slot;
-            command->field_1c = first;
-            command->field_20 = second;
+            command->entry = first;
+            command->second_entry = second;
             hold(command->target_object, (CountedObject *)unit);
             unit->player_part()->carry_out_player_command(command);
             release(command);
@@ -340,7 +340,7 @@ void PartAi::improve_mounts(Building *unit)
             UnitCommand *command = make_command(0x157);
             command->parameters[0] = 2;
             command->parameters[1] = slot;
-            command->field_1c = second;
+            command->entry = second;
             hold(command->target_object, (CountedObject *)unit);
             unit->player_part()->carry_out_player_command(command);
             release(command);
@@ -357,7 +357,7 @@ static __forceinline void construct_plans(BuildingPlan *elements, int count)
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
         if (elements)
-            elements->FUN_0057d380();
+            elements->construct();
 }
 static __forceinline void destroy_plans(BuildingPlan *elements, int count)
 {
@@ -417,7 +417,7 @@ static __forceinline void insert_plan(BuildingPlanArray *array, int index,
     }
     int count = 1;
     for (; count; count--) {
-        (index++ + array->elements)->FUN_0058fda0(plan);
+        (index++ + array->elements)->assign_called(plan);
     }
 }
 
@@ -494,7 +494,7 @@ int PartAi::want_building(int kind, int number, int near_x, int near_y, int prio
         if ((plan->building_number == number || number == -1 && (plan->building_kind == kind
             || plan->building_kind == AI_ENERGY_TRANSMITTER && kind == AI_POWER_PLANT
             || plan->building_kind == AI_POWER_PLANT && kind == AI_ENERGY_TRANSMITTER))
-            && plan->field_0 == 0) {
+            && plan->plan_kind == 0) {
             if (priority == 0xff && i && building_plans.count > 1) {
                 swap_plans(building_plans.elements[i], building_plans.elements[1]);
             }
@@ -505,9 +505,9 @@ int PartAi::want_building(int kind, int number, int near_x, int near_y, int prio
         number = free_number(this, kind);
     BuildingPlan *plan = add_plan(priority);
     plan->building_number = number;
-    plan->field_0 = 0;
+    plan->plan_kind = 0;
     plan->building_kind = kind;
-    plan->field_18 = 0;
+    plan->wanted_parts = 0;
     plan->near_x = near_x;
     plan->near_y = near_y;
     return 1;
@@ -532,7 +532,7 @@ static __forceinline int its_turn(PlayerPart *part, unsigned tick)
     return (unsigned)part->get_level()->mission_ticks % 200 == tick;
 }
 
-int PartAi::FUN_0057a430(int unused)
+int PartAi::tick(int unused)
 {
     if (!(features & FEATURE_PLAYS))
         return 1;
@@ -546,7 +546,7 @@ int PartAi::FUN_0057a430(int unused)
             features &= ~FEATURE_WHOLE_TICK;
     }
     if (part->player->control == 2 && features & FEATURE_WHOLE_TICK)
-        FUN_00582160();
+        tick_computer_player();
     if (part->player->control != 2) {
         if (its_turn(part, 25))
             defend(0);
@@ -671,7 +671,7 @@ static __forceinline int next_random()
     return (g_random_state >> 16) & 0x7fff;
 }
 
-void PartAi::FUN_00580830()
+void PartAi::plan_superweapon()
 {
     if (!(features & FEATURE_SUPERWEAPON))
         return;
@@ -686,9 +686,9 @@ void PartAi::FUN_00580830()
             Building *building = numbered(part, 0x170000);
             if (building && building->carried_count() < 4) {
                 BuildingPlan *plan = add_plan(0);
-                plan->field_0 = 1;
+                plan->plan_kind = 1;
                 plan->building_number = 0x170000;
-                plan->field_18 = 4;
+                plan->wanted_parts = 4;
             }
         }
     }
@@ -705,7 +705,7 @@ static __forceinline int may_build_inline(PartAi *ai, int kind)
     return 0;
 }
 
-void PartAi::FUN_0057c160()
+void PartAi::plan_towers()
 {
     if (!(features & FEATURE_TOWERS))
         return;
@@ -870,11 +870,11 @@ static __forceinline void want_unit(PartAi *ai, int role)
 {
     WantedUnit unit;
     unit.role = role;
-    unit.field_0 = -1;
+    unit.building_number = -1;
     add_plain(&ai->wanted_units, unit);
 }
 
-void PartAi::plan_builders()
+void PartAi::plan_repairers()
 {
     if (!(ai_flags & AI_MAY_MAKE_UNITS))
         return;
@@ -896,20 +896,20 @@ void PartAi::plan_builders()
 // --- the regions about a building ----------------------------------------------------------
 
 extern "C" RegionSet g_searched_regions; // the regions the present search has seen
-extern "C" BYTE DAT_009d0948;           // bit 0: that map ended
+extern "C" BYTE g_searched_regions_statics;  // bit 0: that map ended
 
 // Whether there's a way from one region to another
 extern "C" WORD __stdcall region_distance(Counted *from, Counted *to);
 
-extern "C" void FUN_0057eb20()
+extern "C" void destruct_searched_regions()
 {
-    if (!(DAT_009d0948 & 1)) {
-        DAT_009d0948 |= 1;
+    if (!(g_searched_regions_statics & 1)) {
+        g_searched_regions_statics |= 1;
         g_searched_regions.destruct();
     }
 }
 
-extern "C" void FUN_0057eae0()
+extern "C" void construct_searched_regions()
 {
     set_vftable(&g_searched_regions, &RegionSet::vftable);
     g_searched_regions.buckets = 0;
@@ -918,7 +918,7 @@ extern "C" void FUN_0057eae0()
     g_searched_regions.free_entries = 0;
     g_searched_regions.blocks = 0;
     g_searched_regions.block_entries = 10;
-    atexit(FUN_0057eb20);
+    atexit(destruct_searched_regions);
 }
 
 RegionSet *RegionSet::deleting_destructor(unsigned flags)
@@ -1188,7 +1188,7 @@ static __forceinline void add_unit(PartAi *ai, int role, int kind)
 {
     WantedUnit unit;
     unit.role = role;
-    unit.field_0 = kind;
+    unit.building_number = kind;
     add_called(&ai->wanted_units, unit);
 }
 
@@ -1206,7 +1206,7 @@ static __forceinline void remove_plain(A *array, int index)
     array->count--;
 }
 
-void PartAi::FUN_0057fc50()
+void PartAi::plan_construction_vehicles()
 {
     int count = 0;
     for (int i = 0; i < builders.count; i++) {
@@ -1226,7 +1226,7 @@ void PartAi::FUN_0057fc50()
         want_unit(this, ROLE_BUILDER);
 }
 
-void PartAi::plan_transporters()
+void PartAi::plan_supply()
 {
     int units = 0;
     for (int unit = 0; unit < attack_groups.count; unit++)
@@ -1273,7 +1273,7 @@ static __forceinline PlayerPart *enemy_of(PartAi *ai)
     return 0;
 }
 
-void PartAi::plan_defences()
+void PartAi::plan_factories()
 {
     if (features & FEATURE_BASES) {
         int count = buildings_of_kind(part, AI_BASE) + buildings_of_kind(part, AI_FACTORY_LC);
@@ -1381,14 +1381,14 @@ void PartAi::defend(int attackers_too)
             int n = -1;
             while (List<ByDeleting>::next_live_at(*groups, n))
                 if ((*groups)->elements[n]->native_flags & 0x40000000)
-                    (*groups)->elements[n]->FUN_004c2820(command);
+                    (*groups)->elements[n]->give_command_to_each(command);
         } else if (defence_groups.count) {
             int n;
             for (n = 0; n < defence_groups.count; n++)
-                defence_groups.elements[n]->FUN_004c2820(command);
+                defence_groups.elements[n]->give_command_to_each(command);
             if (attackers_too)
                 for (n = 0; n < attack_groups.count; n++)
-                    attack_groups.elements[n]->FUN_004c2820(command);
+                    attack_groups.elements[n]->give_command_to_each(command);
         }
         release(command);
     }
@@ -1434,7 +1434,7 @@ static __forceinline void remove_order(ObjectPairArray *array, int index)
     array->count--;
 }
 
-void PartAi::FUN_00579ca0(Level *level)
+void PartAi::forget_level(Level *level)
 {
     forget(&builders, level, (ByDeleting *)0);
     forget(&resource_vehicles, level, (ByDeleting *)0);
@@ -1474,7 +1474,7 @@ static __forceinline void begin_search(int tile)
     g_tiles_to_search.write_at = 0;
     memset(&g_tiles_searched, 0, sizeof g_tiles_searched);
     g_tiles_to_search.read_at = 0x800;
-    g_tiles_to_search.field_0[0x800] = tile;
+    g_tiles_to_search.tiles[0x800] = tile;
 }
 
 static __forceinline void search_on(int x, int y)
@@ -1525,7 +1525,7 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
 {
     g_next_building_direction = 0;
     RECT tiles = inside(part->get_level());
-    FUN_005786b0();
+    mark_tiles_near_buildings();
     int from = y << 16 | x;
     for (int pass = 1; pass >= 0; pass--) {
         begin_search(from);
@@ -1609,7 +1609,7 @@ void PartAi::mark_taken_tiles(int for_kind)
             for (int n = 0; n < building->carried_count(); n++)
                 mark(this, (Building *)building->carried.elements[n], for_kind);
     }
-    ObjectArray **others = part->FUN_004cb630();
+    ObjectArray **others = part->get_copulas();
     i = -1;
     while (List<ByDeleting>::next_live_at(*others, i)) {
         Building *building = building_at(others, i);
@@ -1621,12 +1621,12 @@ void PartAi::mark_taken_tiles(int for_kind)
         else
             mark_building_tiles(building, building_x, building_y, for_kind);
     }
-    OrderedVehicleArray *orders = part->FUN_004cb650();
+    OrderedVehicleArray *orders = part->get_ordered_vehicles();
     for (int n = 0; n < orders->count; n++)
         if (orders->elements[n].paying_part == part && orders->elements[n].command) {
             UnitCommand *command = orders->elements[n].command;
             Building *building
-                = (Building *)make_map_object(command->field_1c, part, 1);
+                = (Building *)make_map_object(command->entry, part, 1);
             command = orders->elements[n].command;
             mark_building_tiles(building, command->parameters[0], command->parameters[1],
                                 for_kind);
@@ -1653,7 +1653,7 @@ void PartAi::find_reachable_start(int *x, int *y)
     } while (g_tiles_to_search.read_at != g_tiles_to_search.write_at);
 }
 
-int PartAi::LS_00580da0(MapObject *unit)
+int PartAi::is_at_starting_point(MapObject *unit)
 {
     int players = 0;
     for (int i = 0; i < 16; i++)
@@ -1673,14 +1673,14 @@ int PartAi::LS_00580da0(MapObject *unit)
     return far_off <= (players > 9) * 2 + 1;
 }
 
-int PartAi::send_hero_guards(int player)
+int PartAi::send_transporters_for_heroes(int player)
 {
     Player *owner = g_players[player];
     if (!owner)
         return 0;
     if (owner->part_in(level_index(part->get_level()))) {
         CountedObject *hero = owner->get_script_unit(0);
-        if (!hero || LS_00580da0((MapObject *)hero))
+        if (!hero || is_at_starting_point((MapObject *)hero))
             return 0;
         for (int i = 0; i < transporters.count; i++) {
             UnitCommand *command;
@@ -1701,7 +1701,7 @@ int PartAi::send_hero_guards(int player)
     return 1;
 }
 
-void PartAi::want_hero_guards()
+void PartAi::want_transporters()
 {
     int count = 0;
     for (int i = 0; i < transporters.count; i++) {
@@ -1716,7 +1716,7 @@ void PartAi::want_hero_guards()
         want_unit(this, ROLE_TRANSPORTER);
 }
 
-void PartAi::LS_00583d10()
+void PartAi::share_out_supply_vehicles()
 {
     int count = 0;
     ListSlot *list = (ListSlot *)part->buildings_slot();
@@ -1823,7 +1823,7 @@ int PartAi::carry_out_plans()
     int plans = building_plans.count;
     for (int i = 0; i < plans; i++) {
         BuildingPlan *plan = &building_plans.elements[i];
-        if (plan->field_0 == 1) {
+        if (plan->plan_kind == 1) {
             Building *building = numbered_by_call(part, plan->building_number);
             if (!building) {
                 remove_plan(&building_plans, i, (Inline *)0);
@@ -1839,12 +1839,12 @@ int PartAi::carry_out_plans()
                 release(made);
                 return 1;
             }
-            if (building->carried_count() >= plan->field_18) {
+            if (building->carried_count() >= plan->wanted_parts) {
                 remove_plan(&building_plans, i, (Inline *)0);
                 release(made);
                 return 1;
             }
-            int wanted = plan->field_18 - building->carried_count();
+            int wanted = plan->wanted_parts - building->carried_count();
             int asked = 0;
             for (int n = 0; n < asked_buildings.count; n++)
                 if (asked_buildings.elements[n].building_number == plan->building_number && --wanted == 0) {
@@ -1862,17 +1862,17 @@ int PartAi::carry_out_plans()
             int y = high_byte(building->position.y);
             take_all(this, plan->building_number >> 16);
             int out_x, out_y;
-            if (plan_failures[plan->building_kind] == 0
-                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)FUN_0057e380, 1)) {
-                FUN_0057ae90(plan->building_number, (WORD)out_x, (WORD)out_y);
+            if (plans_to_skip[plan->building_kind] == 0
+                && find_place((Building *)&pair, x, y, &out_x, &out_y, (Right)can_carry_pair_at, 1)) {
+                order_building_part(plan->building_number, (WORD)out_x, (WORD)out_y);
                 release(made);
                 continue;
             }
-            count_failure(plan_failures[plan->building_kind]);
+            count_failure(plans_to_skip[plan->building_kind]);
             remove_plan(&building_plans, i, (Inline *)0);
             release(made);
             return 1;
-        } else if (plan->field_0 == 0) {
+        } else if (plan->plan_kind == 0) {
             int entry = g_parameters.find_entry(building_name(plan->building_kind));
             if (numbered_by_call(part, plan->building_number)) {
                 remove_plan(&building_plans, i, (ByDestructor *)0);
@@ -1942,7 +1942,7 @@ int PartAi::carry_out_plans()
                         g_tiles[y][x] &= 0xf83fffff;
             }
             take_all(this, plan->building_number >> 16);
-            if (plan_failures[plan->building_kind] == 0) {
+            if (plans_to_skip[plan->building_kind] == 0) {
                 Right right;
                 if (made->building_kind == BUILDING_MINE || made->building_kind == BUILDING_MINE_LC
                     || made->building_kind == BUILDING_MINE_TRANSPORT_LC)
@@ -1956,7 +1956,7 @@ int PartAi::carry_out_plans()
                     return 1;
                 }
             }
-            count_failure(plan_failures[plan->building_kind]);
+            count_failure(plans_to_skip[plan->building_kind]);
             remove_plan(&building_plans, i, (Inline *)0);
             release(made);
             return 1;
@@ -1978,7 +1978,7 @@ static __forceinline int count_of_kind(PlayerPart *part, int kind)
     return count;
 }
 
-// The same of those that say so (Building::FUN_00423600)
+// The same of those that say so (Building::resources_left)
 static __forceinline int working_of_kind(PlayerPart *part, int kind)
 {
     int count = 0;
@@ -1986,7 +1986,7 @@ static __forceinline int working_of_kind(PlayerPart *part, int kind)
     int i = -1;
     while (list->next(&i))
         if (building_at(&list->array, i)->ai_number >> 16 == kind
-            && building_at(&list->array, i)->FUN_00423600())
+            && building_at(&list->array, i)->resources_left())
             count++;
     return count;
 }
@@ -2199,12 +2199,12 @@ static __forceinline void to_tile(UnitCommand *command, const Building *target)
 extern "C" int __stdcall distance_by_regions(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
                                              unsigned kind);
 
-void PartAi::FUN_0057f040()
+void PartAi::send_attack()
 {
     if (!(features & FEATURE_ATTACKS))
         return;
     choose_enemy();
-    FUN_00580b30();
+    fire_superweapons();
     if (chosen_enemy < 0)
         return;
     int share = 1;
@@ -2288,8 +2288,8 @@ void PartAi::FUN_0057f040()
         }
         features &= ~FEATURE_ALL_OUT_ATTACK;
     }
-    if (features_2 & FEATURE_2_FETCHES_HEROES && !send_hero_guards(chosen_enemy)
-        && !send_hero_guards(part->player_number)) {
+    if (features_2 & FEATURE_2_FETCHES_HEROES && !send_transporters_for_heroes(chosen_enemy)
+        && !send_transporters_for_heroes(part->player_number)) {
         // Its enemy's hero or its own not fetched: an ally's, else anyone's
         int fetched = 0;
         int i;
@@ -2299,14 +2299,14 @@ void PartAi::FUN_0057f040()
                 continue;
             PlayerPart *part = player->part_in(level_index(this->part->get_level()));
             if (part && this->part->player->enemies & part->player->player_bit
-                && (fetched = send_hero_guards(i)) != 0)
+                && (fetched = send_transporters_for_heroes(i)) != 0)
                 break;
         }
         if (fetched)
             for (i = 0; i < 16; i++) {
                 Player *player = g_players[i];
                 if (player && player->part_in(level_index(part->get_level()))
-                    && send_hero_guards(i))
+                    && send_transporters_for_heroes(i))
                     break;
             }
     }
@@ -2394,7 +2394,7 @@ static __forceinline void make_groups(PartAi *ai)
 #define LACKING(count_, role, has)                                                      \
     int count_ = 0;                                                                     \
     int n;                                                                              \
-    if (!part->player->get_research_ai()->FUN_00577000(role)) {                         \
+    if (!part->player->get_research_ai()->role_record_flies(role)) {                    \
         for (n = 0; n < attack_groups.count; n++)                                       \
             if (!attack_groups.elements[n]->has() && attack_groups.elements[n]->units.count) \
                 count_++;                                                               \
@@ -2404,7 +2404,7 @@ static __forceinline void make_groups(PartAi *ai)
                 count_++;                                                               \
     }
 
-void PartAi::FUN_00582160()
+void PartAi::tick_computer_player()
 {
     if (!g_ai_parts_running)
         return;
@@ -2444,8 +2444,8 @@ void PartAi::FUN_00582160()
     give_waiting_commands();
     if (its_turn(part, 200, 25) && g_ai_parts_running & AI_PART_DEFENCE)
         defend(0);
-    if (its_turn(part, build_interval, 50) && g_ai_parts_running & AI_PART_ATTACK)
-        FUN_0057f040();
+    if (its_turn(part, attack_interval, 50) && g_ai_parts_running & AI_PART_ATTACK)
+        send_attack();
     if (its_turn(part, 200, 65) && g_ai_parts_running & AI_PART_IMPROVING
         && ai_flags & AI_MAY_MAKE_UNITS && features & FEATURE_IMPROVES_UNITS) {
         ListSlot *list = (ListSlot *)part->buildings_slot();
@@ -2457,7 +2457,7 @@ void PartAi::FUN_00582160()
         plan_income();
     if (its_turn(part, 20, 5) && g_ai_parts_running & AI_PART_ORDERS)
         for (i = 0; i < wanted_units.count; i++)
-            if (FUN_0057b690(-1, wanted_units.elements[i].field_0, wanted_units.elements[i].role)) {
+            if (order_unit(-1, wanted_units.elements[i].building_number, wanted_units.elements[i].role)) {
                 int move = wanted_units.count - i - 1;
                 if (move)
                     memcpy(&wanted_units.elements[i], &wanted_units.elements[i + 1],
@@ -2466,33 +2466,33 @@ void PartAi::FUN_00582160()
                 i--;
             }
     if (its_turn(part, 200, 125) && g_ai_parts_running & AI_PART_SUPPLY) {
-        LS_00583d10();
+        share_out_supply_vehicles();
         if (ai_flags & AI_MAY_MAKE_UNITS)
-            plan_transporters();
+            plan_supply();
     }
     if (its_turn(part, 200, 150) && g_ai_parts_running & AI_PART_RESEARCH
         && ai_flags & AI_MAY_MAKE_UNITS) {
         if (features & FEATURE_RESEARCH_CENTERS
-            && count_of_kind(AI_RESEARCH_CENTER) < FUN_005806b0())
+            && count_of_kind(AI_RESEARCH_CENTER) < wanted_research_centres())
             want_building(AI_RESEARCH_CENTER, -1, -1, -1, 0);
         if (features & FEATURE_RESEARCH)
             part->player->get_research_ai()->research_the_best();
     }
     if (its_turn(part, 200, 175) && g_ai_parts_running & AI_PART_PLANNING) {
-        FUN_0057fc50();
-        plan_builders();
-        FUN_00580070();
-        FUN_00586280();
-        want_hero_guards();
-        FUN_00580830();
+        plan_construction_vehicles();
+        plan_repairers();
+        plan_mine_layers();
+        plan_power();
+        want_transporters();
+        plan_superweapon();
     }
     if (its_turn(part, 200, 185) && g_ai_parts_running & AI_PART_FACTORIES)
-        plan_defences();
+        plan_factories();
     if (its_turn(part, 20, 10) && g_ai_parts_running & AI_PART_BUILDING)
         carry_out_plans();
     if (its_turn(part, 200, 198) && g_ai_parts_running & AI_PART_TOWERS
         && ai_flags & AI_MAY_MAKE_UNITS)
-        FUN_0057c160();
+        plan_towers();
     // The groups' units
     if (features & FEATURE_VEHICLES && may_make(this, ROLE_ARMED_VEHICLE, AI_PART_VEHICLES)) {
         int room = room_in(&attack_groups, attack_group_units);
@@ -2509,16 +2509,16 @@ void PartAi::FUN_00582160()
     // What goes with them (the original's: the first of these never has its turn)
     if (its_turn(part, 10, 10) && features & FEATURE_SHADOWS
         && may_make(this, ROLE_SHADOW, AI_PART_SHADOWS)) {
-        LACKING(lacking, ROLE_SHADOW, FUN_0049bd90_s134)
+        LACKING(lacking, ROLE_SHADOW, hides_friends)
         want_up_to(this, ROLE_SHADOW, lacking);
     }
     if (its_turn(part, 20, 15) && features & FEATURE_SCREAMERS_AND_RADARS
         && may_make(this, ROLE_SCREAMER, AI_PART_ESCORTS)) {
-        LACKING(lacking, ROLE_SCREAMER, FUN_0049bd90_s133)
+        LACKING(lacking, ROLE_SCREAMER, jams_enemies)
         want_up_to(this, ROLE_SCREAMER, lacking);
     } else if (its_turn(part, 20, 8) && features & FEATURE_SCREAMERS_AND_RADARS
         && may_make(this, ROLE_RADAR, AI_PART_ESCORTS)) {
-        LACKING(lacking, ROLE_SCREAMER, FUN_0049bd90_s132)
+        LACKING(lacking, ROLE_SCREAMER, has_radar)
         want_up_to(this, ROLE_RADAR, lacking);
     } else if (its_turn(part, 20, 11) && features_2 & FEATURE_2_CAPTURERS
         && may_make(this, ROLE_CAPTURER, AI_PART_ESCORTS)) {
@@ -2566,7 +2566,7 @@ static __forceinline void remove_unit_order(PartAi *ai, CountedObject *maker)
 }
 
 // What finds the resources a miner starts at (src/ai.cpp)
-extern "C" int __stdcall FUN_005850f0(int unused, const int *x, const int *y);
+extern "C" int __stdcall resources_at_tile(int unused, const int *x, const int *y);
 
 void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
 {
@@ -2593,7 +2593,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
         add_held(&resource_vehicles, vehicle);
         int x, y;
         if (find_place(0, high_byte(vehicle->position.x),
-                       high_byte(vehicle->position.y), &x, &y, (Right)FUN_005850f0, 0)) {
+                       high_byte(vehicle->position.y), &x, &y, (Right)resources_at_tile, 0)) {
             UnitCommand *command = make_command(COMMAND_SET_HARVEST_POINT);
             command->parameters[0] = (BYTE)x;
             command->parameters[1] = (BYTE)y;
@@ -2631,7 +2631,7 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
             if ((building->building_kind == BUILDING_MINE
                 || building->building_kind == BUILDING_MINE_LC
                 || building->building_kind == BUILDING_MINE_TRANSPORT_LC)
-                && building->FUN_00423600()) {
+                && building->resources_left()) {
                 mine = building;
                 break;
             }
@@ -2649,18 +2649,18 @@ void PartAi::assign_made_unit(CActive *vehicle, CountedObject *maker)
             switch (vehicle->entry_values[0x98 / 4] >> 3 & 7) {
             case 0:
             case 1:
-                if (!FUN_00583ca0(vehicle, &attack_groups, &defence_groups))
-                    FUN_00583e10(vehicle, &attack_groups, &defence_groups);
+                if (!add_hiding_vehicle_to_group(vehicle, &attack_groups, &defence_groups))
+                    add_radar_or_jammer_to_group(vehicle, &attack_groups, &defence_groups);
                 break;
             case 2:
-                if (!FUN_00583ca0(vehicle, &ship_attack_groups, &ship_defence_groups))
-                    FUN_00583e10(vehicle, &ship_attack_groups, &ship_defence_groups);
+                if (!add_hiding_vehicle_to_group(vehicle, &ship_attack_groups, &ship_defence_groups))
+                    add_radar_or_jammer_to_group(vehicle, &ship_attack_groups, &ship_defence_groups);
                 break;
             case 3:
             case 4:
             case 5:
-                if (!FUN_00583ca0(vehicle, &air_attack_groups, &air_defence_groups))
-                    FUN_00583e10(vehicle, &air_attack_groups, &air_defence_groups);
+                if (!add_hiding_vehicle_to_group(vehicle, &air_attack_groups, &air_defence_groups))
+                    add_radar_or_jammer_to_group(vehicle, &air_attack_groups, &air_defence_groups);
                 break;
             }
         } else if (!(vehicle->entry_values[0x98 / 4] & 0x1000)) {

@@ -107,7 +107,7 @@ int NameIndex::find_close(int search)
 }
 
 // Whether a string is before another, which is the callee's
-extern "C" int __stdcall FUN_006fd850(const ByteText *a, ByteText b)
+extern "C" int __stdcall is_name_before(const ByteText *a, ByteText b)
 {
     int order = strcmp(a->buffer->text, b.buffer->text);
     b.release();
@@ -115,23 +115,23 @@ extern "C" int __stdcall FUN_006fd850(const ByteText *a, ByteText b)
 }
 
 // Strings kept sorted (0x18 bytes)
-class LSClass_0075abd4 : public ByteTextArray {
+class SortedNameArray : public ByteTextArray {
 public:
     static const Vftable vftable;
 
-    int (__stdcall *field_14)(const ByteText *a, ByteText b);               // whether a is before b
+    int (__stdcall *is_before)(const ByteText *a, ByteText b);              // whether a is before b
 };
 
 ByteText *NameIndex::next_numbered_name(ByteText *out, const char *pattern)
 {
     // the numbers there are, sorted
-    LSClass_0075abd4 numbers;
-    numbers.field_14 = FUN_006fd850;
+    SortedNameArray numbers;
+    numbers.is_before = is_name_before;
     numbers.elements = 0;
     numbers.grow_by = 0;
     numbers.room = 0;
     numbers.count = 0;
-    set_vftable(&numbers, &LSClass_0075abd4::vftable);
+    set_vftable(&numbers, &SortedNameArray::vftable);
     ByteText name;
     name.init();
     int digits = 0;
@@ -157,7 +157,7 @@ ByteText *NameIndex::next_numbered_name(ByteText *out, const char *pattern)
                     int middle = (high + low) / 2;
                     ByteText key;
                     key.copy(&text);
-                    if (numbers.field_14(&numbers.elements[middle], key))
+                    if (numbers.is_before(&numbers.elements[middle], key))
                         low = middle + 1;
                     else
                         high = middle;
@@ -289,12 +289,12 @@ ByteText *NameIndex::name_of_file(ByteText *out, const char *name)
 
 // --- the entries' and files' own ---------------------------------------------------------
 
-GUID *ArchiveId::FUN_006fc3c0()
+GUID *ArchiveId::get_id()
 {
     return &id;
 }
 
-IndexRecord *IndexRecord::FUN_006fe2c0(unsigned flags)
+IndexRecord *IndexRecord::deleting_destructor(unsigned flags)
 {
     release();
     entry_name.buffer = 0;
@@ -412,9 +412,9 @@ static __forceinline void destroy_array(A *array)
     }
     set_vftable(array, &ArrayRoot::vftable);
 }
-static __forceinline void destroy_array(Class_0073d0cc *array)
+static __forceinline void destroy_array(UnusedNumberArray *array)
 {
-    set_vftable(array, &Class_0073d0cc::vftable);
+    set_vftable(array, &UnusedNumberArray::vftable);
     if (array->elements) {
         deallocate(array->elements);
         array->elements = 0;
@@ -431,7 +431,7 @@ static __forceinline void destroy_map(M *map)
 
 void NameIndex::destruct()
 {
-    destroy_array(&field_64);
+    destroy_array(&unused_numbers);
     data_directory.destroy();
     destroy_array(&searches);
     destroy_array(&files);
@@ -471,7 +471,7 @@ FileSearchArray *FileSearchArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-Class_0073d0cc *Class_0073d0cc::deleting_destructor(unsigned flags)
+UnusedNumberArray *UnusedNumberArray::deleting_destructor(unsigned flags)
 {
     destroy_array(this);
     if (flags & 1)

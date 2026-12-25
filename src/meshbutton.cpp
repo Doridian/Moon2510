@@ -147,7 +147,7 @@ ControlTable *ControlTable::construct(int block)
     return this;
 }
 
-ControlTable *ControlTable::FUN_0063b080(unsigned flags)
+ControlTable *ControlTable::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
     remove_all();
@@ -394,12 +394,12 @@ void MeshButton::add_mesh(unsigned number, Mesh *mesh, float turn, float lean, f
     } else
         made = 0;
     set_mesh(made->mesh, mesh);
-    made->x = turn;                     // (its angle, not a place)
-    made->field_10 = lean;
-    made->field_14 = roll;
-    made->field_18 = x;
-    made->field_1c = y;
-    made->field_20 = z;
+    made->turn = turn;                  // (its angle, not a place)
+    made->lean = lean;
+    made->roll = roll;
+    made->offset_x = x;
+    made->offset_y = y;
+    made->offset_z = z;
     made->is_mouse_on = 0;
     added_meshes.at(number).set(made);
     made->less();
@@ -430,36 +430,36 @@ int MeshButton::is_mouse_on_mesh(unsigned number)
 void MeshButton::move_mesh(unsigned number, float turn, float lean, float roll)
 {
     ButtonMesh *mesh = added_meshes.lookup(number);
-    mesh->x = turn;
-    mesh->field_10 = lean;
-    mesh->field_14 = roll;
+    mesh->turn = turn;
+    mesh->lean = lean;
+    mesh->roll = roll;
     added_meshes.at(number).set(mesh);
     mesh->less();
 }
 
 // --- drawn -------------------------------------------------------------------------------
 
-int LSType_0063bbe0::LS_0063bbe0() const
+int PieceRect::width() const
 {
     return right - left;
 }
 
-int LSType_0063bbe0::LS_0063bbf0() const
+int PieceRect::height() const
 {
     return bottom - top;
 }
 
-const LSType_0063bbe0 *Look::state_piece_rect(WORD state, int index)
+const PieceRect *Look::state_piece_rect(WORD state, int index)
 {
     HeldReference found;
     found.held = 0;
     states.find(state, found);
     const RECT *piece = &found.held->pieces[index];
     found.let_go();
-    return (const LSType_0063bbe0 *)piece;
+    return (const PieceRect *)piece;
 }
 
-extern "C" DWORD LS_0063bc00()
+extern "C" DWORD frame_count_called()
 {
     return g_frame_count;
 }
@@ -473,8 +473,8 @@ void MeshButton::own_draw_window(int how)
     __try {
         if (!(control_flags & 0x4000)) {
             draw_images(0);
-            if (look->state_piece_rect(state(), 0)->LS_0063bbe0() > 0
-                && look->state_piece_rect(state(), 0)->LS_0063bbf0() > 0)
+            if (look->state_piece_rect(state(), 0)->width() > 0
+                && look->state_piece_rect(state(), 0)->height() > 0)
                 back = 0;
             else if (look->state_values(state(), 0))
                 back = *look->state_values(state(), 0);
@@ -489,23 +489,23 @@ void MeshButton::own_draw_window(int how)
                 g_test_depth(0);
             if (meshes[0]) {
                 RECT place = inner_place();
-                FUN_005d6480(meshes, &place, mesh_view[0], mesh_view[3], mesh_view[4],
-                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * turn[0],
-                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * turn[1],
-                             (control_flags & 0x100000 ? LS_0063bc00() : 1) * turn[2],
-                             mesh_view[1], mesh_view[2], mesh_colour);
+                draw_button_design(meshes, &place, mesh_view[0], mesh_view[3], mesh_view[4],
+                                   (control_flags & 0x100000 ? frame_count_called() : 1) * turn[0],
+                                   (control_flags & 0x100000 ? frame_count_called() : 1) * turn[1],
+                                   (control_flags & 0x100000 ? frame_count_called() : 1) * turn[2],
+                                   mesh_view[1], mesh_view[2], mesh_colour);
             }
             ControlTable::Entry *position = added_meshes.first_position();
             while (position) {
                 unsigned number;
                 added_meshes.next_entry(position, number, more);
                 ButtonMesh *mesh = more.mesh;
-                mesh->is_mouse_on = FUN_005d6d60(mesh->mesh, mesh->x, mesh->field_10,
-                                                 mesh->field_14, mesh->field_18, mesh->field_1c,
-                                                 mesh->field_20);
+                mesh->is_mouse_on = draw_added_button_mesh(mesh->mesh, mesh->turn, mesh->lean,
+                                                           mesh->roll, mesh->offset_x, mesh->offset_y,
+                                                           mesh->offset_z);
             }
             RECT whole = inner_place();
-            FUN_005d6f30(&whole);
+            end_button_scene(&whole);
             if (control_flags & 0x200000)
                 g_test_depth(1);
             draw_children(0);
@@ -514,7 +514,7 @@ void MeshButton::own_draw_window(int how)
         // a view that was begun is ended
         if (g_view_index < 0) {
             RECT whole = inner_place();
-            FUN_005d6f30(&whole);
+            end_button_scene(&whole);
             if (control_flags & 0x200000)
                 g_test_depth(1);
         }

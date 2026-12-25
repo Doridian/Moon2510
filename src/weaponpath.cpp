@@ -24,7 +24,7 @@ static __forceinline int height(int x, int y, int layer)
 // Where it fires from
 static __forceinline void muzzle(Weapon *weapon, Position *position, BYTE *facing)
 {
-    weapon->unit()->FUN_004152c0(position, facing);
+    weapon->unit()->next_position(position, facing);
     position->z += weapon->field_66;
     if (weapon->values()->firing_kind >= 3 && weapon->values()->firing_kind <= 5 || weapon->weapon_flags & 8)
         position->z += weapon->muzzle_height;
@@ -82,7 +82,7 @@ static __forceinline int is_past_barrel(Weapon *weapon, const Position *from,
 }
 
 // The way to a tile
-BYTE Weapon::FUN_00452c80(int x, int y, int z)
+BYTE Weapon::find_path_to_tile(int x, int y, int z)
 {
     Position from(0, 0, 0);
     BYTE facing;
@@ -92,9 +92,10 @@ BYTE Weapon::FUN_00452c80(int x, int y, int z)
         return PATH_NONE;
     if (far_off(this, &from, &to) > weapon_range())
         return PATH_NONE;
-    if (!FUN_00453ce0(by_value(to), &from))
+    if (!gets_to_point(by_value(to), &from))
         return PATH_BLOCKED;
-    if (!turns_all_round && weapon_flags & 0x20 && is_past_turn(this, &from, &to, FUN_0045e680(facing)))
+    if (!turns_all_round && weapon_flags & 0x20
+        && is_past_turn(this, &from, &to, heading_if_carrier_faces(facing)))
         return PATH_PAST_TURN;
     if (is_past_barrel(this, &from, &to))
         return PATH_PAST_BARREL;
@@ -128,7 +129,7 @@ BYTE Weapon::find_path(MapObject *object, Position *to, Position *aim,
         path_state = PATH_NONE;
         return PATH_NONE;
     }
-    if (!FUN_00453bf0(object, aim, from)) {
+    if (!gets_to_object(object, aim, from)) {
         path_state = PATH_BLOCKED;
         return PATH_BLOCKED;
     }
@@ -298,8 +299,8 @@ int Weapon::shot_gets_there(const Position *from, int angle, CountedObject *obje
 }
 
 // And one that always goes by the arc, at its parameters' angle
-int Weapon::FUN_00454af0(const Position *from, CountedObject *object,
-                         const Position *to)
+int Weapon::arc_gets_there(const Position *from, CountedObject *object,
+                           const Position *to)
 {
     CountedObject *met = 0;
     Position at(0, 0, 0);

@@ -104,7 +104,7 @@ static __forceinline CActive *nearest_of(CActive *unit, unsigned kinds, int radi
     return best.object;
 }
 
-CountedObject *CActive::FUN_00414990(int radius)
+CountedObject *CActive::nearest_thing_to_take(int radius)
 {
     return nearest_of(this, 0, radius, (Mines *)0);
 }
@@ -287,7 +287,7 @@ CActive *CActive::own_find_unit_in_sight(int kinds, unsigned players, int measur
                             || ((Building *)object)->building_kind == BUILDING_TELEPORT))
                         continue;
                 }
-                int on = object->FUN_00546c40_s294();
+                int on = object->weapon_kinds();
                 if (on & 1) {
                     if (!(layers & 2))
                         continue;
@@ -411,7 +411,7 @@ void CActive::own_find_units_around(int kinds, int players, int layers,
                             && (((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE
                                 || ((Building *)object)->building_kind == BUILDING_TELEPORT))))
                     continue;
-                int on = object->FUN_00546c40_s294();
+                int on = object->weapon_kinds();
                 if (on & 1 ? !(layers & 2) : on & 2 ? !(layers & 4)
                         : on & 0x10 ? !(layers & 8) : !(layers & 1))
                     continue;
@@ -437,7 +437,7 @@ int CActive::own_find_units_around_it(int kinds, int players, int layers, int ra
 // --- what's seen ------------------------------------------------------------
 
 // Whether the ground is nowhere above the straight line between two points
-extern "C" int __stdcall FUN_0040fa70(int x, int y, int z, int to_x, int to_y, int to_z)
+extern "C" int __stdcall is_ground_below_line(int x, int y, int z, int to_x, int to_y, int to_z)
 {
     int along = to_x - x;
     int down = to_y - y;
@@ -461,7 +461,7 @@ extern "C" int __stdcall FUN_0040fa70(int x, int y, int z, int to_x, int to_y, i
 
 // Its allies told of a cell that has tiles of g_resources's, unless they go
 // on into a cell beside it that its player doesn't see
-void CActive::FUN_0040fd00(int x, int y, int layer)
+void CActive::tell_of_resources(int x, int y, int layer)
 {
     if (layer != 0)
         return;
@@ -494,7 +494,7 @@ void CActive::FUN_0040fd00(int x, int y, int layer)
             }
         }
     if (any && !further)
-        FUN_00410890(x, y);
+        say_resources_found(x, y);
 }
 
 extern "C" void __stdcall redraw_map_cell(int x, int y, int layer);
@@ -511,7 +511,7 @@ __forceinline void CActive::uncover(int x, int y, int layer, unsigned players, i
         if (hidden & g_sight_shown_bit & (WORD)players)
             redraw_map_cell(x, y, layer);
         if (told)
-            FUN_0040fd00(x, y, layer);
+            tell_of_resources(x, y, layer);
     }
 }
 
@@ -522,10 +522,10 @@ __forceinline void CActive::meet(CActive *object, const Position *at)
     PlayerPart *own = player_part();
     if (its && (own->player->enemies & its->player->player_bit)
         && !IS_A(object, OBJECT_BUILDING))
-        FUN_00410720(4, at);
+        say_voice_at(4, at);
 }
 
-void CActive::LS_0040ed90()
+void CActive::look_around()
 {
     PlayerPart *part = player_part();
     WORD players = part->friends | part->lent_view;
@@ -533,14 +533,14 @@ void CActive::LS_0040ed90()
     if ((position.z & 0xe000) == 0)
         uncover_around(players, hidden, 1);
     else
-        FUN_0040f650(players, hidden, 1);
-    FUN_004a7da0_s354();
+        uncover_around_in_tunnel(players, hidden, 1);
+    find_mines_around();
 }
 
 void CActive::uncover_around(WORD players, WORD hidden, int told)
 {
     Position at(0, 0, 0);
-    int height = FUN_0054b700();
+    int height = height_of_top();
     int x = position.x >> 10;
     int y = position.y >> 10;
     int radius = sight_range();
@@ -548,7 +548,7 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
     int night = hour < 0x51 || hour >= 0xc3;
     if (night && radius > 1)
         radius--;
-    if (player_part()->get_level()->FUN_005683e0(x, y, 0) && radius > 1)
+    if (player_part()->get_level()->is_heavy_snow_in_cell(x, y, 0) && radius > 1)
         radius--;
     const RECT *edges = &player_part()->get_level()->edges;
     int left = x - radius < edges->left >> 2 ? edges->left >> 2 : x - radius;
@@ -569,13 +569,13 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
             while (List<Inline>::next_live(g_cells[cell], i)) {
                 CActive *object =
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
-                if (object->FUN_004be0c0(players) || object->FUN_005463a0_s306(players))
+                if (object->is_seen_by_all(players) || object->is_hidden_from(players))
                     continue;
                 at = object->position;
                 if (at.layer())
                     continue;
-                if (!FUN_0040fa70(position.x, position.y, height & 0x1fff,
-                                  at.x, at.y, object->FUN_0054b700() & 0x1fff))
+                if (!is_ground_below_line(position.x, position.y, height & 0x1fff,
+                                          at.x, at.y, object->height_of_top() & 0x1fff))
                     continue;
                 if (!night) {
                     if (!object->is_seen_by(players) && object->player_part())
@@ -592,7 +592,7 @@ void CActive::uncover_around(WORD players, WORD hidden, int told)
     }
 }
 
-void CActive::FUN_0040f650(WORD players, WORD hidden, int told)
+void CActive::uncover_around_in_tunnel(WORD players, WORD hidden, int told)
 {
     Position at(0, 0, 0);
     int x = position.x >> 10;
@@ -613,12 +613,12 @@ void CActive::FUN_0040f650(WORD players, WORD hidden, int told)
             while (List<Inline>::next_live(g_cells[cell], i)) {
                 CActive *object =
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
-                if (object->FUN_004be0c0(players) || object->FUN_005463a0_s306(players))
+                if (object->is_seen_by_all(players) || object->is_hidden_from(players))
                     continue;
                 at = object->position;
                 if (at.layer() != 1
-                    || !FUN_0040fc20(position.x, position.y, object->position.x,
-                                     object->position.y))
+                    || !is_dug_between(position.x, position.y, object->position.x,
+                                       object->position.y))
                     continue;
                 if (!object->is_seen_by(players) && object->player_part())
                     meet(object, &at);
@@ -630,17 +630,17 @@ void CActive::FUN_0040f650(WORD players, WORD hidden, int told)
 // --- its commands -----------------------------------------------------------
 
 // What a command's type asks for: 3 for the rest
-struct Type_0075edd0 {
-    unsigned field_0;
-    int field_4;
+struct CommandVoice {
+    unsigned command_type;
+    int message;
 };
-extern "C" const Type_0075edd0 LSDAT_0075edd0[6];
+extern "C" const CommandVoice g_command_voices[6];
 
 static __forceinline int asked_by(unsigned type)
 {
     for (unsigned i = 0; i < 6; i++)
-        if (LSDAT_0075edd0[i].field_0 == type)
-            return LSDAT_0075edd0[i].field_4;
+        if (g_command_voices[i].command_type == type)
+            return g_command_voices[i].message;
     return 3;
 }
 
@@ -671,7 +671,7 @@ int CActive::take_command(UnitCommand *command)
             if (!(command_flags & 2)) {
                 if (command_index != -1)
                     command_flags = command_flags & ~1 | 2;
-                else if (FUN_0049bd90_s347()) {
+                else if (has_command_in_hand()) {
                     command_index = -2;
                     command_flags = 2;
                 } else {
@@ -690,7 +690,7 @@ int CActive::take_command(UnitCommand *command)
         return 1;
     }
     if (type >= 5 && type <= 0x8a) {
-        FUN_00410690(asked_by(type));
+        say_voice(asked_by(type));
         if (!(command_flags & 3)) {
             command_index = -1;
             commands.remove_all();
@@ -704,7 +704,7 @@ int CActive::take_command(UnitCommand *command)
         if (commands.count == 0) {
             command_flags |= 4;
             add(&commands, command);
-            if (FUN_0049bd90_s347()) {
+            if (has_command_in_hand()) {
                 command_index = -2;
                 return 1;
             }
@@ -733,17 +733,17 @@ void CActive::own_leave_level(Level *level)
 {
     int i;
     for (i = 0; i < 4; i++) {
-        if (ammunition_objects[i]) {
+        if (children[i]) {
             __try {
-                ammunition_objects[i]->leave_level(level);
+                children[i]->leave_level(level);
             } __except (1) {
             }
         }
     }
     if (command && IS_IN(command->target_object, level))
         clear(command, g_null_object_active);
-    if (IS_IN(held_target, level))
-        clear(held_target, g_null_object_active);
+    if (IS_IN(last_shooter, level))
+        clear(last_shooter, g_null_object_active);
     int count = commands.count;
     for (i = 0; i < count;) {
         if (IS_IN(((UnitCommand *)commands.elements[i])->target_object, level)) {
@@ -760,18 +760,18 @@ void CActive::own_leave_level(Level *level)
 
 // --- small ones -------------------------------------------------------------
 
-int CActive::LS_0040e020()
+int CActive::get_last_hit_tick()
 {
     return last_hit_tick;
 }
 
-int CActive::LS_004104a0()
+int CActive::is_seen_without_lights()
 {
     return ~entry_values[VALUE_UNIT_BITS] >> 2 & 1;
 }
 
 // Whether it has a weapon, or a second one on it, that fires as 10
-int CActive::LS_00415740()
+int CActive::has_weapon_firing_as_10()
 {
     for (int i = 0; i < 4; i++) {
         MapObject *weapon = child(i);
@@ -788,7 +788,7 @@ int CActive::LS_00415740()
     return 0;
 }
 
-void CActive::LS_00415d10(BYTE percent)
+void CActive::set_recycle_percent(BYTE percent)
 {
     recycle_percent = percent;
 }
@@ -830,7 +830,7 @@ extern "C" int __stdcall make_delayed_object(int entry, int x, int y, int layer,
     return 1;
 }
 
-extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer, int number,
+extern "C" int __stdcall make_delayed_object_by_name(const char *name, int x, int y, int layer, int number,
                                      int message, int player)
 {
     if (!name)
@@ -844,7 +844,7 @@ extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer,
 // Out of line, where the game calls it: no point yet
 Position::Position() : x(0), y(0), z(0) {}
 
-SortedFoundUnitArray *CActive::FUN_00413fa0()
+SortedFoundUnitArray *CActive::get_found_units()
 {
     return &g_found_units;
 }

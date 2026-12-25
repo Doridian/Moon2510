@@ -16,19 +16,19 @@ WeatherFlake *WeatherFlake::construct()
 }
 
 // What the compiler makes an array of objects with
-extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
-                                       WeatherFlake *(WeatherFlake::*construct)());
+extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
+                                            WeatherFlake *(WeatherFlake::*construct)());
 
 static __forceinline void construct_elements(WeatherCell *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
         if (elements)
-            FUN_00401000(elements->flakes, sizeof(WeatherFlake), 40,
-                         &WeatherFlake::construct);
+            call_for_elements(elements->flakes, sizeof(WeatherFlake), 40,
+                              &WeatherFlake::construct);
 }
 
-extern "C" WordArray DAT_00a20318[3];       // the cells in sight's index in the next, a view each
+extern "C" WordArray g_weather_cell_indices[3];  // the cells in sight's index in the next, a view each
 extern "C" WeatherCellArray g_weather_flakes[3];  // their flakes
 
 extern "C" int g_has_terrain;           // there's a terrain
@@ -46,8 +46,8 @@ extern "C" float g_screen_middle_y;
 extern "C" Colour g_rain_low_colour;
 extern "C" Colour g_rain_high_colour;
 // and the snow's, at a flake's corner and its others
-extern "C" Colour DAT_00a20430;
-extern "C" Colour DAT_00a20420;
+extern "C" Colour g_snow_colour;
+extern "C" Colour g_snow_end_colour;
 
 // The flakes kept for the current view made to be of the cells now in
 // sight: a cell seen before keeps its own, the others get those of the
@@ -69,7 +69,7 @@ extern "C" void keep_flakes_in_sight()
     unsigned old_width = old_right - old_left;
     unsigned old_cells = (old_bottom - old_top) * old_width;
     if (old_cells < cells) {
-        array_set_size_step(&DAT_00a20318[view], cells, -1, 1);
+        array_set_size_step(&g_weather_cell_indices[view], cells, -1, 1);
         if (g_weather_flakes[view].count < (int)cells)
             array_set_size_step(&g_weather_flakes[view], cells, -1, 1);
         for (unsigned i = old_cells; i < cells; i++) {
@@ -86,8 +86,8 @@ extern "C" void keep_flakes_in_sight()
         for (unsigned y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
             int cell = (y - g_drawn_top) * width - g_drawn_left + x;
             if (x >= old_left && x < old_right && y >= old_top && y < old_bottom) {
-                DAT_00a20318[view].elements[cell] |=
-                    DAT_00a20318[view].elements[(y - old_top) * old_width - old_left + x] << 16;
+                g_weather_cell_indices[view].elements[cell] |=
+                    g_weather_cell_indices[view].elements[(y - old_top) * old_width - old_left + x] << 16;
             } else {
                 // The next one that isn't of a cell seen then and now
                 int kept;
@@ -100,7 +100,7 @@ extern "C" void keep_flakes_in_sight()
                         && at_y < (unsigned)g_drawn_bottom;
                     next++;
                 } while (kept);
-                DAT_00a20318[view].elements[cell] |= (next - 1) << 16;
+                g_weather_cell_indices[view].elements[cell] |= (next - 1) << 16;
                 g_weather_flakes[view].elements[next - 1].cell_x = x;
                 g_weather_flakes[view].elements[next - 1].cell_y = y;
             }
@@ -115,7 +115,7 @@ extern "C" void keep_flakes_in_sight()
         }
     }
     for (unsigned i = 0; i < cells; i++)
-        DAT_00a20318[view].elements[i] = DAT_00a20318[view].elements[i] >> 16;
+        g_weather_cell_indices[view].elements[i] = g_weather_cell_indices[view].elements[i] >> 16;
 }
 
 // A colour as the renderer takes it: none over its largest value, and the
@@ -216,9 +216,9 @@ static __forceinline void put(ScreenPoint &point, float x, float y, float depth)
 
 // The rain drawn, a triangle a drop, a pixel wide at its lower end; and moved
 // on by the wind
-extern "C" void FUN_0060c280()
+extern "C" void draw_falling_rain()
 {
-    if (!g_has_terrain || !g_draws_rain || !g_current_level->FUN_00568110() || g_drawn_top == -1)
+    if (!g_has_terrain || !g_draws_rain || !g_current_level->is_raining() || g_drawn_top == -1)
         return;
     keep_flakes_in_sight();
     int view = g_view_index;
@@ -243,7 +243,7 @@ extern "C" void FUN_0060c280()
         for (unsigned y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
             unsigned most = thick(x, y);
             WeatherCell *flakes = &g_weather_flakes[view].elements[
-                DAT_00a20318[view].elements[(y - g_drawn_top) * width - g_drawn_left + x]];
+                g_weather_cell_indices[view].elements[(y - g_drawn_top) * width - g_drawn_left + x]];
             if (g_weather_moves && flakes->flake_count < most)
                 add_flake(flakes, x, y, highest);
             for (unsigned i = 0; i < flakes->flake_count; i++) {
@@ -288,9 +288,9 @@ extern "C" void FUN_0060c280()
 
 // The snow drawn, a triangle a flake, two to six pixels wide by how near it
 // is; and moved on by the wind
-extern "C" void FUN_0060cab0()
+extern "C" void draw_falling_snow()
 {
-    if (!g_has_terrain || !g_draws_snow || !g_current_level->FUN_00568120() || g_drawn_top == -1)
+    if (!g_has_terrain || !g_draws_snow || !g_current_level->is_snowing() || g_drawn_top == -1)
         return;
     keep_flakes_in_sight();
     int view = g_view_index;
@@ -302,8 +302,8 @@ extern "C" void FUN_0060cab0()
     float wind_x = rounded(g_current_level->weather_move_x * step * 0.025f);
     float wind_y = rounded(g_current_level->weather_move_y * step * 0.025f);
     float fall = rounded(step * -0.05f);
-    Colour color = DAT_00a20430;
-    Colour end = DAT_00a20420;
+    Colour color = g_snow_colour;
+    Colour end = g_snow_end_colour;
     limit_color(color);
     take_color(color);
     take_color(end);
@@ -314,7 +314,7 @@ extern "C" void FUN_0060cab0()
         for (unsigned y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
             unsigned most = thick(x, y);
             WeatherCell *flakes = &g_weather_flakes[view].elements[
-                DAT_00a20318[view].elements[(y - g_drawn_top) * width - g_drawn_left + x]];
+                g_weather_cell_indices[view].elements[(y - g_drawn_top) * width - g_drawn_left + x]];
             if (g_weather_moves && flakes->flake_count < most)
                 add_flake(flakes, x, y, highest);
             for (unsigned i = 0; i < flakes->flake_count; i++) {

@@ -8,25 +8,25 @@
 
 // The commands a key can be given, and each one's place among them by its
 // number
-struct Type_007422a8 {
+struct CommandKeyEntry {
     int command_number;                 // its number
     DWORD command_bits;                 // bits; 0: given as the key's pressed, 1: as it's
                                         // let go of; 3: whatever else is held down; 4: it has
                                         // keys
-    const char *field_8;                // its name's key in the language table
-    int field_c;                        // the keys it has at first
-    int field_10;
+    const char *name_key;               // its name's key in the language table
+    int first_key;                      // the keys it has at first
+    int first_held_key;
 };
-extern "C" const Type_007422a8 g_command_table[210];
+extern "C" const CommandKeyEntry g_command_table[210];
 extern "C" int g_command_places[0x196];  // the places by number, or -1
 
 // The keys given now, by the commands' places
-struct Type_0075eb70 {
+struct CommandKey {
     int command_number;                 // 0: none
     int key;                            // the key, or 0
     int held_key;                       // the one held with it, or 0
 };
-extern "C" Type_0075eb70 g_command_keys[210];
+extern "C" CommandKey g_command_keys[210];
 
 // The options as their window has them, and as a player's file does (0xa84
 // bytes; src/options.cpp fills them and puts them into force): the keys at
@@ -62,19 +62,19 @@ struct Options {
     int interface_volume;
     int weather_volume;
     int ticks_a_turn;                   // of a game of many: what the commands 0xac
-    int field_60;                       // and 0xad set
+    int ticks_between_messages;         // and 0xad set
     float wheel_zoom_speed;             // how fast the wheel zooms
     DWORD talk_bits;                    // bits 0 and 1 of the talks
     char scheme_name[0x3c];             // the interface's scheme
     int minutes_between_saves;          // minutes between the saves of its own
-    Type_0075eb70 keys[210];            // the keys, by the commands' places
+    CommandKey keys[210];               // the keys, by the commands' places
 };
 
 extern "C" unsigned g_forbidden_commands;  // what the scripts keep the player from:
                                         // bits 0 to 2 the commands 153, 152 and 154
 
 extern "C" BYTE g_keyboard[256];          // the keyboard's state (DirectInput's: 0x80 down)
-extern "C" int dialog_command_key();    // the first of the six keys of DAT_00743028 that's
+extern "C" int dialog_command_key();    // the first of the six keys of g_dialog_keys that's
                                         // down, or 0
 
 #endif

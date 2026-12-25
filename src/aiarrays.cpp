@@ -65,13 +65,13 @@ void ObjectPair::destruct()
     this->~ObjectPair();
 }
 
-OrderedProduct &OrderedProduct::FUN_0058fff0(const OrderedProduct &other)
+OrderedProduct &OrderedProduct::assign_called(const OrderedProduct &other)
 {
     *this = other;
     return *this;
 }
 
-BuildingPlan &BuildingPlan::FUN_0058fda0(const BuildingPlan &other)
+BuildingPlan &BuildingPlan::assign_called(const BuildingPlan &other)
 {
     *this = other;
     return *this;
@@ -93,12 +93,12 @@ static __forceinline void destruct_held(A *array, const Template *)
 
 void BuildingPlanArray::destruct()
 {
-    destruct_held(this, (Class_0073abd0 *)0);
+    destruct_held(this, (BuildingPlanArrayBase *)0);
 }
 
 void ObjectPairArray::destruct()
 {
-    destruct_held(this, (Class_0073abf0 *)0);
+    destruct_held(this, (ObjectPairArrayBase *)0);
 }
 
 template <class A, class Template>
@@ -114,7 +114,7 @@ static __forceinline void destruct_plain(A *array, const Template *)
 
 void WantedUnitArray::destruct()
 {
-    destruct_plain(this, (Class_0073abe0 *)0);
+    destruct_plain(this, (WantedUnitArrayBase *)0);
 }
 
 // The same for arrays of references
@@ -132,7 +132,7 @@ static __forceinline void destruct_references(A *array, const Template *)
 
 void CountedObjectArray::destruct()
 {
-    destruct_references(this, (Class_0073ac00 *)0);
+    destruct_references(this, (CountedObjectArrayBase *)0);
 }
 
 void VehicleArray::destruct()
@@ -142,7 +142,7 @@ void VehicleArray::destruct()
 
 void UnitListArray::destruct()
 {
-    destruct_references(this, (Class_00733c90 *)0);
+    destruct_references(this, (UnitListArrayBase *)0);
 }
 
 // The array template's own deleting destructors, by its element
@@ -154,39 +154,39 @@ static __forceinline A *delete_if(A *array, unsigned flags)
     return array;
 }
 
-CountedObjectArray *CountedObjectArray::FUN_0058fb30(unsigned flags)
+CountedObjectArray *CountedObjectArray::base_deleting_destructor(unsigned flags)
 {
-    destruct_references(this, (Class_0073ac00 *)0);
+    destruct_references(this, (CountedObjectArrayBase *)0);
     return delete_if(this, flags);
 }
 
-OrderedBuildingArray *OrderedBuildingArray::FUN_0058fbc0(unsigned flags)
+OrderedBuildingArray *OrderedBuildingArray::base_deleting_destructor(unsigned flags)
 {
     destruct_held(this, (OrderedBuildingArrayInUse *)0);
     return delete_if(this, flags);
 }
 
-OrderedProductArray *OrderedProductArray::FUN_0058fc50(unsigned flags)
+OrderedProductArray *OrderedProductArray::base_deleting_destructor(unsigned flags)
 {
     destruct_held(this, (OrderedProductArrayInUse *)0);
     return delete_if(this, flags);
 }
 
-BuildingPlanArray *BuildingPlanArray::FUN_0058fd10(unsigned flags)
+BuildingPlanArray *BuildingPlanArray::base_deleting_destructor(unsigned flags)
 {
-    destruct_held(this, (Class_0073abd0 *)0);
+    destruct_held(this, (BuildingPlanArrayBase *)0);
     return delete_if(this, flags);
 }
 
-WantedUnitArray *WantedUnitArray::FUN_0058fe10(unsigned flags)
+WantedUnitArray *WantedUnitArray::base_deleting_destructor(unsigned flags)
 {
-    destruct_plain(this, (Class_0073abe0 *)0);
+    destruct_plain(this, (WantedUnitArrayBase *)0);
     return delete_if(this, flags);
 }
 
-ObjectPairArray *ObjectPairArray::FUN_0058fe50(unsigned flags)
+ObjectPairArray *ObjectPairArray::base_deleting_destructor(unsigned flags)
 {
-    destruct_held(this, (Class_0073abf0 *)0);
+    destruct_held(this, (ObjectPairArrayBase *)0);
     return delete_if(this, flags);
 }
 
@@ -235,7 +235,7 @@ static __forceinline void read_start(A *array, Stream *stream, int &count, int &
     array->count = array->room = 0;
 }
 
-int OrderedBuildingArray::FUN_0058e2d0(Stream *stream)
+int OrderedBuildingArray::read(Stream *stream)
 {
     int count, grow;
     read_start(this, stream, count, grow);
@@ -250,7 +250,7 @@ int OrderedBuildingArray::FUN_0058e2d0(Stream *stream)
     return 1;
 }
 
-int OrderedBuildingArray::FUN_0058e470(Stream *stream)
+int OrderedBuildingArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -264,7 +264,7 @@ int OrderedBuildingArray::FUN_0058e470(Stream *stream)
     return 1;
 }
 
-int OrderedProductArray::FUN_0058e530(Stream *stream)
+int OrderedProductArray::read(Stream *stream)
 {
     int count, grow;
     read_start(this, stream, count, grow);
@@ -272,7 +272,7 @@ int OrderedProductArray::FUN_0058e530(Stream *stream)
         OrderedProduct entry;
         read_held(stream, entry.maker);
         read_value(stream, entry.role);
-        read_value(stream, entry.field_8);
+        read_value(stream, entry.record_id);
         read_value(stream, entry.field_c);
         read_held(stream, entry.field_10);
         read_value(stream, entry.building_number);
@@ -281,7 +281,7 @@ int OrderedProductArray::FUN_0058e530(Stream *stream)
     return 1;
 }
 
-int OrderedProductArray::FUN_0058e780(Stream *stream)
+int OrderedProductArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
@@ -289,7 +289,7 @@ int OrderedProductArray::FUN_0058e780(Stream *stream)
         const Element &entry = elements[i];
         stream->write_object(entry.maker);
         write_value(stream, entry.role);
-        write_value(stream, entry.field_8);
+        write_value(stream, entry.record_id);
         write_value(stream, entry.field_c);
         stream->write_object(entry.field_10);
         write_value(stream, entry.building_number);
@@ -297,56 +297,56 @@ int OrderedProductArray::FUN_0058e780(Stream *stream)
     return 1;
 }
 
-int BuildingPlanArray::FUN_0058e880(Stream *stream)
+int BuildingPlanArray::read(Stream *stream)
 {
     int count, grow;
     read_start(this, stream, count, grow);
     for (int i = 0; i < count; i++) {
         BuildingPlan entry;
-        read_value(stream, entry.field_0);
+        read_value(stream, entry.plan_kind);
         read_value(stream, entry.building_kind);
         read_value(stream, entry.building_number);
         read_held(stream, entry.field_c);
         read_value(stream, entry.near_x);
         read_value(stream, entry.near_y);
-        read_value(stream, entry.field_18);
+        read_value(stream, entry.wanted_parts);
         read_value(stream, entry.field_1c);
         add_element(this, entry);
     }
     return 1;
 }
 
-int BuildingPlanArray::FUN_0058eaa0(Stream *stream)
+int BuildingPlanArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
         const Element &entry = elements[i];
-        write_value(stream, entry.field_0);
+        write_value(stream, entry.plan_kind);
         write_value(stream, entry.building_kind);
         write_value(stream, entry.building_number);
         stream->write_object(entry.field_c);
         write_value(stream, entry.near_x);
         write_value(stream, entry.near_y);
-        write_value(stream, entry.field_18);
+        write_value(stream, entry.wanted_parts);
         write_value(stream, entry.field_1c);
     }
     return 1;
 }
 
-int WantedUnitArray::FUN_0058eca0(Stream *stream)
+int WantedUnitArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);
     for (int i = 0; i < count; i++) {
         const Element &entry = elements[i];
         write_value(stream, entry.role);
-        write_value(stream, entry.field_0);
+        write_value(stream, entry.building_number);
     }
     return 1;
 }
 
-int ObjectPairArray::FUN_00438510(Stream *stream)
+int ObjectPairArray::read(Stream *stream)
 {
     int count, grow;
     read_start(this, stream, count, grow);
@@ -359,7 +359,7 @@ int ObjectPairArray::FUN_00438510(Stream *stream)
     return 1;
 }
 
-int ObjectPairArray::FUN_00438710(Stream *stream)
+int ObjectPairArray::write(Stream *stream)
 {
     write_value(stream, count);
     write_value(stream, grow_by);

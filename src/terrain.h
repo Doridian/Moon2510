@@ -21,15 +21,15 @@ struct DrawnView {
     // (src/camera.cpp)
     void set_place(const RECT *place, int camera);
 
-    float field_0;                      // its height over its width
-    float field_4;                      // its middle
-    float field_8;
+    float height_over_width;            // its height over its width
+    float middle_x;                     // its middle
+    float middle_y;
     RECT screen_place;
     float left_float;                   // the same as floats, y as the renderer has it
     float top_float;
     float right_float;
     float bottom_float;
-    float field_2c;                     // its share of the screen's width
+    float screen_width_share;           // its share of the screen's width
     int camera_index;                   // its camera's record in g_camera_records
     int is_shown;                       // whether it's shown
     RECT room;
@@ -62,7 +62,7 @@ extern "C" DrawnViewArray g_drawn_views;
 // same whatever computes them. The bits are copied as an integer because VC6
 // goes on with the unrounded value in the FPU after a store, even to a
 // volatile float.
-union Type_00609d70 {
+union StoredFloat {
     float value;
     DWORD bits;
 };
@@ -72,7 +72,7 @@ __forceinline float rounded(double value) { return in_memory((float)value); }
 #else
 __forceinline float rounded(double value)
 {
-    Type_00609d70 stored, copy;
+    StoredFloat stored, copy;
     stored.value = (float)value;
     copy.bits = stored.bits;
     return copy.value;
@@ -137,7 +137,7 @@ public:
     static const Vftable vftable;
 
     typedef CellLook Element;
-    void FUN_00618b90(int size, int step, int free);    // the size, as MatrixArray's
+    void set_size_called(int size, int step, int free);  // the size, as MatrixArray's
 
     CellLook *elements;                 // the elements
     int count;                          // how many
@@ -155,7 +155,7 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_004bd970(int size, int step, int free);    // the size
+    void set_size_called(int size, int step, int free);  // the size
 
     typedef LightColour Element;
 
@@ -180,7 +180,7 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_004741c0(int size, int step, int free);    // the size
+    void set_size_called(int size, int step, int free);  // the size
 
     typedef WaterColour Element;
 
@@ -191,7 +191,7 @@ public:
 };
 
 // A cell's shadow, and its point on the screen where the water is drawn
-struct Type_0073b0a0 {
+struct ShownCorner {
     ScreenPoint screen_point;           // set where the water is drawn, and the heights reached
     float sunlight;                     // how much of the sun gets there, 0 to 1
 };
@@ -205,9 +205,9 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_004741c0(int size, int step, int free);    // the size
+    void set_size_called(int size, int step, int free);  // the size
 
-    Type_0073b0a0 *elements;
+    ShownCorner *elements;
     int count;
     int room;
     int grow_by;
@@ -336,20 +336,20 @@ static Texture *const g_null_texture_terrain = 0;  // no texture
 
 // They're loaded, all but the arrows', the kinds' and the resources', for a
 // level with this tile set. Always 1.
-extern "C" int __stdcall FUN_00609c10(const char *tiles);
+extern "C" int __stdcall load_terrain_textures(const char *tiles);
 // The ground drawn, if it's to be. Those three are loaded the first time
 // they're shown.
-extern "C" void FUN_00612c80();
+extern "C" void draw_ground();
 // The fog of each cell in sight, and how far it is
-extern "C" void FUN_00617cc0();
+extern "C" void find_cell_fog();
 // Shows where the height to stand on isn't the ground's
-extern "C" void FUN_00615020();
+extern "C" void draw_reached_heights();
 // The tunnels' walls drawn, when they're to be see-through
-extern "C" void FUN_006111e0();
+extern "C" void draw_transparent_tunnel_walls();
 // The water drawn, in a level whose liquid isn't lava
-extern "C" void FUN_00612f30();
+extern "C" void draw_water();
 // The lava drawn, in a level that has it for water
-extern "C" void FUN_00615a90();
+extern "C" void draw_lava();
 // Whether two cells are lit the same
 extern "C" int __stdcall are_lit_alike(const CellLook *a, const CellLook *b);
 // A point of the map (in tiles) as the camera sees it: x and y on the
@@ -357,10 +357,10 @@ extern "C" int __stdcall are_lit_alike(const CellLook *a, const CellLook *b);
 extern "C" void __stdcall project_point(ScreenPoint *point, float x, float y, float z);
 
 // The terrain's start and its end; the search for the cell under the mouse
-extern "C" int FUN_00617070();
-extern "C" int FUN_006171b0();
-extern "C" void FUN_0060a5f0();
-extern "C" void FUN_0060a620();
+extern "C" int start_terrain();
+extern "C" int end_terrain();
+extern "C" void start_finding_tile_under_mouse();
+extern "C" void stop_finding_tile_under_mouse();
 
 // A point on the screen
 struct ScreenPosition {
@@ -378,7 +378,7 @@ extern "C" int __stdcall is_in_triangle(const ScreenPosition *a, const ScreenPos
                                         const ScreenPosition *c, const ScreenPosition *point, int front);
 
 // A light of a tunnel's cell (0x18 bytes)
-struct Type_0060d380_light {
+struct TunnelLight {
     int is_there;                   // it has this one
     float place[2];                     // where: x, y
     LightColour colour;                 // its colour
@@ -393,7 +393,7 @@ struct TunnelCellLook {
         BYTE unknown_10[4];
         float scaled_brightness;        // the last value, times a colour's largest
     } points[6];
-    Type_0060d380_light lights[2];      // its lights
+    TunnelLight lights[2];              // its lights
 };
 extern "C" TunnelCellLook g_tunnel_looks[64];
 extern "C" int LoadTunnelsAtd();
@@ -428,7 +428,7 @@ extern "C" int prepare_seen_cells();
 extern "C" void __stdcall add_ground_light(int x, int y, const LightColour *color, float bright);
 extern "C" void __stdcall add_tunnel_light(int x, int y, const LightColour *color, float bright);
 // Around a point in the air:
-extern "C" void __stdcall FUN_00617610(int x, int y, int z, float red, float green, float blue);
+extern "C" void __stdcall add_light_from_height(int x, int y, int z, float red, float green, float blue);
 // Along a line, added to what's there:
 extern "C" void __stdcall add_light_line(int x1, int y1, int x2, int y2, float red, float green,
                                          float blue);

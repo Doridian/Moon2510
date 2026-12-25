@@ -21,11 +21,11 @@ static __forceinline Shot *make_shot(int entry)
 }
 
 // On what stands there; half a tile above it if that has a shield left
-void Weather::FUN_0056fe20(Position *position, int entry)
+void Weather::make_lightning_shot(Position *position, int entry)
 {
     CountedObject *object = 0;
     BYTE facing[3] = { 0, 0, 0 };
-    FUN_00548d30(position->tile_x(), position->tile_y(), 0, &object);
+    hittable_object_at(position->tile_x(), position->tile_y(), 0, &object);
     int part = 0;
     if (object && IS_A(object, OBJECT_ACTIVE)
         && ((PlacedObject *)object)->GetShield() > 0) {
@@ -39,7 +39,7 @@ void Weather::FUN_0056fe20(Position *position, int entry)
     if (object) {
         Position nearest(0, 0, 0);
         int at = ((PlacedObject *)object)->nearest_target_point(position, &nearest);
-        shot->FUN_0049d400(object, position, at, part);
+        shot->aim_at_given_point(object, position, at, part);
     } else
         shot->aim_at_position(position);
     if (object)
@@ -48,7 +48,7 @@ void Weather::FUN_0056fe20(Position *position, int entry)
 }
 
 // As far as the way is long
-void Weather::FUN_0056ff90(Position *from, Position *to, int entry)
+void Weather::make_meteor_shot(Position *from, Position *to, int entry)
 {
     BYTE facing[3] = { 0, 0, 0 };
     Shot *shot = make_shot((meteor_entries & 0xffff0000) + entry);

@@ -11,8 +11,8 @@
 
 extern "C" int g_is_one_level_file;
 extern "C" int g_statistics_race;       // the interface's player's race
-extern "C" int g_statistics_lost;       // FUN_0046a1c0's lost
-extern "C" int DAT_00767b34;
+extern "C" int g_statistics_lost;       // take_mission_records's lost
+extern "C" int g_all_due_next_tick;
 extern "C" int DAT_00767b38;
 
 extern "C" void __stdcall clear_player_from_level(int player);  // a player's things destroyed
@@ -25,18 +25,18 @@ static __forceinline void destruct_elements(PartStatistics *elements, int count)
     }
 }
 
-extern "C" int __cdecl FUN_0046a400()
+extern "C" int __cdecl clear_game_state()
 {
     g_game_state = GAME_NOT_YET;
     g_is_one_level_file = 0;
     g_statistics_race = 0;
     g_statistics_lost = 0;
-    DAT_00767b34 = 0;
+    g_all_due_next_tick = 0;
     DAT_00767b38 = 0;
     return 1;
 }
 
-extern "C" void __cdecl FUN_0046a140()
+extern "C" void __cdecl clear_mission_records()
 {
     if (g_mission_records.elements) {
         destruct_elements(g_mission_records.elements, g_mission_records.count);
@@ -50,7 +50,7 @@ extern "C" void __cdecl FUN_0046a140()
 
 // The records taken at a level's end: a player's things destroyed first, if
 // one's given, then each player's part's in the surface
-extern "C" void __stdcall FUN_0046a1c0(int lost, int player)
+extern "C" void __stdcall take_mission_records(int lost, int player)
 {
     g_mission_records.set_size(0, -1, 1);
     g_statistics_race = 0;
@@ -62,12 +62,12 @@ extern "C" void __stdcall FUN_0046a1c0(int lost, int player)
     g_statistics_lost = lost;
     for (int i = 0; i < 16; i++)
         if (g_players[i] && g_players[i]->part_in(0)
-            && g_players[i]->part_in(0)->field_130) {
-            const PartStatistics *record = g_players[i]->part_in(0)->FUN_004c93a0();
+            && g_players[i]->part_in(0)->is_in_statistics) {
+            const PartStatistics *record = g_players[i]->part_in(0)->bring_statistics_up_to_date();
             int index = g_mission_records.count;
             if (index >= g_mission_records.count)
                 g_mission_records.set_size(index + 1, -1, 1);
-            g_mission_records.elements[index].FUN_0046b270(record);
+            g_mission_records.elements[index].assign(record);
         }
     if (g_interface && g_interface->get_part())
         g_statistics_race = g_interface->get_part()->player->race;

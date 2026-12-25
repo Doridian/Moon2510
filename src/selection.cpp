@@ -78,7 +78,7 @@ static __forceinline CountedObject *at(const ListSlot *slot, int i)
 // Whether a list has a live element, the ones before it that aren't let go of
 static __forceinline int live(ListSlot *slot)
 {
-    slot->FUN_00495e80();
+    slot->drop_dead();
     return slot->array != 0;
 }
 
@@ -128,7 +128,7 @@ static __forceinline void put(WideText &string, const WCHAR *text)
 
 // --- the list ---------------------------------------------------------------
 
-void ListSlot::FUN_00495e80()
+void ListSlot::drop_dead()
 {
     if (!array)
         return;
@@ -242,7 +242,7 @@ void GameInterface::unit_list_changed(UnitList *unit, CountedObject *left)
         object->set_told(1, 0);
 }
 
-int GameInterface::FUN_0048d520()
+int GameInterface::has_painting_vehicle()
 {
     int i = -1;
     while (List<Inline>::next_live(selected[level_index].array, i)) {
@@ -298,9 +298,9 @@ static __forceinline void add_command(SelectionCommandArray *commands, int numbe
     MenuCommand command;
     command.command_type = number;
     command.has_second_name = 0;
-    command.field_8 = 0;
-    command.field_c = is_special;
-    command.field_10 = 1;
+    command.units_differ = 0;
+    command.is_hidden = is_special;
+    command.works_by_key = 1;
     put(command.command_name, text);
     command.parameter = 0;
     command.key = value;
@@ -376,12 +376,12 @@ void GameInterface::find_commands()
                         g_command_remove_unit_from_special_tab_description_text.buffer->text, 1);
         }
     }
-    if (part->FUN_004c9000() && has_mixed_vehicles()) {
+    if (part->has_ally_with_ai() && has_mixed_vehicles()) {
         int levels = 0;
         for (int j = 0; j < 4; j++)
             if (g_levels[j])
                 levels++;
-        if (levels <= 1 && part->player->field_28c) {
+        if (levels <= 1 && part->player->can_give_units) {
             START_STATIC(g_command_give_units_text, g_find_commands_statics, 0x40,
                          destruct_command_give_units_text)
             START_STATIC(g_command_give_units_description_text, g_find_commands_statics, 0x80,
@@ -478,7 +478,7 @@ void GameInterface::drop_gone_from_groups()
 
 // --- what a rectangle holds -------------------------------------------------
 
-extern "C" int __stdcall FUN_00495f50(CountedObject *const *element, CountedObject *object)
+extern "C" int __stdcall is_object_before(CountedObject *const *element, CountedObject *object)
 {
     return *element < object;
 }
@@ -566,7 +566,7 @@ int GameInterface::select_in_camera_rectangle(int x1, int y1, int x2, int y2, in
     int any_yet = 0;
     WORD bit = bit_of(part);
     rows_of_rectangle(&part->get_level()->edges, x1, y1, x2, y2, camera, g_shown_tile_rows);
-    FUN_004812f0(g_shown_tile_rows, g_shown_cell_rows);
+    cell_spans_of(g_shown_tile_rows, g_shown_cell_rows);
     for (int row = 0; row < 64; row++)
         if (g_shown_cell_rows[row].first != -1) {
             int first = g_shown_cell_rows[row].first;
@@ -688,7 +688,7 @@ __forceinline CActive *GameInterface::own_building()
 }
 
 // The cursor over a tile, by its number in g_cursors_texture: 1 where nothing can be ordered
-int GameInterface::FUN_00481c60(int x, int y)
+int GameInterface::cursor_of_tile(int x, int y)
 {
     int layer = !is_camera_on_surface(-1);
     RECT edges = part->get_level()->edges;
@@ -741,7 +741,7 @@ int GameInterface::FUN_00481c60(int x, int y)
 }
 
 // And over an object, by what it is, whose, and whether what is selected reaches it
-int GameInterface::FUN_00481e10(MapObject *over)
+int GameInterface::cursor_of_object(MapObject *over)
 {
     CActive *object = (CActive *)over;
     int reaches = 1;
@@ -866,7 +866,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
         else if (bit_of(object->player_part()) != bit_of(part))
             index = 0x3a;
         else
-            index = ((Transport *)object)->FUN_005589d0() ? 0x37 : 0x38;
+            index = ((Transport *)object)->can_take_vehicle() ? 0x37 : 0x38;
     } else if (is_kind(object, 0x40101)) {
         if (its_enemy(part, object))
             index = !(object->entry_values[0x4c / 4] & 8) && reaches ? 0x3b : 0x3a;
@@ -886,7 +886,7 @@ int GameInterface::FUN_00481e10(MapObject *over)
 
 // --- the cursor's number and the buildings' tips ----------------------------
 
-extern "C" int DAT_00745378[48];          // by cursor, its number to draw
+extern "C" int g_cursor_images[48];       // by cursor, its number to draw
 extern "C" int g_building_tips_shown;   // whether buildings have tips
 extern "C" int g_mouse_slack;           // how far the mouse can move and still be on one
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
@@ -969,7 +969,7 @@ static __forceinline int live_inline(ListSlot *slot)
 int GameInterface::cursor_over_tile(int x, int y)
 {
     CLOSE_TIP(clear_window)
-    int number = DAT_00745378[FUN_00481c60(x, y)];
+    int number = g_cursor_images[cursor_of_tile(x, y)];
     int shift = 8;
     if (recording_state) {
         shift = 0x10;
@@ -1045,7 +1045,7 @@ static __forceinline int apart(int first, int second)
 // calls, the building's name is shown
 int GameInterface::cursor_over_object(MapObject *object)
 {
-    int number = DAT_00745378[FUN_00481e10(object)];
+    int number = g_cursor_images[cursor_of_object(object)];
     int shift = 8;
     if (recording_state) {
         shift = 0x10;
@@ -1174,9 +1174,9 @@ static __forceinline int fits(CActive *object, BYTE by, unsigned chassis, unsign
     case 2:
         return object->flies();
     case 3:
-        return object->FUN_00546c40_s294() & 1;
+        return object->weapon_kinds() & 1;
     case 4:
-        return ~object->FUN_00546c40_s294() & 1;
+        return ~object->weapon_kinds() & 1;
     case 5:
         return chassis == (object->entry_id & 0xffff0000)
             && (first == -1 && !object->child(0)
@@ -1248,7 +1248,7 @@ int GameInterface::select_like(BYTE by, BYTE how, MapObject *like)
 #define STAYS()                                                                 \
     (DIALOG(16) || DIALOG(17) || DIALOG(20) || DIALOG(22) || DIALOG(10) || DIALOG(12)   \
      || DIALOG(14)                                                              \
-     || DIALOG(18) && (((GiftDialog *)dialog)->FUN_0062f4c0() == 1              \
+     || DIALOG(18) && (((GiftDialog *)dialog)->get_is_money() == 1              \
                        || some(&selected[level_index])))
 
 // What the interface shows of what's selected, again; mouse: what the mouse
@@ -1421,13 +1421,13 @@ int GameInterface::left_released_on_map(const Position *position, int b)
 
 // The orders the mouse gives, by the cursor shown: over a tile and over an
 // object. 2 is none, 0x34 the one chosen (click_command).
-struct Type_0072e86c {
-    WORD field_0;                       // over a tile
-    WORD field_2;                       // over an object
+struct CursorOrders {
+    WORD over_tile;                     // over a tile
+    WORD over_object;                   // over an object
 };
-extern "C" const Type_0072e86c DAT_0072e86c[48];
+extern "C" const CursorOrders g_orders_by_cursor[48];
 extern "C" CommandType *__stdcall command_type_of(int type);    // a command's entry
-extern "C" int DAT_0075e650;            // the place of the command 0xa2, held down to go on
+extern "C" int g_extended_selection_key_place;  // the place of the command 0xa2, held down to go on
                                         // putting the same building
 
 // How long the cursor shows an order was given, by the order
@@ -1457,7 +1457,7 @@ static __forceinline void tile_of(Position &tile, const Position &position)
     at.x >>= 8;
     at.y >>= 8;
     at.z >>= 13;
-    tile.FUN_0042cb30(&at);
+    tile.assign_called(&at);
 }
 
 // Whether an order can be given in a layer, by its entry's field_5: 3 in
@@ -1470,7 +1470,7 @@ static __forceinline int fits_layer(int where, int layer)
 void GameInterface::left_clicked_object(Held<MapObject> object)
 {
     int cursor;
-    switch (cursor = FUN_00481e10(object.object)) {
+    switch (cursor = cursor_of_object(object.object)) {
     case 0:
         break;
     case 1:
@@ -1485,7 +1485,7 @@ void GameInterface::left_clicked_object(Held<MapObject> object)
         Position found(Position::unset);
         tile_of(found, object.object->position);
         Position tile(&found);
-        WORD type = DAT_0072e86c[cursor].field_2;
+        WORD type = g_orders_by_cursor[cursor].over_object;
         if (type == 0x40)
             type = click_command;
         if (type == 2)
@@ -1537,7 +1537,7 @@ void GameInterface::left_clicked_object(Held<MapObject> object)
 void GameInterface::tile_right_clicked(int x, int y)
 {
     int cursor;
-    switch (cursor = FUN_00481c60(x, y)) {
+    switch (cursor = cursor_of_tile(x, y)) {
     case 0:
         return;
     case 1:
@@ -1551,7 +1551,7 @@ void GameInterface::tile_right_clicked(int x, int y)
         if (ANOTHERS(first))
             return;
     }
-    WORD type = DAT_0072e86c[cursor].field_0;
+    WORD type = g_orders_by_cursor[cursor].over_tile;
     if (type == 0x40)
         type = click_command;
     if (type == 2)
@@ -1575,7 +1575,7 @@ void GameInterface::tile_right_clicked(int x, int y)
 
 void GameInterface::hide_mouse_marks()
 {
-    field_218 = 0;
+    is_putting_building = 0;
     has_building_to_order = 0;
     switch (mouse_state) {
     case 1:
@@ -1592,7 +1592,7 @@ void GameInterface::hide_mouse_marks()
 // The same, inline
 static __forceinline void leave(GameInterface *game)
 {
-    game->field_218 = 0;
+    game->is_putting_building = 0;
     game->has_building_to_order = 0;
     switch (game->mouse_state) {
     case 1:
@@ -1655,7 +1655,7 @@ void GameInterface::order_building_put()
         command->parameters[4] = to.y;
         command->parameters[5] = to.z;
         if (has_building_to_order) {
-            command->field_1c = building_to_order;
+            command->entry = building_to_order;
             has_building_to_order = 0;
         }
         give_command(command, 0);
@@ -1677,7 +1677,7 @@ void GameInterface::order_building_put()
         command->parameters[1] = tile.y;
         command->parameters[2] = tile.z;
         command->parameters[3] = direction;
-        command->field_1c = index;
+        command->entry = index;
         give_command(command, 0);
         release(command);
         break;
@@ -1692,7 +1692,7 @@ void GameInterface::order_building_put()
         int border = part->get_level()->border;                                 \
         if (x > edges.left + border && x < edges.right - border - 1             \
             && y > edges.top + border && y < edges.bottom - border - 1          \
-            && FUN_00481c60(x, y) != 1) {                                       \
+            && cursor_of_tile(x, y) != 1) {                                     \
             clicked_frame = g_frame_count;                                      \
             clicked_cursor = 0x23;                                              \
             int again = -1;                                                     \
@@ -1732,7 +1732,8 @@ __forceinline int GameInterface::more()
 {
     if (part->player->race != RACE_LC)
         return recording_state != 0;
-    return DAT_0075e650 != -1 && g_keyboard[g_command_keys[DAT_0075e650].key] & 0x80;
+    return g_extended_selection_key_place != -1
+        && g_keyboard[g_command_keys[g_extended_selection_key_place].key] & 0x80;
 }
 
 void GameInterface::left_clicked()
@@ -1837,7 +1838,7 @@ int GameInterface::double_clicked_on_map(const Position *position, int b)
         return 1;
     MapObject *object = g_object_under_mouse;
     if (object && is_kind(object, OBJECT_VEHICLE) && is_of(object, part)
-        && FUN_00481e10(object) == 2) {
+        && cursor_of_object(object) == 2) {
         BYTE keys = held_keys();
         give_up_mouse_action(0);
         if (select_like(5, keys, object)) {
@@ -1874,8 +1875,8 @@ static __forceinline int entry_of(const BuildingGroups *building, int kind)
 
 // A building's entry before it's in the array, made by a call
 struct MadeEntry {
-    CountedObject *field_0;
-    GroupButtonArray field_4;
+    CountedObject *building;
+    GroupButtonArray group_buttons;
 };
 
 // The building selected alone has the vehicles of the kind the mouse is over
@@ -1897,22 +1898,22 @@ int GameInterface::set_group_for_made(int group)
     int place = place_of(this, building);
     if (place == -1) {
         MadeEntry made;
-        made.field_0 = 0;
-        made.field_4.construct();
-        hold(made.field_0, building);
+        made.building = 0;
+        made.group_buttons.construct();
+        hold(made.building, building);
         BuildingGroupsArray *buildings = &building_groups;
         int last = buildings->count;
         buildings->set_size(last + 1, -1, 1);
         BuildingGroups *to = &buildings->elements[last];
-        hold(to->building, made.field_0);
-        to->group_buttons.set_size(made.field_4.count, -1, 1);
+        hold(to->building, made.building);
+        to->group_buttons.set_size(made.group_buttons.count, -1, 1);
         GroupButton *out = to->group_buttons.elements;
-        const GroupButton *from = made.field_4.elements;
-        for (int count = made.field_4.count; count; count--)
+        const GroupButton *from = made.group_buttons.elements;
+        for (int count = made.group_buttons.count; count; count--)
             *out++ = *from++;
         place = last;
-        made.field_4.destruct();
-        let_go(made.field_0);
+        made.group_buttons.destruct();
+        let_go(made.building);
     }
     int entry = entry_of(&building_groups.elements[place], kind);
     if (entry == -1) {
@@ -1924,7 +1925,7 @@ int GameInterface::set_group_for_made(int group)
         entries->elements[entry] = made;
     }
     BuildingGroups *kept = &building_groups.elements[place];
-    int &goes = kept->group_buttons.elements[entry].field_4;
+    int &goes = kept->group_buttons.elements[entry].group_number;
     if (goes != group) {
         goes = group;
         if (page)
@@ -1943,7 +1944,7 @@ int GameInterface::set_group_for_made(int group)
     return 1;
 }
 
-extern "C" int __stdcall FUN_00484b70(int level, int view, int again);  // a level shown in a view
+extern "C" int __stdcall show_surface_in_view(int level, int view, int again);  // a level shown in a view
 
 // Whether an object is the one selected, by itself
 static __forceinline int selected_alone(GameInterface *game, CountedObject *object)
@@ -2001,14 +2002,14 @@ void GameInterface::press_page_object(CountedObject *pressed, int a, int ctrl, i
 // shown first if it's there
 #define TO_ITS_PLACE(object, camera)                                            \
     if (is_kind(object, OBJECT_UNIT_LIST))                                               \
-        object = ((UnitList *)object)->FUN_004c2f70();                          \
+        object = ((UnitList *)object)->get_given_unit();                        \
     if (!object)                                                                \
         return;                                                                 \
     Position place = object->position;                                          \
     int x = high_byte(place.x);                                                 \
     int y = high_byte(place.y);                                                 \
     if (place.z >> 13 != !is_camera_on_surface(-1))                             \
-        FUN_00484b70(!is_camera_on_surface(-1), -1, 0);                         \
+        show_surface_in_view(!is_camera_on_surface(-1), -1, 0);                 \
     if (!current_view())                                                        \
         return;                                                                 \
     Camera *shown = camera;                                                     \

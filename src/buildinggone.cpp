@@ -42,7 +42,7 @@ void Building::own_release_all()
     clear(raised_building, g_null_object_building);
     for (i = 0; i < 2; i++)
         clear(puff_sources[i], g_null_object_building);
-    clear(field_134, g_null_object_building);
+    clear(building_to_carry, g_null_object_building);
     clear(shot_in_silo, g_null_object_building);
     clear(money_transport, g_null_object_building);
     clear(linked_building, g_null_object_building);
@@ -52,7 +52,7 @@ void Building::own_release_all()
     }
     empty(supply_units);
     waiting_orders.set_size(0, -1, 1);
-    field_2c0.set_size(0, -1, 1);
+    orders_without_ammunition.set_size(0, -1, 1);
     if (object_pairs.elements) {
         HeldPair *gone = object_pairs.elements;
         for (int n = object_pairs.count; n; n--, gone++)
@@ -89,7 +89,7 @@ static __forceinline void remove_at(ObjectWithOrdersArray &waiting, int index)
     int move = waiting.count - (index + 1);
     ObjectWithOrders *gone = &waiting.elements[index];
     for (int n = 1; n; n--, gone++) {
-        gone->field_10.destruct();
+        gone->weapons_supplied.destruct();
         let_go(gone->object);
     }
     if (move)
@@ -120,18 +120,18 @@ void Building::own_leave_level(Level *level)
         } else
             i++;
     }
-    count = field_2c0.count;
+    count = orders_without_ammunition.count;
     for (i = 0; i < count;) {
-        if (is_of(field_2c0.elements[i].object, level)) {
-            remove_at(field_2c0, i);
+        if (is_of(orders_without_ammunition.elements[i].object, level)) {
+            remove_at(orders_without_ammunition, i);
             count--;
         } else
             i++;
     }
     count = object_pairs.count;
     for (i = 0; i < count;) {
-        if (is_of(object_pairs.elements[i].field_0, level)
-            || is_of(object_pairs.elements[i].field_4, level)) {
+        if (is_of(object_pairs.elements[i].unit, level)
+            || is_of(object_pairs.elements[i].supply_vehicle, level)) {
             object_pairs.remove_at(i);
             count--;
         } else
@@ -192,7 +192,7 @@ void Building::own_be_destroyed()
     if ((kind == BUILDING_POWER_PLANT && values()->carried_building_entry != -1)
         || kind == BUILDING_SOLAR_POWER_PLANT || kind == BUILDING_BALLISTIC_CONTROL
         || (kind == BUILDING_PLASMA_CONTROL && !(building_flags & BUILDING_IS_TAKEN_DOWN)))
-        FUN_00422170();
+        doom_carried();
     int count = carried.count;
     for (i = 0; i < count; i++) {
         Building *&slot = ((Building *)carried.elements[i])->carrier;
@@ -204,7 +204,7 @@ void Building::own_be_destroyed()
     if (leaving_vehicle)
         leaving_vehicle->tell_and_destroy(0, 0);
     if ((building_kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_TELEPORT)
-        && linked_building && field_298)
+        && linked_building && has_passing_vehicle)
         linked_building->state = STATE_IDLE;
     if ((values()->kind == BUILDING_TUNNEL_ENTRANCE || building_kind == BUILDING_COPULA)
         && linked_building && !(building_flags & BUILDING_IS_TAKEN_DOWN)
@@ -236,14 +236,14 @@ void Building::own_be_destroyed()
         if (raised_building) {
             if (IS_A(raised_building, OBJECT_BUILDING)
                 && !(raised_building->flags & 4) && (building_kind != BUILDING_COPULA || raising_ticks != -1))
-                player_part()->FUN_004cc8e0(raised_position.x, raised_position.y, position.layer(),
+                player_part()->event_for_ai(raised_position.x, raised_position.y, position.layer(),
                                             raised_direction, raised_building->entry_id,
                                             ((Building *)raised_building)->carrier);
             if (raised_building->flags & 4)
                 raised_building->tell_and_destroy(0, 0);
         }
     } else if (building_kind == BUILDING_UNDER_COPULA) {
-        player_part()->FUN_004cc8e0(position.tile_x(), position.tile_y(), position.layer(),
+        player_part()->event_for_ai(position.tile_x(), position.tile_y(), position.layer(),
                                     heading, entry_id, carrier);
     }
     kind = values()->kind;
@@ -251,9 +251,9 @@ void Building::own_be_destroyed()
         || (position.z & 0xe000) != 0x2000)) {
         if (kind == BUILDING_GENERATOR || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_SILO
             || kind == BUILDING_PLASMA_CANNON)
-            player_part()->statistics.field_40[2]++;
+            player_part()->statistics.building_counts[2]++;
         else
-            player_part()->statistics.field_40[0]++;
+            player_part()->statistics.building_counts[0]++;
     }
     CActive::own_be_destroyed();
 }
@@ -286,7 +286,7 @@ int Building::own_tick(int bits)
             if (!CActive::own_tick(bits))
                 return 0;
         } else {
-            if (!FUN_0040eaf0(bits))
+            if (!tick_working_building(bits))
                 return 0;
             if (lights_on)
                 set_lights(0);
@@ -300,7 +300,7 @@ int Building::own_tick(int bits)
                 else if (building_kind == BUILDING_ENERGY_TRANSMITTER)
                     source_search_ticks = 0x1e;
                 else {
-                    FUN_00410840();
+                    say_no_power();
                     source_search_ticks = 0x50;
                 }
             } else
@@ -310,7 +310,7 @@ int Building::own_tick(int bits)
             (this->*tick_function)();
         return 1;
     }
-    FUN_0040eaf0(bits);
+    tick_working_building(bits);
     if (!is_to_be_on || !is_on)
         set_lights(0);
     if (ticks_to_destruction) {
@@ -361,7 +361,7 @@ int Building::own_tick(int bits)
             break;
         }
     } else if (building_flags & BUILDING_IS_SOLD) {
-        LS_00434e80();
+        take_down();
     } else if (!(building_flags & BUILDING_IS_TAKEN_DOWN)) {
         if (building_flags & BUILDING_DESTROYS_ITSELF)
             take_hit(&position, 0, 0x7fff, 3);

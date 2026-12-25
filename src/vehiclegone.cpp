@@ -35,7 +35,7 @@ static __forceinline void free_tiles(Vehicle *vehicle, int x, int y, int layer)
             if (vehicle->route <= 15) {
                 vehicle->occupy_heights(0, x, y, top_half(x, y), ((int)vehicle->route & 15) - 1, 1);
             } else {
-                vehicle->LS_004b2930(x, y, 1);
+                vehicle->give_up_route_heights(x, y, 1);
                 vehicle->occupy_heights(0, x, y, ((int)vehicle->route & 15) - 1,
                              ((int)(vehicle->route >> 4) & 15) - 1, 1);
             }
@@ -67,7 +67,7 @@ void Vehicle::own_leave_map(int how)
             }
             first_object_on(to_x, to_y, layer, &object);
             if (object && IS_A(object, OBJECT_BUILDING))
-                ((CActive *)object)->FUN_00547ac0_s334(this);
+                ((CActive *)object)->forget_leaving_vehicle(this);
         }
         x = tile_x();
         y = tile_y();
@@ -84,7 +84,7 @@ void Vehicle::own_leave_map(int how)
             }
         }
         if (flags & FLAG_MOVING) {
-            clear_flags(SOUND_RUNS);
+            end_sounds(SOUND_RUNS);
             if (flags & FLAG_REPAIRS_ITSELF)
                 flags |= FLAG_REPAIRING;
             flags &= ~FLAG_MOVING;
@@ -179,7 +179,7 @@ void Vehicle::own_leave_map(int how)
     }
     flags &= ~FLAGS_ROOM;
     if (how == 0 || how == 2)
-        player_part()->FUN_004cb810(this, how ? 3 : 0);
+        player_part()->remove_vehicle(this, how ? 3 : 0);
     ScriptedUnit::own_leave_map(how);
     Vehicle *self = this;
     let_go(self);

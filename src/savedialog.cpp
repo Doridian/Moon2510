@@ -23,7 +23,7 @@ static CountedObject *const g_null_object_pages = 0;  // 0, in .rdata
 
 extern "C" int g_save_question_answer;  // the answer to the question: -1 none yet, 6 yes
 extern "C" NumberArray g_save_numbers; // the saves' numbers
-extern "C" BYTE DAT_00780914, g_do_answered_statics, g_ask_statics, g_load_chosen_statics,
+extern "C" BYTE g_fill_file_list_statics, g_do_answered_statics, g_ask_statics, g_load_chosen_statics,
     g_save_chosen_statics;
 extern "C" int g_save_numbers_seen[20001];  // the numbers seen
 
@@ -33,10 +33,10 @@ extern "C" int g_save_numbers_seen[20001];  // the numbers seen
 // the number in a file's name, or -1
 extern "C" int __stdcall load_game_called(const char *file, int takes_copy);
 extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, int keeps_copy);
-extern "C" int __stdcall FUN_004672a0(const char *file);
+extern "C" int __stdcall remove_saved_game(const char *file);
 extern "C" int __stdcall read_save_time(const char *file, SYSTEMTIME *out);
-extern "C" BYTE __stdcall FUN_00466bc0(const char *file, ByteText *land);
-extern "C" void __stdcall FUN_004674a0(WideText *out);
+extern "C" BYTE __stdcall check_saved_game(const char *file, ByteText *land);
+extern "C" void __stdcall make_timed_game_title(WideText *out);
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_text : public ByteText {
@@ -145,7 +145,7 @@ FileNameArray *FileNameArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall files_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
 extern "C" FilesDialog *__stdcall open_files_dialog(int load, int number, Dialog *over)
 {
@@ -168,7 +168,7 @@ extern "C" FilesDialog *__stdcall open_files_dialog(int load, int number, Dialog
         dialog->make_from_resource((const char *)0x9d, 0);
     else
         dialog->make_from_resource((const char *)0x3caa, 0);
-    dialog->set_procedure(FUN_005221d0, 0, 1, 0);
+    dialog->set_procedure(files_dialog_procedure, 0, 1, 0);
     if (number == -1) {
         POINT place;
         middle_of_free_screen(dialog->screen_place.right - dialog->screen_place.left,
@@ -184,7 +184,7 @@ int FilesDialog::own_class_bits()
     return 22;
 }
 
-extern "C" int __stdcall FUN_005221d0(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall files_dialog_procedure(Dialog *window, unsigned message, int id, int param)
 {
     FilesDialog *dialog = (FilesDialog *)window;
     switch (message) {
@@ -326,7 +326,7 @@ int FilesDialog::do_answered()
                     show_message(g_console_save_message_in_savedialog_1_text.buffer->text);
                 }
             } else if (question == 2) {
-                if (FUN_004672a0(file_names.at(index).buffer->text)) {
+                if (remove_saved_game(file_names.at(index).buffer->text)) {
                     if (!is_loading) {
                         Control *title = (Control *)control(TITLE_ID);
                         if (title) {
@@ -358,8 +358,8 @@ int FilesDialog::do_answered()
 // --- the files --------------------------------------------------------------
 
 extern "C" HINSTANCE g_instance;        // the program's texts
-extern "C" WideText g_default_computer_name;  // the player's name
-extern "C" int __stdcall LS_004685c0(const char *file, SYSTEMTIME *saved, WideText *title);
+extern "C" WideText g_player_name;            // the player's name
+extern "C" int __stdcall read_save_time_and_title(const char *file, SYSTEMTIME *saved, WideText *title);
 
 // The numbers of the game's own saves, by turns: four of them, from these
 enum { AUTOMATIC = 20000, AUTOMATIC_LAST = 39999, AUTOMATICS = 4, OTHERS = 100000 };
@@ -399,7 +399,7 @@ void FilesDialog::list_saves(FileNameArray *files, WideTextArray *titles,
     START_STATIC(g_saves_pattern, g_list_saves_statics, 2, destruct_saves_pattern)
     START_STATIC(g_saves_pattern_end, g_list_saves_statics, 4, destruct_saves_pattern_end)
     START_STATIC(g_found_save_title, g_list_saves_statics, 8, destruct_found_save_title)
-    files->FUN_004095a0(0, -1, 1);
+    files->set_size(0, -1, 1);
     titles->set_size(0, -1, 1);
     if (!g_saves_pattern_end.buffer->length)
         load_once(g_saves_pattern_end, 0x1b02);
@@ -410,7 +410,7 @@ void FilesDialog::list_saves(FileNameArray *files, WideTextArray *titles,
         return;
     do {
         SYSTEMTIME time;
-        LS_004685c0(g_found_save_name.buffer->text, &time, &g_found_save_title);
+        read_save_time_and_title(g_found_save_name.buffer->text, &time, &g_found_save_title);
         int number = saved_game_number(g_found_save_name);
         // The game's own are only there to be loaded
         if ((number < AUTOMATIC || is_loading == 1) && number < OTHERS) {
@@ -418,7 +418,7 @@ void FilesDialog::list_saves(FileNameArray *files, WideTextArray *titles,
                 seen[number - AUTOMATIC] = 1;
             const char *file = g_found_save_name.buffer->text;
             int index = files->count;
-            files->FUN_004095a0(index + 1, -1, 1);
+            files->set_size(index + 1, -1, 1);
             files->elements[index].assign(file);
             const WCHAR *title = g_found_save_title.buffer->text;
             index = titles->count;
@@ -542,7 +542,7 @@ void FilesDialog::list_replays(FileNameArray *files, WideTextArray *titles,
         {
             WideText player;
             ByteText bytes, first, line;
-            player.copy(&g_default_computer_name);
+            player.copy(&g_player_name);
             player.to_bytes(&bytes);
             first.copy(&bytes);
             g_replay_list_text.ref(join_byte_texts(&line, &first, ":\n"));
@@ -601,17 +601,17 @@ void FilesDialog::file_name_for(ByteText *out, int number)
     joined.release();
 }
 
-extern "C" void __cdecl FUN_00522b70()
+extern "C" void __cdecl destruct_save_numbers()
 {
     destroy_array(g_save_numbers, &NumberArrayBase::vftable);
 }
 
 void FilesDialog::fill_list()
 {
-    if (!(DAT_00780914 & 1)) {
-        DAT_00780914 |= 1;
+    if (!(g_fill_file_list_statics & 1)) {
+        g_fill_file_list_statics |= 1;
         start_array(g_save_numbers);
-        atexit(FUN_00522b70);
+        atexit(destruct_save_numbers);
     }
     if (g_save_numbers.count > 0)
         g_save_numbers.count = 0;
@@ -639,11 +639,11 @@ void FilesDialog::fill_list()
         }
     }
     if (!is_loading) {
-        FUN_004674a0(&first_title);
+        make_timed_game_title(&first_title);
         EditControl *title = (EditControl *)control(TITLE_ID);
         if (title) {
             title->set_wrapped(1);
-            title->field_88 = 40;
+            title->most_characters = 40;
             title->set_text(&first_title);
         }
     } else {
@@ -687,7 +687,7 @@ void FilesDialog::save_chosen()
     FileNameArray &files = file_names;
     int count = files.count;
     for (int i = 0; i < count; i++) {
-        int found = saved_game_number(*files.FUN_004961d0(i));
+        int found = saved_game_number(*files.at_called(i));
         if (found >= number)
             number = found + 1;
     }
@@ -720,7 +720,7 @@ void FilesDialog::load_chosen()
     if (index == -1)
         return;
     START_STATIC(g_missing_land_name, g_load_chosen_statics, 1, destruct_missing_land_name)
-    BYTE wrong = FUN_00466bc0(file_names.at(index).buffer->text, &g_missing_land_name);
+    BYTE wrong = check_saved_game(file_names.at(index).buffer->text, &g_missing_land_name);
     if (!wrong) {
         is_new_file = 0;
         file_to_load.release();

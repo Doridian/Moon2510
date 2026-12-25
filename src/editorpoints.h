@@ -84,7 +84,7 @@ __forceinline void MapEditor::put_start_of_player(Level *const &level, int x, in
         ((MapObject *)point_objects[player])->leave_map(0);
         level->header.set_start(player, -1, -1);
     } else {
-        MapObject *made = make_map_object(field_1100, g_players[player]->part_in(0), 1);
+        MapObject *made = make_map_object(starting_point_entry, g_players[player]->part_in(0), 1);
         let_go(point_objects[player]);
         point_objects[player] = made;
     }

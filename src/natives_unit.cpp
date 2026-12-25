@@ -271,24 +271,24 @@ extern "C" int __stdcall native_load_place_layer(MapObject *unit, int x, int y, 
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0045bdf0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_nearest_mine(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s216();
+        return unit->nearest_mine();
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0045be30(MapObject *unit)
+extern "C" CountedObject *__stdcall native_nearest_refinery(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s217();
+        return unit->nearest_refinery();
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0045be70(MapObject *unit)
+extern "C" CountedObject *__stdcall native_nearest_transport_base(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s218();
+        return unit->nearest_transport_base();
     return 0;
 }
 
@@ -299,29 +299,29 @@ extern "C" CountedObject *__stdcall native_find_nearest_load(MapObject *unit)
     return 0;
 }
 
-extern "C" void __stdcall FUN_0049b460(MapObject *unit)
+extern "C" void __stdcall native_start_loading(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s178();
+        unit->start_loading();
 }
 
-extern "C" void __stdcall FUN_0049b490(MapObject *unit)
+extern "C" void __stdcall native_start_unloading(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s179();
+        unit->start_unloading();
 }
 
-extern "C" int __stdcall FUN_0049b4c0(MapObject *unit)
+extern "C" int __stdcall native_is_loading(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s180();
+        return unit->is_loading();
     return 0;
 }
 
-extern "C" int __stdcall FUN_0049b510(MapObject *unit)
+extern "C" int __stdcall native_is_unloading(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s181();
+        return unit->is_unloading();
     return 0;
 }
 
@@ -414,17 +414,17 @@ extern "C" int __stdcall native_found_harvest_layer(MapObject *unit)
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0049b9b0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_nearest_unloading_refinery(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s195();
+        return unit->nearest_unloading_refinery();
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_0049b9f0(MapObject *unit)
+extern "C" CountedObject *__stdcall native_nearest_unloading_base(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s196();
+        return unit->nearest_unloading_base();
     return 0;
 }
 
@@ -609,7 +609,7 @@ extern "C" int __stdcall native_range_of_weapon(MapObject *unit, int weapon)
 extern "C" int __stdcall FUN_004b6450(MapObject *unit, int weapon)
 {
     if (unit)
-        return unit->FUN_005463a0_s122(weapon);
+        return unit->range_with_rank_of_weapon(weapon);
     return 0;
 }
 
@@ -671,31 +671,31 @@ extern "C" int __stdcall FUN_004b69c0(MapObject *unit, int weapon)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6a80(MapObject *unit)
+extern "C" int __stdcall native_raises_ranks(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s131();
+        return unit->raises_ranks();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6b10(MapObject *unit)
+extern "C" int __stdcall native_has_radar(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s132();
+        return unit->has_radar();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6ba0(MapObject *unit)
+extern "C" int __stdcall native_jams_enemies(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s133();
+        return unit->jams_enemies();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b6c30(MapObject *unit)
+extern "C" int __stdcall native_hides_friends(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s134();
+        return unit->hides_friends();
     return 0;
 }
 
@@ -754,10 +754,10 @@ extern "C" int __stdcall native_weapon_direction_to_tile(MapObject *unit, int we
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b72a0(MapObject *unit, int weapon)
+extern "C" int __stdcall native_weapon_turns_all_round(MapObject *unit, int weapon)
 {
     if (unit)
-        return unit->FUN_005463a0_s143(weapon);
+        return unit->weapon_turns_all_round(weapon);
     return 0;
 }
 
@@ -775,10 +775,10 @@ extern "C" int __stdcall GetAmmo_111(MapObject *unit)
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b73b0(MapObject *unit)
+extern "C" void __stdcall native_after_finding_units(MapObject *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s69();
+        unit->after_finding_units();
 }
 
 extern "C" int __stdcall native_found_unit_count(MapObject *unit)
@@ -1204,24 +1204,24 @@ extern "C" int __stdcall native_is_laying_area(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_005350d0(MapObject *unit)
+extern "C" int __stdcall native_is_laying_in_rows(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s174();
+        return unit->is_laying_in_rows();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00535100(MapObject *unit)
+extern "C" int __stdcall native_is_laying_every_other(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s175();
+        return unit->is_laying_every_other();
     return 0;
 }
 
-extern "C" int __stdcall FUN_00535130(MapObject *unit)
+extern "C" int __stdcall native_is_laying_by_chance(MapObject *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s176();
+        return unit->is_laying_by_chance();
     return 0;
 }
 
@@ -1273,24 +1273,24 @@ extern "C" int __stdcall native_is_tile_unexplored(MapObject *unit, int x, int y
     return 0;
 }
 
-extern "C" int __stdcall FUN_00536870(MapObject *unit, int x, int y, int layer)
+extern "C" int __stdcall native_has_resources_at(MapObject *unit, int x, int y, int layer)
 {
     if (unit)
-        return unit->FUN_00667c90_s84(x, y, layer);
+        return unit->has_resources_at(x, y, layer);
     return 0;
 }
 
-extern "C" int __stdcall FUN_00536920(MapObject *unit, int x, int y, int layer)
+extern "C" int __stdcall native_resources_seen_at(MapObject *unit, int x, int y, int layer)
 {
     if (unit)
-        return unit->FUN_00667c90_s85(x, y, layer);
+        return unit->resources_seen_at(x, y, layer);
     return 0;
 }
 
-extern "C" int __stdcall FUN_005369b0(MapObject *unit, int x, int y, int layer)
+extern "C" int __stdcall native_has_load_at(MapObject *unit, int x, int y, int layer)
 {
     if (unit)
-        return unit->FUN_00667c90_s86(x, y, layer);
+        return unit->has_load_at(x, y, layer);
     return 0;
 }
 
@@ -1467,14 +1467,14 @@ extern "C" CountedObject *__stdcall native_find_supply_building(MapObject *unit)
 
 // The others that read the unit's own fields
 
-extern "C" int __stdcall FUN_004b5f30(MapObject *unit)
+extern "C" int __stdcall native_does_exist(MapObject *unit)
 {
     if (unit)
         return unit->flags & 2;
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b5f50(MapObject *unit)
+extern "C" int __stdcall native_is_disabled(MapObject *unit)
 {
     if (unit && IS_A(unit, OBJECT_ACTIVE))
         return unit->flags & 8;
@@ -1528,30 +1528,30 @@ extern "C" void __stdcall ChangePlayer(CActive *unit, PlayerPart *player)
 }
 
 // Slot 76 with its argument and what slot 39 returns
-extern "C" CountedObject *__stdcall FUN_004b74b0(MapObject *unit, int kinds)
+extern "C" CountedObject *__stdcall native_find_target(MapObject *unit, int kinds)
 {
     if (unit)
         return unit->find_target(kinds, unit->sight_range());
     return 0;
 }
 
-// A unit's position words: from slot 330 when MapObject::FUN_00536f50 or
-// MapObject::FUN_00536f60 says so, else its own (MapObject::FUN_00536f20). The
+// A unit's position words: from slot 330 when MapObject::is_teleport or
+// MapObject::is_tunnel_entrance says so, else its own (MapObject::copy_position). The
 // three natives (registered without the script's object) each return one part.
 #define POSITION_NATIVE(name, part)                                         \
     extern "C" int __stdcall name(CActive *unit)                            \
     {                                                                       \
         if (unit) {                                                         \
             if (IS_A(unit, OBJECT_BUILDING)                   \
-                && (unit->FUN_00536f50() || unit->FUN_00536f60()         \
-                    || unit->LS_00537a50())) {                              \
+                && (unit->is_teleport() || unit->is_tunnel_entrance()    \
+                    || unit->is_recycle_centre())) {                        \
                 Position position;                                          \
                 int b;                                                      \
-                unit->FUN_00410c40(&position, &b);                          \
+                unit->place_and_facing(&position, &b);                      \
                 return part;                                                \
             } else {                                                        \
                 Position position;                                          \
-                unit->FUN_00536f20(&position);                              \
+                unit->copy_position(&position);                             \
                 return part;                                                \
             }                                                               \
         }                                                                   \
@@ -1566,44 +1566,44 @@ POSITION_NATIVE(GetPositionZ_2, position.z >> 13)
 extern "C" int __stdcall GetUnitPlayerNumber(CActive *unit)
 {
     if (unit && IS_A(unit, OBJECT_ACTIVE))
-        return unit->player_part()->FUN_005371e0();
+        return unit->player_part()->get_player_number();
     return -1;
 }
 
 // Whether the unit has a leader
-extern "C" int __stdcall FUN_00537480(CActive *unit)
+extern "C" int __stdcall native_has_leader(CActive *unit)
 {
     if (unit && IS_A(unit, OBJECT_ACTIVE) && unit->get_leader())
         return 1;
     return 0;
 }
 
-extern "C" int __stdcall FUN_00537630(const int &value);            // its size
-extern "C" int __stdcall FUN_00537650(const int &a, const int &b);  // the larger and half the smaller
+extern "C" int __stdcall size_of_length(const int &value);          // its size
+extern "C" int __stdcall about_distance(const int &a, const int &b);  // the larger and half the smaller
 
-// The distance between two points, as FUN_00537650 counts it (registered
+// The distance between two points, as about_distance counts it (registered
 // without the script's object)
 extern "C" int __stdcall Distance(int x1, int y1, int x2, int y2)
 {
-    return FUN_00537650(FUN_00537630(x1 - x2), FUN_00537630(y1 - y2));
+    return about_distance(size_of_length(x1 - x2), size_of_length(y1 - y2));
 }
 
 // The natives on UnitList and its list
 
-extern "C" int __stdcall FUN_004c6ae0(UnitList *unit)
+extern "C" int __stdcall native_unit_list_movement(UnitList *unit)
 {
     if (unit)
         return unit->native_flags & 7;
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c40e0(UnitList *unit, int bits)
+extern "C" void __stdcall native_turn_places(UnitList *unit, int bits)
 {
-    unit->FUN_004c6b00(bits & 0xe0);
+    unit->turn_places(bits & 0xe0);
 }
 
 // Bits 28 to 30 set or cleared
-extern "C" void __stdcall FUN_004c6920(UnitList *unit, unsigned bits, int set)
+extern "C" void __stdcall native_set_unit_list_flags(UnitList *unit, unsigned bits, int set)
 {
     if (unit) {
         if (set)
@@ -1629,21 +1629,21 @@ extern "C" void __stdcall native_list_make_first(UnitList *unit, int index)
         unit->make_first(index);
 }
 
-extern "C" int __stdcall FUN_004c6870(UnitList *unit, int index)
+extern "C" int __stdcall native_place_offset_y(UnitList *unit, int index)
 {
     if (unit && index >= 0 && index < unit->units.count)
         return unit->units.elements[index].place_offset.y;
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c6830(UnitList *unit, int index)
+extern "C" int __stdcall native_place_offset_x(UnitList *unit, int index)
 {
     if (unit && index >= 0 && index < unit->units.count)
         return unit->units.elements[index].place_offset.x;
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c67e0(UnitList *unit, int index, int x, int y)
+extern "C" void __stdcall native_set_place_offset(UnitList *unit, int index, int x, int y)
 {
     if (unit && index >= 0 && index < unit->units.count) {
         unit->units.elements[index].place_offset.x = x;
@@ -1724,14 +1724,14 @@ extern "C" int __stdcall IsMoving_306(UnitList *unit)
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c6220(UnitList *unit, int x, int y, int layer)
+extern "C" void __stdcall native_send_to_places(UnitList *unit, int x, int y, int layer)
 {
     if (unit && IS_A(unit, OBJECT_UNIT_LIST))
         unit->send_to_places(x, y, layer);
 }
 
 // Slot 68 with three arguments and what slot 39 gives
-extern "C" void __stdcall FUN_004b7370(MapObject *unit, int kinds, int players, int layers)
+extern "C" void __stdcall native_find_units_around_it(MapObject *unit, int kinds, int players, int layers)
 {
     if (unit)
         unit->find_units_around_it(kinds, players, layers, unit->sight_range());
@@ -1746,24 +1746,24 @@ extern "C" int __stdcall native_add_work_line(MapObject *unit, int x, int y, int
 }
 
 // Slot 74 of what slot 39 gives
-extern "C" CActive *__stdcall FUN_004b7450(MapObject *unit)
+extern "C" CActive *__stdcall native_find_nearest_enemy(MapObject *unit)
 {
     if (unit)
         return unit->find_nearest_enemy(unit->sight_range());
     return 0;
 }
 
-extern "C" CActive *__stdcall FUN_004b7330(MapObject *unit, int kinds, int players, int measure,
-                                           int layers)
+extern "C" CActive *__stdcall native_find_unit_in_sight(MapObject *unit, int kinds, int players, int measure,
+                                                        int layers)
 {
     if (unit)
         return unit->find_unit_in_sight(kinds, players, measure, layers, unit->sight_range());
     return 0;
 }
 
-extern "C" int __stdcall FUN_005372f0(CActive *unit)
+extern "C" int __stdcall native_is_flying_vehicle(CActive *unit)
 {
-    if (unit && IS_A(unit, OBJECT_VEHICLE) && unit->FUN_00537280())
+    if (unit && IS_A(unit, OBJECT_VEHICLE) && unit->flies_called())
         return 1;
     return 0;
 }
@@ -1773,7 +1773,7 @@ extern "C" const char g_select_unit_name[]; // SelectUnit
 // The object to the game object's GameInterface::select_too or
 // GameInterface::select_alone, none always to the last (registered without the
 // script's object)
-extern "C" void __stdcall FUN_005b55a0(CountedObject *object, int set)
+extern "C" void __stdcall native_select_unit(CountedObject *object, int set)
 {
     if ((!object || IS_A(object, OBJECT_ACTIVE)) && g_interface) {
         if (object && set)
@@ -1798,8 +1798,8 @@ extern "C" void __stdcall native_list_set_weapon_seeks_targets(UnitList *unit, i
 }
 
 // Slot 67 of a unit in the list, with what slot 39 of the first gives
-extern "C" CActive *__stdcall FUN_004c4ed0(UnitList *unit, int index, int kinds, int players,
-                                           int measure, int layers)
+extern "C" CActive *__stdcall native_find_unit_in_sight_of(UnitList *unit, int index, int kinds, int players,
+                                                           int measure, int layers)
 {
     if (unit && index < unit->units.count && index >= 0) {
         UnitListEntry *list = unit->units.elements;
@@ -1835,10 +1835,10 @@ extern "C" int __stdcall native_list_distance_to(UnitList *unit, int x, int y)
     }
 
 // Slots 162 to 165
-SLOT_NATIVE(FUN_00534420, FUN_00478730)
-SLOT_NATIVE(FUN_005344e0, FUN_00478730_s163)
-SLOT_NATIVE(FUN_005345a0, FUN_00478730_s164)
-SLOT_NATIVE(FUN_00534660, lay_along_line)
+SLOT_NATIVE(native_lay_in_rows, lay_in_rows)
+SLOT_NATIVE(native_lay_every_other, lay_every_other)
+SLOT_NATIVE(native_lay_by_chance, lay_by_chance)
+SLOT_NATIVE(native_lay_along_line, lay_along_line)
 
 // An index into a unit's list, or -1 for all of it: valid?
 static inline int index_or_all(UnitList *unit, int index)
@@ -1848,7 +1848,7 @@ static inline int index_or_all(UnitList *unit, int index)
 
 // Slot 116 of one unit in the list, or of all of them (-1), the list's
 // own mode set first then
-extern "C" void __stdcall FUN_004c5bf0(UnitList *unit, int index, int mode)
+extern "C" void __stdcall native_change_light_mode_of(UnitList *unit, int index, int mode)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
@@ -1891,7 +1891,7 @@ extern "C" int __stdcall native_list_check_shot_at_tile(UnitList *unit, int inde
 }
 
 // A unit of the kind 0xc00101 that's the holder's own put in its list
-extern "C" void __stdcall FUN_004c61d0(UnitList *unit, CountedObject *object)
+extern "C" void __stdcall native_let_go_of_unit(UnitList *unit, CountedObject *object)
 {
     if (unit && object && IS_A(object, OBJECT_VEHICLE)
         && static_cast<CActive *>(object)->get_leader() == unit)
@@ -1900,7 +1900,7 @@ extern "C" void __stdcall FUN_004c61d0(UnitList *unit, CountedObject *object)
 
 // Whether slot 78 of any unit in the list says so (a unit of the kind
 // 0x20101 only)
-extern "C" int __stdcall FUN_004c6380(UnitList *unit)
+extern "C" int __stdcall native_is_any_unit_waiting(UnitList *unit)
 {
     if (unit && IS_A(unit, OBJECT_UNIT_LIST)) {
         for (int i = 0; i < unit->units.count; i++)
@@ -1912,8 +1912,9 @@ extern "C" int __stdcall FUN_004c6380(UnitList *unit)
 }
 
 // Slot 123 of one unit in the list, or of all of them (-1)
-extern "C" void __stdcall FUN_004c5e50(UnitList *unit, int index, int weapon, CountedObject *object,
-                                       int c)
+extern "C" void __stdcall native_fire_weapon_at_object_of(UnitList *unit, int index, int weapon,
+                                                          CountedObject *object,
+                                                          int c)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
@@ -1968,7 +1969,7 @@ extern "C" CountedObject *__stdcall native_list_last_shooter(UnitList *unit, int
 // A unit of the kind 0xc00101 and of the same player handed to the game
 // with the unit with a list (GameInterface::unit_list_changed), if the unit takes it (slot 344),
 // the holder says slot 295, and the game shows that player
-extern "C" void __stdcall FUN_004c6130(UnitList *unit, CountedObject *object)
+extern "C" void __stdcall native_take_unit(UnitList *unit, CountedObject *object)
 {
     if (unit && object && IS_A(object, OBJECT_VEHICLE)) {
         CActive *other = static_cast<CActive *>(object);
@@ -1980,9 +1981,9 @@ extern "C" void __stdcall FUN_004c6130(UnitList *unit, CountedObject *object)
     }
 }
 
-extern "C" void __stdcall FUN_004c5540(UnitList *unit, int on)
+extern "C" void __stdcall native_set_places_kept(UnitList *unit, int on)
 {
-    unit->FUN_004c54b0(on);
+    unit->set_places_kept(on);
 }
 
 // The way the unit faces
@@ -2002,20 +2003,20 @@ extern "C" int __stdcall GetHeading(MapObject *unit)
         return 0;                                                           \
     }
 
-KIND_NATIVE(FUN_00537450, OBJECT_SCENERY)
-KIND_NATIVE(FUN_00537420, OBJECT_SUPPLY_VEHICLE)
-KIND_NATIVE(FUN_005373f0, OBJECT_MINELAYER)
-KIND_NATIVE(FUN_005373c0, OBJECT_REPAIR_VEHICLE)
-KIND_NATIVE(FUN_00537390, 0x4c00101)
-KIND_NATIVE(FUN_00537360, OBJECT_CARRIER)
-KIND_NATIVE(FUN_00537330, OBJECT_BUILDER)
+KIND_NATIVE(native_is_scenery, OBJECT_SCENERY)
+KIND_NATIVE(native_is_supply_vehicle, OBJECT_SUPPLY_VEHICLE)
+KIND_NATIVE(native_is_minelayer, OBJECT_MINELAYER)
+KIND_NATIVE(native_is_repair_vehicle, OBJECT_REPAIR_VEHICLE)
+KIND_NATIVE(native_is_harvester, 0x4c00101)
+KIND_NATIVE(native_is_carrier, OBJECT_CARRIER)
+KIND_NATIVE(native_is_builder, OBJECT_BUILDER)
 KIND_NATIVE(IsBuilding, OBJECT_BUILDING)
 
-// A unit (0xc00101) for which CActive::FUN_00537280 says no
-extern "C" int __stdcall FUN_005372b0(CountedObject *object)
+// A unit (0xc00101) for which CActive::flies_called says no
+extern "C" int __stdcall native_is_ground_vehicle(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_VEHICLE)
-        && !static_cast<CActive *>(object)->FUN_00537280())
+        && !static_cast<CActive *>(object)->flies_called())
         return 1;
     return 0;
 }
@@ -2024,7 +2025,7 @@ extern "C" int __stdcall FUN_005372b0(CountedObject *object)
 extern "C" int __stdcall GetBuildingKind(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_BUILDING))
-        return static_cast<Building *>(object)->FUN_005374f0();
+        return static_cast<Building *>(object)->get_building_kind();
     return 0;
 }
 
@@ -2040,16 +2041,16 @@ extern "C" int __stdcall GetBuildingKind(CountedObject *object)
         return 0;                                                           \
     }
 
-GET_WORD_NATIVE(GetHP, GetHP, DAT_00749c40)
-GET_WORD_NATIVE(GetMaxHP, GetHP, DAT_00749c48)
-GET_WORD_NATIVE(GetAmmo, GetAmmo, DAT_00749c64)
-GET_WORD_NATIVE(GetMaxAmmo, GetAmmo, DAT_00749c6c)
-GET_WORD_NATIVE(GetShield, GetShield, DAT_00749c88)
-GET_WORD_NATIVE(GetMaxShield, GetShield, DAT_00749c94)
-GET_WORD_NATIVE(GetElectronics, GetElectronics, DAT_00749cb8)
-GET_WORD_NATIVE(GetMaxElectronics, GetElectronics, DAT_00749cc8)
-GET_WORD_NATIVE(GetTemperature, GetTemperature, DAT_00749cf4)
-GET_WORD_NATIVE(GetMaxTemperature, GetTemperature, DAT_00749d04)
+GET_WORD_NATIVE(GetHP, GetHP, g_get_hp_name)
+GET_WORD_NATIVE(GetMaxHP, GetHP, g_get_max_hp_name)
+GET_WORD_NATIVE(GetAmmo, GetAmmo, g_get_ammo_name)
+GET_WORD_NATIVE(GetMaxAmmo, GetAmmo, g_get_max_ammo_name)
+GET_WORD_NATIVE(GetShield, GetShield, g_get_shield_name)
+GET_WORD_NATIVE(GetMaxShield, GetShield, g_get_max_shield_name)
+GET_WORD_NATIVE(GetElectronics, GetElectronics, g_get_electronics_name)
+GET_WORD_NATIVE(GetMaxElectronics, GetElectronics, g_get_max_electronics_name)
+GET_WORD_NATIVE(GetTemperature, GetTemperature, g_get_temperature_name)
+GET_WORD_NATIVE(GetMaxTemperature, GetTemperature, g_get_max_temperature_name)
 
 // The Regenerate natives: a unit's or building's (0x101) method
 #define REGENERATE_NATIVE(name, method, text)                               \
@@ -2063,17 +2064,17 @@ GET_WORD_NATIVE(GetMaxTemperature, GetTemperature, DAT_00749d04)
         ReportScriptError_V(text, object);                                  \
     }
 
-REGENERATE_NATIVE(RegenerateHP, FUN_004152f0, DAT_00749c54)
-REGENERATE_NATIVE(RegenerateAmmo, FUN_004153b0, DAT_00749c78)
-REGENERATE_NATIVE(RegenerateShield, FUN_00415370, DAT_00749ca4)
-REGENERATE_NATIVE(RegenerateElectronics, FUN_00415340, DAT_00749cdc)
-REGENERATE_NATIVE(RegenerateTemperature, FUN_00415310, DAT_00749d24)
+REGENERATE_NATIVE(RegenerateHP, restore_hp, g_regenerate_hp_name)
+REGENERATE_NATIVE(RegenerateAmmo, restore_ammo, g_regenerate_ammo_name)
+REGENERATE_NATIVE(RegenerateShield, restore_shield, g_regenerate_shield_name)
+REGENERATE_NATIVE(RegenerateElectronics, recover_electronics, g_regenerate_electronics_name)
+REGENERATE_NATIVE(RegenerateTemperature, cool_down, g_regenerate_temperature_name)
 
 // Slots 69 to 73 of a unit in the list
-extern "C" void __stdcall FUN_004c4f80(UnitList *unit, int index)
+extern "C" void __stdcall native_after_finding_units_of(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
-        unit->units.elements[index].listed_unit->FUN_004a7da0_s69();
+        unit->units.elements[index].listed_unit->after_finding_units();
 }
 
 extern "C" int __stdcall native_list_found_unit_count(UnitList *unit, int index)
@@ -2112,7 +2113,7 @@ extern "C" int __stdcall native_list_player_number(UnitList *unit)
 }
 
 // Slot 75 of the unit, with slot 39's answer
-extern "C" CActive *__stdcall FUN_004b7480(MapObject *unit, int kinds)
+extern "C" CActive *__stdcall native_find_nearest_enemy_of_kinds(MapObject *unit, int kinds)
 {
     if (unit)
         return unit->find_nearest_enemy_of_kinds(kinds, unit->sight_range());
@@ -2128,15 +2129,15 @@ extern "C" CActive *__stdcall FUN_004b7480(MapObject *unit, int kinds)
         return 0;                                                           \
     }
 
-LIST_SLOT_NATIVE(FUN_004c5d90, firing_kind_of_weapon)
-LIST_SLOT_NATIVE(FUN_004c5dd0, range_of_weapon)
-LIST_SLOT_NATIVE(FUN_004c5e10, FUN_005463a0_s122)
+LIST_SLOT_NATIVE(native_firing_kind_of_weapon_of, firing_kind_of_weapon)
+LIST_SLOT_NATIVE(native_range_of_weapon_of, range_of_weapon)
+LIST_SLOT_NATIVE(FUN_004c5e10, range_with_rank_of_weapon)
 
-// The word PlayerPart::FUN_00536ad0 gives for the object's player's part
-extern "C" int __stdcall FUN_00537160(CountedObject *object)
+// The word PlayerPart::get_player_bit gives for the object's player's part
+extern "C" int __stdcall native_player_bit_of(CountedObject *object)
 {
     if (object && IS_A(object, OBJECT_ACTIVE))
-        return static_cast<MapObject *>(object)->player_part()->FUN_00536ad0();
+        return static_cast<MapObject *>(object)->player_part()->get_player_bit();
     return 0;
 }
 
@@ -2146,7 +2147,7 @@ extern "C" const char g_repaint_name[];  // Repaint
 extern "C" void __stdcall Repaint(CountedObject *object, PlayerPart *player)
 {
     if (object && player && IS_A(object, OBJECT_ACTIVE)) {
-        static_cast<CActive *>(object)->FUN_0040deb0(player->player_number);
+        static_cast<CActive *>(object)->paint_as(player->player_number);
         return;
     }
     ReportScriptError_X(g_repaint_name, object, SHOWN_ADDRESS(player));
@@ -2164,7 +2165,7 @@ extern "C" int __stdcall FUN_00667c90(int a, int b, int c)
 }
 
 // Slot 123 of each unit in the list, with the object between two -1s
-extern "C" void __stdcall FUN_004c4100(UnitList *unit, CountedObject *object)
+extern "C" void __stdcall native_all_fire_at_object(UnitList *unit, CountedObject *object)
 {
     if (unit)
         for (int i = 0; i < unit->units.count; i++)
@@ -2173,7 +2174,7 @@ extern "C" void __stdcall FUN_004c4100(UnitList *unit, CountedObject *object)
 
 // Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
 // first unit; 0 (or nothing) if there's none at the index
-extern "C" CActive *__stdcall FUN_004c50c0(UnitList *unit, int index)
+extern "C" CActive *__stdcall native_find_nearest_enemy_of(UnitList *unit, int index)
 {
     if (unit && index < unit->units.count && index >= 0)
     {
@@ -2185,7 +2186,7 @@ extern "C" CActive *__stdcall FUN_004c50c0(UnitList *unit, int index)
     return 0;
 }
 
-extern "C" CActive *__stdcall FUN_004c5110(UnitList *unit, int index, int kinds)
+extern "C" CActive *__stdcall native_find_nearest_enemy_of_kinds_of(UnitList *unit, int index, int kinds)
 {
     if (unit && index < unit->units.count && index >= 0)
     {
@@ -2197,8 +2198,8 @@ extern "C" CActive *__stdcall FUN_004c5110(UnitList *unit, int index, int kinds)
     return 0;
 }
 
-extern "C" void __stdcall FUN_004c4f30(UnitList *unit, int index, int kinds, int players,
-                                       int layers)
+extern "C" void __stdcall native_find_units_around_unit(UnitList *unit, int index, int kinds, int players,
+                                                        int layers)
 {
     if (unit && index < unit->units.count && index >= 0)
     {
@@ -2209,12 +2210,12 @@ extern "C" void __stdcall FUN_004c4f30(UnitList *unit, int index, int kinds, int
     }
 }
 
-// A unit that CActive::FUN_00537280 says no to, a building, or a 0x201
-extern "C" int __stdcall FUN_00537220(CountedObject *object)
+// A unit that CActive::flies_called says no to, a building, or a 0x201
+extern "C" int __stdcall native_is_ground_object(CountedObject *object)
 {
     if (object
         && (IS_A(object, OBJECT_VEHICLE)
-                && !static_cast<CActive *>(object)->FUN_00537280()
+                && !static_cast<CActive *>(object)->flies_called()
             || IS_A(object, OBJECT_BUILDING)
             || IS_A(object, OBJECT_SCENERY)))
         return 1;
@@ -2269,18 +2270,18 @@ extern "C" int __stdcall native_is_on_ground(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall LS_004b7130(MapObject *unit)
+extern "C" int __stdcall native_can_be_transported(MapObject *unit)
 {
     if (unit)
-        return unit->LS_00557310_s126();
+        return unit->can_be_transported();
     return 0;
 }
 
 // The same of another bit (0x100)
-extern "C" int __stdcall LS_004b78c0(MapObject *unit, int weapon)
+extern "C" int __stdcall native_can_weapon_hit_ground(MapObject *unit, int weapon)
 {
     if (unit)
-        return unit->LS_00478fe0_s139(weapon);
+        return unit->can_weapon_hit_ground(weapon);
     return 0;
 }
 
@@ -2299,9 +2300,9 @@ extern "C" void __stdcall native_find_units_around(MapObject *unit, int kinds, i
 }
 
 // The tile found by the last call of the two below, which slots 155 to 157 give
-extern "C" int LSDAT_0078de1c;          // x
-extern "C" int LSDAT_0078de18;          // y
-extern "C" int LSDAT_0078de14;          // the layer
+extern "C" int g_found_object_x;        // x
+extern "C" int g_found_object_y;        // y
+extern "C" int g_found_object_layer;    // the layer
 
 // The tile of the object slot 80 finds within some quarters of a tile: 1. With
 // none, the unit's own tile, and 0.
@@ -2310,20 +2311,20 @@ extern "C" int __stdcall native_find_nearest_artefact(MapObject *unit, int kinds
     if (unit) {
         MapObject *found = unit->find_nearest_artefact(kinds, quarters >> 2);
         if (found) {
-            LSDAT_0078de1c = high_byte(found->position.x);
-            LSDAT_0078de18 = high_byte(found->position.y);
-            LSDAT_0078de14 = found->position.z >> 13;
+            g_found_object_x = high_byte(found->position.x);
+            g_found_object_y = high_byte(found->position.y);
+            g_found_object_layer = found->position.z >> 13;
             return 1;
         }
-        LSDAT_0078de1c = high_byte(unit->position.x);
-        LSDAT_0078de18 = high_byte(unit->position.y);
-        LSDAT_0078de14 = unit->position.z >> 13;
+        g_found_object_x = high_byte(unit->position.x);
+        g_found_object_y = high_byte(unit->position.y);
+        g_found_object_layer = unit->position.z >> 13;
     }
     return 0;
 }
 
 // The same, as far as it sees (slot 40)
-extern "C" int __stdcall native_sight_range(MapObject *unit, int kinds)
+extern "C" int __stdcall native_find_artefact_in_sight(MapObject *unit, int kinds)
 {
     if (unit)
         return native_find_nearest_artefact(unit, kinds, unit->sight_range() * 4);
@@ -2372,7 +2373,7 @@ extern "C" int __stdcall LS_004c69c0(UnitList *unit, int index, int weapon)
 extern "C" int __stdcall LS_004c6a00(UnitList *unit, int index, int weapon)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->LS_00478fe0_s139(weapon);
+        return unit->units.elements[index].listed_unit->can_weapon_hit_ground(weapon);
     return 0;
 }
 
@@ -2391,23 +2392,23 @@ extern "C" int __stdcall native_can_improve(MapObject *unit)
 }
 
 // Whether its kind has the bits 0x40c00101
-extern "C" int __stdcall LS_00537f60(MapObject *unit)
+extern "C" int __stdcall native_is_transporter(MapObject *unit)
 {
     if (unit && IS_A(unit, OBJECT_TRANSPORTER))
         return 1;
     return 0;
 }
 
-int MapObject::LS_005380b0(unsigned bits)
+int MapObject::flags_among(unsigned bits)
 {
     return flags & bits;
 }
 
 // Whether a transporter carries it
-extern "C" int __stdcall LS_00538090(MapObject *unit)
+extern "C" int __stdcall native_is_carried(MapObject *unit)
 {
     if (unit)
-        return unit->LS_005380b0(0x4000000);
+        return unit->flags_among(0x4000000);
     return 0;
 }
 
@@ -2545,7 +2546,7 @@ extern "C" const char g_get_object_recycle_percent_name[]; // GetObjectRecyclePe
 extern "C" void __stdcall SetObjectRecyclePercent(CountedObject *object, int percent)
 {
     if (object && IS_A(object, OBJECT_ACTIVE)) {
-        static_cast<CActive *>(object)->LS_00415d10(percent);
+        static_cast<CActive *>(object)->set_recycle_percent(percent);
         return;
     }
     ReportScriptError_I(g_set_object_recycle_percent_name, object, percent);
@@ -2560,12 +2561,12 @@ extern "C" int __stdcall GetObjectRecyclePercent(CountedObject *object)
 }
 
 // The script in the index under a name given to a vehicle
-extern "C" void __stdcall LS_005912d0(CountedObject *unit, const char *name)
+extern "C" void __stdcall native_set_script_by_name(CountedObject *unit, const char *name)
 {
     if (unit && IS_A(unit, OBJECT_VEHICLE)) {
         const GUID &id = file_id(name, true);
         GUID copy = id;
         if (memcmp(&copy, &g_no_guid, sizeof copy))
-            static_cast<ScriptedUnit *>(unit)->FUN_00535fa0(id);
+            static_cast<ScriptedUnit *>(unit)->change_script(id);
     }
 }

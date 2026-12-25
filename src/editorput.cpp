@@ -128,10 +128,10 @@ void MapEditor::settle_objects(RECT *tiles)
 // --- things at random -------------------------------------------------------
 
 // The last picks, for nothing that's found to read them
-extern "C" int DAT_00753d98;
-extern "C" int DAT_00753d9c;
-extern "C" int DAT_00753da0;
-extern "C" int DAT_00753da4;
+extern "C" int g_last_group_b_pick;
+extern "C" int g_last_group_a_pick;
+extern "C" int g_last_large_pick;
+extern "C" int g_last_small_pick;
 
 // One of so many at random, each as often
 static __forceinline int pick(int count)
@@ -206,8 +206,8 @@ void MapEditor::sow_things(RECT tiles)
                         if (!group_b_pressed)
                             goto done;
                         int kind = random_bit(group_b_pressed);
-                        DAT_00753d98 = pick(group_b_counts[kind]);
-                        strcpy(name, group_b_names[kind].field_0[DAT_00753d98]);
+                        g_last_group_b_pick = pick(group_b_counts[kind]);
+                        strcpy(name, group_b_names[kind].names[g_last_group_b_pick]);
                     } else {
                         if (!group_a_pressed) {
                             land_random();
@@ -218,8 +218,8 @@ void MapEditor::sow_things(RECT tiles)
                         int small_ones;
                         switch (g_brush_size) {
                         case 1:
-                            DAT_00753d9c = pick(count);
-                            strcpy(name, group_a_names[kind].field_0[DAT_00753d9c]);
+                            g_last_group_a_pick = pick(count);
+                            strcpy(name, group_a_names[kind].names[g_last_group_a_pick]);
                             break;
                         case 2:
                         case 3:
@@ -229,15 +229,15 @@ void MapEditor::sow_things(RECT tiles)
                             else
                                 small_ones = count <= 4;
                             if (small_ones) {
-                                DAT_00753da4 = pick(count);
-                                if (count <= DAT_00753da4)
-                                    DAT_00753da4 = 0;
-                                strcpy(name, group_a_names[kind].field_0[DAT_00753da4]);
+                                g_last_small_pick = pick(count);
+                                if (count <= g_last_small_pick)
+                                    g_last_small_pick = 0;
+                                strcpy(name, group_a_names[kind].names[g_last_small_pick]);
                             } else {
-                                DAT_00753da0 = pick(count);
-                                if (count <= DAT_00753da0 + 4)
-                                    DAT_00753da0 = 0;
-                                strcpy(name, group_a_names[kind].field_0[DAT_00753da0 + 4]);
+                                g_last_large_pick = pick(count);
+                                if (count <= g_last_large_pick + 4)
+                                    g_last_large_pick = 0;
+                                strcpy(name, group_a_names[kind].names[g_last_large_pick + 4]);
                             }
                             break;
                         }
@@ -274,7 +274,7 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
 {
     int x, y;
     if (keys & MK_LBUTTON) {
-        if (field_f94) {
+        if (only_marks_tunnels) {
             for (y = tiles.top; y < tiles.bottom; y++)
                 for (x = tiles.left; x < tiles.right; x++)
                     if (!(g_tiles[y][x] & TUNNEL))
@@ -304,7 +304,7 @@ void MapEditor::dig_tunnels(RECT tiles, int keys)
     } else if (keys & MK_RBUTTON) {
         for (y = tiles.top; y < tiles.bottom; y++)
             for (x = tiles.left; x < tiles.right; x++) {
-                if (!field_f94 && g_tiles[y][x] & TUNNEL) {
+                if (!only_marks_tunnels && g_tiles[y][x] & TUNNEL) {
                     g_tiles[y][x] &= ~TUNNEL;
                     tell_map(1, x, y, 1);
                     tell_map(1, x, y, 1);
@@ -349,19 +349,19 @@ int MapEditor::make_chosen()
             show_nothing(view);
     }
     if (g_editor_bits & PUT_POINTS) {
-        entry = field_1100;
+        entry = starting_point_entry;
         name.assign(g_mark_point_name);
     } else if (g_editor_bits & PUT_MARKERS) {
         entry = point_entry;
         name.assign(g_mark_point_name);
     } else if (g_editor_bits & PUT_ARTEFACTS) {
-        if (object_line < 0 || object_line >= field_10ac.count) {
+        if (object_line < 0 || object_line >= artefacts.count) {
             name.release();
             return 0;
         }
-        entry = g_parameters.find_entry(field_10ac.elements[object_line].buffer->text);
-        name.ref(&field_10ac.elements[object_line]);
-        lines = &field_10ac;
+        entry = g_parameters.find_entry(artefacts.elements[object_line].buffer->text);
+        name.ref(&artefacts.elements[object_line]);
+        lines = &artefacts;
         brush_tiles = 1;
     } else {
         if (object_line < 0) {
@@ -438,7 +438,8 @@ int MapEditor::make_chosen()
     else {
         ByteText line;
         line.copy(&lines->elements[object_line]);
-        parts = sscanf(line.buffer->text, DAT_007544a0, names[0], names[1], names[2], names[3], names[4]);
+        parts = sscanf(line.buffer->text, g_editor_line_format, names[0], names[1], names[2], names[3],
+                       names[4]);
         line.release();
     }
     int own[5];                         // the entry's own parts, from the second on

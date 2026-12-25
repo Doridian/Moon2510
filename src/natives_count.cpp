@@ -81,7 +81,7 @@ extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *player)
         int count = 0;
         for (unsigned x = level->edges.left >> 2; x < right; x++) {
             for (unsigned y = top; y < bottom; y++) {
-                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->player_number])
+                if (!g_object_counts_by_cell[y * GRID_WIDTH + x][player->player_number])
                     continue;
                 CellArray **cell = &g_cells[y * GRID_WIDTH + x];
                 int i = -1;
@@ -114,7 +114,7 @@ extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *player)
             unsigned bottom = (level->edges.bottom + 3) >> 2;                           \
             for (unsigned x = level->edges.left >> 2; x < right; x++) {                 \
                 for (unsigned y = top; y < bottom; y++) {                               \
-                    if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->player_number])       \
+                    if (!g_object_counts_by_cell[y * GRID_WIDTH + x][player->player_number]) \
                         continue;                                                       \
                     CellArray **cell = &g_cells[y * GRID_WIDTH + x];                    \
                     int i = -1;                                                         \
@@ -149,7 +149,7 @@ extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *player, int mask)
         int count = 0;
         for (unsigned x = level->edges.left >> 2; x < right; x++) {
             for (unsigned y = top; y < bottom; y++) {
-                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->player_number])
+                if (!g_object_counts_by_cell[y * GRID_WIDTH + x][player->player_number])
                     continue;
                 CellArray **cell = &g_cells[y * GRID_WIDTH + x];
                 int i = -1;
@@ -174,11 +174,11 @@ extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *player, int mask)
                     else if (IS_A(object, OBJECT_TRANSPORTER))
                         asked = mask & 0x40000;
                     else if (IS_A(object, OBJECT_VEHICLE)) {
-                        if (object->FUN_0049bd90_s133())
+                        if (object->jams_enemies())
                             asked = mask & 0x8000;
-                        else if (object->FUN_0049bd90_s134())
+                        else if (object->hides_friends())
                             asked = mask & 0x4000;
-                        else if (object->FUN_0049bd90_s132())
+                        else if (object->has_radar())
                             asked = mask & 0x10000;
                         else if (object->weapon_count())
                             asked = mask & 0x2000;

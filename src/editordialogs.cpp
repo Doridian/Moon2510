@@ -9,12 +9,12 @@
 #include "widgets.h"
 #include "windowmessages.h"
 
-extern "C" const char DAT_00754418[];   // teren%d
+extern "C" const char g_terrain_name_format[];  // teren%d
 extern "C" const char g_teren8_name[];  // teren8
 extern "C" const char g_editor_noname_key[];  // "translateEditorNoname"
 extern "C" UnitCommand *g_kinds_command;    // the command a dialog gives as it's closed: the
 extern "C" UnitCommand *g_new_map_command;  // kinds' dialog, and the new map's
-extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...);
+extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
 extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
 extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
 extern "C" void show_level_name();
@@ -89,7 +89,7 @@ static __forceinline int chosen_kinds(Dialog *dialog)
 // The eighth set's button, shown only if the game's files have it
 static __forceinline void show_eighth(Dialog *dialog)
 {
-    GUID id = *FUN_00465e80(0x1104, g_empty_text, g_teren8_name);
+    GUID id = *file_id_in_directory(0x1104, g_empty_text, g_teren8_name);
     int there = memcmp(&id, &g_no_guid, sizeof(GUID));
     ((Button *)dialog->control(EIGHTH_KINDS_ID))->set_shown(there ? 5 : 0);
 }
@@ -104,7 +104,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
         case 1: {
             New_map *map = (New_map *)allocate_cleared(sizeof(New_map));
             int kinds = chosen_kinds(dialog);
-            sprintf(map->tiles, DAT_00754418, kinds + 1);
+            sprintf(map->tiles, g_terrain_name_format, kinds + 1);
             g_editor_kinds_set = kinds;
             if (is_pressed(dialog, WATER_ID))
                 map->kind = is_pressed(dialog, OTHER_WATER_ID) ? 1 : 0;

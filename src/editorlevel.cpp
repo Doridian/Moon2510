@@ -19,7 +19,7 @@ extern "C" int __stdcall set_map_player(Player *player);
 // A player made for the editor, which sees the whole level
 static __forceinline Player *make_player(int number, int race)
 {
-    Player *player = FUN_00469510(number, number, race, 0, 0, 0, 0);
+    Player *player = make_game_player(number, number, race, 0, 0, 0, 0);
     for (int y = g_current_level->edges.top >> 2; y < g_current_level->edges.bottom >> 2; y++)
         for (int x = g_current_level->edges.left >> 2; x < g_current_level->edges.right >> 2; x++) {
             show_cell(player, x, y, 0);
@@ -32,7 +32,7 @@ static __forceinline Player *make_player(int number, int race)
 __forceinline void MapEditor::put_start(Level *level, Player *player, int number,
                                         int x, int y)
 {
-    MapObject *object = make_map_object(field_1100, player->part_in(0), 1);
+    MapObject *object = make_map_object(starting_point_entry, player->part_in(0), 1);
     let_go(point_objects[number]);
     point_objects[number] = object;
     object->put_at_tile(x, y, 0, 0, 1);
@@ -80,7 +80,7 @@ void MapEditor::level_shown(Level *level)
             }
     }
     if (!get_part()) {
-        Player *player = FUN_00469510(0, 0, 1, 0, 0, 0, 0);
+        Player *player = make_game_player(0, 0, 1, 0, 0, 0, 0);
         show_part(player->part_in(0));
         put_start(level, player, 0,
                   level->edges.left + (level->edges.right - level->edges.left) / 2,
@@ -135,7 +135,7 @@ static __forceinline int can_start(int x, int y)
 
 // A starting point under water or on a slope put on the nearest tile it can
 // be on, around it ring by ring. With none in the level it's taken away, and 0
-int MapEditor::FUN_006c5360(int player)
+int MapEditor::move_start_to_dry_tile(int player)
 {
     Level *level = g_current_level;
     const MissionHeader::Start &start = level->header.starting_points[player];
@@ -272,7 +272,8 @@ int MapEditor::check_starting_points(int says_missing)
         missing[0] = 0;
         for (i = 0; i < 16; i++)
             if (g_players[i]
-                && !(g_current_level->header.starting_points[i].start_flags & 1 && FUN_006c5360(i))) {
+                && !(g_current_level->header.starting_points[i].start_flags & 1
+                     && move_start_to_dry_tile(i))) {
 #ifdef PORT                              // whose swprintf has 32-bit characters
                 char number[8];
                 sprintf(number, "%d,", i);
@@ -348,8 +349,8 @@ int MapEditor::check_objects(int removes)
         WideText text;
         text.init();
         look_up_text(&text, g_editor_wrong_objects_key);
-        field_1500 = -1;
-        show_message_box(text.buffer->text, 1, 0, &field_1500, 0, 0, 0);
+        question_answer = -1;
+        show_message_box(text.buffer->text, 1, 0, &question_answer, 0, 0, 0);
         g_editor_bits |= 0x400000;
         text.release();
         return 0;

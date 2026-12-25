@@ -13,12 +13,12 @@
 #include "orbitorders.h"
 
 // How far a line between two places has come: the walk's own (line_tiles)
-extern "C" void __stdcall FUN_0043fbe0(int kind, PositionArray *points, PositionArgument from,
-                                       PositionArgument to, Position *at, const RECT *edges,
-                                       int a);
+extern "C" void __stdcall plan_work_line(int kind, PositionArray *points, PositionArgument from,
+                                         PositionArgument to, Position *at, const RECT *edges,
+                                         int a);
 // The next of the points the kind can be at, first in the array; 0 with none
-extern "C" int __stdcall FUN_0043fae0(int kind, PositionArray *points, const Position *last,
-                                      const Position *at, const RECT *edges, int a, int b);
+extern "C" int __stdcall drop_bad_points(int kind, PositionArray *points, const Position *last,
+                                         const Position *at, const RECT *edges, int a, int b);
 
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
@@ -27,8 +27,8 @@ extern "C" PositionArray g_row_tiles;       // the row's tiles
 extern "C" CommandArray g_row_commands;     // and a command for each
 extern "C" BYTE g_orbit_statics;            // bits 0 and 1 once they're made
 
-void __cdecl FUN_00471fb0();                // their destructors (src/arraybases.cpp)
-void __cdecl FUN_00472030();
+void __cdecl destruct_row_commands();       // their destructors (src/arraybases.cpp)
+void __cdecl destruct_row_tiles();
 
 static __forceinline void remove_points()
 {
@@ -36,7 +36,7 @@ static __forceinline void remove_points()
         g_row_tiles.count = 0;
 }
 
-void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
+void Player::carry_out_orbit_order(UnitCommand *command, PlayerPart *part)
 {
     switch (command->type) {
     case COMMAND_BUILD_FROM_ORBIT: {
@@ -44,7 +44,7 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
         const OrderedVehicle *made = order.construct(command, part, 0, -1, -1, -1, -1, 0);
         int index = ordered_vehicles.count;
         array_set_size(&ordered_vehicles, index + 1);
-        ordered_vehicles.elements[index].FUN_00474cd0(made);
+        ordered_vehicles.elements[index].assign(made);
         ::destruct(&order);
         break;
     }
@@ -56,12 +56,12 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
         if (!(g_orbit_statics & 1)) {
             g_orbit_statics |= 1;
             construct_array(&g_row_tiles);
-            register_exit(FUN_00472030);
+            register_exit(destruct_row_tiles);
         }
         if (!(g_orbit_statics & 2)) {
             g_orbit_statics |= 2;
             construct_array(&g_row_commands);
-            register_exit(FUN_00471fb0);
+            register_exit(destruct_row_commands);
         }
         remove_points();
         int count = g_row_commands.count;
@@ -75,10 +75,10 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
         from.y = command->parameters[1];
         to.x = command->parameters[3];
         to.y = command->parameters[4];
-        FUN_0043fbe0(2, &g_row_tiles, by_value(from), by_value(to), &at,
-                     &part->get_level()->edges, 0);
+        plan_work_line(2, &g_row_tiles, by_value(from), by_value(to), &at,
+                       &part->get_level()->edges, 0);
         for (;;) {
-            if (!FUN_0043fae0(2, &g_row_tiles, &last, &at, &part->get_level()->edges, 0, 0))
+            if (!drop_bad_points(2, &g_row_tiles, &last, &at, &part->get_level()->edges, 0, 0))
                 break;
             last.x = g_row_tiles.elements[0].x;
             last.y = g_row_tiles.elements[0].y;
@@ -87,7 +87,7 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
             one->parameters[1] = (BYTE)g_row_tiles.elements[0].y;
             one->parameters[2] = 0;
             one->parameters[3] = 0;
-            one->field_1c = command->field_1c;
+            one->entry = command->entry;
             // MFC's RemoveAt(0)
             int move = g_row_tiles.count - 1;
             if (move)
@@ -127,7 +127,7 @@ void Player::FUN_00471870(UnitCommand *command, PlayerPart *part)
                                 after_x, after_y, 0);
             int index = orders->count;
             orders->set_size(index + 1, -1, 1);
-            orders->elements[index].FUN_00474cd0(made);
+            orders->elements[index].assign(made);
             ::destruct(&order);
         }
         remove_points();

@@ -402,7 +402,7 @@ int MapEditor::bound_heights(int how)
 }
 
 // The ground upside down, its lowest point 0x300 high
-extern "C" int FUN_006b6280()
+extern "C" int turn_ground_upside_down()
 {
     Level *level = g_current_level;
     int highest = 0;
@@ -425,7 +425,7 @@ extern "C" int FUN_006b6280()
 
 // The ground made rough: each point up or down by a little (its argument
 // isn't used)
-extern "C" void __stdcall FUN_006bd520(int)
+extern "C" void __stdcall roughen_ground(int)
 {
     Level *level = g_current_level;
     for (int y = level->edges.top; y < level->edges.bottom; y++)
@@ -573,7 +573,7 @@ extern "C" RECT __stdcall raise_water(int x, int y, int height)     // raised,
     return fill_water(x, y, height, 1, 6604);
 }
 
-extern "C" RECT __stdcall FUN_006b0cd0(int x, int y, int height)    // or lowered
+extern "C" RECT __stdcall lower_water(int x, int y, int height)     // or lowered
 {
     const RECT &edges = g_current_level->edges;
     return fill_water(x, y, height, 0,
@@ -598,7 +598,7 @@ RECT MapEditor::change_water(int x, int y, int keys)
     if (keys & MK_RBUTTON) {
         if (water - ground > -5)
             water -= 5;
-        return FUN_006b0cd0(x, y, water);
+        return lower_water(x, y, water);
     }
     return g_flooded_area;
 }
@@ -631,7 +631,7 @@ extern "C" void __stdcall find_water(int left, int top, int right, int bottom)
 
 // Whether every tile of these, within the level's edges, is under water, or
 // a slope that water's beside
-extern "C" int __stdcall FUN_006b0630(int left, int top, int right, int bottom)
+extern "C" int __stdcall is_all_water(int left, int top, int right, int bottom)
 {
     left = higher(left, g_current_level->edges.left + 1);
     top = higher(top, g_current_level->edges.top + 1);
@@ -651,7 +651,7 @@ extern "C" int __stdcall FUN_006b0630(int left, int top, int right, int bottom)
 // --- the objects and the tunnels --------------------------------------------
 
 // The first artefact or piece of scenery on a tile, taken off the map
-extern "C" void __stdcall FUN_006b1500(int x, int y)
+extern "C" void __stdcall remove_scenery_at(int x, int y)
 {
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int index = -1;
@@ -785,7 +785,7 @@ static __forceinline KeptFloat along(int number, KeptFloat x, KeptFloat y)
     return y * g_noise_directions[number][1] + x * g_noise_directions[number][0];
 }
 
-extern "C" KeptFloat __stdcall FUN_006b5ff0(const float *point)
+extern "C" KeptFloat __stdcall noise_at(const float *point)
 {
     KeptFloat x = point[0] + 4096.0f;
     int column = (int)x & 255, next_column = column + 1 & 255;
@@ -828,7 +828,7 @@ void MapEditor::add_noise(int times, float amount, float factor, int flat)
             point[0] = 0;
             for (x = level->edges.left; x < level->edges.right; x++) {
                 int height = g_ground_height[y][x];
-                set_ground(x, y, (WORD)(int)(FUN_006b5ff0(point) * amount + height));
+                set_ground(x, y, (WORD)(int)(noise_at(point) * amount + height));
                 point[0] += across;
             }
             point[1] += down;
@@ -893,8 +893,8 @@ void MapEditor::kinds_by_height(RECT)
                 && kind != kind_at(x - 1, y + 1) && kind != kind_at(x - 1, y))
                 set_kind(x, y, kind_at(x - 1, y - 1));
         }
-    int kept = DAT_00a66a20;
-    DAT_00a66a20 = 1;
+    int kept = g_paints_blocked_ground;
+    g_paints_blocked_ground = 1;
     level->ground_changed(&level->edges, 0);
-    DAT_00a66a20 = kept;
+    g_paints_blocked_ground = kept;
 }

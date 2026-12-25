@@ -30,7 +30,7 @@ __forceinline void keep_vftable(void *object, const Vftable *table)
 }
 
 // How a window or a control looks (0x2c bytes), read by
-// Look::read from the file FUN_00667dc0 names (FUN_0065c660 makes them): its size and
+// Look::read from the file open_looks_file names (read_looks_file makes them): its size and
 // its states, each by a number
 class LookValues {
 public:
@@ -41,7 +41,7 @@ public:
     }
     // The values kept for a kind, or 0
     const int *of_kind(int kind);
-    LookValues *FUN_0065bfa0(unsigned flags);       // slot 0: the deleting destructor
+    LookValues *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
 
     static const Vftable vftable;
 
@@ -83,7 +83,7 @@ public:
 
     int find_state(WORD state, LookState **out);            // looked up, held in out: 0 if it's not
                                         // there
-    LookStateTable *FUN_00669200(unsigned flags);   // slot 3: the deleting destructor
+    LookStateTable *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
     LookStateTable *construct(int block);       // the constructor: its entries come this many at
                                         // a time
     Entry *new_entry();                 // a new entry, of no bucket yet (MFC's NewAssoc)
@@ -232,7 +232,7 @@ public:
     __forceinline void play_called(WORD state);
     __forceinline void play_let_go(WORD state);
     const int *state_values(WORD state, int kind);      // values(), out of line
-    const struct LSType_0063bbe0 *state_piece_rect(WORD state, int index);  // piece(), out of line
+    const struct PieceRect *state_piece_rect(WORD state, int index);        // piece(), out of line
     Sound *state_sound(WORD state);      // the sound of a state, or 0
 
     virtual Look *deleting_destructor(unsigned flags);      // the deleting destructor
@@ -252,7 +252,7 @@ public:
     LookStateTable states;              // its states
 };
 
-// The looks, by their number (FUN_0065c660): 4 the dialogs' units, 6 a list's,
+// The looks, by their number (read_looks_file): 4 the dialogs' units, 6 a list's,
 // 8 the tabs', 10 and 13 a scroll bar's, upright and across, 15 a slider's,
 // 17 a progress bar's, 19 a tip's, 21 a window's in another
 extern "C" Look **g_looks;
@@ -433,9 +433,9 @@ public:
 };
 
 // A place that tells its width and its height
-struct LSType_0063bbe0 : public RECT {
-    int LS_0063bbe0() const;
-    int LS_0063bbf0() const;
+struct PieceRect : public RECT {
+    int width() const;
+    int height() const;
 };
 
 // A place, which its constructor clears
@@ -458,7 +458,7 @@ public:
     virtual Window *parent();                   // the window it's in, or 0
     virtual Window *child_window(int index);            // a child of its, or 0 after the last
     virtual int layer();
-    virtual int FUN_0049bd90_s9();
+    virtual int covers_all_below();
     virtual int state();                // its state, a number of its look's, or -1 when it's hidden
     virtual const WCHAR *shown_text();           // its text, or 0
     virtual unsigned text_flags();          // how its text is drawn: bits
@@ -469,7 +469,7 @@ public:
                                         // frame's images made, or another's taken
     virtual int make_text_images(WindowLook *made, const WindowLook *of);        // its
                                         // text's
-    virtual int LS_00404440();
+    virtual int text_scrolled();
     virtual int has_scrolling_text();   // whether its text scrolls (text_scrolls)
     virtual int mouse_moved(int x, int y, int keys);        // the mouse moved
     virtual int wheel_turned(int x, int y, int turned, int keys);   // its wheel turned
@@ -496,7 +496,7 @@ public:
     virtual void set_focus_child(Window *child, int capture);       // it set
     virtual RECT inner_place();         // its place without its borders
     virtual void place_inside_frame(RECT *rect);  // the same
-    virtual int FUN_0049bd90_s32();
+    virtual int is_dialog();
 
     Window *construct();                // the constructor
     void destruct();                    // the destructor
@@ -506,7 +506,7 @@ public:
     static const Vftable vftable;
 
     int character_at(int x, int y);     // the character of its text at a point, or -1
-    void FUN_0062eb90(int how);         // its images' rectangles drawn; nothing calls it here
+    void draw_image_rectangles(int how);  // its images' rectangles drawn; nothing calls it here
     // One rectangle, or as many as it takes, added to an image's: a part of a
     // texture's image by its number (src/windowstack.cpp)
     int add_piece(class ScreenPictureArray *out, const RECT *rect, const RECT *piece,
@@ -854,7 +854,7 @@ public:
     int own_close_window();                         // slot 2: closed
     int own_is_window_open();                       // slot 3: whether it's open
     Window *own_child_window(int index);            // slot 7
-    int FUN_0062a130();                             // slot 9
+    int own_covers_all_below();                     // slot 9
     int own_state();                                // slot 10
     Window *own_window_at(int x, int y);            // slot 15
     int own_mouse_moved(int x, int y, unsigned keys);  // slot 16
@@ -918,7 +918,7 @@ public:
     virtual unsigned set_shown(int show);       // shown or hidden: whether it was shown
     virtual int is_grouped();
     virtual unsigned enable(int enable);        // whether it was disabled
-    virtual int FUN_0062b7e0(int captured);  // the focus taken
+    virtual int take_focus(int captured);    // the focus taken
 
     Window *construct();                // the constructor
     // Made, by the bits control_flags keeps, a place in the window, its look, the
@@ -931,7 +931,7 @@ public:
     void set_byte_text(LSNarrow text);  // the same, of bytes
     void set_text_called(const WCHAR *text);
     void get_text(WideText *out);                 // its text, copied
-    void LS_00638340(ByteText *out);            // copied in bytes, and set from them: it takes
+    void get_byte_text(ByteText *out);          // copied in bytes, and set from them: it takes
     void set_byte_text(ByteText text);          // the string
     int get_id();                       // its id
     void set_tip(ControlTip *tip);              // its tip set, or none
@@ -1134,7 +1134,7 @@ public:
     int own_key_pressed(int key, int keys);             // slot 23
     int own_key_released(int key, int keys);            // slot 24
     void own_set_focus_child(Window *child, int capture);   // slot 29
-    Window *FUN_0063a380(int id);                       // slot 34: it or a page's control
+    Window *own_control(int id);                        // slot 34: it or a page's control
     int own_press_by_key(int id);                       // slot 35: a control pressed by its id
 
     // The page shown, or 0

@@ -19,9 +19,9 @@ extern "C" ScreenState g_panels_shown;
 // The null camera the slots are cleared with
 static Camera *const g_null_object_interface = 0;
 
-extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom, int direction,
+extern "C" void __stdcall draw_compass(int left, int top, int right, int bottom, int direction,
                                        Texture *texture);
-extern "C" void FUN_00667f40();
+extern "C" void draw_shown_windows();
 
 __forceinline void clear_camera(Camera *&slot)
 {
@@ -43,9 +43,9 @@ __forceinline void assign_camera(Camera *&slot, Camera *camera)
 extern "C" void draw_interface()
 {
     if (g_view_layout < 4 && g_panels_shown.bits & 0x80000 && !(g_panels_shown.bits & 0xc0000000))
-        FUN_005d9620(g_compass_place.left, g_compass_place.top, g_compass_place.right, g_compass_place.bottom,
-                     FUN_005fc5a0(g_view_index), g_compass_texture);
-    FUN_00667f40();
+        draw_compass(g_compass_place.left, g_compass_place.top, g_compass_place.right, g_compass_place.bottom,
+                     view_angle_256(g_view_index), g_compass_texture);
+    draw_shown_windows();
 }
 
 // The last mark in a text, a number in hexadecimal or a star between angle
@@ -94,15 +94,15 @@ extern "C" Position g_right_pressed_tile;  // the right one
 // Two static positions, made the first time and the bit set (their
 // destructors, for the program's end, do nothing)
 extern "C" Position g_mouse_tile;
-extern "C" BYTE DAT_00a3d18e;
+extern "C" BYTE g_mouse_tile_guard;
 extern "C" Position g_last_mouse_tile;
-extern "C" BYTE DAT_00a3d186;
+extern "C" BYTE g_last_mouse_tile_guard;
 extern "C" void __cdecl end_mouse_tiles();
-extern "C" void __cdecl FUN_006589c0();
+extern "C" void __cdecl destruct_last_mouse_tile();
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 
 extern "C" Window *__stdcall window_at(int x, int y);
-extern "C" int __stdcall FUN_00668260(int x, int y, BYTE keys);
+extern "C" int __stdcall mouse_moved_to(int x, int y, BYTE keys);
 // Whether the mouse has moved since a button was pressed, and where that was
 extern "C" int __stdcall mouse_dragged(unsigned button, int *x, int *y);
 
@@ -152,8 +152,8 @@ extern "C" int mouse_over_map()
         if (((buttons & 2 && g_right_pressed_tile.z != 0xfffe) || view >= 0)
             && (!g_focus_window || !g_focus_has_mouse)) {
             if (buttons & 1) {
-                if (!(DAT_00a3d18e & 1)) {
-                    DAT_00a3d18e |= 1;
+                if (!(g_mouse_tile_guard & 1)) {
+                    g_mouse_tile_guard |= 1;
                     g_mouse_tile.clear();
                     register_exit(end_mouse_tiles);
                 }
@@ -161,16 +161,16 @@ extern "C" int mouse_over_map()
                 g_interface->mouse_moved_over_map(&g_mouse_tile, buttons);
             } else
                 g_interface->choose_order_cursor(buttons);
-            if (!(DAT_00a3d186 & 1)) {
-                DAT_00a3d186 |= 1;
+            if (!(g_last_mouse_tile_guard & 1)) {
+                g_last_mouse_tile_guard |= 1;
                 g_last_mouse_tile.clear();
-                register_exit(FUN_006589c0);
+                register_exit(destruct_last_mouse_tile);
             }
             int y;
             int x;
             if (mouse_dragged(1, &x, &y)) {
-                if (!(DAT_00a3d18e & 1)) {
-                    DAT_00a3d18e |= 1;
+                if (!(g_mouse_tile_guard & 1)) {
+                    g_mouse_tile_guard |= 1;
 #ifdef PORT
                     new (&g_mouse_tile) Position();
 #else
@@ -187,14 +187,14 @@ extern "C" int mouse_over_map()
             return 0x24;
         }
     }
-    int cursor = FUN_00668260(g_mouse_position / 8, g_mouse_position_y / 8, buttons);
+    int cursor = mouse_moved_to(g_mouse_position / 8, g_mouse_position_y / 8, buttons);
     return cursor == 0x24 ? 0 : cursor;
 }
 
 // A view's current camera, and the level that looks at
 // The cursor over an object, or over a tile: 0x19 for neither in the current
 // view's level
-extern "C" int __stdcall FUN_00658780(MapObject *object, int x, int y)
+extern "C" int __stdcall cursor_over_map(MapObject *object, int x, int y)
 {
     __try {
         if (object && get_view(-1) && get_view(-1)->get_camera(-1)) {
@@ -234,7 +234,7 @@ Camera *Camera::own_deleting_destructor(unsigned flags)
     }
     for (int k = 0; k < 3; k++)
         if (g_views[k])
-            g_views[k]->FUN_0065b300(record);
+            g_views[k]->forget_camera_record(record);
     g_camera_records.remove_at(record_index);
     name.destroy();
     destruct();
@@ -280,7 +280,7 @@ View *View::construct(int index, Camera **cameras, int current,
             g_view_index = -1;
         g_drawn_views.set_size(size, -1, 1);
     }
-    FUN_005fb990(view_number, this->cameras[camera_index]->record_index);
+    set_view_camera(view_number, this->cameras[camera_index]->record_index);
     is_shown = shown;
     set_view_shown(view_number, shown);
     if (chosen)
@@ -332,7 +332,7 @@ __forceinline void record_gone(Camera *camera, int record)
 }
 
 // A camera's record taken from g_camera_records: those after it are one down
-void View::FUN_0065b300(int record)
+void View::forget_camera_record(int record)
 {
     for (int i = 0; i < 4; i++) {
         if (cameras[i] && cameras[i]->references) {
@@ -368,6 +368,6 @@ extern "C" void __cdecl end_mouse_tiles()
 {
 }
 
-extern "C" void __cdecl FUN_006589c0()
+extern "C" void __cdecl destruct_last_mouse_tile()
 {
 }

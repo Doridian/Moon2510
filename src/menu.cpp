@@ -619,7 +619,7 @@ MenuItem *MenuWindow::item_at(int x, int y)
     return 0;
 }
 
-MenuItemArray *MenuItemArray::FUN_0066b670(unsigned flags)
+MenuItemArray *MenuItemArray::own_deleting_destructor(unsigned flags)
 {
     destroy_array(this);
     if (flags & 1)
@@ -627,7 +627,7 @@ MenuItemArray *MenuItemArray::FUN_0066b670(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall FUN_0066b320(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall empty_menu_procedure(Dialog *window, unsigned message, int id, int param)
 {
     return 1;
 }
@@ -642,7 +642,7 @@ int MenuWindow::show_menu(RECT *rect, int (__stdcall *procedure)(Dialog *window,
     if (procedure)
         menu_procedure = procedure;
     else
-        menu_procedure = FUN_0066b320;
+        menu_procedure = empty_menu_procedure;
     clear_item(chosen_item);
     field_80 = 0;
     if (flags & 8)

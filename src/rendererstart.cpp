@@ -57,7 +57,7 @@ extern "C" int __stdcall monitor_index(int monitor)
 }
 
 // Found again
-extern "C" void FUN_005ffd60()
+extern "C" void find_monitors()
 {
     array_remove_all(&g_monitors);
     HMODULE library = LoadLibraryA("user32.dll");
@@ -79,31 +79,31 @@ extern "C" void FUN_005ffd60()
 // --- the renderer ---------------------------------------------------------------------------
 
 extern "C" int g_renderer_backend;      // the backend that's running: 1 OpenGL, 2 Glide, 3 Direct3D
-extern "C" int DAT_009dcf28;            // whether it has the whole screen
-extern "C" int DAT_00751254;            // Graph.VSync
-extern "C" int DAT_009dd08c;            // Graph.Katmai
-extern "C" int DAT_009dd088;
-extern "C" float DAT_009dcf38;         // half the width and the height, whichever the backend
-extern "C" float LSDAT_009fe104;           // (the first game keeps it in its register)
-extern "C" float DAT_009dcf34;          // and 1 over them
-extern "C" float DAT_009dcf30;
+extern "C" int g_has_whole_screen;      // whether it has the whole screen
+extern "C" int g_vertical_sync;         // Graph.VSync
+extern "C" int g_uses_sse;              // Graph.Katmai
+extern "C" int g_can_colour_corners;
+extern "C" float g_half_device_width;  // half the width and the height, whichever the backend
+extern "C" float g_half_device_height;     // (the first game keeps it in its register)
+extern "C" float g_inverse_half_device_width;  // and 1 over them
+extern "C" float g_inverse_half_device_height;
 extern "C" float g_gamma_blue;          // the gamma
 extern "C" float g_gamma_green;
 extern "C" float g_gamma_red;
-extern "C" int DAT_0075124c;            // the pictures' edges aren't the settings'
+extern "C" int g_picture_edges_unmeasured;  // the pictures' edges aren't the settings'
 extern "C" LightColour g_sun_colour;        // the sun's light,
 extern "C" LightColour g_ambient_light;  // the light everywhere,
 extern "C" LightColour g_scene_ambient_light;  // and that one as the hour has it, kept while an object
                                                // changes it
 
-extern "C" void __stdcall FUN_005f0960(int window);
-extern "C" void __stdcall FUN_005daba0(int window);
-extern "C" void __stdcall FUN_005bbac0(int window);
-extern "C" int __stdcall FUN_005f4d50(const GraphicsDevice *device, HWND window);
-extern "C" int __stdcall FUN_005e4a20(const GraphicsDevice *device, HWND window);
-extern "C" int __stdcall FUN_005b6790(const GraphicsDevice *device, HWND window);
+extern "C" void __stdcall stop_opengl(int window);
+extern "C" void __stdcall stop_glide(int window);
+extern "C" void __stdcall stop_direct3d(int window);
+extern "C" int __stdcall start_opengl_device(const GraphicsDevice *device, HWND window);
+extern "C" int __stdcall start_glide_device(const GraphicsDevice *device, HWND window);
+extern "C" int __stdcall start_direct3d_device(const GraphicsDevice *device, HWND window);
 
-extern "C" void FUN_005fead0();
+extern "C" void forget_texture_uploads();
 
 static __forceinline void construct_elements(KeptLook *elements, int count)
 {
@@ -124,13 +124,13 @@ static __forceinline void stop_backend(int window)
 {
     switch (g_renderer_backend) {
     case 1:
-        FUN_005f0960(window);
+        stop_opengl(window);
         break;
     case 2:
-        FUN_005daba0(window);
+        stop_glide(window);
         break;
     case 3:
-        FUN_005bbac0(window);
+        stop_direct3d(window);
         break;
     default:
         return;
@@ -139,7 +139,7 @@ static __forceinline void stop_backend(int window)
 }
 
 // The renderer let go of, the window too if asked
-extern "C" void __stdcall FUN_005feb00(int window)
+extern "C" void __stdcall stop_graphics_device(int window)
 {
     for (int i = 0; i < g_texture_table.count; i++)
         g_texture_table.elements[i]->forget_uploads();
@@ -156,29 +156,29 @@ static __forceinline void set_gamma(float red, float green, float blue)
 }
 
 // A device of g_graphics_devices started, in its mode. 0 if it can't be
-extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
+extern "C" int __stdcall start_graphics_device(int index, HWND window)
 {
     if (g_renderer_backend) {
-        FUN_005fead0();
+        forget_texture_uploads();
         stop_backend(1);
     }
     for (int i = 0; i < FRAMES; i++)
         g_frame_records[i].moment = 0;
     g_first_frame_record = 0;
     g_next_frame_record = 0;
-    DAT_00751254 = 1;
+    g_vertical_sync = 1;
     SettingsKey processor("Processor");
-    DAT_009dd08c = processor.read_or("Katmai", 1);
-    DAT_009dd088 = 1;
-    DAT_009dcf28 = ((GraphicsDevice *)g_graphics_devices.elements[index])->is_whole_screen;
+    g_uses_sse = processor.read_or("Katmai", 1);
+    g_can_colour_corners = 1;
+    g_has_whole_screen = ((GraphicsDevice *)g_graphics_devices.elements[index])->is_whole_screen;
     g_device_width = ((GraphicsDevice *)g_graphics_devices.elements[index])->mode->width;
     g_screen_width_float = (float)g_device_width;
     g_device_height = ((GraphicsDevice *)g_graphics_devices.elements[index])->mode->height;
     g_screen_height_float = (float)g_device_height;
-    DAT_009dcf38 = (float)(g_device_width >> 1);
-    LSDAT_009fe104 = (float)(g_device_height >> 1);
-    DAT_009dcf34 = 1.0f / DAT_009dcf38;
-    DAT_009dcf30 = 1.0f / LSDAT_009fe104;
+    g_half_device_width = (float)(g_device_width >> 1);
+    g_half_device_height = (float)(g_device_height >> 1);
+    g_inverse_half_device_width = 1.0f / g_half_device_width;
+    g_inverse_half_device_height = 1.0f / g_half_device_height;
     array_set_size_step(&g_drawn_vertices, 50000, -1, 1);
     array_set_size_step(&g_kept_vertices, 150000, -1, 1);
     array_set_size_step(&g_kept_looks, 50000, -1, 1);
@@ -186,13 +186,13 @@ extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
     int started;
     switch (((GraphicsDevice *)g_graphics_devices.elements[index])->backend) {
     case 1:
-        started = FUN_005f4d50((GraphicsDevice *)g_graphics_devices.elements[index], window);
+        started = start_opengl_device((GraphicsDevice *)g_graphics_devices.elements[index], window);
         break;
     case 2:
-        started = FUN_005e4a20((GraphicsDevice *)g_graphics_devices.elements[index], window);
+        started = start_glide_device((GraphicsDevice *)g_graphics_devices.elements[index], window);
         break;
     case 3:
-        started = FUN_005b6790((GraphicsDevice *)g_graphics_devices.elements[index], window);
+        started = start_direct3d_device((GraphicsDevice *)g_graphics_devices.elements[index], window);
         break;
     default:
         return 0;
@@ -217,7 +217,7 @@ extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
             g_picture_far_edge_offset[1] = (float)(textures.read_or("AdjustBluredXYRight", 0) / 256);
             g_texture_edge_offset[1] = (float)(textures.read_or("AdjustBluredUVLeft", 0) / 256);
             g_texture_far_edge_offset[1] = (float)(textures.read_or("AdjustBluredUVRight", 0) / 256);
-            DAT_0075124c = 0;
+            g_picture_edges_unmeasured = 0;
         }
     }
     g_drawn_top = g_drawn_left = -1;
@@ -241,31 +241,32 @@ extern "C" int __stdcall FUN_005fdcf0(int index, HWND window)
 // --- what was chosen ------------------------------------------------------------------------
 
 // The names of the settings of the key Default
-extern "C" const char *DAT_007514c8;    // the device's name,
-extern "C" const char *DAT_007514cc;    // its mode's width,
-extern "C" const char *DAT_007514d0;    // height
-extern "C" const char *DAT_007514d4;    // and depth,
-extern "C" const char *DAT_007514d8;    // and whether it has the whole screen
+extern "C" const char *g_device_setting_name;  // the device's name,
+extern "C" const char *g_width_setting_name;  // its mode's width,
+extern "C" const char *g_height_setting_name;  // height
+extern "C" const char *g_depth_setting_name;  // and depth,
+extern "C" const char *g_whole_screen_setting_name;  // and whether it has the whole screen
 
 // The device the settings name, made to have the mode they give: its index
 // in g_graphics_devices, or -1 without them all, or without that device and mode
-extern "C" int FUN_005fff70()
+extern "C" int device_in_settings()
 {
     SettingsKey graphics("Graphics");
     SettingsKey chosen(graphics, "Default");
-    if (chosen.has(DAT_007514c8) && chosen.has(DAT_007514cc) && chosen.has(DAT_007514d0)
-        && chosen.has(DAT_007514d4)) {
+    if (chosen.has(g_device_setting_name) && chosen.has(g_width_setting_name)
+        && chosen.has(g_height_setting_name)
+        && chosen.has(g_depth_setting_name)) {
         char name[0x104] = "";
-        chosen.read(DAT_007514c8, name, sizeof(name));
+        chosen.read(g_device_setting_name, name, sizeof(name));
         for (int i = 0; i < g_graphics_devices.count; i++) {
             GraphicsDevice *device = (GraphicsDevice *)g_graphics_devices.elements[i];
             if (!device)
                 break;
             if (_stricmp(name, device->name.buffer->text))
                 continue;
-            int width = chosen.read_or(DAT_007514cc, 640);
-            int height = chosen.read_or(DAT_007514d0, 480);
-            int depth = chosen.read_or(DAT_007514d4, 16);
+            int width = chosen.read_or(g_width_setting_name, 640);
+            int height = chosen.read_or(g_height_setting_name, 480);
+            int depth = chosen.read_or(g_depth_setting_name, 16);
             for (GraphicsMode *mode = device->modes; mode; mode = mode->next)
                 if (mode->width == width && mode->height == height
                     && mode->pixel_bits == depth) {
@@ -274,7 +275,7 @@ extern "C" int FUN_005fff70()
                     mode->more();
                     if (old)
                         old->release_reference();
-                    device->is_whole_screen = chosen.read_or(DAT_007514d8, 0);
+                    device->is_whole_screen = chosen.read_or(g_whole_screen_setting_name, 0);
                     return i;
                 }
         }
@@ -287,14 +288,14 @@ extern "C" int FUN_005fff70()
         GraphicsDevice *device = (GraphicsDevice *)g_graphics_devices.elements[0];
         GraphicsMode *mode = (GraphicsMode *)allocate_cleared(sizeof(GraphicsMode));
         mode->construct();
-        mode->width = chosen.read_or(DAT_007514cc, 1024);
-        mode->height = chosen.read_or(DAT_007514d0, 768);
+        mode->width = chosen.read_or(g_width_setting_name, 1024);
+        mode->height = chosen.read_or(g_height_setting_name, 768);
         mode->pixel_bits = 32;
         mode->more();
         if (device->mode)
             device->mode->release_reference();
         device->mode = mode;
-        device->is_whole_screen = chosen.read_or(DAT_007514d8, 0);
+        device->is_whole_screen = chosen.read_or(g_whole_screen_setting_name, 0);
         return 0;
     }
 #endif
@@ -302,20 +303,21 @@ extern "C" int FUN_005fff70()
 }
 
 // The same names again
-extern "C" const char *DAT_007514dc;
-extern "C" const char *DAT_007514e0;
-extern "C" const char *DAT_007514e4;
-extern "C" const char *DAT_007514e8;
-extern "C" const char *DAT_007514ec;    // the kind of renderer
+extern "C" const char *g_kind_device_setting_name;
+extern "C" const char *g_kind_width_setting_name;
+extern "C" const char *g_kind_height_setting_name;
+extern "C" const char *g_kind_depth_setting_name;
+extern "C" const char *g_renderer_type_setting_name;  // the kind of renderer
 
 // The kind of renderer the settings name, or -1
-extern "C" int FUN_00600560()
+extern "C" int renderer_kind_in_settings()
 {
     SettingsKey graphics("Graphics");
     SettingsKey chosen(graphics, "Default");
-    if (chosen.has(DAT_007514dc) && chosen.has(DAT_007514e0) && chosen.has(DAT_007514e4)
-        && chosen.has(DAT_007514e8) && chosen.has(DAT_007514ec))
-        return chosen.read_or(DAT_007514ec, -1);
+    if (chosen.has(g_kind_device_setting_name) && chosen.has(g_kind_width_setting_name)
+        && chosen.has(g_kind_height_setting_name)
+        && chosen.has(g_kind_depth_setting_name) && chosen.has(g_renderer_type_setting_name))
+        return chosen.read_or(g_renderer_type_setting_name, -1);
 #ifdef PORT
     return 1;                               // OpenGL, the only one there is
 #else
@@ -343,9 +345,9 @@ static __forceinline int to_try(int number)
 // out, unless the settings gave it: a picture is drawn with each of the
 // offsets there may be, filtered and not, and the screen read back. For each,
 // the offsets that gave what's nearest to the picture.
-extern "C" void FUN_005fef40()
+extern "C" void measure_picture_edges()
 {
-    if (!DAT_0075124c)
+    if (!g_picture_edges_unmeasured)
         return;
 #ifdef PORT
     // Direct3D's answer, for either filter: the edges where they are, and the
@@ -359,7 +361,7 @@ extern "C" void FUN_005fef40()
             g_texture_edge_offset[linear] = g_texture_far_edge_offset[linear] = 1.0f / 64 + 1.0f / 65536;
         }
         g_set_texture_filter(1, 0);
-        DAT_0075124c = 0;
+        g_picture_edges_unmeasured = 0;
         return;
     }
 #endif
@@ -468,7 +470,7 @@ extern "C" void FUN_005fef40()
     }
     deallocate(screen);
     g_set_texture_filter(1, 0);
-    DAT_0075124c = 0;
+    g_picture_edges_unmeasured = 0;
     wanted->release_reference();
     drawn->release_reference();
 }

@@ -18,7 +18,7 @@
 #undef min
 #undef max
 
-extern "C" void __stdcall list_object_ids(IdArray *ids);        // the units' scripts
+extern "C" void __stdcall list_script_ids(IdArray *ids);        // the units' scripts
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
 extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 extern "C" ParameterDatabase g_parameters;
@@ -164,7 +164,7 @@ const GameSums &of_the_files()
     scripts.elements = 0;
     scripts.count = scripts.room = scripts.grow_by = 0;
     set_vftable(&scripts, &IdArray::vftable);
-    list_object_ids(&scripts);
+    list_script_ids(&scripts);
     names.clear();
     for (int i = 0; i < scripts.count; i++)
         names.push_back(name_of(scripts.elements[i]));
@@ -186,12 +186,12 @@ enum { KIND, MAP, GROUND, FIRST_COMPUTER };     // the places of a game's ids
 GameSums sums_of(const SessionSettings *game)
 {
     GameSums sums = of_the_files();
-    if (game->file_ids.count < FIRST_COMPUTER + game->field_4)
+    if (game->file_ids.count < FIRST_COMPUTER + game->computer_script_count)
         return sums;                    // (nothing is chosen yet)
     const GUID *ids = game->file_ids.elements;
     put(sums.kind, content_of_ids(ids + KIND, 1));
     put(sums.map, content_of_ids(ids + MAP, 2));
-    put(sums.computers, content_of_ids(ids + FIRST_COMPUTER, game->field_4));
+    put(sums.computers, content_of_ids(ids + FIRST_COMPUTER, game->computer_script_count));
     return sums;
 }
 

@@ -16,13 +16,13 @@ static CountedObject *const g_null_object_effects = 0;
 static CountedObject *const g_null_object_watching = 0;
 
 // The pools (src/pool.cpp)
-extern "C" void __stdcall FUN_004607b0(void *object);
-extern "C" void *__stdcall FUN_004608d0(unsigned size);
-extern "C" void __stdcall FUN_00460a10(void *object);
+extern "C" void __stdcall free_effect(void *object);
+extern "C" void *__stdcall allocate_puff(unsigned size);
+extern "C" void __stdcall free_puff(void *object);
 
 // An entry for a mark at a point (src/objects.cpp)
-extern "C" int __stdcall FUN_0045f480(unsigned entry, const Position *position,
-                                      unsigned *chosen);
+extern "C" int __stdcall mark_entry_at(unsigned entry, const Position *position,
+                                       unsigned *chosen);
 
 // The sines and cosines, by 256ths of a turn, and 256 of the renderer's
 // random numbers, a byte each
@@ -132,7 +132,7 @@ static __forceinline int distance(int x, int y, int z)
 
 static __forceinline Puff *new_puff()
 {
-    Puff *puff = (Puff *)FUN_004608d0(sizeof(Puff));
+    Puff *puff = (Puff *)allocate_puff(sizeof(Puff));
     if (puff) {
         puff->mesh = 0;
         puff->place.z = 0;
@@ -152,7 +152,7 @@ static __forceinline void delete_puff(Puff *puff)
     if (puff) {
         if (puff->mesh)
             puff->mesh->release_reference();
-        FUN_00460a10(puff);
+        free_puff(puff);
     }
 }
 
@@ -194,7 +194,7 @@ PuffSource *PuffSource::own_deleting_destructor(unsigned flags)
     let_go(followed);
     destruct();
     if (flags & 1)
-        FUN_004607b0(this);
+        free_effect(this);
     return this;
 }
 
@@ -215,7 +215,7 @@ int PuffSource::own_make_from_entry(unsigned entry)
 void PuffSource::own_release_all()
 {
     clear(followed, g_null_object_effects);
-    MapObject::FUN_004a7da0();
+    MapObject::after_set_up();
 }
 
 // A puff read: its mesh the one of its owner's it had, its link the address
@@ -570,7 +570,7 @@ void PuffSource::end_with_last_puff()
 void PuffSource::leave_ground_mark()
 {
     unsigned entry = entry_values[0x2c / 4];
-    if (entry != -1 && FUN_0045f480(entry, &position, &entry)) {
+    if (entry != -1 && mark_entry_at(entry, &position, &entry)) {
         GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
@@ -844,7 +844,7 @@ void WeaponChange::put_on_unit(CActive *unit, int which, int place, int entry, i
     weapon_entry = entry;
     second_weapon_entry = other;
     show_frame(this, 0);
-    set_timed_flags(2);
+    make_sounds_once(2);
     change_state = 0;
     ticks_in_first_state = 0;
     if (weapon_entry != -1)
@@ -860,7 +860,7 @@ void WeaponChange::put_on_unit(CActive *unit, int which, int place, int entry, i
     if (on)
         put_child(on, -1, 0);
     MapObject *owner = mounted_on;
-    owner_part()->FUN_004cdbb0(static_cast<CActive *>(owner), 1);
+    owner_part()->object_changed(static_cast<CActive *>(owner), 1);
     release(on);
 }
 
@@ -889,7 +889,7 @@ int WeaponChange::own_tick(int bits)
     case 1:
         if (ticks_in_first_state-- > 0)
             break;
-        set_timed_flags(4);
+        make_sounds_once(4);
         change_state = 2;
         if ((changed_parts & 1) && (changed_parts & 2)) {
             BYTE number = (BYTE)static_cast<CActive *>(mounted_on)->number_of_weapon(this);
@@ -975,7 +975,7 @@ int WeaponChange::own_tick(int bits)
             release(on);
         }
         MapObject *owner = mounted_on;
-        owner_part()->FUN_004cdbb0(static_cast<CActive *>(owner), 2);
+        owner_part()->object_changed(static_cast<CActive *>(owner), 2);
         release(weapon);
         release(self);
         return 0;

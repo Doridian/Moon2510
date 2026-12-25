@@ -10,10 +10,10 @@
 #include "vehicle.h"
 #include "player.h"
 
-extern "C" const BYTE DAT_007464f4[4][7];       // a piece's sides, by its angle and number: bit 0
+extern "C" const BYTE g_bridge_piece_sides[4][7];  // a piece's sides, by its angle and number: bit 0
                                                 // up, 1 right, 2 down, 3 left
-extern "C" const int DAT_00732de4[16][5];       // the piece for sides, by the way it goes,
-extern "C" const int DAT_00732f24[16][5];       // and its angle, in quarters
+extern "C" const int g_bridge_pieces[16][5];    // the piece for sides, by the way it goes,
+extern "C" const int g_bridge_piece_angles[16][5];  // and its angle, in quarters
 
 int Scenery::FUN_004c0040()
 {
@@ -104,8 +104,8 @@ extern "C" void __stdcall bridge_piece_at(PositionArray *places, int index, int 
         sides |= 8;
     if (bridge_at(x + 1, y, height))
         sides |= 2;
-    *piece = DAT_00732de4[sides][way];
-    *facing = DAT_00732f24[sides][way] << 6;
+    *piece = g_bridge_pieces[sides][way];
+    *facing = g_bridge_piece_angles[sides][way] << 6;
 }
 
 // The bridge at a tile told that this one's beside it
@@ -133,7 +133,7 @@ void Scenery::tell_bridges_beside()
 void Scenery::bridge_beside(int side)
 {
     int number = entry_id & 0xffff;
-    BYTE sides = DAT_007464f4[heading >> 6][number];
+    BYTE sides = g_bridge_piece_sides[heading >> 6][number];
     BYTE now = sides;
     switch (side) {
     case 0:
@@ -153,8 +153,8 @@ void Scenery::bridge_beside(int side)
     }
     if (sides == now)
         return;
-    int piece = DAT_00732de4[sides][(signed char)way];
-    int facing = DAT_00732f24[sides][(signed char)way] << 6;
+    int piece = g_bridge_pieces[sides][(signed char)way];
+    int facing = g_bridge_piece_angles[sides][(signed char)way] << 6;
     if (facing != heading)
         heading = facing;
     if (piece != number) {

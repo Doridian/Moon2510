@@ -170,7 +170,7 @@ public:
 
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
-    ByteText *FUN_00535370(const ByteText *other);
+    ByteText *assign_called(const ByteText *other);
 
     Buffer *buffer;
 };
@@ -526,7 +526,7 @@ static __forceinline int look_up_text(WideText *out, const char *key)
 // The function's own setting (load_language_files sets look_up_text_or_key with it), and the one
 // before: the text is the key
 extern "C" void __stdcall set_look_up_function(int (__stdcall *function)(ByteText *out, const char *key));
-extern "C" int __stdcall FUN_006fe4d0(WideText *out, const char *key);
+extern "C" int __stdcall widen_text(WideText *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
 extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *first, const char *second);
@@ -536,10 +536,10 @@ extern "C" WideText *__stdcall join_wide_texts(WideText *out, const WideText *fi
                                                const WideText *second);
 extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, const WideText *first,
                                                              const WCHAR *second);
-extern "C" ByteText *__stdcall FUN_006ff780(ByteText *out, const char *first,
+extern "C" ByteText *__stdcall join_characters_and_byte_text(ByteText *out, const char *first,
                                                 const ByteText *second);
-extern "C" WideText *__stdcall LS_00716f50(WideText *out, const WCHAR *first,
-                                           const WideText *second);
+extern "C" WideText *__stdcall join_characters_and_wide_text(WideText *out, const WCHAR *first,
+                                                             const WideText *second);
 
 // The text kept for a key (the language table's, or the key itself)
 extern "C" const WCHAR *__stdcall kept_text(const char *key);
@@ -560,8 +560,8 @@ extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
 struct WideString : public WideText {
     __forceinline WideString(const WCHAR *text) { make(text); }
 };
-struct Type_00633190 : public ByteText {
-    Type_00633190(const char *text);
+struct ByteString : public ByteText {
+    ByteString(const char *text);
 };
 
 #endif

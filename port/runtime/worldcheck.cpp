@@ -11,7 +11,7 @@
 extern "C" int g_turn_flags;
 extern "C" DWORD g_own_player;
 extern "C" DWORD g_deciding_player;
-extern "C" Class_0068fbf0 g_session_players;
+extern "C" SessionMachineArray g_session_players;
 
 // (the turns' test plays several machines in one program: tools/turns_check.py)
 #ifndef KEPT
@@ -59,7 +59,7 @@ void compare_with(int index)
         g_is_told[machine] = true;
         moon_tell_worlds_differ(index, own.turn, own.sums, other.sums);
         if (!(g_turn_flags & TURNS_FOLLOWS))
-            send_sums(own, g_session_players.elements[index].field_0);
+            send_sums(own, g_session_players.elements[index].number);
         return;
     }
 }
@@ -87,7 +87,7 @@ void moon_turn_carried_out(int turn)
         return;
     }
     for (int i = 0; i < g_session_players.count; i++)
-        if (g_session_players.elements[i].field_0 != g_own_player)
+        if (g_session_players.elements[i].number != g_own_player)
             compare_with(i);
 }
 
@@ -102,7 +102,7 @@ bool moon_take_world_sums(const BYTE *message, DWORD size, DWORD from)
     if (!all.take_whole(&sums) || all.left || sums.turn <= 0 || follows && from != g_deciding_player)
         return true;                    // for nobody: sent before a takeover, or made up
     for (int i = 0; i < g_session_players.count; i++) {
-        if (g_session_players.elements[i].field_0 == from && g_session_players.elements[i].machine_number < MACHINES) {
+        if (g_session_players.elements[i].number == from && g_session_players.elements[i].machine_number < MACHINES) {
             g_other_sums[g_session_players.elements[i].machine_number][place_of(sums.turn)] = sums;
             if (follows)
                 compare_with(i);

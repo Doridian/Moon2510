@@ -80,7 +80,7 @@ void Scenery::own_put_from_save()
     PlacedObject::put_from_save();
     if (flags & 4) {
         set_footprint_tiles(4, -1, -1, -1, -1);
-        FUN_005474c0();
+        count_in_cell();
     }
 }
 
@@ -147,7 +147,7 @@ void Scenery::own_release_held()
 
 // --- small ones -------------------------------------------------------------
 
-int Scenery::FUN_004be020()
+int Scenery::own_is_numbered()
 {
     return !(entry_values[0x54 / 4] & NOT_THERE);
 }
@@ -181,12 +181,12 @@ int Scenery::shown_kind()
     return shown_as(entry_values);
 }
 
-int PlacedObject::FUN_004be0c0(int players)
+int PlacedObject::is_seen_by_all(int players)
 {
     return 1;
 }
 
-int Scenery::FUN_004be4b0(int x, int y, int layer, int facing)
+int Scenery::own_move_to_tile(int x, int y, int layer, int facing)
 {
     set_footprint_tiles(0, -1, -1, -1, -1);
     put_at_tile(x, y, layer, facing, 3);
@@ -199,7 +199,7 @@ void Scenery::own_leave_ways()
         if (!(entry_values[0x54 / 4] & NOT_THERE))
             PlacedObject::leave_ways();
     } else
-        FUN_004c0710();
+        join_bridge_ways();
 }
 
 // A bridge's part put at a tile, so high
@@ -323,7 +323,7 @@ void Scenery::own_leave_map(int a)
                 for (int column = x - 1; column <= x + 1; column++) {
                     standing_vehicle_on(column, row, layer, (CountedObject **)&other);
                     if (other && IS_A(other, OBJECT_VEHICLE)
-                        && ((Vehicle *)other)->FUN_004b2c10(x, y, layer)) {
+                        && ((Vehicle *)other)->steps_to(x, y, layer)) {
                         hold(found, other);
                         break;
                     }
@@ -376,20 +376,20 @@ void Scenery::mark_bridge_tile(int what, int x, int y, int facing)
                 redraw_map_tile(1, x, y, 0);
         }
         g_heights_reached[0][y][x] = g_ground_height[y][x];
-        FUN_0054be60(0, x, y, position.z - surface(x, y));
+        set_tile_height_over(0, x, y, position.z - surface(x, y));
         show_on_tile(shown_as(entry_values), x, y, 0, 0);
     } else {
         g_tiles[y][x] = g_tiles[y][x] & ~0xa | 5;
         if (g_map_level == g_current_level)
             redraw_map_tile(1, x, y, 0);
         g_heights_reached[0][y][x] = position.z;
-        FUN_0054be60(1, x, y, position.z - surface(x, y));
+        set_tile_height_over(1, x, y, position.z - surface(x, y));
         show_on_tile(shown_as(entry_values), x, y, 0, 1);
     }
     show_around(x, y);
 }
 
-void Scenery::FUN_004be810(int what, int x, int y, int facing)
+void Scenery::mark_broken_bridge_tile(int what, int x, int y, int facing)
 {
     PlacedObject::set_footprint_tiles(what, x, y, 0, facing);
     if (what == 0) {
@@ -436,7 +436,7 @@ void Scenery::occupy_tiles(int what, int x, int y, int layer, int facing)
         }
         if (facing == -1)
             facing = heading;
-        FUN_004be810(what, x, y, facing);
+        mark_broken_bridge_tile(what, x, y, facing);
         return;
     }
     if (layer == -1 || y == -1 || x == -1) {
@@ -539,7 +539,7 @@ MapObject *Scenery::own_leave_remains(int amount, int kinds)
             int x = high_byte(position.x);
             broken->PlacedObject::own_put_at_tile(x, y, 0, facing, 1);
             broken->position.z = height;
-            broken->FUN_004be810(4, x, y, facing);
+            broken->mark_broken_bridge_tile(4, x, y, facing);
             if (amount > 0)
                 broken->take_hit(&position, 0, amount, kinds);
         } else if ((left->class_bits() & 0x40401) == 0x40401)
@@ -610,10 +610,10 @@ int Scenery::own_nearest_exit_point(const Position *from, Position *out)
 
 // The wall's piece and how it's turned, in quarters, by the sides it joins at:
 // 1 the one above, 2 on the right, 4 below, 8 on the left
-extern "C" const int DAT_00732d60[16];
-extern "C" const int DAT_00732da0[16];
+extern "C" const int g_wall_pieces[16];
+extern "C" const int g_wall_piece_turns[16];
 // The sides a piece joins at, by how it's turned
-extern "C" const BYTE DAT_007464dc[4][6];
+extern "C" const BYTE g_wall_piece_sides[4][6];
 
 // The cells of the grid, 4 tiles wide, a tile and those beside it are in
 static __forceinline void cells_around(int tile, int first, int end, int &from, int &to)
@@ -690,8 +690,8 @@ extern "C" BYTE __stdcall wall_sides_beside(int x, int y)
 
 // For one about to be built: the piece a wall is at a tile, joining the walls
 // beside it and the next one (-1 for none), and how it's turned
-extern "C" void __stdcall FUN_004bf670(int entry, int x, int y, int next_x, int next_y,
-                                       int *piece, int *facing)
+extern "C" void __stdcall find_wall_piece(int entry, int x, int y, int next_x, int next_y,
+                                          int *piece, int *facing)
 {
     if (!(entry_values(entry)[0x54 / 4].word & WALL)) {
         *piece = 0;
@@ -713,8 +713,8 @@ extern "C" void __stdcall FUN_004bf670(int entry, int x, int y, int next_x, int 
                 sides |= 2;
         }
     }
-    *piece = DAT_00732d60[sides];
-    *facing = DAT_00732da0[sides] << 6;
+    *piece = g_wall_pieces[sides];
+    *facing = g_wall_piece_turns[sides] << 6;
 }
 
 void Scenery::choose_wall_piece()
@@ -722,12 +722,12 @@ void Scenery::choose_wall_piece()
     int turned = 0;
     int x = high_byte(position.x);
     int y = high_byte(position.y);
-    BYTE now = DAT_007464dc[heading >> 6][entry_id & 0xffff];
+    BYTE now = g_wall_piece_sides[heading >> 6][entry_id & 0xffff];
     BYTE sides = wall_sides_beside(x, y) | now;
     if (sides == now)
         return;
-    int piece = DAT_00732d60[sides];
-    int facing = DAT_00732da0[sides] << 6;
+    int piece = g_wall_pieces[sides];
+    int facing = g_wall_piece_turns[sides] << 6;
     if (facing != heading) {
         heading = facing;
         turned = 1;

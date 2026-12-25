@@ -14,7 +14,7 @@
 
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // by tile the tunnels' look; 'A' where none
 
-extern "C" void __stdcall FUN_0054a280(unsigned bits, unsigned __int64 *joined);
+extern "C" void __stdcall spread_footprint(unsigned bits, unsigned __int64 *joined);
 extern "C" int __stdcall is_flat_enough(const int *corners);
 
 // A cell of a footprint with a cell more on each side, by its bit
@@ -93,10 +93,10 @@ static __forceinline int ground_is_free(Building *building, const Position *posi
                 return 0;
             if (!is_free(x, y, even_taken, has_own_tile, own_tile))
                 return 0;
-            if (FUN_0042a240(x, y, 0, &edges))
+            if (is_access_tile_of_any(x, y, 0, &edges))
                 return 0;
             if (building->values()->kind == BUILDING_TUNNEL_ENTRANCE
-                && FUN_0042a240(x, y, 1, &edges))
+                && is_access_tile_of_any(x, y, 1, &edges))
                 return 0;
             if (is_mine && g_resources[y][x])
                 has_resources = 1;
@@ -222,8 +222,8 @@ static __forceinline int is_level_at_door(const Position &door, const RECT &tile
 }
 
 // 0 if it can't; else what supply_reaches says of its supply
-BYTE Building::FUN_00428630(const Position *position, int direction, int even_taken,
-                            int has_own_tile, Position *own_tile)
+BYTE Building::check_place(const Position *position, int direction, int even_taken,
+                           int has_own_tile, Position *own_tile)
 {
     RECT edges = { 0, 0, 0, 0 };
     Held<Building> found(0, 0);
@@ -232,7 +232,7 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int even_ta
     if (position->z == 1 && values()->kind != BUILDING_TUNNEL_ENTRANCE)
         return 0;
     if (values()->kind == BUILDING_WATER_BASE)
-        return FUN_004292d0(position, direction, even_taken, has_own_tile, own_tile);
+        return check_harbour_place(position, direction, even_taken, has_own_tile, own_tile);
     unsigned cells = mesh->turned_footprints[direction];
     edges = player_part()->get_level()->edges;
     int left = cells >> 30;
@@ -240,7 +240,7 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int even_ta
     cells &= 0xffff;
     unsigned __int64 around;
     unsigned __int64 rows;
-    FUN_0054a280(cells, &around);
+    spread_footprint(cells, &around);
     turned_footprint_rows(cells, &rows);
     around &= ~rows;
     int is_mine = values()->kind == BUILDING_MINE || values()->kind == BUILDING_MINE_LC
@@ -290,8 +290,8 @@ BYTE Building::FUN_00428630(const Position *position, int direction, int even_ta
 }
 
 // The same for a harbour, whose door's side has to be at the water
-BYTE Building::FUN_004292d0(const Position *position, int direction, int even_taken,
-                            int has_own_tile, Position *own_tile)
+BYTE Building::check_harbour_place(const Position *position, int direction, int even_taken,
+                                   int has_own_tile, Position *own_tile)
 {
     RECT edges = { 0, 0, 0, 0 };
     Held<Building> found(0, 0);
@@ -348,7 +348,7 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int even_ta
     edges = player_part()->get_level()->edges;
     unsigned __int64 around;
     unsigned __int64 rows;
-    FUN_0054a280(cells, &around);
+    spread_footprint(cells, &around);
     turned_footprint_rows(cells, &rows);
     around &= ~rows;
     int margin = player_part()->get_level()->border;
@@ -370,9 +370,9 @@ BYTE Building::FUN_004292d0(const Position *position, int direction, int even_ta
                 return 0;
             if (!is_free(x, y, even_taken, has_own_tile, own_tile))
                 return 0;
-            if (FUN_0042a240(x, y, 0, &edges))
+            if (is_access_tile_of_any(x, y, 0, &edges))
                 return 0;
-            if (values()->kind == BUILDING_TUNNEL_ENTRANCE && FUN_0042a240(x, y, 1, &edges))
+            if (values()->kind == BUILDING_TUNNEL_ENTRANCE && is_access_tile_of_any(x, y, 1, &edges))
                 return 0;
         }
     Position point((WORD)(position->x * 256 + 128),

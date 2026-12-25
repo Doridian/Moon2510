@@ -36,7 +36,7 @@ static __forceinline Building *building()
 
 STATIC_TEXT(g_building_copula_money_short_in_buildingtip_1_text,
             destruct_building_copula_money_short_in_buildingtip_1_text)
-STATIC_TEXT(DAT_0076bfa4, FUN_00494e70)
+STATIC_TEXT(g_building_tip_money_line, destruct_building_tip_money_line)
 extern "C" BYTE g_make_building_tip_statics;
 
 int BuildingTip::make_building_tip(const WCHAR *text, int wide)
@@ -50,16 +50,18 @@ int BuildingTip::make_building_tip(const WCHAR *text, int wide)
         shown_money = lacking->money_in_all - lacking->money_so_far;
         START_STATIC(g_building_copula_money_short_in_buildingtip_1_text, g_make_building_tip_statics, 1,
                      destruct_building_copula_money_short_in_buildingtip_1_text)
-        START_STATIC(DAT_0076bfa4, g_make_building_tip_statics, 2, FUN_00494e70)
+        START_STATIC(g_building_tip_money_line, g_make_building_tip_statics, 2,
+                     destruct_building_tip_money_line)
         if (!g_building_copula_money_short_in_buildingtip_1_text.buffer->length)
             look_up_text(&g_building_copula_money_short_in_buildingtip_1_text,
                          "translateBuildingCopulaMoneyShort");
-        format_wide(&DAT_0076bfa4, g_building_copula_money_short_in_buildingtip_1_text.buffer->text,
+        format_wide(&g_building_tip_money_line,
+                    g_building_copula_money_short_in_buildingtip_1_text.buffer->text,
                     shown_money);
         WideText line, both;
         share(tip_text,
               *join_wide_texts(&both, join_wide_text_and_characters(&line, &building_name, L"\n"),
-                               &DAT_0076bfa4));
+                               &g_building_tip_money_line));
         both.release();
         both.buffer = 0;
         line.release();
@@ -95,7 +97,7 @@ int BuildingTip::make_building_tip(const WCHAR *text, int wide)
 
 STATIC_TEXT(g_building_copula_money_short_in_buildingtip_2_text,
             destruct_building_copula_money_short_in_buildingtip_2_text)
-STATIC_TEXT(DAT_0076bf98, FUN_00495190)
+STATIC_TEXT(g_building_tip_changed_money_line, destruct_building_tip_changed_money_line)
 extern "C" BYTE g_own_frame_passed_statics;
 
 static __forceinline int magnitude(int value)
@@ -112,15 +114,17 @@ int BuildingTip::own_frame_passed(DWORD ticks)
         shown_money = money;
         START_STATIC(g_building_copula_money_short_in_buildingtip_2_text, g_own_frame_passed_statics, 1,
                      destruct_building_copula_money_short_in_buildingtip_2_text)
-        START_STATIC(DAT_0076bf98, g_own_frame_passed_statics, 2, FUN_00495190)
+        START_STATIC(g_building_tip_changed_money_line, g_own_frame_passed_statics, 2,
+                     destruct_building_tip_changed_money_line)
         if (!g_building_copula_money_short_in_buildingtip_2_text.buffer->length)
             look_up_text(&g_building_copula_money_short_in_buildingtip_2_text,
                          "translateBuildingCopulaMoneyShort");
-        format_wide(&DAT_0076bf98, g_building_copula_money_short_in_buildingtip_2_text.buffer->text,
+        format_wide(&g_building_tip_changed_money_line,
+                    g_building_copula_money_short_in_buildingtip_2_text.buffer->text,
                     shown_money);
         share(tip_text, building_name);
         tip_text.append('\n');
-        tip_text.append(DAT_0076bf98.buffer->text);
+        tip_text.append(g_building_tip_changed_money_line.buffer->text);
         SIZE size = measure_text(tip_text.buffer->text, 0,
                                  g_looks[19]->found_font_called(0), -1, 0);
         // Sized again unless it's as wide and as high within ten pixels

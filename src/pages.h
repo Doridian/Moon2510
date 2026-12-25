@@ -46,12 +46,12 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class Class_00733ec0 {
+class MeshArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
-    virtual Class_00733ec0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual MeshArray *deleting_destructor(unsigned flags);       // the deleting destructor
 
     static const Vftable vftable;
 
@@ -63,12 +63,12 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class Class_00733eb0 {
+class MeshPoseArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
     virtual int write(int stream);
-    virtual Class_00733eb0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual MeshPoseArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
 
@@ -80,7 +80,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 struct PagePlace;
-class Class_007343a0 {
+class PagePlaceArrayBase {
 public:
     static const Vftable vftable;
 };
@@ -113,11 +113,11 @@ public:
     virtual PageArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void set_size_called(int size, int grow, int release);  // SetSize, for words
-    void FUN_0063b4f0(int size, int grow, int release);     // for counted windows
+    void set_window_count(int size, int grow, int release);  // for counted windows
     void set_mesh_count(int size, int grow, int release);   // for meshes
     // The destructors, out of line
     void destruct_words();              // of words
-    void FUN_00409700();                // of strings of bytes
+    void destruct_byte_texts();         // of strings of bytes
     void destruct_strings();            // and of UTF-16
     void destruct_meshes();             // of meshes
     void destruct_poses();              // of how they're looked at
@@ -186,7 +186,7 @@ public:
     __forceinline void add_window(T window)
     {
         int index = count;
-        FUN_0063b4f0(index + 1, -1, 1);
+        set_window_count(index + 1, -1, 1);
         T &slot = elements[index];
         assign_window(slot, window);
     }
@@ -237,7 +237,7 @@ public:
 
 typedef PageArray<WideText, WideTextArrayBase> Strings;           // counted strings, UTF-16
 typedef PageArray<int, NumberArrayBase> Words;
-typedef PageArray<Mesh *, Class_00733ec0> Meshes;               // counted
+typedef PageArray<Mesh *, MeshArray> Meshes;                    // counted
 typedef PageArray<ControlTip *, TipArray> Tips;                 // counted
 
 // How an item's mesh is looked at: an entry of the parameters'
@@ -249,9 +249,9 @@ struct MeshPose {
 extern "C" const float g_vehicle_turning_speed;
 extern "C" const float g_building_turning_speed;
 extern "C" const float g_production_turning_speed;
-extern "C" const float DAT_00733cc0;
-extern "C" const float DAT_00733cc4;
-extern "C" const float DAT_00733cc8;
+extern "C" const float g_platoon_turning_speed;
+extern "C" const float g_building_list_turning_speed;
+extern "C" const float g_buildable_turning_speed;
 
 // The meshes of an object (src/pages.cpp), and those a parameter entry gives
 extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
@@ -272,7 +272,8 @@ extern "C" int g_orders_shown;          // the list of an object's orders is sho
 extern "C" int g_tab_tips_shown;
 extern "C" int g_hit_point_bars_shown;  // the bars of hit points are shown
 extern "C" int g_shield_bars_shown;     // and of shields
-extern "C" int g_right_button_switches_tab;  // the right button turns the page (FUN_004d3330 sets it)
+extern "C" int g_right_button_switches_tab;  // the right button turns the page (set_right_button_switches_tab
+                                             // sets it)
 extern "C" int g_research_tips_shown;
 extern "C" int g_research_numbers_shown;
 extern "C" int g_page_poses;            // the groups of parameters the pictures' looks are in:
@@ -427,7 +428,7 @@ public:
     PageArray<Button *, WordArray> command_buttons;         // the commands' buttons
     int had_command_tips;               // g_command_tips_shown,
     Tips command_tips;                  // their tips
-    Words field_160;
+    Words commands_with_tip;
     PageArray<WideText, WideTextList> command_tip_texts;
     PageArray<int, NumberWordArray> command_indices;
     int is_wide;                        // whether it's wider than it's tall
@@ -441,7 +442,7 @@ public:
     int arrows_move_y;
     int had_hidden_arrows;              // g_hide_unusable_arrows
     BYTE shown_kind;                    // what it shows: 0 nothing
-    BYTE field_1d9;                     // the object is one with a list (kind 0x20101)
+    BYTE is_unit_list;                  // the object is one with a list (kind 0x20101)
     BYTE unknown_1da[2];
     int is_own;                         // the object is the player's own
     int order_count;                    // how many orders it shows
@@ -461,13 +462,13 @@ public:
     int field_224;
     int shown_hit_points;
     int shown_shield;
-    int field_230;
+    int shown_most_shield;
     int shown_armour;
-    int field_238;
-    int field_23c;
-    int field_240;
-    int field_244;
-    int field_248;
+    int shown_damage;
+    int shown_range;
+    int shown_ammunition;
+    int shown_mines;
+    int shown_resources;
     int shown_values[10];               // the same of a building or a transporter: show_building
 };
 
@@ -527,7 +528,7 @@ public:
     virtual int has_second_bar();               // and a second
     virtual Look *first_bar_look();                         // the first's look
     virtual Look *second_bar_look();                        // the second's
-    virtual int FUN_0071f1df_s64();
+    virtual int has_marked_item_texts();
     virtual int has_own_tips();                 // a text of their tips' own (own_tip_texts)
 
     static const Vftable vftable;
@@ -709,7 +710,7 @@ public:
     int progress_whole;                 // the bar of an item being made: its most
     int progress_left;                  // and its value
     Meshes item_meshes;                 // their meshes, nine each
-    PageArray<const MeshPose *, Class_00733eb0> item_poses;         // how each is looked at
+    PageArray<const MeshPose *, MeshPoseArray> item_poses;          // how each is looked at
     Words meshes_loaded;                // whether each one's meshes are here
     PageArray<MeshButton *, WordArray> item_buttons;        // the buttons shown
     PageArray<TextControl *, WordArray> item_names;         // their names
@@ -798,7 +799,7 @@ public:
     void refill();                      // filled again
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void press_selected();              // the ones selected shown pressed
-    void FUN_004effd0();                // emptied for good (GameInterface::forget_level)
+    void forget_platoons();             // emptied for good (GameInterface::forget_level)
 
     // Its slots
     int own_class_bits();               // 34: its kind

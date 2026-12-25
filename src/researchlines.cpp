@@ -24,7 +24,7 @@ extern "C" BYTE g_make_line_statics, g_refresh_line_statics, g_refresh_line_stat
 extern "C" int __stdcall research_time_text(int time, int seconds, WideText *out);
 extern "C" void __stdcall queue_state_text(int state, WideText *out);
 
-STATIC_TEXT(g_research_cost_text, FUN_0050f840)
+STATIC_TEXT(g_research_cost_text, destruct_research_cost_text)
 STATIC_TEXT(g_researches_cost_in_researchlines_2_text, destruct_researches_cost_in_researchlines_2_text)
 STATIC_TEXT(g_researches_cost_in_researchlines_1_text, destruct_researches_cost_in_researchlines_1_text)
 STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_1_text,
@@ -34,21 +34,21 @@ STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_1_text,
 STATIC_TEXT(g_research_tip_research_in_researchlines_1_text,
             destruct_research_tip_research_in_researchlines_1_text)
 
-STATIC_TEXT(DAT_00780b7c, FUN_00510a20)
+STATIC_TEXT(g_unqueued_line_text, destruct_unqueued_line_text)
 STATIC_TEXT(g_researches_cost_in_researchlines_3_text, destruct_researches_cost_in_researchlines_3_text)
 STATIC_TEXT(g_research_tip_research_in_researchlines_2_text,
             destruct_research_tip_research_in_researchlines_2_text)
-STATIC_TEXT(g_research_time_left_text, FUN_00510990)
+STATIC_TEXT(g_research_time_left_text, destruct_research_time_left_text)
 STATIC_TEXT(g_researches_cost_in_researchlines_4_text, destruct_researches_cost_in_researchlines_4_text)
 STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_2_text,
             destruct_research_tip_resume_cancel_in_researchlines_2_text)
 STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_2_text,
             destruct_research_tip_pause_cancel_in_researchlines_2_text)
-STATIC_TEXT(DAT_00780b60, FUN_005108d0)
+STATIC_TEXT(g_changed_cost_text, destruct_changed_cost_text)
 STATIC_TEXT(g_researches_cost_in_researchlines_5_text, destruct_researches_cost_in_researchlines_5_text)
-STATIC_TEXT(DAT_00780b54, FUN_00510870)
-STATIC_TEXT(DAT_00780b50, FUN_00510840)
-STATIC_TEXT(DAT_00780b4c, FUN_00510810)
+STATIC_TEXT(g_changed_time_text, destruct_changed_time_text)
+STATIC_TEXT(g_changed_queue_number_text, destruct_changed_queue_number_text)
+STATIC_TEXT(g_changed_queue_state_text, destruct_changed_queue_state_text)
 STATIC_TEXT(g_research_tip_resume_cancel_in_researchlines_3_text,
             destruct_research_tip_resume_cancel_in_researchlines_3_text)
 STATIC_TEXT(g_research_tip_pause_cancel_in_researchlines_3_text,
@@ -100,7 +100,7 @@ ControlTip *LabLine::make_line(Dialog *window, const RECT *where, int tips,
 {
     RECT picture = {0, 0, 0, 0};
     RECT at = {0, 0, 0, 0};
-    START_STATIC(g_research_cost_text, g_make_line_statics, 1, FUN_0050f840)
+    START_STATIC(g_research_cost_text, g_make_line_statics, 1, destruct_research_cost_text)
     ResearchItem *research = &g_parameters.items.elements[item];
     PlayerPart *part = g_interface->get_part();
     this->item = item;
@@ -117,7 +117,7 @@ ControlTip *LabLine::make_line(Dialog *window, const RECT *where, int tips,
         Mesh *meshes[9];
         memset(meshes, 0, sizeof meshes);
         const MeshPose *look = (const MeshPose *)values_of(
-            (g_page_poses & 0xffff0000) + research->field_2c);
+            (g_page_poses & 0xffff0000) + research->mesh_pose);
         Mesh *mesh = load_mesh(research->mesh_name);
         if (meshes[0])
             meshes[0]->release_reference();
@@ -272,7 +272,7 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
         if (!is_queued)
             return 0;
         RECT picture = {0, 0, 0, 0};
-        START_STATIC(DAT_00780b7c, g_refresh_line_statics, 1, FUN_00510a20)
+        START_STATIC(g_unqueued_line_text, g_refresh_line_statics, 1, destruct_unqueued_line_text)
         is_queued = 0;
         queue_state = -1;
         ticks_left = -1;
@@ -285,10 +285,11 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
         START_STATIC(g_researches_cost_in_researchlines_3_text, g_refresh_line_statics, 2,
                      destruct_researches_cost_in_researchlines_3_text)
         look_up_once(g_researches_cost_in_researchlines_3_text, "translateResearchesCost");
-        format_wide(&DAT_00780b7c, g_researches_cost_in_researchlines_3_text.chars(), research->get_cost());
-        SET_TEXT(0x6680, DAT_00780b7c)
-        research_time_text(part->time_at_research_rate(research->get_time()), 0, &DAT_00780b7c);
-        SET_TEXT(0x6700, DAT_00780b7c)
+        format_wide(&g_unqueued_line_text, g_researches_cost_in_researchlines_3_text.chars(),
+                    research->get_cost());
+        SET_TEXT(0x6680, g_unqueued_line_text)
+        research_time_text(part->time_at_research_rate(research->get_time()), 0, &g_unqueued_line_text);
+        SET_TEXT(0x6700, g_unqueued_line_text)
         CLOSE(0x6780)
         remove_number(this, window, numbers);
         CLOSE(0x6800)
@@ -296,16 +297,17 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
             return 0;
         PICTURE
         ControlTip *tip = new_tip();
-        TIP_TEXT(DAT_00780b7c, g_research_tip_research_in_researchlines_2_text, g_refresh_line_statics, 4,
+        TIP_TEXT(g_unqueued_line_text, g_research_tip_research_in_researchlines_2_text,
+                 g_refresh_line_statics, 4,
                  destruct_research_tip_research_in_researchlines_2_text,
                  "translateResearchTipResearch")
-        SHOW_TIP(tip, DAT_00780b7c)
+        SHOW_TIP(tip, g_unqueued_line_text)
         return tip;
     }
     if (!is_queued) {
         RECT picture = {0, 0, 0, 0};
         RECT at = {0, 0, 0, 0};
-        START_STATIC(g_research_time_left_text, g_refresh_line_statics, 8, FUN_00510990)
+        START_STATIC(g_research_time_left_text, g_refresh_line_statics, 8, destruct_research_time_left_text)
         is_queued = 1;
         queue_state = entry->queue_state;
         ticks_left = entry->time_left;
@@ -361,12 +363,12 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
     int cost = entry->cost - entry->paid;
     if (cost != money_left) {
         money_left = cost;
-        START_STATIC(DAT_00780b60, g_refresh_line_statics, 0x80, FUN_005108d0)
+        START_STATIC(g_changed_cost_text, g_refresh_line_statics, 0x80, destruct_changed_cost_text)
         START_STATIC(g_researches_cost_in_researchlines_5_text, g_refresh_line_statics_2, 1,
                      destruct_researches_cost_in_researchlines_5_text)
         look_up_once(g_researches_cost_in_researchlines_5_text, "translateResearchesCost");
-        format_wide(&DAT_00780b60, g_researches_cost_in_researchlines_5_text.chars(), money_left);
-        SET_TEXT(0x6680, DAT_00780b60)
+        format_wide(&g_changed_cost_text, g_researches_cost_in_researchlines_5_text.chars(), money_left);
+        SET_TEXT(0x6680, g_changed_cost_text)
     }
     if (entry->whole_time != ticks_whole) {
         ticks_whole = entry->whole_time;
@@ -376,11 +378,11 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
     }
     if (entry->time_left != ticks_left) {
         ticks_left = entry->time_left;
-        START_STATIC(DAT_00780b54, g_refresh_line_statics_2, 2, FUN_00510870)
-        int time = research_time_text(entry->time_left, 1, &DAT_00780b54);
+        START_STATIC(g_changed_time_text, g_refresh_line_statics_2, 2, destruct_changed_time_text)
+        int time = research_time_text(entry->time_left, 1, &g_changed_time_text);
         if (shown_time != time) {
             shown_time = time;
-            SET_TEXT(0x6700, DAT_00780b54)
+            SET_TEXT(0x6700, g_changed_time_text)
         }
         ProgressBar *bar = (ProgressBar *)window->control(line_number + 0x6800);
         if (bar)
@@ -388,38 +390,39 @@ ControlTip *LabLine::refresh_line(Dialog *window, int tips, int numbers,
     }
     if (numbers && entry->queue_number != queue_place) {
         queue_place = entry->queue_number;
-        START_STATIC(DAT_00780b50, g_refresh_line_statics_2, 4, FUN_00510840)
+        START_STATIC(g_changed_queue_number_text, g_refresh_line_statics_2, 4,
+                     destruct_changed_queue_number_text)
         MeshButton *button = (MeshButton *)window->control(line_number + 0x6580);
         if (button) {
             Control *control =
                 (Control *)button->mesh_window->control(line_number + 0x6880);
             if (control) {
-                NUMBER(DAT_00780b50)
-                control->set_text(&DAT_00780b50);
+                NUMBER(g_changed_queue_number_text)
+                control->set_text(&g_changed_queue_number_text);
             }
         }
     }
     if (entry->queue_state == queue_state)
         return 0;
-    START_STATIC(DAT_00780b4c, g_refresh_line_statics_2, 8, FUN_00510810)
-    queue_state_text(entry->queue_state, &DAT_00780b4c);
-    SET_TEXT(0x6780, DAT_00780b4c)
+    START_STATIC(g_changed_queue_state_text, g_refresh_line_statics_2, 8, destruct_changed_queue_state_text)
+    queue_state_text(entry->queue_state, &g_changed_queue_state_text);
+    SET_TEXT(0x6780, g_changed_queue_state_text)
     ControlTip *tip = 0;
     if ((queue_state == RESEARCH_IS_HELD || entry->queue_state == RESEARCH_IS_HELD) && tips) {
         RECT picture;
         PICTURE
         tip = new_tip();
         if (entry->queue_state == RESEARCH_IS_HELD)
-            TIP_TEXT(DAT_00780b4c, g_research_tip_resume_cancel_in_researchlines_3_text,
+            TIP_TEXT(g_changed_queue_state_text, g_research_tip_resume_cancel_in_researchlines_3_text,
                      g_refresh_line_statics_2, 0x10,
                      destruct_research_tip_resume_cancel_in_researchlines_3_text,
                      "translateResearchTipResumeCancel")
         else
-            TIP_TEXT(DAT_00780b4c, g_research_tip_pause_cancel_in_researchlines_3_text,
+            TIP_TEXT(g_changed_queue_state_text, g_research_tip_pause_cancel_in_researchlines_3_text,
                      g_refresh_line_statics_2, 0x20,
                      destruct_research_tip_pause_cancel_in_researchlines_3_text,
                      "translateResearchTipPauseCancel")
-        SHOW_TIP(tip, DAT_00780b4c)
+        SHOW_TIP(tip, g_changed_queue_state_text)
     }
     queue_state = entry->queue_state;
     return tip;

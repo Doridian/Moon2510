@@ -33,7 +33,7 @@ int EditControl::make_edit(unsigned flags, const RECT *rect, Window *window, int
         bits = CONTROL_HIDDEN;
     take_bit(bits, flags, WS_DISABLED, CONTROL_DISABLED);
     take_bit(bits, flags, WS_GROUP, CONTROL_GROUP);
-    field_88 = 0x7fffffff;
+    most_characters = 0x7fffffff;
     take_bit(bits, flags, ES_RIGHT, EDIT_RIGHT);
     take_bit(bits, flags, ES_CENTER, EDIT_CENTRED);
     take_bit(bits, flags, ES_NUMBER, EDIT_DIGITS);
@@ -51,7 +51,7 @@ int EditControl::make_edit(unsigned flags, const RECT *rect, Window *window, int
     caret = bits & EDIT_READ_ONLY ? -1 : 0;
     selection_end = -1;
     scrolled_across = 0;
-    field_86 = 0;
+    scrolled_down = 0;
     edit_flags = 0;
     if (!look)
         look = g_looks[6];
@@ -65,18 +65,18 @@ int EditControl::make_edit(unsigned flags, const RECT *rect, Window *window, int
     if (flags & 0x400) {
         Look *text = g_looks[this->look->held_values(0, 2)[3]];
         RECT client = inner_place();
-        field_88 = width(client) / text->found_font_first(0)->glyphs['W'].glyph_width;
+        most_characters = width(client) / text->found_font_first(0)->glyphs['W'].glyph_width;
         if (bits & EDIT_LINES
             && height(client) / text->found_font_first(0)->line_height > 1)
-            field_88 *= height(client) / text->found_font(0)->line_height;
+            most_characters *= height(client) / text->found_font(0)->line_height;
     }
     return 1;
 }
 
 extern "C" WideText g_password_asterisks;   // a password's asterisks
-extern "C" BYTE DAT_00a3c984;               // whether it's made
+extern "C" BYTE g_password_asterisks_statics;  // whether it's made
 
-extern "C" void FUN_00635d50()
+extern "C" void destruct_password_asterisks()
 {
     g_password_asterisks.destroy();
 }
@@ -85,10 +85,10 @@ const WCHAR *EditControl::own_shown_text()
 {
     if (!(control_flags & EDIT_PASSWORD))
         return text.chars();
-    if (!(DAT_00a3c984 & 1)) {
-        DAT_00a3c984 |= 1;
+    if (!(g_password_asterisks_statics & 1)) {
+        g_password_asterisks_statics |= 1;
         g_password_asterisks.init();
-        atexit(FUN_00635d50);
+        atexit(destruct_password_asterisks);
     }
     g_password_asterisks.assign(g_empty_wide_text);
     for (int i = 0; i < (int)text.buffer->length; i++) {
@@ -121,7 +121,7 @@ SIZE EditControl::caret_offset()
 
 // --- the mouse -----------------------------------------------------------------
 
-int EditControl::LS_00644bf0()
+int EditControl::own_text_scrolled()
 {
     if (!bar_upright)
         return 0;
@@ -309,7 +309,7 @@ int EditControl::replace_selection(const WCHAR *text)
     put.init();
     delete_selection();
     int at = caret < 0 ? 0 : caret;
-    int room = field_88 - this->text.buffer->length;
+    int room = most_characters - this->text.buffer->length;
     for (; room > 0 && *text; text++) {
         WCHAR c = *text;
         if (c == '\t') {

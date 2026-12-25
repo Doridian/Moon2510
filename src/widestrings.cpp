@@ -225,7 +225,7 @@ void WideText::format_list(const WCHAR *format, va_list arguments)
 }
 
 // What stands where a text asks for an argument there isn't
-extern "C" const WCHAR DAT_0075759c[];
+extern "C" const WCHAR g_missing_argument_text[];
 
 // A text by its key with the arguments in it: "<%0>" is the first of them,
 // "<%1>" the second. After the last argument comes a 0.
@@ -284,7 +284,7 @@ extern "C" void __cdecl translate(WideText *out, const char *key, ...)
                 va_start(arguments, key);
                 while ((argument = va_arg(arguments, const WCHAR *)) != 0 && number)
                     number--;
-                out->append(argument ? argument : DAT_0075759c);
+                out->append(argument ? argument : g_missing_argument_text);
                 state = PLAIN;
             } else {
                 out->append((WCHAR)'<');
@@ -435,8 +435,8 @@ extern "C" WideText *__stdcall join_wide_text_and_characters(WideText *out, cons
     return joined.give(out);
 }
 
-extern "C" WideText *__stdcall LS_00716f50(WideText *out, const WCHAR *first,
-                                           const WideText *second)
+extern "C" WideText *__stdcall join_characters_and_wide_text(WideText *out, const WCHAR *first,
+                                                             const WideText *second)
 {
     WideText joined;
     joined.init();
@@ -445,7 +445,7 @@ extern "C" WideText *__stdcall LS_00716f50(WideText *out, const WCHAR *first,
     return joined.give(out);
 }
 
-extern "C" ByteText *__stdcall FUN_006ff780(ByteText *out, const char *first,
+extern "C" ByteText *__stdcall join_characters_and_byte_text(ByteText *out, const char *first,
                                                 const ByteText *second)
 {
     ByteText joined;

@@ -79,7 +79,7 @@ enum AiFeature {
     FEATURE_SHADOWS = 0x20000,
     FEATURE_SCREAMERS_AND_RADARS = 0x40000,
     FEATURE_SUPERWEAPON = 0x80000,
-    FEATURE_WHOLE_TICK = 0x100000,              // PartAi::FUN_00582160 runs
+    FEATURE_WHOLE_TICK = 0x100000,              // PartAi::tick_computer_player runs
     FEATURE_VEHICLES = 0x200000,                // makes armed vehicles,
     FEATURE_SHIPS = 0x400000,                   // ships
     FEATURE_FLIERS = 0x800000,                  // and fliers for its groups
@@ -120,7 +120,7 @@ enum AiFlags {
     AI_HAS_POWER = 0x10
 };
 
-// g_ai_parts_running: which parts of PartAi::FUN_00582160's tick run, all of them unless
+// g_ai_parts_running: which parts of PartAi::tick_computer_player's tick run, all of them unless
 // the console's command says otherwise
 enum AiPart {
     AI_PART_DEFENCE = 1,

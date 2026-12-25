@@ -17,8 +17,8 @@ public:
     TransporterMount *construct();      // the constructor
     TransporterMount *own_deleting_destructor(unsigned flags);  // the deleting destructor
     int own_is_on_flier();              // what it's on's
-    Position LS_005500c0();             // where it holds it, by what it's on
-    int LS_005501a0();                  // how many ticks it takes to let it down
+    Position holding_place();           // where it holds it, by what it's on
+    int ticks_to_let_down();            // how many ticks it takes to let it down
 
     // The vehicle carried, or 0
     __forceinline Vehicle *carried() { return (Vehicle *)mounted_object(0); }
@@ -36,12 +36,12 @@ public:
     int own_write(Stream *stream);              // written
     void own_put_from_save();           // put on the map from a saved game
     int own_tick_fall();
-    void LS_005505a0();                 // seen by its players, and by the carried's
+    void own_look_around();             // seen by its players, and by the carried's
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
     void own_leave_map(int how);
-    void LS_00550850();
-    int LS_00550860();                  // whether it flies
+    void own_after_set_up();
+    int own_flies();                    // whether it flies
     void own_set_cursors(CursorTable *cursors);  // what a click on each kind of thing does
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     int own_carry_out_action();         // a tick of its action
@@ -73,12 +73,12 @@ public:
     void own_move_to_object(CountedObject *object);
 
     // Its other functions
-    void LS_00550890();                 // its mount found
+    void find_transport_mount();        // its mount found
     void own_be_destroyed();            // what it carries let fall
     void start_transporter_order();     // actions 0x1b to 0x1d taken up
-    void LS_00551fb0(int done);         // its state led back to none
-    void LS_00552090(int all);          // what it's about to take told to wait for it
-    void LS_00552190(int x, int y, int layer, int on);   // a tile kept free for what it
+    void give_up_action(int done);      // its state led back to none
+    void tell_unit_to_wait(int all);    // what it's about to take told to wait for it
+    void keep_tile_free(int x, int y, int layer, int on);  // a tile kept free for what it
                                         // carries, or no longer
     int has_source_tile();              // whether it has a tile to take from on its own
     void get_source_tile(Position *point);

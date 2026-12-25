@@ -87,7 +87,7 @@ int Window::scroll_down_to(ScreenPicture *character)
     RECT place = inner_place();
     if ((DWORD)place.bottom < (DWORD)(text_scroll + character->screen_rect.bottom)) {
         text_scroll = place.bottom - character->screen_rect.bottom;
-        LS_00404440();
+        text_scrolled();
     }
     return (DWORD)place.bottom < (DWORD)(text_scroll + character->screen_rect.bottom);
 }

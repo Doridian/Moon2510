@@ -40,8 +40,8 @@ extern "C" int g_second_random_state;           // the marks' random generator
 extern "C" Level *g_current_level;              // the current level
 
 // Room for what they leave behind, from their pools
-extern "C" void *__stdcall FUN_004601b0(unsigned size);
-extern "C" void *__stdcall FUN_00460ff0(unsigned size);
+extern "C" void *__stdcall allocate_held_ground_mark(unsigned size);
+extern "C" void *__stdcall allocate_timed_steps(unsigned size);
 
 // --- what's at a point -------------------------------------------------------
 
@@ -66,7 +66,7 @@ static __forceinline int top_of(int x, int y, int layer)
     return g_heights_reached[layer][y][x];
 }
 
-extern "C" int __stdcall FUN_004a2f70(int x, int y, int layer)
+extern "C" int __stdcall top_at_tile(int x, int y, int layer)
 {
     if (has_water(ground(g_tiles[y][x], layer))) {
         int top = g_heights_reached[layer][y][x];
@@ -78,9 +78,9 @@ extern "C" int __stdcall FUN_004a2f70(int x, int y, int layer)
 
 // Whether a point is under what's at its tile; there also whether something
 // stands on it, a building does, and with a, whether the point's close above
-extern "C" int __stdcall FUN_004a45a0(int x, int y, int layer, int height, int tells_close,
+extern "C" int __stdcall is_below_top_at(int x, int y, int layer, int height, int tells_close,
     int *occupied,
-                                      int *building, int *close)
+                                         int *building, int *close)
 {
     height &= 0x1fff;
     *occupied = (g_tiles[y][x] >> (layer * 3 + 12) & 7) != 0;
@@ -149,7 +149,7 @@ static __forceinline int meet(const Position *position, CountedObject **out, int
         return 4;
     int occupied, building;
     int close = -1;
-    if (FUN_004a45a0(x, y, layer, height, a, &occupied, &building, &close)) {
+    if (is_below_top_at(x, y, layer, height, a, &occupied, &building, &close)) {
         if (building) {
             CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
             int i = -1;
@@ -235,8 +235,8 @@ extern "C" int __stdcall what_is_at(const Position *position, CountedObject **ou
 }
 
 // The same for one that follows its target
-extern "C" int __stdcall FUN_004a3aa0(const Position *position, CountedObject **out,
-                                      CountedObject *target, CountedObject *by, int tells_close)
+extern "C" int __stdcall what_is_at_but_target(const Position *position, CountedObject **out,
+                                               CountedObject *target, CountedObject *by, int tells_close)
 {
     return meet(position, out, 1, target, by, tells_close);
 }
@@ -266,7 +266,7 @@ extern "C" int __stdcall mine_at(int x, int y, int layer, Mine **out)
 }
 
 // The same, one of these players'
-extern "C" int __stdcall FUN_004989d0(int x, int y, int layer, WORD players, Mine **out)
+extern "C" int __stdcall mine_of_players_at(int x, int y, int layer, WORD players, Mine **out)
 {
     if (!(g_tiles_with_mines[y][x] & 8 << layer)) {
         clear(*out, g_null_object_shot);
@@ -351,21 +351,21 @@ int Shot::aim_at_position(const Position *position)
     case 9:
         shot_subkind = 1;
         choose_tick_function(shot_kind);
-        FUN_004a20d0();
+        begin_rocket_to_point();
         break;
     case 7:
     case 14:
-        FUN_004a2b90();
+        begin_missile();
         break;
     case 10:
-        FUN_004a27c0();
+        begin_thrown();
         break;
     case 16:
-        FUN_004a1d80();
+        begin_kind_16();
         break;
     case 12:
     case 13:
-        FUN_004a1a00();
+        begin_straight();
         break;
     }
     return 1;
@@ -399,15 +399,15 @@ int Shot::aim_at_object(CountedObject *object, int part)
             case 4:
             default:
                 ticks_to_look_at_target = 1;
-                FUN_004a25c0();
+                begin_rocket_to_object();
                 break;
             case 3:
                 ticks_to_look_at_target = 4;
-                FUN_004a25c0();
+                begin_rocket_to_object();
                 break;
             case 2:
                 ticks_to_look_at_target = 8;
-                FUN_004a25c0();
+                begin_rocket_to_object();
                 break;
             }
         }
@@ -415,7 +415,7 @@ int Shot::aim_at_object(CountedObject *object, int part)
     case 9:
         take(target, object);
         on_map(object)->get_position(target_part, &target_position);
-        FUN_004a25c0();
+        begin_rocket_to_object();
         break;
     default:
         SHOOT_AT(object, part)
@@ -464,7 +464,7 @@ int Shot::aim_at_part(CountedObject *object, const Position *position, BYTE part
     return 1;
 }
 
-void Shot::FUN_0049d4c0()
+void Shot::aim_again()
 {
     if (target) {
         if (aim_kind == 2) {
@@ -487,7 +487,7 @@ int Shot::hit_object(CountedObject *object, const Position *position)
 {
     if (object && object->flags & FLAG_EXISTS) {
         if (shot_kind != 4 && shot_kind != 5 && target && target != object && shooter)
-            ::shooter(this)->FUN_00410b20((signed char)weapon_number, target, object);
+            ::shooter(this)->forget_weapon_target((signed char)weapon_number, target, object);
         int held = 0;
         if (on_map(object)->take_shot(this, position, object == target ? target_part : -1,
                                       harm, values()->harm_kinds, &held, 1)
@@ -533,7 +533,7 @@ int Shot::hit_ground(const Position *position)
 
 // --- in a tick -------------------------------------------------------------------
 
-void Shot::FUN_0049e570()
+void Shot::tick_as_beam()
 {
     if (--ticks_left <= 0) {
         if (harm_done < harm && target && target->flags & FLAG_EXISTS)
@@ -541,8 +541,8 @@ void Shot::FUN_0049e570()
         leave_map(0);
         return;
     }
-    if (!field_81) {
-        field_81 = 4;
+    if (!ticks_to_harm) {
+        ticks_to_harm = 4;
         if (target) {
             if (target->flags & FLAG_EXISTS) {
                 if (harm_done < harm) {
@@ -551,11 +551,11 @@ void Shot::FUN_0049e570()
                 }
             } else {
                 clear(target, g_null_object_shot_slots);
-                field_81 = 0xff;
+                ticks_to_harm = 0xff;
             }
         }
     } else
-        field_81--;
+        ticks_to_harm--;
 }
 
 // --- what it leaves --------------------------------------------------------------
@@ -641,10 +641,10 @@ void Shot::leave_hit_effect(CountedObject *object, PositionArgument position, in
         let_go(mark);
         return;
     }
-    TimedSteps *steps = (TimedSteps *)FUN_00460ff0(sizeof(TimedSteps));
+    TimedSteps *steps = (TimedSteps *)allocate_timed_steps(sizeof(TimedSteps));
     steps = steps ? steps->construct_called() : 0;
     Level *level = level_of(this);
-    steps->FUN_004b7d30(values()->hit_effect_entry, level, (Position *)&position, &facing, players);
+    steps->begin(values()->hit_effect_entry, level, (Position *)&position, &facing, players);
     let_go(steps);
 }
 
@@ -682,12 +682,12 @@ void Shot::put_hit_mark(CountedObject *object, Position *position,
         position->y -= y;
     }
     int entry = values()->hit_effect_entry;
-    HeldGroundMark *made = (HeldGroundMark *)FUN_004601b0(sizeof(HeldGroundMark));
+    HeldGroundMark *made = (HeldGroundMark *)allocate_held_ground_mark(sizeof(HeldGroundMark));
     HeldGroundMark *mark = made ? made->construct() : 0;
     mark->make_from_entry((entry & 0xffff0000) + 4);
     mark->set_seen_by(players_seeing());
     mark->place_at(position, facing, 1);
-    mark->FUN_0045f830(on_map(object), 0);
+    mark->attach_to(on_map(object), 0);
     mark->mark_cell();
     let_go(mark);
 }
@@ -834,7 +834,7 @@ void Shot::warn_interceptors()
                     }
                     if (found.array()->index_of(building) == -1) {
                         found.array()->insert(building);
-                        building->FUN_004285a0(this);
+                        building->shoot_at_shot(this);
                     }
                 }
             }
@@ -872,7 +872,7 @@ static __forceinline int way_of(Shot *shot)
                      magnitude((shot->position.z & 0x1fff) - (shot->target_position.z & 0x1fff)));
 }
 
-void Shot::FUN_004a1a00()
+void Shot::begin_straight()
 {
     int ticks = (unsigned)way_of(this) / values()->speed;
     if (!ticks)
@@ -891,7 +891,7 @@ void Shot::FUN_004a1a00()
     make_trail_effect();
 }
 
-void Shot::FUN_004a1d80()
+void Shot::begin_kind_16()
 {
     int ticks = (unsigned)way_of(this) / values()->speed;
     if (!ticks)
@@ -924,7 +924,7 @@ static __forceinline void turn_way(Shot *shot, int heading)
     }
 }
 
-void Shot::FUN_004a20d0()
+void Shot::begin_rocket_to_point()
 {
     aim_kind = 1;
     flight_heading = heading << 16;
@@ -940,7 +940,7 @@ void Shot::FUN_004a20d0()
     make_trail_effect();
 }
 
-void Shot::FUN_004a25c0()
+void Shot::begin_rocket_to_object()
 {
     flight_heading = heading << 16;
     flight_slope = (signed char)tilt << 16;
@@ -981,7 +981,7 @@ void Shot::turn_and_go_on()
         is_vertical = 0;
 }
 
-void Shot::FUN_004a27c0()
+void Shot::begin_thrown()
 {
     int x = target_position.x - position.x;
     int y = target_position.y - position.y;
@@ -1012,7 +1012,7 @@ static __forceinline void along_for(int up, BYTE slope, int *at)
     nearest(up / g_tangents[slope], at);
 }
 
-void Shot::FUN_004a2b90()
+void Shot::begin_missile()
 {
     int x = target_position.x - position.x;
     int y = target_position.y - position.y;
@@ -1046,11 +1046,11 @@ void Shot::FUN_004a2b90()
         speed_z = values()->speed;
     }
     if (shot_kind != 7)
-        field_120 = 30;
+        flight_ticks = 30;
     else
-        field_120 = 0;
+        flight_ticks = 0;
     aim_kind = 4;
-    field_128 = 0;
+    is_held_in_silo = 0;
     make_trail_effect();
 }
 
@@ -1058,17 +1058,17 @@ Shot *Shot::construct()
 {
     TimedEffect::construct();
     ObjectDistanceArray *objects = &objects_by_distance;
-    objects->FUN_004a5320();
-    objects->is_before = FUN_004a5300;
+    objects->construct_empty();
+    objects->is_before = is_farther;
     *(const Vftable **)objects = &ObjectDistanceArray::vftable;
     target_position.copy(Position(0, 0, 0));
     target = 0;
     shooter = 0;
-    field_118.copy(Position(0, 0, 0));
+    fall_start.copy(Position(0, 0, 0));
     trail_effect = 0;
     *(const Vftable **)this = &Shot::vftable;
     number_in_weapon = 0;
-    field_81 = 0;
+    ticks_to_harm = 0;
     harm_done = 0;
     damage = 0;
     ticks_to_look_at_target = 0;
@@ -1079,7 +1079,7 @@ Shot *Shot::construct()
     is_vertical = 0;
     field_bc = 0;
     weapon_number = 0xff;
-    field_120 = 0;
+    flight_ticks = 0;
     distance_left = 0;
     target_answer = 0;
     return this;
@@ -1104,10 +1104,10 @@ int Shot::own_read(Stream *stream)
     choose_tick_function(shot_kind);
     read_value(stream, ticks_to_look_at_target);
     read_value(stream, number_in_weapon);
-    read_value(stream, field_81);
+    read_value(stream, ticks_to_harm);
     read_value(stream, harm_done);
     read_value(stream, damage);
-    if (!objects_by_distance.FUN_004a5120(stream))
+    if (!objects_by_distance.read(stream))
         stream->status = STATUS_MISUSE;
     read_value(stream, distance_covered);
     read_position(stream, target_position);
@@ -1137,11 +1137,11 @@ int Shot::own_read(Stream *stream)
     read_value(stream, harm);
     read_value(stream, range);
     read_value(stream, field_114);
-    read_position(stream, field_118);
-    read_value(stream, field_120);
+    read_position(stream, fall_start);
+    read_value(stream, flight_ticks);
     read_value(stream, climb_height);
-    read_value(stream, field_128);
-    read_value(stream, field_12c);
+    read_value(stream, is_held_in_silo);
+    read_value(stream, is_near_something);
     read_object(stream, trail_effect);
     read_value(stream, target_answer);
     return 1;
@@ -1160,10 +1160,10 @@ int Shot::own_write(Stream *stream)
     write_value(stream, shot_subkind);
     write_value(stream, ticks_to_look_at_target);
     write_value(stream, number_in_weapon);
-    write_value(stream, field_81);
+    write_value(stream, ticks_to_harm);
     write_value(stream, harm_done);
     write_value(stream, damage);
-    if (!objects_by_distance.FUN_00415930(stream))
+    if (!objects_by_distance.write(stream))
         stream->status = STATUS_MISUSE;
     write_value(stream, distance_covered);
     write_position(stream, target_position);
@@ -1193,11 +1193,11 @@ int Shot::own_write(Stream *stream)
     write_value(stream, harm);
     write_value(stream, range);
     write_value(stream, field_114);
-    write_position(stream, field_118);
-    write_value(stream, field_120);
+    write_position(stream, fall_start);
+    write_value(stream, flight_ticks);
     write_value(stream, climb_height);
-    write_value(stream, field_128);
-    write_value(stream, field_12c);
+    write_value(stream, is_held_in_silo);
+    write_value(stream, is_near_something);
     write_object(stream, trail_effect);
     write_value(stream, target_answer);
     return 1;
@@ -1254,16 +1254,16 @@ static __forceinline int in_one_part(CountedObject *a, CountedObject *b)
     FLY_AFTER(ASK_TARGET(), to, angles, x, y, z, WHAT, FIRST, SECOND)
 #define FLY_AFTER(BEFORE, to, angles, x, y, z, WHAT, FIRST, SECOND)             \
     {                                                                           \
-        if (FAR_FROM(to, x, y, z) || field_12c) {                               \
+        if (FAR_FROM(to, x, y, z) || is_near_something) {                       \
             BEFORE                                                              \
             CountedObject *met = 0;                                             \
             switch (WHAT) {                                                     \
             case 0:                                                             \
-                field_12c = 0;                                                  \
+                is_near_something = 0;                                          \
                 break;                                                          \
             case 1:                                                             \
             case 2:                                                             \
-                field_12c = 1;                                                  \
+                is_near_something = 1;                                          \
                 break;                                                          \
             case 3:                                                             \
                 if (met && shooter && met != target) {                          \
@@ -1287,7 +1287,7 @@ static __forceinline int in_one_part(CountedObject *a, CountedObject *b)
         MOVE_TO(to, angles)                                                     \
     }
 
-void Shot::FUN_004a1710()
+void Shot::tick_straight()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1319,7 +1319,7 @@ static __forceinline void dive(Shot *shot, BYTE slope, BYTE *angles)
     angles[1] = slope_of(shot->speed_z, shot->ground_speed);
 }
 
-void Shot::FUN_004a0090()
+void Shot::tick_falling_away()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1347,7 +1347,7 @@ void Shot::FUN_004a0090()
     FLY(to, angles, x, y, z, AT_POINT, met, shooter)
 }
 
-void Shot::FUN_004a0490()
+void Shot::tick_thrown()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1426,7 +1426,7 @@ static __forceinline void go_ahead(Shot *shot, BYTE *angles)
     angles[1] = slope;
 }
 
-void Shot::FUN_0049e6c0()
+void Shot::tick_rocket_to_point()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1510,7 +1510,7 @@ void Shot::FUN_0049e6c0()
     FLY_ASKING(to, angles, x, y, z, AT_POINT, shooter, met)
 }
 
-void Shot::FUN_0049f280()
+void Shot::tick_rocket_to_object()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1525,7 +1525,7 @@ void Shot::FUN_0049f280()
         aim_kind = 1;
         shot_subkind = 1;
         choose_tick_function(shot_kind);
-        FUN_0049e6c0();
+        tick_rocket_to_point();
         return;
     }
     WORD x = here->x;
@@ -1558,7 +1558,7 @@ void Shot::FUN_0049f280()
     FLY_ASKING(to, angles, x, y, z, AT_POINT, shooter, met)
 }
 
-void Shot::FUN_0049f970()
+void Shot::tick_kind_9()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1579,7 +1579,7 @@ void Shot::FUN_0049f970()
             slope_change = 0;
         else
             slope_change = 0x8000;
-        FUN_004a0090();
+        tick_falling_away();
         return;
     }
     WORD x = here->x;
@@ -1596,11 +1596,11 @@ void Shot::FUN_0049f970()
     Position to((WORD)(exact_x >> 8), (WORD)(exact_y >> 8), (WORD)(exact_z >> 8));
     if ((short)to.z < 0)
         to.z = 0;
-    FLY(to, angles, x, y, z, FUN_004a3aa0(&to, &met, target, shooter, 1),
+    FLY(to, angles, x, y, z, what_is_at_but_target(&to, &met, target, shooter, 1),
         met, shooter)
 }
 
-void Shot::FUN_004a13e0()
+void Shot::tick_dropped()
 {
     const Position *here = &position;
     Position to(here);
@@ -1618,7 +1618,7 @@ void Shot::FUN_004a13e0()
     MOVE_TO(to, &heading)
 }
 
-void Shot::FUN_004a1540()
+void Shot::tick_kind_16()
 {
     const Position *here = &position;
     if (ticks_left-- <= 0) {
@@ -1652,20 +1652,20 @@ void Shot::FUN_004a1540()
         hit_in_reach(here);
 }
 
-void Shot::FUN_004a08a0()
+void Shot::tick_as_missile()
 {
     const Position *here = &position;
     Position to(0, 0, 0);
     switch (aim_kind) {
     case 4: {
         // up, in 30 ticks as fast as it goes at last
-        if (field_128)
+        if (is_held_in_silo)
             return;
-        if (field_120 < 30) {
-            field_120++;
-            to.x = speed_x * field_120 / 30 + here->x;
-            to.y = speed_y * field_120 / 30 + here->y;
-            int up = speed_z * field_120 / 30;
+        if (flight_ticks < 30) {
+            flight_ticks++;
+            to.x = speed_x * flight_ticks / 30 + here->x;
+            to.y = speed_y * flight_ticks / 30 + here->y;
+            int up = speed_z * flight_ticks / 30;
             if (!up)
                 up = 1;
             to.z = up + here->z;
@@ -1686,22 +1686,22 @@ void Shot::FUN_004a08a0()
                 &along);
         if (far_off > along) {
             unsigned over = far_off - along;
-            field_120 = over / values()->speed;
-            field_118.x = here->x
+            flight_ticks = over / values()->speed;
+            fall_start.x = here->x
                 + (int)((target_position.x - here->x) * over) / far_off;
-            field_118.y = here->y
+            fall_start.y = here->y
                 + (int)((target_position.y - here->y) * over) / far_off;
-            field_118.z = here->z;
+            fall_start.z = here->z;
         } else {
-            field_120 = 0;
-            field_118.copy(*here);
+            flight_ticks = 0;
+            fall_start.copy(*here);
         }
-        to.x = field_118.x;
-        to.y = field_118.y;
+        to.x = fall_start.x;
+        to.y = fall_start.y;
         to.z = 0;
         aim_kind = 6;
         place_at(&to, &heading, 3);
-        clear_flags(SOUND_RUNS);
+        end_sounds(SOUND_RUNS);
         if (trail_effect)
             trail_effect->go_on();
         return;
@@ -1725,24 +1725,24 @@ void Shot::FUN_004a08a0()
         return;
     }
     case 6: {
-        if (field_120 > 0) {
-            field_120--;
+        if (flight_ticks > 0) {
+            flight_ticks--;
             return;
         }
-        set_flags(SOUND_RUNS);
+        begin_sounds(SOUND_RUNS);
         if (trail_effect)
             trail_effect->begin_again();
-        heading = angle_of(target_position.x - field_118.x,
-                           target_position.y - field_118.y);
-        int far_off = length_of(magnitude(field_118.x - target_position.x),
-                                magnitude(field_118.y - target_position.y));
-        tilt = slope_of((target_position.z & 0x1fff) - (field_118.z & 0x1fff), far_off);
+        heading = angle_of(target_position.x - fall_start.x,
+                           target_position.y - fall_start.y);
+        int far_off = length_of(magnitude(fall_start.x - target_position.x),
+                                magnitude(fall_start.y - target_position.y));
+        tilt = slope_of((target_position.z & 0x1fff) - (fall_start.z & 0x1fff), far_off);
         int along;
         part_of(g_sines[tilt], values()->speed, &speed_z);
         part_of(g_cosines[tilt], values()->speed, &along);
         part_of(g_sines[heading], along, &speed_x);
         nearest(-(g_cosines[heading] * along), &speed_y);
-        place_at(&field_118, &heading, 3);
+        place_at(&fall_start, &heading, 3);
         aim_kind = 5;
         if (shot_kind == 7)
             warn_interceptors();

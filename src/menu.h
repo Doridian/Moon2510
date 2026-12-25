@@ -88,7 +88,7 @@ public:
 // A menu's items
 class MenuItemArray : public WindowArray<MenuItem> {
 public:
-    MenuItemArray *FUN_0066b670(unsigned flags);    // slot 3: the deleting destructor
+    MenuItemArray *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
 
     static const Vftable vftable;
 };

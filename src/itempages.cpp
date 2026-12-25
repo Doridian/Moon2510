@@ -626,7 +626,7 @@ int ProductionPage::make_production_page(TabControl *tabs, int index, int sort)
               destruct_tab_production_civil_long_in_itempages_text, "translateTabProductionCivilLong",
               g_tab_production_civil_short_in_itempages_text, 2,
               destruct_tab_production_civil_short_in_itempages_text, "translateTabProductionCivilShort",
-              DAT_00780e9c)
+              g_item_page_statics)
         break;
     }
     int made = make_item_page(tabs, index, &name, &name_short);
@@ -667,8 +667,8 @@ void ProductionPage::set_group_number(int id, int index, int group)
 // leave of the screen
 extern "C" void __stdcall middle_of_free_screen(int width, int height, POINT *place)
 {
-    Type_0041dee0 screen;
-    screen.FUN_0041dee0(0, 0, g_screen_width, g_screen_height);
+    OutOfLineRect screen;
+    screen.construct(0, 0, g_screen_width, g_screen_height);
     RECT room = screen;
     if (g_top_bar) {
         RECT panel = g_top_bar->screen_place;
@@ -722,7 +722,7 @@ extern "C" void __stdcall middle_of_free_screen(int width, int height, POINT *pl
 // --- what an object can build -----------------------------------------------
 
 extern "C" WORD g_later_commands[8];    // the eight commands after the buildings,
-extern "C" int DAT_00746694[8];         // and whether each has a price
+extern "C" int g_later_command_has_price[8];  // and whether each has a price
 
 // A command's name, and what it costs the object, by its place among those
 // it has
@@ -742,8 +742,8 @@ void BuilderPage::command_texts(int index, WideText *name, WideText *cost)
             name->ref(&commands->elements[command].command_name);
         else
             empty_text(*name);
-        if (DAT_00746694[item] && g_page_builder) {
-            int price = ((BuilderVehicle *)g_page_builder)->FUN_004473e0(g_later_commands[item]);
+        if (g_later_command_has_price[item] && g_page_builder) {
+            int price = ((BuilderVehicle *)g_page_builder)->price_of_command(g_later_commands[item]);
             if (price > 0) {
                 format_wide(cost, L"%d", price);
                 return;

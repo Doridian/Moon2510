@@ -27,7 +27,7 @@ public:
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
     void own_leave_map(int how);
-    void FUN_00459a50();
+    void own_after_set_up();
     void own_set_cursors(CursorTable *cursors);  // what a click on each kind of thing does
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     int tick_action();                  // a tick of its action
@@ -52,21 +52,21 @@ public:
     int own_load_place_x(int x, int y, int z);  // where it would take what's on a
     int own_load_place_y(int x, int y, int z);  // tile from: found and x returned, then y and
     int own_load_place_layer(int x, int y, int z);  // the layer
-    Building *FUN_0045be10();           // the nearest building of the kinds 9,
-    Building *FUN_0045be50();
-    Building *FUN_0045be90();
+    Building *own_nearest_mine();       // the nearest building of the kinds 9,
+    Building *own_nearest_refinery();
+    Building *own_nearest_transport_base();
     CountedObject *own_find_nearest_load();  // the nearest thing on the ground it could take
 
     // Its other functions
-    void FUN_00459a70();                // the mount it carries with found
-    void FUN_0045a770();                // the actions 0x10 to 0x12 taken up
-    void FUN_0045ada0(int a);           // what it's about let go of; a isn't used
+    void find_carrying_mount();         // the mount it carries with found
+    void take_up_carrying();            // the actions 0x10 to 0x12 taken up
+    void give_up_action(int a);         // what it's about let go of; a isn't used
     // Whether it's where a building has it take or give, and how it's to stand
-    int FUN_0045af80(Building *building, BYTE *angle, WORD *height);
-    int FUN_0045b130(int x, int y, int z, BYTE *angle, WORD *height);   // or one on the ground
-    int FUN_0045b280(Building *building);           // where to load or unload at a building
-    int FUN_0045b450(Building *building);
-    int FUN_0045b620();                 // whether it has one to take from, and the tile
+    int is_at_dock(Building *building, BYTE *angle, WORD *height);
+    int is_at_load(int x, int y, int z, BYTE *angle, WORD *height);     // or one on the ground
+    int set_source_building_called(Building *building);  // where to load or unload at a building
+    int set_receiving_building_called(Building *building);
+    int own_has_source_building();      // whether it has one to take from, and the tile
     void get_source_tile(Position *out);
     int has_target_tile();              // and one to give to
     void get_target_tile(Position *out);

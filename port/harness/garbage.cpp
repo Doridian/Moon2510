@@ -25,7 +25,7 @@
 
 extern "C" DWORD g_turn_flags;
 extern "C" unsigned g_world_tick;
-extern "C" int __stdcall FUN_00699610(BYTE *message, int size);     // an order given here
+extern "C" int __stdcall queue_order(BYTE *message, int size);      // an order given here
 
 static unsigned g_chance;
 static int chance(int count)
@@ -78,7 +78,7 @@ static int make_command_bytes(BYTE *bytes)
         value = (BYTE)(chance(3) ? chance(4) : chance(256));
     if (!chance(3))                     // tiles on the map
         message->parameters[2] = (BYTE)chance(2);
-    message->field_14 = chance(2) ? chance(60) : silly();
+    message->parameter = chance(2) ? chance(60) : silly();
     message->field_18 = chance(4) ? some_entry() : -1;
     message->field_1c = chance(4) ? some_entry() : -1;
     message->target_number = chance(2) ? some_object() : 0;
@@ -101,26 +101,26 @@ static int make_record_bytes(BYTE *bytes)
     const ProductionRecordArray &list = research->records[chance(3)];
     if (list.count && chance(4)) {
         const ProductionRecord &record = list.elements[chance(list.count)];
-        message->field_c = record.record_id;
-        message->field_10 = record.product;
-        message->field_14 = record.kind_flags;
-        message->field_20 = record.shield;
+        message->record_id = record.record_id;
+        message->product = record.product;
+        message->kind_flags = record.kind_flags;
+        message->shield = record.shield;
         for (int i = 0; i < 4; i++) {
             message->places[i].equipment = record.places[i].equipment;
             message->places[i].entry_in_equipment = record.places[i].entry_in_equipment;
         }
     } else {
-        message->field_10 = some_entry();
+        message->product = some_entry();
         for (RecordMessage::Place &place : message->places)
             place.equipment = place.entry_in_equipment = -1;
     }
     for (int left = chance(4); left; left--) {
         int *places = &message->places[0].equipment;
         switch (chance(6)) {
-        case 0: message->field_c = silly(); break;
-        case 1: message->field_10 = some_entry(); break;
-        case 2: message->field_14 = silly(); break;
-        case 3: message->field_20 = silly(); break;
+        case 0: message->record_id = silly(); break;
+        case 1: message->product = some_entry(); break;
+        case 2: message->kind_flags = silly(); break;
+        case 3: message->shield = silly(); break;
         default: places[chance(8)] = some_entry();
         }
     }
@@ -143,7 +143,7 @@ static void give(const BYTE *bytes, int size)
 {
     BYTE *exact = (BYTE *)malloc(size);     // a block of its own, for the sanitizer
     memcpy(exact, bytes, size);
-    FUN_00699610(exact, size);
+    queue_order(exact, size);
     free(exact);
 }
 
@@ -190,8 +190,8 @@ static void give_known_bad()
         RecordMessage message = {};
         message.kind = 1;
         message.size = (int)offsetof(RecordMessage, name);
-        message.field_10 = bad.product;
-        message.field_20 = bad.shield;
+        message.product = bad.product;
+        message.shield = bad.shield;
         for (int i = 0; i < 4; i++) {
             message.places[i].equipment = i ? -1 : bad.part;
             message.places[i].entry_in_equipment = i ? -1 : bad.in_part;
@@ -212,7 +212,7 @@ static void give_known_bad()
     command.field_18 = -1;
     command.command_type = COMMAND_PRODUCE;
     command.parameters[0] = 1;
-    command.field_14 = 0x7ffffff0;
+    command.parameter = 0x7ffffff0;
     tell("a record there isn't (a factory stops for good)", (const BYTE *)&command, command.size);
 }
 
@@ -239,7 +239,7 @@ static void give_garbage()
         sprintf(said, "%u: garbage %d, type %#x, %d bytes, %s: %d %d %d %d %d %d, %#x %#x %#x to %d, %d of %d\n",
                 g_world_tick, bytes[0], type, size, good ? "good" : "refused", command->parameters[0],
                 command->parameters[1], command->parameters[2], command->parameters[3], command->parameters[4],
-                command->parameters[5], command->field_14, command->field_18, command->field_1c,
+                command->parameters[5], command->parameter, command->field_18, command->field_1c,
                 command->target_number, command->objects_change, command->number_count);
         say(said);
         give(bytes, size);

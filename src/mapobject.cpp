@@ -17,11 +17,11 @@
 #include "unitvalues.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-static void *const DAT_00730ae8 = 0;
+static void *const g_null_object_map = 0;
 
 // How many objects there are: the constructor counts them, the destructor
 // uncounts them
-extern "C" int DAT_0076bf90;
+extern "C" int g_map_object_count;
 
 // Slots 14 and 18 set as the game has it inline: what was there let go of
 static __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
@@ -42,22 +42,22 @@ MapObject *MapObject::construct()
 {
     CountedObject::construct();
     mesh = 0;
-    message_sounds = 0;
+    object_sounds = 0;
     position.clear();
     heading = 0;
     tilt = 0;
     roll = 0;
     set_vftable(this, &vftable);
-    DAT_0076bf90++;
+    g_map_object_count++;
     entry_id = (unsigned)-1;
     position.clear();
     heading = 0;
     tilt = 0;
     roll = 0;
-    set_mesh(mesh, (Mesh *)DAT_00730ae8);
-    set_18(message_sounds, (MessageSoundArray *)DAT_00730ae8);
-    timed_flags = 0;
-    timed_flags_tick = 0;
+    set_mesh(mesh, (Mesh *)g_null_object_map);
+    set_18(object_sounds, (MessageSoundArray *)g_null_object_map);
+    sounds_made = 0;
+    once_sounds_tick = 0;
     parent = 0;
     entry_values = 0;
     lights_on = 0xff;
@@ -67,9 +67,9 @@ MapObject *MapObject::construct()
 void MapObject::destruct()
 {
     set_vftable(this, &vftable);
-    DAT_0076bf90--;
-    if (message_sounds)
-        message_sounds->release_reference();
+    g_map_object_count--;
+    if (object_sounds)
+        object_sounds->release_reference();
     if (mesh)
         mesh->release_reference();
     CountedObject::destruct();
@@ -98,14 +98,14 @@ int MapObject::make_from_entry(unsigned id)
             MessageSoundArray *made = load_message_sounds(entry_values[7]);
             if (!made)
                 return 0;
-            set_18(message_sounds, made);
+            set_18(object_sounds, made);
         }
     }
     flags |= FLAG_LIVE | FLAG_EXISTS;
     return 1;
 }
 
-int MapObject::FUN_004769d0()
+int MapObject::record_id()
 {
     return -1;
 }
@@ -115,7 +115,7 @@ void MapObject::own_release_held()
 {
     if (parent)
         parent->remove_child(this, -1);
-    set_mesh(mesh, (Mesh *)DAT_00730ae8);
+    set_mesh(mesh, (Mesh *)g_null_object_map);
     CountedObject::release_held();
     flags &= ~(FLAG_LIVE | FLAG_EXISTS);
 }
@@ -154,14 +154,14 @@ void MapObject::position_on_map(Position *position)
     position->add(on);
 }
 
-void MapObject::FUN_00477650(BYTE *angle)
+void MapObject::whole_heading(BYTE *angle)
 {
     *angle = heading;
     for (MapObject *whole = parent; whole; whole = whole->parent)
         *angle += whole->heading;
 }
 
-DWORD MapObject::FUN_00477680()
+DWORD MapObject::get_shadow_kind()
 {
     return entry_values[2];
 }
@@ -235,29 +235,29 @@ int MapObject::nearest_exit_point(const Position *from, Position *position)
     return 0;
 }
 
-void MapObject::set_flags(BYTE bits)
+void MapObject::begin_sounds(BYTE bits)
 {
-    timed_flags |= bits;
+    sounds_made |= bits;
 }
 
-BYTE MapObject::FUN_00477850()
+BYTE MapObject::take_sounds()
 {
-    BYTE bits = timed_flags;
-    if ((timed_flags & 0xf) && g_world_tick > timed_flags_tick + 20)
+    BYTE bits = sounds_made;
+    if ((sounds_made & 0xf) && g_world_tick > once_sounds_tick + 20)
         bits &= 0xf0;
-    timed_flags &= 0xf0;
+    sounds_made &= 0xf0;
     return bits;
 }
 
-void MapObject::clear_flags(BYTE bits)
+void MapObject::end_sounds(BYTE bits)
 {
-    timed_flags &= ~bits;
+    sounds_made &= ~bits;
 }
 
-void MapObject::set_timed_flags(BYTE bits)
+void MapObject::make_sounds_once(BYTE bits)
 {
-    timed_flags_tick = g_world_tick;
-    timed_flags |= bits;
+    once_sounds_tick = g_world_tick;
+    sounds_made |= bits;
 }
 
 int MapObject::take_shot(Shot *shot, const Position *position, int part,
@@ -337,13 +337,13 @@ int MapObject::check_shot_at_tile(int a, int b, int c, int d)
     return 0;
 }
 
-int MapObject::FUN_00478730(int a, int b, int c, int d, int e, int f)
+int MapObject::lay_in_rows(int a, int b, int c, int d, int e, int f)
 {
     return 0;
 }
 
 // An object of the entry's kind made and given the entry, or 0
-extern "C" MapObject *__stdcall FUN_00475690(unsigned id)
+extern "C" MapObject *__stdcall make_from_entry_id(unsigned id)
 {
     MapObject *object = (MapObject *)make_by_kind(
         g_parameters.values_by_id(id)->word);
@@ -380,7 +380,7 @@ static __forceinline void hold_again(MapObject *object)
 // is set, and told that it is made. 0 if any refuses.
 extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int sets_up)
 {
-    MapObject *object = (MapObject *)DAT_00730ae8;
+    MapObject *object = (MapObject *)g_null_object_map;
     MapObject *made = make_object(id);
     if (!made) {
         release(object);
@@ -395,7 +395,7 @@ extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int se
     }
     if (sets_up)
         object->set_up(-1);
-    object->FUN_004a7da0();
+    object->after_set_up();
     hold_again(object);
     release(object);
     return object;
@@ -411,7 +411,7 @@ static __forceinline bool is_weapon(MapObject *part)
 // Whether the parts of a vehicle include a weapon other than kinds 2 and
 // 9 (*weapon), and whether its value 38 (bits 3 to 5) is 3 to 5 (*b): its
 // kind returned
-extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *flies)
+extern "C" unsigned __stdcall sort_out_vehicle(MapObject *object, int *weapon, int *flies)
 {
     *weapon = 0;
     *flies = 0;
@@ -442,7 +442,7 @@ extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *
 // two sets of ten, alike but for their 14th byte
 extern "C" const GUID g_vehicle_script_ids[2][11];
 
-extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int flies, GUID *id, int first)
+extern "C" void __stdcall vehicle_script_id(unsigned kind, int weapon, int flies, GUID *id, int first)
 {
     switch (kind) {
     case 0x4c00101:
@@ -491,12 +491,12 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int flies, GUI
 // above, 10 unarmed; the others kinds of vehicle, and 11 kind 0x20101
 extern "C" int __stdcall is_of_sort(unsigned kind, int sort, int weapon, int b);
 
-extern "C" int __stdcall FUN_00476690(MapObject *object, int sort)
+extern "C" int __stdcall is_object_of_sort(MapObject *object, int sort)
 {
     if (!object)
         return 0;
     int weapon, b;
-    unsigned kind = FUN_00475870(object, &weapon, &b);
+    unsigned kind = sort_out_vehicle(object, &weapon, &b);
     return is_of_sort(kind, sort, weapon, b);
 }
 
@@ -580,7 +580,7 @@ extern "C" void __stdcall write_entry_id(Stream *stream, int id)
 
 // A player's part read: by the player's number while a level goes alone,
 // else as an object
-extern "C" int __stdcall FUN_00477350(Stream *stream, PlayerPart **part)
+extern "C" int __stdcall read_player_part(Stream *stream, PlayerPart **part)
 {
     if (is_one_level_file()) {
         int number;
@@ -599,7 +599,7 @@ extern "C" int __stdcall FUN_00477350(Stream *stream, PlayerPart **part)
 }
 
 // And written
-extern "C" int __stdcall FUN_004773e0(Stream *stream, PlayerPart *part)
+extern "C" int __stdcall write_player_part(Stream *stream, PlayerPart *part)
 {
     if (is_one_level_file()) {
         if (part) {
@@ -614,7 +614,7 @@ extern "C" int __stdcall FUN_004773e0(Stream *stream, PlayerPart *part)
 }
 
 // A position read: from the level's edges while a level goes alone
-extern "C" int __stdcall FUN_00477450(Stream *stream, Position *position)
+extern "C" int __stdcall read_position_in_level(Stream *stream, Position *position)
 {
     if (is_one_level_file()) {
         Level *level = g_levels[one_level_index()];
@@ -634,7 +634,7 @@ extern "C" int __stdcall FUN_00477450(Stream *stream, Position *position)
 }
 
 // And written
-extern "C" int __stdcall FUN_004774e0(Stream *stream, const Position *position)
+extern "C" int __stdcall write_position_in_level(Stream *stream, const Position *position)
 {
     if (is_one_level_file()) {
         Position from(position->x, position->y, position->z);
@@ -658,9 +658,9 @@ extern "C" int __stdcall FUN_004774e0(Stream *stream, const Position *position)
 MapObject *MapObject::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &vftable);
-    DAT_0076bf90--;
-    if (message_sounds)
-        message_sounds->release_reference();
+    g_map_object_count--;
+    if (object_sounds)
+        object_sounds->release_reference();
     if (mesh)
         mesh->release_reference();
     CountedObject::destruct();

@@ -11,8 +11,8 @@
 
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y
-extern "C" RouteSpeeds DAT_0076cc4c;            // its speeds, for the search
-extern "C" const WORD DAT_00746388[8];
+extern "C" RouteSpeeds g_route_speeds;          // its speeds, for the search
+extern "C" const WORD g_route_limits[8];
 
 static __forceinline int is_vehicle(Vehicle *object)
 {
@@ -84,13 +84,13 @@ static __forceinline int is_taken(Vehicle *vehicle, int x, int y, int layer)
 static __forceinline void set_speeds(Vehicle *vehicle)
 {
     const int *speeds = vehicle->flags & FLAG_IN_GROUP && vehicle->leader
-                            ? vehicle->leader->FUN_004c5400(vehicle)
+                            ? vehicle->leader->slowest_speeds(vehicle)
                             : (const int *)&vehicle->entry_values[VALUE_SPEEDS];
     for (int i = 0; i < 16; i++) {
         if (g_speed_by_ground[i] == 0xff || !speeds[g_speed_by_ground[i]])
-            ((WORD *)&DAT_0076cc4c)[i] = 0;
+            ((WORD *)&g_route_speeds)[i] = 0;
         else
-            ((WORD *)&DAT_0076cc4c)[i] = speeds[g_speed_by_ground[i]];
+            ((WORD *)&g_route_speeds)[i] = speeds[g_speed_by_ground[i]];
     }
 }
 
@@ -198,7 +198,7 @@ static __forceinline int way_through(Vehicle *vehicle, int x, int y, int layer, 
     int from_x = x, from_y = y;
     step(from_x, from_y, g_opposite_ways[(int)vehicle->way & 7]);
     if (is_building(building.object)) {
-        int way = building.object->FUN_00437920(vehicle, from_x, from_y);
+        int way = building.object->step_through(vehicle, from_x, from_y);
         if (way != BY_ITSELF) {
             if (way < 0 || way > 7)
                 return way == NO_WAY_IN ? -1 : way;
@@ -248,7 +248,7 @@ static __forceinline int go_in(Vehicle *vehicle, int x, int y, int to_x, int to_
     int from_x = x, from_y = y;
     step(from_x, from_y, g_opposite_ways[(int)vehicle->way & 7]);
     int in = ((Building *)(CountedObject *)found.object)
-                 ->FUN_00437920(vehicle, from_x, from_y);
+                 ->step_through(vehicle, from_x, from_y);
     if (in >= 0 && in < 8 || in == NO_WAY_IN) {
         vehicle->flags |= FLAG_THROUGH_BUILDING | FLAG_STAYS_FOR_ACTION;
         if (occupant(x, y, layer) == OCCUPANT_GIVES_WAY)
@@ -269,22 +269,22 @@ static __forceinline void look_for_route(Vehicle *vehicle, int x, int y, int lay
     if (what == 6)
         set_occupant(to_x, to_y, layer, OCCUPANT_BUILDING);
     else if (what == 0x8000)
-        here->FUN_00562d50(here->FUN_00562d90(there), 1);
+        here->set_neighbour_closed(here->neighbour_index(there), 1);
     if (vehicle->way & ROUTE_REGIONS)
         empty(vehicle->route_regions);
     if (!(vehicle->flags & FLAG_IN_GROUP) || !vehicle->leader
-        || !(vehicle->way = vehicle->leader->FUN_004c59f0(vehicle, &vehicle->route_regions))) {
+        || !(vehicle->way = vehicle->leader->route_for(vehicle, &vehicle->route_regions))) {
         vehicle->way = find_route(x, y, layer, vehicle->routed_x, vehicle->routed_y,
             vehicle->destination_flags & DESTINATION_ROUTED_LAYER,
-                vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7, &DAT_0076cc4c,
-            DAT_00746388, &vehicle->route_regions);
+                vehicle->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7, &g_route_speeds,
+            g_route_limits, &vehicle->route_regions);
         if (vehicle->flags & FLAG_IN_GROUP && vehicle->leader)
-            vehicle->leader->FUN_004c5ae0(vehicle);
+            vehicle->leader->restore_occupants_for(vehicle);
     }
     if (vehicle->flags & FLAG_IN_GROUP)
         vehicle->kept_way = vehicle->way;
     if (what == 0x8000)
-        here->FUN_00562d50(here->FUN_00562d90(there), 0);
+        here->set_neighbour_closed(here->neighbour_index(there), 0);
     else if (what == 6)
         set_occupant(to_x, to_y, layer, OCCUPANT_NONE);
 }
@@ -307,10 +307,10 @@ static __forceinline void stay_or_count(Vehicle *vehicle, int x, int y, int laye
 // Whether one more search for a route is allowed, which is counted
 static __forceinline int may_search()
 {
-    if (g_flight_means[0].field_0 <= (int)g_flight_means[0].numbers.elements[0]
-        || g_flight_means[0].field_4 <= g_flight_means[0].field_20)
+    if (g_flight_means[0].least <= (int)g_flight_means[0].numbers.elements[0]
+        || g_flight_means[0].mean <= g_flight_means[0].sum)
         return 0;
-    g_flight_means[0].field_20++;
+    g_flight_means[0].sum++;
     g_flight_means[0].numbers.elements[0]++;
     return 1;
 }
@@ -402,7 +402,7 @@ int Vehicle::next_way(int x, int y, int layer, int next)
                     || what == OCCUPANT_MOVES)
                     && is_vehicle(found.object) && found.object->flags & FLAG_IN_GROUP
                     && found.object->leader == leader && leader
-                    && leader->FUN_004c5b40(this, found.object)) {
+                    && leader->asks_to_go_first(this, found.object)) {
                     FORGET(this->way);
                     return -20;
                 }

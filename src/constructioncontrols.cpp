@@ -16,12 +16,12 @@
 
 extern "C" MapObject *g_designed_object;    // the unit it changes, or 0
 extern "C" int is_paused();                 // whether the game is paused
-extern "C" const MeshPose *__stdcall FUN_004e4f30(int number, Mesh **meshes, int page);
+extern "C" const MeshPose *__stdcall picture_meshes(int number, Mesh **meshes, int page);
 
-extern "C" int LSDAT_007650b0;              // there's a button for all the buildings' shields,
-extern "C" int LSDAT_007a2640;              // with a look, not a text
-extern "C" int LSDAT_007650ac;              // and one that stops the production
-extern "C" int LSDAT_007a263c;
+extern "C" int g_upgrade_shields_button_shown;  // there's a button for all the buildings' shields,
+extern "C" int g_old_upgrade_shields_button;  // with a look, not a text
+extern "C" int g_pause_production_button_shown;  // and one that stops the production
+extern "C" int g_old_pause_button;
 extern "C" int g_controls_have_tips;        // whether the controls have tips
 // How a mesh is seen, by the console's variables or not
 extern "C" float g_animbutton_speed_beta;
@@ -243,7 +243,7 @@ static __forceinline void make_new_button(ConstructionDialog *dialog, const RECT
     MeshButton *fresh = new_picture();
     fresh->make_mesh_button(0x90000000, &scroll, dialog, CONSTRUCTION_NEW, 0);
     NineMeshes meshes;
-    const MeshPose *look = FUN_004e4f30(1, meshes.meshes, 1);
+    const MeshPose *look = picture_meshes(1, meshes.meshes, 1);
     if (g_animbutton_useconsole)
         fresh->set_meshes(meshes.meshes, g_interface->get_part()->player->colour,
                           g_animbutton_z, g_animbutton_x, g_animbutton_y, g_animbutton_alpha,
@@ -545,9 +545,9 @@ static __forceinline void make_frames(ConstructionDialog *dialog, RECT &kinds, R
 static __forceinline void make_shields_button(ConstructionDialog *dialog, RECT &place,
                                               SIZE &size, int &width)
 {
-    if (LSDAT_007650b0
+    if (g_upgrade_shields_button_shown
         && g_interface->get_part()->player->research->best_entries[6].count > 0) {
-        if (LSDAT_007a2640) {
+        if (g_old_upgrade_shields_button) {
             dialog->place_inside_frame(&place);
             place.right -= g_looks[CLOSE]->width;
             width = g_looks[PAUSED]->width;
@@ -657,8 +657,8 @@ static __forceinline void make_design_buttons(ConstructionDialog *dialog, const 
 // The button that stops the production and lets it go on, and how wide it is
 static __forceinline void make_pause_button(ConstructionDialog *dialog, RECT &place, int &width)
 {
-    if (LSDAT_007650ac) {
-        if (LSDAT_007a263c) {
+    if (g_pause_production_button_shown) {
+        if (g_old_pause_button) {
             dialog->place_inside_frame(&place);
             width = g_looks[PAUSED]->width;
             place.right -= g_looks[CLOSE]->width;

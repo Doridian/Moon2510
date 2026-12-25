@@ -27,10 +27,10 @@ extern "C" const char g_number_format[];  // %d
 extern "C" BYTE g_left_shift_key;       // bit 7: the left shift key is down
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
 extern "C" void __stdcall clear_things(int left, int top, int right, int bottom);
-extern "C" void __stdcall FUN_006b1500(int x, int y);
+extern "C" void __stdcall remove_scenery_at(int x, int y);
 
-extern "C" int __stdcall FUN_00443e00(WORD x, WORD y, WORD to_x, WORD to_y, int look);
-extern "C" int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look);
+extern "C" int __stdcall dig_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look);
+extern "C" int __stdcall dig_narrow_tunnel(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 
 extern "C" int __stdcall redraw_level(Level *level, int what);
 extern "C" void __stdcall show_map(int shown);
@@ -177,7 +177,7 @@ int MapEditor::key_pressed(unsigned key, BYTE state)
     case COMMAND_EDITOR_TIME_MIDDAY: case COMMAND_EDITOR_TIME_EVENING:
     case COMMAND_EDITOR_PREV_MIDNIGHT: case COMMAND_EDITOR_PREV_MORNING:
         time = number == 0x18d ? 0x80 : number == 0x18e ? 0xc1 : number == 0x18f ? 0 : 0x41;
-        FUN_00469930(time);
+        set_time_of_day(time);
         let_go(command);
         forget_shown_status();
         return 1;
@@ -258,11 +258,11 @@ void MapEditor::tile_clicked(int x, int y)
             order_marks.get_ends(&from, &to);
             const char *name = laid_entry_names[laid];
             if (laid_brush == 1)
-                FUN_004432b0((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
-                             (BYTE)to.y, g_parameters.find_entry(name));
+                make_narrow_bridge((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
+                                   (BYTE)to.y, g_parameters.find_entry(name));
             else
-                FUN_004421a0((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
-                             (BYTE)to.y, g_parameters.find_entry(name));
+                make_wide_bridge((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
+                                 (BYTE)to.y, g_parameters.find_entry(name));
             if (laid_brush == 1)
                 order_marks.begin_narrow_bridge(1);
             else
@@ -283,15 +283,15 @@ void MapEditor::tile_clicked(int x, int y)
             }
             int look = random_bit(tunnel_looks) + tunnel_set * 16;
             if (tunnel_size <= 1)
-                FUN_00444140((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
-                             (BYTE)to.y, look);
+                dig_narrow_tunnel((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
+                                  (BYTE)to.y, look);
             else
-                FUN_00443e00((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
-                             (BYTE)to.y, look);
+                dig_tunnel((BYTE)from.x, (BYTE)from.y, (BYTE)to.x,
+                           (BYTE)to.y, look);
             if (tunnel_size > 1)
-                order_marks.FUN_00539450(2);
+                order_marks.begin_wide_tunnel(2);
             else
-                order_marks.FUN_00539490(2);
+                order_marks.begin_narrow_tunnel(2);
             is_marking = 1;
             can_put = 0;
         }
@@ -425,7 +425,7 @@ int MapEditor::mouse_over_tile(const Position *position, BYTE keys)
     }
     g_editor_mouse_is_off_map = 0;
     if (pressed == 2)
-        FUN_006b1500(x, y);
+        remove_scenery_at(x, y);
     if (last_x != x || last_y != y)
         field_870 = 1;
     int beside = g_editor_bits & 0x200 ? (brush_tiles - 1) >> 1 : brush_tiles >> 1;

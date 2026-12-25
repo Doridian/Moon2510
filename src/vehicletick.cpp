@@ -16,7 +16,7 @@
 
 // A rotor's four rows of eight frames, by its speed: the most rotor_speed that
 // each but the last goes with
-extern "C" const BYTE DAT_00745df4[4];
+extern "C" const BYTE g_rotor_picture_speeds[4];
 
 // A vehicle's roll as it isn't turning: a step back to level
 static __forceinline void level_out(signed char &roll)
@@ -60,10 +60,10 @@ __forceinline void Vehicle::drop()
 {
     flags &= ~(FLAG_EXISTS | FLAG_ON_MAP);
     if (get_leader())
-        get_leader()->FUN_004c4150(this);
+        get_leader()->let_go_and_tell(this);
     if (player_part())
-        player_part()->FUN_004cb810(this, 0);
-    FUN_0054c140();
+        player_part()->remove_vehicle(this, 0);
+    leave_numbered_objects();
     ++references;
     take_from_grid(this, -1, -1);
     if (flies()) {
@@ -95,7 +95,7 @@ __forceinline void Vehicle::drop()
         }
     } else {
         CountedObject *other = 0;
-        FUN_00548d30(tile_x(), tile_y(), layer(), &other);
+        hittable_object_at(tile_x(), tile_y(), layer(), &other);
         if (!other)
             set_occupant(tile_x(), tile_y(), layer(), OCCUPANT_NONE);
         let_go(other);
@@ -112,10 +112,10 @@ int Vehicle::own_carry_out_action()
             && (IsMoving() || route))
             heading += 2;
         if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR) {
-            field_179 += wheel_frame / 6;
+            rotor_angle += rotor_speed / 6;
             int frame;
             for (frame = 3; frame > 0; frame--)
-                if (wheel_frame > DAT_00745df4[frame - 1])
+                if (rotor_speed > g_rotor_picture_speeds[frame - 1])
                     break;
             animation_frames[1] = frame * 8;
         }
@@ -132,8 +132,8 @@ int Vehicle::own_carry_out_action()
                 roll = step_roll;
             }
             if ((BYTE)(entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR
-                && wheel_frame > step_end_frame)
-                wheel_frame--;
+                && rotor_speed > step_end_frame)
+                rotor_speed--;
         }
         if (ScriptedUnit::carry_out_action())
             return 1;
@@ -141,16 +141,16 @@ int Vehicle::own_carry_out_action()
         case VEHICLE_MOVES:
         case VEHICLE_TURNS:
             if (!flies()) {
-                if (FUN_004a9330())
+                if (move_on_ground())
                     return 1;
                 begin_next_step();
             } else if ((entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_IN_AIR
                 || (entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) == GOES_IN_AIR_4) {
                 if (move_on_in_air())
                     return 1;
-                FUN_004ad420();
+                begin_next_step_in_air();
             } else {
-                if (FUN_004b1e30())
+                if (move_on_as_kind_5())
                     return 1;
             }
             if (flags & FLAG_THROUGH_BUILDING)
@@ -172,7 +172,7 @@ int Vehicle::own_carry_out_action()
                 set_action_state(VEHICLE_WAITS_FOR_SUPPLY);
                 return 1;
             }
-            set_done(1);
+            set_gives_way(1);
             set_action_state(VEHICLE_IDLE);
             return 1;
         case VEHICLE_WAITS_FOR_SUPPLY:
@@ -186,22 +186,22 @@ int Vehicle::own_carry_out_action()
                 if (object && IS_A(object, OBJECT_BUILDING)
                     && ((Building *)object)->building_kind == BUILDING_SUPPLY_CENTER) {
                     if (((Building *)object)->is_on) {
-                        ((Building *)object)->FUN_00433760(this);
-                        set_done(1);
+                        ((Building *)object)->refill_unit(this);
+                        set_gives_way(1);
                         set_action_state(VEHICLE_IDLE);
                     } else {
                         state_wait_ticks = 20;
                         set_action_state(VEHICLE_WAITS_FOR_SUPPLY);
                     }
                 } else {
-                    set_done(1);
+                    set_gives_way(1);
                     set_action_state(VEHICLE_IDLE);
                 }
                 let_go(object);
                 return 1;
             }
         case VEHICLE_ENDS_WAITING:
-            set_done(1);
+            set_gives_way(1);
             set_action_state(VEHICLE_IDLE);
             return 1;
         }

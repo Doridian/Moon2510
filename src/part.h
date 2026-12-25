@@ -13,16 +13,16 @@ class UnitCommand;
 class VehicleArray;
 
 struct MessageTime {
-    int field_0;                        // the message
-    int field_4;                        // the ticks until it's said
+    int message;                        // the message
+    int ticks_left;                     // the ticks until it's said
 };
 
 // Messages waiting to be said (a part's)
 class MessageTimeArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004d1bb0(Stream *stream);           // read from a stream
-    virtual int FUN_004d1c80(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual MessageTimeArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -87,7 +87,7 @@ public:
 
 // An order given to a part, waiting for its tick (0x6c bytes)
 struct PendingOrder {
-    PendingOrder *FUN_004c7260(const PendingOrder *from);       // its operator =
+    PendingOrder *assign(const PendingOrder *from);             // its operator =
     void destruct();                    // the destructor
     PendingOrder *deleting_destructor(unsigned flags);  // the deleting destructor
 
@@ -102,8 +102,8 @@ struct PendingOrder {
 class PendingOrderArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004d1d20(Stream *stream);           // read from a stream
-    virtual int FUN_004d2070(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual PendingOrderArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -137,25 +137,25 @@ struct ListSlot {
     ObjectArray *array;
 
     int next(int *index);               // the next live element (as src/array.h has it inline)
-    void FUN_00495e80();                // the elements before the first live one let go of, and
+    void drop_dead();                   // the elements before the first live one let go of, and
                                         // the array if none is left
     void let_go_at(int index);          // the element let go of, and the array once it's empty
     int read(Stream *stream);                   // read from a saved game: whether there's one,
     int write(Stream *stream);                  // then the array; and written
-    int FUN_00497040(Stream *stream);           // read, the array an order's 
+    int read_orders(Stream *stream);            // read, the array an order's 
 };
 
 // A list read from a saved game, of the two other arrays: the pointer to one
-struct Type_004d29f0 {
-    int FUN_004d29f0(Stream *stream);
+struct SavedUnitListList {
+    int read(Stream *stream);
 
-    UnitListArray *field_0;
+    UnitListArray *list;
 };
 
-struct Type_004d2a60 {
-    int FUN_004d2a60(Stream *stream);
+struct SavedVehicleList {
+    int read(Stream *stream);
 
-    VehicleArray *field_0;
+    VehicleArray *list;
 };
 
 // A list's array let go of, and the slot set to 0
@@ -174,7 +174,7 @@ public:
     // The constructor for a command's order; empty: not paid for, or waited for
     OrderedVehicle *construct(UnitCommand *command, PlayerPart *part,
                               CountedObject *orderer, int a, int b, int c, int d, int empty);
-    OrderedVehicle *FUN_00474cd0(const OrderedVehicle *from);   // its operator =
+    OrderedVehicle *assign(const OrderedVehicle *from);         // its operator =
 
     UnitCommand *command;               // the command that ordered it, held
     PlayerPart *paying_part;            // the part that pays
@@ -185,10 +185,10 @@ public:
     BYTE payment_reason;                // the reason it's paid by
     BYTE unknown_1d[3];
     int wait_ticks;                     // the ticks left to wait
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
+    int joined_wall_x;
+    int joined_wall_y;
+    int other_wall_x;
+    int other_wall_y;
     int travel_ticks;
     int vehicle_count;
 };
@@ -197,8 +197,8 @@ public:
 class OrderedVehicleArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00473bc0(Stream *stream);           // read from a stream
-    virtual int FUN_00473d40(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual OrderedVehicleArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -233,24 +233,24 @@ public:
     static const Vftable vftable;
 
     virtual unsigned class_bits();
-    virtual int FUN_0054f930(Stream *stream);           // read from a stream
-    virtual int FUN_0054fa00(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual MessageTimes *deleting_destructor(unsigned flags);    // the deleting destructor
 
     MessageTimes *construct();          // the constructor
     void destruct();                    // the destructor
     int may_say(int message);           // whether it's long enough since the message was
                                         // said, of the 7 say_unit_message says; then it's now
-    int FUN_0054fab0(int message);      // the same for the 24 say_part_message says
+    int may_say_message(int message);   // the same for the 24 say_part_message says
 
     int last_said[7];                   // the ticks each was last said at; -10000 at first
-    int field_20[24];
+    int part_last_said[24];
     int *seconds_between;               // the seconds between two of each (the entry 0xd's
-    int *field_84;                      // values and the entry 0xe's)
+    int *part_seconds_between;          // values and the entry 0xe's)
 };
 
 // Four words a player keeps, copied whole
-struct Type_0046de70 {
+struct PlayerPictureId {
     int field_0[4];
 };
 
@@ -294,8 +294,8 @@ struct MoneyTransfer {
 class MoneyTransferArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004739d0(Stream *stream);           // read from a stream
-    virtual int FUN_00473ae0(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual MoneyTransferArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -338,8 +338,8 @@ public:
 class __declspec(novtable) IdArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0046a5d0(Stream *stream);           // read from a stream
-    virtual int FUN_0046a6a0(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual IdArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     typedef GUID Element;
@@ -349,7 +349,7 @@ public:
     IdArray *construct();               // the constructor, out of line
     void set_size(int size, int grow, int release);         // MFC's SetSize, MoneyTransferArray's
     void destruct();                    // the destructor
-    GUID *FUN_00458ea0(int index);      // an element, out of line
+    GUID *at(int index);                // an element, out of line
 
     GUID *elements;                     // the elements
     int count;                          // how many
@@ -358,10 +358,10 @@ public:
 };
 
 // What a part has made of its days so far (0x14c bytes; one for each part,
-// which PlayerPart::FUN_004c93a0 brings up to date)
+// which PlayerPart::bring_statistics_up_to_date brings up to date)
 struct PartStatistics {
     PartStatistics *construct();        // the constructor: nothing yet
-    PartStatistics *FUN_0046b270(const PartStatistics *from);   // its operator =
+    PartStatistics *assign(const PartStatistics *from);         // its operator =
     PartStatistics *deleting_destructor(unsigned flags);  // the deleting destructor
 
     int money_by_reason[15];            // money by reason: 0 all that came in, 2 the scripts'
@@ -369,16 +369,16 @@ struct PartStatistics {
                                         // went out, 8 research, 13 given to other players, 14
                                         // sent to the base (PlayerPart::receive_money, PlayerPart::refund,
                                         // PlayerPart::pay)
-    int field_3c;
-    int field_40[3];
+    int buildings_made;
+    int building_counts[3];
     int shields_bought;                 // the shields its units got
     int research_done;                  // the research done
     int vehicles_made;                  // the vehicles added, by PlayerPart::add_vehicle's kinds 0 and 1,
-    int vehicles_made_kind_2;           // 2
-    int vehicles_made_kind_3;           // and 3
+    int vehicles_captured;              // 2
+    int vehicles_received;              // and 3
     int vehicles_lost;                  // the vehicles removed, by how they went: 0,
-    int vehicles_lost_kind_1;           // 1
-    int vehicles_lost_kind_2;           // and 2
+    int vehicles_lost_to_capture;       // 1
+    int vehicles_given_away;            // and 2
     int buildings_destroyed_by_player[16];  // the buildings its units destroyed, by player's
                                         // number (CActive::count_destroyed), summed in buildings_destroyed
     int vehicles_destroyed_by_player[16];  // and the vehicles, summed in vehicles_destroyed
@@ -387,27 +387,27 @@ struct PartStatistics {
     int buildings_destroyed;
     int vehicles_destroyed;
     WideText player_name;                 // the player's name,
-    int field_120;                      // its control,
-    int field_124;                      // whether it's the one shown,
-    int field_128;                      // its bit,
+    int player_control;                 // its control,
+    int player_is_shown;                // whether it's the one shown,
+    int player_bit;                     // its bit,
     int player_number;                  // the part's number,
     int race;                           // the player's race,
-    int field_134;                      // the player's colour
-    int field_138;                      // and its money
-    Type_0046de70 field_13c;            // and four words of the player's
+    int player_colour;                  // the player's colour
+    int money;                          // and its money
+    PlayerPictureId picture;            // and four words of the player's
 };
 
 // A record read from a stream and written to one
-extern "C" Stream *__stdcall FUN_005267a0(Stream *stream, PartStatistics *record);
-extern "C" Stream *__stdcall FUN_00526460(Stream *stream,
-                                          const PartStatistics *record);
+extern "C" Stream *__stdcall read_part_statistics(Stream *stream, PartStatistics *record);
+extern "C" Stream *__stdcall write_part_statistics(Stream *stream,
+                                                   const PartStatistics *record);
 
 // The records of the players of a mission that ended 
 class PartStatisticsArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_0046a430(Stream *stream);           // read from a stream
-    virtual int FUN_0046a550(Stream *stream);           // written to one
+    virtual int read(Stream *stream);                   // read from a stream
+    virtual int write(Stream *stream);                  // written to one
     virtual PartStatisticsArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

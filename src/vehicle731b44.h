@@ -21,17 +21,17 @@ public:
     int own_make_from_entry(int entry);  // made from a parameter entry
     void own_leave_map(int how);
     void own_set_cursors(class CursorTable *cursors); // what a click on each kind of thing does
-    void FUN_00499330();
-    void FUN_004993d0();
+    void own_disable();
+    void own_end_disabling();
     void own_change_player(PlayerPart *part, int given);  // ChangePlayer
     void own_add_script_commands(SelectionCommandArray *commands);  // its script's commands added
     int own_carry_out_action();         // a tick of its action
     void own_take_up_action();          // the action asked for taken up
     void own_stop_action();             // stopped
-    void FUN_0049b480();                // the actions 0xe and 0xf
-    void FUN_0049b4b0();
-    int FUN_0049b4e0();                 // whether its state is one of the first's, 0xd to 0x11,
-    int FUN_0049b530();                 // or of the second's, 0x12 to 0x18
+    void own_start_loading();           // the actions 0xe and 0xf
+    void own_start_unloading();
+    int own_is_loading();               // whether its state is one of the first's, 0xd to 0x11,
+    int own_is_unloading();             // or of the second's, 0x12 to 0x18
     int own_set_harvest_building(Building *building);  // a building given it, or none
     Building *own_get_harvest_building();  // it, while it's live
     void own_set_harvest_tile(int x, int y, int layer);  // a tile given it
@@ -45,13 +45,13 @@ public:
     int own_found_harvest_x();          // that tile
     int own_found_harvest_y();
     int own_found_harvest_layer();
-    Building *FUN_0049b9d0();           // a building of the kinds 10 and 11 with
-    Building *FUN_0049ba10();           // where harvesters can unload
+    Building *own_nearest_unloading_refinery();  // a building of the kinds 10 and 11 with
+    Building *own_nearest_unloading_base();  // where harvesters can unload
 
     HarvesterVehicle *construct();      // the constructor
-    void FUN_00499cc0();                // the actions 0xe and 0xf taken up
+    void take_up_harvesting();          // the actions 0xe and 0xf taken up
     void give_up_work(int a);           // what it's doing given up
-    int FUN_0049a530(Building *building);           // a building given it
+    int set_unloading_building(Building *building);  // a building given it
     void make_loading_effects();        // two effects, at two places of its mesh
     void end_loading_effects();         // its two effects ended
     int has_source_tile();              // whether it has a tile, and the tile

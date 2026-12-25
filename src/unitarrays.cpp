@@ -40,7 +40,7 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *elements
 
 CommandArray *CommandArray::deleting_destructor(unsigned flags)
 {
-    return delete_array(this, &Class_0072bcb8::vftable, (CountedObject **)0, flags);
+    return delete_array(this, &CommandArrayBase::vftable, (CountedObject **)0, flags);
 }
 
 FoundUnitArray *FoundUnitArray::deleting_destructor(unsigned flags)
@@ -77,39 +77,39 @@ SortedFoundUnitArray *SortedFoundUnitArray::own_deleting_destructor(unsigned fla
     return this;
 }
 
-extern "C" int __stdcall FUN_00415b80(const FoundUnit *a, const FoundUnit *b)
+extern "C" int __stdcall is_nearer(const FoundUnit *a, const FoundUnit *b)
 {
     return a->distance < b->distance;
 }
 
 // The static one made and, as the program ends, given back
-extern "C" BYTE DAT_0075e158;           // bit 0: it's gone
+extern "C" BYTE g_found_units_gone;     // bit 0: it's gone
 
-extern "C" void FUN_0040bae0()
+extern "C" void destruct_found_units()
 {
-    if (!(DAT_0075e158 & 1)) {
-        DAT_0075e158 |= 1;
+    if (!(g_found_units_gone & 1)) {
+        g_found_units_gone |= 1;
         destroy(&g_found_units);
     }
 }
 
-extern "C" void FUN_0040baa0()
+extern "C" void construct_found_units()
 {
     g_found_units.elements = 0;
     g_found_units.grow_by = 0;
     g_found_units.room = 0;
     g_found_units.count = 0;
-    g_found_units.is_before = FUN_00415b80;
+    g_found_units.is_before = is_nearer;
     set_vftable(&g_found_units, &SortedFoundUnitArray::vftable);
-    atexit(FUN_0040bae0);
+    atexit(destruct_found_units);
 }
 
 // --- a building in turn ---------------------------------------------------------
 
-// The buildings CActive::FUN_00413240 finds: made as it's first called, given back as the
+// The buildings CActive::next_building_of_kind finds: made as it's first called, given back as the
 // program ends
 extern "C" ObjectArray g_found_buildings;
-extern "C" BYTE DAT_0075a054;           // bit 0: it's made
+extern "C" BYTE g_found_buildings_statics;  // bit 0: it's made
 
 static __forceinline void destroy(ObjectArray *array)
 {
@@ -126,7 +126,7 @@ static __forceinline void destroy(ObjectArray *array)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-extern "C" void FUN_00413630()
+extern "C" void destruct_found_buildings()
 {
     destroy(&g_found_buildings);
 }
@@ -165,7 +165,7 @@ static __forceinline void set(CountedObject *&slot, CountedObject *const &object
     let_go(old);
 }
 
-int FoundUnitArray::FUN_004157c0(Stream *stream)
+int FoundUnitArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -187,7 +187,7 @@ int FoundUnitArray::FUN_004157c0(Stream *stream)
     return 1;
 }
 
-int FoundUnitArray::FUN_00415930(Stream *stream)
+int FoundUnitArray::write(Stream *stream)
 {
     int count = this->count;
     stream->write(&count, sizeof count);
@@ -200,7 +200,7 @@ int FoundUnitArray::FUN_00415930(Stream *stream)
     return 1;
 }
 
-int CommandArray::FUN_004159c0(Stream *stream)
+int CommandArray::read(Stream *stream)
 {
     int count = 0;
     int grow = 0;
@@ -292,7 +292,7 @@ __forceinline void SortedFoundUnitArray::sort(int first, int last)
     }
 }
 
-extern "C" void FUN_00413fb0()
+extern "C" void sort_found_units()
 {
     g_found_units.sort(0, -1);
 }
@@ -304,16 +304,16 @@ static __forceinline void add(ObjectArray &array, Building *building)
     hold(array.elements[index], (CountedObject *)building);
 }
 
-Building *CActive::FUN_00413240(int kind)
+Building *CActive::next_building_of_kind(int kind)
 {
-    if (!(DAT_0075a054 & 1)) {
-        DAT_0075a054 |= 1;
+    if (!(g_found_buildings_statics & 1)) {
+        g_found_buildings_statics |= 1;
         g_found_buildings.elements = 0;
         g_found_buildings.grow_by = 0;
         g_found_buildings.room = 0;
         g_found_buildings.count = 0;
         set_vftable(&g_found_buildings, &ObjectArray::vftable);
-        atexit(FUN_00413630);
+        atexit(destruct_found_buildings);
     }
     Position at(0, 0, 0);
     int count = g_found_buildings.count;
@@ -344,7 +344,7 @@ Building *CActive::FUN_00413240(int kind)
             if (far_apart(position, at) <= most)
                 add(g_found_buildings, building);
         }
-        int turn = player_part()->field_284++;
+        int turn = player_part()->near_building_turn++;
         hold(best, (Building *)g_found_buildings.elements[turn % g_found_buildings.count]);
     }
     int left = g_found_buildings.count;
