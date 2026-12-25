@@ -136,16 +136,21 @@ HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "
 PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_005d7010", "FUN_0066ec40", "FUN_006f3060", "GetProcAddress"]
 
 
-# What stands behind port/net/link.h (link --net): nothing, or the tests' Unix
-# socket, which the harness has if nothing else is said (tools/netplay.py)
-NETS = {"none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
+# What stands behind port/net/link.h (link --net): the hub's library, which the
+# program opens when it needs it (tools/hub.py); nothing; or the tests' Unix socket,
+# which the harness has if nothing else is said (tools/netplay.py)
+NETS = {"hub": "port/net/hublink.cpp", "none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
+
+
+def net_of(harness: bool, net: str) -> str:
+    return net or ("test" if harness else "hub")
 
 
 def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
                for pattern in SIDES[side][0]]
-    more = [*(HARNESS if harness else []), "port/net/session.cpp", NETS[net or ("test" if harness else "none")]]
+    more = [*(HARNESS if harness else []), "port/net/session.cpp", NETS[net_of(harness, net)]]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
@@ -463,6 +468,9 @@ def cmd_link(args: argparse.Namespace) -> int:
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():
         print(f"{len(texts):6d} {kind}")
+    if net_of(args.harness, args.net) == "hub":
+        import hub
+        return 0 if hub.library(args.bits, out) else 1
     return 0
 
 
