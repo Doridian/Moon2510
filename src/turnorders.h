@@ -15,7 +15,7 @@ struct TurnOrders {
                                     // there; 0x10 more each time it's sent
     WORD reached;                   // a bit for each machine that has the turn, 0xffff for all
     BYTE *bytes;                    // the orders
-    int size;                       // and their size
+    int size;                       // and how many bytes they are
 };
 
 // MFC's CArray of them
@@ -33,9 +33,9 @@ struct TurnOrdersArray {
         elements[index] = orders;
     }
 
-    const Vftable *field_0;         // the vtable
-    TurnOrders *elements;           // the elements
-    int count;                      // how many
+    const Vftable *field_0;
+    TurnOrders *elements;
+    int count;
     int room;                       // room for how many
     int grow_by;                    // the step it grows by
 };
