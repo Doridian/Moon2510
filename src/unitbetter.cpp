@@ -188,14 +188,14 @@ void CActive::FUN_004113b0()
         MapObject *mount = child(place);
         if (!mount)
             continue;
-        PlayerResearch *research = player_part()->player->research;
-        int entry = research->best_part(mount->entry_id);
+        int mounted = mount->entry_id;
+        int entry = player_part()->player->research->best_part(mounted);
         if (entry == -1 || (entry & 0xffff) <= (mount->entry_id & 0xffff))
             entry = -1;
         MapObject *on_it = mount->child(0);
         if (on_it) {
-            PlayerResearch *research = player_part()->player->research;
-            upper = research->best_part(on_it->entry_id);
+            int mounted = on_it->entry_id;
+            upper = player_part()->player->research->best_part(mounted);
             if (upper == -1 || (upper & 0xffff) <= (on_it->entry_id & 0xffff))
                 upper = -1;
         }

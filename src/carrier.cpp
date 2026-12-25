@@ -352,24 +352,19 @@ static __forceinline void give_load(CarrierVehicle *carrier)
     carrier->set_action_state(CARRIER_DRAW_BACK_GIVING);
 }
 
-// Its mount is back: done, or the turn for the action that came meanwhile
-static __forceinline void end_drawing_back(CarrierVehicle *carrier)
+// Its mount is back: done, or the turn for the action that came meanwhile. done: the
+// state that's done after it, the one after that takes
+static __forceinline void end_drawing_back(CarrierVehicle *carrier, int done)
 {
     carrier->unreserve();
-    switch (carrier->action_state) {
-    case CARRIER_DRAW_BACK_TAKING:
-    case CARRIER_DRAW_BACK_GIVING:
+    if (carrier->action_state == done) {
         end_action(carrier);
-        break;
-    case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
-    case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
+    } else if (carrier->action_state == done + 1) {
         carrier->turn_in_place(carrier->standing_heading, carrier->standing_height);
         carrier->set_action_state(CARRIER_TURN_TO_TAKE);
-        break;
-    default:
+    } else {
         carrier->turn_in_place(carrier->standing_heading, carrier->standing_height);
         carrier->set_action_state(CARRIER_TURN_TO_GIVE);
-        break;
     }
 }
 
@@ -404,7 +399,7 @@ int CarrierVehicle::tick_action()
     case CARRIER_DRAW_BACK_TAKING_THEN_TAKE:
     case CARRIER_DRAW_BACK_TAKING_THEN_GIVE:
         if (!carrying_mount->FUN_0045c030())
-            end_drawing_back(this);
+            end_drawing_back(this, CARRIER_DRAW_BACK_TAKING);
         return 1;
 
     case CARRIER_TURN_TO_GIVE:
@@ -432,7 +427,7 @@ int CarrierVehicle::tick_action()
     case CARRIER_DRAW_BACK_GIVING_THEN_TAKE:
     case CARRIER_DRAW_BACK_GIVING_THEN_GIVE:
         if (!carrying_mount->FUN_0045c0e0())
-            end_drawing_back(this);
+            end_drawing_back(this, CARRIER_DRAW_BACK_GIVING);
         return 1;
 
     case CARRIER_END_WAIT:

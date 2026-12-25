@@ -610,8 +610,8 @@ void Channel::destruct()
 static __forceinline void take_out(unsigned index)
 {
     if (index < g_playing_channel_count - 1) {
-        Channel kept = g_channels[index];
         Channel &last = g_channels[g_playing_channel_count - 1];
+        Channel kept = g_channels[index];
         g_channels[index].assign(&last);
         last.assign(&kept);
     }
