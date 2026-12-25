@@ -1,8 +1,7 @@
 // A unit with a script (ScriptedUnit, src/unit.h): the action it's asked
-// to do next, which its slot 365 takes up. The script natives on the
-// units' slots 77 to 156 reach these through the vehicles' slots: Wait
-// (slot 77) asks for action 1, MoveToPoint (slot 97) for action 2 with a
-// point, StopMoving (slot 106) for action 10.
+// to do next (UnitAction), its state, and waiting. The script natives that
+// tell a unit to do something ask for an action here, and the unit takes it
+// up as soon as it can (own_take_up_action).
 #include <windows.h>
 #include "unit.h"
 
@@ -14,7 +13,7 @@ void ScriptedUnit::start_action(WORD action)
     take_up_when_idle();
 }
 
-// An action with one word (+0xe)
+// An action with one word
 void ScriptedUnit::FUN_00535e40(WORD action, WORD e)
 {
     asked_action.action = action;
@@ -48,13 +47,13 @@ void ScriptedUnit::start_action_at_point_with(WORD action, WORD x, WORD y, WORD 
 
 void ScriptedUnit::take_up_when_idle()
 {
-    if (action_state == 0)
+    if (action_state == VEHICLE_IDLE)
         take_up_action();
 }
 
 int ScriptedUnit::FUN_00535be0()
 {
-    return asked_action.action != 0;
+    return asked_action.action != ACTION_NONE;
 }
 
 void ScriptedUnit::set_state(int state)
@@ -75,7 +74,7 @@ int ScriptedUnit::FUN_00535c90()
 // Slot 77: wait so many ticks, as action 1
 void ScriptedUnit::own_wait(int ticks)
 {
-    FUN_00535e40(1, ticks);
+    FUN_00535e40(ACTION_WAIT, ticks);
 }
 
 // Slot 78: whether it's waiting
@@ -87,5 +86,5 @@ int ScriptedUnit::own_is_waiting()
 // Slot 80: whether no action is asked for
 int ScriptedUnit::own_has_no_asked_action()
 {
-    return asked_action.action == 0;
+    return asked_action.action == ACTION_NONE;
 }

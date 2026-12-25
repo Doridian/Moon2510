@@ -106,7 +106,7 @@ extern "C" void FUN_0040baa0()
 
 // --- a building in turn ---------------------------------------------------------
 
-// The buildings 0x413240 finds: made as it's first called, given back as the
+// The buildings CActive::FUN_00413240 finds: made as it's first called, given back as the
 // program ends
 extern "C" ObjectArray g_found_buildings;
 extern "C" BYTE DAT_0075a054;           // bit 0: it's made
@@ -260,7 +260,7 @@ void FoundUnitArray::set_size(int size, int grow, int release)
 }
 
 // Quicksort, about the middle one; last -1: the whole array.
-// Inline once in 0x413fb0
+// In place in one of the searches
 __forceinline void SortedFoundUnitArray::sort(int first, int last)
 {
     if (last == -1) {

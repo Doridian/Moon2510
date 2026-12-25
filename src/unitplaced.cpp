@@ -1,4 +1,4 @@
-// A vehicle back on the tiles it had after it's read (slot 322), the ground
+// A vehicle back on the tiles it had after it's read from a save, the ground
 // lowered under what crosses it, and the title of a group of units.
 #include <windows.h>
 #include "vehicle.h"
@@ -57,7 +57,7 @@ void Vehicle::own_put_from_save()
         int y = tile_y();
         int place = layer();
         show_on_tile(flies() ? 0x20 : 0x10, x, y, place, 1);
-        if (!(flags & FLAG_THROUGH_BUILDING) || (BYTE)occupant(x, y, place) != 4) {
+        if (!(flags & FLAG_THROUGH_BUILDING) || (BYTE)occupant(x, y, place) != OCCUPANT_BUILDING) {
             int count;
             if (flies() && !(flags & FLAG_THROUGH_BUILDING) && !(flags & FLAGS_DOWN)) {
                 if (route < 0x10)
@@ -73,7 +73,8 @@ void Vehicle::own_put_from_save()
                     int next_x = x;
                     int next_y = y;
                     step(next_x, next_y, (int)way & 7);
-                    if (!(flags & FLAG_THROUGH_BUILDING) || (BYTE)occupant(next_x, next_y, place) != 4)
+                    if (!(flags & FLAG_THROUGH_BUILDING)
+                        || (BYTE)occupant(next_x, next_y, place) != OCCUPANT_BUILDING)
                         set_footprint_tiles(1, next_x, next_y, place, 0);
                 }
                 if (flags & FLAG_NEXT_TILE_TAKEN && flies() && !(flags & FLAG_THROUGH_BUILDING))
@@ -203,7 +204,8 @@ static __forceinline int same_height(CountedObject *part, Scenery *own)
 // Whether nothing of the kinds a bridge is stands on a tile
 static __forceinline int is_open(int x, int y)
 {
-    return (g_tiles[y][x] & 0x7000) != 0x4000 && (g_tiles[y][x] & 15) != 5;
+    return (g_tiles[y][x] & OCCUPANT_MASK) != OCCUPANT_BUILDING << OCCUPANT_SHIFT
+        && (g_tiles[y][x] & 15) != 5;
 }
 
 void Scenery::FUN_004c0710()

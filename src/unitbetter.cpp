@@ -14,6 +14,7 @@
 #include "research.h"
 #include "params.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 static __forceinline int has_kind(CountedObject *object, unsigned kind)
 {
@@ -63,7 +64,7 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
 {
     if (!player_part())
         return;
-    if (!entry_values[(0x6c / 4) + place])
+    if (!entry_values[VALUE_MOUNTS + place])
         return;
     if (child(place) && has_kind(child(place), 0x1002))
         return;
@@ -98,7 +99,7 @@ void CActive::FUN_00410d60(int what, int place, int entry, int upper)
         return;
     }
     pay(this, cost);
-    int change = FUN_00411b00(entry_values[(0x6c / 4) + place]);
+    int change = FUN_00411b00(entry_values[VALUE_MOUNTS + place]);
     if (change != -1) {
         WeaponChange *changing = (WeaponChange *)make_map_object(change, 0, 0);
         changing->put_on_unit(this, what, place, entry, upper);
@@ -225,7 +226,7 @@ void CActive::FUN_004113b0()
         }
         if (!what)
             continue;
-        int change = FUN_00411b00(entry_values[(0x6c / 4) + place]);
+        int change = FUN_00411b00(entry_values[VALUE_MOUNTS + place]);
         if (change != -1) {
             WeaponChange *changing = (WeaponChange *)make_map_object(change, 0, 0);
             if (entry == -1)

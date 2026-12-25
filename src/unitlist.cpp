@@ -19,6 +19,7 @@
 #include "resize.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_unit_list = 0;
@@ -36,7 +37,7 @@ static __forceinline void end_script(RunningScript *script)
     }
 }
 
-// What 0x4c5400 gives, kept until the next
+// What FUN_004c5400 gives, kept until the next
 extern "C" int g_slowest_speeds[7];
 
 // What's known of a command's type (src/command.cpp)
@@ -57,7 +58,7 @@ inline void destruct_elements(UnitListEntry *elements, int count)
         elements->~UnitListEntry();
 }
 
-// The same, where the game calls the holder's destructor (0x404820), which
+// The same, where the game calls the holder's destructor out of line, which
 // is the element's
 static __forceinline void destroy(UnitListEntry *elements, int count)
 {
@@ -395,8 +396,8 @@ void UnitList::own_change_player(PlayerPart *part, int b)
     player_part()->add_group(this);
 }
 
-// The commands of types 5 to 0x8a are the script's, as a unit's are
-// (0x5359e0): whether it has a handler for it
+// The commands of types 5 to 0x8a are the script's, as a unit's are:
+// whether it has a handler for it
 int UnitList::own_give_command(UnitCommand *command)
 {
     native_flags &= 0x7fffffff;
@@ -557,7 +558,7 @@ int UnitList::FUN_004c2a70(CActive *unit)
         sent_layer = first_layer;
     }
     if (!(native_flags & 7)) {
-        switch (unit->entry_values[38] >> 3 & 7) {
+        switch (unit->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) {
         case 0:
         case 1:
             native_flags = native_flags & ~7 | 2;
@@ -572,7 +573,7 @@ int UnitList::FUN_004c2a70(CActive *unit)
             break;
         }
     }
-    switch (unit->entry_values[38] >> 3 & 7) {
+    switch (unit->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7) {
     case 0:
     case 1:
         if (!(native_flags & 2))
@@ -641,22 +642,22 @@ void UnitList::find_slowest_speeds()
     speeds[5] = 0;
     speeds[6] = 0;
     if (units.size()) {
-        speeds[0] = units[0].listed_unit->entry_values[31];
-        speeds[1] = units[0].listed_unit->entry_values[32];
-        speeds[2] = units[0].listed_unit->entry_values[33];
-        speeds[3] = units[0].listed_unit->entry_values[34];
-        speeds[4] = units[0].listed_unit->entry_values[35];
-        speeds[5] = units[0].listed_unit->entry_values[36];
-        speeds[6] = units[0].listed_unit->entry_values[37];
+        speeds[0] = units[0].listed_unit->entry_values[VALUE_SPEEDS];
+        speeds[1] = units[0].listed_unit->entry_values[VALUE_SPEED_1];
+        speeds[2] = units[0].listed_unit->entry_values[VALUE_SPEED_2];
+        speeds[3] = units[0].listed_unit->entry_values[VALUE_SPEED_3];
+        speeds[4] = units[0].listed_unit->entry_values[VALUE_SPEED_ON_WATER];
+        speeds[5] = units[0].listed_unit->entry_values[VALUE_SPEED_ON_WATER_2];
+        speeds[6] = units[0].listed_unit->entry_values[VALUE_SPEED_IN_AIR];
     }
     for (int i = 1; i < units.size(); ++i) {
-        speeds[0] = least(speeds[0], units[i].listed_unit->entry_values[31]);
-        speeds[1] = least(speeds[1], units[i].listed_unit->entry_values[32]);
-        speeds[2] = least(speeds[2], units[i].listed_unit->entry_values[33]);
-        speeds[3] = least(speeds[3], units[i].listed_unit->entry_values[34]);
-        speeds[4] = least(speeds[4], units[i].listed_unit->entry_values[35]);
-        speeds[5] = least(speeds[5], units[i].listed_unit->entry_values[36]);
-        speeds[6] = least(speeds[6], units[i].listed_unit->entry_values[37]);
+        speeds[0] = least(speeds[0], units[i].listed_unit->entry_values[VALUE_SPEEDS]);
+        speeds[1] = least(speeds[1], units[i].listed_unit->entry_values[VALUE_SPEED_1]);
+        speeds[2] = least(speeds[2], units[i].listed_unit->entry_values[VALUE_SPEED_2]);
+        speeds[3] = least(speeds[3], units[i].listed_unit->entry_values[VALUE_SPEED_3]);
+        speeds[4] = least(speeds[4], units[i].listed_unit->entry_values[VALUE_SPEED_ON_WATER]);
+        speeds[5] = least(speeds[5], units[i].listed_unit->entry_values[VALUE_SPEED_ON_WATER_2]);
+        speeds[6] = least(speeds[6], units[i].listed_unit->entry_values[VALUE_SPEED_IN_AIR]);
     }
 }
 
@@ -753,14 +754,14 @@ void UnitList::put_occupants_back(int found)
                 int layer = unit->position.z >> 13;
                 units[i].occupant_here = occupant(x, y, layer);
                 if (units[i].occupant_here != 4 && units[i].occupant_here)
-                    set_occupant(x, y, layer, 0);
+                    set_occupant(x, y, layer, OCCUPANT_NONE);
                 units[i].occupant_ahead = 0;
                 if (units[i].listed_unit->flags & FLAG_NEXT_TILE_TAKEN) {
                     step(x, y, way_out(units[i].listed_unit));
                     units[i].occupant_ahead =
                         occupant(x, y, units[i].listed_unit->position.z >> 13);
                     if (units[i].occupant_ahead != 4 && units[i].occupant_ahead)
-                        set_occupant(x, y, layer, 0);
+                        set_occupant(x, y, layer, OCCUPANT_NONE);
                 }
             }
         }
@@ -810,7 +811,7 @@ int UnitList::can_take_route(int index, unsigned __int64 route, int x, int y, in
         if (!(g_tiles[to_y][to_x] & 1 << ((way / 4 + layer * 2 + 2) * 2 + way % 2)))
             return 0;
         step(x, y, way);
-        DWORD kind = units[index].listed_unit->entry_values[38] >> 3 & 7;
+        DWORD kind = units[index].listed_unit->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
         if (kind == 1 && !speeds[4])
             kind = 0;
         MapRegion *region = region_at(x, y, layer, kind);
@@ -818,7 +819,7 @@ int UnitList::can_take_route(int index, unsigned __int64 route, int x, int y, in
             return 0;
         if ((region->ground_kind >> 1 & 3) != kind)
             return 0;
-        if (occupant(x, y, layer) == 4)
+        if (occupant(x, y, layer) == OCCUPANT_BUILDING)
             return 0;
     }
     return 1;
@@ -830,7 +831,7 @@ int UnitList::list_route_regions(RegionArray *regions, unsigned __int64 route,
     int x = high_byte(unit->position.x);
     int y = high_byte(unit->position.y);
     int layer = unit->position.z >> 13;
-    DWORD kind = unit->entry_values[38] >> 3 & 7;
+    DWORD kind = unit->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
     if (!unit->get_leader())
         return 0;
     MapRegion *region = region_at(x, y, layer, kind);
@@ -952,7 +953,7 @@ void UnitList::own_set_told(int on, int told)
 }
 
 // Its units' hit points, the most they can have, how many they are, and
-// what slot 351 says of them, -1 if it says so of all
+// how much ammunition they have in hundredths, -1 if none needs any
 
 void UnitList::FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo)
 {
@@ -1185,10 +1186,10 @@ const int *UnitList::FUN_004c5400(CActive *unit)
     g_slowest_speeds[3] = speeds[3];
     g_slowest_speeds[4] = speeds[4];
     if (!speeds[4])
-        g_slowest_speeds[4] = unit->entry_values[35];
+        g_slowest_speeds[4] = unit->entry_values[VALUE_SPEED_ON_WATER];
     g_slowest_speeds[5] = speeds[5];
     if (!speeds[5])
-        g_slowest_speeds[5] = unit->entry_values[36];
+        g_slowest_speeds[5] = unit->entry_values[VALUE_SPEED_ON_WATER_2];
     g_slowest_speeds[6] = speeds[6];
     return g_slowest_speeds;
 }
@@ -1304,7 +1305,7 @@ static __forceinline void fill_speeds(RouteSpeeds &speeds, const DWORD *by_kind)
 
 // Its units sent to a point, each to its place. All of them follow the first
 // one's route, if there's one for the first few steps (bit 3): it's found
-// here, the units' own tiles taken as free, and where it leads (+0x144) is
+// here, the units' own tiles taken as free, and where it leads (sent_x) is
 // where the others' places are counted from. At a building's way in, the
 // search goes on from the building's point behind it, three steps at most.
 void UnitList::send_to_places(int x, int y, int layer)
@@ -1352,7 +1353,7 @@ void UnitList::send_to_places(int x, int y, int layer)
         int i;
         for (i = 0; i < route >> 59; ++i)
             step(sent_x, sent_y, (int)(route >> i * 3) & 7);
-        if (occupant(sent_x, sent_y, sent_layer) == 4) {
+        if (occupant(sent_x, sent_y, sent_layer) == OCCUPANT_BUILDING) {
             CountedObject *object = 0;
             find_object_at(sent_x, sent_y, sent_layer, &object);
             if (IS_A(object, OBJECT_BUILDING)) {
@@ -1411,7 +1412,7 @@ void UnitList::send_to_places(int x, int y, int layer)
     }
 }
 
-// A command waiting (+0xd4) is given; units marked to leave (bit 6) leave as
+// A command waiting is given; units marked to leave (bit 6) leave as
 // they stop. Once all have arrived (bit 2), the first one's route leads on;
 // with nowhere left to go, those not in their places are sent to them. If any
 // of this faults, the list is taken as empty.
@@ -1459,7 +1460,7 @@ int UnitList::own_tick(int)
                             int y = within(units.elements[n].place_offset.y + first_y,
                                            units.elements[n].listed_unit->level_top(),
                                            units.elements[n].listed_unit->level_bottom());
-                            DWORD kind = units.elements[n].listed_unit->entry_values[38] >> 3 & 7;
+                            DWORD kind = units.elements[n].listed_unit->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
                             MapRegion *region = region_at(x, y, first_layer, kind);
                             if (region && (region->ground_kind >> 1 & 3) == kind && !is_in_place(n)) {
                                 units.elements[n].state_bits &= ~4;

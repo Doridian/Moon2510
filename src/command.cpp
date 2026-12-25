@@ -1,6 +1,6 @@
 // The commands (UnitCommand, src/command.h): made, copied, read, written
 // and let go of; and what the game knows of each type of command, a sorted
-// array (g_command_types) that 0x456050 fills.
+// array (g_command_types) that src/commandtypes.cpp fills.
 #include <stdlib.h>
 #include <windows.h>
 #include <string.h>
@@ -137,7 +137,7 @@ int UnitCommand::own_write(Stream *stream)
 
 // --- the types' table -------------------------------------------------------
 
-// The table: by type, the element for each (0x456050 fills it)
+// The table: by type, the element for each (src/commandtypes.cpp fills it)
 extern "C" UnitCommandArray g_command_types;
 extern "C" BYTE g_command_types_gone;   // bit 0: it's been destroyed
 
@@ -530,7 +530,7 @@ void UnitCommandArray::FUN_00459220(int index, const CommandType *element)
 // --- the keys ---------------------------------------------------------------
 
 // The keys by their characters: g_keys_by_character has each scan code's character,
-// 0x458a90 makes the other way round, 0xff where there's none
+// FUN_00458a90 makes the other way round, 0xff where there's none
 extern "C" const WORD g_keys_by_character[0x168];
 extern "C" WORD g_characters_by_key[0x168];
 
@@ -607,7 +607,7 @@ extern "C" int __stdcall FUN_00459320(int command)
     return g_command_keys[index].key;
 }
 
-extern "C" WORD g_place_to_go[3];       // a position (0x45bd60 reads it)
+extern "C" WORD g_place_to_go[3];       // a position
 
 extern "C" void FUN_00459360()
 {

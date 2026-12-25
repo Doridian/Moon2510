@@ -14,6 +14,7 @@
 #include "levels.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static void *const DAT_00730ae8 = 0;
@@ -271,7 +272,7 @@ void MapObject::tell_and_destroy(int a, int b)
     destroy(a, b);
 }
 
-// Slot 62: gone from the map, slots 63 and 64 told
+// Gone from the map: it leaves a track or remains if it's of a kind that does
 void MapObject::destroy(int a, int b)
 {
     references++;
@@ -355,7 +356,7 @@ extern "C" MapObject *__stdcall FUN_00475690(unsigned id)
     return object;
 }
 
-// 0x475690, inline
+// An object of what an entry makes
 static __forceinline MapObject *make_object(unsigned id)
 {
     MapObject *object =
@@ -375,8 +376,8 @@ static __forceinline void hold_again(MapObject *object)
         ++object->references;
 }
 
-// The same, in a reference of its own; the player's part it's of given
-// (slot 38), slot 7 called if asked for, then slot 8. 0 if any refuses.
+// The same, in a reference of its own; its player's part given, set up if a
+// is set, and told that it is made. 0 if any refuses.
 extern "C" MapObject *__stdcall make_map_object(int id, PlayerPart *part, int a)
 {
     MapObject *object = (MapObject *)DAT_00730ae8;
@@ -416,7 +417,7 @@ extern "C" unsigned __stdcall FUN_00475870(MapObject *object, int *weapon, int *
     *b = 0;
     unsigned kind = object->class_bits();
     if (kind == 0xc00101) {
-        DWORD chassis = object->entry_values[38] >> 3 & 7;
+        DWORD chassis = object->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
         *b = chassis == 3 || chassis == 4 || chassis == 5;
         for (int i = 0; i < 4; i++) {
             MapObject *part = object->child(i);

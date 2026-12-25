@@ -1,7 +1,6 @@
-// A player's part in a level, PlayerPart (src/player.h): its tick
-// (0x4c86b0), which carries out the orders src/arrays.cpp's functions keep
-// for it, a level gone (0x4caaa0), and the units made of several objects
-// (0x4ca340). The rest of the part is src/part.cpp.
+// A player's part in a level, PlayerPart (src/player.h): its tick,
+// which carries out the orders src/arrays.cpp's functions keep for it; a level
+// gone; and the groups made of several units, with their names. The rest of the part is src/part.cpp.
 #include <windows.h>
 #include <string.h>
 #include "player.h"
@@ -28,14 +27,14 @@ static __forceinline Building *building_at(ObjectArray *list, int index)
 
 // --- arrays a function keeps between its calls ------------------------------
 
-// The orders being carried out: 0x4c86b0's, made at its first call
+// The orders being carried out (FUN_004c86b0's), made at its first call
 extern "C" PendingOrderArray g_carried_out_orders;
 extern "C" BYTE DAT_0076cfd4;           // bit 0 once it is
-// 0x4cc940's: how many units have each name, and which numbers are taken
+// FUN_004cc940's: how many units have each name, and which numbers are taken
 extern "C" NumberArray g_unit_name_numbers;
 extern "C" NumberArray DAT_0076cf90;
 extern "C" BYTE DAT_0076cfbc;           // bits 0 and 1 for the two
-// 0x4cce50's
+// The same of FUN_004cce50
 extern "C" NumberArray DAT_0076cf78;
 extern "C" NumberArray DAT_0076cf60;
 extern "C" BYTE DAT_0076cf8c;

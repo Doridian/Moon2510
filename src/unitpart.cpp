@@ -1,5 +1,5 @@
 // The parts of a unit that are on the map by themselves (UnitPart,
-// src/unitbase.h; held at the unit's +0x48): each at a tile of its own.
+// src/unitbase.h; PlacedObject::parts): each at a tile of its own.
 #include <windows.h>
 #include "unitbase.h"
 #include "level.h"

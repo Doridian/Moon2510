@@ -16,6 +16,7 @@
 #include "turnflags.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 extern "C" DWORD g_turn_flags;          // the game's kind: bit 2 a multiplayer game
 // An object put on its tiles and taken off them
@@ -27,8 +28,7 @@ extern "C" Level *g_current_level;          // the current level
 // The pool the puffs' leavers come from (src/pool.cpp)
 extern "C" void *__stdcall allocate_effect(unsigned size);
 
-// The two counters PlacedObject::own_visit_once compares with, by its argument (0x546500 sets
-// which they are)
+// The two counters PlacedObject::own_visit_once compares with, by its argument
 extern "C" int *DAT_00789cc4[2];
 extern "C" int g_frame_number;
 extern "C" int g_sound_frame;
@@ -82,7 +82,7 @@ int PlacedObject::own_make_from_entry(unsigned a)
     for (int i = 0; i < 3; i++)
         clear(parts[i], g_null_object_unitbase);
     is_one_tile = 1;
-    hit_points = max_hit_points = (WORD)entry_values[0x38 / 4];
+    hit_points = max_hit_points = (WORD)entry_values[VALUE_HIT_POINTS];
     last_damage_puffs_tick = 0;
     seen_by = 0xffff;
     return 1;
@@ -211,7 +211,7 @@ void PlacedObject::own_move_by(int a, int b, int c)
 }
 
 // Counted in its cell, for its player; an object of none, in the last
-// player's place, only with slot 316
+// player's place, only if it says it counts there
 void PlacedObject::FUN_005474c0()
 {
     if (player_part())
@@ -376,9 +376,9 @@ int PlacedObject::own_place_at(const Position *position, const BYTE *directions,
 
 void PlacedObject::FUN_00547a70()
 {
-    if ((entry_values[0x50 / 4] & 3) && !(flags & FLAG_FALLING)) {
+    if ((entry_values[VALUE_STANDS] & 3) && !(flags & FLAG_FALLING)) {
         if (IS_A(this, OBJECT_VEHICLE)) {
-            int kind = entry_values[0x98 / 4] >> 3 & 7;
+            int kind = entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
             if (kind == 3 || kind == 4 || kind == 5)
                 return;
         }
@@ -469,9 +469,8 @@ int PlacedObject::stands_on(int x, int y)
     return (footprint & (1 << (15 - row * 4 - column)) & 0xffff) != 0;
 }
 
-// Hit: the damage less its armour (its values' +0x40, in hundredths),
-// unless the kinds have bit 0. It calls slot 299 at most once in 100 ticks,
-// once below half its hit points
+// Hit: the damage less its armour (value 16, in hundredths), unless the kinds
+// have bit 0. Below half its hit points it smokes, at most once in 100 ticks
 int PlacedObject::take_hit(const Position *position, int b, int amount, int kinds)
 {
     int damage;
@@ -485,7 +484,7 @@ int PlacedObject::take_hit(const Position *position, int b, int amount, int kind
         tell_and_destroy(0, kinds);
         return 1;
     }
-    if (hit_points < max_hit_points / 2 && entry_values[0x24 / 4] != -1
+    if (hit_points < max_hit_points / 2 && entry_values[VALUE_DAMAGE_EFFECT] != -1
         && g_world_tick > (unsigned)(last_damage_puffs_tick + 100)) {
         last_damage_puffs_tick = g_world_tick;
         FUN_0054a070(position, b);
@@ -516,7 +515,7 @@ int PlacedObject::FUN_0054bcc0(int a, int b, int c, int d)
 }
 
 // The ground's height at a point, and the water's; how deep a vehicle may
-// go in it. 0x548450 the higher of the two, given to the point
+// go in it. FUN_00548450 gives the higher of the two
 extern "C" int __stdcall put_on_ground(Position *position);
 extern "C" int __stdcall put_on_water(Position *position);
 extern "C" int DAT_00748ed0;
@@ -572,11 +571,14 @@ Type_00547ba0 PlacedObject::FUN_00547ba0(int kind)
 {
     Type_00547ba0 height = put_on_ground;
     if (IS_A(this, OBJECT_VEHICLE)) {
-        if ((kind == 8 && (entry_values[0x8c / 4] || entry_values[0x98 / 4] & 0x1000))
+        if ((kind == 8 && (entry_values[VALUE_SPEED_ON_WATER]
+            || entry_values[VALUE_MOVES] & MOVES_PUT_ANYWHERE))
             || ((kind == 9 || kind == 10)
-                && (entry_values[0x90 / 4] || entry_values[0x98 / 4] & 0x1000)))
+                && (entry_values[VALUE_SPEED_ON_WATER_2]
+                    || entry_values[VALUE_MOVES] & MOVES_PUT_ANYWHERE)))
             height = put_on_water;
-        if (kind == 6 && (entry_values[0x8c / 4] || entry_values[0x98 / 4] & 0x1000))
+        if (kind == 6 && (entry_values[VALUE_SPEED_ON_WATER]
+            || entry_values[VALUE_MOVES] & MOVES_PUT_ANYWHERE))
             return FUN_00548450;
     } else if (IS_A(this, OBJECT_MINE)
         && (kind == 8 || kind == 9 || kind == 10))
@@ -588,12 +590,12 @@ extern "C" WORD g_water_kinds;          // the kinds of ground with water, by bi
 extern "C" int g_shadow_flying_height;  // how high above the ground the flying ones are
 
 // How high it is at a tile: on a bridge, as high as the bridge; by the kind
-// it is (its values' +0x50), higher by the height it flies at, or lower by
+// it is (VALUE_STANDS), higher by the height it flies at, or lower by
 // how deep it goes in water
 int PlacedObject::height_on_tile(int x, int y, int layer)
 {
     CountedObject *bridge = 0;
-    int kind = entry_values[0x50 / 4];
+    int kind = entry_values[VALUE_STANDS];
     int height;
     if (layer)
         height = 0x800;
@@ -755,7 +757,7 @@ int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int a, int 
     int most = -1;
     int under = ground(g_tiles[y][x], layer);
     int height = 0;
-    int kind = entry_values[0x50 / 4];
+    int kind = entry_values[VALUE_STANDS];
     if (!layer && under != 5) {
         Type_00547ba0 function = FUN_00547ba0(under);
         height = function(position);
@@ -963,7 +965,7 @@ void PlacedObject::FUN_0054a070(const Position *position, int slot)
     Position at(0, 0, 0);
     PuffSource *puffs = (PuffSource *)allocate_effect(sizeof(PuffSource));
     puffs = puffs ? puffs->construct() : 0;
-    puffs->make_from_entry(entry_values[0x24 / 4]);
+    puffs->make_from_entry(entry_values[VALUE_DAMAGE_EFFECT]);
     puffs->set_seen_by(players_seeing());
     if (slot == -1)
         nearest_exit_point(position, &at);
@@ -1317,7 +1319,7 @@ WORD PlacedObject::own_players_seeing()
     return seen_by;
 }
 
-// Its own in slot 17: no shot's coming
+// No shot is drawn off by it
 BYTE PlacedObject::own_answer_shot(CountedObject *object)
 {
     return 0;
@@ -1400,8 +1402,8 @@ static __forceinline void widen(const RECT *area, RECT *wide)
     wide->bottom = area->bottom < edges.bottom - 1 ? area->bottom + 1 : edges.bottom - 1;
 }
 
-// Slot 319 called of what stands in an area, on a layer, and has slot 324;
-// 1 if there was any
+// leave_ways of what stands in an area on a layer, if it has ways: 1 if there
+// was any
 extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer)
 {
     PlacedObject *object = 0;

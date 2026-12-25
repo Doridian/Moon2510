@@ -20,6 +20,7 @@
 #include "race.h"
 #include "objectkind.h"
 #include "objectflags.h"
+#include "unitvalues.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static CountedObject *const g_null_object_part = 0;
@@ -235,7 +236,7 @@ void PlayerPart::refund(int amount, int reason)
     statistics.money_by_reason[4] -= amount;
 }
 
-// Paid out, by reason, and 0x4c9220's gain: inline where 0x4ca760 has both
+// Money paid out, by reason
 static __forceinline void pay(PlayerPart *part, int amount, int reason)
 {
     part->money -= amount;
@@ -835,11 +836,11 @@ int PlayerPart::FUN_004cf5c0(PlayerPart *from, PlayerPart *to)
 // --- its lists' elements ----------------------------------------------------
 
 // A unit's cost, less what it lacks of its shield, and those of what it
-// carries: a unit with bit 0 of its slot 294, or of the kind 0x8c00101
+// carries: of a unit with a weapon, and of a minelayer
 extern "C" int __stdcall FUN_004cba20(CActive *unit)
 {
-    int cost = unit->entry_values[4];
-    int shield = unit->entry_values[25];
+    int cost = unit->entry_values[VALUE_COST];
+    int shield = unit->entry_values[VALUE_SHIELD_GROUP];
     if (shield != -1 && unit->shield_entry != -1) {
         shield = (shield & 0xffff0000) + unit->shield_entry;
         if (shield != -1)
@@ -849,10 +850,10 @@ extern "C" int __stdcall FUN_004cba20(CActive *unit)
     for (int i = 0; i < 4; i++) {
         MapObject *carried = unit->child(i);
         if (carried) {
-            cost += carried->entry_values[4];
+            cost += carried->entry_values[VALUE_COST];
             carried = carried->child(0);
             if (carried)
-                cost += carried->entry_values[4];
+                cost += carried->entry_values[VALUE_COST];
         }
     }
     return cost;
@@ -1083,7 +1084,7 @@ void PlayerPart::FUN_004cc6f0(Building *building)
     release(held);
 }
 
-// A unit with a list, put before the first with a higher +0x158, or the same
+// A group, put before the first with a higher list_number, or the same
 // and a higher entry
 void PlayerPart::add_group(UnitList *unit)
 {
@@ -1192,7 +1193,7 @@ void PlayerPart::FUN_004cf8a0(Building *building)
     release(transport);
 }
 
-// The bits of the AI's +0x1c4 a bit of +0x128 stands for
+// The AI's features a bit of field_128 stands for
 static __forceinline int ai_bits(BYTE bit)
 {
     switch (bit) {
@@ -1252,7 +1253,7 @@ int PlayerPart::FUN_004cfba0()
     return sum;
 }
 
-// 0x4cfcc0's: the tiles the mines can reach, kept between its calls
+// FUN_004cfcc0's: the tiles the mines can reach, kept between its calls
 extern "C" Class_007309b0 g_mineable_tiles;
 extern "C" BYTE DAT_0076cf5c;               // bit 0 once it's made
 extern "C" BYTE g_searched_tiles[256][256];  // room the searches share (src/airways.cpp): here the tiles
@@ -1264,7 +1265,7 @@ void __cdecl FUN_004cffa0()
 }
 
 // What's left for the mines its buildings have, and how many mines: each
-// one's own (0x423600) while there's one, else the resources within three
+// one's own while there's one, else the resources within three
 // tiles of any, each tile counted once
 int PlayerPart::FUN_004cfcc0(int *mines)
 {
@@ -1455,7 +1456,7 @@ void PlayerPart::FUN_004ca660(int player, OrderArray *objects)
     }
 }
 
-// Its record brought up to date: the vehicles by their +0xc2, the sums, the
+// Its record brought up to date: the vehicles by rank, the sums, the
 // score, and what it says of the player
 PartStatistics *PlayerPart::FUN_004c93a0()
 {
@@ -1485,7 +1486,7 @@ PartStatistics *PlayerPart::FUN_004c93a0()
     return &statistics;
 }
 
-// Added to +0x28 and to +0x34, MFC's SetSize inline
+// A building that gives power, put into its two lists
 void PlayerPart::FUN_004c82e0(Building *building)
 {
     if (!sources)
@@ -1638,9 +1639,9 @@ void PlayerPart::destruct()
     set_vftable(this, &ArrayRoot::vftable);
 }
 
-// --- objects for its buildings of kind 8 ------------------------------------
+// --- units for its supply centers ------------------------------------------
 
-// Kept in +0xf4 until there's such a building, once
+// Kept waiting until there's such a building, once
 template <class Release>
 static __forceinline void keep_waiting(PlayerPart *part, CountedObject *object,
                                        Release *how)
@@ -1824,7 +1825,7 @@ static __forceinline SortedValues *new_numbers()
 }
 
 // The lowest number from 1 that no building of the entry's group has in this
-// part (+0x44): kept, and given
+// part: kept, and given
 int PlayerPart::FUN_004cdc20(Building *building)
 {
     SortedValues *numbers;
@@ -1871,7 +1872,7 @@ static __forceinline BYTE can_stand(Building *building, int x, int y)
     return building->can_stand_at(&position, 0, 0);
 }
 
-// Its building of kind 0x1d (+0x120); if there's none, one made of the first
+// Its transport center; if there's none, one made of the first
 // entry of that kind that the player can build in this level, by its starting
 // point if there's one, else at the first place within the level's edges; 0
 // if it has none, or no place

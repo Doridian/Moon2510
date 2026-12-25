@@ -13,6 +13,7 @@
 #include "vehicle.h"
 #include "buildingkind.h"
 #include "objectkind.h"
+#include "unitvalues.h"
 
 static __forceinline void destruct_elements(FoundUnit *elements, int count)
 {
@@ -125,20 +126,20 @@ static __forceinline int is_vehicle(CActive *object)
     return IS_A(object, OBJECT_VEHICLE);
 }
 
-// Whether it's of the kinds only aimed at when they're asked for: by slots 45
-// and 46 (2), and vehicles by how they move and what's under them (1, 4: the
+// Whether it's of the kinds only aimed at when they're asked for: what
+// flies (2), and vehicles by how they move and what's under them (1, 4: the
 // second those that fly too, while they're down)
 static __forceinline int left_alone(CActive *object, unsigned kinds)
 {
     if (object->is_wall() && !object->is_flier_down() && !(kinds & 2))
         return 1;
     if (is_vehicle(object)) {
-        int move = object->entry_values[0x98 / 4] >> 3 & 7;
+        int move = object->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
         if ((move == 2 || (move == 1 && g_water_kinds & 1 << ground_of(object))) && !(kinds & 1))
             return 1;
     }
     if (is_vehicle(object)) {
-        int move = object->entry_values[0x98 / 4] >> 3 & 7;
+        int move = object->entry_values[VALUE_MOVES] >> GOES_SHIFT & 7;
         if ((move == 0 || (move == 1 && (WORD)g_ground_kinds_to_stand & 1 << ground_of(object))
              || (object->is_wall()
                  && ((Vehicle *)object)->is_down()))
@@ -202,7 +203,8 @@ CActive *CActive::own_find_target(BYTE kinds, int radius)
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
                 if (!is_aimed_at(object, kinds, bits))
                     continue;
-                if (!object->is_seen_by(own) || (object->entry_values[0x4c / 4] & 8)
+                if (!object->is_seen_by(own) || (object->entry_values[VALUE_UNIT_BITS]
+                    & UNIT_NOT_AIMED_AT)
                     || object->position.layer() != layer)
                     continue;
                 int length = length_of(size_of(position.x - object->position.x),
@@ -271,7 +273,7 @@ CActive *CActive::own_find_unit_in_sight(int kinds, unsigned players, int measur
                 if (!is_aimed_at(object, kinds, bits))
                     continue;
                 if (!object->is_seen_by(own) || object == this
-                    || (object->entry_values[0x4c / 4] & 8))
+                    || (object->entry_values[VALUE_UNIT_BITS] & UNIT_NOT_AIMED_AT))
                     continue;
                 Position at(object->position.x, object->position.y,
                             object->position.z);
@@ -326,7 +328,8 @@ CActive *CActive::own_find_unit_in_sight(int kinds, unsigned players, int measur
                 }
                 case 8:
                     if (IS_A(object, OBJECT_ACTIVE)) {
-                        int over = object->electronics - object->entry_values[0x48 / 4];
+                        int over = object->electronics
+                            - object->entry_values[VALUE_MAX_ELECTRONICS];
                         if (over > hottest) {
                             hottest = over;
                             hold(best, object);
@@ -395,7 +398,8 @@ void CActive::own_find_units_around(int kinds, int players, int layers,
                 CActive *object =
                     ((MapObject *)g_cells[cell]->elements[i])->vehicle();
                 if (!is_aimed_at(object, kinds, bits) || !object->is_seen_by(own)
-                    || object == this || (object->entry_values[0x4c / 4] & 8))
+                    || object == this || (object->entry_values[VALUE_UNIT_BITS]
+                        & UNIT_NOT_AIMED_AT))
                     continue;
                 Position at(object->position.x, object->position.y,
                             object->position.z);
@@ -625,7 +629,7 @@ void CActive::FUN_0040f650(WORD players, WORD hidden, int told)
 
 // --- its commands -----------------------------------------------------------
 
-// What a command's type asks slot 392 for: 3 for the rest
+// What a command's type asks for: 3 for the rest
 struct Type_0075edd0 {
     unsigned field_0;
     int field_4;
@@ -763,7 +767,7 @@ int CActive::LS_0040e020()
 
 int CActive::LS_004104a0()
 {
-    return ~entry_values[0x4c / 4] >> 2 & 1;
+    return ~entry_values[VALUE_UNIT_BITS] >> 2 & 1;
 }
 
 // Whether it has a weapon, or a second one on it, that fires as 10
