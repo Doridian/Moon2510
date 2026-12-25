@@ -55,6 +55,7 @@ int link_next(LinkEvent *event, void *buffer, int size)
 
 namespace platform {
 void note(const char *, ...) {}
+void log_line(const char *, ...) {}
 }
 
 static bool g_good = true;
