@@ -692,6 +692,7 @@ tables already had (each was a difference or a crash in one of these games):
   stops where it's done, not where the table is used.
 - **`memcpy` over itself.** An array that loses an element copies the rest
   down. VC6 copies upwards; here it's `memmove` (`port/include/msvc.h`).
+  A `strcpy` of a line without its leading spaces over itself is the same.
 - **`RAND_MAX`** is 0x7fff: the table of random bytes was all zeros.
 - **Numbers that look like addresses.** The tables' generator took bytes of
   the curves' table for an address. A global of numbers, or whose fields are
