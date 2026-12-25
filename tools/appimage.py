@@ -74,6 +74,8 @@ class Container:
         if jobs and int(jobs) >= (os.cpu_count() or 1):
             jobs = None                         # (GitHub's podman may have no say over processors)
         places = [ROOT, *(Path(p) for p in run("go", "env", "GOROOT", "GOMODCACHE").split())]
+        for place in places:                    # (Go's modules have none before the first)
+            place.mkdir(parents=True, exist_ok=True)
         self.name = run("podman", "run", "-d", "--rm", "--network", "none", *(["--cpus", jobs] if jobs else []),
                         "-v", f"{ROOT}:{ROOT}", *(a for p in places[1:] for a in ("-v", f"{p}:{p}:ro")), IMAGE).strip()
         return self
