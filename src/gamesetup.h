@@ -218,8 +218,11 @@ struct SessionPlayer {
     int number;                         // its number
     ByteText name;                      // its name
     int field_8;
+    int field_c;                        // (the turns' files know it as a Type_0068fbf0, so
+                                        // no compiler may lay it out in its own way)
     __int64 last_heard;                 // when it was last heard of
     BYTE player_flags;                  // 7: it's ready
+    int field_1c;
     __int64 field_20;
 };
 
