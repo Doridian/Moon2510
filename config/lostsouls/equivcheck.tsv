@@ -4443,4 +4443,4 @@
 00643260	run	00526200	a reference's end, inline in ours
 0058b610	run	004126d0	a place set, inline once in the original
 0065acb0	run	006234c0	a text written, inline once in the original
-006d5a50	run	004969b0,00526200	a text of a kind made and let go: called in the original, in a helper of ours here
+006d5a50	run	004969b0,00526200,00464400,004049e0	a text of a kind made and let go: called in the original, in a helper of ours here
