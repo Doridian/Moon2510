@@ -352,7 +352,9 @@ extern "C" int __stdcall FUN_00624360(Dialog *dialog, unsigned message, int a, i
         ListControl *list = (ListControl *)dialog->control(0x55a);
         int first = list->first_line;
         enable(dialog, 0x59b, first > 0);
-        enable(dialog, 0x59c, list->texts.count - first > LSDAT_00a5db00);
+        int lines = list->texts.count;
+        Control *next = (Control *)dialog->control(0x59c);
+        next->enable(lines - first > LSDAT_00a5db00);
         break;
     }
     case WM_TIMER:

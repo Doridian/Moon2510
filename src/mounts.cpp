@@ -112,7 +112,9 @@ MapObject *Class_0072f50c::FUN_0045e4c0(int a, int b)
         facing.field_2 = 0;
         FUN_004775d0(&position);
         FUN_00477650(&facing.heading);
-        MapObject *left = make_map_object(entry_values[0x34 / 4], FUN_0045e630(), 1);
+        const int *values = (const int *)entry_values;
+        PlayerPart *part = FUN_0045e630();
+        MapObject *left = make_map_object(values[0x34 / 4], part, 1);
         ((PlacedObject *)left)->set_seen_by(FUN_00477df0());
         if (IS_A(left, OBJECT_SCENERY)) {
             left->FUN_0049bd80(position.x >> 8, position.y >> 8, position.z >> 13,
@@ -135,9 +137,10 @@ MapObject *Class_0072f50c::FUN_0045e4c0(int a, int b)
 
 BYTE Class_0072f50c::FUN_0045e6b0()
 {
-    if (IS_A(parent, OBJECT_ACTIVE))
+    MapObject *on = parent;
+    if (IS_A(on, OBJECT_ACTIVE))
         return heading;
-    return parent->heading + heading;
+    return on->heading + heading;
 }
 
 void Class_0072f50c::FUN_0045e6e0(MapObject *part, Position *position)

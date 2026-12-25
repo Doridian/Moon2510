@@ -166,8 +166,11 @@ void ConstructionDialog::FUN_00505000(int keep)
     field_40c.FUN_006c5cd0(count, -1, 1);
     field_420.FUN_006c5cd0(count, -1, 1);
     for (i = 0; i < count; i++) {
-        field_40c.elements[i] = ((MapObject *)g_models_shown.elements[i])->GetHP();
-        field_420.elements[i] = ((MapObject *)g_models_shown.elements[i])->GetShield();
+        // Where each goes is worked out before the model is asked
+        int &hit_points = field_40c.elements[i];
+        hit_points = ((MapObject *)g_models_shown.elements[i])->GetHP();
+        int &shield = field_420.elements[i];
+        shield = ((MapObject *)g_models_shown.elements[i])->GetShield();
     }
     FUN_005058d0(first_model);
     if (g_dialog_objects.count > 0) {
@@ -284,11 +287,16 @@ static __forceinline void add_control(Array &controls, T *control)
 }
 
 // A text over a button
+static __forceinline TextControl *new_text()
+{
+    TextControl *control = (TextControl *)allocate_cleared(sizeof(TextControl));
+    return control ? control->construct() : 0;
+}
+
 static __forceinline TextControl *put_text(const WCHAR *text, unsigned flags, const RECT *place,
                                            MeshButton *button, int id)
 {
-    TextControl *control = (TextControl *)allocate_cleared(sizeof(TextControl));
-    control = control ? control->construct() : 0;
+    TextControl *control = new_text();
     control->make_text(text, flags, place, button->field_84, id, g_looks[LOOK_NAME]);
     return control;
 }
@@ -354,8 +362,10 @@ void ConstructionDialog::FUN_00500ce0(int column, unsigned row, WideText *name,
         START_STATIC(DAT_00780d5c, DAT_00780d64, 2, FUN_00501410)
         DAT_00780d5c.ref(name);
         wrap_text(&DAT_00780d5c, text.right - text.left, g_looks[LOOK_NAME], -1, 0);
-        add_control(field_320, (Control *)put_text(DAT_00780d5c.chars(), 0x9000000c, &text,
-                                                   button, field_278 * row + 0x6a00 + column));
+        TextControl *shown = new_text();
+        shown->make_text(DAT_00780d5c.chars(), 0x9000000c, &text, button->field_84,
+                         field_278 * row + 0x6a00 + column, g_looks[LOOK_NAME]);
+        add_control(field_320, (Control *)shown);
         RECT under = { 0, 0, 0, 0 };
         button->place_inside_frame(&under);
         under.top = under.bottom - line;
@@ -984,8 +994,9 @@ static __forceinline void empty_orders()
 
 // An order to change what's in a place: what it does is in bits, 1 the
 // equipment, 2 what's in the equipment's own place
-static __forceinline UnitCommand *change_place(int bits, int place, int equipment, int upper,
-                                               CountedObject *unit)
+// What's put there is looked up once the command is made
+static __forceinline UnitCommand *change_place(int bits, int place, const int &equipment,
+                                               const int &upper, CountedObject *unit)
 {
     UnitCommand *command = make_command(0x157);
     command->parameters[0] = bits;

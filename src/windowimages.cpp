@@ -107,7 +107,8 @@ int Window::make_caret_and_selection(WindowLook *made, const WindowLook *of)
         made->field_58 = copy ? copy->LS_0066ec20(of->field_58) : 0;
         const RECT &now = look->piece((WORD)state, 1);
         const RECT &then = look->piece((WORD)of->field_8, 1);
-        GameFont *font = look->called_font_first((WORD)this->state());
+        Look *own = look;
+        GameFont *font = own->called_font_first((WORD)this->state());
         const RECT &now_side = look->piece((WORD)state, 3);
         const RECT &then_side = look->piece((WORD)of->field_8, 3);
         int by = font->field_52071 - then.bottom - now.top + then.top + now.bottom;

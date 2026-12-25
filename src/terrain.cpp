@@ -2297,8 +2297,10 @@ extern "C" void FUN_0060d7a0()
                 && !(DAT_007518ec && KIND(0, 0) == ROCK))
                 continue;
             int away = 0x1000 - (int)(__int64)((double)(1 / 256.0f) / DAT_00751908 * g_cell_looks.elements[at].distance);
-            if (kinds)
-                DAT_00a20388->use(FUN_0056c310(x, y, 1), away - DAT_00a30880);
+            if (kinds) {
+                Texture *looks = DAT_00a20388;
+                looks->use(FUN_0056c310(x, y, 1), away - DAT_00a30880);
+            }
             else if (tunnel)
                 DAT_00a20374->use(kind, away - DAT_00a30880);
             else if (KIND(0, 0) == ROCK)

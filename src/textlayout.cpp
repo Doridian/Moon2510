@@ -859,8 +859,10 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                 // The line under the next
                 if (!text[i + 1])
                     continue;
-                ScreenPicture *made = (*own)->FUN_0065e970('_', at, *top - (*own)->field_52070, place,
-                                                           *color, *blinks, *shown, 0, LS_004082b0());
+                int above = (*own)->field_52070;
+                BOOL hidden = LS_004082b0();
+                ScreenPicture *made = (*own)->FUN_0065e970('_', at, *top - above, place, *color, *blinks,
+                                                           *shown, 0, hidden);
                 if (made) {
                     add_character(image, made);
                     note_tab(image, tabs, texts, tab);
@@ -888,8 +890,10 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
             *top = layout->field_14;
         }
         if (!layout->field_20 || !image->characters.count || character != ' ') {
-            ScreenPicture *made = (*own)->FUN_0065e970(character, at, *top - (*own)->field_52070, place,
-                                                       *color, *blinks, *shown, 0, LS_004082b0());
+            int above = (*own)->field_52070;
+            BOOL hidden = LS_004082b0();
+            ScreenPicture *made = (*own)->FUN_0065e970(character, at, *top - above, place, *color, *blinks,
+                                                       *shown, 0, hidden);
             if (made) {
                 if (i < first_shown) {
                     first_shown = i;

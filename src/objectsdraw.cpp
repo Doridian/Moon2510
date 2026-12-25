@@ -20,9 +20,8 @@ extern "C" int DAT_007501c0;            // the lamps' beams are drawn (Graph.Mes
 extern "C" int g_view_index;            // the current view
 
 // A smoke, which is drawn with its puffs
-static __forceinline void draw_smoke(PuffSource *smoke)
+static __forceinline void draw_smoke(PuffSource *smoke, Mesh *mesh)
 {
-    Mesh *mesh = smoke->mesh;
     place_object(smoke, height_of(smoke));
     mesh->draw(smoke);
     for (Puff *puff = smoke->field_70; puff; puff = puff->previous) {
@@ -47,9 +46,8 @@ static __forceinline void draw_smoke(PuffSource *smoke)
 }
 
 // Any other: how much it shakes the view
-static __forceinline int draw_object(MapObject *object)
+static __forceinline int draw_object(MapObject *object, Mesh *mesh)
 {
-    Mesh *mesh = object->mesh;
     mesh->field_18 = frames_of(object);
     place_object(object, height_of(object));
     DAT_009dd094 = 0;
@@ -63,10 +61,11 @@ extern "C" void draw_effects()
     int most = 0;
     for (int i = 0; i < g_seen_first_effects.count; i++) {
         MapObject *object = g_seen_first_effects.elements[i];
+        Mesh *mesh = object->mesh;
         if ((object->class_bits() & 0x80401) == 0x80401) {
-            draw_smoke((PuffSource *)object);
+            draw_smoke((PuffSource *)object, mesh);
         } else {
-            int shakes = draw_object(object);
+            int shakes = draw_object(object, mesh);
             if (most < shakes)
                 most = shakes;
         }
@@ -80,10 +79,11 @@ extern "C" void draw_effects()
     qsort(g_seen_effects.elements, g_seen_effects.count, sizeof(MapObject *), nearer_first);
     for (int j = 0; j < g_seen_effects.count; j++) {
         MapObject *object = g_seen_effects.elements[j];
+        Mesh *mesh = object->mesh;
         if ((object->class_bits() & 0x80401) == 0x80401) {
-            draw_smoke((PuffSource *)object);
+            draw_smoke((PuffSource *)object, mesh);
         } else {
-            int shakes = draw_object(object);
+            int shakes = draw_object(object, mesh);
             if (most < shakes)
                 most = shakes;
         }

@@ -697,10 +697,15 @@ int Building::FUN_00425da0()
 
 // --- effects as it shoots or lets something out ------------------------------
 
-static __forceinline GroundMark *make_effect(int entry)
+static __forceinline GroundMark *new_effect()
 {
     GroundMark *made = (GroundMark *)FUN_0045ff50(sizeof(GroundMark));
-    made = made ? made->construct() : 0;
+    return made ? made->construct() : 0;
+}
+
+static __forceinline GroundMark *make_effect(int entry)
+{
+    GroundMark *made = new_effect();
     made->make_from_entry(entry);
     return made;
 }
@@ -740,7 +745,8 @@ int Building::FUN_00426ac0()
             let_go(field_228);
             field_228 = made;
             made->make_from_entry(field_224);
-            shot()->set_seen_by(FUN_0042f4c0(field_230));
+            WORD seen = FUN_0042f4c0(field_230);
+            shot()->set_seen_by(seen);
             aim(shot());
             Position position(0, 0, 0);
             BYTE directions[3] = { 0, 0x40, 0 };
@@ -758,7 +764,8 @@ int Building::FUN_00426ac0()
             clear(field_228, DAT_0072c740);
             set_timed_flags(1);
             if (values()->field_124 != -1) {
-                GroundMark *effect = make_effect(values()->field_124);
+                GroundMark *effect = new_effect();
+                effect->make_from_entry(values()->field_124);
                 effect->set_seen_by(FUN_00477df0());
                 Position position(0, 0, 0);
                 BYTE directions[3] = { 0, 0x40, 0 };
@@ -810,7 +817,8 @@ int Building::FUN_00426f50()
     case 0x10: {
         Shot *made = make_rocket();
         made->make_from_entry(field_224);
-        made->set_seen_by(FUN_0042f4c0(field_230));
+        WORD seen = FUN_0042f4c0(field_230);
+        made->set_seen_by(seen);
         aim(made);
         Position position(0, 0, 0);
         BYTE directions[3] = { 0, 0x40, 0 };
@@ -819,7 +827,8 @@ int Building::FUN_00426f50()
         made->FUN_0049ca20(&field_230);
         set_timed_flags(1);
         if (values()->field_124 != -1) {
-            GroundMark *effect = make_effect(values()->field_124);
+            GroundMark *effect = new_effect();
+            effect->make_from_entry(values()->field_124);
             effect->set_seen_by(FUN_00477df0());
             effect->place_at(&position, directions, 1);
             effect->FUN_0045ebd0();
@@ -1032,10 +1041,10 @@ static __forceinline unsigned by_hit_points(CActive *const &held, unsigned money
     return money / 100;
 }
 
-static __forceinline unsigned worth_now(CActive *unit, unsigned money)
+static __forceinline unsigned worth_now(CActive *const &held, const DWORD *cost)
 {
-    money *= unit->LS_00415d20();
-    return by_hit_points(unit, money);
+    unsigned money = held->LS_00415d20() * *cost;
+    return by_hit_points(held, money);
 }
 
 // A vehicle's, whose cost is added up from its parts after the share is asked
@@ -1321,8 +1330,7 @@ int Building::FUN_00427d80()
             give_up();
         } else {
             if (field_238) {
-                CActive *built = (CActive *)field_238;
-                unsigned money = worth_now(built, built->entry_values[4]);
+                unsigned money = worth_now((CActive *&)field_238, &((CActive *)field_238)->entry_values[4]);
                 player_part()->LS_004c9a60(money);
             }
             clear(field_238, DAT_0072c740);
@@ -1343,7 +1351,8 @@ int Building::FUN_00428190()
             clear(money_transport, DAT_0072c740);
             set_timed_flags(1);
             if (values()->field_124 != -1) {
-                GroundMark *effect = make_effect(values()->field_124);
+                GroundMark *effect = new_effect();
+                effect->make_from_entry(values()->field_124);
                 effect->set_seen_by(FUN_00477df0());
                 Position point(0, 0, 0);
                 Position position(0, 0, 0);

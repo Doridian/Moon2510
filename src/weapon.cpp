@@ -1072,9 +1072,10 @@ void Weapon::FUN_00450e20()
         kinds = 0x4d;
     if (weapon_flags & 2)
         kinds |= 2;
+    CActive *on = unit();
     if (weapon_flags & 8) {
-        unit()->FUN_004786d0_s68(kinds, 1, 15, range_of(this));
-        Class_0072b6dc *found = unit()->FUN_00413fa0();
+        on->FUN_004786d0_s68(kinds, 1, 15, range_of(this));
+        Class_0072b6dc *found = on->FUN_00413fa0();
         if (found->count > 0) {
             Position from(0, 0, 0);
             BYTE facing;
@@ -1095,10 +1096,10 @@ void Weapon::FUN_00450e20()
             empty(found);
         }
     } else {
-        CountedObject *object = unit()->FUN_00630160_s75(kinds, range_of(this));
+        CountedObject *object = on->FUN_00630160_s75(kinds, range_of(this));
         if (object) {
             object->references++;
-            if (!unit()->FUN_00630160_s340(this, object)) {
+            if (!on->FUN_00630160_s340(this, object)) {
                 Position from(0, 0, 0);
                 BYTE facing;
                 FUN_0044e900(&from, &facing);
@@ -2429,13 +2430,15 @@ int Weapon::FUN_0044dc30()
 
 int Weapon::FUN_004554c0()
 {
-    if (values()->field_68 == 8 || values()->field_68 == 17) {
-        int most = unit()->FUN_00410b80(5) + values()->field_70;
-        most += values_of(field_7c)[0x74 / 4].word;
+    // The shot's values are looked up before the unit is asked
+    const Type_0044c910 *own = values();
+    if (own->field_68 == 8 || own->field_68 == 17) {
+        const ParameterValue *shot = values_of(field_7c);
+        int most = unit()->FUN_00410b80(5) + shot[0x74 / 4].word + own->field_70;
         return (unsigned)(most * 0x300) / 4;
     }
-    int most = unit()->FUN_00410b80(5) + values()->field_70;
-    most += values_of(field_7c)[0x74 / 4].word;
+    const ParameterValue *shot = values_of(field_7c);
+    int most = unit()->FUN_00410b80(5) + shot[0x74 / 4].word + own->field_70;
     return most * 0x100;
 }
 

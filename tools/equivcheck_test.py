@@ -729,6 +729,37 @@ def loaded_late(callee: int) -> str:
     return verdict([load + b"\x6A\x01", callee, POP + b"\x8B\xC3", RET], [b"\x6A\x01", callee, POP + load + b"\x8B\xC3", RET])[0]
 
 
+def kept_told(ours_late: bool) -> str:
+    """What's told of a field that one of the two loads again after a call."""
+    load = b"\x8B\x4C\x24\x04\x8B\x59\x04"
+    early: list[bytes | int] = [load + b"\x6A\x01", STORE, POP + b"\x8B\xC3", RET]
+    late: list[bytes | int] = [b"\x6A\x01", STORE, POP + load + b"\x8B\xC3", RET]
+    return verdict(early, late)[1] if ours_late else verdict(late, early)[1]
+
+
+def other_sweeps() -> list[tuple[str, bool]]:
+    """Another seed gives other inputs, and either side may lead."""
+    code: list[bytes | int] = [b"\x33\xC0\x81\x7C\x24\x04" + d(1000) + b"\x7C\x01\x40", RET]      # arg0 >= 1000
+    wrong: list[bytes | int] = [b"\x33\xC0\x81\x7C\x24\x04" + d(1001) + b"\x7C\x01\x40", RET]
+    seeds, verdicts = [], []
+    was = equivcheck.SEED, equivcheck.LEAD, equivcheck.CHANGING
+    try:
+        for equivcheck.SEED, equivcheck.LEAD, equivcheck.CHANGING in ((0, 0, 0), (0, 0, 0), (1, 0, 0), (2, 1, 30)):
+            for ours in (code, wrong):
+                settled: list[tuple[equivcheck.Case, equivcheck.Search]] = []
+                r = equivcheck.examine(MadeUp(build(code, FUNCTION)), FUNCTION, "made_up", "equiv", Path("none"), 200, settled,
+                                       loaded=MadeUpOurs(build(ours, OURS[0] + 0x1000), b"", None))
+                verdicts.append(r.verdict)
+                if ours is code:
+                    seeds.append(({i.seed for i in settled[0][1].corpus}, r.runs))
+    finally:
+        equivcheck.SEED, equivcheck.LEAD, equivcheck.CHANGING = was
+    return [("the same seed gives the same inputs", seeds[0] == seeds[1]),
+            ("another gives others", not seeds[0][0] & seeds[2][0]),
+            ("more inputs whose calls change memory are asked for", seeds[3][1] >= seeds[2][1] + 30),
+            ("whatever the seed and the side that leads, the verdict", verdicts == ["agrees", "disagrees"] * 4)]
+
+
 def always(ours: int) -> str:
     """The verdict on arg0 == 7, where a hint says it's never another, and
     ours compares with something else."""
@@ -929,6 +960,9 @@ def main() -> int:
             ("a callee that stores nothing is told from its code", quiet_ones()),
             ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),
+            ("who loads it late is told", "only ours loads [arg0+4] again after" in kept_told(True)),
+            ("either way", "only the original loads [arg0+4] again after" in kept_told(False)),
+            *other_sweeps(),
             ("a hint that a cell never has another value", never_other()),
             ("hides nothing at that value", (always(7), always(8)) == ("agrees", "disagrees")),
             ("a hint of what size a callee is given", sized_hint(HALF, 2) == "agrees"),

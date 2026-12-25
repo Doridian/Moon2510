@@ -1941,7 +1941,9 @@ void Class_007341ec::FUN_004f1ff0()
                                         ? field_3b4[field_284].at(i) * 100 /
                                               vehicle_at(field_284, i)->FUN_005463b0_s51()
                                         : -1);
-            if (own_selected(vehicle_at(field_284, i)))
+            // own_selected(), with the vehicle looked up again for its part
+            if (vehicle_at(field_284, i)->FUN_0049bd90_s295()
+                && vehicle_at(field_284, i)->player_part() == g_interface->get_part())
                 press_item(item);
         }
     FUN_004e7800();
