@@ -101,7 +101,6 @@ A 32-bit Linux build, with gcc's 32-bit libraries and those of X11, OpenGL,
 zlib and FreeType, and the player's own Lost Souls (`make import`):
 
 ```
-export MOON_GAME=lostsouls
 make port-play          # builds it (make port-x11) and starts it, in a window
 ```
 
