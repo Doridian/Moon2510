@@ -389,8 +389,9 @@ static void give_some_order()
         }
         strcpy(said + length, "\n");
         say(said);
-        say_effects();
     }
+    if (orders % 25 == 0)
+        say_effects();
     if (buildings.count && chance(4) == 0) {
         Building *building = static_cast<Building *>(buildings.any());
         g_interface->select_only(building, 0);
