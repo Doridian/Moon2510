@@ -1158,7 +1158,7 @@
 0052bbb0	[[arg0+4]+84]	20000,20001,30000,ffffffff	entries of the group, and of another
 0052bbb0	[[arg0+4]+88]	20000,20001,30000,ffffffff	entries of the group, and of another
 0052bbb0	[[[[[00788c40]+*]+*]+18]+64]	20000,30000	a shield's group
-00535270	run	00411e00	how much of the number it reads
+00535270	run	00411e00,004126d0	how much of the number it reads
 0053a530	arg4	1,1,1,0	mostly asked whatever the tile was
 0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
 0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
@@ -1995,7 +1995,8 @@
 0063f040	[ecx+6c]	0,0,990000	a button, made up
 0063f040	arg0	0,5,9,9	the first
 0063f040	arg1	6,9,5,9	the last
-00640380	run	00640fe0	a line's text copied, inlined in ours
+0063f040	run	0063ce30	a bar's value set, once inline in the original
+00640380	run	00640fe0,00526200	a line's text copied, inlined in ours
 00641a50	00641ec0>arg0+0	64,0	the place, which it only reads (const): the same values for both
 00641a50	00641ec0>arg0+4	32,0	its top
 00641a50	00641ec0>arg0+8	c8,40	its right
@@ -4307,6 +4308,7 @@
 0041c1f0	[arg0+54]	=0	no object read before
 0041c1f0	00715e60()	=900000	an object is made: without one the stream is in error too
 0041c1f0	[[00900000]+4]()	=1	and read
+0041c1f0	run	0043ad10	the array's making, inline in the original
 00454730	[[[ecx+50]+*]+0]	=749240	the same for the list's others
 00461700	size [[ecx+0]+b0] arg1	3	which way it stands: three bytes, the fourth what its slot held
 0047f7d0	[0077ade0]	=900000	the empty text, always there
@@ -4434,3 +4436,11 @@
 006b6120	[00a618a*]	80000000,80000000,1	
 006b6120	[00a618b*]	80000000,80000000,1	
 0070ff60	run	0070b6a0,0070c840,0070b6f0,00526200,005c1400	in line on one side or the other
+004ec480	run	00497830	a look's font looked up, inline in ours
+004ec890	run	00497830	a look's font looked up, inline in ours
+005279f0	run	0043b2b0	a list's end, inline in ours
+005446e0	run	004126d0	a place's making, inline in one of ours
+00643260	run	00526200	a reference's end, inline in ours
+0058b610	run	004126d0	a place set, inline once in the original
+0065acb0	run	006234c0	a text written, inline once in the original
+006d5a50	run	004969b0,00526200	a text of a kind made and let go: called in the original, in a helper of ours here
