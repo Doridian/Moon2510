@@ -18,7 +18,7 @@ repository, and none ever will be: the port reads the player's own install.
 | Map editor | opens, hardly tested |
 | Films, and the credits | skipped |
 | Windows | planned, not built yet |
-| A package to install | not yet: it's built from source |
+| A package to install | `make appimage` makes one file that runs on most Linux distributions; none is published yet |
 
 93.5 % of the game's functions (89.5 % by size) are decompiled. About 4,900
 compile to exactly the original's code; the others were compared with it in an

@@ -17,9 +17,12 @@ extern "C" void moon_missing(const char *name);
 extern bool moon_go_on;                 // whether it's said once and the game goes on without
                                         // (MOON_GO_ON=0 or 1 instead), as for a player
 
+// Whether a file is the executable that the port was made for, by its sha1
+bool moon_is_known(const char *executable);
+
 // The original's globals filled from the player's executable, once its sha1
 // is the known one's; or a message and 0
-int moon_load_data(const char *directory);
+int moon_load_data(const char *executable);
 
 // The executable's name, and the whole of it kept for its resources (executable.cpp)
 extern "C" const char moon_executable[];
