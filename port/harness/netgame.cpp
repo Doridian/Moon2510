@@ -14,11 +14,14 @@
 //                      so it goes to all through the turns. The orders are chance's
 //                      and the frames', so no two runs are the same: what's to be the
 //                      same are the programs of one run
+//   MOON_NET_DRAWN=MS  a level's picture is drawn once in so many milliseconds only:
+//                      without a graphics card it's what takes the time
 //   MOON_NET_CHEAT=1   its moves are given in this program only, not through the
 //                      turns: the traces must differ then
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../../src/setuppage.h"
 #include "../../src/network.h"
 #include "../../src/turnflags.h"
@@ -73,11 +76,13 @@ struct Units {
 
 // What a building can make: one of the player's records of the kind it makes
 // (as PartAi chooses the building for a record), or -1
+static const int RECORDS = 2000;
+
 static int some_record(const Building *building)
 {
     PlayerResearch *research = g_interface->part->player->research;
     int found = -1, count = 0;
-    for (int id = 0; id < 500; id++) {
+    for (int id = 0; id < RECORDS; id++) {
         ProductionRecord *record = research->record_by_id(id);
         if (!record)
             continue;
@@ -114,6 +119,18 @@ static void give_some_order()
     int x0, y0, x1, y1;
     if (!grid_bounds(x0, y0, x1, y1))
         return;
+    static int orders;
+    if (orders++ % 100 == 0) {
+        char said[200];
+        int length = sprintf(said, "tick %u: %d vehicles, %d buildings, %d of others; of kind:record", g_world_tick,
+                             vehicles.count, buildings.count, others.count);
+        for (int i = 0; i < buildings.count && length < 150; i++) {
+            const Building *building = static_cast<Building *>(buildings.units[i]);
+            length += sprintf(said + length, " %#x:%d", building->building_kind, some_record(building));
+        }
+        strcpy(said + length, "\n");
+        say(said);
+    }
     if (buildings.count && chance(4) == 0) {
         Building *building = static_cast<Building *>(buildings.any());
         int record = some_record(building);
@@ -164,6 +181,19 @@ static void play_by_chance()
     else
         give_some_order();
     next = g_world_tick + ORDER_TICKS;
+}
+
+bool net_game_draws()
+{
+    static const DWORD between = number("MOON_NET_DRAWN", 0);
+    static DWORD drawn;
+    if (!between || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING))
+        return true;
+    DWORD now = GetTickCount();
+    if (now - drawn < between)
+        return false;
+    drawn = now;
+    return true;
 }
 
 // --- the page ----------------------------------------------------------------------------

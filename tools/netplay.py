@@ -4,8 +4,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
 
   netplay.py [--players N] [--bits 32|64,...] [--ticks N] [--speed N]
              [--seed N] [--loss P] [--delay MS] [--jitter MS] [--map LINE]
-             [--boxes ID:LINE,...] [--orders] [--cheat N] [--shot DIR]
-             [--under N:COMMAND]
+             [--boxes ID:LINE,...] [--orders] [--cheat N] [--draw]
+             [--shot DIR] [--under N:COMMAND]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -19,7 +19,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     (port/harness/netgame.cpp). --orders: each program gives its units
                     orders by chance, which go through the turns. --cheat: program N
                     gives an order the others don't get, so the traces must differ:
-                    whether this check can fail. --shot: the screens at the
+                    whether this check can fail. --draw: every frame is drawn, not
+                    one in a second. --shot: the screens at the
                     end. --under: one program run under a debugger,
                     1:'gdb -batch -x SCRIPT --args'
 
@@ -307,7 +308,7 @@ class Program:
     """A native program in the game."""
 
     def __init__(self, index: int, bits: int, speed: int, arguments: list[str], extra: dict[str, str],
-                 under: list[str]) -> None:
+                 under: list[str], draw: bool) -> None:
         self.index = index
         self.directory = which.THIS.build / f"run-net{index}"
         self.trace = trace_of(index)
@@ -324,7 +325,7 @@ class Program:
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "MOON_USER": str(user),
              "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "1",
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
-             "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **extra}
+             "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}), **extra}
         path = which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness"
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness")
@@ -483,11 +484,12 @@ def play(args: argparse.Namespace) -> int:
             if args.cheat is not None:
                 own[args.cheat]["MOON_NET_CHEAT"] = "1"
             extra.update(own[0])
-            programs.append(Program(0, bits[0], args.speed, ["--host", path], extra, under.get(0, [])))
+            programs.append(Program(0, bits[0], args.speed, ["--host", path], extra, under.get(0, []),
+                                    args.draw))
             wait(programs, "the host at the hub", lambda: hub.host, 60)
             for i in range(1, args.players):
                 programs.append(Program(i, bits[i], args.speed, ["--join", f"test:{path}"], own[i],
-                                        under.get(i, [])))
+                                        under.get(i, []), args.draw))
             wait(programs, "all at the hub", lambda: len(hub.members) == args.players, 60)
 
             def begun() -> bool:
@@ -535,6 +537,7 @@ def main() -> int:
     ap.add_argument("--boxes")
     ap.add_argument("--orders", action="store_true")
     ap.add_argument("--cheat", type=int)
+    ap.add_argument("--draw", action="store_true")
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
     args = ap.parse_args()
