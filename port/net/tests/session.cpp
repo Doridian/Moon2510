@@ -188,6 +188,18 @@ int main()
         g_running = false;
     }
     listener.join();
+    // The invite can become another while the session is there, and what's shown of it is the
+    // one that lets others in; one that's too long for the caller's room is cut
+    static const char FIRST[] = "https://127.0.0.1:1/moon2510#A.1", THEN[] = "https://127.0.0.1:1/moon2510#A.2";
+    char invite[LINK_INVITE_MOST] = "x";
+    CHECK(moon_session_invite(invite, sizeof invite) == 0 && !*invite);
+    static const Sent invites[] = {{LINK_INVITE, 0, FIRST}, {LINK_CHAT, OTHER, "Ann: 2"}, {LINK_INVITE, 0, THEN}, {}};
+    g_news.clear();
+    play(invites);
+    CHECK(moon_session_invite(invite, sizeof invite) == (int)strlen(THEN) && !strcmp(invite, THEN));
+    moon_session_invite(invite, 9);
+    CHECK(!strcmp(invite, "https://"));
+
     puts(g_good ? "session: a player's name, its chat and what it sends are kept to what they may be" : "session: BAD");
     return g_good ? 0 : 1;
 }
