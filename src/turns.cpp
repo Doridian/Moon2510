@@ -146,7 +146,14 @@ extern "C" int __stdcall FUN_00699610(BYTE *message, int size)
     }
     if (g_turn_flags & TURNS_FOLLOWS) {
         TurnOrders order;
+#ifdef PORT                                 // mend: numbers
+        // Its number, to be sent, for as long as it's there. The original
+        // gives it one as it's sent, and one to all of a message: a machine
+        // that decides from then on counts them, and is off by the rest
+        order.turn = -1 - g_next_order_number++;
+#else
         order.turn = 0x80000000;
+#endif
         order.size = size;
         order.bytes = (BYTE *)allocate_cleared(size);
         own_number(&order.machine);

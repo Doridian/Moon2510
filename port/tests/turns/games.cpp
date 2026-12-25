@@ -1,0 +1,398 @@
+#include "games.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <tuple>
+#include "../../../src/turnflags.h"
+#include "../../../src/turnmessages.h"
+
+bool Planned::operator<(const Planned &other) const
+{
+    return std::tie(when, what, who, value) < std::tie(other.when, other.what, other.who, other.value);
+}
+
+Game::Game(unsigned seed, bool rough, bool story)
+    : random(seed), rough(rough), story(story)
+{
+    int count;
+    if (rough) {
+        count = random.one_of({2, 3, 4, 5, 8});
+        loss = random.one_of({0.0, 0.1, 0.4});
+        delay = random.one_of({5.0, 40.0, 200.0, 400.0});
+    } else {
+        count = random.one_of({2, 2, 3, 4});
+        loss = random.one_of({0.0, 0.0, 0.1, 0.4});
+        delay = random.one_of({5.0, 40.0, 200.0});
+    }
+    for (int i = 0; i < count; i++)
+        machines.emplace_back(new Machine(this, i, count));
+    host = machines[0].get();
+    if (rough)
+        plan_rough(count);
+    else
+        plan(count);
+    std::sort(planned.begin(), planned.end());
+}
+
+// As tools/queuecheck.py plans it, drawing the same numbers in the same order
+void Game::plan(int count)
+{
+    double length = random.one_of({3000, 8000, 20000});
+    auto sometime = [&] { return now + random.fraction() * length; };
+    for (int left = random.one_of({0, 5, 40, 120}); left; left--) {
+        double when = sometime();
+        int who = random.below(count);
+        planned.push_back({when, "order", who, (int)random.below(1 << 30)});
+    }
+    if (random.fraction() < .4) {
+        double when = sometime();
+        int who = random.below(count);
+        planned.push_back({when, "pause", who, 1});
+        planned.push_back({when + random.one_of({30, 700, 4000}), "pause", who, 0});
+    }
+    if (random.fraction() < .2) {
+        double when = sometime();
+        planned.push_back({when, "length", 0, random.one_of({1, 3, 8, 60})});
+    }
+    if (random.fraction() < .5)
+        for (int who : random.sample(count, count > 2 ? random.one_of({1, 1, 2}) : 1))
+            planned.push_back({sometime(), "leave", who, 0});
+    for (const char *what : {"chat", "data", "text", "lines"}) {
+        for (int left = random.one_of({0, 0, 3}); left; left--) {
+            double when = sometime();
+            int who = random.below(count);
+            planned.push_back({when, what, who, (int)random.below(1 << 30)});
+        }
+    }
+    for (int left = random.one_of({0, 0, 0, 1, 3}); left; left--) {
+        double when = sometime();
+        int who = random.below(count);
+        planned.push_back({when, "stall", who, random.one_of({300, 2000, 9000})});
+    }
+    double more = 3000;
+    if (random.fraction() < .12) {
+        double when = sometime();
+        planned.push_back({when, "silent", (int)random.below(count), 0});
+        more = random.one_of({3000, 60000, 200000});
+    }
+    planned.push_back({now + length + more, "end", 0, 0});
+    if (random.fraction() < .2)
+        planned.push_back({now + length + more - 20, "joined", 0, 0x7000 + (int)random.below(9)});
+}
+
+void Game::plan_rough(int count)
+{
+    double length = random.one_of({3000, 8000, 20000});
+    auto sometime = [&] { return now + random.fraction() * length; };
+    for (int left = random.one_of({5, 40, 120, 400}); left; left--) {
+        double when = sometime();
+        int who = random.below(count);
+        planned.push_back({when, "order", who, (int)random.below(1 << 30)});
+    }
+    // The one that decides goes, and often the next one soon after
+    int leaving = random.below(count);
+    double when = sometime();
+    for (int who = 0; who < leaving; who++) {
+        planned.push_back({when, "leave", random.fraction() < .8 ? who : (int)random.below(count), 0});
+        when = random.fraction() < .5 ? when + random.fraction() * 4 * delay : sometime();
+    }
+    for (int left = random.one_of({0, 0, 1, 2}); left; left--) {
+        when = sometime();
+        int who = random.below(count);
+        planned.push_back({when, "pause", who, 1});
+        planned.push_back({when + random.one_of({30, 700, 4000}), "pause", who, 0});
+    }
+    if (random.fraction() < .2)
+        planned.push_back({sometime(), "length", 0, random.one_of({1, 3, 8, 20})});
+    for (int left = random.one_of({0, 0, 1, 3}); left; left--) {
+        when = sometime();
+        int who = random.below(count);
+        planned.push_back({when, "stall", who, random.one_of({300, 2000, 9000})});
+    }
+    planned.push_back({now + 2 * length + 60000, "end", 0, 0});
+}
+
+// --- between the machines ---------------------------------------------------------
+
+void Game::deliver(Machine *to, unsigned from, const Bytes &bytes, bool sure)
+{
+    if (to->gone)
+        return;
+    if (!sure && random.fraction() < loss)
+        return;
+    double when = now + delay * (0.5 + random.fraction());
+    if (sure) {                             // in order
+        double &last = last_sure[{from, to->number}];
+        when = last = std::max(when + delay * (random.fraction() < loss) * 2, last);
+    }
+    to->arriving.push_back({when, ++sequence, from, bytes});
+}
+
+void Game::deliver_own(Machine *to, const void *message, size_t size)
+{
+    deliver(to, 0, Bytes((const char *)message, size), true);
+}
+
+void Game::send(Machine *from, unsigned to, const Bytes &bytes, bool sure)
+{
+    if (story)
+        tell(from, to, bytes, sure);
+    for (auto &machine : machines)
+        if (machine.get() != from && (to == 0 || to == machine->id))
+            deliver(machine.get(), from->id, bytes, sure);
+}
+
+// A machine gone: the connection tells the others, and one that it's the host
+void Game::drop(unsigned id, Machine *)
+{
+    for (auto &machine : machines) {
+        if (machine->id != id || machine->gone)
+            continue;
+        machine->gone = true;
+        Machine *first = 0;
+        for (auto &other : machines) {
+            if (other->gone)
+                continue;
+            if (!first)
+                first = other.get();
+            MachineMessage message;
+            memset(&message, 0, sizeof message);
+            message.type = MESSAGE_DESTROYED;
+            message.kind = 1;
+            message.id = id;
+            deliver_own(other.get(), &message, sizeof message);
+        }
+        if (first && host == machine.get()) {
+            host = first;
+            Message message = {MESSAGE_HOST};
+            deliver_own(first, &message, sizeof message);
+        }
+    }
+}
+
+// A message told: its parts by their codes, a turn's or an order's by its number
+void Game::tell(Machine *from, unsigned to, const Bytes &bytes, bool sure)
+{
+    fprintf(stderr, "%8.1f   machine %d (turn %d, %x) to %d%s:", now, from->number, from->turn(), from->flags(),
+            to ? (int)(to - 0x1000) / 7 : -1, sure ? ", sure" : "");
+    const int *words = (const int *)bytes.data();
+    size_t size = bytes.size();
+    if (size >= 8 && words[1] == -1) {
+        words += 2;
+        size -= 8;
+    }
+    while (size >= 8 && words[0] >= 8 && (size_t)words[0] <= size) {
+        fprintf(stderr, " %d", words[1]);
+        if (words[1] < -1 && words[0] >= 12)
+            fprintf(stderr, "(%d", words[2]);
+        if (words[1] < -1 && words[0] >= 16)
+            fprintf(stderr, " %d", words[3]);
+        if (words[1] < -1 && words[0] >= 12)
+            fprintf(stderr, ")");
+        size -= words[0];
+        words = (const int *)((const char *)words + words[0]);
+    }
+    fprintf(stderr, "\n");
+}
+
+// --- what happens -------------------------------------------------------------------
+
+void Game::happens(const Planned &planned)
+{
+    Machine *who = machines[planned.who].get();
+    if (planned.what == "end")
+        ended = true;
+    if (who->gone)
+        return;
+    if (story)
+        fprintf(stderr, "%8.1f %s: machine %d, %d\n", now, planned.what.c_str(), planned.who, planned.value);
+    const std::string &what = planned.what;
+    if (what == "order") {
+        Random bytes(planned.value);
+        Bytes order;
+        for (int left = bytes.one_of({1, 4, 12, 30, 200}); left; left--)
+            order += (char)bytes.below(256);
+        if (rough) {                        // no two the same
+            int number = (int)who->given.size();
+            order = Bytes(1, (char)who->number) + Bytes((const char *)&number, 4) + order;
+        }
+        who->order(order);
+    } else if (what == "pause") {
+        who->pause(planned.value);
+    } else if (what == "length") {
+        who->set_ticks_a_turn(planned.value);
+    } else if (what == "leave") {
+        drop(who->id, 0);
+    } else if (what == "stall") {
+        who->next_tick = std::max(who->next_tick, now) + planned.value;
+        who->next_thread = std::max(who->next_thread, now) + planned.value;
+        who->stalled = now + planned.value;
+    } else if (what == "chat") {
+        static const WCHAR text[] = {'l', 'i', 'n', 'e', 0};
+        static const ChatText chat = {sizeof chat, 0, text};
+        ChatMessage message;
+        memset(&message, 0, sizeof message);
+        message.type = MESSAGE_CHAT;
+        message.chat = &chat;
+        deliver_own(who, &message, sizeof message);
+    } else if (what == "data") {
+        DataMessage message;
+        message.type = MESSAGE_DATA;
+        message.kind = 1;
+        int whose = planned.value % (int)(machines.size() + 1);
+        message.id = whose ? machines[whose - 1]->id : 1;
+        deliver_own(who, &message, sizeof message);
+    } else if (what == "text") {
+        who->text();
+    } else if (what == "lines") {
+        who->take_lines();
+    } else if (what == "joined") {
+        static const WCHAR name[] = {'j', 'o', 'i', 'n', 'e', 'd', 0};
+        MachineMessage message;
+        memset(&message, 0, sizeof message);
+        message.type = MESSAGE_CREATED;
+        message.kind = 1;
+        message.id = planned.value;
+        message.name = name;
+        deliver_own(who, &message, sizeof message);
+    } else if (what == "silent") {
+        who->gone = true;                   // and nobody is told
+    }
+}
+
+void Game::play()
+{
+    size_t next = 0;
+    while (!ended) {
+        // What's first: something planned, a tick, a round of a thread, or
+        // one woken by a message
+        auto first = std::make_tuple(planned[next].when, 0, 0);
+        bool any = false;
+        for (auto &machine : machines) {
+            if (machine->gone)
+                continue;
+            any = true;
+            first = std::min(first, std::make_tuple(machine->next_tick, 1, machine->number));
+            first = std::min(first, std::make_tuple(machine->next_thread, 2, machine->number));
+            if (!machine->arriving.empty()) {
+                double when = std::min_element(machine->arriving.begin(), machine->arriving.end())->when;
+                first = std::min(first, std::make_tuple(std::max(when, machine->stalled), 3, machine->number));
+            }
+        }
+        if (!any)
+            return;
+        now = std::max(now, std::get<0>(first));
+        Machine *machine = machines[std::get<2>(first)].get();
+        switch (std::get<1>(first)) {
+        case 0:
+            happens(planned[next++]);
+            break;
+        case 1:
+            machine->tick();
+            break;
+        default:
+            machine->receive(std::get<1>(first) == 3);
+        }
+    }
+}
+
+// --- what's asked of a game -------------------------------------------------------------
+
+static std::string text(const char *format, ...) __attribute__((format(printf, 1, 2)));
+static std::string text(const char *format, ...)
+{
+    char line[400];
+    va_list arguments;
+    va_start(arguments, format);
+    vsnprintf(line, sizeof line, format, arguments);
+    va_end(arguments);
+    return line;
+}
+
+// What each player's orders came to, as the machines still there carried them
+// out: all it gave, in its order, each once. The last ones of a player that has gone may
+// never have arrived
+std::string Game::twice_or_missing()
+{
+    for (auto &machine : machines) {
+        if (machine->gone)
+            continue;
+        std::vector<size_t> next(16);
+        for (const CarriedOut &order : machine->carried_out) {
+            if (order.player < 0 || order.player >= (int)machines.size())
+                return text("machine %d carries out an order of player %d", machine->number, order.player);
+            const std::vector<Bytes> &given = machines[order.player]->given;
+            size_t &at = next[order.player];
+            if (at < given.size() && given[at] == order.bytes) {
+                at++;
+                continue;
+            }
+            size_t which = std::find(given.begin(), given.end(), order.bytes) - given.begin();
+            return which == given.size()
+                ? text("machine %d, turn %d: an order that player %d never gave", machine->number, order.turn,
+                       order.player)
+                : text("machine %d, turn %d: order %zu of player %d %s, %zu is next", machine->number, order.turn,
+                       which, order.player, which < at ? "again" : "too early", at);
+        }
+        if (!rough)
+            continue;
+        for (auto &other : machines)
+            if (!other->gone && next[other->number] != other->given.size())
+                return text("machine %d, turn %d: %zu of player %d's %zu orders carried out, state %x",
+                            machine->number, machine->turn(), next[other->number], other->number,
+                            other->given.size(), machine->flags());
+    }
+    return "";
+}
+
+std::string Game::wrong()
+{
+    if (story)
+        for (auto &machine : machines) {
+            fprintf(stderr, "machine %d%s, turn %d:", machine->number, machine->gone ? ", gone" : "",
+                    machine->turn());
+            for (const CarriedOut &order : machine->carried_out) {
+                const std::vector<Bytes> &given = machines[order.player & 7]->given;
+                fprintf(stderr, " %d/%d.%d", order.turn, order.player,
+                        (int)(std::find(given.begin(), given.end(), order.bytes) - given.begin()));
+            }
+            fprintf(stderr, "\n");
+        }
+    Machine *before = 0;
+    for (auto &machine : machines) {
+        if (machine->gone)
+            continue;
+        if (before) {
+            const std::vector<CarriedOut> &a = before->carried_out, &b = machine->carried_out;
+            for (size_t i = 0; i < a.size() && i < b.size(); i++)
+                if (!(a[i] == b[i]))
+                    return text("machines %d and %d out of step from order %zu, turns %d and %d", before->number,
+                                machine->number, i, a[i].turn, b[i].turn);
+        }
+        before = machine.get();
+    }
+    return twice_or_missing();
+}
+
+static unsigned sum(unsigned so_far, const Bytes &bytes)
+{
+    for (unsigned char c : bytes)
+        so_far = (so_far ^ c) * 16777619u;
+    return (so_far ^ (unsigned)bytes.size()) * 16777619u;
+}
+
+// The game told so that two programs' can be compared: tools/turns_check.py
+// makes the same of tools/queuecheck.py's
+std::string Game::line()
+{
+    std::string line;
+    for (auto &machine : machines) {
+        unsigned orders = 2166136261u, messages = 2166136261u;
+        for (const CarriedOut &order : machine->carried_out)
+            orders = sum(orders, order.bytes);
+        for (const Bytes &message : machine->sent)
+            messages = sum(messages, message);
+        line += text(" %zu:%08x:%zu:%08x", machine->carried_out.size(), orders, machine->sent.size(), messages);
+    }
+    return line;
+}
