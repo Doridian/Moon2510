@@ -15,6 +15,7 @@
 #include "port.h"
 #include "commandnumbers.h"
 #include "objectkind.h"
+#include "playercontrol.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char g_add_money_name[];  // AddMoney
@@ -367,16 +368,16 @@ extern "C" int __stdcall GetMoneySentToOrbit_440(PlayerPart *player)
     return 0;
 }
 
-extern "C" void __stdcall FUN_0058db20(PlayerPart *player, int a)
+extern "C" void __stdcall FUN_0058db20(PlayerPart *player, int on)
 {
     if (player)
-        player->field_130 = a;
+        player->field_130 = on;
 }
 
-extern "C" void __stdcall FUN_0058d2b0(PlayerPart *player, int a)
+extern "C" void __stdcall FUN_0058d2b0(PlayerPart *player, int count)
 {
-    if (player && a >= 0 && a < 32)
-        player->get_ai()->attack_group_units = a;
+    if (player && count >= 0 && count < 32)
+        player->get_ai()->attack_group_units = count;
 }
 
 extern "C" int __stdcall FUN_0058e180(PlayerPart *player)
@@ -416,7 +417,8 @@ extern "C" CountedObject *__stdcall GetScriptUnit_467(PlayerPart *player, int nu
     return 0;
 }
 
-extern "C" void __stdcall FUN_005725c0(int a, int b, int c, int d, int e, int f, int level);
+extern "C" void __stdcall FUN_005725c0(int x, int y, int distance, int angle, int slope, int layer,
+                                       int level);
 
 // The player's level's index, the level asked for each time round
 static inline int level_index_of(PlayerPart *player)
@@ -428,16 +430,16 @@ static inline int level_index_of(PlayerPart *player)
 }
 
 // Only for the part GameInterface::get_part gives: its arguments and its level's index to
-// 0x5725c0
-extern "C" void __stdcall FUN_005884b0(PlayerPart *player, int a, int b, int c, int d, int e,
-                                       int f)
+// FUN_005725c0
+extern "C" void __stdcall FUN_005884b0(PlayerPart *player, int x, int y, int distance, int angle,
+                                       int slope, int layer)
 {
     if (player == g_interface->get_part())
-        FUN_005725c0(a, b, c, d, e, f, level_index_of(player));
+        FUN_005725c0(x, y, distance, angle, slope, layer, level_index_of(player));
 }
 
-// The player's AI's arrays at +0x14c and +0x188, with an index below 32, to
-// the AI's PartAi::set_group_count (which acts only while its player's +0x48 is 2)
+// How many attack and defence groups the AI has, up to 31 (PartAi::set_group_count,
+// which acts only for a computer's player)
 extern "C" void __stdcall FUN_0058d340(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
@@ -452,7 +454,7 @@ extern "C" void __stdcall FUN_0058d400(PlayerPart *player, int index)
 
 extern "C" const char g_defeat_name[];  // Defeat
 extern "C" const char g_defeat_message_key[];  // the key of the text Defeat shows its own player
-extern "C" int g_game_state;            // 2: Defeat shows its text with 0x699970
+extern "C" int g_game_state;            // 2: Defeat shows its text with FUN_00699970
 extern "C" void __stdcall send_game_line(int a);
 extern "C" void __stdcall FUN_00699970(const WCHAR *text);
 extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
@@ -461,8 +463,8 @@ extern "C" class Dialog *__stdcall show_message_box(
     int (__stdcall *procedure)(Dialog *window, unsigned message, int id, int param),
     int *out, class Look *look, Look *text_look, int slides);
 
-// The player defeated, once (the AI's bit 0 at +0x1c4): for the part the
-// game object gives, its mission's +0x78 cleared and a text shown; for the
+// The player defeated, once (the AI's features say whether it's still in): for the part the
+// game object gives, its mission's field_78 cleared and a text shown; for the
 // others, a text with the player's name
 extern "C" void __stdcall Defeat(PlayerPart *player)
 {
@@ -519,7 +521,7 @@ extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name)
     }
 }
 
-// The other four of the AI's arrays, as 0x58d340's
+// The other four of the AI's arrays, as FUN_0058d340's
 extern "C" void __stdcall FUN_0058d380(PlayerPart *player, int index)
 {
     if (player && index >= 0 && index < 32)
@@ -544,7 +546,7 @@ extern "C" void __stdcall FUN_0058d480(PlayerPart *player, int index)
         player->get_ai()->set_group_count(&player->get_ai()->air_defence_groups, index);
 }
 
-// The AI's +0x2a4, when above 200
+// The ticks between the AI's buildings, when above 200
 extern "C" void __stdcall FUN_0058dfc0(PlayerPart *player, int value)
 {
     if (player && value > 200)
@@ -555,7 +557,8 @@ extern "C" const char g_victory_name[];  // Victory
 extern "C" const char g_victory_message_key[];  // the key of the text Victory shows
 
 // The player's victory, for the part the game object gives: its mission's
-// +0x78 set and a text shown, the music for a victory shared or alone (the AI's bit 0 at +0x1c4 is only tested)
+// field_78 set and a text shown, the music for a victory shared or alone (whether
+// it's still in is only tested)
 extern "C" void __stdcall Victory(PlayerPart *player)
 {
     if (player && (player->get_ai()->features & 1)) {
@@ -570,7 +573,8 @@ extern "C" void __stdcall Victory(PlayerPart *player)
                 for (int i = 0; i < 16; i++)
                     if (g_players[i]
                         && g_players[i]->part_in(player->get_level_index())
-                        && g_players[i]->part_in(player->get_level_index())->player->control != 2
+                        && g_players[i]->part_in(player->get_level_index())->player->control
+                           != PLAYER_COMPUTER
                         && !(g_players[i]->part_in(player->get_level_index())->get_ai()->features & 1))
                         another = 1;
                 send_game_line(another ? 1 : 2);
@@ -585,37 +589,39 @@ extern "C" void __stdcall Victory(PlayerPart *player)
         ReportScriptError_V(g_victory_name, player);
 }
 
-extern "C" void __stdcall FUN_005727c0(int a, int b, int c, int d, int e, int f, int level, int g,
-                                       int h);
+extern "C" void __stdcall FUN_005727c0(int x, int y, int distance, int angle, int slope, int layer,
+                                       int level, int steps, int up);
 
-// As 0x5884b0, with eight arguments, to 0x5727c0
-extern "C" void __stdcall FUN_00588510(PlayerPart *player, int a, int b, int c, int d, int e,
-                                       int f, int g, int h)
+// As FUN_005884b0, with eight arguments, to FUN_005727c0
+extern "C" void __stdcall FUN_00588510(PlayerPart *player, int x, int y, int distance, int angle,
+                                       int slope, int layer, int steps, int up)
 {
     if (player == g_interface->get_part())
-        FUN_005727c0(a, b, c, d, e, f, level_index_of(player), g, h);
+        FUN_005727c0(x, y, distance, angle, slope, layer, level_index_of(player), steps, up);
 }
 
-// An object made from its names (0x588800), or 0
+// An object made from its names (FUN_00588800), or 0
 extern "C" CountedObject *__stdcall FUN_00588800(PlayerPart *player, const char *a,
                                                  const char *b, const char *c, const char *d,
                                                  const char *e, const char *f, int g);
 
 // An object made from its names and put on the map for the player's AI;
 // returned if that worked and its bit 2 at +4 is set, else 0
-extern "C" CountedObject *__stdcall FUN_00588630(PlayerPart *player, int x, int y, int a,
-                                                 const char *s1, const char *s2,
-                                                 const char *s3, const char *s4,
-                                                 const char *s5, const char *s6, int g)
+extern "C" CountedObject *__stdcall FUN_00588630(PlayerPart *player, int x, int y, int layer,
+                                                 const char *script, const char *name,
+                                                 const char *first, const char *second,
+                                                 const char *on_first, const char *on_second,
+                                                 int shield)
 {
-    CountedObject *object = FUN_00588800(player, s1, s2, s3, s4, s5, s6, g);
+    CountedObject *object = FUN_00588800(player, script, name, first, second, on_first, on_second,
+                                         shield);
     if (!object)
         return 0;
     object->references++;
     release(object);
     int b, c;
-    if (!player->get_ai()->FUN_00583620(object, a, x, y, &b, &c)
-        && !player->get_ai()->FUN_00583620(object, a, x, y, &b, &c)) {
+    if (!player->get_ai()->FUN_00583620(object, layer, x, y, &b, &c)
+        && !player->get_ai()->FUN_00583620(object, layer, x, y, &b, &c)) {
         release(object);
         return 0;
     }
@@ -627,24 +633,24 @@ extern "C" CountedObject *__stdcall FUN_00588630(PlayerPart *player, int x, int 
     return 0;
 }
 
-extern "C" CountedObject *__stdcall FUN_005885f0(PlayerPart *player, int x, int y, int a,
-                                                 const char *s1, const char *s2,
-                                                 const char *s3, const char *s4,
-                                                 const char *s5, const char *s6)
+extern "C" CountedObject *__stdcall FUN_005885f0(PlayerPart *player, int x, int y, int layer,
+                                                 const char *script, const char *name,
+                                                 const char *first, const char *second,
+                                                 const char *on_first, const char *on_second)
 {
-    return FUN_00588630(player, x, y, a, s1, s2, s3, s4, s5, s6, -1);
+    return FUN_00588630(player, x, y, layer, script, name, first, second, on_first, on_second, -1);
 }
 
-extern "C" void __stdcall FUN_0058d2e0(PlayerPart *player, int a)
+extern "C" void __stdcall FUN_0058d2e0(PlayerPart *player, int count)
 {
-    if (player && a >= 0 && a < 32)
-        player->get_ai()->air_attack_group_units = a;
+    if (player && count >= 0 && count < 32)
+        player->get_ai()->air_attack_group_units = count;
 }
 
-extern "C" void __stdcall FUN_0058d310(PlayerPart *player, int a)
+extern "C" void __stdcall FUN_0058d310(PlayerPart *player, int count)
 {
-    if (player && a >= 0 && a < 32)
-        player->get_ai()->ship_attack_group_units = a;
+    if (player && count >= 0 && count < 32)
+        player->get_ai()->ship_attack_group_units = count;
 }
 
 // The other player's bit among this part's
@@ -655,16 +661,16 @@ extern "C" int __stdcall IsAlly(PlayerPart *player, PlayerPart *other)
     return 0;
 }
 
-extern "C" void __stdcall FUN_0058e230(PlayerPart *player, int a)
+extern "C" void __stdcall FUN_0058e230(PlayerPart *player, int on)
 {
     if (player && player->player)
-        player->player->field_28c = a;
+        player->player->field_28c = on;
 }
 
-extern "C" void __stdcall FUN_0058e280(PlayerPart *player, int a)
+extern "C" void __stdcall FUN_0058e280(PlayerPart *player, int on)
 {
     if (player && player->player)
-        player->player->field_290 = a;
+        player->player->field_290 = on;
 }
 
 extern "C" int __stdcall GetMoneySentToOrbit_1003(PlayerPart *player)
@@ -699,7 +705,7 @@ extern "C" int __stdcall IsPlayer(int number)
     return 0;
 }
 
-// The player of this number to 0x4695b0 for the level, if both are there;
+// The player of this number to FUN_004695b0 for the level, if both are there;
 // else the first player, for level 1
 extern "C" void __stdcall FUN_00572340(int number, int level)
 {
@@ -718,7 +724,7 @@ extern "C" void __stdcall AddResearch(PlayerPart *player, const char *name)
         int index = g_parameters.FUN_004ba6b0(name);
         if (index != -1) {
             player->player->FUN_0046e170(index);
-            if (player->player->control == 2)
+            if (player->player->control == PLAYER_COMPUTER)
                 player->player->get_research_ai()->choose_all_records();
         }
     } else
@@ -729,7 +735,7 @@ extern "C" void __stdcall FUN_0058db40(PlayerPart *player, PlayerPart *other)
 {
     if (player && other) {
         player->player->FUN_0046f960(other->player);
-        if (player->player->control == 2)
+        if (player->player->control == PLAYER_COMPUTER)
             player->player->get_research_ai()->choose_all_records();
     }
 }
@@ -737,7 +743,7 @@ extern "C" void __stdcall FUN_0058db40(PlayerPart *player, PlayerPart *other)
 extern "C" const char g_ai_enable_name[];  // AIEnable
 extern "C" const char g_ai_enable_features2_name[];  // AIEnableFeatures2
 
-// The AI's bit 20 at +0x1c4
+// The AI on or off, a bit of its features
 extern "C" void __stdcall AIEnable(PlayerPart *player, int enable)
 {
     if (player && g_ai_natives_work) {
@@ -751,7 +757,7 @@ extern "C" void __stdcall AIEnable(PlayerPart *player, int enable)
     ReportScriptError_I(g_ai_enable_name, player, enable);
 }
 
-// As AIEnableFeatures, for the AI's +0x1c8 (bits 1 to 30)
+// As AIEnableFeatures, for the AI's features_2 (bits 1 to 30)
 extern "C" void __stdcall AIEnableFeatures2(PlayerPart *player, unsigned features, int enable)
 {
     if (player && g_ai_natives_work) {
@@ -771,23 +777,23 @@ extern "C" const char DAT_007498e4[];
 extern "C" const char DAT_007498ec[];
 extern "C" const char DAT_007498f4[];
 
-// An object of the player's race made at a point (0x588630)
-extern "C" void __stdcall CreateDefaultUnit(PlayerPart *player, int x, int y, int a)
+// An object of the player's race made at a point (FUN_00588630)
+extern "C" void __stdcall CreateDefaultUnit(PlayerPart *player, int x, int y, int layer)
 {
     if (player) {
         switch (player->player->race) {
         case 1:
-            FUN_00588630(player, x, y, a, 0, DAT_007498ec, 0, 0, 0, 0, -1);
+            FUN_00588630(player, x, y, layer, 0, DAT_007498ec, 0, 0, 0, 0, -1);
             break;
         case 2:
-            FUN_00588630(player, x, y, a, 0, DAT_007498f4, 0, 0, 0, 0, -1);
+            FUN_00588630(player, x, y, layer, 0, DAT_007498f4, 0, 0, 0, 0, -1);
             break;
         case 3:
-            FUN_00588630(player, x, y, a, 0, DAT_007498dc, DAT_007498e4, 0, 0, 0, -1);
+            FUN_00588630(player, x, y, layer, 0, DAT_007498dc, DAT_007498e4, 0, 0, 0, -1);
             break;
         }
     } else
-        ReportScriptError_III(g_create_default_unit_name, 0, x, y, a);
+        ReportScriptError_III(g_create_default_unit_name, 0, x, y, layer);
 }
 
 extern "C" int __stdcall FUN_0058dff0(PlayerPart *player)
@@ -993,21 +999,22 @@ extern "C" void __stdcall RussianAttack_420(PlayerPart *player, CountedObject *t
     ReportScriptError_X(g_russian_attack_name, player, SHOWN_ADDRESS(target));
 }
 
-// An object made from its names (0x588800) put at a point through its slot
-// 13; returned if its bit 2 at +4 is then set, else 0. As 0x588630, it's an
+// An object made from its names (FUN_00588800) put at a point through its slot
+// 13; returned if its bit 2 at +4 is then set, else 0. As FUN_00588630, it's an
 // equivalent for the reference taken and given back at once.
-extern "C" CountedObject *__stdcall native_put_at_tile(PlayerPart *player, int x, int y, int a,
-                                                       const char *s1, const char *s2,
-                                                       const char *s3, const char *s4,
-                                                       const char *s5, const char *s6)
+extern "C" CountedObject *__stdcall native_put_at_tile(PlayerPart *player, int x, int y, int layer,
+                                                       const char *script, const char *name,
+                                                       const char *first, const char *second,
+                                                       const char *on_first, const char *on_second)
 {
     MapObject *object =
-        static_cast<MapObject *>(FUN_00588800(player, s1, s2, s3, s4, s5, s6, -1));
+        static_cast<MapObject *>(FUN_00588800(player, script, name, first, second, on_first,
+            on_second, -1));
     if (!object)
         return 0;
     object->references++;
     release(object);
-    object->put_at_tile(x, y, a, 0, 1);
+    object->put_at_tile(x, y, layer, 0, 1);
     if (object->flags & 4) {
         release(object);
         return object;
@@ -1030,12 +1037,12 @@ extern "C" int __stdcall FUN_0058e2a0(PlayerPart *player)
     return 0;
 }
 
-// The first player whose +0x48 is 1: its +0x84, or 0
+// The first person among the players: the money it sent to the orbit, or 0
 extern "C" int __stdcall FUN_00572a60()
 {
     for (int i = 0; i < 16; i++) {
         Player *player = g_players[i];
-        if (player && player->control == 1)
+        if (player && player->control == PLAYER_PERSON)
             return player->money_sent_to_orbit;
     }
     return 0;
@@ -1081,7 +1088,7 @@ extern "C" PlayerPart *__stdcall FUN_0058e1b0(PlayerPart *player)
     return 0;
 }
 
-// An object added to the AI's array at +0x20c, held
+// An object the AI is to attack, held
 extern "C" void __stdcall FUN_0058d690(PlayerPart *player, CountedObject *object)
 {
     if (player && object) {
@@ -1096,10 +1103,10 @@ extern "C" void __stdcall FUN_0058d690(PlayerPart *player, CountedObject *object
 
 // GetScriptUnit_468 with the player's part's last argument given
 extern "C" void __stdcall LS_00588e40(PlayerPart *player, int number, CountedObject *object,
-                                      int a)
+                                      int may_be_off_map)
 {
     if (player) {
-        player->player->LS_00475090(number, object, a);
+        player->player->LS_00475090(number, object, may_be_off_map);
         return;
     }
     ReportScriptError_I(g_get_script_unit_name, 0, number);

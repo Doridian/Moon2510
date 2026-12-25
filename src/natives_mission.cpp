@@ -8,12 +8,14 @@
 #include "mission.h"
 #include "game.h"
 #include "levels.h"
+#include "gamestart.h"
 #include "counted.h"
 #include "scripterror.h"
 #include "looks.h"
 #include "script.h"
 #include "views.h"
 #include "keys.h"
+#include "missionflags.h"
 
 // The natives' names, for their error reports
 extern "C" const char g_get_world_num_name[];  // GetWorldNum
@@ -30,7 +32,7 @@ extern "C" const char g_get_point_z_name[];  // GetPointZ
 extern "C" const char g_enable_end_mission_button_name[];  // EnableEndMissionButton
 
 extern "C" void FUN_005722f0();         // sets DAT_009d08dc and clears DAT_009d08d8
-extern "C" void __stdcall FUN_005722c0(int a, int b);
+extern "C" void __stdcall FUN_005722c0(int first, int second);
 
 // Its level's index; 0 with no level
 extern "C" int __stdcall GetWorldNum(Mission *mission)
@@ -77,9 +79,9 @@ extern "C" PlayerPart *__stdcall GetPlayer(Mission *mission, int number)
 }
 
 // An unnamed native: passes its two words on
-extern "C" void __stdcall FUN_00590740(int a, int b)
+extern "C" void __stdcall FUN_00590740(int first, int second)
 {
-    FUN_005722c0(a, b);
+    FUN_005722c0(first, second);
 }
 
 extern "C" void __stdcall EnableGoal(Mission *mission, int goal, int enabled)
@@ -178,10 +180,10 @@ extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enabl
 {
     if (mission) {
         if (enable) {
-            mission->mission_flags |= 1;
+            mission->mission_flags |= MISSION_END_BUTTON;
             return;
         }
-        mission->mission_flags &= ~1;
+        mission->mission_flags &= ~MISSION_END_BUTTON;
         return;
     }
     ReportScriptError_I(g_enable_end_mission_button_name, 0, enable);
@@ -193,10 +195,10 @@ extern "C" void __stdcall EnableEndMissionButton_872(Mission *mission, int enabl
     if (mission) {
         mission->field_78 = value;
         if (enable) {
-            mission->mission_flags |= 1;
+            mission->mission_flags |= MISSION_END_BUTTON;
             return;
         }
-        mission->mission_flags &= ~1;
+        mission->mission_flags &= ~MISSION_END_BUTTON;
         return;
     }
     ReportScriptError_I(g_enable_end_mission_button_name, 0, enable);
@@ -211,10 +213,10 @@ PlayerPart *Player::part_in(int level)
 
 extern "C" const char g_get_mission_time_name[];  // GetMissionTime
 extern "C" const char g_resources_left_in_money_name[];  // ResourcesLeftInMoney
-extern "C" int g_resource_load;         // ResourcesLeftInMoney divides by it; 0x5912e0 sets it
+extern "C" int g_resource_load;         // ResourcesLeftInMoney divides by it; FUN_005912e0 sets it
 extern "C" int g_money_per_load;        // ResourcesLeftInMoney multiplies by it
-extern "C" int g_computer_level;        // 0x572a00 returns it
-extern "C" int g_campaign_mesh_index;   // 0x572a30 sets it, 0 to 255
+extern "C" int g_computer_level;        // FUN_00572a00 returns it
+extern "C" int g_campaign_mesh_index;   // FUN_00572a30 sets it, 0 to 255
 
 extern "C" int __stdcall GetMissionTime(Mission *mission)
 {
@@ -239,77 +241,85 @@ extern "C" int __stdcall FUN_00572a00()
     return g_computer_level;
 }
 
-extern "C" void __stdcall FUN_00572a30(int a)
+extern "C" void __stdcall FUN_00572a30(int index)
 {
-    if (a >= 0 && a < 256)
-        g_campaign_mesh_index = a;
+    if (index >= 0 && index < 256)
+        g_campaign_mesh_index = index;
 }
 
-extern "C" void __stdcall FUN_005912e0(int a)
+extern "C" void __stdcall FUN_005912e0(int load)
 {
-    g_resource_load = a;
+    g_resource_load = load;
 }
 
 extern "C" const char g_snow_name[];    // Snow
 
-extern "C" void __stdcall Snow(Mission *mission, int a, int b, int c, int d, int e, int f, int g)
+extern "C" void __stdcall Snow(Mission *mission, int x, int y, int radius, int grow, int stay,
+                               int fade, int strength)
 {
     if (mission) {
-        mission->level->FUN_00567f10(a, b, c, d, e, f, g);
+        mission->level->FUN_00567f10(x, y, radius, grow, stay, fade, strength);
         return;
     }
-    ReportScriptError_IIIIIII(g_snow_name, 0, a, b, c, d, e, f, g);
+    ReportScriptError_IIIIIII(g_snow_name, 0, x, y, radius, grow, stay, fade, strength);
 }
 
 extern "C" const char g_create_artefact_name[];  // CreateArtefact
 extern "C" void __stdcall FUN_004165d0(const char *name, int a, int b, int layer, int c, int d, int e);
 
-// Its arguments, and -1, to 0x4165d0; the layer is 0 or 1
-extern "C" void __stdcall CreateArtefact(Mission *mission, const char *name, int a, int b,
-                                         int layer, int c, int d)
+// Its arguments, and -1, to FUN_004165d0; the layer is 0 or 1
+extern "C" void __stdcall CreateArtefact(Mission *mission, const char *name, int x, int y,
+                                         int layer, int script_number, int message_kind)
 {
     if (mission && (layer == 0 || layer == 1)) {
-        FUN_004165d0(name, a, b, layer, c, d, -1);
+        FUN_004165d0(name, x, y, layer, script_number, message_kind, -1);
         return;
     }
-    ReportScriptError_SIIIII(g_create_artefact_name, mission, name, a, b, layer, c, d);
+    ReportScriptError_SIIIII(g_create_artefact_name, mission, name, x, y, layer, script_number,
+                             message_kind);
 }
 
-// Registered without the script's object (flag 1): native_assign and 0x469510
+// Registered without the script's object (flag 1): native_assign and FUN_00469510
 // with some of their arguments fixed
 
-extern "C" void __stdcall native_assign(int a, const char *b, const char *c, const char *d, int e,
-                                        int f, int g, int h, int i, int j, int k, int l, int m,
-                                        int n);
+extern "C" void __stdcall native_assign(int index, const char *mission_name,
+                                        const char *script_name, const char *text_key, int groups,
+                                        int longitude, int latitude, int time_1, int time_2,
+                                        int time_3, int next_1, int next_2, int next_3, int next_4);
 
-extern "C" void __stdcall FUN_00571b20(int a, const char *b, const char *c, const char *d, int e,
-                                       int f, int g, int h, int i, int j)
+extern "C" void __stdcall FUN_00571b20(int index, const char *mission_name, const char *script_name,
+                                       const char *text_key, int groups, int longitude,
+                                       int latitude, int time_1, int time_2, int time_3)
 {
-    native_assign(a, b, c, d, e, f, g, h, i, j, -1, -1, -1, -1);
+    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
+                  time_2, time_3, -1, -1, -1, -1);
 }
 
-extern "C" void __stdcall FUN_00571ae0(int a, const char *b, const char *c, const char *d, int e,
-                                       int f, int g, int h, int i, int j, int k)
+extern "C" void __stdcall FUN_00571ae0(int index, const char *mission_name, const char *script_name,
+                                       const char *text_key, int groups, int longitude,
+                                       int latitude, int time_1, int time_2, int time_3, int next_1)
 {
-    native_assign(a, b, c, d, e, f, g, h, i, j, k, -1, -1, -1);
+    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
+                  time_2, time_3, next_1, -1, -1, -1);
 }
 
 // a 0 to 14, b 1 to 3; the string isn't used
-extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
+extern "C" void __stdcall FUN_005723a0(int number, int race, int by_computer, const char *)
 {
-    if ((b == 1 || b == 2 || b == 3) && a >= 0 && a < 15)
-        FUN_00469510(a, a, b, c ? 0x10 : 0, c == 0, 1, 0);
+    if ((race == 1 || race == 2 || race == 3) && number >= 0 && number < 15)
+        FUN_00469510(number, number, race, by_computer ? PLACE_COMPUTER : 0, by_computer == 0, 1,
+                     0);
 }
 
 extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
 
-extern "C" void __stdcall FUN_00572280(int a, int b, int c)
+extern "C" void __stdcall FUN_00572280(int index, int mission, int player)
 {
-    if (a >= 0 && a < 4) {
-        if (a == 0)
-            DAT_009d0900 = b;
-        if (b < g_mission_count && b >= 0)
-            FUN_00571f70(a, b, c);
+    if (index >= 0 && index < 4) {
+        if (index == 0)
+            DAT_009d0900 = mission;
+        if (mission < g_mission_count && mission >= 0)
+            FUN_00571f70(index, mission, player);
     }
 }
 
@@ -404,32 +414,35 @@ extern "C" void __stdcall damage_area(Level *level, int a, int x, int y, int lay
                                       int b, int c);
 
 // As the area natives, with an amount from 0 to 100
-extern "C" void __stdcall DamageArea(Mission *mission, unsigned a, int x, int y,
-                                     int layer, int b, int c)
+extern "C" void __stdcall DamageArea(Mission *mission, unsigned players, int x, int y,
+                                     int layer, int radius, int amount)
 {
-    if (mission && !(a & 0xffff0000)) {
+    if (mission && !(players & 0xffff0000)) {
         POINT pt = {x, y};
         Level *level = mission->level;
         if (PtInRect(&level->edges, pt) && (layer == 0 || layer == 1)
-            && c >= 0 && c <= 100) {
-            damage_area(mission->level, a, x, y, layer, b, c);
+            && amount >= 0 && amount <= 100) {
+            damage_area(mission->level, players, x, y, layer, radius, amount);
             return;
         }
     }
-    ReportScriptError_IIIIII(g_damage_area_name, mission, a, x, y, layer, b, c);
+    ReportScriptError_IIIIII(g_damage_area_name, mission, players, x, y, layer, radius, amount);
 }
 
-extern "C" int g_levels_taking_part;    // 0x572550 sets it
+extern "C" int g_levels_taking_part;    // FUN_00572550 sets it
 
-extern "C" void __stdcall FUN_00572550(int a)
+extern "C" void __stdcall FUN_00572550(int level_bits)
 {
-    g_levels_taking_part = a;
+    g_levels_taking_part = level_bits;
 }
 
-extern "C" void __stdcall FUN_00571aa0(int a, const char *b, const char *c, const char *d, int e,
-                                       int f, int g, int h, int i, int j, int k, int l)
+extern "C" void __stdcall FUN_00571aa0(int index, const char *mission_name, const char *script_name,
+                                       const char *text_key, int groups, int longitude,
+                                       int latitude, int time_1, int time_2, int time_3, int next_1,
+                                       int next_2)
 {
-    native_assign(a, b, c, d, e, f, g, h, i, j, k, l, -1, -1);
+    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
+                  time_2, time_3, next_1, next_2, -1, -1);
 }
 
 // The text, as a string of the game's, to the game object (GameInterface::show_text)
@@ -443,11 +456,11 @@ extern "C" void __stdcall FUN_005723f0(const char *text)
     }
 }
 
-extern "C" int g_can_choose_mission;    // 0x572540 sets it
+extern "C" int g_can_choose_mission;    // FUN_00572540 sets it
 
-extern "C" void __stdcall FUN_00572540(int a)
+extern "C" void __stdcall FUN_00572540(int can_choose)
 {
-    g_can_choose_mission = a;
+    g_can_choose_mission = can_choose;
 }
 
 extern "C" const char g_is_goal_enabled_name[];  // IsGoalEnabled
@@ -466,78 +479,83 @@ extern "C" int __stdcall IsGoalEnabled(Mission *mission, int goal)
 
 extern "C" void __stdcall FUN_005715d0(int index);  // the table grown to the index
 
-extern "C" void __stdcall native_assign(int a, const char *b, const char *c, const char *d, int e,
-                                        int f, int g, int h, int i, int j, int k, int l, int m,
-                                        int n)
+extern "C" void __stdcall native_assign(int index, const char *mission_name,
+                                        const char *script_name, const char *text_key, int groups,
+                                        int longitude, int latitude, int time_1, int time_2,
+                                        int time_3, int next_1, int next_2, int next_3, int next_4)
 {
-    FUN_005715d0(a);
-    g_mission_entries[a].state_bits = 0;
-    g_mission_entries[a].file_name.assign(c);
-    g_mission_entries[a].field_4.assign(b);
-    look_up_text(&g_mission_entries[a].text, d);
-    g_mission_entries[a].field_10 = e;
-    g_mission_entries[a].field_14 = f;
-    g_mission_entries[a].field_18 = g;
-    g_mission_entries[a].travel_times[0] = h;
-    g_mission_entries[a].travel_times[1] = i;
-    g_mission_entries[a].travel_times[2] = j;
-    g_mission_entries[a].travel_times[3] = k;
-    g_mission_entries[a].travel_times[4] = l;
-    g_mission_entries[a].travel_times[5] = m;
-    g_mission_entries[a].travel_times[6] = n;
+    FUN_005715d0(index);
+    g_mission_entries[index].state_bits = 0;
+    g_mission_entries[index].file_name.assign(script_name);
+    g_mission_entries[index].field_4.assign(mission_name);
+    look_up_text(&g_mission_entries[index].text, text_key);
+    g_mission_entries[index].field_10 = groups;
+    g_mission_entries[index].field_14 = longitude;
+    g_mission_entries[index].field_18 = latitude;
+    g_mission_entries[index].travel_times[0] = time_1;
+    g_mission_entries[index].travel_times[1] = time_2;
+    g_mission_entries[index].travel_times[2] = time_3;
+    g_mission_entries[index].travel_times[3] = next_1;
+    g_mission_entries[index].travel_times[4] = next_2;
+    g_mission_entries[index].travel_times[5] = next_3;
+    g_mission_entries[index].travel_times[6] = next_4;
 }
 
-extern "C" void __stdcall FUN_00571a50(int a, const char *b, const char *c, const char *d, int e,
-                                       int f, int g, int h, int i, int j, int k, int l, int m)
+extern "C" void __stdcall FUN_00571a50(int index, const char *mission_name, const char *script_name,
+                                       const char *text_key, int groups, int longitude,
+                                       int latitude, int time_1, int time_2, int time_3, int next_1,
+                                       int next_2, int next_3)
 {
-    native_assign(a, b, c, d, e, f, g, h, i, j, k, l, m, -1);
+    native_assign(index, mission_name, script_name, text_key, groups, longitude, latitude, time_1,
+                  time_2, time_3, next_1, next_2, next_3, -1);
 }
 
 extern "C" void __stdcall FUN_00571b60(int index, int set)
 {
-    set_entry_bits(index, 0x20, set);
+    set_entry_bits(index, MISSION_IS_OFFERED, set);
 }
 
 extern "C" void __stdcall FUN_00571bb0(int index, int set)
 {
-    set_entry_bits(index, 0x10, set);
+    set_entry_bits(index, MISSION_IS_OPEN, set);
 }
 
-// Bit 5 of every entry whose bits under the mask are these
+// Every entry offered, or no longer, whose groups under the mask are these
 extern "C" void __stdcall FUN_00571c00(unsigned mask, unsigned bits, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if ((g_mission_entries[i].field_10 & mask) == bits)
-            set_entry_bits(i, 0x20, set);
+            set_entry_bits(i, MISSION_IS_OFFERED, set);
 }
 
-// Bit 5 of every entry with any bit of the mask
+// Every entry with any group of the mask
 extern "C" void __stdcall FUN_00571c70(unsigned mask, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if (g_mission_entries[i].field_10 & mask)
-            set_entry_bits(i, 0x20, set);
+            set_entry_bits(i, MISSION_IS_OFFERED, set);
 }
 
 extern "C" void __stdcall FUN_00571cd0(unsigned mask, unsigned bits, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if ((g_mission_entries[i].field_10 & mask) == bits)
-            set_entry_bits(i, 0x10, set);
+            set_entry_bits(i, MISSION_IS_OPEN, set);
 }
 
 extern "C" void __stdcall FUN_00571d40(unsigned mask, int set)
 {
     for (int i = 0; i < g_mission_count; i++)
         if (g_mission_entries[i].field_10 & mask)
-            set_entry_bits(i, 0x10, set);
+            set_entry_bits(i, MISSION_IS_OPEN, set);
 }
 
-// Whether an entry with any bit of the mask has bit 4
+// Whether an entry with any bit of the mask is open
 extern "C" int __stdcall FUN_00571da0(unsigned mask)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) && (g_mission_entries[i].state_bits & 0x10))
+        if ((g_mission_entries[i].field_10 & mask)
+            && (g_mission_entries[i].state_bits & MISSION_IS_OPEN))
             return 1;
     return 0;
 }
@@ -545,7 +563,8 @@ extern "C" int __stdcall FUN_00571da0(unsigned mask)
 extern "C" int __stdcall FUN_00571de0(unsigned mask)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) && (g_mission_entries[i].state_bits & 0x20))
+        if ((g_mission_entries[i].field_10 & mask)
+            && (g_mission_entries[i].state_bits & MISSION_IS_OFFERED))
             return 1;
     return 0;
 }
@@ -553,7 +572,8 @@ extern "C" int __stdcall FUN_00571de0(unsigned mask)
 extern "C" int __stdcall FUN_00571e20(unsigned mask, unsigned bits)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits && (g_mission_entries[i].state_bits & 0x10))
+        if ((g_mission_entries[i].field_10 & mask) == bits
+            && (g_mission_entries[i].state_bits & MISSION_IS_OPEN))
             return 1;
     return 0;
 }
@@ -561,7 +581,8 @@ extern "C" int __stdcall FUN_00571e20(unsigned mask, unsigned bits)
 extern "C" int __stdcall FUN_00571e70(unsigned mask, unsigned bits)
 {
     for (int i = 0; i < g_mission_count; i++)
-        if ((g_mission_entries[i].field_10 & mask) == bits && (g_mission_entries[i].state_bits & 0x20))
+        if ((g_mission_entries[i].field_10 & mask) == bits
+            && (g_mission_entries[i].state_bits & MISSION_IS_OFFERED))
             return 1;
     return 0;
 }
@@ -576,12 +597,12 @@ extern "C" int __stdcall FUN_00571ec0(int index, int which)
 // No check of the index
 extern "C" int __stdcall FUN_00571f20(int index)
 {
-    return g_mission_entries[index].state_bits & 0x10;
+    return g_mission_entries[index].state_bits & MISSION_IS_OPEN;
 }
 
 extern "C" int __stdcall FUN_00571f40(int index)
 {
-    return g_mission_entries[index].state_bits & 0x20;
+    return g_mission_entries[index].state_bits & MISSION_IS_OFFERED;
 }
 
 extern "C" int __stdcall FUN_00571f60()
@@ -592,8 +613,8 @@ extern "C" int __stdcall FUN_00571f60()
 // Bits 0 to 3
 extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
 {
-    if (index < g_mission_count && !(value & ~0xf)) {
-        g_mission_entries[index].state_bits &= ~0xf;
+    if (index < g_mission_count && !(value & ~MISSION_OUTCOME)) {
+        g_mission_entries[index].state_bits &= ~MISSION_OUTCOME;
         g_mission_entries[index].state_bits |= value;
     }
 }
@@ -601,20 +622,20 @@ extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
 extern "C" int __stdcall FUN_00572ae0(int index)
 {
     if (index < g_mission_count)
-        return g_mission_entries[index].state_bits & 0xf;
+        return g_mission_entries[index].state_bits & MISSION_OUTCOME;
     return 0;
 }
 
-// As 0x572280, with -1
+// As FUN_00572280, with -1
 extern "C" int DAT_009d08d4;
 
-extern "C" void __stdcall FUN_00572240(int a, int b)
+extern "C" void __stdcall FUN_00572240(int index, int mission)
 {
-    if (a >= 0 && a < 4) {
-        if (a == 0)
-            DAT_009d0900 = b;
-        if (b < g_mission_count && b >= 0) {
-            FUN_00571f70(a, b, -1);
+    if (index >= 0 && index < 4) {
+        if (index == 0)
+            DAT_009d0900 = mission;
+        if (mission < g_mission_count && mission >= 0) {
+            FUN_00571f70(index, mission, -1);
             DAT_009d08d4 = 1;
         }
     }
@@ -668,10 +689,10 @@ extern "C" unsigned __stdcall FUN_005715c0()
     return g_world_tick;
 }
 
-extern "C" void __stdcall FUN_00572a10(int a)
+extern "C" void __stdcall FUN_00572a10(int time)
 {
-    if (a >= 0 && a <= 0x3fff)
-        FUN_00469930(a);
+    if (time >= 0 && time <= 0x3fff)
+        FUN_00469930(time);
 }
 
 extern "C" const char g_set_console_text_name[];  // SetConsoleText
@@ -691,34 +712,35 @@ extern "C" void __stdcall SetConsoleText(Mission *mission, const char *key)
 
 extern "C" const char g_rain_name[];    // Rain
 
-extern "C" void __stdcall Rain(Mission *mission, int a, int b, int c, int d, int e, int f, int g)
+extern "C" void __stdcall Rain(Mission *mission, int x, int y, int radius, int grow, int stay,
+                               int fade, int strength)
 {
     if (mission) {
-        mission->level->FUN_00567ee0(a, b, c, d, e, f, g);
+        mission->level->FUN_00567ee0(x, y, radius, grow, stay, fade, strength);
         return;
     }
-    ReportScriptError_IIIIIII(g_rain_name, 0, a, b, c, d, e, f, g);
+    ReportScriptError_IIIIIII(g_rain_name, 0, x, y, radius, grow, stay, fade, strength);
 }
 
 extern "C" const char g_create_artefact2_name[];  // CreateArtefact2
 
 // As CreateArtefact, with its own last argument; the mission is only tested
-extern "C" void __stdcall CreateArtefact2(Mission *mission, const char *name, int a, int b,
+extern "C" void __stdcall CreateArtefact2(Mission *mission, const char *name, int x, int y,
                                           int layer, int c, int d, int e)
 {
     if (mission && (layer == 0 || layer == 1)) {
-        FUN_004165d0(name, a, b, layer, c, d, e);
+        FUN_004165d0(name, x, y, layer, c, d, e);
         return;
     }
-    ReportScriptError_SIIIII(g_create_artefact2_name, mission, name, a, b, layer, c, d);
+    ReportScriptError_SIIIII(g_create_artefact2_name, mission, name, x, y, layer, c, d);
 }
 
-extern "C" int g_research_divisor;      // 0x591310 sets it, above 0 only
+extern "C" int g_research_divisor;      // FUN_00591310 sets it, above 0 only
 
-extern "C" void __stdcall FUN_00591310(int a)
+extern "C" void __stdcall FUN_00591310(int divisor)
 {
-    if (a > 0)
-        g_research_divisor = a;
+    if (divisor > 0)
+        g_research_divisor = divisor;
 }
 
 // A file looked up by its name: its path, or the empty string (out
@@ -728,7 +750,7 @@ extern "C" void __stdcall set_movie(const char *name);
 extern "C" void __stdcall FUN_00657bf0(int a);
 extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 
-// The file to 0x5d9c30 if it's found; 0x657b80 either way
+// The file to set_movie if it's found; FUN_00657b80 either way
 extern "C" void __stdcall FUN_005724d0(const char *name)
 {
     if (name) {
@@ -745,14 +767,16 @@ extern "C" void __stdcall FUN_005724d0(const char *name)
 
 // Event n (0 to 8) to the scripts: function 11 + n of the copy at g_campaign_script,
 // and 14 + n of each level's mission's script
-extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
+extern "C" void __stdcall FUN_00572b10(int event, int value_1, int value_2, int value_3,
+                                       int value_4)
 {
-    if (n >= 0 && n <= 8) {
+    if (event >= 0 && event <= 8) {
         if (g_campaign_script)
-            FUN_006ce430(g_campaign_script, n + 12, a, b, c, d);
+            FUN_006ce430(g_campaign_script, event + 12, value_1, value_2, value_3, value_4);
         for (int i = 0; i < 4; i++)
             if (g_levels[i] && g_levels[i]->mission->script)
-                FUN_006ce430(g_levels[i]->mission->script, n + 14, a, b, c, d);
+                FUN_006ce430(g_levels[i]->mission->script, event + 14, value_1, value_2, value_3,
+                             value_4);
     }
 }
 
@@ -761,30 +785,30 @@ extern "C" int __stdcall FUN_00572a50()
     return g_campaign_mesh_index;
 }
 
-extern "C" int DAT_00748e9c;            // 0x5912f0 sets it, above 0 only
+extern "C" int DAT_00748e9c;            // FUN_005912f0 sets it, above 0 only
 
-extern "C" void __stdcall FUN_005912f0(int a)
+extern "C" void __stdcall FUN_005912f0(int divisor)
 {
-    if (a > 0)
-        DAT_00748e9c = a;
+    if (divisor > 0)
+        DAT_00748e9c = divisor;
 }
 
-extern "C" void __stdcall FUN_00571f00(int index, int a)
+extern "C" void __stdcall FUN_00571f00(int index, int ticks)
 {
     if (index < 8)
-        g_campaign_timers[index] = a;
+        g_campaign_timers[index] = ticks;
 }
 
 extern "C" const char g_enable_mission_goals_button_name[];  // EnableMissionGoalsButton
 
-// The mission's +0x7c bit 1
+// Whether the button for the mission's goals is there
 extern "C" void __stdcall EnableMissionGoalsButton(Mission *mission, int enable)
 {
     if (mission) {
         if (enable)
-            mission->mission_flags |= 2;
+            mission->mission_flags |= MISSION_GOALS_BUTTON;
         else
-            mission->mission_flags &= ~2;
+            mission->mission_flags &= ~MISSION_GOALS_BUTTON;
         return;
     }
     ReportScriptError_I(g_enable_mission_goals_button_name, 0, enable);
@@ -834,7 +858,7 @@ extern "C" void __stdcall Wind(Mission *mission, int a, int b, int c, int d, int
 }
 
 
-// A text by its key to 0x6279d0
+// A text by its key to show_message_box
 extern "C" void __stdcall FUN_00572470(const char *key)
 {
     WideText text;
@@ -888,9 +912,9 @@ extern "C" void __stdcall LS_0046b500(int a);
 extern "C" void __stdcall LS_0046b520();
 extern "C" void __stdcall LS_0046b530();
 
-extern "C" void __stdcall LS_00574210(int a)
+extern "C" void __stdcall LS_00574210(int levels)
 {
-    LS_0046b500(a);
+    LS_0046b500(levels);
 }
 
 extern "C" void __stdcall LS_00574220()
@@ -974,32 +998,32 @@ extern "C" void __stdcall LS_00574c50(unsigned bits, int on)
 }
 
 // ShowArea with the last argument given
-extern "C" void __stdcall LS_00593d70(Mission *mission, unsigned a, int x, int y, int layer,
-                                      int b, int c)
+extern "C" void __stdcall LS_00593d70(Mission *mission, unsigned players, int x, int y, int layer,
+                                      int radius, int c)
 {
-    if (mission && !(a & 0xffff0000)) {
+    if (mission && !(players & 0xffff0000)) {
         POINT pt = {x, y};
         Level *level = mission->level;
         if (PtInRect(&level->edges, pt) && (layer == 0 || layer == 1)) {
-            show_area(mission->level, a, x, y, layer, b, c);
+            show_area(mission->level, players, x, y, layer, radius, c);
             return;
         }
     }
-    ReportScriptError_IIIII(g_show_area_name, mission, a, x, y, layer, b);
+    ReportScriptError_IIIII(g_show_area_name, mission, players, x, y, layer, radius);
 }
 
 extern "C" const char g_enable_unit_sounds_name[]; // EnableUnitSounds
 extern "C" const char g_enable_building_sounds_name[]; // EnableBuildingSounds
 extern "C" const char g_get_terrain_type_name[]; // GetTerrainType
 
-// The mission's +0x7c, bits 2 and 3: set for no sounds
+// Whether the messages of its units and its buildings are said
 extern "C" void __stdcall EnableUnitSounds(Mission *mission, int enable)
 {
     if (mission) {
         if (enable)
-            mission->mission_flags &= ~4;
+            mission->mission_flags &= ~MISSION_QUIET_UNITS;
         else
-            mission->mission_flags |= 4;
+            mission->mission_flags |= MISSION_QUIET_UNITS;
         return;
     }
     ReportScriptError_I(g_enable_unit_sounds_name, 0, enable);
@@ -1009,9 +1033,9 @@ extern "C" void __stdcall EnableBuildingSounds(Mission *mission, int enable)
 {
     if (mission) {
         if (enable)
-            mission->mission_flags &= ~8;
+            mission->mission_flags &= ~MISSION_QUIET_BUILDINGS;
         else
-            mission->mission_flags |= 8;
+            mission->mission_flags |= MISSION_QUIET_BUILDINGS;
         return;
     }
     ReportScriptError_I(g_enable_building_sounds_name, 0, enable);

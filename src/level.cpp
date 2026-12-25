@@ -16,7 +16,7 @@ extern "C" DWORD g_terrain_type;
 // By tile set, the light at night and what it is by day
 extern "C" int g_light_of_tile_sets[8][2];
 
-// Makes what's in one of the level's +0x190 records (the last argument -1)
+// Makes what's in one of the level's waiting_effects (the last argument -1)
 extern "C" int __stdcall make_delayed_object(int id, int b, int c, int d, int e, int f, int g);
 
 void Level::FUN_0055d300(Player *player)
@@ -129,14 +129,14 @@ PointTable::Entry *Level::FUN_00562a80(PointTable::Entry *position,
     return position;
 }
 
-void Level::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int g)
+void Level::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int strength)
 {
-    weather.add_rain(x, y, radius, grow, stay, fade, g, -1);
+    weather.add_rain(x, y, radius, grow, stay, fade, strength, -1);
 }
 
-void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int g)
+void Level::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int strength)
 {
-    weather.FUN_0056e3f0(x, y, radius, grow, stay, fade, g);
+    weather.FUN_0056e3f0(x, y, radius, grow, stay, fade, strength);
 }
 
 void Level::FUN_00567f40(int x, int y, int radius, int grow, int stay, int fade, int g,
@@ -271,9 +271,10 @@ int Level::FUN_00568420(int x, int y, int z)
     return weather.is_raining() && g_cell_darkness[y >> 2][x >> 2] >= 0xcc && !z;
 }
 
-void Level::FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks)
+void Level::FUN_00568470(int id, int tile_x, int tile_y, int layer, int script_number,
+                         int message_kind, int ticks)
 {
-    DelayedObject record(id, b, c, d, e, f, ticks);
+    DelayedObject record(id, tile_x, tile_y, layer, script_number, message_kind, ticks);
     int index = waiting_effects.count;
     if (index >= waiting_effects.count)
         array_set_size(&waiting_effects, index + 1);
@@ -367,7 +368,7 @@ int Level::FUN_00561460(unsigned bits)
 }
 
 // One of a cell's objects let go of, and the cell's array once it's empty
-// (0x56cbf0, inline)
+// (ListSlot::let_go_at, inline)
 static __forceinline void remove_from_cell(CellArray **cell, int index)
 {
     List<ByDeleting>::remove_at(*cell, index);

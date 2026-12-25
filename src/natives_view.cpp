@@ -43,15 +43,16 @@ extern "C" const float g_pi;            // pi, as a float (3.1415925), a global 
 
 // The camera of the current view, brought to the level of this index, put
 // at a point; the last two are angles (in 128ths of pi)
-extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level)
+extern "C" void __stdcall FUN_005725c0(int x, int y, int distance, int angle, int slope, int layer,
+                                       int level)
 {
     if (level >= 0 && level < 4 && g_levels[level] && current_view()
         && bring_view_to(g_levels[level], current_view(), 0)) {
         if (current_view())
-            show_surface_or_tunnels(c == 0, current_view(), 0);
+            show_surface_or_tunnels(layer == 0, current_view(), 0);
         take_ground_height_at_once(-1);
-        put_camera((float)x, (float)y, (float)z, a * g_pi / 128,
-                   b * g_pi / 128, -1);
+        put_camera((float)x, (float)y, (float)distance, angle * g_pi / 128,
+                   slope * g_pi / 128, -1);
     }
 }
 
@@ -78,43 +79,43 @@ extern "C" void __stdcall FUN_00572580(int view)
         keep_camera(view);
 }
 
-// As 0x5725c0, through 0x5fc2c0 with two more arguments
-extern "C" void __stdcall FUN_005727c0(int x, int y, int z, int a, int b, int c, int level,
-                                       int d, int e)
+// As FUN_005725c0, through send_camera with two more arguments
+extern "C" void __stdcall FUN_005727c0(int x, int y, int distance, int angle, int slope, int layer,
+                                       int level, int steps, int up)
 {
     if (level >= 0 && level < 4 && g_levels[level] && current_view()
         && bring_view_to(g_levels[level], current_view(), 0)) {
         if (current_view())
-            show_surface_or_tunnels(c == 0, current_view(), 0);
-        send_camera(d, (float)x, (float)y, (float)z, a * g_pi / 128,
-                    b * g_pi / 128, e, -1);
+            show_surface_or_tunnels(layer == 0, current_view(), 0);
+        send_camera(steps, (float)x, (float)y, (float)distance, angle * g_pi / 128,
+                    slope * g_pi / 128, up, -1);
     }
 }
 
-// As 0x5725c0 and 0x5727c0, for a view by its index (-1 the current one)
-extern "C" void __stdcall FUN_005726a0(int x, int y, int z, int a, int b, int c, int level,
-                                       int view)
+// As FUN_005725c0 and FUN_005727c0, for a view by its index (-1 the current one)
+extern "C" void __stdcall FUN_005726a0(int x, int y, int distance, int angle, int slope, int layer,
+                                       int level, int view)
 {
     if (level >= 0 && level < 4 && g_levels[level] && view >= -1 && view < 3
         && view_by_index(view)
         && bring_view_to(g_levels[level], view_by_index(view), 0)) {
         if (current_view())
-            show_surface_or_tunnels(c == 0, current_view(), 0);
+            show_surface_or_tunnels(layer == 0, current_view(), 0);
         take_ground_height_at_once(view);
-        put_camera((float)x, (float)y, (float)z, a * g_pi / 128,
-                   b * g_pi / 128, view);
+        put_camera((float)x, (float)y, (float)distance, angle * g_pi / 128,
+                   slope * g_pi / 128, view);
     }
 }
 
-extern "C" void __stdcall FUN_005728a0(int x, int y, int z, int a, int b, int c, int level,
-                                       int d, int e, int view)
+extern "C" void __stdcall FUN_005728a0(int x, int y, int distance, int angle, int slope, int layer,
+                                       int level, int steps, int up, int view)
 {
     if (level >= 0 && level < 4 && g_levels[level] && view >= -1 && view < 3
         && view_by_index(view)
         && bring_view_to(g_levels[level], view_by_index(view), 0)) {
         if (current_view())
-            show_surface_or_tunnels(c == 0, current_view(), 0);
-        send_camera(d, (float)x, (float)y, (float)z, a * g_pi / 128,
-                    b * g_pi / 128, e, view);
+            show_surface_or_tunnels(layer == 0, current_view(), 0);
+        send_camera(steps, (float)x, (float)y, (float)distance, angle * g_pi / 128,
+                    slope * g_pi / 128, up, view);
     }
 }

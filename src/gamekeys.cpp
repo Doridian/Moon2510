@@ -1,6 +1,6 @@
 // What the keys of a game do (GameInterface, src/game.h): each command, by
-// its number (GameInterface::do_interface_command); the dialogs opened; where the view goes; the groups;
-// and what's forgotten of a level.
+// its number (GameInterface::do_interface_command); the dialogs opened; where
+// the view goes; the groups; and what's forgotten of a level.
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
@@ -48,8 +48,8 @@ extern "C" void __stdcall follow_with_camera(int camera, CountedObject *object);
 extern "C" void __stdcall LS_006072c0(float *x, float *y, float *distance, float *angle,
                                       float *slope, int view);
 extern "C" int __stdcall is_camera_on_surface(int view);  // whether a view shows the surface
-extern "C" int __stdcall FUN_00484b70(int a, int view, int b);
-extern "C" int __stdcall LS_00485b40(int level, int view, int a);
+extern "C" int __stdcall FUN_00484b70(int surface, int view, int again);
+extern "C" int __stdcall LS_00485b40(int level, int view, int again);
 extern "C" void __stdcall show_map(int shown);
 extern "C" void __stdcall show_selection_panel(int shown);
 extern "C" void __stdcall show_other_views(int shown);
@@ -728,7 +728,8 @@ void GameInterface::choose_building_of_kind(int kind, int second)
     }
 }
 
-// --- the question to start again ------------------------------------------------------------------
+// --- the question to start again
+// ------------------------------------------------------------------
 
 extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param);
 
@@ -790,7 +791,8 @@ extern "C" void restart_game()
     text.release();
 }
 
-// --- a command, by its number ----------------------------------------------------------------------
+// --- a command, by its number
+// ----------------------------------------------------------------------
 
 extern "C" WideText g_console_quick_save_message_text;
 extern "C" BYTE g_do_interface_command_statics;

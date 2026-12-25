@@ -26,7 +26,7 @@ extern "C" void __stdcall FUN_00547ac0(int)
 {
 }
 
-// Their argument handed to 0x619740 as text, which formats its arguments
+// Their argument handed to print_console as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
 // string with "%s" (00754e48), an integer with "%d" (Lost Souls' 0075eacc)
 extern "C" void __cdecl print_console(const char *format, ...);
@@ -47,7 +47,7 @@ extern "C" void __stdcall PrintNumber(int value)
 typedef ADDRESS_FIELD(CountedObject) ScriptObject;
 
 // The stream a script's state is saved to or loaded from: read_running_script and
-// write_running_script set it (0x6d1e20) before the script's variables go through it,
+// write_running_script set it (FUN_006d1e20) before the script's variables go through it,
 // each type's through its first helper, given the variable
 extern "C" Stream *g_script_state_stream;
 

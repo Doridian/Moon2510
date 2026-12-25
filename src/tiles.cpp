@@ -14,7 +14,7 @@ extern "C" const Vftable DAT_0072bce4;      // held objects' arrays'
 extern "C" ObjectArray g_transport_buildings;  // the vehicles nearest_reached_region looks through
 
 extern "C" short g_region_search_number;    // the regions seen by the present search have this
-extern "C" WORD DAT_009d08be;               // and the vehicles in 0x5671d0's, plus 0 or 1
+extern "C" WORD DAT_009d08be;               // and the vehicles the last search among them
 
 extern "C" void FUN_005625f0()
 {

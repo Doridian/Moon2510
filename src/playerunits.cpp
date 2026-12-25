@@ -1,4 +1,4 @@
-// A player's objects on the map (Player's +0x29c, src/player.h), as a
+// A player's objects on the map in its special tab (src/player.h), as a
 // level goes
 #include <windows.h>
 #include "player.h"

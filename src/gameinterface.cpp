@@ -1,6 +1,6 @@
 // The game's screen made and laid out: the bar, the map, the two panels, the
 // lines between the views and the views themselves (src/views.h). The
-// console's GameInterface.* commands come here. 0x64e820 to 0x654860.
+// console's GameInterface.* commands come here.
 //
 // g_panels_shown's low bits say how it's laid out: 0 and 1 the side the map
 // and the first panel take (0 the top, 1 the bottom, 2 the left, 3 the
@@ -23,6 +23,7 @@
 #include "console.h"
 #include "port.h"
 #include "gamestate.h"
+#include "playercontrol.h"
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" ScreenState g_panels_shown;
@@ -170,7 +171,7 @@ extern "C" Level *g_map_level;              // the map's level
 extern "C" int FUN_00667cc0();
 extern "C" int FUN_00667d00();
 
-// What the program holds the interface by (4 bytes; vtable 0x75a15c, one slot)
+// What the program holds the interface by (4 bytes; vtable InterfaceHolder, one slot)
 class InterfaceHolder {
 public:
     virtual InterfaceHolder *deleting_destructor(unsigned flags);   // the deleting destructor
@@ -1123,17 +1124,17 @@ static __forceinline void remove_camera(int index)
 }
 
 // Two views' cameras exchanged
-extern "C" void __stdcall swap_views(int a, int b)
+extern "C" void __stdcall swap_views(int one, int other_view)
 {
-    if (a < 0 || a >= 3 || b < 0 || b >= 3)
+    if (one < 0 || one >= 3 || other_view < 0 || other_view >= 3)
         return;
-    int level = level_index(view_level(g_views[a]));
-    int other = level_index(view_level(g_views[b]));
+    int level = level_index(view_level(g_views[one]));
+    int other = level_index(view_level(g_views[other_view]));
     Camera *held = 0;
     for (int i = 0; i < 4; i++) {
-        assign_camera(held, camera_of(g_views[a], i));
-        g_views[a]->set_camera(camera_of(g_views[b], i), i == other, -1);
-        g_views[b]->set_camera(held, i == level, -1);
+        assign_camera(held, camera_of(g_views[one], i));
+        g_views[one]->set_camera(camera_of(g_views[other_view], i), i == other, -1);
+        g_views[other_view]->set_camera(held, i == level, -1);
     }
     Level *current = current_view_level();
     if (current_view())
@@ -1837,7 +1838,7 @@ extern "C" void end_interface()
     FUN_00667d00();
 }
 
-// The object the program holds it by (vtable 0x75a15c)
+// The object the program holds it by (vtable InterfaceHolder)
 InterfaceHolder *InterfaceHolder::construct()
 {
     set_vftable(this, &vftable);
@@ -2240,7 +2241,7 @@ extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *eve
 // Whether a line can go to a player: another one, a person who's still in
 static __forceinline int can_be_told(int player, WORD own)
 {
-    return player != own && g_players[player] && g_players[player]->control != 2
+    return player != own && g_players[player] && g_players[player]->control != PLAYER_COMPUTER
         && g_players[player]->part_in(0)->get_ai()->features & 1;
 }
 

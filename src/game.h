@@ -1,6 +1,5 @@
-// The object at g_interface (GameInterface, 0x81c bytes; constructor
-// 0x47b4b0), made as a game starts (0x46328d, 0x464725, 0x4695dc) and
-// destroyed as it ends. Only what our code calls or reads is declared.
+// The object at g_interface (GameInterface, 0x81c bytes; made as a game
+// starts and destroyed as it ends). Only what our code calls or reads is declared.
 #ifndef E2150_GAME_H
 #define E2150_GAME_H
 
@@ -32,7 +31,7 @@ class Stream;
 struct Vftable;
 template <class T> class Held;          // src/building.h
 
-// Its base: the vtable and one word (constructor 0x6ffb60). The counted
+// Its base: the vtable and one word (constructor SavedObject::construct). The counted
 // base, CountedObject, shares four of its six slots.
 class SavedObject {
 public:
@@ -50,7 +49,7 @@ public:
     DWORD field_4;                      // 0 at first
 };
 
-// The music of a level (0x44 bytes; vtable 0x732ca4; the game's +0x288;
+// The music of a level (0x44 bytes; the game's field_288;
 // src/music.cpp): the race's tracks, played one after another by what goes on
 class LevelMusic : public SavedObject {
 public:
@@ -108,7 +107,8 @@ public:
     virtual int right_clicked_on_map(const Position *position, int a);
     virtual int double_clicked_on_map(const Position *position, int b);
     virtual int interface_message(Dialog *window, unsigned message, int id, int param);
-                                        // the procedure of the game's windows (menu_page_procedure)
+                                        // the procedure of the game's windows
+                                        // (menu_page_procedure)
     virtual void choose_cursors();      // the cursors, by what's selected
     // What's shown and selected of a level, by index, or -1 for all, forgotten;
     // pages: the panel's pages emptied too
@@ -134,7 +134,7 @@ public:
 
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's
-    void show_mission_end();            // 0x571440's, as a mission ends
+    void show_mission_end();            // FUN_00571440's, as a mission ends
     // The interface told of a change in diplomacy between two players, by
     // number: 0 allied, 1 neutral, 2 enemies, 3 an alliance offered, 4 one
     // refused (as src/diplomacy.cpp passes them)
@@ -142,25 +142,26 @@ public:
     void set_console_text(Level *level, const WCHAR *text);
     void set_coloured_console_text(Level *level, int colour, const WCHAR *text);
     void get_end_question(WideText *out);         // the question whether the mission ends
-    PlayerPart *get_part();             // a player's part, its +8: 0x5884b0 acts for it alone
-    void show_text(const ByteText &text);           // 0x5723f0's
+    PlayerPart *get_part();             // the player's part that's shown: FUN_005884b0 acts for it alone
+    void show_text(const ByteText &text);           // FUN_005723f0's
     void set_console_wide_text(Level *level, const WideText &text); // SetConsoleText's
     void set_coloured_console_wide_text(Level *level, int colour, const WideText &text);
         // SetConsoleTextCol's
-    void unit_list_changed(UnitList *unit, CountedObject *object);     // 0x4c6130's
-    int select_too(CountedObject *object);          // 0x5b55a0's, with its flag set
-    int select_alone(CountedObject *object);        // 0x5b55a0's, with it clear
+    void unit_list_changed(UnitList *unit, CountedObject *object);     // FUN_004c6130's
+    int select_too(CountedObject *object);          // FUN_005b55a0's, with its flag set
+    int select_alone(CountedObject *object);        // FUN_005b55a0's, with it clear
 
     // What a player's part (src/part.cpp) tells it while it's shown
     void building_added(Building *building);        // a building added
     void building_removed(Building *building);      // and removed
-    void object_added(CountedObject *object);       // one of +0x30's or +0x284's added
+    void object_added(CountedObject *object);       // a carried building or one of the part's
+                                                    // field_280 added
     void object_removed(CountedObject *object);     // and removed
     void FUN_00489510(Building *building, int a);
     void ask_for_third_music();
     void unit_list_added(UnitList *unit);           // a unit with a list added
     void unit_list_removed(CountedObject *unit);    // and removed
-    void vehicle_added(CActive *vehicle, int kind, CountedObject *building);           // a vehicle added
+    void vehicle_added(CActive *vehicle, int kind, CountedObject *building);  // a vehicle added
     void vehicle_removed(CActive *vehicle);         // and removed
     void research_item_done(int item, int a);       // a research item done
     void record_changed(int id, int other, BYTE change);  // a production record changed
@@ -195,7 +196,7 @@ public:
     void drop_gone_selected();          // what the tick's update does each 15 ticks:
     void drop_gone_from_groups();
     void refresh_status_line();
-    void refresh_levels();              // the levels in +0x324 brought up to date
+    void refresh_levels();              // the levels in levels_to_refresh brought up to date
     void send_player_files();           // the player's files sent to the other machines
     void interface_shown();             // the game shown: a player's files given to it
     int cursor(int index);              // inline: a cursor,
@@ -205,7 +206,7 @@ public:
     void give_up_mouse_action(int a);
     void show_selection_again(int a, int b, int c);  // what the interface shows of it, again
     SelectionCommandArray *get_commands();  // the commands it can be given
-    void mark_level_of(MapObject *object);      // the object's level's bit in +0x328 set
+    void mark_level_of(MapObject *object);      // the object's level's bit in changed_levels set
 
     // An item of a page pressed (src/pages.cpp)
     void press_page_object(CountedObject *object, int a, int ctrl, int shift,
@@ -225,7 +226,7 @@ public:
 
     // The interface's windows and panels
     void close_window();                // as close_building_tip, inline (src/interface.cpp)
-    void close_building_tip();          // the window at +0x388 closed, while +0x394 is above 0
+    void close_building_tip();          // the building's tip closed, while it's shown
     void show_first_tab();              // the first tab chosen, while the panel's shown
     void show_tab(int tab);             // a tab chosen
     void hide_mouse_marks();            // the drag or the order's place no longer shown
@@ -237,20 +238,20 @@ public:
     void show_pause(int paused, int a);     // the pause shown in the console's place
     void show_pause_if_paused(int a);   // the same while it's paused
     void forget_shown_status();         // what the panel shows of the weather and the time again
-    void find_voices();                 // the voices in +0x398 found
+    void find_voices();                 // the voices found
     int set_group_for_made(int group);  // the group a building's vehicles of the kind the mouse
                                         // is over go to: 0 without one
-    void screen_size_changed();         // the screen made in the state 3 (0x64f0f0)
+    void screen_size_changed();         // the screen made in the state 3 (FUN_0064f0f0)
     int press_command_key(int key, int pressed);  // a key's command, given
     void do_interface_command(int command, int pressed, int a);
     void show_next_tab();               // the next tab,
     void show_next_production_tab();    // and the labs' panel's
     void choose_order_cursor(int keys);
-    BuildingGroupsArray *get_building_groups();  // its +0xe8
+    BuildingGroupsArray *get_building_groups();
     int index_in_building_groups(CountedObject *building);  // a building's place in it, or -1
     int index_of_group_button(int group, BuildingGroups *building);  // a group's, for one building
     Level *get_shown_level();           // the level of the part it shows
-    int FUN_0048e330(const ProductionRecord *record);  // 0x5273f0's, by the player's race
+    int FUN_0048e330(const ProductionRecord *record);  // FUN_005273f0's, by the player's race
     void FUN_0048e350(const ProductionRecord *record);  // and switch_later_record's
     void put_in_building_group(CActive *vehicle, Building *building);
     // The tiles the mouse is over or drags over, within the level's edges;
@@ -289,11 +290,11 @@ public:
     // what's selected)
     void give_command(UnitCommand *command, OrderArray *objects);
     // Commands given to what's selected
-    void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
-    void LS_004901b0(BYTE a);           // 0x164
-    void LS_00490220();                 // 0x165
-    void record_orders(int on);         // 0x11a, or 0x11b as it's off again
-    void record_orders_quickly(int on);  // 0x11d, or 0x11e
+    void LS_00490140(BYTE paused);           // 0x163: the research paused or not, and nothing chosen
+    void LS_004901b0(BYTE paused);           // 0x164: the production, the same way
+    void LS_00490220();                 // 0x165: better shields for all buildings
+    void record_orders(int on);         // the orders recorded from now on, or no longer
+    void record_orders_quickly(int on);  // the same for the quick recording
     void show_buildings_tab();          // the buildings' tab chosen, if it has a page
     void show_platoons_tab();           // the units with lists',
     void show_vehicles_tab();           // the vehicles'
@@ -313,8 +314,10 @@ public:
     void command_received(const BYTE *message, int size, int player);  // a command's
     void carry_out_command(PlayerPart *part, UnitCommand *command, ListSlot *objects,
                            int player);  // carried out
-    void read_record_message(const BYTE *message, int size, ProductionRecord *record);  // a record read
-    void player_files_received(const BYTE *message, int size, int player);  // a player's files' ids
+    void read_record_message(const BYTE *message, int size, ProductionRecord *record);  // a record
+                                        // read
+    void player_files_received(const BYTE *message, int size, int player);  // a player's files'
+                                        // ids
     // The ids two dialogs show and what they're called: in a game of several
     // machines something was to be done with them, and nothing is
     void FUN_00494000(IdArray *ids, class WideTextArrayInUse *names);
@@ -325,36 +328,36 @@ public:
     void split_numbers(int split, int *numbers, int count);    // the numbers' low words put
                                         // before their high ones, or back
     // Those an order or a click makes, by the command's type
-    void give_record_command();         // 0xf2
-    void give_record_end_command();     // 0xf3
-    void give_quick_record_command();   // 0xf5
-    void give_quick_record_end_command();  // 0xf6
-    void give_repeat_command();         // 0xf7
-    void give_carry_out_command();      // 0xf4
-    void repeat_recorded_orders();      // 0xf7, while +0x28c is set
-    void carry_out_recorded_orders();   // 0xf4, and +0x28c cleared
-    void give_research_command(int item);  // 0x116: a research item queued
-    void give_research_out_command(int item);  // 0x117
-    void give_research_hold_command(int item);  // 0x118
-    void FUN_0048d450(int a, BYTE b);   // 0x105
-    void FUN_0048d4c0(int a);          // 0x15
-    void offer_alliance(int other);    // 0x11f: an alliance with the player offered
-    void make_neutral(int other);      // 0x11e: the player made neutral
-    void make_enemy(int other);        // 0x11d: and an enemy
-    void answer_alliance_offer(int other, int accept);  // 0x120: the player's offer answered
-    void FUN_0048e050(int a);          // 0x121
-    void FUN_0048e0b0(int a, int b);   // 0x122
-    void FUN_0048e120(TransportOrder a); // 0x123
-    void FUN_0048e1a0(int a);           // 0x126
-    void FUN_0048e240(int a, int b);    // 0x11a
-    void FUN_0048e2c0(int a);           // 0x119
-    void FUN_004865d0(int a);           // 0x9e
-    void FUN_00486640(int a);           // 0x9f
-    void FUN_004866b0(BYTE a);          // 0xa0
-    void make_game_faster();            // 0x9b: the game faster
-    void make_game_slower();            // 0x9c: slower
-    void make_game_normal_speed();      // 0x9d: at its usual speed
-    void switch_pause();                // 0x9a: paused, or let go on
+    void give_record_command();         // COMMAND_BEGIN_RECORD
+    void give_record_end_command();     // COMMAND_END_RECORD
+    void give_quick_record_command();   // COMMAND_BEGIN_QUICK_RECORD
+    void give_quick_record_end_command();  // COMMAND_END_QUICK_RECORD
+    void give_repeat_command();         // COMMAND_REPEAT_RECORD_EXECUTION
+    void give_carry_out_command();      // COMMAND_EXECUTE_RECORD
+    void repeat_recorded_orders();      // the same, while there's a recording
+    void carry_out_recorded_orders();   // the same, and then there's none
+    void give_research_command(int item);  // COMMAND_RESEARCH_ITEM: a research item queued
+    void give_research_out_command(int item);  // 0x153: taken out of the queue
+    void give_research_hold_command(int item);  // 0x154: held back, or no longer
+    void FUN_0048d450(int a, BYTE b);   // COMMAND_PRODUCE
+    void FUN_0048d4c0(int a);          // 0x19, with a player's number
+    void offer_alliance(int other);    // 0x15b: an alliance with the player offered
+    void make_neutral(int other);      // 0x15a: the player made neutral
+    void make_enemy(int other);        // 0x159: and an enemy
+    void answer_alliance_offer(int other, int accept);  // 0x15c: the player's offer answered
+    void FUN_0048e050(int a);          // 0x15d: the selected vehicles given to an ally
+    void FUN_0048e0b0(int a, int b);   // 0x15e: money given to an ally
+    void FUN_0048e120(TransportOrder a); // 0x15f: another script for the selected units
+    void FUN_0048e1a0(int a);           // 0x162: an order from orbit taken back
+    void FUN_0048e240(int a, int b);    // 0x156: a design moved in the list
+    void FUN_0048e2c0(int a);           // 0x155: a design taken off the list
+    void FUN_004865d0(int a);           // 0xac: how many ticks a turn has
+    void FUN_00486640(int a);           // 0xad: how many between two messages
+    void FUN_004866b0(BYTE a);          // 0xae: a machine that's gone
+    void make_game_faster();            // COMMAND_INCREASE_SPEED
+    void make_game_slower();            // COMMAND_DECREASE_SPEED
+    void make_game_normal_speed();      // COMMAND_DEFAULT_SPEED
+    void switch_pause();                // COMMAND_PAUSE: paused, or let go on
 
     PlayerPart *part;                   // the player's part it shows
     ListSlot selected[4];               // what's selected, by level
@@ -392,7 +395,8 @@ public:
     int field_284;                      // 15 at first
     int field_288;
     BYTE recording_state;               // the vehicles held (1) or their orders kept (2): the
-                                        // orders 0xf2 and 0xf5; 0 neither
+                                        // orders COMMAND_BEGIN_RECORD and
+                                        // COMMAND_BEGIN_QUICK_RECORD; 0 neither
     BYTE unknown_28d[3];
     int shown_tab;
     int vehicles_sort;
@@ -429,8 +433,9 @@ public:
     BuildingTip *building_tip;          // a building's tip, held
     int tip_mouse_x;
     int tip_mouse_y;
-    int building_tip_shown;             // above 0 while +0x388's is shown
-    VoiceArray voices;                  // the voices of what's on the map (0x490f90)
+    int building_tip_shown;             // above 0 while the tip is shown
+    VoiceArray voices;                  // the voices of what's on the map
+                                        // (GameInterface::find_voices)
     int field_3ac;
     int paused_by_own;
     NumberBlock last_sent_numbers;      // what the last command sent named (encode_command),

@@ -18,6 +18,7 @@
 #include "index.h"
 #include "race.h"
 #include "objectkind.h"
+#include "playercontrol.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static CountedObject *const g_null_object_player = 0;
@@ -42,7 +43,7 @@ extern "C" WORD g_ground_height[256][256];
 extern "C" WideText g_default_computer_name;
 
 // A player's bits of the 128 by 64 cells of both layers, read and written as
-// one bit a cell (0x46c660, 0x46cda0)
+// one bit a cell (Player::FUN_0046c660, Player::FUN_0046cda0)
 extern "C" unsigned DAT_00767b70[256];
 
 // The orders from the orbit, inline (src/orbit.cpp has the same)
@@ -142,7 +143,7 @@ static __forceinline PlayerPart *new_part()
     return part ? part->construct() : 0;
 }
 
-// Set as alliances change (0x469920 is all it does)
+// Set as alliances change (FUN_00469920 is all it does)
 
 ObjectArray *ObjectArray::construct()
 {
@@ -425,13 +426,13 @@ void Player::give_back_units_limit(int amount)
 }
 
 // Kept only if it's a live vehicle (the bits 0xc00101 of its kind)
-void Player::LS_00475090(int number, CountedObject *object, int a)
+void Player::LS_00475090(int number, CountedObject *object, int may_be_off_map)
 {
     if (number >= 0 && number < 20) {
         if (object && IS_A(object, OBJECT_VEHICLE)
-            && (object->flags & 2 || a)) {
+            && (object->flags & 2 || may_be_off_map)) {
             hold(script_units[number], object);
-            field_23c[number] = a;
+            field_23c[number] = may_be_off_map;
         } else {
             let_go(script_units[number]);
             script_units[number] = 0;
@@ -494,17 +495,17 @@ void Player::FUN_0046ce30()
 }
 
 // Slot 6: the player set up, with a part in each level there is
-int Player::FUN_0046ce50(int bits, int colour, int race, int a, int shown,
+int Player::FUN_0046ce50(int bits, int colour, int race, int how_controlled, int shown,
                          const WCHAR *name)
 {
     player_bit = (WORD)bits;
     number_in_game = lowest_bit((WORD)bits);
     this->colour = colour;
     is_shown = shown;
-    control = a;
+    control = how_controlled;
     if (name)
         name_text.assign(name);
-    else if (a == 1)
+    else if (how_controlled == PLAYER_PERSON)
         share_copy(name_text, g_default_computer_name);
     else
         share_copy(name_text, g_empty_wide_text_kept);
@@ -547,7 +548,7 @@ void Player::FUN_0046d030(Level *level, int base)
 
 // Slot 7, its tick: its parts', the scripts' units no longer on the map let
 // go of, the vehicles that wait for its transport, its orders, its research,
-// the positions kept, and its +0x58's
+// the positions kept, and the money on its way
 int Player::FUN_0046df20(int a)
 {
     if (field_60) {
@@ -851,7 +852,7 @@ void Player::FUN_00472650(int a, int x, int y, int z, int angle, int number,
     }
 }
 
-// The orders of a tick. First the vehicles on their way up (+0x100): one
+// The orders of a tick. First the vehicles on their way up: one
 // whose ticks are over frees its room. Then each order is paid for if its
 // part can, its ticks counted, then those it has with its room taken; it's
 // sent once both are over and there's room (7 in all). One whose orderer has
@@ -1149,15 +1150,15 @@ static __forceinline int level_index(Level *level)
 }
 
 // The time between two levels, by the missions' table: the base's level is 0
-static __forceinline int time_between(int a, int b)
+static __forceinline int time_between(int from, int to)
 {
-    if (a == b)
+    if (from == to)
         return 0;
-    if (a == 0)
-        return g_mission_entries[g_mission_of_level[0]].travel_times[b];
-    if (b == 0)
-        return g_mission_entries[g_mission_of_level[0]].travel_times[a];
-    return g_mission_entries[g_mission_of_level[a]].travel_times[b - 1];
+    if (from == 0)
+        return g_mission_entries[g_mission_of_level[0]].travel_times[to];
+    if (to == 0)
+        return g_mission_entries[g_mission_of_level[0]].travel_times[from];
+    return g_mission_entries[g_mission_of_level[from]].travel_times[to - 1];
 }
 
 int Player::FUN_00472e90(PlayerPart *from, PlayerPart *to)
@@ -1171,7 +1172,7 @@ int Player::FUN_00472e90(PlayerPart *from, PlayerPart *to)
 extern "C" WORD g_ground_height[256][256];
 
 // The ticks until the transport is at the building's height over it, or out
-// of its level: the way up or down at its speed (its entry's +0x7c), then
+// of its level: the way up or down at its speed (its entry's), then
 // the time between the levels
 int Player::FUN_00473190(Building *building)
 {
@@ -1219,7 +1220,7 @@ void Player::FUN_00473630()
     int count;
     int a, b, c;
     PlayerPart *part;
-    if (control != 1)
+    if (control != PLAYER_PERSON)
         return;
     part = parts[0];
     if (!part || !part->FUN_004d0640(&amount) || !part->FUN_004cffe0())
@@ -1299,7 +1300,7 @@ ResearchQueueEntry *ResearchQueueEntry::construct()
 
 // --- the vehicles between its buildings ----------------------------------------
 
-// The first of the buildings kept waiting (+0x98) that's to be served (bit 1)
+// The first of the buildings kept waiting that's to be served (bit 1)
 // taken out, and a vehicle sent for it; the ones before it that aren't any
 // more are dropped
 void Player::send_next_transport()
@@ -1332,9 +1333,9 @@ void Player::send_next_transport()
 }
 
 // A vehicle back from a building, which is taken from those being served
-// (+0x9c): if it's with money it goes on to the building of kind 0x1c, once
+// (field_a0): if it's with money it goes on to the space station, once
 // the way there is over, else another can be sent
-void Player::FUN_004706b0(CActive *a, Building *building, int money)
+void Player::FUN_004706b0(CActive *vehicle, Building *building, int money)
 {
     int i = -1;
     while (List<ByDestructor>::next_live(field_a0, i)) {
@@ -1346,12 +1347,12 @@ void Player::FUN_004706b0(CActive *a, Building *building, int money)
             break;
         }
     }
-    building_transports_by_level[part_index(this, a->player_part())]--;
+    building_transports_by_level[part_index(this, vehicle->player_part())]--;
     if (money && orbit_building) {
-        a->set_player_part(orbit_building->player_part());
+        vehicle->set_player_part(orbit_building->player_part());
         if (!waiting_money_transports)
             waiting_money_transports = (ObjectArray *)new_array((WaitingVehicleArray *)0);
-        add(waiting_money_transports, a);
+        add(waiting_money_transports, vehicle);
         int ticks;
         if (orbit_building) {
             int from = level_index(orbit_building->player_part()->get_level());
@@ -1360,7 +1361,7 @@ void Player::FUN_004706b0(CActive *a, Building *building, int money)
         } else {
             ticks = 0;
         }
-        static_cast<MoneyTransport *>(a)->FUN_00556d00(ticks);
+        static_cast<MoneyTransport *>(vehicle)->FUN_00556d00(ticks);
         if (building && building->flags & 2)
             building->FUN_00423af0();
         return;
@@ -1370,16 +1371,16 @@ void Player::FUN_004706b0(CActive *a, Building *building, int money)
 }
 
 // One of its vehicles destroyed, by its kind
-void Player::FUN_004709e0(CActive *a)
+void Player::FUN_004709e0(CActive *destroyed)
 {
-    MapObject *object = a;
+    MapObject *object = destroyed;
     if (IS_A(object, OBJECT_BUILDING_TRANSPORT)) {
         // with a vehicle that was ordered: its room free once it would be up
-        if (is_below(a) && a->entry_values[0x7c / 4]) {
+        if (is_below(destroyed) && destroyed->entry_values[0x7c / 4]) {
             OrderedVehicle order;
             order.construct_empty();
             order.paying_part = object->player_part();
-            order.travel_ticks = way_up(a) / (a->entry_values[0x7c / 4] * 2);
+            order.travel_ticks = way_up(destroyed) / (destroyed->entry_values[0x7c / 4] * 2);
             order.vehicle_count = 1;
             add(&orders_on_their_way_up, &order);
             order.deleting_destructor(0);
@@ -1390,7 +1391,7 @@ void Player::FUN_004709e0(CActive *a)
         return;
     }
     if ((object->class_bits() & 0x2040101) == 0x2040101) {
-        MoneyTransport *vehicle = static_cast<MoneyTransport *>(a);
+        MoneyTransport *vehicle = static_cast<MoneyTransport *>(destroyed);
         switch (vehicle->entry_values[0x84 / 4]) {
         case 1:
             building_transports_out--;

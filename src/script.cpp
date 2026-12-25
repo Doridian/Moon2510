@@ -160,38 +160,39 @@ extern "C" int __stdcall call_script_handler(RunningScript *copy, int slot)
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int a)
+extern "C" int __stdcall FUN_006ce280(RunningScript *copy, int slot, int value)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
         return 0;
-    return CALL_1(copy, f, a);
+    return CALL_1(copy, f, value);
 }
 
-extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int a, int b, int c)
+extern "C" int __stdcall FUN_006ce2c0(RunningScript *copy, int slot, int value_1, int value_2,
+                                      int value_3)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
         return 0;
-    return CALL_3(copy, f, a, b, c);
+    return CALL_3(copy, f, value_1, value_2, value_3);
 }
 
-extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int a, int b, int c, int d,
-                                      int e)
+extern "C" int __stdcall FUN_006ce300(RunningScript *copy, int slot, int value_1, int value_2,
+                                      int value_3, int value_4, int value_5)
 {
     ScriptFunction f = copy->script.get_script()->handler_function(slot);
     if (!f)
         return 0;
-    return CALL_5(copy, f, a, b, c, d, e);
+    return CALL_5(copy, f, value_1, value_2, value_3, value_4, value_5);
 }
 
-extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int a, int b, int c, int d,
-                                      int e, int f)
+extern "C" int __stdcall FUN_006ce350(RunningScript *copy, int slot, int value_1, int value_2,
+                                      int value_3, int value_4, int value_5, int value_6)
 {
     ScriptFunction g = copy->script.get_script()->handler_function(slot);
     if (!g)
         return 0;
-    return CALL_6(copy, g, a, b, c, d, e, f);
+    return CALL_6(copy, g, value_1, value_2, value_3, value_4, value_5, value_6);
 }
 
 // --- the events ------------------------------------------------------------------
@@ -204,36 +205,38 @@ extern "C" int __stdcall call_script_event(RunningScript *copy, int event)
     return CALL_0(copy, f);
 }
 
-extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int a)
+extern "C" int __stdcall FUN_006ce4b0(RunningScript *copy, int event, int value)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
         return 0;
-    return CALL_1(copy, f, a);
+    return CALL_1(copy, f, value);
 }
 
-extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int a, int b)
+extern "C" int __stdcall FUN_006ce470(RunningScript *copy, int event, int value_1, int value_2)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
         return 0;
-    return CALL_2(copy, f, a, b);
+    return CALL_2(copy, f, value_1, value_2);
 }
 
-extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int a, int b, int c)
+extern "C" int __stdcall FUN_006ce3f0(RunningScript *copy, int event, int value_1, int value_2,
+                                      int value_3)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
         return 0;
-    return CALL_3(copy, f, a, b, c);
+    return CALL_3(copy, f, value_1, value_2, value_3);
 }
 
-extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int a, int b, int c, int d)
+extern "C" int __stdcall FUN_006ce430(RunningScript *copy, int event, int value_1, int value_2,
+                                      int value_3, int value_4)
 {
     ScriptFunction f = copy->script.get_script()->event_function(event);
     if (!f)
         return 0;
-    return CALL_4(copy, f, a, b, c, d);
+    return CALL_4(copy, f, value_1, value_2, value_3, value_4);
 }
 
 // --- the owners --------------------------------------------------------------------
@@ -255,41 +258,41 @@ void Mission::FUN_005b5550()
         call_script_event(script, 13);
 }
 
-void Mission::FUN_005b5560(MapObject *a)
+void Mission::FUN_005b5560(MapObject *vehicle)
 {
     if (script)
-        FUN_006ce4b0(script, 11, ADDRESS_WORD(a));
+        FUN_006ce4b0(script, 11, ADDRESS_WORD(vehicle));
 }
 
-void Mission::FUN_005b5580(MapObject *a)
+void Mission::FUN_005b5580(MapObject *building)
 {
     if (script)
-        FUN_006ce4b0(script, 12, ADDRESS_WORD(a));
+        FUN_006ce4b0(script, 12, ADDRESS_WORD(building));
 }
 
 // The player's part in the mission's level, with a
-int Mission::FUN_005b54f0(int a, int player)
+int Mission::FUN_005b54f0(int number, int player)
 {
     if (!script || !g_players[player])
         return 0;
-    return FUN_006ce470(script, 10, a,
+    return FUN_006ce470(script, 10, number,
                         ADDRESS_WORD(g_players[player]->part_in(level_index(level))));
 }
 
 // The campaign's event 2, with that number first
-extern "C" void __stdcall FUN_005722c0(int a, int b)
+extern "C" void __stdcall FUN_005722c0(int first, int second)
 {
-    FUN_006ce3f0(g_campaign_script, 3, DAT_009d0900, a, b);
+    FUN_006ce3f0(g_campaign_script, 3, DAT_009d0900, first, second);
 }
 
 // The campaign's script's tick, from the world tick (tick_world): the
 // state's function, the timers' events, event 0 with a number start_chosen_mission
-// left (once), and once EndMission has asked for it (0x5722f0 sets
+// left (once), and once EndMission has asked for it (FUN_005722f0 sets
 // DAT_009d08dc), the end of the mission: its event 13, then the
 // campaign's event 1 with EndMission's value
 extern "C" int g_ai_start_mission;      // -1 for none
 extern "C" int DAT_009d08d4;
-extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from 0x572310
+extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from FUN_00572310
 extern "C" int DAT_009d08dc;
 extern "C" int DAT_009d08d0;            // EndMission's value, kept
 extern "C" int g_ended_player_count;

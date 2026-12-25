@@ -1,5 +1,5 @@
 // The levels, the players and the game: made, put in their places and
-// destroyed (0x468ec0 to 0x469b20)
+// destroyed.
 #include <windows.h>
 #include "player.h"
 #include "game.h"
@@ -119,11 +119,11 @@ extern "C" int __stdcall FUN_00469000(Level *level, int index, int number)
     return 1;
 }
 
-extern "C" void __stdcall FUN_00469980(Level *level, int a);
+extern "C" void __stdcall FUN_00469980(Level *level, int everything_goes);
 
 // A level destroyed, or all of them; the current one is what it was, or the
 // last there is
-extern "C" int __stdcall FUN_004691d0(Level *level, int a)
+extern "C" int __stdcall FUN_004691d0(Level *level, int everything_goes)
 {
     Level *current = g_current_level;
     int done = 0;
@@ -133,7 +133,7 @@ extern "C" int __stdcall FUN_004691d0(Level *level, int a)
         if ((each == level && level) || (!level && each)) {
             g_current_level = each;
             each->FUN_00561450();
-            FUN_00469980(g_levels[i], a);
+            FUN_00469980(g_levels[i], everything_goes);
             g_current_level = g_levels[i];
             g_current_level->FUN_0055cdb0();
             if (g_levels[i])
@@ -178,10 +178,10 @@ extern "C" Level *__stdcall FUN_00469370(int width, int height)
     return flat_level(width, height, CALLS_DESTROY);
 }
 
-extern "C" Player *__stdcall FUN_00469510(int number, int colour, int race, int kind, int b, int c,
-                                          const WCHAR *name)
+extern "C" Player *__stdcall FUN_00469510(int number, int colour, int race, int kind, int shown,
+                                          int outlives_level, const WCHAR *name)
 {
-    return make_player(number, colour, race, kind, b, c, name, false);
+    return make_player(number, colour, race, kind, shown, outlives_level, name, false);
 }
 
 extern "C" GameInterface *__stdcall FUN_004695b0(Player *player, int level)
@@ -295,21 +295,21 @@ extern "C" void __stdcall FUN_00469930(int time)
 }
 
 // What's told that a level is going; the players that go with it destroyed
-extern "C" void __stdcall FUN_00469980(Level *level, int a)
+extern "C" void __stdcall FUN_00469980(Level *level, int everything_goes)
 {
     int i;
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->LS_0046e880(level, a);
+            g_players[i]->LS_0046e880(level, everything_goes);
     if (g_map_level == level)
         forget_map_level(level);
     FUN_00658c30(level);
     FUN_005fca60();
     if (g_interface)
-        g_interface->level_destroyed(level, a);
+        g_interface->level_destroyed(level, everything_goes);
     for (i = 0; i < 16; i++)
         if (g_players[i])
-            g_players[i]->FUN_0046d0d0(level, a);
+            g_players[i]->FUN_0046d0d0(level, everything_goes);
     for (i = 0; i < 16; i++)
         if (g_players[i] && !g_players[i]->field_50)
             destroy_player(g_players[i]);

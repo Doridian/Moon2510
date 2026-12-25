@@ -19,6 +19,7 @@
 #include "serial.h"
 #include "stream.h"
 #include "turnflags.h"
+#include "playercontrol.h"
 
 #pragma inline_depth(255)
 
@@ -398,7 +399,7 @@ void GameInterface::FUN_0047c130()
     if (g_turn_flags & TURNS_NETWORK) {
         for (int i = 0; i < PLAYERS; i++) {
             forget_files(&files_by_player[i]);
-            if (g_players[i] && g_players[i]->control == 1)
+            if (g_players[i] && g_players[i]->control == PLAYER_PERSON)
                 files_by_player[i].is_awaited = 1;
         }
         sends_commands = 0;

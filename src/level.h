@@ -18,7 +18,7 @@ class Stream;
 // Storm, 3 MeteorRain, 4 Wind. Rain and snow are in grid cells, the others
 // in tiles. novtable: the ones made on the stack are only ever copied, and
 // the game stores no vtable in those either. Nor does it set the fields a
-// kind has no use for before it copies all of them (0x56e270 to 0x56e910):
+// kind has no use for before it copies all of them (Weather::add_rain to Weather::FUN_0056e910):
 // those hold what the stack had, as ours do.
 class __declspec(novtable) WeatherEffect {
 public:
@@ -53,7 +53,7 @@ public:
     int drift_y;                        // and y
 };
 
-// The effects (0x14 bytes; vtable 0x73aa14)
+// The effects (0x14 bytes; vtable WeatherEffectArray)
 class WeatherEffectArray {
 public:
     virtual unsigned class_bits();
@@ -91,7 +91,7 @@ public:
     int grow_by;
 };
 
-// A level's weather (0x70 bytes; constructor 0x56d820)
+// A level's weather (0x70 bytes; constructor Weather::construct)
 class Weather : public SavedObject {
 public:
     int own_read(Stream *stream);               // slot 1: read, and
@@ -105,7 +105,7 @@ public:
 
     void FUN_0056dcf0();                // the cells' amounts made again
     void FUN_0056dd30(Level *level);
-    int FUN_0056dd40(int a);            // its tick (0x561460 calls it): 1
+    int FUN_0056dd40(int a);            // its tick (Level::FUN_00561460 calls it): 1
     void add_rain(int x, int y, int radius, int grow, int stay, int fade,
                   int strength, int number);        // rain; -1 for a new number
     void FUN_0056e3f0(int x, int y, int radius, int grow, int stay, int fade,
@@ -152,14 +152,16 @@ public:
     int cells_to_be_made;               // set as they stop: the cells are to be made again
     int cell_ticks_left;                // the ticks until they're made again
     int had_snow;                       // whether a unit had snow on it last time
-    int cell_check_ticks;               // the ticks until 0x56f5c0 is asked again (60),
+    int cell_check_ticks;               // the ticks until Weather::FUN_0056f5c0 is asked again
+                                        // (60),
     int wind_ticks_left;                // the winds are put together (90)
     int own_wind_x;                     // how far from its own the wind is, -4 to 4: x,
     int own_wind_y;                     // and y
     int wind_change_ticks;              // the ticks until that changes (20)
     int last_light_time;                // the time of day the light was last looked at for,
                                         // 0 to 255; -1 at first
-    int lightning_entries;              // the parameters' group 0x11 (0x4ba710): the lightnings
+    int lightning_entries;              // the parameters' group 0x11
+                                        // (ParameterDatabase::FUN_004ba710): the lightnings
     int lightning_entry_count;          // how many are in it
     int meteor_entries;                 // the group 0x12: the meteors
     int meteor_count;
@@ -168,10 +170,10 @@ public:
 // The templates' own classes, under those that add reading and writing to
 // them: only their vtables are known
 struct Class_0073a988 { static const Vftable vftable; };    // of PointTable
-struct Class_0073a998 { static const Vftable vftable; };    // of 0x73a968
+struct Class_0073a998 { static const Vftable vftable; };    // of Class_0073a968
 struct Class_0073a9a8 { static const Vftable vftable; };    // of LevelObjectArray
 
-// A level's points by number (0x1c bytes; vtable 0x73a988, then the
+// A level's points by number (0x1c bytes; vtable Class_0073a988, then the
 // level's own PointTable): the shape of MFC's CMap. A point is its x and y
 // from the level's edges in the low two bytes, bit 16, and a word from 17.
 class PointTable {
@@ -295,11 +297,12 @@ struct DelayedObject {
           ticks_left(ticks) {}
 
     int entry_id;                       // the entry's id, -1 at first
-    int field_4;                        // where: make_delayed_object hands these three to its slot 13
+    int field_4;                        // where: make_delayed_object hands these three to its slot
+                                        // 13
     int field_8;
     int field_c;
-    int field_10;                       // and these to its +0x78 and +0x7c
-    int field_14;
+    int field_10;                       // these it's given then: its script's number,
+    int field_14;                       // and its message's kind
     int ticks_left;                     // the ticks left
 };
 
@@ -339,7 +342,7 @@ public:
 };
 
 // One of the steps of a parameters' entry of kind 0x10004, from its
-// value 18 (+0x48)
+// value 18
 struct Type_004b8190 {
     int field_0;                        // the entry of what's made, -1 after the last
     int field_4;                        // when, in ticks
@@ -353,15 +356,15 @@ struct Type_004b7d30 {
     Type_004b8190 field_48[8];
 };
 
-// What the level's array at +0x1a4 holds (0x2c bytes; constructor 0x4b7cd0):
+// What the level's waiting_objects holds (0x2c bytes):
 // steps at a place, each with its own time, from one of the parameters'
-// entries (0x4b7d30 sets it going)
+// entries (TimedSteps::FUN_004b7d30 sets it going)
 class TimedSteps : public CountedObject {
 public:
     static const Vftable vftable;
 
     TimedSteps *construct_called();     // the constructor
-    TimedSteps *construct();            // the same, inline in 0x4b8190
+    TimedSteps *construct();            // the same, inline in TimedSteps::FUN_004b8190
     TimedSteps *own_deleting_destructor(unsigned flags);  // slot 3, the deleting destructor
     // Set going in a level, the current one if it's 0: added to those it asks
     void FUN_004b7d30(int entry, Level *level, const Position *position,
@@ -385,8 +388,8 @@ public:
     int step;                           // which step
 };
 
-// Objects held (0x14 bytes): the level's at +0x1a4, each asked every tick
-// by 0x4b7f40 whether it's still needed
+// Objects held (0x14 bytes): the level's waiting_objects, each asked every tick
+// by TimedSteps::FUN_004b7f40 whether it's still needed
 class LevelObjectArray {
 public:
     virtual unsigned class_bits();
@@ -409,7 +412,7 @@ struct Type_0056d370 {
     CellArray *field_0;
 };
 
-// Numbers of two bytes (0x14 bytes; vtable 0x73a9b8)
+// Numbers of two bytes (0x14 bytes; vtable ShortArray)
 class ShortArray {
 public:
     virtual unsigned class_bits();
@@ -427,7 +430,7 @@ public:
     int grow_by;
 };
 
-// Pointers to pixels (0x14 bytes; vtable 0x73a920): the map view's surfaces',
+// Pointers to pixels (0x14 bytes; vtable PixelPointerArray): the map view's surfaces',
 // g_map_surface_points
 class PixelPointerArray {
 public:
@@ -445,9 +448,9 @@ public:
     int grow_by;
 };
 
-// Those by a number of two bytes (0x1c bytes; vtable 0x73a910), the shape of
+// Those by a number of two bytes (0x1c bytes; vtable TileTable), the shape of
 // MFC's CMap: the terrain's tiles by the kinds of their corners, as its file
-// has them (LoadTerrainDat, 0x562030), at g_tile_table
+// has them (LoadTerrainDat), at g_tile_table
 class TileTable {
 public:
     struct Entry {
