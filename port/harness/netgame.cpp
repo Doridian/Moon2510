@@ -92,22 +92,21 @@ struct Units {
     CActive *any() { return units[chance(count)]; }
 };
 
-// What a building can make: one of the player's records of the kind it makes
-// (as PartAi chooses the building for a record), or -1
-static const int RECORDS = 2000;
-
-static int some_record(const Building *building)
+// What a building can make: one of the player's records of the kinds that its page
+// shows (ProductionPage::refill, src/pages.cpp), or 0
+static const ProductionRecord *some_record(const Building *building)
 {
-    PlayerResearch *research = g_interface->part->player->research;
-    int found = -1, count = 0;
-    for (int id = 0; id < RECORDS; id++) {
-        ProductionRecord *record = research->record_by_id(id);
-        if (!record)
-            continue;
-        int kind = record->kind_flags & 0x20 ? 5 : record->kind_flags & 2 ? 7 : 6;
-        if ((building->building_kind == kind || (kind != 7 && building->building_kind == 0x21))
-            && chance(++count) == 0)
-            found = id;
+    int kind = building->building_kind;
+    int first = kind == 5 ? 1 : kind == 7 ? 2 : 0, last = kind == 0x21 ? 1 : first;
+    if (kind != 5 && kind != 6 && kind != 7 && kind != 0x21)
+        return 0;
+    const ProductionRecord *found = 0;
+    int count = 0;
+    for (int list = first; list <= last; list++) {
+        const ProductionRecordArray &records = g_interface->part->player->research->records[list];
+        for (int i = 0; i < records.count; i++)
+            if (chance(++count) == 0)
+                found = &records.elements[i];
     }
     return found;
 }
@@ -234,8 +233,8 @@ static void give_each_kind(Units &own)
         return;
     select_otherwise(own);
     if (chance(20) == 0) {
-        int id = chance(RECORDS);
-        ProductionRecord *record = g_interface->part->player->research->record_by_id(id);
+        const ProductionRecordArray &records = g_interface->part->player->research->records[chance(3)];
+        const ProductionRecord *record = records.count ? &records.elements[chance(records.count)] : 0;
         if (record) {
             write_design("given", g_interface->part, record);
             if (chance(2))
@@ -307,7 +306,8 @@ static void give_some_order()
                              vehicles.count, buildings.count, others.count);
         for (int i = 0; i < buildings.count && length < 340; i++) {
             const Building *building = static_cast<Building *>(buildings.units[i]);
-            length += sprintf(said + length, " %#x:%d(%d,%d)", building->building_kind, some_record(building),
+            const ProductionRecord *record = some_record(building);
+            length += sprintf(said + length, " %#x:%d(%d,%d)", building->building_kind, record ? record->record_id : -1,
                               building->production_queue.count, building->state);
         }
         strcpy(said + length, "\n");
@@ -315,11 +315,11 @@ static void give_some_order()
     }
     if (buildings.count && chance(4) == 0) {
         Building *building = static_cast<Building *>(buildings.any());
-        int record = some_record(building);
-        if (record < 0)
+        const ProductionRecord *record = some_record(building);
+        if (!record)
             return;
         g_interface->select_only(building, 0);
-        g_interface->FUN_0048d450(record, 1);
+        g_interface->FUN_0048d450(record->record_id, 1);
         return;
     }
     if (!vehicles.count)
