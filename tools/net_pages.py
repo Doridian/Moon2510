@@ -327,6 +327,13 @@ def play(host: Menu, guest: Menu) -> None:
     time.sleep(1)
     if host.ask("page") != HOSTS or host.ask("player 1") == "-":
         raise Bad("the session is closed after a no")
+    for how in (lambda: host.click(int(SESSIONS_AGAIN, 0)), lambda: host.ask("close")):
+        how()
+        time.sleep(1.5)
+        host.click(NO, "box")
+        time.sleep(1)
+        if host.ask("page") != HOSTS or host.ask("player 1") == "-":
+            raise Bad("the session is closed after a no to the button's question, or the window's")
     host.input("key", "Escape")
     time.sleep(1.5)
     host.click(YES, "box")

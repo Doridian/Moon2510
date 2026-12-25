@@ -107,7 +107,7 @@ static void make_network_page(Template &page, const WCHAR *original)
     page.words[OF_COUNT] = 0;
     page.words[OF_STYLE] &= ~HAS_FONT;     // no font follows
     page.words[OF_HEIGHT - 1] = 312;
-    page.words[OF_HEIGHT] = 275;
+    page.words[OF_HEIGHT] = 280;
     page.words.insert(page.words.end(), 3, 0);              // no menu, class or title
     struct {
         int kind;
@@ -117,15 +117,15 @@ static void make_network_page(Template &page, const WCHAR *original)
     } controls[] = {
         {BUTTON, REACHED_BY_KEYS | CHECK_BOX, REACHABLE, 14, 20, 284, 14, "&Allow players from other computers"},
         {LABEL, 0, REACH_SAID, 14, 36, 284, 24, ONLY_HERE},
-        {BUTTON, REACHED_BY_KEYS, HOST, 14, 62, 284, 18, "&Host game"},
-        {BUTTON, FRAME, -1, 7, 7, 298, 80, "Host game"},
-        {LABEL, 0, -1, 14, 107, 284, 12, "Invite:"},
-        {EDIT, REACHED_BY_KEYS, INVITE, 14, 120, 284, 63, ""},
-        {BUTTON, REACHED_BY_KEYS, PASTE, 14, 188, 139, 18, "&Paste"},
-        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 159, 188, 139, 18, "translateNetwork2Join"},
-        {LABEL, 0, SAID, 14, 211, 284, 24, ""},
-        {BUTTON, FRAME, -1, 7, 94, 298, 145, "Join game"},
-        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 247, 298, 20, "translateNetworkBack"},
+        {BUTTON, REACHED_BY_KEYS, HOST, 14, 67, 284, 18, "&Host game"},
+        {BUTTON, FRAME, -1, 7, 7, 298, 85, "Host game"},
+        {LABEL, 0, -1, 14, 112, 284, 12, "Invite:"},
+        {EDIT, REACHED_BY_KEYS, INVITE, 14, 125, 284, 63, ""},
+        {BUTTON, REACHED_BY_KEYS, PASTE, 14, 193, 139, 18, "&Paste"},
+        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 159, 193, 139, 18, "translateNetwork2Join"},
+        {LABEL, 0, SAID, 14, 216, 284, 24, ""},
+        {BUTTON, FRAME, -1, 7, 99, 298, 145, "Join game"},
+        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 252, 298, 20, "translateNetworkBack"},
     };
     for (auto &one : controls) {
         page.add_control(one.kind, one.style, one.id, one.left, one.top, one.width, one.height, one.text);

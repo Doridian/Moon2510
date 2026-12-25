@@ -11,6 +11,7 @@
 //   copy TEXT       the clipboard filled
 //   invite TEXT     the host's page has this for the session's invite; without TEXT the
 //                   session's again
+//   close           the window's close button, as if it were clicked once
 //   player I        the number of the session's player at place I, or -
 //   put out I       that player put out of the session, by the host's program
 #include <errno.h>
@@ -100,6 +101,12 @@ static std::string answer(const std::string &asked)
         return player_at(atoi(rest.c_str()), false);
     if (what == "put" && !rest.compare(0, 4, "out "))
         return player_at(atoi(rest.c_str() + 4), true);
+    if (what == "close") {
+        platform::Event event = {};
+        event.kind = platform::Event::Close;
+        platform::push_event(event);
+        return "asked";
+    }
     if (what == "invite") {
         // The host's page shows this one, or the session's again
         static std::string instead;

@@ -1089,6 +1089,8 @@ static void tell_of_new_host()
             said += name_of(g_host);
         }
     }
+    platform::log_line("the network: the host has left, this machine is %s", g_host == own_number()
+                       ? "the new one" : "a guest of the new one");
     show_message((const WCHAR *)said.c_str());
 }
 
