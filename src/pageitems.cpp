@@ -614,7 +614,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         START_STATIC(DAT_007810e8, DAT_007810f4, 4, FUN_004eb860)
         DAT_007810e8.ref(tip);
         wrap_text(&DAT_007810e8, page->field_240, g_looks[52], -1, 1);
-        const wchar_t *text = DAT_007810e8.buffer->text;
+        const WCHAR *text = DAT_007810e8.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->field_84,
@@ -630,7 +630,7 @@ static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip
         START_STATIC(DAT_007810e4, DAT_007810f4, 8, FUN_004eb830)
         DAT_007810e4.ref(name);
         wrap_text(&DAT_007810e4, page->field_240, g_looks[52], -1, 0);
-        const wchar_t *text = DAT_007810e4.buffer->text;
+        const WCHAR *text = DAT_007810e4.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c
                              : 0x9000000c, &line, button->field_84,
@@ -895,7 +895,7 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         START_STATIC(DAT_007810fc, DAT_00781108, 4, FUN_004ea170)
         DAT_007810fc.ref(&page->field_d4.elements[i]);
         wrap_text(&DAT_007810fc, page->field_240, g_looks[52], -1, 1);
-        const wchar_t *text = DAT_007810fc.buffer->text;
+        const WCHAR *text = DAT_007810fc.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
                          button->field_84, i - page->first_item + 0x6280, g_looks[52]);
@@ -910,7 +910,7 @@ static __forceinline void make_name(ItemPage *page, int i, const RECT &inside, c
         START_STATIC(DAT_007810f8, DAT_00781108, 8, FUN_004ea140)
         DAT_007810f8.ref(&page->field_c0.elements[i]);
         wrap_text(&DAT_007810f8, page->field_240, g_looks[52], -1, 0);
-        const wchar_t *text = DAT_007810f8.buffer->text;
+        const WCHAR *text = DAT_007810f8.buffer->text;
         label->make_text(text,
                          page->FUN_0071f1df_s64() ? 0x9080000c : 0x9000000c, &line,
                          button->field_84, i - page->first_item + 0x6280, g_looks[52]);
