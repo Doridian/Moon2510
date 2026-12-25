@@ -144,10 +144,11 @@ static __forceinline void empty_text(WideText &to)
 
 void UnitList::FUN_004c15a0(WideText *out)
 {
-    if ((int)(entry_id & 0xffff) < g_parameters.groups.elements[(int)entry_id >> 16].entry_count) {
+    int id = entry_id;
+    if ((id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count) {
         ByteText key;
         key.make(DAT_007457f0);
-        key.append(g_parameters.entry_by_id(entry_id)->field_4);
+        key.append(g_parameters.entry_by_id(id)->field_4);
         if (!look_up_text(out, key.buffer->text))
             empty_text(*out);
         key.release();

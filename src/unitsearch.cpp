@@ -721,12 +721,9 @@ int CActive::FUN_0040df70(UnitCommand *command)
     return 0;
 }
 
-// Whether a command's target is of a level
-static __forceinline int is_in(CountedObject *const &target, const Level *level)
-{
-    return target && ((MapObject *)target)->player_part()
-        && ((MapObject *)target)->player_part()->get_level() == level;
-}
+// Whether a command's target is of a level; where it's kept is read again each time
+#define IS_IN(target, level) ((target) && ((MapObject *)(target))->player_part() \
+                              && ((MapObject *)(target))->player_part()->get_level() == (level))
 
 void CActive::FUN_0040c510(Level *level)
 {
@@ -739,13 +736,13 @@ void CActive::FUN_0040c510(Level *level)
             }
         }
     }
-    if (command && is_in(command->target_object, level))
+    if (command && IS_IN(command->target_object, level))
         clear(command, DAT_0072b6d8);
-    if (is_in(field_cc, level))
+    if (IS_IN(field_cc, level))
         clear(field_cc, DAT_0072b6d8);
     int count = commands.count;
     for (i = 0; i < count;) {
-        if (is_in(((UnitCommand *)commands.elements[i])->target_object, level)) {
+        if (IS_IN(((UnitCommand *)commands.elements[i])->target_object, level)) {
             List<Inline>::remove_at(&commands, i);
             if (i == command_index)
                 command_index = -1;
