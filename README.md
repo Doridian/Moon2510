@@ -33,8 +33,8 @@ all the same: few people have played it.
 
 On Linux, with an install of Lost Souls and these:
 
-- gcc with its 32-bit libraries, and the 32-bit libraries of X11, OpenGL, zlib
-  and FreeType
+- gcc, and the libraries of X11 (with XInput), OpenGL, zlib and FreeType with
+  their headers
 - Python 3.12 or later, and Ghidra 11.4 or later with JDK 21 (the build reads
   tables out of your copy of the game with it)
 - Go 1.26 or later, for multiplayer; without it everything else still builds
