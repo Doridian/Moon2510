@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
 
 all: check
 
@@ -303,6 +303,11 @@ turns-check:
 # what other machines send before a game, good and changed, looked through by the port's checks (docs/NETPLAY.md)
 setup-check:
 	$(PY) tools/setup_check.py
+
+# sessions whose players haven't the same game, and files asked for (docs/NETPLAY.md, "The same game");
+# after tools/port.py link --bits 64 (and 32) --window x11 --harness
+same-check:
+	$(PY) tools/same_check.py --bits 64,32
 
 # the orders of played games and recordings through the port's check of orders: none refused (docs/NETPLAY.md)
 orders-check:

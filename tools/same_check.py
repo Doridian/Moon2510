@@ -102,8 +102,8 @@ class Files:
 
 
 class Session:
-    def __init__(self, name: str, bits: list[int], hub: netplay.Hub) -> None:
-        self.name, self.bits, self.hub = name, bits, hub
+    def __init__(self, name: str, bits: list[int], hub: netplay.Hub, shots: Path | None) -> None:
+        self.name, self.bits, self.hub, self.shots = name, bits, hub, shots
         self.programs: list[netplay.Program] = []
 
     def add(self, files: dict[str, bytes], extra: dict[str, str]) -> netplay.Program:
@@ -132,10 +132,13 @@ class Session:
     def plays(self, i: int) -> bool:
         return "part in the session is 0xc" in self.log(i) or "part in the session is 0xd" in self.log(i)
 
-    def stop(self, shots: Path | None) -> None:
-        if shots:
-            for program in self.programs:
-                program.picture(shots / f"{self.name}-{program.index}.png")
+    def pictures(self, after: str = "") -> None:
+        for program in self.programs if self.shots else []:
+            assert self.shots
+            program.picture(self.shots / f"{self.name}{after}-{program.index}.png")
+
+    def stop(self) -> None:
+        self.pictures()
         for program in self.programs:
             program.stop()
 
@@ -158,6 +161,7 @@ def somebody_differs(it: Session, files: Files) -> None:
         it.says(1, here)
         it.says(0, told)
         time.sleep(3)
+        it.pictures("-told")
         if it.plays(0) or it.plays(1):
             raise Bad("a game has begun")
     it.add(files.map, {})
@@ -236,7 +240,7 @@ def main() -> int:
     for name in args.only.split(","):
         with tempfile.TemporaryDirectory(prefix="same") as directory:
             it = Session(name, list(itertools.islice(itertools.cycle(int(b) for b in args.bits.split(",")), 3)),
-                         netplay.Hub(f"{directory}/hub"))
+                         netplay.Hub(f"{directory}/hub"), args.shots)
             try:
                 CHECKS[name](it, files)
                 print(f"same_check: {name}: as it should be", flush=True)
@@ -244,7 +248,7 @@ def main() -> int:
                 bad += 1
                 print(f"same_check: {name}: {e}", flush=True)
             finally:
-                it.stop(args.shots)
+                it.stop()
     print(f"same_check: {bad} of {len(args.only.split(','))} went wrong")
     return int(bool(bad))
 

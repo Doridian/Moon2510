@@ -4,6 +4,7 @@
 //   MOON_TAKE_OFF=TICK  from that tick on every building with a place for weapons gets
 //                       one with something on it, and once it has it only that is taken
 //                       off, by an order like the dialog's. Told in the harness's log.
+//   MOON_TAKE_OFF_AT_ONCE=1  none of the buildings has a mount that turns round for that
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +22,7 @@
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
 
 enum { PLACES = 4, PLACE_MASK = 0x6c / 4, FITS = 0x3c / 4, TAKES = 0x40 / 4 };  // values of entries
+enum { CHANGES = 0xb8 / 4, ITS_CHANGES = 0xc0 / 4 };     // (Building::FUN_0042f840)
 enum { WEAPON_KIND = 0x102, UPPER = 2, BOTH = 3, NOTHING = -1, MANY = 40 };
 
 struct Tried {
@@ -87,6 +89,8 @@ static int put_on_all(Tried *tried)
                 if (upper == NOTHING)
                     continue;
                 building->player_part()->money = 1000000;
+                if (getenv("MOON_TAKE_OFF_AT_ONCE"))
+                    ((DWORD *)building->entry_values)[CHANGES] = ((DWORD *)building->entry_values)[ITS_CHANGES] = NOTHING;
                 tried[count] = {building, player, place, weapon, 0};
                 ++building->references;
                 order(tried[count++], BOTH, weapon, upper);

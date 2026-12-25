@@ -636,9 +636,10 @@ Two more lie outside the queue:
   machines of a network game with it, as each carries the order out: its own code run in the
   emulator faults on reading that entry, or, if there's something to read there, on the
   object that wasn't made. A building whose weapon doesn't turn has the same fault in
-  `CActive::FUN_00410d60`; there it's caught, and the device is off. The port only takes it off,
-  in both (`MOON_TAKE_OFF=TICK`, port/harness/device.cpp, has the harness do it with
-  every building of a game).
+  `CActive::FUN_00410d60`, by the order itself. The port only takes it off, in both.
+  `MOON_TAKE_OFF=TICK` (port/harness/device.cpp) has the harness do it with every
+  building of a game: a mission's 15 weapons stay and lose what was on them. Without the
+  mends the port crashes at the first, either way.
 - **Ready before it has looked.** The original's guest says that it lacks nothing before
   it has compared the host's game with its own files, and one that was ready for
   one map stays so when the host takes another. The port's guest says so only
