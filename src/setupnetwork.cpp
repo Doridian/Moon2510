@@ -2258,9 +2258,8 @@ static __forceinline void tell_session(const char *format)
     ByteText name;
     ByteText *its = coded_text(&name, DAT_00a3e690.buffer->text, 4);
     ByteText program;
-    format_bytes(&line, format,
-                 FUN_006fcb80(&program, &file_id("LostSouls.exe", false))->buffer->text,
-                 its->buffer->text, session.buffer->text);
+    ByteText *own = FUN_006fcb80(&program, &file_id("LostSouls.exe", false));
+    format_bytes(&line, format, own->buffer->text, its->buffer->text, session.buffer->text);
     program.release();
     name.release();
     id.release();

@@ -180,20 +180,21 @@ int ItemPage::FUN_004e5790(const RECT *rect)
             FUN_0071f1df_s55(first_item + i, &field_158.elements[(first_item + i) * 9]); \
         field_180.elements[first_item + i] = 1;                                \
     }                                                                          \
+    Mesh **meshes = field_158.elements;                                        \
     if (DAT_0078143c)                                                          \
         item_buttons.elements[i]->FUN_0062ec80(                                \
-            &field_158.elements[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i), \
-            DAT_0074655c, DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);      \
+            &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),   \
+            DAT_0074655c, DAT_00746554, DAT_00746558, DAT_00781440, DAT_00746560);\
     else {                                                                     \
         const Type_004e4970 *look = field_16c.elements[first_item + i];        \
         if (look)                                                              \
             item_buttons.elements[i]->FUN_0062ec80(                            \
-                &field_158.elements[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),    \
-                look->field_0[2], look->field_0[0], look->field_0[1], look->field_0[3],         \
+                &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),\
+                look->field_0[2], look->field_0[0], look->field_0[1], look->field_0[3],\
                 look->field_0[4]);                                             \
         else                                                                   \
             item_buttons.elements[i]->FUN_0062ec80(                            \
-                &field_158.elements[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),    \
+                &meshes[(first_item + i) * 9], FUN_0071f1df_s56(first_item + i),\
                 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);                                 \
     }
 
