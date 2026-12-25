@@ -70,6 +70,8 @@ std::string trimmed(const std::string &text)
                                      : text.substr(from, text.find_last_not_of(" \t\r") - from + 1);
 }
 
+// A line of the file: a setting, or one that's kept as it is (a comment, an
+// empty one, one that isn't understood)
 Line line_of(const std::string &text)
 {
     Line kept;
@@ -96,12 +98,13 @@ Line line_of(const std::string &text)
     return line;
 }
 
+// The player's settings into their file
 bool write_file()
 {
     if (player_file.empty())
         return true;
     std::string text;
-    for (const Section &section : roots[0].sections) {
+    for (const Section &section : of(Root::Player).sections) {
         if (!section.key.empty())
             text += "[" + section.key + "]\n";
         for (const Line &line : section.lines) {
@@ -129,12 +132,12 @@ bool write_file()
     return true;
 }
 
-bool holds(const std::string &text, const char *refused)
+bool is_free_of(const char *refused, const std::string &text)
 {
     return text.find_first_of(refused) == std::string::npos && text.find('\0') == std::string::npos;
 }
 
-bool good_key(const std::string &key) { return !key.empty() && holds(key, "\r\n]") && trimmed(key) == key; }
+bool good_key(const std::string &key) { return !key.empty() && is_free_of("\r\n]", key) && trimmed(key) == key; }
 
 Section *section_for(Settings &settings, const std::string &key)
 {
@@ -146,23 +149,9 @@ Section *section_for(Settings &settings, const std::string &key)
     return section;
 }
 
-}
-
-bool settings_start(const std::string &file)
+// The file's text into sections, in its order
+void read_sections(Settings &settings, const std::string &text)
 {
-    std::lock_guard<std::mutex> held(lock);
-    roots[0].sections.assign(1, Section());
-    player_file = file;
-    FILE *open = fopen(file.c_str(), "rb");
-    if (!open)
-        return access(file.c_str(), F_OK) != 0;
-    std::string text;
-    char block[4096];
-    size_t got;
-    while ((got = fread(block, 1, sizeof block, open)) > 0)
-        text.append(block, got);
-    bool good = !ferror(open);
-    fclose(open);
     std::string key;
     for (size_t at = 0; at < text.size();) {
         size_t end = text.find('\n', at);
@@ -178,11 +167,32 @@ bool settings_start(const std::string &file)
             section = plain(trimmed(bare.substr(1, bare.size() - 2)).c_str());
         if (!section.empty()) {
             key = section;
-            section_for(roots[0], key);
+            section_for(settings, key);
         } else {
-            section_for(roots[0], key)->lines.push_back(line_of(line));
+            section_for(settings, key)->lines.push_back(line_of(line));
         }
     }
+}
+
+}
+
+bool settings_start(const std::string &file)
+{
+    std::lock_guard<std::mutex> held(lock);
+    Settings &player = of(Root::Player);
+    player.sections.assign(1, Section());
+    player_file = file;
+    FILE *open = fopen(file.c_str(), "rb");
+    if (!open)
+        return access(file.c_str(), F_OK) != 0;
+    std::string text;
+    char block[4096];
+    size_t got;
+    while ((got = fread(block, 1, sizeof block, open)) > 0)
+        text.append(block, got);
+    bool good = !ferror(open);
+    fclose(open);
+    read_sections(player, text);
     return good;
 }
 
@@ -200,8 +210,8 @@ bool write_setting(Root root, const char *key, const char *name, const Setting &
 {
     std::string path = plain(key);
     std::string called = trimmed(name);
-    if (!good_key(path) || called.empty() || called != name || !holds(called, "\r\n=")
-        || strchr(";#[", called[0]) || (value.is_text && !holds(value.text, "\r\n")))
+    if (!good_key(path) || called.empty() || called != name || !is_free_of("\r\n=", called)
+        || strchr(";#[", called[0]) || (value.is_text && !is_free_of("\r\n", value.text)))
         return false;
     std::lock_guard<std::mutex> held(lock);
     Section *section = section_for(of(root), path);
