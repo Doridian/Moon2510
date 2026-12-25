@@ -93,8 +93,9 @@ extern "C" WORD g_player_stakes[GRID_WIDTH * GRID_WIDTH];  // by cell, the playe
                                         // something in it
 extern "C" int g_circle_columns[32][64][2];  // a circle's rows, as in src/unitbase.cpp
 
-// What it does to the vehicles and the buildings around it, by its bits: its
-// own part's or enemies' told one of six things
+// What it does to the vehicles and the buildings around it, by its bits: 1
+// raises its friends' rank, 2 shows its part all others, 4 jams the enemies, 8
+// hides its friends, 0x10 speeds up their repair and 0x20 their shields
 void EquipmentMount::FUN_00497a30()
 {
     PlayerPart *part = owner_part();

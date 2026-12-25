@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "array.h"
+#include "meshflags.h"
 #include "meshtext.h"
 #include "stream.h"
 #include "terrain.h"
@@ -264,7 +265,7 @@ int GeometryMesh::read_slots(Stream *stream, MeshNode *node)
             slot(g_slot_kinds[j].first_slot + number).direction = direction;
             slot(g_slot_kinds[j].first_slot + number).angle = value;
             if (g_slot_kinds[j].is_spot_light)
-                node->node_flags |= 0x1000 << (number - 1);
+                node->node_flags |= NODE_FIRST_SPOT << (number - 1);
             found = 1;
             if (g_slot_kinds[j].has_floats)
                 set_place(points_of_slots[number - 1], x, -y, z);
@@ -291,12 +292,12 @@ double GeometryMesh::top_height()
     int level = 0;                      // nothing uses it
     const MeshNode *above = 0;
     for (const MeshNode *node = &first_node; node; above = node, node = node->next) {
-        if (node->node_flags & 0xff) {
-            level -= node->node_flags & 0xff;
-            for (int ends = node->node_flags & 0xff; ends; ends--)
+        if (node->node_flags & NODE_LEVELS_CLOSED) {
+            level -= node->node_flags & NODE_LEVELS_CLOSED;
+            for (int ends = node->node_flags & NODE_LEVELS_CLOSED; ends; ends--)
                 array_set_size(&heights, heights.count - 1);
         }
-        if (node->node_flags & 0x800) {
+        if (node->node_flags & NODE_OPENS_LEVEL) {
             level++;
             if (above) {
                 float height = heights.elements[heights.count - 1] + above->position[2];
@@ -636,14 +637,14 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
                 int barrel = (int)(atof(g_mesh_line + 7) * (128 / 3.14159));
                 if (barrel) {
                     node->barrel_angle = barrel;
-                    node->node_flags |= 0x200;
+                    node->node_flags |= NODE_IS_BARREL;
                 }
             } else if (!_strnicmp(g_mesh_line, "ViewerFaced", 11)) {
                 if (atoi(g_mesh_line + 12))
-                    node->node_flags |= 0x100;
+                    node->node_flags |= NODE_FACES_CAMERA;
             } else if (!_strnicmp(g_mesh_line, "Rotor", 5)) {
                 if (atoi(g_mesh_line + 6))
-                    node->node_flags |= 0x400;
+                    node->node_flags |= NODE_IS_ROTOR;
             } else if (!_strnicmp(g_mesh_line, "VertexList", 10)) {
                 if (!read_positions(stream, &positions.field_0))
                     return 0;
@@ -670,7 +671,7 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
                 if (inner)
                     inner->construct_called();
                 last_node(node)->next = inner;
-                inner->node_flags |= 0x800;
+                inner->node_flags |= NODE_OPENS_LEVEL;
                 inner->node_flags |= *closed;
                 *closed = 0;
                 if (!read_objects(stream, inner, textures, closed))
@@ -741,7 +742,7 @@ int GeometryMesh::read_objects(Stream *stream, MeshNode *node,
             float z = rounded(exact);
             float scale = rounded(1.0 / sqrt(added(exact * z, y * y, x * x)));
             if (z * scale > 0.5f)
-                made_face->face_flags |= 2;
+                made_face->face_flags |= FACE_LOOKS_UP;
             face++;
         }
         animation_places = 0;

@@ -108,8 +108,8 @@ public:
     BYTE field_1b;
     TextureImageArray texture_images;   // its images
     Class_0073ae60 field_30;
-    DWORD texture_flags;                // the .tex's flags: 8 and 0x20 its u moves by g_texture_clock;
-                                        // 0x40 not lit; 0x80 its faces drawn last
+    DWORD texture_flags;                // by the .tex's flags: how it moves, whether it's lit and
+                                        // whether it has alpha (src/meshflags.h)
     BYTE unknown_48[0x54 - 0x48];
     int field_54;                       // 0
     int field_58;                       // 0
@@ -380,7 +380,7 @@ public:
 // A mesh by its name, held: kept in a table by name, loaded if it isn't there
 extern "C" Mesh *__stdcall load_mesh(const char *name);
 
-// A face: three of its node's vertices, and flags (1; 2: it faces up)
+// A face: three of its node's vertices, and flags (src/meshflags.h)
 struct MeshFace {
     WORD vertices[3];
     WORD face_flags;
@@ -602,9 +602,8 @@ public:
     unsigned vertices;                  // the vertices
     BYTE unknown_18[0x24 - 0x18];
     MeshNode *next;                     // the next node, or 0
-    DWORD node_flags;                   // the levels closed before it (the low byte), and bits:
-                                        // 0x200 the barrel, 0x800 it opens a level, 0x1000 << n
-                                        // the spot n is on it
+    DWORD node_flags;                   // the levels closed before it (the low byte), and bits
+                                        // (src/meshflags.h)
     Texture *texture;                   // the texture
     MeshFaceArray faces;                // the faces
     MeshVectorArray scales;             // the scales, one a frame

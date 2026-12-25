@@ -54,7 +54,7 @@ public:
 // Its base
 class BuildingReachArrayBase { public: static const Vftable vftable; };
 
-// What one order marks (0x6c bytes; constructor 0x5376c0)
+// What one order marks (0x6c bytes)
 class __declspec(novtable) OrderMark {
 public:
     virtual OrderMark *deleting_destructor(unsigned flags);  // the deleting destructor
@@ -92,7 +92,7 @@ public:
     MapObject *target;                  // the target, held
 };
 
-// The marks (0x14 bytes; constructor 0x53f090)
+// The marks (0x14 bytes)
 class __declspec(novtable) OrderMarkArray {
 public:
     virtual unsigned class_bits();
@@ -117,8 +117,7 @@ public:
 // Its base
 class OrderMarkArrayBase { public: static const Vftable vftable; };
 
-// One unit's, or the player's buildings ordered (0x30 bytes; constructor
-// 0x537d20)
+// One unit's, or the player's buildings ordered (0x30 bytes)
 class __declspec(novtable) OrderedUnitMarks {
 public:
     virtual OrderedUnitMarks *deleting_destructor(unsigned flags);  // the deleting destructor
@@ -164,7 +163,8 @@ public:
 class OrderedUnitMarksArrayBase { public: static const Vftable vftable; };
 
 // Where the interface shows an order's place: a building's to be put, a
-// line's, an area's (0xac bytes; vtable 0x736788; the game's +0x3c)
+// line's, an area's (0xac bytes; a member of the game's interface and of
+// the map editor)
 class __declspec(novtable) OrderMarks {
 public:
     virtual OrderMarks *deleting_destructor(unsigned flags);  // the deleting destructor
@@ -177,28 +177,29 @@ public:
     void remake();                      // all of them again, the pictures too
     void let_go();                      // nothing held any more
     void set_part(PlayerPart *part);            // another player's part's
-    void FUN_00538cf0(Level *level);
+    void FUN_00538cf0(Level *level);     // (not among what's decompiled)
 
     // An order's place begun: layers, the layers it can be in; command, its
     // type. By kind, 0 to 9: 3 and 4 a bridge two tiles wide and one
-    // (can_begin_wide_bridge, can_begin_narrow_bridge), 7 from one tile to another, 8 a building's, 9 a
+    // (can_begin_wide_bridge, can_begin_narrow_bridge), 5 and 6 a tunnel likewise, 7 from one tile to another, 8 a building's, 9 a
     // builder's
-    void begin_tile(BYTE layers, int shown, int a);
+    void begin_tile(BYTE layers, int shown, int command);
     void begin_area(BYTE layers, int command);
     void begin_second_area(BYTE layers, int command);
     void begin_wide_bridge(BYTE layers);
     void begin_narrow_bridge(BYTE layers);
-    void FUN_00539450(BYTE layers);
-    void FUN_00539490(BYTE layers);
+    void FUN_00539450(BYTE layers);     // a tunnel two tiles wide,
+    void FUN_00539490(BYTE layers);     // and one
     void begin_line(BYTE layers, int command);
     void begin_building(int entry, BYTE layers);
     void begin_builder_building(MapObject *builder, BYTE layers);
     // A command's marks and which builders it's for
-    void find_command_marks(int command, int *a, BYTE *kinds, int *mark, int *other,
+    void find_command_marks(int command, int *is_area, BYTE *kinds, int *mark, int *other,
                             MapObject *builder);
 
-    int place_over_tile(int x, int y, int layer, int keys, int a, int b);  // the cursor to
-                                        // show over a tile
+    int place_over_tile(int x, int y, int layer, int keys, int always, int player);
+                                        // the cursor to show over a tile, for a player
+                                        // (-1: the one shown); always: even if it's there
     // The marks where a building can be put, by its tile and layer: whether
     // it was given
     int give_place(int x, int y, int layer);
@@ -215,16 +216,16 @@ public:
     void mark_tiles(PositionArray *tiles, int layer, int on);
     // The same where a mark needs a kind of ground: by kinds, bits
     void keep_possible_tiles(RECT edges, int border, PositionArray *tiles,
-                             int layer, int a, int kinds);  // found, not marked
+                             int layer, int is_area, int kinds);  // found, not marked
     void mark_order_tiles(RECT edges, int border, PositionArray *tiles,
-                          int a, int kinds, int mark, int other, int on);
+                          int is_area, int kinds, int mark, int other, int on);
     void mark_area(RECT edges, int border,
-                   const Position *from, const Position *to, int layer, int a,
+                   const Position *from, const Position *to, int layer, int is_area,
                    int kinds, int other, int mark, int on);
     // The two rectangles left of one between two corners as the corner at tile moves by a side
     void resize_marked_area(RECT edges, int border, const Position *from, const Position *to,
-                            int layer, const Position *tile, int side, int a, int kinds, int other,
-                            int mark, int on);
+                            int layer, const Position *tile, int side, int is_area, int kinds,
+                            int other, int mark, int on);
     void mark_footprint(const RECT *edges, MapObject *building, const Position *tile,
                         int direction, int how, int on);
     void mark_tile(const Position *tile, int how, int on);
@@ -256,9 +257,9 @@ public:
     void selection_changed();           // brought up to date, what's selected having changed
     void mark_ordered_buildings(OrderedUnitMarks *orders);
     void mark_own_work(CActive *unit, OrderedUnitMarks *orders);        // what it does of itself
-    void set_building_mark(OrderMark *mark, const OrderedVehicle *ordered, int a);
+    void set_building_mark(OrderMark *mark, const OrderedVehicle *ordered, int own);
     void mark_unit_orders(CActive *unit, OrderedUnitMarks *orders);
-    int mark_command(MapObject *unit, UnitCommand *command, int a, OrderMark *mark);
+    int mark_command(MapObject *unit, UnitCommand *command, int now, OrderMark *mark);
     // A builder's command, and that of one that lays
     int mark_builder_order(BuilderVehicle *builder, UnitCommand *command, int now,
                            OrderMark *mark);
@@ -283,7 +284,8 @@ public:
     void show_changes(BYTE what);
     // Where a building of kind 7 can be, in the rectangle
     void mark_water_base_places(const RECT *tiles, int layer, int direction, int on);
-    void follow_camera(int a);
+    void follow_camera(int with_building);      // the places shown again where the camera is
+                                        // now, and the building held
 
     __forceinline void mark_orders(int on);
     __forceinline void mark_all(int on);

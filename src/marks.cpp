@@ -1,6 +1,5 @@
-// The marks on the map's tiles (src/marks.h; vtable 0x736788): the place of
-// the order the player is giving, the orders already given, the buildings'
-// reach.
+// The marks on the map's tiles (src/marks.h): the place of the order the
+// player is giving, the orders already given, the buildings' reach.
 #include <windows.h>
 #include <string.h>
 #include "player.h"
@@ -383,7 +382,7 @@ void OrderMarks::set_part(PlayerPart *part)
     set_mark_pictures();
 }
 
-void OrderMarks::begin_tile(BYTE layers, int shown, int a)
+void OrderMarks::begin_tile(BYTE layers, int shown, int command)
 {
     place_layers = layers;
     place_shown = shown;
@@ -501,25 +500,25 @@ static __forceinline int ground_kinds(MapObject *unit)
 
 // A command's marks: whether it's of an area, the kinds of ground, and the
 // marks where it can and can't be
-void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark, int *other,
+void OrderMarks::find_command_marks(int command, int *is_area, BYTE *kinds, int *mark, int *other,
                                     MapObject *builder)
 {
     if (command == 2) {
-        *a = 0;
+        *is_area = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
         return;
     }
     if (command >= 0x68 && command <= 0x71 || command >= 0x72 && command <= 0x72) {
-        *a = 0;
+        *is_area = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
         return;
     }
     if (command >= 0x7c && command <= 0x85) {
-        *a = 0;
+        *is_area = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
@@ -527,31 +526,31 @@ void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark,
     }
     switch (command) {
     case 0x21:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x18;
         *mark = 0x12;
         *other = 0x13;
         return;
     case 0x22:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x18;
         *mark = 0x10;
         *other = 0x11;
         return;
     case 0x23:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x11;
         *mark = 0x14;
         *other = 0x15;
         return;
     case 0x161:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x31;
         *mark = 0x14;
         *other = 0x15;
         return;
     case 0x24:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0x11;
         *mark = 0x10;
         *other = 0x11;
@@ -560,7 +559,7 @@ void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark,
     case 0x2a:
     case 0x2b:
     case 0x2c:
-        *a = 1;
+        *is_area = 1;
         *kinds = 0;
         *mark = 0x1b;
         *other = 0x1c;
@@ -583,7 +582,7 @@ void OrderMarks::find_command_marks(int command, int *a, BYTE *kinds, int *mark,
             *kinds |= 4;
         return;
     }
-    *a = 0;
+    *is_area = 0;
     *kinds = 1;
     *mark = 1;
     *other = 1;
@@ -738,7 +737,7 @@ static __forceinline void shrink(RECT &edges, int border)
     edges.bottom += -1 - border;
 }
 
-void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tiles, int layer, int a,
+void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tiles, int layer, int is_area,
                                      int kinds)
 {
     shrink(edges, border);
@@ -750,8 +749,8 @@ void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tile
         int y = where.y;
         if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
             // (0x20: only near a friend's starting place)
-            int can = can_be(x, y, layer, a, kinds);
-            if (a && can && (kinds & 0x20) && !marked_part->is_near_starting_place(x, y, layer))
+            int can = can_be(x, y, layer, is_area, kinds);
+            if (is_area && can && (kinds & 0x20) && !marked_part->is_near_starting_place(x, y, layer))
                 can = 0;
             tile->z = can;
         } else {
@@ -760,7 +759,7 @@ void OrderMarks::keep_possible_tiles(RECT edges, int border, PositionArray *tile
     }
 }
 
-void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, int a, int kinds,
+void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, int is_area, int kinds,
                                   int mark, int other, int on)
 {
     shrink(edges, border);
@@ -774,7 +773,7 @@ void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, 
         if (!(g_unseen_cells[layer][y >> 2][x >> 2] & marked_part->player->player_bit) && x >= edges.left &&
             x < edges.right && y >= edges.top && y < edges.bottom) {
             if (on)
-                shown = can_be(x, y, layer, a, kinds) ? mark : other;
+                shown = can_be(x, y, layer, is_area, kinds) ? mark : other;
         } else
             shown = on ? other : 0;
         set_mark(x, y, layer, shown);
@@ -782,7 +781,7 @@ void OrderMarks::mark_order_tiles(RECT edges, int border, PositionArray *tiles, 
 }
 
 void OrderMarks::mark_area(RECT edges, int border, const Position *from,
-                           const Position *to, int layer, int a, int kinds, int other,
+                           const Position *to, int layer, int is_area, int kinds, int other,
                            int mark, int on)
 {
     shrink(edges, border);
@@ -807,7 +806,7 @@ void OrderMarks::mark_area(RECT edges, int border, const Position *from,
             if (!(g_unseen_cells[layer][y >> 2][x >> 2] & marked_part->player->player_bit) &&
                 x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
                 if (on)
-                    shown = can_be(x, y, layer, a, kinds) ? mark : other;
+                    shown = can_be(x, y, layer, is_area, kinds) ? mark : other;
             } else
                 shown = on ? other : 0;
             set_mark(x, y, layer, shown);
@@ -1425,7 +1424,7 @@ void OrderMarks::mark_water_base_places(const RECT *tiles, int layer, int direct
     }
 }
 
-void OrderMarks::follow_camera(int a)
+void OrderMarks::follow_camera(int with_building)
 {
     if (!DRAWS_WATER)
         return;
@@ -1447,7 +1446,7 @@ void OrderMarks::follow_camera(int a)
     shown_tiles = shown;
     if (DRAWS_WATER)
         mark_water_base_places(&shown_tiles, marked_tile.z, building_direction, 1);
-    if (a) {
+    if (with_building) {
         if (!fits(place_layers, marked_tile.z))
             return;
         if (marked_tile.z == 0 || ((Building *)object)->building_kind == BUILDING_TUNNEL_ENTRANCE)
@@ -2395,7 +2394,7 @@ void OrderMarks::mark_footprint(const RECT *edges, MapObject *building,
 
 void OrderMarks::resize_marked_area(RECT edges, int border, const Position *from,
                                     const Position *to, int layer, const Position *tile,
-                                    int side, int a, int kinds, int other, int mark, int on)
+                                    int side, int is_area, int kinds, int other, int mark, int on)
 {
     Position end(0, 0, 0);
     Position first(0, 0, 0);
@@ -2460,9 +2459,9 @@ void OrderMarks::resize_marked_area(RECT edges, int border, const Position *from
     default:
         return;
     }
-    mark_area(edges, border, tile, &end, layer, a, kinds, other, mark, on);
+    mark_area(edges, border, tile, &end, layer, is_area, kinds, other, mark, on);
     if (first.x <= last.x && first.y <= last.y)
-        mark_area(edges, border, &first, &last, layer, a, kinds, other, mark, on);
+        mark_area(edges, border, &first, &last, layer, is_area, kinds, other, mark, on);
 }
 
 // --- an order's place, tile by tile -----------------------------------------
@@ -2593,9 +2592,9 @@ extern "C" int is_paused();             // whether the game is paused
         }                                                                                   \
     }
 
-int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
+int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int always, int player)
 {
-    if (!a) {
+    if (!always) {
         switch (order_step) {
         case 0:
         case 1:
@@ -2787,14 +2786,14 @@ int OrderMarks::place_over_tile(int x, int y, int layer, int keys, int a, int b)
         else {
             // Asked for a player who isn't the one shown: its for the time
             PlayerPart *part = 0;
-            if (b != -1 && g_players[b] && g_players[b]->part_in(0)) {
+            if (player != -1 && g_players[player] && g_players[player]->part_in(0)) {
                 part = object->player_part();
-                object->set_player_part(g_players[b]->part_in(0));
+                object->set_player_part(g_players[player]->part_in(0));
             }
             int kind = ((BuildingValues *)object->entry_values)->kind;
             if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
                 tile_states = ((Building *)object)->FUN_00429c40(&marked_tile);
-            else if (b == -1 && marked_part->player->race != RACE_LC) {
+            else if (player == -1 && marked_part->player->race != RACE_LC) {
                 // Whether one of the builders selected can come to it
                 ObjectArray **selected = (ObjectArray **)g_interface->selected_here();
                 MapObject *builder = 0;

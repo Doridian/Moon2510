@@ -253,7 +253,7 @@ extern "C" int FUN_005eea20()
     set_texture(g_white_flare_texture, find_texture(DAT_00750f10));
     set_texture(g_mesh_snow_texture, find_texture(DAT_00750efc));
     for (int i = 0; i < g_beam_texture->texture_images.count; i++)
-        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;
+        g_beam_texture->texture_images.elements[i].image_flags |= 0x40;    // one of IMAGE_HAS_FULL_ALPHA
     if (!g_mesh_colour_texture || !g_beam_texture || !g_light_flare_texture || !g_white_flare_texture
         || !g_mesh_snow_texture)
         return 0;

@@ -398,8 +398,8 @@ struct TunnelCellLook {
 extern "C" TunnelCellLook g_tunnel_looks[64];
 extern "C" int LoadTunnelsAtd();
 
-// Which cells the camera sees. A cell's marks, by column and row: 1 looked
-// at, 2 seen, 4 under water, 8 the water more than a tile deep
+// Which cells the camera sees. A cell's marks, by column and row
+// (src/cellmarks.h)
 extern "C" BYTE g_cell_marks[256][256];
 extern "C" int g_first_seen_column;     // the first column seen
 extern "C" int g_last_seen_column;      // and the last

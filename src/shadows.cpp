@@ -15,8 +15,8 @@
 extern "C" int g_shadows_on;            // the shadows are drawn (Graph.Mesh.Shadows)
 extern "C" int g_moving_shadows_on;     // and those of what moves
 extern "C" int g_shadow_flying_height;  // how high above the ground the flying ones are,
-extern "C" int DAT_00748ed0;            // and how much higher than the bottom the water
-extern "C" float DAT_007501bc;          // how high the kind 12 is, in tiles
+extern "C" int DAT_00748ed0;            // and how deep in the water what swims lies
+extern "C" float DAT_007501bc;          // how high AT_A_HEIGHT is, in tiles
 extern "C" Texture *DAT_009db850;           // the shadows of the kinds 2 to 5, an image each
 extern "C" const char DAT_00750be8[];   // the picture for testing
 extern "C" float DAT_007501ec;          // the kinds 2 to 5's rectangle around their middle: left,
@@ -158,9 +158,12 @@ static __forceinline Texture *shadow_of(GeometryMesh *mesh)
         ON_SCREEN(point, map_x, map_y, map_z, map_z, UP, SCALE);                \
     }
 
+// How draw_shape_shadow draws it; 3 is as LAID
+enum { WITH_SIDES = 1, LAID = 2 };
+
 // A mesh's shadow by its shape from above, which is how high over the ground:
-// laid on it (how 2 or 3), or with it the box's sides from the ground to where
-// the sun puts it (1)
+// laid on it, or with it the box's sides from the ground to where the sun puts
+// it
 extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction, GeometryMesh *mesh)
 {
     if (!g_moving_shadows_on)
@@ -170,7 +173,7 @@ extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction
     white.parts[0] = g_colour_scale;
     white.parts[1] = g_colour_scale;
     white.parts[2] = g_colour_scale;
-    if (how == 2 || how == 3) {
+    if (how == LAID || how == 3) {
         height *= 1 / 256.0f;
         Texture *texture = shadow_of(mesh);
         texture->use(0, 0x1000);
@@ -284,13 +287,15 @@ extern "C" void __stdcall draw_shape_shadow(int how, float height, int direction
 }
 
 // The kinds of shadow, by what the object's entry says
-#define ON_GROUND 1
-#define IMAGES 2                        // to 5
-#define BOXED 6
-#define FLYING 7
-#define ON_WATER 11
-#define AT_A_HEIGHT 12
-#define FLYING_TOO 13
+enum {
+    ON_GROUND = 1,
+    IMAGES = 2,                         // to 5
+    BOXED = 6,
+    FLYING = 7,
+    ON_WATER = 11,
+    AT_A_HEIGHT = 12,
+    FLYING_TOO = 13
+};
 
 // The shadows of the frame's objects
 extern "C" void draw_shadows()
@@ -310,7 +315,7 @@ extern "C" void draw_shadows()
             break;
         case BOXED:
             place_object(object, height_of(object));
-            draw_shape_shadow(1, 0.0f, object->heading, mesh);
+            draw_shape_shadow(WITH_SIDES, 0.0f, object->heading, mesh);
             break;
         case ON_WATER: {
             int height = height_of(object);
@@ -319,7 +324,7 @@ extern "C" void draw_shadows()
                                             object->position.layer()))
                 height += DAT_00748ed0;
             place_object(object, height);
-            draw_shape_shadow(1, 0.0f, object->heading, mesh);
+            draw_shape_shadow(WITH_SIDES, 0.0f, object->heading, mesh);
             break;
         }
         case IMAGES:
@@ -342,12 +347,12 @@ extern "C" void draw_shadows()
         }
         case AT_A_HEIGHT:
             place_object(object, height_of(object));
-            draw_shape_shadow(2, DAT_007501bc * 256.0f, object->heading, mesh);
+            draw_shape_shadow(LAID, DAT_007501bc * 256.0f, object->heading, mesh);
             break;
         case FLYING:
         case FLYING_TOO:
             place_object(object, height_of(object) - g_shadow_flying_height);
-            draw_shape_shadow(2, (float)g_shadow_flying_height, object->heading, mesh);
+            draw_shape_shadow(LAID, (float)g_shadow_flying_height, object->heading, mesh);
             break;
         }
 
@@ -361,6 +366,6 @@ extern "C" void draw_shadows()
         if (!carried)
             continue;
         place_object(object, height_of(object) - g_shadow_flying_height);
-        draw_shape_shadow(2, 0.0f, object->heading, (GeometryMesh *)carried->mesh);
+        draw_shape_shadow(LAID, 0.0f, object->heading, (GeometryMesh *)carried->mesh);
     }
 }

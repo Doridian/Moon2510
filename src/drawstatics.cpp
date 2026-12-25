@@ -15,7 +15,7 @@
 #include "script.h"
 #include "arrays.h"
 
-// The devices' (vtable 0x73af2c; GraphicsDevices by its vtable)
+// The graphics devices' array
 class GraphicsDeviceArray {
 public:
     virtual unsigned class_bits();

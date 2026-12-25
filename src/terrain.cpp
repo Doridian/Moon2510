@@ -8,8 +8,12 @@
 #include "game.h"
 #include "player.h"
 #include "stream.h"
+#include "cellmarks.h"
 #include "terrain.h"
 #include "port.h"
+
+// The liquid of a level, in its header: 0 and 1 are both drawn as water
+enum { LAVA = 2 };
 
 // --- the cells' arrays -------------------------------------------------------
 
@@ -236,10 +240,10 @@ extern "C" void __stdcall light_at(int x, int y, LightColour *color)
 
 // --- the start and the end ---------------------------------------------------
 
-extern "C" float DAT_00a203ec;          // the same
+extern "C" float DAT_00a203ec;          // the alpha of the water's colour
 extern "C" LightColour g_basic_colours[3];  // red, green, blue at first
 extern "C" float DAT_00a20468[3];       // nothing else has it
-extern "C" WaterColour g_rain_low_colour;  // two colours set_day_light sets and 0x60c280 reads
+extern "C" WaterColour g_rain_low_colour;  // two colours set_day_light sets and FUN_0060c280 reads
 extern "C" WaterColour g_rain_high_colour;
 
 inline float color_largest() { return g_colour_scale; }
@@ -726,36 +730,36 @@ __forceinline void widen(int x, int y)
 // twice; the second time it's looked at already.
 __forceinline WORD *beside(WORD *next, int x, int y)
 {
-    if (x > g_level_left && !(g_cell_marks[x - 1][y] & 1)) {
+    if (x > g_level_left && !(g_cell_marks[x - 1][y] & CELL_LOOKED_AT)) {
         *next++ = y << 8 | (x - 1);
-        g_cell_marks[x][y] = 1;
-        if (y > g_level_top && !(g_cell_marks[x - 1][y - 1] & 1)) {
+        g_cell_marks[x][y] = CELL_LOOKED_AT;
+        if (y > g_level_top && !(g_cell_marks[x - 1][y - 1] & CELL_LOOKED_AT)) {
             *next++ = (y - 1) << 8 | (x - 1);
-            g_cell_marks[x][y] = 1;
+            g_cell_marks[x][y] = CELL_LOOKED_AT;
         }
-        if (y < g_level_bottom && !(g_cell_marks[x - 1][y + 1] & 1)) {
+        if (y < g_level_bottom && !(g_cell_marks[x - 1][y + 1] & CELL_LOOKED_AT)) {
             *next++ = (y + 1) << 8 | (x - 1);
-            g_cell_marks[x][y] = 1;
+            g_cell_marks[x][y] = CELL_LOOKED_AT;
         }
     }
-    if (x < g_level_right && !(g_cell_marks[x + 1][y] & 1)) {
+    if (x < g_level_right && !(g_cell_marks[x + 1][y] & CELL_LOOKED_AT)) {
         *next++ = y << 8 | (x + 1);
-        g_cell_marks[x][y] = 1;
-        if (y < g_level_bottom && !(g_cell_marks[x + 1][y + 1] & 1)) {
+        g_cell_marks[x][y] = CELL_LOOKED_AT;
+        if (y < g_level_bottom && !(g_cell_marks[x + 1][y + 1] & CELL_LOOKED_AT)) {
             *next++ = (y + 1) << 8 | (x + 1);
-            g_cell_marks[x][y] = 1;
+            g_cell_marks[x][y] = CELL_LOOKED_AT;
         }
-        if (y > g_level_top && !(g_cell_marks[x + 1][y - 1] & 1)) {
+        if (y > g_level_top && !(g_cell_marks[x + 1][y - 1] & CELL_LOOKED_AT)) {
             *next++ = (y - 1) << 8 | (x + 1);
-            g_cell_marks[x][y] = 1;
+            g_cell_marks[x][y] = CELL_LOOKED_AT;
         }
     }
-    if (y > g_level_top && !(g_cell_marks[x][y - 1] & 1)) {
-        g_cell_marks[x][y] = 1;
+    if (y > g_level_top && !(g_cell_marks[x][y - 1] & CELL_LOOKED_AT)) {
+        g_cell_marks[x][y] = CELL_LOOKED_AT;
         *next++ = (y - 1) << 8 | x;
     }
-    if (y < g_level_bottom && !(g_cell_marks[x][y + 1] & 1)) {
-        g_cell_marks[x][y] = 1;
+    if (y < g_level_bottom && !(g_cell_marks[x][y + 1] & CELL_LOOKED_AT)) {
+        g_cell_marks[x][y] = CELL_LOOKED_AT;
         *next++ = (y + 1) << 8 | x;
     }
     return next;
@@ -771,7 +775,7 @@ extern "C" int __stdcall find_seen_surface(WORD x0, BYTE y0)
         next--;
         int x = *next & 0xff;
         int y = *next >> 8;
-        if (g_cell_marks[x][y] & 1)
+        if (g_cell_marks[x][y] & CELL_LOOKED_AT)
             continue;
         WORD ground = g_ground_height[y][x];
         float height = ground * (1 / 256.0f);
@@ -800,9 +804,11 @@ extern "C" int __stdcall find_seen_surface(WORD x0, BYTE y0)
         widen(x, y);
         next = beside(next, x, y);
         if (ground < water)
-            g_cell_marks[x][y] = ground + 0x100 >= water ? 1 | 2 | 4 : 1 | 2 | 4 | 8;
+            g_cell_marks[x][y] = ground + 0x100 >= water
+                ? CELL_LOOKED_AT | CELL_SEEN | CELL_UNDER_WATER
+                : CELL_LOOKED_AT | CELL_SEEN | CELL_UNDER_WATER | CELL_DEEP_UNDER_WATER;
         else
-            g_cell_marks[x][y] = 1 | 2;
+            g_cell_marks[x][y] = CELL_LOOKED_AT | CELL_SEEN;
         seen = 1;
     } while (next != DAT_00a002a8);
     g_farthest_seen_depth = farthest;
@@ -820,7 +826,7 @@ extern "C" int __stdcall find_seen_tunnels(WORD x0, BYTE y0)
         next--;
         int x = *next & 0xff;
         int y = *next >> 8;
-        if (g_cell_marks[x][y] & 1)
+        if (g_cell_marks[x][y] & CELL_LOOKED_AT)
             continue;
         g_seen_height_count += 1.0f;
         g_seen_height_sum += 8.0f;
@@ -830,7 +836,7 @@ extern "C" int __stdcall find_seen_tunnels(WORD x0, BYTE y0)
             continue;
         widen(x, y);
         next = beside(next, x, y);
-        g_cell_marks[x][y] = 1 | 2;
+        g_cell_marks[x][y] = CELL_LOOKED_AT | CELL_SEEN;
         seen = 1;
     } while (next != DAT_009e02a8);
     return seen;
@@ -1178,7 +1184,7 @@ extern "C" int prepare_seen_cells()
             LightColour *color = &g_cell_lights.elements[cell];
             if (ground < water) {
                 float depth = (water - ground) * (1 / 256.0f);
-                if (g_current_level->header.liquid == 2)
+                if (g_current_level->header.liquid == LAVA)
                     depth = 0.0f;
                 color->parts[0] = (deep_sun.parts[0] * depth + g_sun_colour.red()) * light
                     + deep_ambient.parts[0] * depth + g_ambient_light.red();
@@ -1186,7 +1192,7 @@ extern "C" int prepare_seen_cells()
                     + deep_ambient.parts[1] * depth + g_ambient_light.green();
                 color->parts[2] = (deep_sun.parts[2] * depth + g_sun_colour.blue()) * light
                     + deep_ambient.parts[2] * depth + g_ambient_light.blue();
-                if (g_current_level->header.liquid == 2) {
+                if (g_current_level->header.liquid == LAVA) {
                     // Lava glows, on the cells beside it as well
                     int row = cell - x;
                     LightColour *&colors = g_cell_lights.elements;
@@ -1255,8 +1261,10 @@ extern "C" int prepare_seen_cells()
 
 // --- the ground drawn ---------------------------------------------------------
 
-extern "C" BYTE g_mouse_buttons;        // what the editor shows, a bit each
-extern "C" int DAT_00a30884;            // 0: the ground isn't lit
+extern "C" BYTE g_mouse_buttons;        // the keys and buttons down, as the mouse's messages have
+                                        // them: 8 (MK_CONTROL) shows the ground unlit, 0x20 its kinds
+extern "C" int DAT_00a30884;            // 0: the ground is always lit and its kinds aren't shown;
+                                        // nothing of ours sets it
 extern "C" int DAT_00a30890;            // the kinds of terrain shown
 extern "C" int are_arrow_keys_down();   // the keys that show the arrows are down
 extern "C" Matrix g_map_to_camera;      // from the map to the camera
@@ -1391,8 +1399,8 @@ __forceinline KeptFloat far_along(KeptFloat dx, KeptFloat dy)
     return dx < dy ? dx * 0.5f + dy : dy * 0.5f + dx;
 }
 
-// Each cell's fog in field_14, 255 for none and 0 for nothing but fog, and
-// its distance from the camera in field_18. Where the fog of war's mode is 2
+// Each cell's fog, 255 for none and 0 for nothing but fog, and its distance
+// from the camera. Where the fog of war's mode is 2
 // it goes into this fog too, and is smoothed. What's drawn is brought closer
 // if no cell is as far.
 extern "C" void FUN_00617cc0()
@@ -1499,7 +1507,7 @@ extern "C" void FUN_00617cc0()
 
 // --- the heights to stand on ---------------------------------------------------
 
-extern "C" int DAT_00a30898;            // they're shown (0x4027d0 turns them off)
+extern "C" int DAT_00a30898;            // they're shown
 extern "C" WORD g_heights_reached[2][256][256];  // by layer: where they aren't the ground's, something
                                             // stands there
 extern "C" float g_mouse_screen_x;      // the mouse, on the screen
@@ -1592,7 +1600,7 @@ extern "C" void FUN_00615020()
     for (unsigned y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
         for (unsigned x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
             if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
-                   | g_cell_marks[x][y]) & 6))
+                   | g_cell_marks[x][y]) & (CELL_SEEN | CELL_UNDER_WATER)))
                 continue;
             int height = g_heights_reached[layer][y][x];
             if (height == GROUND(x, y))
@@ -1814,7 +1822,7 @@ __forceinline double light_level_ground(LightColour &color)
 
 extern "C" void FUN_00615a90()
 {
-    if (!g_has_terrain || g_current_level->header.liquid != 2 || g_drawn_top == -1)
+    if (!g_has_terrain || g_current_level->header.liquid != LAVA || g_drawn_top == -1)
         return;
     srand(g_drawn_bottom * g_drawn_right * g_drawn_left * g_drawn_top);
     int arrows = are_arrow_keys_down() || g_draws_web;
@@ -1863,7 +1871,7 @@ extern "C" void FUN_00615a90()
         ScreenPoint left_top, left_bottom, right_top, right_bottom;
         for (x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
             if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
-                   | g_cell_marks[x][y]) & 4)) {
+                   | g_cell_marks[x][y]) & CELL_UNDER_WATER)) {
                 first = 1;
                 continue;
             }
@@ -1914,7 +1922,7 @@ extern "C" void FUN_00615a90()
 
 // --- the tunnels' walls ---------------------------------------------------------
 
-const DWORD TUNNEL = 0x80000;       // of g_tiles
+const DWORD TUNNEL = 0x80000;       // of g_tiles: a cell of a tunnel
 
 extern "C" float g_mip_map_factor;  // Graph.MipMap.Factor
 
@@ -1997,7 +2005,7 @@ extern "C" void FUN_006111e0()
     for (int y = g_drawn_top; (unsigned)y < (unsigned)g_drawn_bottom; y++) {
         for (int x = g_drawn_left; (unsigned)x < (unsigned)g_drawn_right; x++) {
             if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
-                   | g_cell_marks[x][y]) & 2))
+                   | g_cell_marks[x][y]) & CELL_SEEN))
                 continue;
             if (!(g_tiles[y][x] & TUNNEL))
                 continue;
@@ -2283,7 +2291,7 @@ extern "C" void FUN_0060d7a0()
     for (y = g_drawn_top; y < (unsigned)g_drawn_bottom; y++) {
         for (x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
             if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
-                   | g_cell_marks[x][y]) & 2))
+                   | g_cell_marks[x][y]) & CELL_SEEN))
                 continue;
             int at = (y - g_drawn_top) * width - g_drawn_left + x;
             int below = at + width;
@@ -2537,7 +2545,7 @@ extern "C" void FUN_00612f30()
         ScreenPoint left_top, left_bottom, right_top, right_bottom;
         for (x = g_drawn_left; x < (unsigned)g_drawn_right; x++) {
             if (!((g_cell_marks[x + 1][y + 1] | g_cell_marks[x][y + 1] | g_cell_marks[x + 1][y]
-                   | g_cell_marks[x][y]) & 4)) {
+                   | g_cell_marks[x][y]) & CELL_UNDER_WATER)) {
                 first = 1;
                 continue;
             }
