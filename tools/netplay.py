@@ -7,7 +7,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--boxes ID:LINE,...] [--orders] [--cheat N] [--draw]
              [--leave N:TICKS] [--cut N:TICKS] [--hub-goes]
              [--kinds] [--garbage N] [--program PATH]
-             [--shot DIR] [--under N:COMMAND] [--hub]
+             [--shot DIR] [--under N:COMMAND] [--hub] [--place NAME]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
                     (build/<game>/run-net0/ and on). The first is the host. They
@@ -38,7 +38,9 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     --hub: over the port's own hub in the first program (port/net/hub),
                     for programs linked with --net hub; --loss, --delay and
                     --jitter are then of UDP's packets, of the guests' connections,
-                    and the hub always goes with the first program
+                    and the hub always goes with the first program.
+                    --place: another name for the programs' directories (net), so
+                    that two games can be played at once
 
 The traces are compared as they're written, and the game ends at the first
 difference: a long one would fill a disk. What's compared is all that's
@@ -418,11 +420,18 @@ class Failed(Exception):
     pass
 
 
+PLACE = "net"                                 # --place
+
+
+def directory_of(index: int) -> Path:
+    return which.THIS.build / f"run-{PLACE}{index}"
+
+
 PROGRAM: str | None = None                    # --program
 
 
 def trace_of(index: int) -> Path:
-    return OUT / f"{index}.trace"
+    return OUT / f"{'' if PLACE == 'net' else PLACE}{index}.trace"
 
 
 class Program:
@@ -431,7 +440,7 @@ class Program:
     def __init__(self, index: int, bits: int, speed: int, arguments: list[str], extra: dict[str, str],
                  under: list[str], draw: bool) -> None:
         self.index = index
-        self.directory = which.THIS.build / f"run-net{index}"
+        self.directory = directory_of(index)
         self.trace = trace_of(index)
         shutil.rmtree(self.directory, ignore_errors=True)
         user = self.directory / "out"
@@ -646,7 +655,7 @@ def play(args: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="netplay") as directory:
         traces = Comparison([trace_of(i) for i in range(args.players)])
         how = args.seed, args.loss, args.delay, args.jitter
-        hub = OwnHub(which.THIS.build / "run-net0" / "invite", *how) if args.hub else Hub(f"{directory}/hub", *how)
+        hub = OwnHub(directory_of(0) / "invite", *how) if args.hub else Hub(f"{directory}/hub", *how)
         try:
             which_one, _, command = args.under.partition(":")
             under = {int(which_one): shlex.split(command)} if command else {}
@@ -660,7 +669,7 @@ def play(args: argparse.Namespace) -> int:
             if args.kinds:
                 for i, of_program in enumerate(own):
                     of_program |= {"MOON_NET_ORDERS": str(args.seed * 100 + i + 1),
-                                   "MOON_NET_KINDS": str(which.THIS.build / f"run-net{i}" / "kinds")}
+                                   "MOON_NET_KINDS": str(directory_of(i) / "kinds")}
             if args.garbage is not None:
                 own[args.garbage]["MOON_NET_GARBAGE"] = str(args.seed)
             if args.cheat is not None:
@@ -729,13 +738,31 @@ def play(args: argparse.Namespace) -> int:
                 program.stop()
             if any(hub.counts.values()):
                 print("netplay: the hub: " + ", ".join(f"{v} {k}" for k, v in hub.counts.items()))
+    effects(args)
     return failed | refused(args) | traces.tell(wanted)
+
+
+def effects(args: argparse.Namespace) -> None:
+    """What the programs last said of whether orders change something (--orders)."""
+    given: dict[int, list[int]] = {}
+    for i in range(args.players):
+        last: dict[int, tuple[int, int]] = {}
+        log = directory_of(i) / "hook.log"
+        for kind, looked, changed in re.findall(r"effect of (\S+): (\d+) looked at, (\d+) changed", log.read_text(errors="replace")):
+            last[int(kind, 16)] = int(looked), int(changed)
+        for number, (looked, changed) in last.items():
+            total = given.setdefault(number, [0, 0])
+            total[0] += looked
+            total[1] += changed
+    if given:
+        print("netplay: orders with something changed at their unit 100 ticks later: "
+              + ", ".join(f"{kind:#x} {changed} of {looked}" for kind, (looked, changed) in sorted(given.items())))
 
 
 def refused(args: argparse.Namespace) -> int:
     """Whether a program refused what another one sent: what should have an effect has none then."""
     lines = [f"program {i}: {line}" for i in range(args.players)
-             for line in (which.THIS.build / f"run-net{i}" / "log.txt").read_text(errors="replace").splitlines()
+             for line in (directory_of(i) / "log.txt").read_text(errors="replace").splitlines()
              if "refused:" in line]
     for line in lines[:10]:
         print(f"netplay: {line}")
@@ -767,10 +794,12 @@ def main() -> int:
     ap.add_argument("--program")
     ap.add_argument("--shot")
     ap.add_argument("--under", default="")
+    ap.add_argument("--place", default="net")
     ap.add_argument("--hub", action="store_true")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the programs are stopped
-    global PROGRAM
+    global PROGRAM, PLACE
+    PLACE = args.place
     PROGRAM = args.program
     return play(args)
 

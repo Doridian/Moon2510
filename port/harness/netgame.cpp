@@ -51,6 +51,7 @@
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
+extern "C" PlacedObject *__stdcall FUN_0054c2a0(int number);     // an object by its number
 extern "C" int g_turn_number, g_next_turn, g_ticks_left_in_turn, g_ticks_to_next_message, g_next_order_number;
 extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn, g_turns;
@@ -267,7 +268,85 @@ static void give_each_kind(Units &own)
     release(command);
 }
 
-const int ORDERED = 8, ORDER_TICKS = 20;
+// --- whether an order does something -------------------------------------------------
+
+const int ORDERED = 8, ORDER_TICKS = 20, EFFECT_TICKS = 100;
+
+struct Looked {
+    int type;
+    unsigned tick;
+    int unit;                           // its number, and how it was
+    unsigned was;
+};
+static Looked g_looked[EFFECT_TICKS / ORDER_TICKS + 2];
+static struct { int given, changed; } g_effects[0x168];
+
+// What an order can change of the unit it's for, in one number
+static unsigned state_of(CActive *unit)
+{
+    int parts[12] = {unit->next_tile_x(), unit->next_tile_y(), unit->lights_on,
+                     unit->command ? unit->command->type : 0};
+    if (is_kind_of(unit, OBJECT_BUILDING)) {
+        Building *building = static_cast<Building *>(unit);
+        parts[4] = building->production_queue.count;
+        parts[5] = building->production_mode;
+        parts[6] = building->state;
+        parts[7] = building->exit_target.x;
+        parts[8] = building->exit_target.y;
+    } else {
+        parts[4] = number_of(unit->leader);
+    }
+    unsigned state = 0x811c9dc5;
+    for (int part : parts)
+        state = (state ^ part) * 0x01000193;
+    return state;
+}
+
+// (one that's gone by then has had an effect of some kind, but not this one's)
+static void look_at_effects()
+{
+    for (Looked &one : g_looked) {
+        if (!one.type || g_world_tick - one.tick < (unsigned)EFFECT_TICKS)
+            continue;
+        CountedObject *object = FUN_0054c2a0(one.unit);
+        if (object && is_unit(object)) {
+            g_effects[one.type].given++;
+            g_effects[one.type].changed += state_of(static_cast<CActive *>(object)) != one.was;
+        }
+        one.type = 0;
+    }
+}
+
+static void look_later(int type, CActive *unit)
+{
+    for (Looked &one : g_looked)
+        if (!one.type) {
+            one = {type, g_world_tick, number_of(unit), state_of(unit)};
+            return;
+        }
+}
+
+static void say_effects()
+{
+    char said[100];
+    for (int type = 0; type < 0x168; type++)
+        if (g_effects[type].given) {
+            sprintf(said, "effect of %#x: %d looked at, %d changed\n", type, g_effects[type].given,
+                    g_effects[type].changed);
+            say(said);
+        }
+}
+
+// (a cell is four tiles wide)
+static void put_some_place(UnitCommand *command)
+{
+    int x0, y0, x1, y1;
+    if (!grid_bounds(x0, y0, x1, y1))
+        return;
+    command->parameters[0] = (BYTE)((x0 + chance(x1 - x0)) * 4 + chance(4));
+    command->parameters[1] = (BYTE)((y0 + chance(y1 - y0)) * 4 + chance(4));
+}
+
 
 static void give_some_order()
 {
@@ -296,9 +375,7 @@ static void give_some_order()
             give_each_kind(vehicles);
         return;
     }
-    int x0, y0, x1, y1;
-    if (!grid_bounds(x0, y0, x1, y1))
-        return;
+    look_at_effects();
     static int orders;
     if (orders++ % 100 == 0) {
         char said[400];
@@ -312,14 +389,25 @@ static void give_some_order()
         }
         strcpy(said + length, "\n");
         say(said);
+        say_effects();
     }
     if (buildings.count && chance(4) == 0) {
         Building *building = static_cast<Building *>(buildings.any());
-        const ProductionRecord *record = some_record(building);
-        if (!record)
-            return;
         g_interface->select_only(building, 0);
-        g_interface->FUN_0048d450(record->record_id, 1);
+        int what = chance(10), type = what < 7 ? COMMAND_PRODUCE : what < 9 ? COMMAND_SET_ASSEMBLY_POINT
+                                                                 : COMMAND_SET_REPEAT_PRODUCTION_MODE;
+        look_later(type, building);
+        if (type == COMMAND_PRODUCE) {
+            g_interface->FUN_0048d450(some_record(building)->record_id, 1);
+            return;
+        }
+        UnitCommand *command = make_command(type);
+        if (type == COMMAND_SET_ASSEMBLY_POINT)
+            put_some_place(command);
+        else
+            command->parameters[0] = 0xff;
+        g_interface->give_command(command, 0);
+        release(command);
         return;
     }
     if (!vehicles.count)
@@ -328,17 +416,26 @@ static void give_some_order()
     g_interface->select_only(first, 0);
     for (int more = chance(ORDERED); more > 0; more--)
         g_interface->select(vehicles.any(), 0, g_interface->level_index);
-    int what = chance(10);
+    int type = COMMAND_MOVE;
     bool cheats = number("MOON_NET_CHEAT", 0) != 0;
-    UnitCommand *command = make_command(cheats || what < 5 || !others.count ? COMMAND_MOVE
-                                        : what < 9 ? COMMAND_ATTACK : COMMAND_STOP);
-    if (command->type == COMMAND_MOVE) {
-        // (a cell is four tiles wide)
-        command->parameters[0] = (BYTE)((x0 + chance(x1 - x0)) * 4 + chance(4));
-        command->parameters[1] = (BYTE)((y0 + chance(y1 - y0)) * 4 + chance(4));
-    } else if (command->type == COMMAND_ATTACK) {
-        hold(command->target_object, (CountedObject *)others.any());
+    if (!cheats) {
+        const int WAYS[] = {COMMAND_MOVE, COMMAND_MOVE, COMMAND_MOVE, COMMAND_ATTACK, COMMAND_ATTACK, COMMAND_ATTACK,
+                            COMMAND_ATTACK_ON_POINT, COMMAND_PATROL, COMMAND_ESCORT, COMMAND_HOLD_POSITION, COMMAND_STOP,
+                            COMMAND_SET_LIGHTS, COMMAND_CREATE_PLATOON, COMMAND_BEGIN_RECORD, COMMAND_END_RECORD,
+                            COMMAND_EXECUTE_RECORD};
+        type = WAYS[chance(sizeof WAYS / sizeof *WAYS)];
+        if (type == COMMAND_ATTACK && !others.count)
+            type = COMMAND_MOVE;
     }
+    UnitCommand *command = make_command(type);
+    if (type == COMMAND_MOVE || type == COMMAND_ATTACK_ON_POINT || type == COMMAND_PATROL)
+        put_some_place(command);
+    else if (type == COMMAND_ATTACK)
+        hold(command->target_object, (CountedObject *)others.any());
+    else if (type == COMMAND_ESCORT)
+        hold(command->target_object, (CountedObject *)vehicles.any());
+    else if (type == COMMAND_SET_LIGHTS)
+        command->parameters[0] = (BYTE)chance(3);
     if (cheats) {
         char said[100];
         sprintf(said, "tick %u: an order given here only, for %d,%d\n", g_world_tick,
@@ -347,6 +444,7 @@ static void give_some_order()
         first->give_command(command);
     } else {
         g_interface->give_command(command, 0);
+        look_later(type, first);
     }
     release(command);
 }

@@ -4,6 +4,8 @@
 #ifndef MOON_NET_SESSION_H
 #define MOON_NET_SESSION_H
 
+#include <string>
+
 // A session made, listening at an address, or joined by an invite, with the name of
 // the player whose file is read. The session's page can be shown after it
 // (show_menu_page, 0x86 the host's, 0x87 a guest's). 0: why not is
@@ -12,7 +14,7 @@ int moon_session_host(const char *listen);
 int moon_session_join(const char *invite);
 // What the others need to join, as the host has it; "" without a session
 // (as good as a key to the session: for the player's eyes, never for the log)
-const char *moon_session_invite();
+std::string moon_session_invite();
 const char *moon_session_error();
 
 // Each frame, on the main thread: a session asked for on the command's line begun

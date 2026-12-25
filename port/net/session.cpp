@@ -131,7 +131,8 @@ int g_ended;                            // why the session is over: LINK_LOST's,
 bool g_told;                            // and the player knows
 
 std::thread g_listener;
-std::string g_invite, g_error;
+std::string g_invite;                   // under the lock too: the hub can say another
+std::string g_error;
 
 // What another player can send faster than the game reads it. Beyond the news' limits
 // the rest stays at the connection, which has limits of its own; a guest
@@ -357,6 +358,9 @@ void take_event(const LinkEvent &event, const Bytes &bytes)
         }
         break;
     }
+    case LINK_INVITE:
+        g_invite.assign((const char *)bytes.data(), bytes.size());
+        break;
     case LINK_LOST:
         platform::note("the network: the session is over (%d)", event.value);
         g_ended = event.value;
@@ -853,7 +857,11 @@ int moon_session_join(const char *invite)
     return begin(false);
 }
 
-const char *moon_session_invite() { return g_invite.c_str(); }
+std::string moon_session_invite()
+{
+    std::lock_guard<std::mutex> lock(g_lock);
+    return g_invite;
+}
 const char *moon_session_error() { return g_error.c_str(); }
 
 // --- on the main thread, each frame ------------------------------------------------------
@@ -923,7 +931,7 @@ static void begin_asked()
         return;
     }
     if (host)
-        moon_invite_to(moon_session_invite());
+        moon_invite_to(moon_session_invite().c_str());
     if ((g_turn_flags & 0xf) == TURNS_NETWORK)
         show_menu_page(HOST_PAGE);
     else
