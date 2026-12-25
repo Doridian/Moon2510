@@ -2,6 +2,7 @@
 #include "../clock.h"
 #include "../error.h"
 #include "../events.h"
+#include <string.h>
 #include <SDL3/SDL.h>
 #include <math.h>
 
@@ -10,6 +11,7 @@ namespace platform {
 static SDL_Window *window;
 static SDL_GLContext context;
 static bool natively;                   // the window is for a renderer that draws on it by itself
+static bool had_focus;                  // this window, once
 static float wheel_left;                // what's too little to tell yet, of the wheel
 static float motion_left[2];            // and of the motion
 
@@ -200,6 +202,7 @@ void pump_events()
 // changed later (under Wayland both would hang their pictures on it)
 static SDL_Window *make_window(const char *title, int width, int height)
 {
+    had_focus = false;
     if (natively) {
         SDL_PropertiesID asked = SDL_CreateProperties();
         SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
@@ -304,9 +307,17 @@ WindowSize screen_size()
     return {(int)lroundf(mode->w * mode->pixel_density), (int)lroundf(mode->h * mode->pixel_density)};
 }
 
+// Under Wayland a window is only there with its first picture, and gets the
+// keyboard after that; the game draws none without. So it counts as having it
+// until it first does
 bool window_focused()
 {
-    return window && SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS;
+    if (!window)
+        return false;
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)
+        return had_focus = true;
+    const char *driver = SDL_GetCurrentVideoDriver();
+    return !had_focus && driver && !strcmp(driver, "wayland");
 }
 
 void hold_mouse(bool held)
