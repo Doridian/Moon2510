@@ -62,10 +62,11 @@ RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldi
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
        "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
-# callees whose argument (-1: ecx) is only an answer's place, whatever is there before: read in
+# callees whose argument (-1: ecx) is only the place of an answer of 4 bytes, whatever is there before: read in
 # the code, since no run reaches all of it, or none ends. What a run does read there counts all the same
 ANSWERS = (("FUN_006f7a70", 0),     # both its ways to the end make the string there first
-           ("FUN_00576620", 1))     # set to 0 before anything else
+           ("FUN_00576620", 1),     # set to 0 before anything else
+           ("FUN_00564af0", 3))     # the same, then bits put in: one number
 # those that take the argument after one for the size of what that points at: a stream's write and read
 SIZED = (("FUN_006f4990", 0), ("FUN_006f4590", 0))
 # and those that get as many dwords at one as another argument says: (name, the pointer, how many)
@@ -531,6 +532,8 @@ class Original:
             for answer in answers().get(target, ()):
                 into = got.setdefault(answer, Through())
                 into.full = into.known = True
+                into.writes.add(0)
+                into.always.add(0)
             # (one found on the way to another's may rest on what that one's isn't known to do yet)
             if self.kept and not self._watching:
                 new = self.kept / f"{target:08x}.{os.getpid()}"
@@ -603,6 +606,17 @@ class Original:
             return False
         t = self.through(target, arg)
         return t.known and t.full and not t.writes
+
+    def short_of(self, target: int, arg: int, off: int) -> bool:
+        """Whether target is known not to write the dword off bytes behind what this argument points at: what's there
+        is no answer of its, but another variable."""
+        if name := self.image.stub_names.get(target):
+            size = {**FILLS, **CHANGES}.get(name, {}).get(arg)
+            return size is not None and off >= size
+        if not self.text[0] <= target < self.text[1] or arg in self.out_only(target):
+            return False
+        t = self.through(target, arg)
+        return t.known and t.full and not any(off - 4 < w < off + 4 for w in t.writes)
 
     def out_only(self, target: int) -> range:
         """The arguments through which one of the library's functions, too long
@@ -1578,7 +1592,7 @@ class Case(Runner):
                 struct.pack_into("<I", code, i.addr - self.addr + 1, ITSELF - i.end & M32)
         own = (self.addr, bytes(code))
         self.one = Side("the original", self.layout, o.image, [*real_code, own], [f1, *real_flows], self.callee,
-                        lambda a: None, o.writes, o.bounded, o.spares)
+                        lambda a: None, o.writes, o.bounded, o.spares, o.short_of)
         helpers = []
         for at, _ in self.ours.text:
             if at != lo:
@@ -1587,7 +1601,7 @@ class Case(Runner):
                 g.solve(self._known, o.chkstk, o.methods)
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
-                        self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
+                        self.callee, self.ours.dword, o.writes, o.bounded, o.spares, o.short_of)
         for s in (self.one, self.two):
             o.sites(s)
         self.known(f1, f2)
@@ -1871,6 +1885,9 @@ class Case(Runner):
                     if 0 < info.sizes.get(j, 0) <= 4 * m and 4 * m not in self.orig.through(c.target, j).reads:
                         break
                     if (many := counted().get(c.target)) and many[0] == j and m >= c.args[many[1]] == d.args[many[1]]:
+                        break
+                    # a callee that's run: its own frame ends at where it returns to
+                    if m and a in self.one.sites and b in self.two.sites:
                         break
                     # past the size the callee takes, or at the saved ebp, it's something else
                     if self.orig.bounded(c.target, j) and j + 1 < len(c.args) and 4 * m >= c.args[j + 1] == d.args[j + 1]:

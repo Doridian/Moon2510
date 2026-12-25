@@ -501,8 +501,10 @@ class Side:
                  data: Callable[[int], int | None],
                  writes: Callable[[int, int], dict[int, bool]] = lambda target, arg: {},
                  bounded: Callable[[int, int], bool] = lambda target, arg: False,
-                 spares: Callable[[int, int], bool] = lambda target, arg: False) -> None:
+                 spares: Callable[[int, int], bool] = lambda target, arg: False,
+                 short_of: Callable[[int, int, int], bool] = lambda target, arg, off: False) -> None:
         self.spares = spares                # whether it's known to write nothing there
+        self.short_of = short_of            # whether it's known to write nothing that far behind it
         self.bounded = bounded              # whether the next argument is the size of what's pointed at
         self.writes = writes                # the offsets a callee writes through an argument, and whether always
         self.name = name
@@ -642,7 +644,8 @@ class Side:
     def _made(self, a: int, log: bool) -> int:
         """A frame's dword the function hasn't written: what a call it gave
         the address to left there, or nothing in particular."""
-        best = max((p for p in self.given if p <= a + 3 and a - p < 0x400), default=None)
+        best = max((p for p, (_, j, target) in self.given.items()
+                    if p <= a + 3 and a - p < 0x400 and not self.short_of(target, j, a - p)), default=None)
         junk = mix(self.inp.junk, 9, a)
         if best is None:
             return junk

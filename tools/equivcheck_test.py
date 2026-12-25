@@ -789,6 +789,14 @@ def kept_for_others() -> bool:
             and sorted(p.name for p in Path(at).iterdir()) == [f"{c:08x}" for c in sorted((PASSES, HALF))]
 
 
+def beside_answer(callee: int) -> str:
+    """The verdict on a local that nothing sets, behind one that a call is
+    given: 8 bytes behind it in ours and 4 in the original."""
+    def code(k: int) -> list[bytes | int]:      # sub esp, 12; lea eax, [esp + 8 - k]; push eax; g; pop ecx; mov eax, [esp + 8]; add esp, 12
+        return [b"\x83\xEC\x0C\x8D\x44\x24" + bytes([8 - k]) + b"\x50", callee, POP + b"\x8B\x44\x24\x08\x83\xC4\x0C", RET]
+    return verdict(code(4), code(8))[0]
+
+
 def always(ours: int) -> str:
     """The verdict on arg0 == 7, where a hint says it's never another, and
     ours compares with something else."""
@@ -987,6 +995,8 @@ def main() -> int:
              (made_in(KEPT, True), made_in(HALF, True), made_in(HALF, False)) == ("agrees", "agrees", "agrees, but")),
             ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees"),
             ("what's found of a callee is kept for the next process", kept_for_others()),
+            ("a local that nothing sets isn't an answer of the call given the one before it", beside_answer(SETS) == "agrees"),
+            ("unless all of the callee isn't known", beside_answer(KEPT) == "disagrees"),
             ("a callee that stores nothing is told from its code", quiet_ones()),
             ("no field changes across a call of one", loaded_late(IDLE) == "agrees"),
             ("but it may across another's", loaded_late(STORE) == "agrees, but"),
