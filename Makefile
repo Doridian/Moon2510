@@ -15,12 +15,12 @@ setup:
 	else python3 -m venv .env && .env/bin/pip install -q 'pip>=25.1' && .env/bin/pip install -q --group tools --group dev; fi
 	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))'
 
-# copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
+# copy the Steam install (or GAME=/path/to/dir) into orig-lostsouls/ and check it
 import:
 	tools/import.sh $(if $(GAME),"$(GAME)")
 
-# MOON_GAME=lostsouls: Lost Souls' import, project, map and config (tools/game.py) instead of the first game's
-ifeq ($(MOON_GAME),lostsouls)
+# Lost Souls, unless MOON_GAME=e2150 says the first game (tools/game.py)
+ifneq ($(MOON_GAME),e2150)
 ORIG := orig-lostsouls
 MAP := build/lostsouls/map
 SUMS := lostsouls.sha1
@@ -358,7 +358,7 @@ typecheck:
 # our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
 names-check:
 	python3 -I tools/names_test.py
-	MOON_GAME=lostsouls python3 -I tools/names.py check
+	python3 -I tools/names.py check
 
 # every tracked file passes tools/guard.py
 guard:

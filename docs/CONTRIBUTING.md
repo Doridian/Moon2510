@@ -6,9 +6,7 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 ## What you need
 
 - Your own copy of *Earth 2150: Lost Souls* (Steam app 259300), version
-  2.1.0.1, and `export MOON_GAME=lostsouls` for every command: without it the
-  tools take the first game (app 253880, 2.8.7.1), which is kept as it is.
-  `make import` checks every file; another version won't match.
+  2.1.0.1. `make import` checks every file; another version won't match.
 - Linux (Windows through WSL should work but is untested), `make`,
   Python 3.12+, Ghidra 11.4+ with a JDK 21+ (docs/ANALYSIS.md,
   "Requirements"), `git`.
@@ -19,7 +17,7 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 ```
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
 make setup      # the commit hook, the venv; prints the Ghidra and JDK found
-make import     # your Steam install into orig/, sha1-checked (or GAME=/path)
+make import     # your Steam install into orig-lostsouls/, sha1-checked (or GAME=/path)
 make analyze    # the Ghidra project and build/map/ (~3 minutes the first time)
 ```
 
