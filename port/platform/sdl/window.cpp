@@ -1,10 +1,16 @@
-// The window and its events by SDL3
+// The window and its events by SDL3, on X11 and Wayland.
+//
+// Two keys are the window's own and the game isn't told: control, alt and G
+// lets the mouse go, until a button is pressed in the window; alt and return
+// goes to the whole screen and back.
 #include "../clock.h"
 #include "../error.h"
 #include "../events.h"
-#include <string.h>
+#include "../scaled.h"
 #include <SDL3/SDL.h>
 #include <math.h>
+#include <stdlib.h>
+#include <string.h>
 
 namespace platform {
 
@@ -12,6 +18,12 @@ static SDL_Window *window;
 static SDL_GLContext context;
 static bool natively;                   // the window is for a renderer that draws on it by itself
 static bool had_focus;                  // this window, once
+static WindowSize picture;              // the game's, whatever the window's size
+static bool full;                       // over the whole screen
+static bool held;                       // the mouse is to be the window's own,
+static bool let_go;                     // the player has let it go
+static bool buttons[3];                 // as they were told
+static SDL_Scancode own;                // the window's own key that's down
 static float wheel_left;                // what's too little to tell yet, of the wheel
 static float motion_left[2];            // and of the motion
 
@@ -108,6 +120,28 @@ static int whole_of(float *left, float more)
     return (int)whole;
 }
 
+static void take_mouse()
+{
+    good(SDL_SetWindowRelativeMouseMode(window, held && !let_go));
+}
+
+// The window's own keys, as they're pressed
+static bool own_key(const SDL_KeyboardEvent &from)
+{
+    if (!(from.mod & SDL_KMOD_ALT))
+        return false;
+    if (from.mod & SDL_KMOD_CTRL && from.key == SDLK_G) {
+        let_go = !let_go;
+        take_mouse();
+        return true;
+    }
+    if (!(from.mod & SDL_KMOD_CTRL) && from.key == SDLK_RETURN) {
+        fill_screen(!full);
+        return true;
+    }
+    return false;
+}
+
 // A key, with the characters it writes: those come right after it, as an event
 // of their own, which is taken here. False: not to be told
 static bool read_key(const SDL_KeyboardEvent &from, Event *event)
@@ -122,7 +156,17 @@ static bool read_key(const SDL_KeyboardEvent &from, Event *event)
         put_text(event, next.text.text);
         SDL_PeepEvents(&next, 1, SDL_GETEVENT, SDL_EVENT_TEXT_INPUT, SDL_EVENT_TEXT_INPUT);
     }
-    return event->key && !from.repeat;  // (the game repeats keys itself)
+    if (from.repeat)                    // (the game repeats keys itself)
+        return false;
+    if (from.down && own_key(from)) {
+        own = from.scancode;
+        return false;
+    }
+    if (own != SDL_SCANCODE_UNKNOWN && from.scancode == own) {
+        own = SDL_SCANCODE_UNKNOWN;
+        return false;
+    }
+    return event->key != 0;
 }
 
 static bool read_button(const SDL_MouseButtonEvent &from, Event *event)
@@ -132,15 +176,43 @@ static bool read_button(const SDL_MouseButtonEvent &from, Event *event)
     switch (from.button) {
     case SDL_BUTTON_LEFT:
         event->key = 0;
-        return true;
+        break;
     case SDL_BUTTON_RIGHT:
         event->key = 1;
-        return true;
+        break;
     case SDL_BUTTON_MIDDLE:
         event->key = 2;
-        return true;
+        break;
+    default:
+        return false;
     }
-    return false;
+    if (held && let_go) {
+        // The press that takes the mouse back is no more than that
+        if (from.down) {
+            let_go = false;
+            take_mouse();
+        }
+        return false;
+    }
+    if (buttons[event->key] == from.down)
+        return false;
+    buttons[event->key] = from.down;
+    return true;
+}
+
+// What's let go of while another window has the keyboard isn't told (the keys
+// SDL lets go of by itself)
+static void release_buttons(uint32_t time)
+{
+    for (int button = 0; button < 3; button++) {
+        Event event = {};
+        event.kind = Event::Button;
+        event.time = time;
+        event.key = button;
+        if (buttons[button])
+            push_event(event);
+        buttons[button] = false;
+    }
 }
 
 // What SDL says as the layer tells it. False: nothing it's told of
@@ -155,12 +227,21 @@ static bool read_event(const SDL_Event &from, Event *event)
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         event->kind = Event::Focus;
         event->down = from.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
+        release_buttons(event->time);
+        if (let_go) {
+            let_go = false;
+            take_mouse();
+        }
         return true;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         event->kind = Event::Resized;
         event->x = from.window.data1;
         event->y = from.window.data2;
         return true;
+    case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+    case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:     // the desktop can do it too
+        full = from.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
+        return false;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
         return read_key(from.key, event);
@@ -169,6 +250,8 @@ static bool read_event(const SDL_Event &from, Event *event)
         put_text(event, from.text.text);
         return true;
     case SDL_EVENT_MOUSE_MOTION:
+        if (held && let_go)             // it's the desktop's
+            return false;
         event->kind = Event::Motion;
         event->x = whole_of(&motion_left[0], from.motion.xrel);
         event->y = whole_of(&motion_left[1], from.motion.yrel);
@@ -177,6 +260,8 @@ static bool read_event(const SDL_Event &from, Event *event)
     case SDL_EVENT_MOUSE_BUTTON_UP:
         return read_button(from.button, event);
     case SDL_EVENT_MOUSE_WHEEL:
+        if (held && let_go)
+            return false;
         event->kind = Event::Wheel;
         event->x = whole_of(&wheel_left, from.wheel.y * 120);
         return event->x != 0;
@@ -198,26 +283,35 @@ void pump_events()
     }
 }
 
+// The player can make it another size: the picture is drawn as large as fits
+static void tell_limits()
+{
+    float shape = full || picture.height <= 0 ? 0 : (float)picture.width / (float)picture.height;
+    good(SDL_SetWindowMinimumSize(window, 320, 240));
+    good(SDL_SetWindowAspectRatio(window, shape, shape));
+}
+
 // Hidden, for OpenGL or for another that draws on it by itself: which can't be
 // changed later (under Wayland both would hang their pictures on it)
 static SDL_Window *make_window(const char *title, int width, int height)
 {
     had_focus = false;
+    const SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (natively) {
         SDL_PropertiesID asked = SDL_CreateProperties();
         SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
         SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
         SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
-        SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)flags);
         SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
         SDL_Window *made = SDL_CreateWindowWithProperties(asked);
         SDL_DestroyProperties(asked);
         return made;
     }
-    SDL_Window *made = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    SDL_Window *made = SDL_CreateWindow(title, width, height, flags | SDL_WINDOW_OPENGL);
     if (!made) {                        // no OpenGL there, perhaps
         good(false);
-        made = SDL_CreateWindow(title, width, height, SDL_WINDOW_HIDDEN);
+        made = SDL_CreateWindow(title, width, height, flags);
     }
     return made;
 }
@@ -227,17 +321,27 @@ bool open_window(const char *title, int width, int height)
     close_window();
     // Its own handlers would end the program behind the game's back
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+    SDL_SetHint(SDL_HINT_APP_ID, "moon2510");
+    // Held, the mouse moves as far as the desktop's does
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
     if (!good(SDL_InitSubSystem(SDL_INIT_VIDEO)))
         return false;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+    // The game asks for no smoothed edges; a driver may still give them, as Wine's does
+    const char *set = getenv("MOON_SAMPLES");
+    int samples = set ? atoi(set) : 0;
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples > 0);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
+    picture = {width, height};
     window = make_window(title, width, height);
     if (!good(window != nullptr)) {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return false;
     }
+    tell_limits();
     SDL_StartTextInput(window);
     return true;
 }
@@ -249,7 +353,9 @@ void close_window()
     end_context();
     SDL_DestroyWindow(window);
     window = nullptr;
-    natively = false;
+    natively = full = held = let_go = false;
+    memset(buttons, 0, sizeof buttons);
+    own = SDL_SCANCODE_UNKNOWN;
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
@@ -269,13 +375,18 @@ void show_window(bool shown)
 
 void size_window(int width, int height)
 {
-    if (!window)
+    if (!window || width <= 0 || height <= 0)
+        return;
+    picture = {width, height};
+    tell_limits();
+    if (full)
         return;
     // the window counts in the desktop's units, which can be larger than pixels
     float density = SDL_GetWindowPixelDensity(window);
     if (density <= 0)
         density = 1;
     good(SDL_SetWindowSize(window, (int)lroundf(width / density), (int)lroundf(height / density)));
+    SDL_SyncWindow(window);
 }
 
 void move_window(int x, int y)
@@ -286,11 +397,18 @@ void move_window(int x, int y)
 
 void fill_screen(bool filled)
 {
-    if (window)
-        good(SDL_SetWindowFullscreen(window, filled));
+    if (!window || full == filled)
+        return;
+    full = filled;
+    tell_limits();
+    good(SDL_SetWindowFullscreen(window, filled));
+    if (!filled)                        // the picture's size may be another by now
+        size_window(picture.width, picture.height);
 }
 
-WindowSize window_size()
+WindowSize window_size() { return window ? picture : WindowSize{0, 0}; }
+
+WindowSize window_inside()
 {
     WindowSize size = {0, 0};
     if (window)
@@ -320,10 +438,12 @@ bool window_focused()
     return !had_focus && driver && !strcmp(driver, "wayland");
 }
 
-void hold_mouse(bool held)
+void hold_mouse(bool now)
 {
-    if (window)
-        good(SDL_SetWindowRelativeMouseMode(window, held));
+    if (!window || held == now)
+        return;
+    held = now;
+    take_mouse();
 }
 
 void show_cursor(bool shown)
@@ -374,12 +494,14 @@ bool draw_natively(bool on)
     }
     SDL_DestroyWindow(window);
     window = made;
+    tell_limits();
     SDL_StartTextInput(window);
+    if (full)
+        good(SDL_SetWindowFullscreen(window, true));
+    take_mouse();
     show_window(shown);
     return true;
 }
-
-WindowSize window_inside() { return window_size(); }
 
 bool make_context(int depth_bits, int stencil_bits)
 {
@@ -389,7 +511,10 @@ bool make_context(int depth_bits, int stencil_bits)
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_bits);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits);
     context = SDL_GL_CreateContext(window);
-    return good(context != nullptr) && good(SDL_GL_MakeCurrent(window, context));
+    if (!good(context != nullptr) || !good(SDL_GL_MakeCurrent(window, context)))
+        return false;
+    scaled_start(picture);
+    return true;
 }
 
 void end_context()
@@ -401,8 +526,12 @@ void end_context()
 
 void show_frame()
 {
-    if (context)
-        SDL_GL_SwapWindow(window);
+    if (!context)
+        return;
+    WindowSize inside = window_inside();
+    scaled_frame(picture, inside);
+    SDL_GL_SwapWindow(window);
+    scaled_next(picture, inside);
 }
 
 void swap_interval(int frames)
@@ -430,52 +559,6 @@ std::string clipboard_text()
 bool set_clipboard_text(const std::string &text)
 {
     return window && good(SDL_SetClipboardText(text.c_str()));
-}
-
-Answer ask(const char *title, const char *text, Choices choices)
-{
-    struct Named { Answer answer; const char *name; };
-    static const Named sets[][3] = {
-        {{Answer::Ok, "OK"}},
-        {{Answer::Ok, "OK"}, {Answer::Cancel, "Cancel"}},
-        {{Answer::Yes, "Yes"}, {Answer::No, "No"}},
-        {{Answer::Yes, "Yes"}, {Answer::No, "No"}, {Answer::Cancel, "Cancel"}},
-        {{Answer::Retry, "Retry"}, {Answer::Cancel, "Cancel"}},
-        {{Answer::Abort, "Abort"}, {Answer::Retry, "Retry"}, {Answer::Ignore, "Ignore"}},
-    };
-    const Named *set = sets[(int)choices];
-    int count = 0;
-    while (count < 3 && set[count].name)
-        count++;
-    // What escape and the box's close give: the one that gives up
-    int out = choices == Choices::AbortRetryIgnore ? 0 : count - 1;
-    SDL_MessageBoxButtonData buttons[3];
-    for (int i = 0; i < count; i++) {
-        SDL_MessageBoxButtonFlags flags = 0;
-        if (i == 0)
-            flags |= SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
-        if (i == out)
-            flags |= SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;
-        buttons[i] = {flags, i, set[i].name};
-    }
-    SDL_MessageBoxData box = {};
-    box.flags = SDL_MESSAGEBOX_INFORMATION | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT;
-    box.window = window;
-    box.title = title;
-    box.message = text;
-    box.numbuttons = count;
-    box.buttons = buttons;
-    int chosen = -1;
-    log_line("%s: %s", title, text);
-    if (!good(SDL_ShowMessageBox(&box, &chosen)) || chosen < 0 || chosen >= count)
-        chosen = out;
-    return set[chosen].answer;
-}
-
-bool ask_folder(const char *title, const char *text, std::string *)
-{
-    ask(title, text, Choices::Ok);
-    return false;
 }
 
 }

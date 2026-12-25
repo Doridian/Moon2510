@@ -19,9 +19,9 @@ Answer ask(const char *title, const char *text, Choices choices)
     }
 }
 
-bool ask_folder(const char *title, const char *text, std::string *)
+bool choose_folder(std::string *)
 {
-    log_line("%s: %s", title, text);
+    set_last_error("nobody is there to choose a folder");
     return false;
 }
 

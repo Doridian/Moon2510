@@ -6,16 +6,16 @@
         port/CMakeLists.txt does, into build/<game>/port/<cxx>-<bits>/.
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list, or one it lists does.
-  port.py link [--cxx g++] [--bits 32] [--again] [--window sdl|x11|headless]
+  port.py link [--cxx g++] [--bits 32] [--again] [--window sdl|headless]
                [--harness] [--sanitize address]
         the program, build/<game>/port/<cxx>-<bits>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
-        to assume). --again: only what changed is compiled. --window: what
-        makes the window, moon2510-sdl or moon2510-x11 then; without it
-        there's none, and no picture. --harness: the replay harness's
-        probes in it (docs/HOOK.md), moon2510-...-harness: E2150_TRACE,
+        to assume). --again: only what changed is compiled. --window
+        headless: there's none, and no picture, moon2510-headless then;
+        else SDL3 makes it. --harness: the replay harness's
+        probes in it (docs/HOOK.md), moon2510-harness: E2150_TRACE,
         E2150_ORDERS_IN and E2150_SPEED as the hook DLL has them. --sanitize: with the
         compiler's checks, in a directory of its own.
   port.py slots
@@ -134,16 +134,14 @@ def sanitizing() -> list[str]:
     return [f"-fsanitize={','.join(SANITIZE)}", "-fno-omit-frame-pointer"] if SANITIZE else []
 
 
-# The three ways to have a window: none, SDL3's, and Xlib's, which is for the
-# 32-bit build where there's no SDL3 of that width. {way: (its files beside
-# port/platform/'s own, what it links with)}. The harness makes no sound, and has
-# nobody to answer a box
-SILENT = {"x11/sound.cpp": "headless/sound.cpp", "x11/ask.cpp": "headless/ask.cpp"}
+# The two ways to have a window: SDL3's, and none. {way: (its files beside
+# port/platform/'s own, what it links with)}. The harness makes no sound, and
+# its message boxes are lines of the log
 SIDES = {
     "headless": (["headless/*.cpp"], []),
-    "sdl": (["sdl/*.cpp"], ["-lSDL3"]),
-    "x11": (["x11/window.cpp", "x11/clipboard.cpp", "x11/sound.cpp", "x11/ask.cpp"], ["-lX11", "-ldl"]),
+    "sdl": (["sdl/*.cpp"], ["-lSDL3", "-ldl"]),
 }
+QUIET = ["headless/ask.cpp", "headless/sound.cpp"]
 
 
 # The replay harness in the native build (link --harness): the hook DLL's own
@@ -172,7 +170,8 @@ def net_of(harness: bool, net: str) -> str:
 
 def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
     """src/'s files, and the port's own."""
-    of_side = [f"port/platform/{SILENT.get(pattern, pattern) if harness else pattern}" for pattern in SIDES[side][0]]
+    of_side = [f"port/platform/{pattern}" for pattern in
+               (["sdl/window.cpp", *QUIET] if harness and side == "sdl" else SIDES[side][0])]
     more = [*(HARNESS if harness else []), "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net)]]
     render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *render, *of_side, *more)
@@ -212,7 +211,7 @@ def write_changed(path: Path, text: str) -> Path:
 
 
 # What a compiler says where the libraries that the port takes aren't installed
-LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|X11|SDL3)/\w|zlib\.h|ft2build\.h)")
+LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|SDL3)/\w|zlib\.h|ft2build\.h)")
 
 
 def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
@@ -522,7 +521,7 @@ def cmd_link(args: argparse.Namespace) -> int:
             numbers |= {name for name, alignment in found.items() if alignment < 4}
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
-    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else "")
+    program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
     # -rdynamic is for the names in a crash's log. The game's globals aren't given out with
@@ -598,7 +597,7 @@ def main() -> int:
         if name == "link":
             sub.add_argument("--again", action="store_true")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
-            sub.add_argument("--window", choices=SIDES, default="headless")
+            sub.add_argument("--window", choices=SIDES, default="sdl")
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)

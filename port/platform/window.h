@@ -101,10 +101,9 @@ void *gl_function(const char *name);
 std::string clipboard_text();
 bool set_clipboard_text(const std::string &text);
 
-// A folder of the player's asked for, in a window of its own: typed, pasted or
-// chosen. folder: what's proposed, then what was given. False: the player quits, or
-// there's no such window (headless/, sdl/)
-bool ask_folder(const char *title, const char *text, std::string *folder);
+// A folder chosen by the player in the desktop's window for that; empty: none after
+// all. False: there's no such window here (last_error says why)
+bool choose_folder(std::string *folder);
 
 }
 

@@ -99,7 +99,7 @@ def build(container: Container, again: bool, *more: str) -> Path:
     env = {**os.environ, "MOON_BUILD": "-appimage", "PATH": f"{compilers}:{os.environ['PATH']}",
            "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc"}
     done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++", "--bits", "64",
-                           "--window", "x11", *(["--again"] if again else []), *more], env=env, check=False)
+                           *(["--again"] if again else []), *more], env=env, check=False)
     if done.returncode:
         raise SystemExit("appimage: the program wasn't built")
     out = port.OUT / "g++-64-appimage"
@@ -133,7 +133,8 @@ def licences(container: Container, to: Path, version: str) -> None:
     vulkan = port.vulkan()
     assert vulkan
     shutil.copy2(vulkan.parent / "LICENSE.md", to / "Vulkan-Headers.md")
-    (to / "Liberation-fonts").write_text(container.do("cat", "/usr/share/licenses/liberation-fonts-common/LICENSE"))
+    for name, file in (("Liberation-fonts", "liberation-fonts-common/LICENSE"), ("SDL3.txt", "SDL3/LICENSE.txt")):
+        (to / name).write_text(container.do("cat", f"/usr/share/licenses/{file}"))
 
 
 def make(again: bool) -> Path:
@@ -145,7 +146,7 @@ def make(again: bool) -> Path:
         programs, shared = tree / "usr" / "bin", tree / "usr" / "share"
         programs.mkdir(parents=True)
         # Without the debugging's names and places; the whole program stays in `out`
-        container.do("strip", "-o", programs / "moon2510", out / "moon2510-x11")
+        container.do("strip", "-o", programs / "moon2510", out / "moon2510")
         shutil.copy2(out / hub.NAME, programs)
         (tree / "AppRun").symlink_to("usr/bin/moon2510")
         for file in ("moon2510.desktop", "moon2510.svg"):

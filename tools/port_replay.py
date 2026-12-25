@@ -41,7 +41,7 @@
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
-The program is tools/port.py link --window x11 --harness: ours, with the hook
+The program is tools/port.py link --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
 in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and the 32-bit OpenGL of Mesa, which draws without a card.
@@ -65,7 +65,7 @@ import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
+PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-harness" for bits in (32, 64)}
 OUT = which.THIS.build / "port" / "replay"
 ORIGINALS = which.THIS.build / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
