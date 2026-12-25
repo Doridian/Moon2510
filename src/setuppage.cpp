@@ -380,6 +380,10 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
 #ifdef PORT
     if (message == 0 && moon_host_page_chosen(id))
         return 0;
+    if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
+        page->message(0, 0x85, 0);      // back, as its button does
+        return 0;
+    }
 #endif
     switch (message) {
     case 0:

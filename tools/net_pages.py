@@ -1,6 +1,6 @@
 """The menu's pages for playing over a network, used as players use them.
 
-  net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR]
+  net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR] [--size WxH]
 
 Two native programs (programs linked with --net hub: `tools/port.py link --bits N
 --window x11 --harness --net hub`), each on a hidden display of its own, without
@@ -11,7 +11,8 @@ wrong, and joins:
 
 - no invite at all, a text that's none, one of a hub that isn't there, one with
   another certificate, one with a key that isn't this session's
-- the real one, copied by the host's button; it has blanks and an end of a line around it
+- the real one, copied by the host's button, pasted and sent off by the keyboard, with
+  blanks around it
 - after the host has put the guest out: the host's page has another invite, the
   old one is refused, the new one lets the guest in again
 - the host leaves: the guest is told that it has, and both can begin again
@@ -33,7 +34,6 @@ from pathlib import Path
 import netplay
 
 PLAYERS, SESSIONS, SESSIONS_AGAIN, HOSTS, GUESTS = "0x81", "0x84", "0x85", "0x86", "0x87"
-BACK = 0x85                                     # from a session's page
 NAME, ENTER = 0x4d9, 0x84                       # on the players' page: a new name, and on
 REACHABLE, REACH_SAID, HOST, INVITE, PASTE, JOIN, SAID = range(0x5f0, 0x5f7)
 HOSTS_INVITE, COPY, HOSTS_REACH = range(0x5f8, 0x5fb)
@@ -128,6 +128,7 @@ class Menu:
         self.input("type", "--delay", "80", self.name.capitalize())
         self.click(ENTER)
         self.page(SESSIONS)
+        time.sleep(3)                   # (it slides in)
 
     def says_of(self, invite: str, expected: str) -> None:
         self.paste(invite)
@@ -177,6 +178,10 @@ def play(host: Menu, guest: Menu) -> None:
     print("net_pages: the host has a session and its invite in the clipboard", flush=True)
 
     guest.enter()
+    guest.input("key", "Escape")
+    guest.page(PLAYERS)
+    guest.click(ENTER)
+    guest.page(SESSIONS)
     guest.click(JOIN)
     guest.wait("a word on an empty invite", lambda: "Paste the invite" in guest.ask(f"text {SAID}"))
     guest.says_of("hello", "no invite")
@@ -184,15 +189,23 @@ def play(host: Menu, guest: Menu) -> None:
     guest.says_of(other(invite, "key"), "no good any more")
     guest.says_of(re.sub(r":\d+/", ":9/", invite), "Nobody answers")
     guest.shot("nobody")
-    guest.paste(f"  {invite} ")
-    guest.click(JOIN)
+    # By the keyboard: the field emptied, the invite pasted, and Enter
+    guest.ask(f"copy   {invite} ")
+    guest.click(INVITE)
+    guest.input("key", "--delay", "80", "End", *["BackSpace"] * len(guest.ask(f"text {INVITE}")))
+    guest.wait("the field to be empty", lambda: guest.ask(f"text {INVITE}") in ("", "-"))
+    guest.input("key", "ctrl+v")
+    guest.wait("the invite in its field", lambda: guest.ask(f"text {INVITE}").strip() == invite)
+    guest.shot("invite")
+    guest.input("key", "Return")
     guest.page(GUESTS)
     host.wait("the guest", lambda: host.ask("player 1") != "-")
     guest.shot("session")
     host.shot("joined")
     print("net_pages: the guest is in the session", flush=True)
 
-    host.ask("put out 1")
+    if (did := host.ask("put out 1")) != "put out":
+        raise Bad(f"the guest can't be put out: {did}")
     host.wait("another invite", lambda: host.ask(f"text {HOSTS_INVITE}") not in ("", invite))
     host.click(COPY)
     then = host.ask("clipboard")
@@ -208,7 +221,7 @@ def play(host: Menu, guest: Menu) -> None:
     host.wait("the guest again", lambda: host.ask("player 1") != "-")
     print("net_pages: the guest is in the session again, by the new invite", flush=True)
 
-    host.click(BACK)
+    host.input("key", "Escape")
     host.page(SESSIONS_AGAIN)
     guest.told_on_the_way_back("The host has left")
     guest.shot("host-left")
@@ -226,8 +239,9 @@ def main() -> int:
     ap.add_argument("--bits", default="32")
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
+    ap.add_argument("--size", default=netplay.SIZE)
     args = ap.parse_args()
-    netplay.PLACE, netplay.OWN_HUB = args.place, True
+    netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     bits = [int(b) for b in args.bits.split(",")]
     menus: list[Menu] = []

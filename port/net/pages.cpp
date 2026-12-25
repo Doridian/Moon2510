@@ -46,6 +46,8 @@ enum {
 static const char ONLY_HERE[] = "Only programs on this computer can join.";
 static const char FROM_OUTSIDE[] = "Whoever has the invite and reaches this computer can join (UDP port 2510).";
 
+enum { ENTER_PRESSED = 0x501 };         // a text field's message
+
 static bool g_reachable;                // chosen by the player, never by itself
 
 // --- the pages' templates ------------------------------------------------------------------
@@ -106,13 +108,13 @@ static void make_network_page(Template &page, const WCHAR *original)
         const char *text;
     } controls[] = {
         {LABEL, 0, -1, 7, 7, 298, 12, "A new game"},
-        {BUTTON, REACHED_BY_KEYS | CHECK_BOX, REACHABLE, 7, 22, 298, 14, "Others can reach it over the network"},
+        {BUTTON, REACHED_BY_KEYS | CHECK_BOX, REACHABLE, 7, 22, 298, 14, "&Others can reach it over the network"},
         {LABEL, 0, REACH_SAID, 7, 39, 298, 12, ONLY_HERE},
-        {BUTTON, REACHED_BY_KEYS, HOST, 7, 55, 298, 20, "Host a game"},
+        {BUTTON, REACHED_BY_KEYS, HOST, 7, 55, 298, 20, "&Host a game"},
         {LABEL, 0, -1, 7, 88, 298, 12, "A game that somebody hosts: its invite"},
         {EDIT, REACHED_BY_KEYS | SCROLLS_ACROSS, INVITE, 7, 103, 214, 18, ""},
-        {BUTTON, REACHED_BY_KEYS, PASTE, 227, 103, 78, 18, "Paste"},
-        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 7, 127, 298, 20, "Join"},
+        {BUTTON, REACHED_BY_KEYS, PASTE, 227, 103, 78, 18, "&Paste"},
+        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 7, 127, 298, 20, "&Join"},
         {LABEL, 0, SAID, 7, 156, 298, 36, ""},
         {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 198, 298, 20, "translateNetworkBack"},
     };
@@ -131,7 +133,7 @@ static void make_host_page(Template &page, const WCHAR *original, unsigned size)
     page.words[OF_TOP] -= MORE;
     page.words[OF_HEIGHT] += MORE;
     page.add_control(EDIT, REACHED_BY_KEYS | SCROLLS_ACROSS, HOSTS_INVITE, 7, bottom - 3, 298, 18, "");
-    page.add_control(BUTTON, REACHED_BY_KEYS, COPY, 314, bottom - 3, 200, 18, "Copy the invite");
+    page.add_control(BUTTON, REACHED_BY_KEYS, COPY, 314, bottom - 3, 200, 18, "&Copy the invite");
     page.add_control(LABEL, 0, HOSTS_REACH, 7, bottom + 18, 507, 12, "");
     page.words[OF_COUNT] += 3;
 }
@@ -185,7 +187,7 @@ static std::string without_blanks(const std::string &text)
     return made;
 }
 
-struct Words {
+struct Explained {
     const char *error, *said;
 };
 
@@ -194,7 +196,7 @@ struct Words {
 // from one address. They can have an address before them, so they're shown and not logged
 static std::string words_for(const char *error)
 {
-    static const Words words[] = {
+    static const Explained words[] = {
         {"no invite", "That's no invite. Copy the whole line that the host's page shows."},
         {"nobody answers", "Nobody answers. The host may have left, or this computer can't reach it."},
         {"certificate", "This invite is of a game that's over. Ask the host for the one its page shows now."},
@@ -204,7 +206,7 @@ static std::string words_for(const char *error)
         {"address already in use", "UDP port 2510 is taken: another game may be hosted on this computer."},
         {"no address that others", "This computer has no address that others could reach."},
     };
-    for (const Words &one : words)
+    for (const Explained &one : words)
         if (strstr(error, one.error))
             return one.said;
     std::string own = error;
@@ -245,12 +247,19 @@ static void join_a_game(Dialog *page)
     moon_session_join_begin(invite.c_str());
 }
 
-static int network_page(Dialog *page, unsigned message, int id)
+static int network_page(Dialog *page, unsigned message, int id, int param)
 {
+    if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
+        page->message(0, PLAYERS_PAGE, 0);
+        return 0;
+    }
+    if (message == ENTER_PRESSED && id == INVITE && param == 1)
+        message = 0, id = JOIN;
     if (message == 1) {
         ((Button *)page->control(REACHABLE))->set_checked(g_reachable);
         put_text(page, REACH_SAID, g_reachable ? FROM_OUTSIDE : ONLY_HERE);
         ((EditControl *)page->control(INVITE))->set_wrapped(1);
+        page->set_focus_child(page->control(INVITE), 0);
         put_text(page, SAID, g_said.c_str());
         return 1;
     }
@@ -280,13 +289,13 @@ static int network_page(Dialog *page, unsigned message, int id)
     return 1;
 }
 
-extern "C" int __stdcall FUN_0067d8a0(Dialog *page, unsigned message, int id, int)
+extern "C" int __stdcall FUN_0067d8a0(Dialog *page, unsigned message, int id, int param)
 {
-    return network_page(page, message, id);
+    return network_page(page, message, id, param);
 }
-extern "C" int __stdcall FUN_00640f60(Dialog *page, unsigned message, int id, int)
+extern "C" int __stdcall FUN_00640f60(Dialog *page, unsigned message, int id, int param)
 {
-    return network_page(page, message, id);
+    return network_page(page, message, id, param);
 }
 
 int moon_host_page_chosen(int id)

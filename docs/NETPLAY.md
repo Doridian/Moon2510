@@ -423,10 +423,11 @@ that must reach the program's own report.
 
 `port/net/link.h` is what the port's game asks of a connection: a C interface
 that is only asked and never calls, with each function's and event's meaning
-beside it. Behind it goes one library, chosen with `tools/port.py link --net`:
-`none` (`port/net/nolink.cpp`: there's never a session, and it says so) or
-`test` (`port/net/testlink.cpp`: a Unix socket to a hub on this machine, for
-the check below), which the harness's programs have.
+beside it. Behind it goes one of three, chosen with `tools/port.py link --net`:
+`hub` ("The hub"), which players get, `none` (`port/net/nolink.cpp`: there's
+never a session, and it says so) or `test` (`port/net/testlink.cpp`: a Unix
+socket to a hub on this machine, for the checks below), which the harness's
+programs have if nothing else is said.
 
 `port/net/session.cpp` answers the game's side of the seam above with it:
 
@@ -440,11 +441,50 @@ the check below), which the harness's programs have.
 - A guest's page takes a session without a state for lost. So it's shown when
   the first state is there and the host has said that the session is open.
 - Whoever comes when the game has started or starts is put out by the host.
-- When the hub goes with the host's program, the others are told that the host
-  has left, and the game ends once that's read.
+- What waits is limited: 4096 pieces of news or 16 MB, beyond which nothing more
+  is taken from the connection; 256 setup messages or 512 KB of each guest,
+  beyond which it's put out. Setup messages in a running game are dropped.
+- A line of chat begins with a name, which the original has the sender write. Here
+  the receiving side takes that off and puts the name in front that the
+  hub knows, with a number if two have the same. Characters that show nothing or
+  turn a line around are taken out of names and lines.
 
-A program begins a session by itself with `--host ADDRESS` or `--join INVITE`,
-and `--name NAME`. The menu has no pages for it yet.
+What a player is told of the session's end or change:
+
+| | told | the game |
+|---|---|---|
+| a guest leaves | the original's line | goes on |
+| the host leaves, and the hub stays | that line, then that it goes on, and who the host is now | goes on |
+| the host leaves, and the hub was in its program | the host has left | is over |
+| the host puts this player out, or a machine is 45 seconds behind | put out | is over for this player |
+| the connection breaks for 20 seconds | the connection is lost | is over for this player |
+
+A game that's over so ends once the message is read. **Open**: the others could
+save then, to go on alone. The original has no way to save a game of several, and
+none is made yet.
+
+### The menu's pages
+
+`port/net/pages.cpp` has one page in place of the two that asked DirectPlay for
+its providers and sessions. A session is hosted there, or joined by an invite. The
+session's own pages are the original's; the host's has a line more, with the
+invite, a button that copies it and who can join.
+
+- **Hosting is for this computer only** (127.0.0.1) until the player ticks that
+  others can reach it. Then the hub listens at every address, on UDP port
+  2510, always the same one because a router may have to be told of it. The choice isn't
+  kept for the next start.
+- Joining asks on a thread of its own, as it can take 15 seconds.
+- The page says why a session couldn't be joined, and why one has ended. What it has no
+  words of its own for, it says in the hub's.
+- The host's page follows the invite: once somebody is put out there's
+  another, and the old one is no good.
+- Control and V pastes, in every text field of the port. Enter joins, Escape goes back.
+
+A program begins a session by itself with `--host ADDRESS` or `--join FILE`, and
+`--name NAME`. FILE has the invite, `-` is the standard input: an invite is as
+good as a key, and a command's line can be read by everybody on the machine. So
+it's never in the log either, which says for how many addresses one was made.
 
 ## Playing it here
 
@@ -455,12 +495,15 @@ tick for tick as they're written:
 ```
 export MOON_GAME=lostsouls
 tools/port.py link --bits 32 --window x11 --harness     # and --bits 64
-make net-check                                          # what's to hold, a few minutes
+tools/port.py link --bits 32 --window x11 --harness --net hub    # the same over the port's own hub
+make hub                                                # and that as a program of its own
+make net-check                                          # what's to hold, some minutes
 tools/netplay.py --players 4 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
     --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
 ```
 
-The hub is in the tool. It loses, delays and swaps the unsure messages by a
+Without more, the hub is in the tool. With `--hub` it's the port's own in the first
+program, with `--server` it's `moon2510-hub`, which stays when the first host leaves. It loses, delays and swaps the unsure messages by a
 seed. `--orders` has each program give its own units orders by chance, through
 `GameInterface::give_command` as a click does, so they reach all through the
 turns. Chance goes by the frames, so no two runs are the same; what's to be
@@ -473,6 +516,25 @@ harness read back. At the first difference the game stops, and the last
 hundred ticks of each stay in `build/<game>/port/net/N.last` for
 `tools/trace.py diff`. The tool also says every 2000 ticks how many objects are
 gone and hit points lost: a game where nothing happens shows nothing.
+
+**Whether orders do anything** two equal worlds can't show. So with `--orders` each
+program looks at a unit 100 ticks after its order: whether its place, command, leader,
+lights, production or state is another. The same is done with units taken by
+chance, to compare. A vehicle that comes out of a factory is told by itself.
+
+**Whether they arrive as given** is what `--kinds` shows: an order of every kind there is,
+with made-up contents, and designs. What the other programs get has to be the same, byte for byte
+and in the same order. They arrive in the functions that a game played alone calls.
+
+A game fails, too, if a message or order was refused ("What's checked"), as none
+of the programs sends a bad one, but with `--garbage`.
+
+`--leave N:TICKS` has program N leave, `--cut N:TICKS` breaks its connection. The others
+have to go on and stay the same. After a cut the two sides decide turns of their own, so that program
+isn't compared any more.
+
+`tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
+invite, a good one, a player put out, the new invite, the host that leaves.
 
 **Whether it can fail** is a check of its own: `--cheat N` has program N give its
 orders to its own world only. The traces must differ, and do, at the first tick
