@@ -149,6 +149,48 @@ Three libraries are looked for as it runs and done without: ALSA's
 first, else the whole display) and XInput's (`libXi.so.6`: the mouse's own
 movements, else the pointer's, which is put back into the middle).
 
+## The AppImage
+
+`make appimage` makes `build/appimage/Moon2510-DAY-COMMIT-x86_64.AppImage`: the
+64-bit program with multiplayer and Vulkan as one file, for somebody who has the
+game and nothing of ours. It's made executable and started. `tools/appimage.py`
+builds it as `make port-x11` does, but its compiler runs in a container
+(`port/appimage/Containerfile`), so it takes podman and Go, and no display.
+
+- **What it runs on**: anything with glibc 2.28 (2018) or later. The compiler is
+  gcc 14 on AlmaLinux 8; what its C++ library has over that system's is linked in.
+- **What's in it**: the program, `libmoon2510-net.so` beside it, Liberation Sans
+  and Mono for whoever has no Arial, and the licences with where the source is
+  (`usr/share/doc/moon2510`). **What isn't**: OpenGL, Vulkan's loader, X11's
+  libraries, ALSA, libstdc++, FreeType and zlib. Every desktop has them, and
+  drivers bring their own idea of some (AppImage's exclude list).
+- `moon2510 --version` and the first line of `moon2510.log` say which build it is.
+  Who plays together needs the same one: the same file is.
+- **Nothing of the game is in it.** `tools/game_in.py` looks for the executable's
+  bytes and texts in the finished file, and `make appimage` ends with it. The same
+  names that `src/` has (settings, files, formats) are in both.
+- The AGPL gives whoever gets the file a right to its source: pass on a build of a
+  commit that's on GitHub. The tool says so if it isn't.
+
+### Finding the game
+
+`port/runtime/findgame.cpp`, for every build. `--install DIR` or `MOON_INSTALL` is
+taken if there's one, and nothing else is looked at. Else, in this order:
+
+1. the folder the player chose before (`Install` under `[Moon2510]` in
+   `moon2510.ini`);
+2. the current directory, then the program's or the AppImage's own;
+3. Steam's libraries (`port/platform/steam.cpp`): Steam's own place, also as
+   Debian's package, a Flatpak or a snap, then every library in its
+   `libraryfolders.vdf`, on any drive, with app 259300's manifest;
+4. a window that asks for the folder: typed, pasted or chosen, that by kdialog or
+   zenity where there's one. It says what's wrong with a folder and asks again until
+   it's right or the player quits, and the choice is kept.
+
+Only the known `LostSouls.exe` counts, by its sha1. The window is Xlib's
+(`port/platform/x11/ask.cpp`); with SDL's or none, 4 is only a message.
+`make platform-check` tries all but the window over directories made up there.
+
 ## Linking
 
 `make port` (`tools/port.py link`) makes
@@ -231,11 +273,11 @@ Written wrong, these fail without a word:
 with it and its sha256. GitHub never has the game, not as a secret or in a cache
 either: what the build knows of it is what the repository has.
 
-So nothing there can compare what's made with the game. That's done here, before a
-tag is pushed: `make release-check` builds the AppImage from a clean copy of the
-commit in which the game isn't, looks for runs of the executable's bytes and for
-the game's texts in it (`tools/game_in.py`), and checks `port-*.tsv` against the
-executable.
+So nothing there can compare what's made with the game. That's done here, where the
+game is: `make release-check` before a tag is pushed builds the AppImage from the
+commit alone, in a clean copy without the game, looks for the game's bytes and texts
+in it (`tools/game_in.py`), and checks `port-*.tsv` against the executable. `make
+release-check FILE=x.AppImage` does it to one that GitHub built.
 
 ## What's missing to link
 
@@ -918,6 +960,8 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
 make port-x11        # the native game with a window, to play ("Playing it")
+make appimage        # the port as one file for others ("The AppImage")
+make release-check   # that one built without the game, then compared with it ("Built on GitHub")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port BITS=64    # the program for x86-64 (32 without)

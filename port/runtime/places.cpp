@@ -4,6 +4,7 @@
 // only known here, as the program starts.
 #include <map>
 #include <windows.h>
+#include "../platform/error.h"
 #include "runtime.h"
 
 // Bytes to copy: into which global of ours, their address in the original
@@ -104,7 +105,7 @@ int moon_fill_globals(const unsigned char *file, size_t size)
         if (from)
             memcpy(load->to, from, load->size);
         else {
-            fprintf(stderr, "moon2510: the executable has nothing at %#lx\n", (unsigned long)load->address);
+            platform::log_line("the executable has nothing at %#lx", (unsigned long)load->address);
             good = 0;
         }
     }
@@ -116,8 +117,8 @@ int moon_fill_globals(const unsigned char *file, size_t size)
         if (there < image.base || there >= image.end)
             *one->at = (const void *)(intptr_t)(int32_t)there;  // a number (-1: no file)
         else if (!(*one->at = translated(image, there))) {
-            fprintf(stderr, "moon2510: nothing is known of %#x, which is at %#lx\n", there,
-                    (unsigned long)one->address);
+            platform::log_line("nothing is known of %#x, which is at %#lx", there,
+                               (unsigned long)one->address);
             good = 0;
         }
     }

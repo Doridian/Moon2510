@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-originals port-x11 port-play appimage release-check platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test hooktable-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test names-check port-width samecheck samecheck-test late-check late-test hub hub-check net-check port-vc6 turns-check setup-check orders-check same-check
 
 all: check
 
@@ -182,6 +182,18 @@ port-x11:
 
 port-play: port-x11
 	build/lostsouls/port/g++-32/moon2510-x11 --install orig-lostsouls $(ARGS)
+
+# the port as one file for others, build/appimage/: podman, Go (docs/PORT.md, "The AppImage"); MOON_JOBS=6
+appimage: export MOON_GAME := lostsouls
+appimage:
+	$(PY) tools/appimage.py --again
+	@if test -f orig-lostsouls/LostSouls.exe; then $(PY) tools/game_in.py "$$(ls -t build/appimage/*.AppImage | head -1)"; \
+	else echo "appimage: the game isn't here to compare it with: make release-check where it is"; fi
+
+# before a tag: the AppImage built from the commit where the game isn't, then compared with the game;
+# FILE=x.AppImage: one that GitHub built (docs/PORT.md, "Built on GitHub")
+release-check:
+	tools/release_check.sh $(if $(FILE),"$(FILE)")
 
 # what the port's link knows of the original's layout, config/lostsouls/port-*.tsv, from the player's executable
 # (docs/PORT.md, "Linking"); port-facts-check: whether they're what it says

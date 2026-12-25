@@ -109,6 +109,8 @@ make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md)
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make pairs          # which function and global of Lost Souls is which of the first game's: config/lostsouls/pairs*.tsv (docs/LOSTSOULS.md); pairs-symbols, shifts
+make appimage       # the port as one file for others, 64 bits, its compiler in a container: build/appimage/ (docs/PORT.md)
+make release-check  # before a tag: the AppImage built where the game isn't, then compared with the game (docs/PORT.md)
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
 make tellcheck      # signedness, slots and strings that our instructions and the original's don't share, without a run

@@ -1,6 +1,7 @@
 // The player's own executable read, and known by its sha1. What the original's
 // globals start with comes from it (places.cpp).
 #include <windows.h>
+#include "../platform/error.h"
 #include "runtime.h"
 
 extern "C" const char moon_executable_sha1[];
@@ -22,25 +23,38 @@ static unsigned char *read_file(const char *path, size_t *size)
     return data;
 }
 
-int moon_load_data(const char *directory)
+// The executable, if it's the known one; else 0, and the log says why
+static unsigned char *read_known(const char *path, size_t *size)
 {
-    char path[4096];
-    snprintf(path, sizeof path, "%s/%s", directory, moon_executable);
+    unsigned char *file = read_file(path, size);
+    char digits[41] = "";
+    if (file)
+        moon_sha1(file, *size, digits);
+    if (file && !strcmp(digits, moon_executable_sha1))
+        return file;
+    if (file)
+        platform::log_line("%s isn't the version this port knows (sha1 %s, not %s)", path, digits,
+                           moon_executable_sha1);
+    else
+        platform::log_line("can't read %s", path);
+    free(file);
+    return 0;
+}
+
+bool moon_is_known(const char *executable)
+{
     size_t size;
-    unsigned char *file = read_file(path, &size);
-    if (!file || size < 0x200) {
-        fprintf(stderr, "moon2510: can't read %s: say where the game is with --install DIRECTORY\n", path);
-        free(file);
+    unsigned char *file = read_known(executable, &size);
+    free(file);
+    return file != 0;
+}
+
+int moon_load_data(const char *path)
+{
+    size_t size;
+    unsigned char *file = read_known(path, &size);
+    if (!file)
         return 0;
-    }
-    char digits[41];
-    moon_sha1(file, size, digits);
-    if (strcmp(digits, moon_executable_sha1)) {
-        fprintf(stderr, "moon2510: %s isn't the version this port knows (sha1 %s, not %s)\n", path,
-                digits, moon_executable_sha1);
-        free(file);
-        return 0;
-    }
     moon_keep_executable(file, size);
     return moon_fill_globals(file, size);
 }
