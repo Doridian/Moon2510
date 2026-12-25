@@ -1,0 +1,328 @@
+// The menu's pages for playing over a network. The original's asked DirectPlay
+// for its providers (0x84, 0x67d8a0) and the sessions there (0x85, 0x640f60).
+// Here one page stands for both: a session is made, or joined by the invite
+// that its host was given. The pages of the session itself (0x86 the host's, 0x87 a
+// guest's: src/setuppage.cpp) are the original's; the host's has the invite below.
+#include <string.h>
+#include <string>
+#include <vector>
+#include "../platform/window.h"     // (before windows.h, whose max is a macro)
+#include "pages.h"
+#include "session.h"
+#include "link.h"
+
+#include "../../src/window.h"
+#include "../../src/widgets.h"
+#include "../platform/windows_objects.h"
+
+extern "C" Dialog *g_main_menu_dialog;
+extern "C" int g_view_layout;               // the menu is shown from 4 on
+
+enum {
+    PLAYERS_PAGE = 0x81,                // where the player was chosen: back to it
+    HOST_PAGE = 0x86,
+
+    REACHABLE = 0x5f0,                  // whether others can reach the session
+    REACH_SAID,                         // what that means
+    HOST,
+    INVITE,                             // the invite to join by
+    PASTE,
+    JOIN,
+    SAID,                               // what's going on, or went wrong
+    HOSTS_INVITE = 0x5f8,               // on the host's page: its invite,
+    COPY,                               // copied to the clipboard,
+    HOSTS_REACH                         // and who can join by it
+};
+
+// UDP's port of a session that others can reach: it stays the same, for routers that
+// have to be told of it
+#define REACHABLE_AT "[::]:2510"
+#define THIS_MACHINE_ONLY "127.0.0.1:0"
+
+static const char ONLY_HERE[] = "Only programs on this computer can join.";
+static const char FROM_OUTSIDE[] = "Whoever has the invite and reaches this computer can join (UDP port 2510).";
+
+static bool g_reachable;                // chosen by the player, never by itself
+
+// --- the pages' templates ------------------------------------------------------------------
+
+// A dialog's resource as Windows' DLGTEMPLATEEX has it (Dialog::make_from_resource reads it)
+enum { BUTTON = 0x80, EDIT = 0x81, LABEL = 0x82 };
+enum { SHOWN = 0x50000000, REACHED_BY_KEYS = 0x10000, DEFAULT = 1, CHECK_BOX = 3, SCROLLS_ACROSS = 0x80 };
+
+struct Template {
+    std::vector<WCHAR> words;
+
+    void add(unsigned value)
+    {
+        words.push_back((WCHAR)value);
+        words.push_back((WCHAR)(value >> 16));
+    }
+    void align()
+    {
+        if (words.size() & 1)
+            words.push_back(0);
+    }
+    // A text the language has none for stays as it is (look_up_text)
+    void add_control(int kind, unsigned style, int id, int left, int top, int width, int height, const char *text)
+    {
+        align();
+        add(0);                         // the help's number,
+        add(0);                         // the extended style
+        add(SHOWN | style);
+        for (int place : {left, top, width, height})
+            words.push_back((WCHAR)place);
+        add(id);
+        words.push_back(0xffff);
+        words.push_back((WCHAR)kind);
+        for (; *text; text++)
+            words.push_back((WCHAR)(unsigned char)*text);
+        words.push_back(0);
+        words.push_back(0);             // nothing of its own follows
+    }
+};
+
+// Where the numbers of a template are, in words
+enum { OF_STYLE = 6, OF_COUNT = 8, OF_TOP = 10, OF_HEIGHT = 12, OF_REST = 13 };
+enum { HAS_FONT = 0x40 };              // of the style
+
+static void make_network_page(Template &page, const WCHAR *original)
+{
+    // Its style and place are the original page's, all else is ours
+    page.words.assign(original, original + OF_REST);
+    page.words[OF_COUNT] = 0;
+    page.words[OF_STYLE] &= ~HAS_FONT;     // no font follows
+    page.words[OF_HEIGHT - 1] = 312;
+    page.words[OF_HEIGHT] = 226;
+    page.words.insert(page.words.end(), 3, 0);              // no menu, class or title
+    struct {
+        int kind;
+        unsigned style;
+        int id, left, top, width, height;
+        const char *text;
+    } controls[] = {
+        {LABEL, 0, -1, 7, 7, 298, 12, "A new game"},
+        {BUTTON, REACHED_BY_KEYS | CHECK_BOX, REACHABLE, 7, 22, 298, 14, "Others can reach it over the network"},
+        {LABEL, 0, REACH_SAID, 7, 39, 298, 12, ONLY_HERE},
+        {BUTTON, REACHED_BY_KEYS, HOST, 7, 55, 298, 20, "Host a game"},
+        {LABEL, 0, -1, 7, 88, 298, 12, "A game that somebody hosts: its invite"},
+        {EDIT, REACHED_BY_KEYS | SCROLLS_ACROSS, INVITE, 7, 103, 214, 18, ""},
+        {BUTTON, REACHED_BY_KEYS, PASTE, 227, 103, 78, 18, "Paste"},
+        {BUTTON, REACHED_BY_KEYS | DEFAULT, JOIN, 7, 127, 298, 20, "Join"},
+        {LABEL, 0, SAID, 7, 156, 298, 36, ""},
+        {BUTTON, REACHED_BY_KEYS, PLAYERS_PAGE, 7, 198, 298, 20, "translateNetworkBack"},
+    };
+    for (auto &one : controls) {
+        page.add_control(one.kind, one.style, one.id, one.left, one.top, one.width, one.height, one.text);
+        page.words[OF_COUNT]++;
+    }
+}
+
+// The original's, with a line more below
+static void make_host_page(Template &page, const WCHAR *original, unsigned size)
+{
+    enum { MORE = 38 };
+    page.words.assign(original, original + size / 2);
+    int bottom = page.words[OF_HEIGHT];
+    page.words[OF_TOP] -= MORE;
+    page.words[OF_HEIGHT] += MORE;
+    page.add_control(EDIT, REACHED_BY_KEYS | SCROLLS_ACROSS, HOSTS_INVITE, 7, bottom - 3, 298, 18, "");
+    page.add_control(BUTTON, REACHED_BY_KEYS, COPY, 314, bottom - 3, 200, 18, "Copy the invite");
+    page.add_control(LABEL, 0, HOSTS_REACH, 7, bottom + 18, 507, 12, "");
+    page.words[OF_COUNT] += 3;
+}
+
+const void *moon_page_template(const char *name, const void *original, unsigned size)
+{
+    static Template network, host;
+    const WCHAR *words = (const WCHAR *)original;
+    if (size < 2 * OF_REST || words[1] != 0xffff)
+        return original;
+    if (!strcmp(name, "DIALOG84") || !strcmp(name, "DIALOG85")) {
+        if (network.words.empty())
+            make_network_page(network, words);
+        return network.words.data();
+    }
+    if (!strcmp(name, "DIALOG86")) {
+        if (host.words.empty())
+            make_host_page(host, words, size);
+        return host.words.data();
+    }
+    return original;
+}
+
+// --- what's on them ------------------------------------------------------------------------
+
+static void put_text(Dialog *page, int id, const char *text)
+{
+    std::vector<WCHAR> wide(text, text + strlen(text));
+    wide.push_back(0);
+    page->set_text(id, wide.data());
+}
+
+static std::string text_of(Dialog *page, int id)
+{
+    WideText text;
+    text.init();
+    std::string made;
+    if (page->get_wide_text(id, &text))
+        made = platform::utf8_of(text.chars());
+    text.release();
+    return made;
+}
+
+// An invite may come with blanks and ends of lines around it, as it was copied
+static std::string without_blanks(const std::string &text)
+{
+    std::string made;
+    for (char c : text)
+        if (c > ' ' && c < 0x7f && made.size() < LINK_INVITE_MOST)
+            made += c;
+    return made;
+}
+
+struct Words {
+    const char *error, *said;
+};
+
+// Why a session couldn't be joined, for somebody who knows nothing of hubs. The
+// connection's own words can have an address before them
+static const char *words_for(const char *error)
+{
+    static const Words words[] = {
+        {"no invite", "That's no invite. Copy the whole line that the host's page shows."},
+        {"nobody answers", "Nobody answers. The host may have left, or this computer can't reach it."},
+        {"certificate", "This invite is of a game that's over. Ask the host for the one its page shows now."},
+        {"isn't for this session", "This invite is no good any more. Ask the host for the one its page shows now."},
+        {"another version", "The host has another version of Moon2510. You both need the same one."},
+        {"full", "The game is full, or over."},
+        {"without playing", "This program was built without playing over a network."},
+        {"isn't in this build", "This program was built without playing over a network."},
+        {"address already in use", "UDP port 2510 is taken: another game may be hosted on this computer."},
+        {"no address that others", "This computer has no address that others could reach."},
+    };
+    for (const Words &one : words)
+        if (strstr(error, one.error))
+            return one.said;
+    return 0;
+}
+
+// What the page says, also after it was closed and opened again
+static std::string g_said;
+
+static void say(const char *text)
+{
+    g_said = text;
+    if (g_main_menu_dialog && g_main_menu_dialog->control(SAID))
+        put_text(g_main_menu_dialog, SAID, text);
+}
+
+static void host_a_game(Dialog *page)
+{
+    if (!moon_session_host(g_reachable ? REACHABLE_AT : THIS_MACHINE_ONLY)) {
+        const char *said = words_for(moon_session_error());
+        say(said ? said : "The game couldn't be hosted.");
+        return;
+    }
+    say("");
+    page->close(HOST_PAGE);
+}
+
+static void join_a_game(Dialog *page)
+{
+    std::string invite = without_blanks(text_of(page, INVITE));
+    if (invite.empty()) {
+        say("Paste the invite that the host has sent you, then join.");
+        return;
+    }
+    say("Asking the host...");
+    moon_session_join_begin(invite.c_str());
+}
+
+static int network_page(Dialog *page, unsigned message, int id)
+{
+    if (message == 1) {
+        ((Button *)page->control(REACHABLE))->set_checked(g_reachable);
+        put_text(page, REACH_SAID, g_reachable ? FROM_OUTSIDE : ONLY_HERE);
+        ((EditControl *)page->control(INVITE))->set_wrapped(1);
+        put_text(page, SAID, g_said.c_str());
+        return 1;
+    }
+    if (message != 0)
+        return 1;
+    switch (id) {
+    case REACHABLE:
+        g_reachable = ((Button *)page->control(REACHABLE))->is_checked() != 0;
+        put_text(page, REACH_SAID, g_reachable ? FROM_OUTSIDE : ONLY_HERE);
+        return 0;
+    case PASTE:
+        put_text(page, INVITE, without_blanks(platform::clipboard_text()).c_str());
+        return 0;
+    case HOST:
+        if (!moon_session_joining())
+            host_a_game(page);
+        return 0;
+    case JOIN:
+        if (!moon_session_joining())
+            join_a_game(page);
+        return 0;
+    case PLAYERS_PAGE:
+        moon_session_join_give_up();
+        g_said.clear();
+        return 1;
+    }
+    return 1;
+}
+
+extern "C" int __stdcall FUN_0067d8a0(Dialog *page, unsigned message, int id, int)
+{
+    return network_page(page, message, id);
+}
+extern "C" int __stdcall FUN_00640f60(Dialog *page, unsigned message, int id, int)
+{
+    return network_page(page, message, id);
+}
+
+int moon_host_page_chosen(int id)
+{
+    if (id != COPY)
+        return 0;
+    char invite[LINK_INVITE_MOST + 1];
+    if (moon_session_invite(invite, sizeof invite))
+        platform::set_clipboard_text(invite);
+    return 1;
+}
+
+// The host's page follows the invite: after a player was put out there's another
+static void show_invite_there_is(Dialog *page)
+{
+    if (!page->control(HOSTS_INVITE))
+        return;
+    char invite[LINK_INVITE_MOST + 1];
+    moon_session_invite(invite, sizeof invite);
+    if (text_of(page, HOSTS_INVITE) == invite)
+        return;
+    put_text(page, HOSTS_INVITE, invite);
+    put_text(page, HOSTS_REACH, moon_session_reachable() ? FROM_OUTSIDE : ONLY_HERE);
+}
+
+void moon_pages_frame()
+{
+    if (g_view_layout < 4)
+        return;
+    if (g_main_menu_dialog)
+        show_invite_there_is(g_main_menu_dialog);
+    const char *why;
+    switch (moon_session_join_end(&why)) {
+    case JOIN_FAILED:
+        why = words_for(why);
+        say(why ? why : "The game couldn't be joined.");
+        break;
+    case JOIN_DONE:
+        say("Joined. The host hasn't opened the game yet...");
+        break;
+    case JOIN_TOO_LATE:
+        say("That game has begun already.");
+        break;
+    }
+}

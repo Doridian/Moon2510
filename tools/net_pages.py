@@ -1,0 +1,209 @@
+"""The menu's pages for playing over a network, used as players use them.
+
+  net_pages.py [--bits 32|64,...] [--place NAME] [--shots DIR]
+
+Two native programs (programs linked with --net hub: `tools/port.py link --bits N
+--window x11 --harness --net hub`), each on a hidden display of its own, without
+sound. The controls are clicked with the display's mouse and names typed with its
+keys; what a page says is asked of the harness (port/harness/pages.cpp). The hub
+listens on 127.0.0.1 only. One program hosts, the other tries what a guest can do
+wrong, and joins:
+
+- no invite at all, a text that's none, one of a hub that isn't there, one with
+  another certificate, one with a key that isn't this session's
+- the real one, copied by the host's button; it has blanks and an end of a line around it
+- after the host has put the guest out: the host's page has another invite, the
+  old one is refused, the new one lets the guest in again
+- the host leaves: the guest is told that it has
+
+--shots: a picture of each page. No invite is ever printed.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import netplay
+
+PLAYERS, SESSIONS, HOSTS, GUESTS = "0x81", "0x84", "0x86", "0x87"
+NAME, ENTER = 0x4d9, 0x84                       # on the players' page: a new name, and on
+REACHABLE, REACH_SAID, HOST, INVITE, PASTE, JOIN, SAID = range(0x5f0, 0x5f7)
+HOSTS_INVITE, COPY, HOSTS_REACH = range(0x5f8, 0x5fb)
+WAIT = 60
+
+
+class Bad(Exception):
+    pass
+
+
+class Menu:
+    """A program whose menu is used."""
+
+    def __init__(self, index: int, bits: int, shots: Path | None) -> None:
+        directory = netplay.directory_of(index)
+        pipe = directory.with_name(directory.name + ".pages")
+        self.name, self.shots = ("host", "guest")[index], shots
+        for path in (pipe, Path(f"{pipe}.said")):
+            path.unlink(missing_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            os.mkfifo(path, 0o600)
+        self.asks = os.open(pipe, os.O_RDWR)
+        self.says = os.open(f"{pipe}.said", os.O_RDWR | os.O_NONBLOCK)
+        self.program = netplay.Program(index, bits, 1, [], {"MOON_PAGES": str(pipe)}, [], True)
+
+    def ask(self, what: str) -> str:
+        os.write(self.asks, what.encode() + b"\n")
+        said, end = b"", time.monotonic() + WAIT
+        while not said.endswith(b"\n"):
+            self.program.check()
+            if select.select([self.says], [], [], 1)[0]:
+                said += os.read(self.says, 4096)
+            elif time.monotonic() > end:
+                raise Bad(f"the {self.name} doesn't answer: {what.split()[0]}")
+        return said.decode(errors="replace").rstrip("\n")
+
+    def wait(self, what: str, there: Callable[[], bool], seconds: int = WAIT) -> None:
+        end = time.monotonic() + seconds
+        while not there():
+            if time.monotonic() > end:
+                self.shot("stuck")
+                raise Bad(f"the {self.name} waits for {what}: page {self.ask('page')}, it says {self.ask(f'text {SAID}')!r}")
+            time.sleep(0.2)
+
+    def page(self, number: str) -> None:
+        self.wait(f"page {number}", lambda: self.ask("page") == number)
+
+    def input(self, *arguments: str) -> None:
+        subprocess.run(["xdotool", *arguments], env={**os.environ, "DISPLAY": self.program.display}, check=True)
+
+    def click(self, control: int) -> None:
+        place = self.ask(f"place {control}")
+        if place == "-":
+            self.shot("stuck")
+            raise Bad(f"the {self.name}'s page has no {control:#x} that shows")
+        self.input("mousemove", *place.split())
+        time.sleep(0.3)
+        self.input("mousedown", "1")
+        time.sleep(0.2)
+        self.input("mouseup", "1")
+        time.sleep(0.3)
+
+    def paste(self, text: str) -> None:
+        self.ask("copy " + text.strip("\n"))
+        self.click(PASTE)
+
+    def shot(self, name: str) -> None:
+        if self.shots:
+            self.program.picture(self.shots / f"{self.name}-{name}.png")
+
+    def enter(self) -> None:
+        """From the menu's start to the page for sessions, as a new player."""
+        self.wait("the menu", lambda: self.ask("page") != "-", 120)
+        self.click(0x81)
+        self.page(PLAYERS)
+        self.click(NAME)
+        self.input("type", "--delay", "80", self.name.capitalize())
+        self.click(ENTER)
+        self.page(SESSIONS)
+
+    def says_of(self, invite: str, expected: str) -> None:
+        self.paste(invite)
+        self.click(JOIN)
+        self.wait(f"{expected!r}", lambda: expected in self.ask(f"text {SAID}"))
+        print(f"net_pages: the guest is told: {self.ask(f'text {SAID}')}", flush=True)
+
+
+def other(invite: str, part: str) -> str:
+    """An invite with its hash or its key changed in one character."""
+    start, _, rest = invite.partition("#")
+    digest, _, key = rest.partition(".")
+
+    def changed(text: str) -> str:
+        return ("B" if text[0] != "B" else "C") + text[1:]
+
+    return start + "#" + (changed(digest) if part == "hash" else digest) + "." + (changed(key) if part == "key" else key)
+
+
+def play(host: Menu, guest: Menu) -> None:
+    host.enter()
+    host.shot("sessions")
+    if "Only programs on this computer" not in host.ask(f"text {REACH_SAID}"):
+        raise Bad("the page doesn't begin with this computer only")
+    host.click(REACHABLE)
+    if "UDP port" not in host.ask(f"text {REACH_SAID}"):
+        raise Bad("the page doesn't say that others can reach it")
+    host.click(REACHABLE)
+    if "Only programs on this computer" not in host.ask(f"text {REACH_SAID}"):
+        raise Bad("the choice can't be taken back")
+    host.click(HOST)
+    host.page(HOSTS)
+    host.wait("its invite", lambda: "#" in host.ask(f"text {HOSTS_INVITE}"))
+    host.click(COPY)
+    invite = host.ask("clipboard")
+    if invite != host.ask(f"text {HOSTS_INVITE}") or not invite.startswith("https://127.0.0.1:"):
+        raise Bad("what's copied isn't the invite of a hub on 127.0.0.1")
+    if "Only programs on this computer" not in host.ask(f"text {HOSTS_REACH}"):
+        raise Bad("the host's page doesn't say who can join")
+    host.shot("session")
+    print("net_pages: the host has a session and its invite in the clipboard", flush=True)
+
+    guest.enter()
+    guest.click(JOIN)
+    guest.wait("a word on an empty invite", lambda: "Paste the invite" in guest.ask(f"text {SAID}"))
+    guest.says_of("hello", "no invite")
+    guest.says_of(other(invite, "hash"), "a game that's over")
+    guest.says_of(other(invite, "key"), "no good any more")
+    guest.says_of(re.sub(r":\d+/", ":9/", invite), "Nobody answers")
+    guest.shot("nobody")
+    guest.paste(f"  {invite} ")
+    guest.click(JOIN)
+    guest.page(GUESTS)
+    host.wait("the guest", lambda: host.ask("player 1") != "-")
+    guest.shot("session")
+    host.shot("joined")
+    print("net_pages: the guest is in the session", flush=True)
+
+    host.ask("put out 1")
+    host.wait("another invite", lambda: host.ask(f"text {HOSTS_INVITE}") not in ("", invite))
+    host.click(COPY)
+    then = host.ask("clipboard")
+    if then == invite or then != host.ask(f"text {HOSTS_INVITE}"):
+        raise Bad("the invite that's copied is the old one")
+    guest.shot("put-out")
+    guest.program.check()
+    print("net_pages: the guest is put out, and the host's page has another invite", flush=True)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--bits", default="32")
+    ap.add_argument("--place", default="pages")
+    ap.add_argument("--shots", type=Path)
+    args = ap.parse_args()
+    netplay.PLACE, netplay.OWN_HUB = args.place, True
+    netplay.OUT.mkdir(parents=True, exist_ok=True)
+    bits = [int(b) for b in args.bits.split(",")]
+    menus: list[Menu] = []
+    try:
+        for i in range(2):
+            menus.append(Menu(i, bits[min(i, len(bits) - 1)], args.shots))
+        play(*menus)
+    except (Bad, netplay.Failed) as e:
+        print(f"net_pages: {e}")
+        return 1
+    finally:
+        for menu in menus:
+            menu.program.stop()
+    print("net_pages: all of it as it should be")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

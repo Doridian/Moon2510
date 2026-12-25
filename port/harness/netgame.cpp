@@ -278,7 +278,8 @@ struct Looked {
     int unit;                           // its number, and how it was
     unsigned was;
 };
-static Looked g_looked[EFFECT_TICKS / ORDER_TICKS + 2];
+static Looked g_looked[2 * EFFECT_TICKS / ORDER_TICKS + 4];
+const int NO_ORDER = 1;                 // units looked at in the same way without one
 static struct { int given, changed; } g_effects[0x168];
 
 // What an order can change of the unit it's for, in one number
@@ -414,6 +415,7 @@ static void give_some_order()
     if (!vehicles.count)
         return;
     CActive *first = vehicles.any();
+    look_later(NO_ORDER, vehicles.any());
     g_interface->select_only(first, 0);
     for (int more = chance(ORDERED); more > 0; more--)
         g_interface->select(vehicles.any(), 0, g_interface->level_index);
@@ -471,6 +473,12 @@ static void watch_the_turns()
     static DWORD came, frame, told;
     DWORD now = GetTickCount();
     char said[600];
+    static unsigned part;
+    if (part != (g_turn_flags & 0xf)) {
+        part = g_turn_flags & 0xf;
+        sprintf(said, "tick %u: this machine's part in the session is %#x\n", g_world_tick, part);
+        say(said);
+    }
     if (!(g_turn_flags & TURNS_RUNNING) || g_view_layout >= 4)
         return;
     if (frame && now - frame > 2000) {

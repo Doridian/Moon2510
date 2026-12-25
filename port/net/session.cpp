@@ -11,8 +11,12 @@
 // setup before a game. In the original those were DirectPlay's data of a player,
 // of which only the last is kept. Here a player's come one by one, so that none
 // is lost when two are sent quickly; of the host's state only the last counts.
+#include <atomic>                       // (before windows.h, whose max is a macro)
+#include <memory>
+
 #include "link.h"
 #include "session.h"
+#include "pages.h"
 
 #include "../platform/error.h"
 #include "../platform/windows_objects.h"
@@ -839,8 +843,16 @@ static std::string own_name()
     return name.empty() ? "?" : name;
 }
 
+static std::string g_listens;           // where this program's own hub does
+
+int moon_session_reachable()
+{
+    return g_listens.compare(0, 4, "127.") && g_listens.compare(0, 5, "[::1]") && g_listens.compare(0, 1, "/");
+}
+
 int moon_session_host(const char *listen)
 {
+    g_listens = listen;
     char invite[LINK_INVITE_MOST + 1];
     FUN_0067d650(0);
     g_invite.clear();
@@ -900,6 +912,85 @@ void moon_session_ask(const char *listen, const char *invite, const char *name)
     g_asked = listen || invite;
 }
 
+// The first in a hub that runs by itself is the host, though it has joined
+static void show_session_page()
+{
+    if ((g_turn_flags & 0xf) == TURNS_NETWORK)
+        show_menu_page(HOST_PAGE);
+    else
+        g_page_due = true;
+}
+
+// The menu's join. The thread owns what it's given and what it says until it has ended
+namespace {
+struct Joining {
+    std::string invite, name, error;
+    bool joined = false;
+    std::atomic<bool> over{false};
+};
+std::shared_ptr<Joining> g_joining;
+bool g_join_unwanted;
+}
+
+void moon_session_join_begin(const char *invite)
+{
+    if (g_joining)
+        return;
+    FUN_0067d650(0);
+    g_page_due = false;
+    g_invite.clear();
+    g_join_unwanted = false;
+    g_joining = std::make_shared<Joining>();
+    g_joining->invite = invite;
+    g_joining->name = own_name();
+    std::thread([its = g_joining] {
+        its->joined = link_join(its->invite.c_str(), its->name.c_str()) != 0;
+        if (!its->joined)
+            its->error = link_error();
+        its->over = true;
+    }).detach();
+}
+
+int moon_session_joining() { return g_joining != 0; }
+
+int moon_session_join_end(const char **why)
+{
+    if (g_joining && g_joining->over) {
+        std::shared_ptr<Joining> its = std::move(g_joining);
+        g_joining.reset();
+        if (g_join_unwanted) {
+            if (its->joined)
+                link_close();
+            return JOIN_NOTHING;
+        }
+        if (!its->joined || !begin(false)) {
+            if (!its->joined)
+                g_error = its->error;
+            platform::log_line("the session couldn't be joined");
+            *why = g_error.c_str();
+            return JOIN_FAILED;
+        }
+        show_session_page();
+        return JOIN_DONE;
+    }
+    // A game that has begun has no page to go to
+    BYTE described[LINK_DESCRIPTION_MOST];
+    if (g_page_due && link_description(described, sizeof described) > 0 && described[0] == '2') {
+        moon_session_join_give_up();
+        return JOIN_TOO_LATE;
+    }
+    return JOIN_NOTHING;
+}
+
+void moon_session_join_give_up()
+{
+    g_join_unwanted = true;
+    if (g_page_due) {
+        g_page_due = false;
+        FUN_0067d650(0);
+    }
+}
+
 // Told to the player. The log, which is what a player sends when something has gone wrong,
 // gets words of its own: why a connection failed can have an address in it, and
 // an invite is as good as a key
@@ -945,10 +1036,7 @@ static void begin_asked()
         moon_session_invite(made, sizeof made);
         moon_invite_to(made);
     }
-    if ((g_turn_flags & 0xf) == TURNS_NETWORK)
-        show_menu_page(HOST_PAGE);
-    else
-        g_page_due = true;
+    show_session_page();
 }
 
 // A guest's page takes the session for lost if there's no state of the host's to be
@@ -969,6 +1057,7 @@ void moon_net_frame()
         g_asked = false;
         begin_asked();
     }
+    moon_pages_frame();
     if (g_page_due && can_show_guest_page()) {
         g_page_due = false;
         show_menu_page(GUEST_PAGE);

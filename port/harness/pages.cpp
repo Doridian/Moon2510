@@ -1,0 +1,125 @@
+// The menu's pages driven from outside: with MOON_PAGES=FILE the harness takes
+// commands from the pipe FILE, a line each, one each frame, and answers each with a line in
+// FILE.said (tools/net_pages.py makes both, and clicks with the display's mouse).
+//
+//   page            the page's number, or - without one
+//   text ID         a control's text, or - if it isn't there
+//   place ID        the middle of a control on the screen, or - if it can't be seen
+//   size            the screen's
+//   clipboard       what's in the clipboard
+//   copy TEXT       the clipboard filled
+//   player I        the number of the session's player at place I, or -
+//   put out I       that player put out of the session, by the host's program
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <string>
+#include <unistd.h>
+#include "../platform/window.h"     // (before windows.h, whose max is a macro)
+
+#include <windows.h>
+#include "../../src/window.h"
+#include "../../src/widgets.h"
+#include "../../src/network.h"
+#include "../../src/gamesetup.h"
+#include "../../src/state.h"
+#include "../platform/windows_objects.h"
+
+extern "C" Dialog *g_main_menu_dialog;
+extern "C" int g_screen_width, g_screen_height;
+extern "C" int g_view_layout;
+extern "C" PlayersArray g_session_players;
+extern "C" ScreenState g_panels_shown;
+
+static std::string text_of(int id)
+{
+    WideText text;
+    text.init();
+    std::string made = "-";
+    if (g_main_menu_dialog && g_main_menu_dialog->control(id) && g_main_menu_dialog->get_wide_text(id, &text))
+        made = platform::utf8_of(text.chars());
+    text.release();
+    return made;
+}
+
+static std::string place_of(int id)
+{
+    Window *control = g_main_menu_dialog ? g_main_menu_dialog->control(id) : 0;
+    if (!control || (control->window_flags & 0x80))
+        return "-";
+    const RECT &place = control->screen_place;
+    return std::to_string((place.left + place.right) / 2) + " " + std::to_string((place.top + place.bottom) / 2);
+}
+
+// What the page has of the session's players
+static std::string player_at(int index, bool put_out)
+{
+    std::string name = "-";
+    WaitForSingleObject(g_turns_mutex, INFINITE);
+    if (index < g_session_players.count) {
+        const SessionPlayer &player = g_session_players.elements[index];
+        name = std::to_string(player.number);
+        if (put_out)
+            name = put_player_out(player.number) ? "put out" : "refused";
+    }
+    ReleaseSemaphore(g_turns_mutex, 1, 0);
+    return name;
+}
+
+static std::string answer(const std::string &asked)
+{
+    size_t space = asked.find(' ');
+    std::string what = asked.substr(0, space), rest = space == std::string::npos ? "" : asked.substr(space + 1);
+    if (what == "page") {
+        if (g_view_layout < 4 || !g_main_menu_dialog)
+            return "-";
+        char number[16];
+        sprintf(number, "%#x", g_panels_shown.bits >> 8 & 0xff);
+        return number;
+    }
+    if (what == "text")
+        return text_of((int)strtol(rest.c_str(), 0, 0));
+    if (what == "place")
+        return place_of((int)strtol(rest.c_str(), 0, 0));
+    if (what == "size")
+        return std::to_string(g_screen_width) + " " + std::to_string(g_screen_height);
+    if (what == "player")
+        return player_at(atoi(rest.c_str()), false);
+    if (what == "put" && !rest.compare(0, 4, "out "))
+        return player_at(atoi(rest.c_str() + 4), true);
+    if (what == "clipboard")
+        return platform::clipboard_text();
+    if (what == "copy")
+        return platform::set_clipboard_text(rest) ? "copied" : "-";
+    return "?";
+}
+
+// Each frame, on the main thread
+void pages_frame()
+{
+    static const char *const asked_in = getenv("MOON_PAGES");
+    static int asks = -1, says = -1;
+    static std::string came;
+    if (!asked_in)
+        return;
+    if (asks < 0) {
+        // (both ways, so that neither end's closing shows)
+        asks = open(asked_in, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+        says = open((std::string(asked_in) + ".said").c_str(), O_RDWR | O_CLOEXEC);
+        if (asks < 0 || says < 0) {
+            fprintf(stderr, "harness: MOON_PAGES: %s\n", strerror(errno));
+            _exit(1);
+        }
+    }
+    char some[4096];
+    for (ssize_t size; (size = read(asks, some, sizeof some)) > 0;)
+        came.append(some, size);
+    size_t end = came.find('\n');
+    if (end == std::string::npos)
+        return;
+    std::string line = came.substr(0, end);
+    came.erase(0, end + 1);
+    dprintf(says, "%s\n", answer(line).c_str());
+}

@@ -154,7 +154,7 @@ def sources(side: str = "headless", harness: bool = False, net: str = "") -> lis
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{'headless/sound.cpp' if harness and pattern == 'x11/sound.cpp' else pattern}"
                for pattern in SIDES[side][0]]
-    more = [*(HARNESS if harness else []), "port/net/session.cpp", NETS[net_of(harness, net)]]
+    more = [*(HARNESS if harness else []), "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net)]]
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
@@ -460,7 +460,8 @@ def cmd_link(args: argparse.Namespace) -> int:
             numbers |= {name for name, alignment in found.items() if alignment < 4}
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined, key=port_link.by_address), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
-    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
+    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else "")
+                     + ("-hub" if args.harness and args.net == "hub" else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS]] if args.harness else []
     try:
         linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,

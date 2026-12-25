@@ -429,6 +429,7 @@ def directory_of(index: int) -> Path:
 
 
 PROGRAM: str | None = None                    # --program
+OWN_HUB = False                               # --hub
 
 
 def trace_of(index: int) -> Path:
@@ -458,9 +459,11 @@ class Program:
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
              "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness"
+        own = "-hub" if OWN_HUB else ""
+        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / f"g++-{bits}" / f"moon2510-x11-harness{own}"
         if not path.exists():
-            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness")
+            raise Failed(f"no {path}: tools/port.py link --bits {bits} --window x11 --harness"
+                         + (" --net hub" if OWN_HUB else ""))
         with open(self.directory / "log.txt", "wb") as log:
             self.process = subprocess.Popen(["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig),
                                              "--size", "1024x768", "--window", "--name", f"player{index + 1}",
@@ -702,9 +705,11 @@ def play(args: argparse.Namespace) -> int:
             while traces.same < wanted and not traces.difference:
                 for program in programs:
                     program.check()
-                if leaves >= 0 and args.cut and leaves not in traces.left and traces.same >= leaves_at:
+                cut = args.cut is not None and leaves not in traces.left and traces.same >= leaves_at
+                if cut:
+                    # From here on both sides decide turns of their own
                     hub.cut(leaves + 1)
-                gone = leaves >= 0 and (leaves + 1 in hub.left or programs[leaves].has_left())
+                gone = cut or leaves >= 0 and (leaves + 1 in hub.left or programs[leaves].has_left())
                 if gone and leaves not in traces.left:
                     traces.without(leaves)
                     print(f"netplay: program {leaves} has left after {traces.same} ticks", flush=True)
@@ -756,7 +761,8 @@ def effects(args: argparse.Namespace) -> None:
             total[0] += looked
             total[1] += changed
     if given:
-        print("netplay: orders with something changed at their unit 100 ticks later: "
+        looked, changed = given.pop(1, [0, 0])
+        print(f"netplay: something changed within 100 ticks at {changed} of {looked} units taken by chance, and at those ordered: "
               + ", ".join(f"{kind:#x} {changed} of {looked}" for kind, (looked, changed) in sorted(given.items())))
 
 
@@ -813,7 +819,8 @@ def main() -> int:
     ap.add_argument("--hub", action="store_true")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the programs are stopped
-    global PROGRAM, PLACE
+    global PROGRAM, PLACE, OWN_HUB
+    OWN_HUB = args.hub
     PLACE = args.place
     PROGRAM = args.program
     if args.files is not None:
