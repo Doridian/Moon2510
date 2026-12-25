@@ -1,6 +1,7 @@
-// The sounds: a file's samples, the tracks played as they're read, the packs
-// that choose one sound of several, and the messages units say with packs.
-// src/sound.cpp plays them, src/soundfiles.cpp finds and reads them.
+// The sounds: a file's samples, the packs that choose one sound of several, and
+// the packs an object's messages are said with. src/sound.cpp plays them,
+// src/soundfiles.cpp finds and reads them. All are counted by references: who
+// loads one gives it up with release_reference.
 #ifndef E2150_SOUND_H
 #define E2150_SOUND_H
 
@@ -22,14 +23,14 @@ public:
 
     void free_samples();                // its samples let go of
 
-    int references;                     // the references
-    ByteText file_name;                 // the file's name
-    unsigned byte_count;                // the samples' bytes
-    int sample_count;                   // how many samples
+    int references;
+    ByteText file_name;                 // without the directory of the speed it's for
+    unsigned byte_count;                // the samples'
+    int sample_count;
     int loop_start;                     // where it goes on when it's played again and again
     int loop_margin;                    // how many samples before its end that is due
     int is_track;                       // a track: two channels, read as it's played
-    short *samples;                     // the samples
+    short *samples;
     int is_loaded;                      // whether they've been read
     int playing_count;                  // how many times it's playing
 };
@@ -57,8 +58,8 @@ public:
 
     static const Vftable vftable;
 
-    PackSound *elements;                // the elements
-    int count;                          // how many
+    PackSound *elements;
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
@@ -70,9 +71,9 @@ public:
     int read_pack(const char *name); // read from its file: 1 if it was
     Sound *choose_sound(unsigned *volume, int lot);     // one of a lot's, by chance
 
-    int references;                     // the references
-    ByteText name;                      // its name
-    PackSoundArray sounds;              // the sounds
+    int references;
+    ByteText name;                      // its file's
+    PackSoundArray sounds;              // of all three lots, one lot after the other
     int first_lot_count;                // how many are in the first lot,
     int second_lot_count;               // the second
     int third_lot_count;                // and the third
@@ -102,19 +103,20 @@ public:
     int find_packs(int entry);          // the packs the entry names found
 
     HeldSoundPack *elements;            // the packs, by message
-    int count;                          // how many
+    int count;
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
-    int references;                     // the references
-    int entry;                          // the entry
+    int references;
+    int entry;                          // the parameters' entry
 };
 
 extern "C" MessageSoundArray *__stdcall load_message_sounds(int entry);
 extern "C" SoundPack *__stdcall load_sound_pack(const char *name);   // a pack, a reference held
 extern "C" Sound *__stdcall load_sound(const char *name);       // a sound, a reference held
 
-// The message said by a unit's voice, and by a part's
-extern "C" int __stdcall say_unit_message(int a, MessageSoundArray *voice, int message, int b);
+// The message said by a unit's voice (lot: which of its pack's lots of sounds), as
+// loud as speech is, and by a part's, as loud as the effects are
+extern "C" int __stdcall say_unit_message(int, MessageSoundArray *voice, int message, int lot);
 extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message);
 
 extern "C" int g_sample_rate;           // samples a second: 22050 or 44100
