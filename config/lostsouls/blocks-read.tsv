@@ -765,7 +765,7 @@
 005e1920	FUN_005d6220	65c8a93670da9582	1ae|1b4	loose3	the same
 005e2760	FUN_005d7010	cdd5e262faaca8af	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b,4aa,4da,de8,e14,47>d6a,99>ad,bb>167,f9>135,231>acf,251>ab8,6c1>6d7,706>749,880>aa7,88c>aa7,acf>b0b,b0b>b2e,b2e>b75,b8b>bae,bbc>c1a,c27>d25,e4b>e6d|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72,10f,13a,16f-180,56d,5a5,e12,e3d,4b>94,185>199,1bc>250,1fb>214,32e>b19,347>b02,78f>7a5,7d5>818,924>aeb,930>aeb,b19>b55,b55>b72,b72>bba,bcf>bf2,c00>c5e,c6b>d47,e72>e91	scene, loose3	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames; the same
 005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
-005e3f60	FUN_005d88a0	b5d482aa77af41f8	27c,29c,2a4,2fb,3f1|295,2a9,317,3f1,2ad>2b3	loose3	the same
+005e3f60	FUN_005d88a0	56a8d357bbcc0caa	3f1|3f5	late2	the same
 005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
 005e51a0	FUN_005d9990	e94d7f8273cc23b5	77,87,d8,139,19a,1fb|84	scene	the same: texts with no room yet, or shared, made to hold the line
 005f7d20	FUN_005ecb00	a1a1ea8a7adcfe5a	e6,145,1f1-209,2a5-2ac|d7,12e,1ed-204,2cd-2d4	agent high	the same: the table's array emptied and grown (its new size is never 0)
@@ -884,7 +884,7 @@
 00643fb0	Class_0073b97c::FUN_00635700	f75c7c22da5eb5ea	ac>c2|bc>d6	rd	the same: the ways never taken, side by side
 006440a0	Class_0073b97c::FUN_006357c0	6cbc369a4e200cd2	27f|290,24d>1dd	rd	the same: a font that isn't there
 006444b0	Class_0073b97c::FUN_00635bc0	c76ce151c69943da	e4,10a|ed,132	rd	the same: the last line's letter, its two arms the other way round
-00644670	Class_0073b97c::LS_00644670	85445cad73bb12ab	3b,166,c1>104,d3>104,f0>104,227>24f|3b,1dd,c1>108,d3>108,f4>108,227>24f	rd	the same; the string's own copy made after the font is looked up, not before
+00644670	Class_0073b97c::LS_00644670	c7c381a2db5550b1	3b,227>24f|3b,230>256	late2	the same
 00644ce0	Class_0073b97c::LS_00644ce0	8ae0d8c031180f15	261,35e,ad>144,cd>144,154>37a,190>28e,1bc>1ff,22b>277,246>277,263>277,277>280,2df>37a,2ed>37a|266,282-286,366,ad>145,cd>145,155>382,194>296,1c0>207,233>276,24b>276,26c>276,2e7>382,2f5>382	agent high	the same
 00645100	Class_0073b97c::LS_00645100	c747ef692014def8	10e,130-134,1f4,d8>124,f3>124,110>124,18f>216,199>216|10f,12b-12f,1e8,dc>11f,f4>11f,115>11f,183>20a,18d>20a	conv	the same
 006455f0	Class_0073b97c::FUN_00635ff0	d57df060bb6500ab	395,54a,6c7,70a,7e0,810,894,8fb-a26,a2>b11,150>3ca,3bb>3ca,493>4c4,4e9>510,5e7>77a,5f1>77a,645>684,670>684,6a9>6d0,853>b11,884>826,a6b>a82,a75>a82,aa7>aba,af6>b11,b32>b4d|3df,594,713,756,828,858,8e8,946-a74,95>ac,ac>b65,129>140,140>ba5,19c>414,405>414,4dd>50e,533>55a,633>7c4,63d>7c4,691>6d0,6bc>6d0,6f5>71c,870>876,87f>8a7,8a7>b65,ab7>ace,ac1>ace,af7>b0a,b33>b4a,b4a>b65,b73>b8a,b8a>ba5	agent high	the same: a digit, a tab or a line's end typed; the wide character made is written to a local
@@ -974,7 +974,7 @@
 0066fd80	LS_0066fd80	35519c973c25a600	141,154>172|126>141	rd2	the same
 0066ff20	Type_0065de70::LS_0066ff20	0e945a2c23219e88	1d-16a|1e-168	rd2	the same
 00670290	Type_0065de70::LS_00670290	1ad18d37aea6aedc	264,3a9,4b7,5e6,69c|290,37c,4e1,5fb,68b	agent high	the same, side by side; registers
-00670980	Type_0065de70::FUN_0065e970	387491e539bb3260	2f|2f	agent high	the same, side by side; registers
+00670980	Type_0065de70::FUN_0065e970	27451d807ba5efec	2f|2f	late2	the same
 00671240	Class_0073c8d0::FUN_0065f2c0	b915495a9c290c94	8f,338,37f,3e2-3eb,48f,4bc,9f>a4,171>33e,1b0>1e2,251>282,282>2a7,2bd>2ee,2ee>313,35e>59b,3cd>3de,3f1>598,469>480,564>587,5c9>5e4|fb,3b2,3ec,458-461,512,536,27>681,5f>681,9c>681,10b>110,1d5>3b5,2c2>2f1,2f1>319,333>362,362>38a,3ca>616,443>454,467>613,4e0>4f7,5dd>602,644>681,666>681	table	the same; the whole function read; 880e879 with 004969b0 run itself: 1,848 of 2,000 runs, 93% of the blocks
 00671830	Class_0073c8d0::LS_00671830	9eac3c53001c5f8f	13a,19a,1f9,259,2bc,37e,3d9,429,4ee,54a,6f3,9fe,b60,ddf,f47|142,1a6,209,26d,2d4,39d,3fc,450,483,53f,59f,75f,a6a,bcc,e4b,fb3,2628,26e2	agent high	side by side: the same; the releases in line in ours
 00674270	Class_0073c898::FUN_00663550	e050c696a6e45d73	50>63,6c>8d|54>67,70>91	rd2	the same
@@ -1035,7 +1035,7 @@
 0068d440	FUN_00679930	453a7a8aed526279	48-52,7b,214,239,280,354,3b4,41e,59>61,1ac>22a,1fa>22a,216>22a,252>28c,30c>360,33a>360,356>360,360>36c,36c>3c0,39a>3c0,3b6>3c0,3c0>3d6,3d6>42a,404>42a,420>42a,42a>440|3b-45,6f,203,229,278,343,39e,3f9,4c>55,1a2>21d,1e8>21d,209>21d,248>281,304>353,328>353,349>353,353>35f,35f>3ae,383>3ae,3a4>3ae,3ae>3ba,3ba>409,3de>409,3ff>409,409>415	rd2	the same: read whole
 0068d900	FUN_00679d90	841b34adff028668	204>241|7c>a0,20e>233	rd2	the same
 0068db50	FUN_00679ff0	8f6bf6bd4731e36c	4d9-6b9,302>31b,3c5>6c3,41d>6c3|4b8-691,12e>14b,3ae>6bb,40d>417,425>6bb	audit2	both holes read, the switch's table compared (243 entries); after the mend the comparisons with the film's place go the same way for a NaN too, each looked at by its flags: the same
-0068e370	FUN_0067a810	226f9e5b48c304ec	4c,104-1f6,20c-4eb,52f,4fb>51e,50a>51e|8f-4fb	loose3	read whole beside the original: every way out and release; the same
+0068e370	FUN_0067a810	4434a33b52ab461e	4c,2c2-2e6,313,181>199,1bb>1d8,339>38d,401>435,4a0>4c3,4fb>51e|4d,2cb-2f7,329,17d>197,1bf>1da,34f>3a0,40f>443,4ae>4d1,4d1>4ef,50d>530,530>54e	late2	the same
 0068e8c0	FUN_0067ae70	e7a0cf364f104b0d	68>83,9d>a7|79>8b,a5>ba	rd2	the same
 0068e980	FUN_0067af20	e0aeb0fb295ab2d0	51e,5e4,503>525,596>5b1,5cf>5ed,5ed>60b,68c>6ac,767>782,7a4>7cc,872>890|51c,7de,5bb>628,628>650,6eb>708,726>74d,796>7ae,7c9>7e7,7e7>805,876>894	loose3	the same
 0068f220	FUN_0067b780	bfc6e5aaf94a10fb	17c-4c9,55>4dd|17f,1af-50b,51d,55>514	loose3	read whole: the lines cut at the blanks, the bar's place, the buttons for each line and the ones left over; the same

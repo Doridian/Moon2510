@@ -93,7 +93,20 @@ public:
 
     // The text copied in, inline wherever the game assigns one: a buffer of
     // its own first if this one is shared or too small
-    __forceinline void assign(const char *text) { assign(text, strlen(text)); }
+    __forceinline void assign(const char *text)
+    {
+        unsigned length = strlen(text);
+        if (!buffer)
+            make_buffer(length);
+        else if (buffer->references > 1 || buffer->room < length)
+            reserve_empty(buffer->length + length);
+        Buffer *buffer = this->buffer;
+        memcpy(buffer->text, text, length);
+        buffer->length = length;
+        buffer->text[length] = 0;
+    }
+
+    // So many of the characters there copied in, the same way
     __forceinline void assign(const char *text, unsigned length)
     {
         if (!buffer)
