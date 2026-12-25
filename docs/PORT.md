@@ -114,7 +114,8 @@ names the install (`orig-lostsouls` with `make port-play`).
   the game's index goes through all of it at the start. The install is only
   read. A link to a directory in either isn't gone into, and the log says so.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
-  `--window`, `--frames 20`, `--renderer vulkan`: what's asked for is kept for the next time.
+  `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
+  "Vulkan"): what's asked for is kept for the next time.
   Without any the picture is the largest usual size that leaves the monitor
   some room, or the monitor's own over the whole screen. The window can be
   made any size: the picture keeps its own, and is drawn as large as fits.
@@ -763,6 +764,7 @@ driver the log says why, and OpenGL draws.
 | Part | What |
 | --- | --- |
 | `renderer.cpp` | the game's table of functions (docs/RENDERER.md): triangles gathered, textures, states. Nothing of Vulkan |
+| `options.cpp` | what a player may choose about the picture, in `moon2510.ini` and by name |
 | `device.h` | all that it needs of a graphics card, and all that WebGPU would have to fill in |
 | `vulkan/` | that by Vulkan, whose library is looked for as the program runs |
 | `without/` | that where Vulkan's headers can't be had: it says so, and OpenGL draws |
@@ -780,6 +782,22 @@ driver the log says why, and OpenGL draws.
   them once, checked, as `tools/port.py` builds. Changing a shader takes `glslc`
   or `glslangValidator`; building doesn't. `tools/shaders.py check` says whether
   `shaders.h` is up to date.
+
+What the original doesn't have is off until it's asked for, and kept then:
+
+| Option | What |
+| --- | --- |
+| `--anti-aliasing 4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
+| `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
+| `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
+
+- With several samples a pixel, rectangles are put on whole pixels
+  (`put_on_borders`): they're the interface's, whose edges are on the middle of
+  a pixel for OpenGL, and would be half there. So the interface stays as it
+  is without. Trees, fences and the like have no hard holes, their textures are
+  blended, so nothing else is needed for them (no alpha to coverage).
+- A card that has fewer samples, or no room for them, takes what it can, and
+  the log says so.
 
 For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
 check of what's done at the same time; each thing they say is a line of the

@@ -5,7 +5,11 @@
 #include "../platform/font.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
+#include "../render/options.h"
+#include <string>
 #include <unistd.h>
+#include <utility>
+#include <vector>
 #include <windows.h>
 #include "runtime.h"
 
@@ -118,7 +122,8 @@ static void write_first_settings()
 
 static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
-    "         [--renderer opengl|vulkan]\n"
+    "         [--renderer opengl|vulkan] [--anti-aliasing off|4|8]\n"
+    "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or here\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
@@ -126,6 +131,10 @@ static const char usage[] =
     "                original has. The game's speed is the same with any\n"
     "  --renderer    what draws: opengl, the original's own, as it is without\n"
     "                this; or vulkan, where there's a driver for it\n"
+    "  Only with vulkan, and off without these:\n"
+    "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
+    "  --texture-filtering  sharper ground into the distance, 16 the most\n"
+    "  --texture-detail     full: every texture at its largest at once\n"
     "These are kept for the next time.\n"
     "Keys: Ctrl+Alt+G lets the mouse go (a click takes it back),\n"
     "      Alt+Enter goes to the whole screen and back.\n"
@@ -138,6 +147,7 @@ struct Asked {
     int whole;                          // -1: as it was
     int frames;                         // 0: as it was
     std::string renderer;               // "": as it was
+    std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
 };
 
 static bool read_size(const char *text, platform::WindowSize *size)
@@ -161,6 +171,10 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
             asked->renderer = *++at;
+        else if (render::Options tried = {}; at[1] && render::set_option(&tried, *at + 2, at[1])) {
+            asked->options.push_back({*at + 2, at[1]});
+            at++;
+        }
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
         else
@@ -226,6 +240,16 @@ static void write_renderer(const Asked &asked)
     write_number(Root::Player, game.c_str(), "RendererType", vulkan ? 2 : 1);
 }
 
+static void write_picture_options(const Asked &asked)
+{
+    if (asked.options.empty())
+        return;
+    render::Options options = render::read_options();
+    for (const auto &one : asked.options)
+        render::set_option(&options, one.first.c_str(), one.second.c_str());
+    render::write_options(options);
+}
+
 // How many frames there are with those between the original's
 static void set_frames()
 {
@@ -239,7 +263,7 @@ static void set_frames()
 
 int main(int count, char **arguments)
 {
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, ""};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, "", {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -265,6 +289,7 @@ int main(int count, char **arguments)
     write_first_settings();
     write_size(asked);
     write_renderer(asked);
+    write_picture_options(asked);
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))

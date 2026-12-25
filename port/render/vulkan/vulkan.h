@@ -57,7 +57,8 @@ public:
 
     std::string name() override;
     bool checked() override { return checks; }
-    bool make_picture(Size size) override;
+    bool make_picture(Size size, Quality quality) override;
+    Quality quality() override { return has; }
     uint32_t make_texture(Size size, int levels, const uint32_t *pixels) override;
     void let_go_texture(uint32_t texture) override;
     bool draw(const Pass &pass) override;
@@ -75,10 +76,12 @@ private:
     bool choose_card(std::string *why);
     bool make_device();
     bool make_layouts();
+    bool make_samplers();
     bool make_submissions();
     bool make_scene_pipelines();
+    bool take_quality(Quality wanted);  // the samplers and pipelines made for it, if they aren't
     VkPipeline make_pipeline(VkShaderModule vertex, VkShaderModule fragment, VkPipelineLayout layout,
-                             const Look *look, VkFormat format);
+                             const Look *look, VkFormat format, int samples);
     bool make_shown_pipeline(VkFormat format);
     VkShaderModule make_shader(const uint32_t *code, size_t size);
 
@@ -88,7 +91,7 @@ private:
     bool make_buffer(Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage);
     void drop_buffer(Buffer *buffer);
     bool make_image(Image *image, Size size, int levels, VkFormat format, VkImageUsageFlags usage,
-                    VkImageAspectFlags aspect, bool of_pool);
+                    VkImageAspectFlags aspect, bool of_pool, int samples = 1);
     void drop_image(Image *image);
     Submission *start_submission();     // the oldest, once it's done
     bool end_submission(Submission *submission, VkSemaphore wait, VkSemaphore signal);
@@ -98,6 +101,7 @@ private:
                 VkPipelineStageFlags2 before, VkAccessFlags2 used, int levels = 1);
     void change_picture(VkCommandBuffer commands, VkImageLayout to, VkPipelineStageFlags2 before,
                         VkAccessFlags2 used);
+    bool make_attachments(Size size);
     void bind_common(VkCommandBuffer commands, const Submission *submission, const float *fog_colour,
                      const Pass &pass, VkDeviceSize *place);
 
@@ -139,11 +143,14 @@ private:
     VkFormat depth_format = VK_FORMAT_UNDEFINED;
     VkImageAspectFlags depth_aspect = 0;
     Size picture_size = {0, 0};
+    Quality has = {1, 1};
+    int most_anisotropy = 1;                            // what the card can
     Image picture = {}, depth = {};
+    Image samples = {};                                 // drawn on instead of the picture, if it has several a pixel
     VkImageLayout picture_is = VK_IMAGE_LAYOUT_UNDEFINED;
     VkPipelineStageFlags2 picture_after = 0;            // who had it last,
     VkAccessFlags2 picture_written = 0;                 // and wrote it
-    bool depth_made = false;                            // something is in it
+    bool depth_made = false;                            // something is in it, and in the samples
     VkDescriptorSet picture_set = VK_NULL_HANDLE;
     Buffer read_back = {};
 

@@ -69,6 +69,18 @@ struct Pass {
 
 struct Size { int width, height; };
 
+// What costs more than the original's picture and looks better. A card may have
+// less than is asked for (WebGPU has 4 samples at the most): it takes what it has
+struct Quality {
+    int samples;                        // of each pixel, for smooth edges: 1, 4 or 8
+    int anisotropy;                     // of textures seen at a slant, for those drawn smooth: 1 to 16
+
+    bool operator==(const Quality &other) const
+    {
+        return samples == other.samples && anisotropy == other.anisotropy;
+    }
+};
+
 class Device {
 public:
     virtual ~Device() {}
@@ -76,7 +88,8 @@ public:
     virtual std::string name() = 0;     // the card's and its driver's, for the log
     virtual bool checked() = 0;         // the system's own checks look on, and tell the log of mistakes
     // The picture, made new and empty. False: there can't be one
-    virtual bool make_picture(Size size) = 0;
+    virtual bool make_picture(Size size, Quality quality) = 0;
+    virtual Quality quality() = 0;      // the picture's, as it was made
 
     // A texture of 32 bits a pixel, red in the low byte, its levels one after the
     // other from the largest, each half of the one before. 0: there's no room

@@ -7,12 +7,14 @@
 // What the game asks for the mouse, its transforms and the terrain's arithmetic
 // have nothing of OpenGL in them, and are src/opengl.cpp's own.
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
 #include "device.h"
+#include "options.h"
 #include "../platform/clock.h"
 #include "../platform/error.h"
 #include "../platform/threads.h"
@@ -63,6 +65,7 @@ namespace {
 using platform::log_line;
 
 std::unique_ptr<Device> device;         // 0: not Vulkan, or it's between two cards
+Options options;                        // as the renderer started
 bool lost;                              // the card is gone: another is looked for as the next frame starts
 
 // --- textures ----------------------------------------------------------------------------------
@@ -221,6 +224,19 @@ void drop_left_pictures()
         drop_picture(name);
 }
 
+// The picture the game draws on, as the options want it
+bool make_picture(int width, int height)
+{
+    Quality wanted = {std::max(options.anti_aliasing, 1), std::max(options.texture_filtering, 1)};
+    if (!device->make_picture({width, height}, wanted))
+        return false;
+    Quality has = device->quality();
+    if (wanted.samples > 1 || wanted.anisotropy > 1 || options.full_textures)
+        log_line("anti-aliasing %dx, texture filtering %dx, texture detail %s%s", has.samples, has.anisotropy,
+                 options.full_textures ? "full" : "standard", has == wanted ? "" : ": the most this card can");
+    return true;
+}
+
 bool open_device()
 {
     std::string why;
@@ -246,7 +262,7 @@ bool start_again()
     device.reset();
     // A driver that was reset takes a while until it's there again
     for (int tries = 0; tries < 20; tries++) {
-        if (open_device() && device->make_picture({(int)g_device_width, (int)g_device_height})) {
+        if (open_device() && make_picture((int)g_device_width, (int)g_device_height)) {
             lost = false;
             return true;
         }
@@ -407,6 +423,27 @@ void __stdcall draw_facing_tinted(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_COR
     SEND(a_colour->alpha(), b_colour->alpha(), c_colour->alpha(), a_fog, b_fog, c_fog);
 }
 
+// An edge between two pixels put on the border of the first that OpenGL's would
+// give to it. Rectangles are the interface's, and stand on whole pixels: with
+// several samples a pixel their edges would be half there, and show as lines
+float on_border(float place, float middle)
+{
+    return std::ceil(place + middle - 0.5f) - middle;
+}
+
+// (what's in the texture moves with it: each pixel's middle has what it had)
+void put_on_borders(float *from, float *to, float middle, float *texture_from, float *texture_to)
+{
+    if (*from == *to)
+        return;
+    float a = on_border(*from, middle), b = on_border(*to, middle);
+    float step = (*texture_to - *texture_from) / (*to - *from);
+    *texture_to += (b - *to) * step;
+    *texture_from += (a - *from) * step;
+    *from = a;
+    *to = b;
+}
+
 void __stdcall draw_rectangle(float left, float right, float top, float bottom, float u_left, float u_right,
                               float v_top, float v_bottom, DWORD color, float z)
 {
@@ -414,6 +451,10 @@ void __stdcall draw_rectangle(float left, float right, float top, float bottom, 
     g_triangles_drawn += 2;
     top = g_half_screen_height * 2 - top;
     bottom = g_half_screen_height * 2 - bottom;
+    if (device && device->quality().samples > 1) {
+        put_on_borders(&left, &right, PIXEL_MIDDLE, &u_left, &u_right);
+        put_on_borders(&bottom, &top, -PIXEL_MIDDLE, &v_bottom, &v_top);
+    }
     float colour[3] = {(color & 0xff) * (1 / 256.0f), (color >> 8 & 0xff) * (1 / 256.0f),
                        (color >> 16 & 0xff) * (1 / 256.0f)};
     float alpha = (color >> 24) * (1 / 256.0f);
@@ -513,7 +554,8 @@ int __stdcall upload_texture(TextureImage *image)
 {
     unsigned width = image->width, height = image->height, levels = image->level_count;
     const DWORD *pixels = image->pixels;
-    for (unsigned skip = 0x1000 - image->detail_to_upload; skip && width > 32 && levels > 1; skip--) {
+    unsigned detail = options.full_textures ? 0x1000 : image->detail_to_upload;
+    for (unsigned skip = 0x1000 - detail; skip && width > 32 && levels > 1; skip--) {
         pixels += width * height;
         width >>= 1;
         height >>= 1;
@@ -553,7 +595,7 @@ int __stdcall upload_texture(TextureImage *image)
     }
     // (while the card is lost it's a name for nothing, forgotten with the others)
     image->gl_texture = name_picture(texture);
-    image->uploaded_detail = image->detail_to_upload;
+    image->uploaded_detail = detail;
     return 1;
 }
 
@@ -750,7 +792,8 @@ extern "C" int __stdcall FUN_005e4a20(const GraphicsDevice *found, HWND window)
         ShowWindow(window, SW_SHOWNORMAL);
         size_window_called((int)width, (int)height);
     }
-    if (!device->make_picture({(int)width, (int)height})) {
+    options = read_options();
+    if (!make_picture((int)width, (int)height)) {
         log_line("no Vulkan: the card can't draw a picture of %u by %u", width, height);
         stop();
         return 0;
