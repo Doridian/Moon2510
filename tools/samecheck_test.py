@@ -8,6 +8,8 @@ from __future__ import annotations
 import struct
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import unicorn
 from unicorn import x86_const as ux
@@ -27,11 +29,27 @@ NUMBERS = (0, 1, 2, 5, 0x7F, 0x80, 0x81, 0xFE, 0xFF, 0x100, 0x7FFFFFFF, 0x800000
 AT = 0x1000
 
 
+def calls_away() -> list[str]:
+    """A constant of its own that is code (a static's release, given to
+    atexit): the same calls from another place are the same, others aren't."""
+    def put(at: int, goes: int) -> SimpleNamespace:
+        code = b"\x50\xe8" + struct.pack("<I", goes - (at + 6) & 0xFFFFFFFF) + b"\x59\xc3"
+        return SimpleNamespace(entry=at - 0x100, away=[at + 2], item=lambda _: code)
+
+    at, there = samecheck.OURS[0] + 0x4000, samecheck.SECOND + 0x4000
+    out = []
+    for goes, same in ((0x735D24, True), (0x735D28, False)):
+        case: Any = SimpleNamespace(old=put(at, 0x735D24), ours=put(there, goes), bytes_at=samecheck.Twins.bytes_at)
+        if samecheck.Twins.same(case, at, there) != same:
+            out.append(f"code of its own that calls {goes:x} instead of 735d24: not said to be {'the same' if same else 'other code'}")
+    return out
+
+
 def main() -> int:
     uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
     uc.mem_map(AT, 0x1000)
     checked = unknown = 0
-    wrong: list[str] = []
+    wrong = calls_away()
     for name, forms in SETTERS.items():
         for width, code in zip((4, 1), forms):
             for jump, kind in samecheck.JUMPS.items():
