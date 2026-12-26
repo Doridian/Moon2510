@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "mods.h"
 #include <windows.h>
 #include "runtime.h"
 #include "samegame.h"
@@ -34,7 +35,8 @@ BYTE moon_program_sum[PROGRAM_SUM] = {MOON_PROGRAM_SUM};
 namespace {
 
 GameSums g_hosts;                       // the host's, as they were read last,
-std::string g_hosts_map, g_hosts_kind;  // and what its map and its kind of game are called
+std::string g_hosts_map, g_hosts_kind;  // and what its map and its kind of game are called,
+std::string g_hosts_mods;               // and its mods
 std::string g_lack;                     // what was said last of what this machine lacks, or ""
 
 // --- the sums ----------------------------------------------------------------------
@@ -175,6 +177,8 @@ const GameSums &of_the_files()
     for (const std::string &name : matching("Terrains\\*.atd"))
         names.push_back(name);
     put(sums.terrains, all_of(names));
+    if (!moon_mods_in_use().empty())
+        put(sums.mods, moon_mods_in_use());
     platform::log_line("the game's files: parameters %s, units' scripts %s, models %s, terrains %s; the program %s",
                        shown(sums.parameters).c_str(), shown(sums.unit_scripts).c_str(), shown(sums.models).c_str(),
                        shown(sums.terrains).c_str(), shown(sums.program, 4).c_str());
@@ -318,6 +322,16 @@ void say(const Said &said)
     }
 }
 
+// This machine's mods, for a line in the list
+std::string shown_mods()
+{
+    std::string names = moon_names_of_mods(moon_mods_in_use());
+    for (char &c : names)
+        if ((unsigned char)c < ' ' || c == '<' || c == '>')
+            c = '?';
+    return names.size() > 200 ? names.substr(0, 200) + "..." : names;
+}
+
 // What of the files that all games have isn't the host's, in words
 std::string files_that_differ(const GameSums &own)
 {
@@ -344,6 +358,7 @@ void moon_write_sums(Stream *stream, const SessionSettings *game)
     stream->write(&sums, sizeof sums);
     write_text(stream, is_chosen ? map_name(game->file_ids.elements[MAP]) : "");
     write_text(stream, is_chosen ? kind_name(game->file_ids.elements[KIND]) : "");
+    write_text(stream, shown_mods());
 }
 
 void moon_read_sums(Stream *stream)
@@ -351,11 +366,22 @@ void moon_read_sums(Stream *stream)
     stream->read(&g_hosts, sizeof g_hosts);
     g_hosts_map = read_text(stream);
     g_hosts_kind = read_text(stream);
+    g_hosts_mods = read_text(stream);
 }
 
 int moon_what_is_missing(const SessionSettings *game, int missing)
 {
     GameSums own = sums_of(game);
+    if (memcmp(own.mods, g_hosts.mods, SUM)) {
+        std::string mine = shown_mods();
+        std::string why = g_hosts_mods.empty() ? "The host plays without mods. Turn yours off in Mods to join."
+            : g_hosts_mods == mine ? "Your " + mine + " is not the same version as the host's."
+            : "The host uses these mods: " + g_hosts_mods + ". Turn on the same ones in Mods to join.";
+        g_lack.clear();
+        say({why, "", {"I can't join, I have " + (mine.empty() ? std::string("no mods.") : "other mods: " + mine + ".")}});
+        moon_left_because(why.c_str());
+        return DIFFERS | LEAVES;
+    }
     std::string files = files_that_differ(own);
     if (!files.empty()) {
         std::string why = "Your game files differ from the host's: " + files + ".";

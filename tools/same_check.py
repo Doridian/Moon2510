@@ -15,6 +15,8 @@ The third is the one that differs:
   parameters  a number in its parameter file is another one
   scripts     it has a script more for its units
   program     it's a program of another version
+  mods        it has a mod on that the host hasn't
+  hostmods    the host and one more have a mod on that it hasn't
   same        nothing differs: all three play, or this check says nothing
 
 It has to be told why in plain words, and the others too; and the game has to
@@ -53,7 +55,10 @@ WORDS = {
     "parameters": ("Your game files differ from the host's: parameters.", "my game files differ from yours"),
     "scripts": ("Your game files differ from the host's: units' scripts.", "my game files differ from yours"),
     "program": ("The host has another version of Moon2510", "I have another version of Moon2510"),
+    "mods": ("The host plays without mods. Turn yours off in Mods to join.", "I have other mods: Ours."),
+    "hostmods": ("The host uses these mods: Ours. Turn on the same ones in Mods to join.", "I have no mods."),
 }
+MODS_ON = b'[Software\\Reality Pump\\LostSouls\\BaseGame\\Moon2510]\nMods="Ours"\n'
 WORDS["late"] = WORDS["missing"]
 
 
@@ -75,6 +80,7 @@ class Files:
     other_map: dict[str, bytes] = field(default_factory=dict)
     parameters: dict[str, bytes] = field(default_factory=dict)
     script: dict[str, bytes] = field(default_factory=dict)
+    mod: dict[str, bytes] = field(default_factory=dict)
 
     def __init__(self) -> None:
         all_ = {e.path.decode("latin-1").lower(): (e, body) for _, e, body in wd.loaded(
@@ -98,6 +104,7 @@ class Files:
                                                                   entry.id or bytes(16))}
         entry, body = next(v for k, v in all_.items() if k.endswith(".ecomp"))
         self.script = {"Scripts/Units/Own.ecoMP": on_its_own(entry, body, SCRIPT_ID, b"Own")}
+        self.mod = {f"mods/Ours/{path}": content for path, content in self.script.items()} | {"moon2510.ini": MODS_ON}
 
 
 class Session:
@@ -150,9 +157,10 @@ def somebody_differs(it: Session, files: Files) -> None:
     """Three programs, of which the third has another game, or the same."""
     late = {"MOON_NET_MAP_LATE": "1", "MOON_NET_MAP": "6"} if it.name == "late" else {}
     players = 3 if it.name in ("same", "late") else 2
-    it.add(files.map, {"MOON_NET_START": str(players), "MOON_NET_MAP_FILE": MAP, **late})
+    host = files.map | (files.mod if it.name == "hostmods" else {})
+    it.add(host, {"MOON_NET_START": str(players), "MOON_NET_MAP_FILE": MAP, **late})
     others = {"missing": {}, "late": {}, "differs": files.other_map, "parameters": files.map | files.parameters,
-              "scripts": files.map | files.script}
+              "scripts": files.map | files.script, "mods": files.map | files.mod}
     # The one that differs comes first: it's there when the others are ready
     it.add(others.get(it.name, files.map), {"MOON_NET_PROGRAM": "1"} if it.name == "program" else {})
     if it.name != "same" and it.name != "late":
@@ -165,7 +173,7 @@ def somebody_differs(it: Session, files: Files) -> None:
             raise Bad("the words on the guest's page are gone at once")
         if it.plays(0) or it.plays(1):
             raise Bad("a game has begun")
-    it.add(files.map, {})
+    it.add(host, {})
     it.wait("the game", lambda: it.plays(0) and it.plays(2), 90)
     if "nothing is read of" in it.log(0) + it.log(1):
         raise Bad("files were compared without being read")
@@ -224,7 +232,8 @@ def files_are_asked_for(it: Session, files: Files) -> None:
 
 
 CHECKS: dict[str, Callable[[Session, Files], None]] = {
-    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program"), somebody_differs),
+    **dict.fromkeys(("same", "missing", "differs", "late", "parameters", "scripts", "program", "mods", "hostmods"),
+                    somebody_differs),
     **dict.fromkeys(("asked", "wanted", "sent"), files_are_asked_for)}
 
 

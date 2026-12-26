@@ -113,6 +113,13 @@ int NameIndex::matches(const char *name, const char *pattern)
     return name[i] == 0;
 }
 
+#ifdef PORT
+// The player's mods (port/runtime/mods.h)
+void moon_add_mods(NameIndex *index);
+bool moon_is_left_out(const char *directory, const char *name);
+uint64_t moon_stamp(uint64_t stamp);
+#endif
+
 void NameIndex::add_matching_files(const char *directory, const char *pattern)
 {
     char path[260];
@@ -184,6 +191,10 @@ void NameIndex::add_matching_in_directory(const char *directory, const char *pre
                 *c = 'x';
         if (strcmp(found.cFileName, ".") && strcmp(found.cFileName, "..")
             && matches(found.cFileName, name)) {
+#ifdef PORT
+            if (!*prefix && moon_is_left_out(directory, found.cFileName))
+                continue;
+#endif
             strcpy(next, prefix);
             strncat(next, found.cFileName, 260);
             strncat(next, rest, 260);
@@ -486,6 +497,9 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
         } while (item);
     }
     deallocate(data);
+#ifdef PORT
+    moon_add_mods(this);
+#endif
     // the program's own entry, held by the executable
     entry.entry_name.assign(title);
     entry.value = value;
@@ -725,6 +739,9 @@ void NameIndex::add_file(const char *directory, const char *name)
 add_file:
             file.stamp = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
                            | found.ftLastWriteTime.dwLowDateTime;
+#ifdef PORT
+            file.stamp = moon_stamp(file.stamp);
+#endif
             NameFile copy = file;
             copy.path.buffer->references++;
             NameFile added_file;
@@ -814,6 +831,9 @@ add_file:
         int archive = header.file_index;
         unsigned __int64 stamp;
         stream.read(&stamp, 8);
+#ifdef PORT
+        stamp = moon_stamp(stamp);
+#endif
         files.elements[archive].stamp = stamp;
         WORD count;
         stream.read(&count, 2);

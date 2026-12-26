@@ -152,6 +152,33 @@ says which).
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
   says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
 
+### Mods
+
+A mod is a `.wd` archive or a folder in the directory `mods` of the player's
+(`~/.local/share/moon2510-player/mods`). The page "Mods" of the main menu
+(`port/runtime/modspage.cpp`) switches them on and off and puts them into an
+order. The choice is in the settings, and counts from the next start on, as the
+game fills its index then.
+
+- A file of a mod takes the place of the game's of that name, and of those of
+  mods before it, whatever the dates are (`port/runtime/mods.cpp`,
+  `moon_stamp`). Within one mod the newer file wins, as in the original. Names
+  in a folder count from the folder: `mods/X/Scripts/...` is `Scripts\...`.
+- Two mods with parameters of the same name (`.par`: units, weapons, research) can't
+  be mixed: the last one's are used, and the page says so.
+- Only the game's kinds of file are taken from a folder. Programs, modules and
+  their settings do nothing.
+- `CustomWDFiles` in the player's directory works as in the original: always
+  on, the newer file wins. The page shows what's there.
+- A mod with scripts, units, models or maps changes the game. The names of
+  those, with a sum over their files, are written after the end of a saved
+  game, where the original's code doesn't look. A game saved with a mod that isn't on isn't loaded, and it's
+  said which one is needed; with another version, or more mods than then, the
+  player is asked first.
+- In a network game the host tells its mods with the sums of the other data
+  (`port/runtime/samegame.cpp`), and who has others is told so and leaves. Mods
+  with only graphics, sounds or texts don't count.
+
 ## The AppImage
 
 `make appimage` makes `build/appimage/Moon2510-DAY-COMMIT-x86_64.AppImage`: the
@@ -608,11 +635,29 @@ A script that a mod brings may be damaged or meant to do harm. Its image is
 only taken if its counts, texts, calls and descriptors are in it
 (`script_image_sound`), its code can't leave its own memory, and no native
 starts a program, or writes a file but through the platform's files, which
-change nothing outside the user's directory. The natives themselves aren't
-proof against harm, though: most take their numbers as good (a player's, a
-technology's), and an object is only known to be one that's still there, not
-of which class. So a script made for it could still make the program do
-anything. Mods are for players to trust, like any program.
+change nothing outside the user's directory. Before a native
+is called, its arguments are looked at (`call_native`, `port/runtime/scripts.cpp`):
+
+- an object has to be there still and be of the kind the native's type says
+  (a mission, a player's part, a unit, a group, something on the map), a text
+  one of the script's or one a native gave, a variable the script's own;
+- a script can't give back an object more often than scripts took it, and what
+  keeps a script's variables in a saved game only works while one is saved or
+  loaded;
+- a number that a native uses without looking has to be one it has room for
+  (`port/runtime/nativenumbers.cpp`: a timer, a player, a goal, a text that has
+  to be there).
+
+A call that isn't good ends the script's call with the usual message, and the
+game goes on. A tile that's in no table isn't an error: nothing is done, and
+the script gets a 0. The game's own scripts give no fixed number that's refused.
+
+`MOON_TRY_NATIVES=TICK:RUNS[:NATIVE]` with the harness
+(`port/harness/natives.cpp`) calls every native with arguments by chance in
+copies of a running game, and says which of them ended a copy. What it found
+is where the numbers' rules come from. It isn't a proof: what a native writes a
+little beside its place doesn't always end a program, and what a series of good calls
+can do isn't tried. Mods are for players to trust, like any program.
 
 The natives' numbers are the order VC6 makes them in, the last argument first.
 C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each
