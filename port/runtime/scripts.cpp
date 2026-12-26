@@ -301,7 +301,7 @@ bool script_image_sound(const LinkedScriptImage *image)
             wrong = "a slot's variable";
         for (unsigned key = 0; key <= about.state_count; key++) {
             unsigned text;
-            memcpy(&text, image->data.elements + slot->descriptor_offset + head - 4 + key * 4, 4);
+            memcpy(&text, image->data.elements + slot->descriptor_offset + head - 4 + (size_t)key * 4, 4);
             if (text >= data - 4)
                 wrong = "a slot's text";
         }

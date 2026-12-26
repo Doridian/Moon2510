@@ -25,7 +25,7 @@ WAYS = {
 def builds(cc: str, flags: list[str], source: Path, out: Path) -> str:
     """The compiler's complaint, or nothing."""
     r = subprocess.run([cc, "-O1", "-Wall", "-Wextra", *flags, str(source), "-o", str(out)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     return r.stdout + r.stderr if r.returncode else ""
 
 
@@ -44,7 +44,7 @@ def main() -> int:
                 print(f"eco_machine_test: doesn't build {way}:\n{text}", file=sys.stderr)
                 failed += 1
                 continue
-            r = subprocess.run([str(exe), *sys.argv[1:]], capture_output=True, text=True)
+            r = subprocess.run([str(exe), *sys.argv[1:]], capture_output=True, text=True, check=False)
             ran += 1
             lines = (r.stdout + r.stderr).strip().splitlines()
             if r.returncode:

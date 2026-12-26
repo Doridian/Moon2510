@@ -190,19 +190,23 @@ Rules made_rules()
     ONE(name##0) ONE(name##1) ONE(name##2) ONE(name##3) ONE(name##4) \
     ONE(name##5) ONE(name##6) ONE(name##7) ONE(name##8) ONE(name##9)
 #define ONE(native) add(all, native, (in_table<1, COLOURS>));
-    ONE(SetConsoleTextCol2_562) TEN(SetConsoleTextCol2_101) TEN(SetConsoleTextCol2_102)
-    TEN(SetConsoleTextCol2_103) TEN(SetConsoleTextCol2_104) TEN(SetConsoleTextCol2_105)
-    TEN(SetConsoleTextCol2_106) TEN(SetConsoleTextCol2_107) TEN(SetConsoleTextCol2_108)
-    TEN(SetConsoleTextCol2_109) TEN(SetConsoleTextCol2_110) TEN(SetConsoleTextCol2_111)
-    TEN(SetConsoleTextCol2_112) ONE(SetConsoleTextCol2_683) ONE(SetConsoleTextCol2_684)
-    ONE(SetConsoleTextCol2_685) ONE(SetConsoleTextCol2_686) ONE(SetConsoleTextCol2_687)
+    ONE(SetConsoleTextCol2_562) ONE(SetConsoleTextCol2_563) ONE(SetConsoleTextCol2_564)
+    ONE(SetConsoleTextCol2_565) ONE(SetConsoleTextCol2_566) ONE(SetConsoleTextCol2_567)
+    ONE(SetConsoleTextCol2_568) ONE(SetConsoleTextCol2_569)
+    TEN(SetConsoleTextCol2_57) TEN(SetConsoleTextCol2_58) TEN(SetConsoleTextCol2_59)
+    TEN(SetConsoleTextCol2_60) TEN(SetConsoleTextCol2_61) TEN(SetConsoleTextCol2_62)
+    TEN(SetConsoleTextCol2_63) TEN(SetConsoleTextCol2_64) TEN(SetConsoleTextCol2_65)
+    TEN(SetConsoleTextCol2_66) TEN(SetConsoleTextCol2_67)
+    ONE(SetConsoleTextCol2_680) ONE(SetConsoleTextCol2_681) ONE(SetConsoleTextCol2_682)
+    ONE(SetConsoleTextCol2_683) ONE(SetConsoleTextCol2_684) ONE(SetConsoleTextCol2_685)
+    ONE(SetConsoleTextCol2_686) ONE(SetConsoleTextCol2_687)
 #undef ONE
 #define ONE(native) add(all, native, (in_table<1, MOST_GOALS>));
-    ONE(RegisterGoal_940) ONE(RegisterGoal_941) ONE(RegisterGoal_942) ONE(RegisterGoal_943)
-    ONE(RegisterGoal_944) ONE(RegisterGoal_945) TEN(RegisterGoal_74) TEN(RegisterGoal_75) TEN(RegisterGoal_76)
-    TEN(RegisterGoal_77) TEN(RegisterGoal_78) TEN(RegisterGoal_79) TEN(RegisterGoal_80) TEN(RegisterGoal_81)
-    TEN(RegisterGoal_82) TEN(RegisterGoal_83) TEN(RegisterGoal_84) TEN(RegisterGoal_85) 
-    
+    TEN(RegisterGoal_94) TEN(RegisterGoal_95) TEN(RegisterGoal_96) TEN(RegisterGoal_97)
+    TEN(RegisterGoal_98) TEN(RegisterGoal_99) TEN(RegisterGoal_100) TEN(RegisterGoal_101)
+    TEN(RegisterGoal_102) TEN(RegisterGoal_103) TEN(RegisterGoal_104) TEN(RegisterGoal_105)
+    ONE(RegisterGoal_1060) ONE(RegisterGoal_1061) ONE(RegisterGoal_1062)
+    ONE(RegisterGoal_1063) ONE(RegisterGoal_1064) ONE(RegisterGoal_1065)
 #undef ONE
 #undef TEN
     add(all, RegisterGoal_1072, [](const int *a) { return in_table<1, MOST_GOALS>(a) == NUMBERS_GOOD ? there<2>(a) : 1; });

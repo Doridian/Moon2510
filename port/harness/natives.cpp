@@ -129,8 +129,10 @@ void moon_try_natives(unsigned tick)
             fflush(0);
             pid_t child = fork();
             if (!child) {
-                for (int one : only >= 0 ? std::initializer_list<int>{SIGALRM} : std::initializer_list<int>{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGALRM, SIGTERM})
-                    signal(one, SIG_DFL);
+                signal(SIGALRM, SIG_DFL);
+                for (int one : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGTERM})
+                    if (only < 0)
+                        signal(one, SIG_DFL);
                 if (only < 0)
                     freopen("/dev/null", "w", stderr);
                 alarm(20);

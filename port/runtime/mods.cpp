@@ -275,7 +275,7 @@ std::vector<Mod> moon_mods()
     for (const std::string &name : on)
         for (const platform::FileInfo &entry : entries)
             if (!strcasecmp(entry.name.c_str(), name.c_str())) {
-                const Mod &mod = look_at(entry.name, files_of(entry.name));
+                const Mod mod = look_at(entry.name, files_of(entry.name));
                 if (mod.fault)
                     continue;           // (among the others, below)
                 mods.push_back(mod);
