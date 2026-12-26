@@ -335,7 +335,9 @@ their address or name: who's given the new invite by a friend is in again.
 Two clocks, for two things:
 
 - **The connection**: 20 seconds without a packet, and it's lost (`LINK_GONE`, 3).
-  Each side sends something every 4 seconds. The library's own threads send and answer,
+  While nothing comes, each side sends something every second. (QUIC would do that too,
+  but waits twice as long after each try: a break of 14 seconds could end between two of
+  them, too late for the next.) The library's own threads send and answer,
   so a game that loads, stands still or is behind isn't silent, however long it takes.
   Only a program that has ended, a machine that sleeps, or a network that's cut is.
 - **The turns**: the original waits 45 seconds for a machine that's behind, 180 in the
@@ -350,7 +352,9 @@ holds the others up: the hub can't keep everything for it. It's out once somethi
 waited 8 seconds for it, and after 3 when so much waits that the host can't go on
 (4 MB of the host's messages). One that takes more than that isn't out, however much
 waits. Nor does a break in the network count: after 5 seconds without a word the
-first clock above is the one that matters, and once it's over those 8 seconds begin anew.
+first clock above is the one that matters. Once it's over, those 8 seconds begin anew after
+as long again as the break was: what was on its way goes out at QUIC's next try, which can
+be that far off.
 
 ### Limits
 
@@ -762,6 +766,7 @@ its own (port/runtime/samegame.cpp):
 | what | of | when it differs |
 |---|---|---|
 | the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so Windows and Linux count as the same | the guest leaves |
+| the rules | which of the original's faults are mended (docs/PORT.md, "Mended faults") | the guest leaves |
 | the parameters | the `.par` files loaded | the guest leaves |
 | the units' scripts | all in the index | the guest leaves |
 | the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |

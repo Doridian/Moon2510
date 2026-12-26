@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
 
 all: check
 
@@ -188,6 +188,11 @@ setup-check:
 same-check:
 	$(PY) tools/same_check.py
 
+# the faults that a switch mends, each shown without it and gone with it (docs/PORT.md, "Mended faults");
+# after tools/port.py link --harness
+mends-check:
+	$(PY) tools/mends_check.py
+
 # the orders of played games and recordings through the port's check of orders: none refused (docs/NETPLAY.md)
 orders-check:
 	$(PY) tools/port.py link --harness --again
@@ -206,9 +211,9 @@ typecheck:
 	.env/bin/ty check
 
 # the linters: clang-tidy, g++'s warnings, ruff, go vet and staticcheck, shellcheck (docs/LINTING.md). What config/lint-baseline.tsv
-# has is known, more fails; PART="python shell": only these; QUICK=1: as CI does; ALL=1: the known ones too
+# has is known, more fails; PART="python shell": only these; WHOLE=1: clang's analyzer over every file, as on main; ALL=1: the known ones too
 lint:
-	$(PY) tools/lint.py $(PART) $(if $(QUICK),--quick) $(if $(ALL),--all)
+	$(PY) tools/lint.py $(PART) $(if $(WHOLE),,--quick) $(if $(ALL),--all)
 
 # after mending some: the baseline, smaller
 lint-baseline:

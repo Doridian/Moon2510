@@ -20,6 +20,7 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#include "../port/runtime/fixes.h"
 
 // The game's debug output's texts, by address
 extern "C" const char g_debug_electronics_text[];
@@ -1676,6 +1677,9 @@ int CActive::longest_weapon_range()
                 if (one > most)
                     most = one;
             }
+            if (is_mended(MEND_SECOND_WEAPON))
+                weapon = weapon->child(0);
+            else
             // The unit's own first weapon, not the weapon's
             weapon = child(0);
             if (weapon && IS_A(weapon, OBJECT_WEAPON)) {

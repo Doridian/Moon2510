@@ -126,6 +126,8 @@ static int has_to_look(Vehicle *vehicle)
         for (i = vehicle->route_regions.count - 1; i >= 0; i--)
             if (vehicle->route_regions.elements[i].region == now)
                 break;
+        // The original's slip: what lies behind the new goal should go when that's on the way, not when
+        // it isn't. It does no harm: with three regions left it looks again anyway (docs/PORT.md)
         if (i < 0)
             remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
         if (vehicle->route_regions.count < 4)
