@@ -33,6 +33,7 @@ import game
 import names
 import port_facts
 import port_layout
+import windows
 
 FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?FUN_[0-9a-f]{8}(?:_s\d+)?(?:_twin\d*)?$")
 STARTS_LEFT_OUT = game.ROOT / "port" / "starts-left-out.tsv"
@@ -53,6 +54,55 @@ SIZE = 8                # and its bytes
 
 class LinkError(Exception):
     pass
+
+
+class Linux:
+    """What the tables need of a system's assembler, calls and linker: ELF, and the
+    System V calls, whose first arguments are in rdi, rsi, rdx, rcx, r8 and r9."""
+    first = "rdi"
+    sections = {"aw": ("data", '"aw",@progbits'), "bss": ("bss", '"aw",@nobits'), "a": ("rodata", '"a",@progbits'),
+                "ax": ("text", '"ax",@progbits')}
+    between = "."                       # a section's kind and what's in it
+    end = '\n.section .note.GNU-stack,"",@progbits\n'      # (no code on the stack)
+    # A stub's room on the stack for its call
+    room = 8
+    link = ("-no-pie",)
+
+    @staticmethod
+    def without_object(name: str, target: str) -> list[str]:
+        """A function that calls another with its own arguments but the first."""
+        return [f"{name}:", *(f"movq %{b}, %{a}" for a, b in
+                              (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))), f"jmp {target}"]
+
+
+class Windows(Linux):
+    """COFF, and Windows' calls: the first four arguments are in rcx, rdx, r8 and r9, or by
+    the same places in xmm0 to xmm3, the others on the stack, behind room for those four."""
+    first = "rcx"
+    sections = {"aw": ("data", '"dw"'), "bss": ("bss", '"bw"'), "a": ("rdata", '"dr"'), "ax": ("text", '"xr"')}
+    between = "$"
+    end = "\n"
+    room = 40
+    link = ()
+    ON_STACK = 8                        # arguments passed on there: more than any function has
+
+    @staticmethod
+    def without_object(name: str, target: str) -> list[str]:
+        # The fifth argument becomes the fourth and leaves the stack, so this can't end
+        # in a jump: it makes a call of its own, and says how to go back through it
+        frame = 32 + 8 * Windows.ON_STACK + 8
+        given = frame + 8 + 32          # the fifth argument
+        passed = [line for i in range(Windows.ON_STACK) for line in
+                  (f"movq {given + 8 + 8 * i}(%rsp), %rax", f"movq %rax, {32 + 8 * i}(%rsp)")]
+        return [f".seh_proc {name}", f"{name}:", f"subq ${frame}, %rsp", f".seh_stackalloc {frame}", ".seh_endprologue", *passed,
+                "movq %rdx, %rcx", "movq %r8, %rdx", "movq %r9, %r8", f"movq {given}(%rsp), %r9",
+                "movaps %xmm1, %xmm0", "movaps %xmm2, %xmm1", "movaps %xmm3, %xmm2", f"movsd {given}(%rsp), %xmm3",
+                f"call {target}", f"addq ${frame}, %rsp", "ret", ".seh_endproc"]
+
+
+def system_of(cxx: str) -> type[Linux]:
+    """The system a compiler makes programs for."""
+    return Windows if windows.made_by(cxx) else Linux
 
 
 class Entry(NamedTuple):
@@ -107,6 +157,7 @@ class Linker:
     def __init__(self, cxx: str, objects: Path, sizes: dict[str, int], defined: list[str],
                  object_first: set[str], layouts: dict[str, port_layout.Layout]) -> None:
         self.cxx, self.objects = cxx, objects
+        self.system = system_of(cxx)
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
         self.places = port_facts.Places()
@@ -194,8 +245,9 @@ class Linker:
                 return None
             whole = any(p.at32 == offset and p.address for p in layout.parts)
             made = f"moon_read_{re.sub(r'[^A-Za-z0-9_]', '_', owner)}_{offset:x}"
-            self.readers[made] = (f"movq {place}(%rdi), %rax" if whole else f"movl {place}(%rdi), %eax" if size == 4 else
-                                  f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {place}(%rdi), %eax")
+            field = f"{place}(%{self.system.first})"
+            self.readers[made] = (f"movq {field}, %rax" if whole else f"movl {field}, %eax" if size == 4 else
+                                  f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {field}, %eax")
             return made
         return None
 
@@ -241,9 +293,8 @@ class Linker:
 
     def section(self, name: str, kind: str = "aw") -> str:
         """kind: aw data, bss, a constants (the vtables: the original's are read-only too), ax code."""
-        of = {"aw": "data", "bss": "bss", "a": "rodata", "ax": "text"}[kind]
-        flags = '"aw",@nobits' if kind == "bss" else f'"{kind}",@progbits'
-        return f".section .{of}.{name},{flags}"
+        of, flags = self.system.sections[kind]
+        return f".section .{of}{self.system.between}{name},{flags}"
 
     def write_vtables(self) -> None:
         lines: list[str] = []
@@ -436,14 +487,12 @@ class Linker:
         for name, how in sorted(self.readers.items()):
             lines += [self.section(name, "ax"), ".balign 16", f".globl {name}", f"{name}: {how}", "ret"]
         for thunk, target in sorted(self.thunks.items(), key=lambda e: by_address(e[0])):
-            lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
-            lines += [f"movq %{b}, %{a}" for a, b in
-                      (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))]
-            lines += [f"jmp {target}"]
+            lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", *self.system.without_object(thunk, target)]
         for symbol, say in sorted(self.stubs.items(), key=lambda e: by_address(e[0])):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
-            lines += ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
+            room = self.system.room
+            lines += [f"subq ${room}, %rsp", f"leaq 1f(%rip), %{self.system.first}", "call moon_missing", f"addq ${room}, %rsp"]
             lines += ["xorl %eax, %eax", "ret"]
             lines += [f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
@@ -453,11 +502,10 @@ class Linker:
         self.write_data()
         self.write_starts()
         self.write_stubs()
-        note = '\n.section .note.GNU-stack,"",@progbits\n'
         made: list[Path] = []
         for name in ("vtables", "data", "load", "startup", "stubs"):
             source = self.out / f"{name}.s"
-            source.write_text(source.read_text() + note)
+            source.write_text(source.read_text() + self.system.end)
             obj = self.out / f"{name}.o"
             r = subprocess.run([self.cxx, "-c", str(source), "-o", str(obj)],
                                capture_output=True, text=True)
@@ -469,14 +517,16 @@ class Linker:
     def link(self, objs: list[Path], libraries: list[str], program: Path) -> None:
         tables = self.write_all()
         for _ in range(20):
-            r = subprocess.run([self.cxx, "-no-pie", "-Wl,--gc-sections", "-Wl,--no-demangle",
+            r = subprocess.run([self.cxx, *self.system.link, "-Wl,--gc-sections", "-Wl,--no-demangle",
                                 "-Wl,--warn-unresolved-symbols", *map(str, objs), *map(str, tables), *libraries,
                                 "-o", str(program)], capture_output=True, text=True)
             undefined = set(re.findall(r"undefined reference to [`']([^']+)'", r.stderr))
             if r.returncode:
+                # (for Windows it fails for what's undefined, too, and names it all the same)
                 errors = [line for line in r.stderr.splitlines() if "undefined reference" not in line
-                          and "in function" not in line]
-                raise LinkError("\n".join(errors[:30]))
+                          and "in function" not in line and "ld returned 1 exit status" not in line]
+                if errors or not undefined:
+                    raise LinkError("\n".join(errors[:30]) or r.stderr[:2000])
             if not undefined:
                 break
             self.take(undefined)

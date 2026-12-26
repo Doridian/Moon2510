@@ -70,5 +70,7 @@ found. But for the analyzer, the check itself is always the whole one.
   16 bits, `memset` over objects, pointers taken to be there that the original
   takes to be there too.
 - The files in `port/blocked.tsv`, which the port isn't built from; the C++ and C in `tools/`.
+- `port/platform/windows/`, which only compiles with Windows' headers (docs/PORT.md, "For
+  Windows"): the compiler for Windows warns there, clang-tidy hasn't looked at it.
 - Formatting. There's no `clang-format`: a first run over `src/` would touch nearly
   every line, and many open branches with it.

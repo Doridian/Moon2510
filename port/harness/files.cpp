@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <vector>
 #include "../platform/files.h"
+#include "../platform/system.h"
 #include <windows.h>
 #include "../../src/gamestate.h"
 #include "../../src/index.h"
@@ -72,7 +73,7 @@ static int below(int count) { return (rand() << 15 | rand()) % count; }
 static std::string content_of(const std::string &path)
 {
     std::string all;
-    if (FILE *file = fopen(platform::native_path(path.c_str()).c_str(), "rb")) {
+    if (FILE *file = platform::os::open_stream(platform::native_path(path.c_str()), "rb")) {
         char bytes[4096];
         for (size_t size; (size = fread(bytes, 1, sizeof bytes, file)) > 0;)
             all.append(bytes, size);
@@ -119,7 +120,7 @@ static int test_files(int runs)
         for (int left = below(4) ? below(60000) : below(4) * 0x2000; left > 0; left--)
             sent += (char)rand();
         const char *source = "U:\\sent.tmp";
-        FILE *file = fopen(platform::native_path(source).c_str(), "wb");
+        FILE *file = platform::os::open_stream(platform::native_path(source), "wb");
         fwrite(sent.data(), 1, sent.size(), file);
         fclose(file);
         g_parts.clear();

@@ -5,6 +5,7 @@
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
+#include "../platform/system.h"         // (before windows.h, whose max is a macro)
 #include <windows.h>
 #include "../platform/clock.h"
 #include "../../src/scene.h"
@@ -53,8 +54,8 @@ static unsigned animated(Window *window)
 
 void moon_log_frame()
 {
-    static const char *asked = getenv("MOON_FRAME_LOG");
-    static FILE *log = asked ? fopen(asked, "w") : 0;
+    static const char *asked = platform::os::environment("MOON_FRAME_LOG");
+    static FILE *log = asked ? platform::os::open_stream(asked, "w") : 0;
     if (!log)
         return;
     fprintf(log, "frame %.2f %s tick %u mouse %d %d", (double)platform::clock_now() * 1000.0 / platform::CLOCK_RATE,

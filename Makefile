@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check maths-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
 
 all: check
 
@@ -127,6 +127,12 @@ address-check:
 	$(PORT_CXX) -std=gnu++17 -Wall -Wextra -DPORT -pthread \
 		port/runtime/addresses.cpp port/tests/addresses.cpp -o build/port/addresses
 	build/port/addresses 2>/dev/null
+
+# whether the logic could tell one C library's sines from another's, without the game (docs/PORT.md, "For Windows")
+maths-check:
+	mkdir -p build/port
+	$(CXX) -std=gnu++17 -O2 -Wall -Wextra port/tests/maths.cpp -o build/port/maths
+	build/port/maths
 
 # what it's missing to link: functions, vtables, data, Windows' functions
 port-missing:

@@ -13,13 +13,30 @@
       linked = [ pkgs.freetype pkgs.sdl3 pkgs.zlib ];
       # Looked for as the program runs, and done without where they aren't
       opened = [ pkgs.vulkan-loader ];
+
+      # For Windows (docs/PORT.md, "For Windows"): MinGW-w64's GCC with the newer C
+      # runtime. Its libraries go into the program, FreeType without what it takes for
+      # pictures and packed fonts, which the port has none of
+      windows = pkgs.pkgsCross.mingw-ucrt-x86_64;
+      zlib = windows.zlib.override { shared = false; };
+      freetype = (windows.freetype.override { inherit zlib; }).overrideAttrs (old: {
+        propagatedBuildInputs = [ zlib ];
+        configureFlags = old.configureFlags ++ [ "--enable-static" "--disable-shared"
+          "--with-png=no" "--with-bzip2=no" "--with-brotli=no" "--with-harfbuzz=no" ];
+      });
+      threads = windows.windows.mcfgthreads;
+      forWindows = pkgs.symlinkJoin {
+        name = "moon2510-for-windows";
+        paths = [ zlib zlib.dev freetype freetype.dev threads threads.dev ];
+      };
+      tools = [ pkgs.gdb pkgs.go pkgs.pkg-config pkgs.git
+        (pkgs.python3.withPackages (p: [ p.capstone p.pefile p.unicorn ])) ];
     in
     {
       # (multiStdenv: the compiler is asked how the original's 32 bits lay things
       # out, and make eco-c-test runs the scripts' own code, which is i386's)
       devShells.x86_64-linux.default = (pkgs.mkShell.override { stdenv = pkgs.multiStdenv; }) {
-        packages = [ pkgs.gdb pkgs.go pkgs.pkg-config pkgs.git
-          (pkgs.python3.withPackages (p: [ p.capstone p.pefile p.unicorn ]))
+        packages = tools ++ [
           # the tests on a hidden display
           pkgs.xvfb pkgs.xvfb-run pkgs.xauth pkgs.xdotool pkgs.imagemagick ];
         buildInputs = linked;
@@ -29,6 +46,14 @@
         # A Vulkan in software and the layers that check one, for tools/render_check.py
         MOON_LAVAPIPE = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.x86_64.json";
         VK_LAYER_PATH = "${pkgs.vulkan-validation-layers}/share/vulkan/explicit_layer.d";
+      };
+
+      # `nix develop .#windows`, then tools/port.py link --target windows. The usual
+      # compiler too: it's asked how the original's 32 bits lay things out
+      devShells.x86_64-linux.windows = (pkgs.mkShell.override { stdenv = pkgs.multiStdenv; }) {
+        packages = tools ++ [ windows.stdenv.cc ];
+        hardeningDisable = [ "all" ];
+        MOON_WINDOWS = "${forWindows}";
       };
     };
 }

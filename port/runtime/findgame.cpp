@@ -84,7 +84,7 @@ bool moon_find_game(const char *named, const std::string &kept, FoundGame *found
 {
     if (named) {
         Look look;
-        if (!look_in(named, 0, &look)) {
+        if (!look_in(platform::os::as_path(named), 0, &look)) {
             std::string why = look.other.empty() ? NO_GAME_THERE + std::string(named)
                                                  : OTHER_VERSION + look.other + NEEDS_VERSION;
             platform::ask("Moon2510", why.c_str());
@@ -106,7 +106,7 @@ bool moon_find_game(const char *named, const std::string &kept, FoundGame *found
         if (folder.empty())
             continue;
         look = Look();
-        if (look_in(folder, CHOSEN, &look))
+        if (look_in(platform::os::as_path(folder), CHOSEN, &look))
             found->chosen = directory_of(look.executable);
         else
             why = (look.other.empty() ? NO_GAME_THERE + folder : OTHER_VERSION + look.other + NEEDS_VERSION) + CHOOSE_AGAIN;

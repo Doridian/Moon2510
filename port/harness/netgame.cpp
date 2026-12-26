@@ -39,10 +39,9 @@
 //                      same three functions that it arrives at (PlayerPart's, wrapped here)
 #include <algorithm>                    // (before windows.h, whose max is a macro)
 #include <set>
+#include "../platform/system.h"
 #include <windows.h>
-#include <fcntl.h>
 #include <stdio.h>
-#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../net/link.h"
@@ -133,7 +132,8 @@ static const ProductionRecord *some_record(const Building *building)
 
 static FILE *kinds_file()
 {
-    static FILE *file = getenv("MOON_NET_KINDS") ? fopen(getenv("MOON_NET_KINDS"), "w") : 0;
+    static const char *const name = platform::os::environment("MOON_NET_KINDS");
+    static FILE *file = name ? platform::os::open_stream(name, "w") : 0;
     return file;
 }
 
@@ -674,11 +674,13 @@ bool net_game_draws()
 
 static void write_invite(const char *invite)
 {
-    int file = open(getenv("MOON_NET_INVITE"), O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    if (file < 0 || dprintf(file, "%s\n", invite) < 0)
+    namespace os = platform::os;
+    int file = os::open_file(os::environment("MOON_NET_INVITE"), os::Open::Log);
+    const std::string line = std::string(invite) + "\n";
+    if (file < 0 || os::write_file(file, line.data(), (int64_t)line.size()) < 0)
         say("the invite can't be written\n");
     if (file >= 0)
-        close(file);
+        os::close_file(file);
 }
 
 static const bool g_frames_asked = getenv("MOON_NET_FRAMES") && (moon_frames = number("MOON_NET_FRAMES", 20), true);

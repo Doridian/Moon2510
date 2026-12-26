@@ -81,6 +81,7 @@ bool is_link(const std::string &path)
 }
 
 bool is_absolute(const std::string &path) { return path[0] == '/'; }
+std::string as_path(const std::string &given) { return given; }
 
 bool has_name(const std::string &directory, const std::string &name)
 {

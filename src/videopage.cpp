@@ -2,7 +2,6 @@
 // films there are in a list, the one that's shown, with a slider for where in
 // it, and what's said in it as text.
 #include <windows.h>
-#include <io.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -648,10 +647,10 @@ extern "C" int fill_films_page(Dialog *window, const ByteTextArrayInUse *films)
         find_film(&path, name);
         int found = 0;
         if (path.buffer && path.buffer->length) {
-            _finddata_t data;
-            long search = _findfirst(path.buffer->text, &data);
-            if (search != -1) {
-                _findclose(search);
+            WIN32_FIND_DATAA data;
+            HANDLE search = FindFirstFileA(path.buffer->text, &data);
+            if (search != INVALID_HANDLE_VALUE) {
+                FindClose(search);
                 found = 1;
             }
         }

@@ -1,5 +1,6 @@
 // The player's own executable read, and known by its sha1. What the original's
 // globals start with comes from it (places.cpp).
+#include "../platform/system.h"         // (before windows.h, whose max is a macro)
 #include <windows.h>
 #include "../platform/error.h"
 #include "runtime.h"
@@ -8,7 +9,7 @@ extern "C" const char moon_executable_sha1[];
 
 static unsigned char *read_file(const char *path, size_t *size)
 {
-    FILE *file = fopen(path, "rb");
+    FILE *file = platform::os::open_stream(path, "rb");
     if (!file)
         return 0;
     unsigned char *data = 0;

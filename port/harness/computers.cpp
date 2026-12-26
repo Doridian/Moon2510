@@ -15,6 +15,7 @@
 // It counts what PlayerPart tells its computer player, whose methods the linker's --wrap
 // sends through here (tools/port.py, COMPUTER_TOLD).
 #include <string>                       // (before windows.h, whose max is a macro)
+#include "../platform/system.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,16 +89,13 @@ void read_mends()
         const int place = atoi(one.c_str());
         if (colon == std::string::npos || place < 0 || place >= PLACES)
             continue;
-        setenv("MOON_MENDS", one.substr(colon + 1).c_str(), 1);
+        platform::os::set_environment("MOON_MENDS", one.substr(colon + 1).c_str());
         if (!moon_choose_mends(false))
             say("MOON_COMPUTER_MENDS has a name that isn't there\n");
         g_told[place].mends = moon_mends;
         g_told[place].has_own_mends = true;
     }
-    if (is_set)
-        setenv("MOON_MENDS", kept.c_str(), 1);
-    else
-        unsetenv("MOON_MENDS");
+    platform::os::set_environment("MOON_MENDS", is_set ? kept.c_str() : 0);
     moon_mends = usual;
 }
 

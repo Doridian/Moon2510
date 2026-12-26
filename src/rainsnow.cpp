@@ -19,16 +19,16 @@ WeatherFlake *WeatherFlake::construct()
 }
 
 // What the compiler makes an array of objects with
-extern "C" void call_for_elements(void *elements, unsigned size, int count,
-                                  WeatherFlake *(WeatherFlake::*construct)());
+extern "C" void call_for_elements(BYTE *elements, unsigned size, int count,
+                                  void (*function)(BYTE *element));
 
 static inline void construct_elements(WeatherCell *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
         if (elements)
-            call_for_elements(elements->flakes, sizeof(WeatherFlake), 40,
-                              &WeatherFlake::construct);
+            call_for_elements((BYTE *)elements->flakes, sizeof(WeatherFlake), 40,
+                              [](BYTE *flake) { ((WeatherFlake *)flake)->construct(); });
 }
 
 extern "C" WordArray g_weather_cell_indices[3];  // the cells in sight's index in the next, a view each

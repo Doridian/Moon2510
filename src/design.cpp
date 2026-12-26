@@ -35,8 +35,8 @@ struct HeldModelMesh {
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
-extern "C" void call_for_elements(void *elements, unsigned size, int count,
-                                  void (HeldCounted::*make)());
+extern "C" void call_for_elements(BYTE *elements, unsigned size, int count,
+                                  void (*function)(BYTE *element));
 extern "C" void destruct_elements_by(void *elements, unsigned size, int count,
                                      void (HeldModelMesh::*unmake)());
 
@@ -650,7 +650,8 @@ void ConstructionDialog::clear_design_shown()
         scripts.count = 0;
     {
         Mesh *meshes[9];
-        call_for_elements(meshes, sizeof *meshes, 9, &HeldCounted::construct);
+        call_for_elements((BYTE *)meshes, sizeof *meshes, 9,
+                          [](BYTE *mesh) { ((HeldCounted *)mesh)->construct(); });
         PlayerPart *part = g_interface->get_part();
         design_picture->set_meshes(meshes, part->player->colour, g_animbutton_z, g_animbutton_x,
                                    g_animbutton_y,

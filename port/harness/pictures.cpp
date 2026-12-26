@@ -8,6 +8,7 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#include "../platform/system.h"
 #include "windows_more.h"
 #include "../../src/renderer.h"
 #include "play/trace.h"
@@ -53,7 +54,7 @@ static bool write_picture(const char *path, const DWORD *pixels, unsigned width,
         }
         put(&file, 0, (int)(row - width * 3));
     }
-    FILE *out = fopen(path, "wb");
+    FILE *out = platform::os::open_stream(path, "wb");
     if (!out)
         return false;
     bool good = fwrite(file.data(), 1, file.size(), out) == file.size();
@@ -76,7 +77,7 @@ static int end_frame(int show)
     if (g_tick >= 0 && show) {
         std::vector<DWORD> pixels(g_device_width * g_device_height);
         g_read_screen(0, 0, (int)g_device_width - 1, (int)g_device_height - 1, pixels.data());
-        std::string path = std::string(getenv("MOON_PICTURES_DIR")) + "/" + std::to_string(g_tick) + ".bmp";
+        std::string path = std::string(platform::os::environment("MOON_PICTURES_DIR")) + "/" + std::to_string(g_tick) + ".bmp";
         if (!write_picture(path.c_str(), pixels.data(), g_device_width, g_device_height))
             say("pictures: can't write one\n");
         g_tick = -1;

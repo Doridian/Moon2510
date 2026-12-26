@@ -38,8 +38,8 @@ struct LocalText : public ByteText {
 
 // --- a look -----------------------------------------------------------------------------
 
-extern "C" void call_for_elements(void *elements, unsigned size, int count,
-                                  void (ClearedRect::*constructor)());
+extern "C" void call_for_elements(BYTE *elements, unsigned size, int count,
+                                  void (*function)(BYTE *element));
 
 // A state as it's made: no pieces
 inline LookState *make_state()
@@ -49,7 +49,8 @@ inline LookState *make_state()
         state->construct();
         state->values.values = 0;
         set_vftable(&state->values, &LookValues::vftable);
-        call_for_elements(state->pieces, sizeof(RECT), 9, &ClearedRect::clear);
+        call_for_elements((BYTE *)state->pieces, sizeof(RECT), 9,
+                          [](BYTE *piece) { ((ClearedRect *)piece)->clear(); });
         set_vftable(state, &LookState::vftable);
         for (int i = 0; i < 9; i++) {
             state->pieces[i].right = -1;

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <vector>
+#include "../platform/system.h"
 #include <windows.h>
 #include "states.h"
 #include "../../src/building.h"
@@ -16,8 +17,8 @@ static unsigned tick;
 
 static void say(const char *line)
 {
-    static const char *const name = getenv("MOON_STATES_FILE");
-    static FILE *const file = name ? fopen(name, "w") : nullptr;
+    static const char *const name = platform::os::environment("MOON_STATES_FILE");
+    static FILE *const file = name ? platform::os::open_stream(name, "w") : nullptr;
     if (file) {
         fputs(line, file);
         fflush(file);

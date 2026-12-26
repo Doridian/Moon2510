@@ -30,6 +30,9 @@
                     and where nothing but the traces is asked for, nothing is drawn
                     (port/render/nothing.cpp), which needs no graphics card, its clock
                     runs CLOCK times as fast, and a game without input has a frame a second
+                    --windows: the build for Windows (port.py link --harness --target
+                    windows) in Wine, always --fast: it has no window yet, so BY_MOUSE's
+                    games aren't played. Wine's directory is $MOON_WINE (tools/windows.py)
                     --card: drawn all the same. What's drawn is by the graphics
                     card, in a gamescope that no screen shows, always checked by
                     Vulkan's validation layers, and what they say fails the game
@@ -67,9 +70,11 @@ import heavy  # noqa: E402
 import recording  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
+import windows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = which.BUILD / "port" / "g++" / "moon2510-harness"
+FOR_WINDOWS = which.BUILD / "port" / windows.CXX / "moon2510-harness.exe"
 OUT = which.BUILD / "port" / "replay"
 ORIGINALS = which.BUILD / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
@@ -117,6 +122,7 @@ class Native:
     screen: subprocess.Popen[bytes] | None = None
     display = ""
     path = PROGRAM
+    in_wine = False                     # --windows
     shot: str | None = None
     recorded: Path | None = None
     own_pictures: Path | None = None    # to be the player's Pictures
@@ -159,10 +165,13 @@ class Native:
             shutil.copytree(self.own_pictures, user / "Pictures")
         if self.own_sounds:
             shutil.copytree(self.own_sounds, user / "Sounds")
-        if not self.card:
+        if self.in_wine:
+            (user / "fonts").symlink_to(windows.fonts())
+        if not self.card and not self.in_wine:
             self.start_screen()
-        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
-             "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
+        place = windows.path if self.in_wine else str       # a path as the program has it
+        e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": place(user),
+             "E2150_TRACE": place(given["--trace"]), "E2150_HOOK_LOG": place(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
         # (gamescope's layer adds an extension to the program's device without
         # what that needs, which the validation layers would hold against us)
@@ -196,8 +205,10 @@ class Native:
             shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
-        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.ORIG),
+        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), *(["wine"] if self.in_wine else []), str(self.path), "--install", place(which.ORIG),
                    "--size", self.size, "--window", *self.options]
+        if self.in_wine:
+            e |= windows.environment()
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
@@ -212,7 +223,7 @@ class Native:
         """Whether somebody asks for what's drawn; else the ticks can go as fast as they
         like. A build of its own (--program) may be there to find faults in the drawing."""
         return bool(self.asks_card or self.pictures or self.own_pictures or self.shot or self.options
-                    or self.path != PROGRAM.resolve())
+                    or self.path not in (PROGRAM.resolve(), FOR_WINDOWS.resolve()))
 
     def start_screen(self) -> None:
         r, w = os.pipe()
@@ -290,7 +301,7 @@ class Native:
             self.picture(self.shot)
         for process in (self.program, self.screen):
             if process and process.poll() is None:
-                ours = process.pid if process is self.program else 0    # the session we gave it: gamescope's too
+                ours = process.pid if process is self.program and not self.in_wine else 0    # the session we gave it: gamescope's too
                 os.killpg(ours, signal.SIGTERM) if ours else process.send_signal(signal.SIGTERM)
                 try:
                     process.wait(10)
@@ -526,6 +537,7 @@ def main() -> int:
     ap.add_argument("--speed", type=int)
     ap.add_argument("-j", "--jobs", type=int, default=1)
     ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--windows", action="store_true")
     ap.add_argument("--original", type=Path, default=ORIGINALS)
     ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
@@ -542,6 +554,11 @@ def main() -> int:
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     games = args.game.split(",")
+    if args.windows:
+        args.fast = True
+        if left_out := [g for g in games if g in BY_MOUSE]:
+            print(f"port_replay: not played, as the build for Windows has no window yet: {', '.join(left_out)}")
+            games = [g for g in games if g not in BY_MOUSE]
     if args.jobs > 1 and len(games) > 1 and not (args.pictures or args.recording):
         return side_by_side(games, args.jobs)
     native = Native()
@@ -550,7 +567,8 @@ def main() -> int:
     native.options = args.options.split()
     native.own_pictures = args.own_pictures
     native.own_sounds = args.own_sounds
-    native.path = (args.program or PROGRAM).resolve()
+    native.in_wine = args.windows
+    native.path = (args.program or (FOR_WINDOWS if args.windows else PROGRAM)).resolve()
     if args.fast:
         replay.START_ITSELF[:] = [g for g in replay.GAMES if g not in BY_MOUSE]
     OUT.mkdir(parents=True, exist_ok=True)

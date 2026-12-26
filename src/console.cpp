@@ -441,6 +441,9 @@ void ConsoleEntry::tell_use()
                 g_console.write(format, g_empty_text, g_empty_text, g_empty_text,
                                 help.buffer->text);
         }
+    } else if (argument_kind == KIND_TEXT) {
+        g_console.write(format, default_argument.as_text, lowest.as_int, highest.as_int,
+                        help.buffer->text);
     } else {
         g_console.write(format, default_argument.as_int, lowest.as_int, highest.as_int,
                         help.buffer->text);

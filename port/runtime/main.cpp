@@ -233,7 +233,7 @@ static bool read_invite(const char *given, char *invite, int size)
     }
     if (!strcmp(given, "-") && platform::os::is_terminal(stdin))
         fputs("The invite: ", stderr);
-    FILE *file = strcmp(given, "-") ? platform::os::open_stream(given, "r") : stdin;
+    FILE *file = strcmp(given, "-") ? platform::os::open_stream(platform::os::as_path(given), "r") : stdin;
     bool there = file && fgets(invite, size, file);
     if (file && file != stdin)
         fclose(file);
@@ -274,11 +274,12 @@ static int cannot_use(const std::string &user)
 
 int main(int count, char **arguments)
 {
+    platform::os::take_arguments(&count, &arguments);
     if (count == 2 && !strcmp(arguments[1], "--version")) {
         puts("Moon2510 " MOON_VERSION);
         return 0;
     }
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, -1, 0, 0, 0, {}};
+    Asked asked = {platform::os::environment("MOON_INSTALL"), "", -1, -1, 0, 0, 0, {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -287,8 +288,8 @@ int main(int count, char **arguments)
     platform::add_font_directory(shipped() + "/fonts");
     if (!moon_harness_start)            // what it compares is the game's own
         platform::files_of_port(shipped());
-    const char *own = getenv("MOON_USER");
-    std::string user = own ? own : platform::user_directory();
+    const char *own = platform::os::environment("MOON_USER");
+    std::string user = own ? platform::os::as_path(own) : platform::user_directory();
     if (!platform::settings_start(user + "/moon2510.ini"))
         return cannot_use(user);
     platform::Setting kept;

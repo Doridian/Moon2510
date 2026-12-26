@@ -15,8 +15,8 @@ extern "C" int is_paused();             // whether the game stands still
 extern "C" HINSTANCE g_program_instance;  // where the resources are
 
 // Button's parts, each made by a function
-extern "C" void call_for_elements(void *elements, unsigned size, int count,
-                                  void (HeldCounted::*constructor)());
+extern "C" void call_for_elements(BYTE *elements, unsigned size, int count,
+                                  void (*function)(BYTE *element));
 
 // A string the function's end lets go of
 struct LocalText : public WideText {
@@ -73,8 +73,8 @@ inline void construct(Button *button)
     construct((LabelledControl *)button);
     set_vftable(button, &LabelledControl::vftable);
     button->inner_button = 0;
-    call_for_elements(button->button_parts, sizeof *button->button_parts, 4,
-                      &HeldCounted::construct);
+    call_for_elements((BYTE *)button->button_parts, sizeof *button->button_parts, 4,
+                      [](BYTE *part) { ((HeldCounted *)part)->construct(); });
     set_vftable(button, &Button::vftable);
 }
 

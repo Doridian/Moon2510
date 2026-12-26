@@ -397,6 +397,44 @@ commit alone, in a clean copy without the game, looks for the game's bytes and t
 in it (`tools/game_in.py`), and checks `port-*.tsv` against the executable. `make
 release-check FILE=x.AppImage` does it to one that GitHub built.
 
+## For Windows
+
+It links, starts in Wine and plays the recorded games there with nothing drawn. It
+has no window, picture, sound or network game yet, and hasn't been tried on Windows itself.
+
+```
+nix develop .#windows -c python3 -I tools/port.py link --harness --target windows
+MOON_WINE=DIR python3 -I tools/port_replay.py --windows --original DIR --jobs 5
+```
+
+The first makes `build/lostsouls/port/x86_64-w64-mingw32-g++/moon2510-harness.exe`, on Linux.
+The second needs `wine` for programs of 64 bits; its directory (`MOON_WINE`) is
+made if it isn't there, and is never `~/.wine`.
+
+- **The compiler** is MinGW-w64's GCC, with the C runtime that Windows 10 and later
+  have (UCRT). It, zlib and FreeType come from a shell of their own in
+  `flake.nix`, and go into the program, which needs nothing beside it but Windows' own libraries.
+- **What the link step makes** (`tools/port_link.py`, class `Windows`): the same tables as for
+  Linux, with the sections and symbols of Windows' objects. A function called with another's arguments
+  has them in `rcx`, `rdx`, `r8` and `r9`. Bit fields lie as on Linux
+  (`-mno-ms-bitfields`). A vtable of the compiler's gives way to the
+  original's in a copy of the object (`weak/`), as only ELF has that unasked.
+- **The original's layout** is still asked of the g++ for Linux with `-m32`.
+- **Names that Windows has too** (`SetTimer`, `CreateFileA`: 129) are ours under
+  another, `moon_` before it: `port/include/windows_names.h`. The link step looks for new ones and says so.
+- **Addresses above 4 GB**: the program lies there on Windows, and below on Linux. A
+  pointer cut to 32 bits, which goes well on Linux, stops the program here.
+- **Member pointers**: one passed where a function's address is expected goes well with
+  Linux' calling convention, but not here, where it's passed by its address.
+- **A crash's report** gives places as `moon2510-harness.exe+0x4f9b3c`, since the
+  program lies elsewhere each time. `x86_64-w64-mingw32-addr2line -Cfpe PROGRAM
+  0x1404f9b3c` tells the line: 0x140000000 more.
+
+**Missing**, each said by the program where it's asked for: the window and sound (SDL3),
+Vulkan's surface, the hub, the harness's trials of the script natives and of the menus' pages.
+A program that stands still can't be asked for a report, and what's called at the
+end isn't told the exit code.
+
 ## What's missing to link
 
 From `tools/port.py missing`:
@@ -636,7 +674,15 @@ different game (docs/PLATFORM.md, "Numbers").
   Nearly all are the drawing's and the interface's. gcc has no such switch for
   SSE.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
-  port calls the C library's, and no game played has shown a difference.
+  port calls the C library's, and no game played has shown a difference. Libraries
+  differ in the last digit of a `double`, a part in 10^16, and the game's
+  logic takes these functions in two places: the tables of
+  `src/mathtables.cpp`, rounded to `float`s, and a slope's angle
+  (`tilt_of` in `src/unitroot.cpp`), cut to a whole number. `make maths-check` looks at every
+  value those can have: the nearest to where the rounding changes is 3.6e-11 of itself
+  away in the tables and 2.6e-12 in the angles. So any library that's right to a
+  part in 10^13 gives the game the same numbers. Not covered: the
+  angles in a mesh given as text (`src/meshtext.cpp`), which depend on the file.
 
 ### Where a global ends
 
@@ -799,7 +845,7 @@ neither SDL nor Windows in them:
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 | `system.h` | what the port asks of the operating system: files, directories, libraries, a crash's report (docs/PLATFORM.md, "The system under the port") |
 
-The program is built from `port/platform/*.cpp`, the system's directory (`linux/`)
+The program is built from `port/platform/*.cpp`, the system's directory (`linux/`, `windows/`)
 and one of two directories
 (`tools/port.py link --window`):
 
@@ -1381,6 +1427,7 @@ make appimage        # the port as one file for others ("The AppImage")
 make release-check   # that one built without the game, then compared with it ("Built on GitHub")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
+make maths-check     # whether another C library's sines could change a game, without the game ("Numbers")
 make port            # the program
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-facts-check  # config/port-*.tsv against the executable; port-facts writes them

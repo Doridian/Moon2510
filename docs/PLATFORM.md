@@ -632,7 +632,8 @@ Not the system's, but as much a part of what a replay needs:
 
 What the port itself asks of the operating system goes through one header,
 `port/platform/system.h` (namespace `platform::os`). `port/platform/linux/` has it for
-Linux; another system gets a directory of its own, and nothing else changes.
+Linux and `port/platform/windows/` for Windows (docs/PORT.md, "For Windows"); another
+system gets a directory of its own, and nothing else changes.
 
 - **Only what's called is in it**: files by their numbers, what a path is, directories,
   replacing a file in one step, where fonts and Steam are, libraries, a terminal, sleep, the
@@ -641,11 +642,11 @@ Linux; another system gets a directory of its own, and nothing else changes.
   place only when it's whole (`files.cpp`), the settings' file (`settings.cpp`), the log kept from
   before (`error.cpp`), what a crash's report has and in which order (`port/runtime/crash.cpp`):
   one copy, for every system.
-- **Paths are UTF-8 with "/"**, given and taken.
+- **Paths are UTF-8 with "/"**, given and taken. So are the program's arguments and
+  the environment's values (`take_arguments`, `environment`), which Windows has as UTF-16.
 - Headers of a system's own (`unistd.h`, `dirent.h`, `dlfcn.h`, `signal.h`, `sys/`) are
   included in its directory, the harness, the tests and their connection
-  (`port/net/testlink.cpp`), and nowhere else in `port/`. One is left:
-  `port/runtime/scripts.cpp` asks `link.h` where the program lies in memory.
+  (`port/net/testlink.cpp`), and nowhere else in `port/`.
 
 ## What's left to read
 
