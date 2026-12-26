@@ -3,11 +3,8 @@
 
   recording.py show RECORDING
                     how it starts, and each thing the player did, by tick
-  recording.py pack DIR --players DIR
-                    the recordings made of what a game with E2150_RECORD_DIR=DIR
-                    (the harness's program) left there: one for each game played
 
-tools/port_replay.py --recording plays one. A recording is a directory: start.sav, the
+tools/port_replay.py --recording plays one. New ones can't be made (docs/REPLAY.md). A recording is a directory: start.sav, the
 saved game it starts from; events.bin, what reached the world
 (port/harness/play/recording.cpp); trace.gz, some numbers of each tick; about.json.
 It has no paths, and the player's name in start.sav is replaced.
@@ -16,10 +13,8 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import json
 import struct
 import sys
-import zlib
 from pathlib import Path
 from typing import NamedTuple
 
@@ -94,90 +89,6 @@ def read_events(path: Path) -> list[Event]:
 
 # --- the saved game -------------------------------------------------------------
 
-def streams(data: bytes) -> list[tuple[bool, bytes]]:
-    """A saved game's parts: (whether it's a zlib stream, its contents), the
-    others as they are."""
-    out: list[tuple[bool, bytes]] = []
-    plain = b""
-    while data:
-        z = zlib.decompressobj()
-        try:
-            part = z.decompress(data)
-            whole = z.eof
-        except zlib.error:
-            whole = False
-        if not whole:
-            plain, data = plain + data[:1], data[1:]
-            continue
-        if plain:
-            out.append((False, plain))
-            plain = b""
-        out.append((True, part))
-        data = z.unused_data
-    if plain:
-        out.append((False, plain))
-    return out
-
-
-def nameless(data: bytes, names: list[str]) -> bytes:
-    """The saved game with the players' names replaced by as many x."""
-    out = b""
-    for packed, part in streams(data):
-        for name in names:
-            raw = name.encode("latin-1", "replace")
-            part = part.replace(struct.pack("<I", len(raw)) + raw,
-                                struct.pack("<I", len(raw)) + b"x" * len(raw))
-        out += zlib.compress(part) if packed else part
-    return out
-
-
-# --- packing ----------------------------------------------------------------------
-
-def pack(raw: Path, names: list[str]) -> list[Path]:
-    """The recordings of a session's directory: one for each game loaded in it."""
-    whole = (raw / "trace").read_bytes()
-    screen = raw / "screen.json"
-    shown = json.loads(screen.read_text()) if screen.exists() else {}
-    trace.check_header(whole, raw / "trace")
-    ticks = whole[trace.HEADER.size:]
-    size = trace.RECORD.size
-    games: list[list[Event]] = []
-    for e in read_events(raw / "events.bin"):
-        if e.kind == START:
-            games.append([])
-        if games:
-            games[-1].append(e)
-    made: list[Path] = []
-    for events in games:
-        number, first, *_ = STARTED.unpack(events[0].data)
-        last = len(ticks) // size
-        if events[-1].kind == END:
-            last = struct.unpack("<I", events.pop().data)[0]
-        if last <= first:
-            continue
-        to = raw.parent / f"{raw.name.removesuffix('.raw')}-{len(made) + 1}"
-        to.mkdir()
-        save = (raw / f"{number}.sav").read_bytes()
-        (to / "start.sav").write_bytes(nameless(save, names))
-        (to / "events.bin").write_bytes(FILE_HEADER.pack(MAGIC, VERSION)
-                                        + b"".join(e.packed() for e in events))
-        with open(to / "trace.gz", "wb") as f, gzip.GzipFile("", "wb", 9, f, mtime=0) as z:
-            z.write(whole[:trace.HEADER.size] + ticks[first * size:last * size])
-        campaign = trace.RECORD.unpack_from(ticks, first * size)[2] == CAMPAIGN
-        about = {"ticks": last - first, "first": events[0].tick + 1, "events": len(events) - 1,
-                 "campaign": campaign, "game": "lostsouls", **shown}
-        (to / "about.json").write_text(json.dumps(about, indent=1) + "\n")
-        made.append(to)
-        print(f"recording: {to}: {about['ticks']} ticks ({about['ticks'] / 1200:.1f} minutes),"
-              f" {about['events']} events")
-        if campaign:
-            print(f"recording: {to.name}: a campaign's saved game can hold its missions' texts,"
-                  " the game's own: not for the repository")
-    return made
-
-
-# --- its trace ----------------------------------------------------------------------
-
 def read_trace(path: Path) -> list[trace.Tick]:
     with gzip.open(path) as z:
         plain = replay.scratch("recorded.trace")
@@ -216,22 +127,13 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_pack(args: argparse.Namespace) -> int:
-    # the players' names, by their directories
-    names = [d.name.rsplit(".", 1)[0] for d in args.players.glob("*.*") if d.is_dir()]
-    return 0 if pack(args.dir.resolve(), names) else 1
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("show").add_argument("recording")
-    s = sub.add_parser("pack")
-    s.add_argument("dir", type=Path)
-    s.add_argument("--players", type=Path, required=True, help="the directory Players/ of the game played")
     args = ap.parse_args()
     try:
-        return {"show": cmd_show, "pack": cmd_pack}[args.cmd](args)
+        return cmd_show(args)
     except replay.ReplayError as e:
         print(f"recording: {e}", file=sys.stderr)
         return 1

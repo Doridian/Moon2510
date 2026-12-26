@@ -148,10 +148,11 @@ Units are named by their place in the grid at that boundary, their cell
 and their rank among the cell's live objects, which is the same from run
 to run while the grid hash agrees.
 
-- `E2150_ORDERS_OUT=FILE`: the probe on 0x49344e (the interface's call of
-  `FUN_004caa10`) takes each order instead of applying it, holding its units;
-  before the next world tick it's written to FILE and given.
-  `tools/replay.py orders FILE` prints them as the lines below.
+- `E2150_ORDERS_OUT=FILE`: the probe on the interface's call of
+  `FUN_004caa10` (0x49344e) takes each order instead of applying it, holding its
+  units; before the next world tick it's written to FILE and given.
+  `tools/replay.py orders FILE` prints them as the lines below. In the port nothing
+  calls that probe yet (see "Recordings").
 - `E2150_ORDERS_IN=FILE`: before each world tick the orders FILE has for it
   are given.
 
@@ -168,7 +169,7 @@ trace (`trace.py show -v`): each unit and target where the trace has it
 at that tick, in a run with the orders before it. An order whose unit
 isn't there is given to none, which the trace shows as nothing happening.
 
-The second has our builder build a research centre. The parameters of a type
+The skirmish's second has our builder build a research centre. The parameters of a type
 are what the code that makes such a command sets, and the computer
 player's AI makes the build order (0x1c, 0x57c910) for a builder: the
 tile's x and y at +0x10 and +0x11, 0 at +0x12, the building's turn at
@@ -349,7 +350,6 @@ What the harness has to know of the game: a move is command 0x7, a building
 0x20, production 0x12e and research 0x152, and money is held in the kinds of
 building 0xb and 0x20.
 
-
 **The menus** are driven through `xdotool`, and a busy machine can lose a key or
 a click, or draw what it does late. So each one is waited on: the part of the
 screen it changes must change and come to rest, or it's given again (`until` and
@@ -406,10 +406,12 @@ It's a directory, complete in itself: `start.sav`, `events.bin`, `trace.gz` and
 replaced by as many `x`. A campaign's saved game can hold its missions' texts, which
 `about.json` notes: such a recording doesn't go into the repository.
 
-The ones there are were played with the original. The harness's program records
-too: `E2150_RECORD_DIR=DIR` leaves a session there, and `tools/recording.py pack`
-makes recordings of it. Such a one is the port's: it says whether the port goes on
-playing as it did, not whether it plays as the original.
+The two there are were played with the original. **New ones can't be made at the
+moment**: `port/harness/play/recording.cpp` has the code (`E2150_RECORD_DIR`), but in
+the port nothing calls its probes for a game started, loaded or chosen and for a
+line of the console. Only the library in the original did. To have it back, wrap
+those functions as `tools/port.py`'s `PROBED` does the tick, and take the tool that
+packs a session from the tag `vc6-last` (`tools/recording.py`).
 
 **What it starts from** is always a saved game. A game that's loaded is one
 already. Of a skirmish or a campaign just started, the game itself makes a

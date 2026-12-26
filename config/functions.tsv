@@ -5,7 +5,8 @@
 # that it does the same. Without the first it differed only in registers, what's kept on the stack
 # and the order. The second is what running both side by side in an emulator said (agrees; agrees,
 # part; agrees, but), how many runs ended and how many of the blocks they reached; or, after
-# "read:", what was read against the original instead.
+# "read:", what was read against the original instead. The tools a note names (equivcheck, samecheck,
+# frames-check and others) went with the old build.
 00401000	FUN_00401000	match
 00401030	FUN_00401030	equiv	other instructions; agrees 936/939, 100%
 00401f60	FUN_00401f60	match
