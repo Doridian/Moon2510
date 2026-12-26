@@ -735,7 +735,9 @@ comes first, then the first of them by name. Speech is found like all others.
 
 `port/platform/ownsounds.cpp` finds and reads them; its tests are in `make
 platform-check`. Sounds made from the game's own aren't ours to pass on: none are in
-the repository.
+the repository. A collection that somebody does hand out has to name what made it if
+that asks for it: UniverSR's weights are CC BY 4.0, so a text file beside the sounds says
+"made with UniverSR (woongzip1/universr-audio), CC BY 4.0, changed", with links to both.
 
 `tools/sound_review.py` is for choosing among several versions of a sound: a page in the
 browser, for this computer only. Versions are changed while they play, equally loud, and
