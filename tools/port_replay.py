@@ -58,6 +58,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frames  # noqa: E402
 import game as which  # noqa: E402
+import heavy  # noqa: E402
 import recording  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
@@ -524,6 +525,7 @@ def main() -> int:
     if args.pictures:
         return play_scenes(native, args.scene.split(","), args.pictures.resolve())
     if args.recording:
+        heavy.take(f"recording {args.recording.name}", heavy.GAME)
         return play_recording(native, args.recording.resolve(), args.ticks)
     bad = 0
     for name in args.game.split(","):

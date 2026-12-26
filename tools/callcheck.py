@@ -65,6 +65,7 @@ from capstone import x86
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import tellcheck  # noqa: E402
 import x86flow  # noqa: E402
@@ -582,6 +583,7 @@ def main() -> int:
     ap.add_argument("--plant", type=int, default=0, metavar="N")
     ap.add_argument("-j", type=int, default=8)
     args = ap.parse_args()
+    heavy.take("callcheck", args.j)
     if not fcompare.EXE.exists():
         raise SystemExit(f"callcheck: {game.missing()}")
     wanted = tellcheck.chosen(args.names)
