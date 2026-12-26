@@ -26,6 +26,7 @@ import argparse
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -165,10 +166,10 @@ class Player(net_pages.Menu):
         """A line of a box, by its button and a click on the line: its text."""
         self.click(control, "box")
         self.click(line, f"box line {control}")
-        if (chosen := self.ask(f"box chosen {control}")).partition(" ")[0] != str(line):
-            self.shot("stuck")
-            raise Bad(f"line {line} of {control:#x} was clicked, and {chosen!r} is chosen")
-        return chosen.partition(" ")[2]
+        def chosen() -> tuple[str, str, str]:
+            return self.ask(f"box chosen {control}").partition(" ")
+        self.wait(f"line {line} of {control:#x} chosen", lambda: chosen()[0] == str(line), 5)
+        return chosen()[2]
 
     def choose_text(self, control: int, text: str) -> None:
         """The line that starts so."""
@@ -177,9 +178,7 @@ class Player(net_pages.Menu):
             if self.ask(f"box line text {control} {line}").startswith(text):
                 self.click(line, f"box line {control}")
                 break
-        if not self.chosen(control).startswith(text):
-            self.shot("stuck")
-            raise Bad(f"{control:#x} has {self.chosen(control)!r}, not {text!r}")
+        self.wait(f"{text!r} chosen in {control:#x}", lambda: self.chosen(control).startswith(text), 5)
 
     def open(self) -> None:
         self.click(OPTIONS)
@@ -761,6 +760,7 @@ def main() -> int:
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--only", default=",".join(PARTS))
     args = ap.parse_args()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))   # (timeout's: what it started ends with it)
     for size in args.size.split(","):
         player = Player(size, args.card, args.shots)
         try:
