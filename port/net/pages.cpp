@@ -20,6 +20,8 @@
 #include "../../src/gamesetup.h"
 #include "../../src/turns.h"
 #include "../platform/windows_objects.h"
+#include "../runtime/template.h"
+#include "../runtime/optionpages.h"
 
 extern "C" Dialog *g_main_menu_dialog;
 extern "C" int g_view_layout;               // the menu is shown from 4 on
@@ -59,46 +61,6 @@ enum { ENTER_PRESSED = 0x501 };         // a text field's message
 static bool g_reachable;                // chosen by the player, never by itself
 
 // --- the pages' templates ------------------------------------------------------------------
-
-// A dialog's resource as Windows' DLGTEMPLATEEX has it (Dialog::make_from_resource reads it)
-enum { BUTTON = 0x80, EDIT = 0x81, LABEL = 0x82 };
-enum { SHOWN = 0x50000000, REACHED_BY_KEYS = 0x10000, DEFAULT = 1, CHECK_BOX = 3, FRAME = 7 };
-
-struct Template {
-    std::vector<WCHAR> words;
-
-    void add(unsigned value)
-    {
-        words.push_back((WCHAR)value);
-        words.push_back((WCHAR)(value >> 16));
-    }
-    void align()
-    {
-        if (words.size() & 1)
-            words.push_back(0);
-    }
-    // A text the language has none for stays as it is (look_up_text)
-    void add_control(int kind, unsigned style, int id, int left, int top, int width, int height, const char *text)
-    {
-        align();
-        add(0);                         // the help's number,
-        add(0);                         // the extended style
-        add(SHOWN | style);
-        for (int place : {left, top, width, height})
-            words.push_back((WCHAR)place);
-        add(id);
-        words.push_back(0xffff);
-        words.push_back((WCHAR)kind);
-        for (; *text; text++)
-            words.push_back((WCHAR)(unsigned char)*text);
-        words.push_back(0);
-        words.push_back(0);             // nothing of its own follows
-    }
-};
-
-// Where the numbers of a template are, in words
-enum { OF_STYLE = 6, OF_COUNT = 8, OF_TOP = 10, OF_HEIGHT = 12, OF_REST = 13 };
-enum { HAS_FONT = 0x40 };              // of the style
 
 static void make_network_page(Template &page, const WCHAR *original)
 {
@@ -183,18 +145,40 @@ static void make_host_page(Template &page, const WCHAR *original, unsigned size)
     page.words[OF_COUNT] += 3;
 }
 
+// The original's, with a button for the options, which it has only in a game. The
+// one that ends the game goes down for it
+static void make_main_menu(Template &page, const WCHAR *original, unsigned size)
+{
+    enum { END = 0x10a };
+    page.words.assign(original, original + size / 2);
+    int bottom = page.words[OF_HEIGHT];
+    size_t place = place_in(page.words, END);
+    if (!place)
+        return;
+    int left = page.words[place], width = page.words[place + 2], height = page.words[place + 3];
+    page.words[place + 1] = (WCHAR)(bottom - height);
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_OPTIONS, left, bottom - height - 25, width, height,
+                     "translateMenuOptions");
+    page.words[OF_COUNT]++;
+}
+
 const void *moon_page_template(const char *name, const void *original, unsigned size)
 {
-    static Template network, host;
+    static Template network, host, menu;
     const WCHAR *words = (const WCHAR *)original;
     if ((uintptr_t)name >> 16 == 0)         // (a number, as a briefing's page has)
-        return original;
+        return moon_option_template((int)(uintptr_t)name, original);
     if (size < 2 * OF_REST || words[1] != 0xffff)
         return original;
     if (!strcasecmp(name, "DIALOG84") || !strcasecmp(name, "DIALOG85")) {
         if (network.words.empty())
             make_network_page(network, words);
         return network.words.data();
+    }
+    if (!strcasecmp(name, "DIALOG00")) {
+        if (menu.words.empty())
+            make_main_menu(menu, words, size);
+        return menu.words.data();
     }
     if (!strcasecmp(name, "DIALOG86")) {
         if (host.words.empty())
@@ -205,13 +189,6 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
 }
 
 // --- what's on them ------------------------------------------------------------------------
-
-static void put_text(Dialog *page, int id, const char *text)
-{
-    std::vector<WCHAR> wide(strlen(text) + 1);
-    MultiByteToWideChar(CP_ACP, 0, text, -1, wide.data(), (int)wide.size());
-    page->set_text(id, wide.data());
-}
 
 static std::string text_of(Dialog *page, int id)
 {

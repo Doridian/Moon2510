@@ -91,7 +91,7 @@ HRSRC FindResourceA(HMODULE, LPCSTR name, LPCSTR type)
 {
     uint32_t size = 0;
     const void *found = resource(type, name, &size);
-    if (found && type == RT_DIALOG)
+    if (type == RT_DIALOG)              // (some are only the port's)
         found = moon_page_template(name, found, size);
     return (HRSRC)found;
 }
