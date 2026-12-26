@@ -17,7 +17,7 @@ are counted in config/lint-baseline.tsv, which may only shrink.
   lint.py baseline [PART...]  the baseline written again, as far as it
         shrinks. g++'s findings only shrink in files that differ from main:
         CI's older g++ has some that a newer one doesn't. --grow: also where it
-        grows, which wants a reason in the commit; --most: the larger number of
+        grows, which wants a reason in the commit, and shrinks no further than without; --most: the larger number of
         both, for another compiler's findings beside this one's
   lint.py share K/N [PART...] looks only at every Nth of the C++ files, from the
         Kth on, and keeps what's found there (MOON_CACHE), for a check that
@@ -326,9 +326,23 @@ def moved(known: Counter[Key], counts: Counter[Key]) -> Counter[Key]:
     return out
 
 
+def from_main() -> str:
+    """The newest commit of this branch that is as main is or was. That's where it left main, also
+    if main has the branch's earlier work in one commit (squashed): git's merge base is then far
+    back, and all files changed since would count as touched here."""
+    def git(*words: str) -> str:
+        return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    mains = set(git("log", "-300", "--format=%T", "origin/main").split())
+    for line in git("log", "-3000", "--format=%H %T", "HEAD").splitlines():
+        commit, tree = line.split()
+        if tree in mains:
+            return commit
+    return git("merge-base", "HEAD", "origin/main")
+
+
 def changed_lines(since: str = "") -> dict[str, set[int]]:
     """{file: its lines that differ from main's}, to show those first."""
-    base = since or subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    base = since or from_main()
     said = subprocess.run(["git", "diff", "-U0", base or "HEAD"], cwd=ROOT, capture_output=True, text=True, errors="replace", check=False).stdout
     out: dict[str, set[int]] = {}
     file = ""
@@ -388,13 +402,13 @@ def cmd_baseline(parts: list[str], grow: bool, most: bool) -> int:
     for part in parts:
         counts = Counter((f.check, f.file) for f in PARTS[part]())
         old = Counter({key: n for key, n in moved(known, counts).items() if part_of(*key) == part})
+        if part == "gcc":               # (what this g++ doesn't say, CI's may)
+            counts |= Counter({key: n for key, n in old.items() if key[1] not in touched})
         if most:
             out |= counts | old
         elif grow:
             out |= counts
         else:
-            if part == "gcc":           # (what this g++ doesn't say, CI's may)
-                counts |= Counter({key: n for key, n in old.items() if key[1] not in touched})
             out |= counts & old
             grown += sum((counts - old).values())
     BASELINE.write_text(HEAD + "".join(f"{check}\t{file}\t{n}\n" for (check, file), n in sorted(out.items()) if n > 0))
