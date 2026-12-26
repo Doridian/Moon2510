@@ -70,6 +70,9 @@ ORIGINALS = which.BUILD / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
          "mission", "goals", "natives", "keys", "ed", "mouse", "weapons", "weather"]
+BY_MOUSE = ["goals", "mouse"]     # whose menus are gone through with the mouse and the keys; the others' from inside
+DRAWN = os.environ.get("MOON_DRAWN", "1000")      # milliseconds between two pictures of a game that isn't played by input
+CLOCK = os.environ.get("MOON_CLOCK", "16")         # how many times as fast its clock runs, on top of --speed
 RUN = os.environ.get("E2150_RUN", "native")
 
 
@@ -154,6 +157,10 @@ class Native:
             # (gamescope's layer adds an extension to the program's device without
             # what that needs, which the validation layers would hold against us)
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
+        if start := given.get("--start"):
+            e |= {"MOON_START": start, "MOON_CLOCK": CLOCK}
+            if DRAWN and "--input" not in given and not (self.frames or self.pictures or self.shot):
+                e |= {"MOON_DRAWN": DRAWN, "MOON_BETWEEN": "0"}      # and no pictures between two frames
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -484,6 +491,8 @@ def main() -> int:
     ap.add_argument("--game", default=",".join(GAMES))
     ap.add_argument("--ticks", type=int, default=0)
     ap.add_argument("--speed", type=int)
+    ap.add_argument("--by-mouse", action="store_true")
+    ap.add_argument("--from-inside", action="store_true")
     ap.add_argument("--original", type=Path, default=ORIGINALS)
     ap.add_argument("--play-original", action="store_true")
     ap.add_argument("--program", type=Path)
@@ -509,6 +518,8 @@ def main() -> int:
     native.options = args.options.split()
     native.path = (args.program or PROGRAM).resolve()
     native.frames = tuple(args.frames) if args.frames else None
+    if not args.by_mouse:
+        replay.START_ITSELF[:] = [g for g in replay.GAMES if args.from_inside or g not in BY_MOUSE]
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN
     replay.SPEED[0] = args.speed or SPEED
