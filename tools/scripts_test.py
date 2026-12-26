@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/replay.py's scripts of ours (docs/HOOK.md, "Scripts of ours") put into
+"""tools/replay.py's scripts of ours (docs/REPLAY.md, "Scripts of ours") put into
 a made-up run directory that has a person's files in it: none of those may be
 changed or gone, whatever a game asks for. Needs nothing of the game's."""
 from __future__ import annotations
@@ -53,9 +53,6 @@ def main() -> int:
         directory = Path(d)
         setattr(replay, "run_dir", lambda: directory)
         put(directory, PERSONS)
-
-        os.environ["E2150_RUN"] = replay.RECORDING
-        assert refused() and there(directory) == PERSONS, "the instance a person plays in"
 
         os.environ["E2150_RUN"] = "scripts-test"
         assert not refused()

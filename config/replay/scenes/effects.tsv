@@ -4,7 +4,7 @@
 # The skirmish with what the base's frames don't show (tools/frames.py
 # --scene effects): over the map without the fog of war, snow, rain, a storm
 # and a meteor, the ground's arrows, the tunnels, and water.
-# Orders of the harness's own (docs/HOOK.md, "Orders"): 0xfff7 the
+# Orders of the harness's own (docs/REPLAY.md, "Orders"): 0xfff7 the
 # camera, 0xfff6 the weather, 0xfff5 a setting.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6190	0xfff5	0900000000000000000000000000000000000000	-	

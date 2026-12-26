@@ -97,26 +97,27 @@ Two ways to add names of the developers':
 
 `tools/symbols.py --sort` puts the file back in order after a merge.
 
-## The comparer
+## Reading a function
 
-`tools/fcompare.py` (`make compare OBJ=... V=1`) compares the functions
-of an i386 COFF object (what `cl /c` writes) with the original's:
+What the original does settles a question about `src/`. `tools/exe.py FUNCTION` shows its
+instructions, with names for the addresses in them; it takes an address, an address name
+or a name. Or open the project in Ghidra. What either shows is the game's: read it, and
+write what it means in our own words.
 
-- each function in the object whose name is in `symbols.tsv` or is a
-  `FUN_xxxxxxxx` name, or one given as `fcompare.py OBJ SYMBOL ADDRESS`;
-- both disassembled (capstone), every operand that's an address replaced
-  by what it names: our relocation's symbol, or the original target's
-  name from `symbols.tsv` and the map. Unnamed data is `DAT_xxxxxxxx`, so
-  our C can declare `extern int g_is_one_level_file;` and still compare equal.
-  The executable's import slots are named `_imp__F`, as VC6's
-  `__imp__F@N` is;
-- `match` (same bytes, jumps and names), `reloc` (same bytes, but not the
-  same: a name of ours stands for another address than the original's, or
-  a float, string or table of ours has other bytes than the one there), or
-  the similarity, with `-v` for the diff. `-v` also lists what a match
-  can't check: the original's unnamed addresses that ours gives a name.
+How the original was compiled (Visual C++ 6, docs/LAYOUT.md) helps to read it:
 
-It works with any compiler that writes COFF. It has been tested with
-clang's `--target=i686-pc-windows-msvc` on small functions, where a member
-getter and a global read match. The arbiter is VC6
-(docs/ROADMAP.md, phase 1, "the compiler").
+- The game's own code is `/O2 /Oy-`: every function that touches its stack has an `ebp`
+  frame. zlib's was built with `/Ob2 /Gz` besides.
+- The calling convention is in the `ret`: a free function that ends in `ret N` is
+  `__stdcall` (the script natives and their error reports), a member function with the
+  object in `ecx` is `__thiscall`; the caller of a `__cdecl` one clears the stack.
+- No C++ exceptions and no run-time types; 32 functions have a `__try`.
+- No SSE, MMX or 3DNow! but in the functions written by hand (docs/RENDERER.md).
+- A value may be kept on the x87 with all its bits, or stored as a float and read back
+  (`FST` against `FSTP`): which one it is decides the last bit.
+
+`config/functions.tsv` has a line for each of the 8,220 functions in `src/`: how it was
+compared with the original's while both were compiled alike. `match`: the same bytes.
+`equiv`: other bytes, with how they differ and what showed that they do the same; where
+that covers only a part of the function, it says so, and that's where to look first when
+the port plays otherwise. It's a record of then, and nothing updates it.

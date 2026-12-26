@@ -224,7 +224,7 @@ native. The first known:
 - The player natives (`AddMoney`, `GetMoney`, `GetRace`, `GetNumber`, the
   military units limit, ...) get a player's part in the current level,
   `PlayerPart`. Their methods sit among that class's constructor and
-  vtable slots, and +8 is its player, `Player` (docs/HOOK.md, "The
+  vtable slots, and +8 is its player, `Player` (docs/GAME.md, "The
   script natives"; `src/player.h`).
 - The mission natives (`GetPlayer`, `SetTimer`, `EndMission`, the goals,
   the points, ...) get a level's mission, `Mission`

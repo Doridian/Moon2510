@@ -98,7 +98,7 @@ public:
 
     double now = 10000;                     // milliseconds
     bool ticking = true;                    // whether the clock goes at first
-    bool real_clock = false;                // whether the ticks' time is kept: tools/queuecheck.py has it at 0
+    bool real_clock = false;                // whether the ticks' time is kept: tools/original_turns.py has it at 0
     int queued = 0;                         // messages that wait to be sent, as the connection says
 };
 

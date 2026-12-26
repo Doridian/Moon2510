@@ -1715,9 +1715,9 @@ DAT_0077acd8	g_waiting_for_key	global	0077acd8	src/optionkeys.cpp: a line's key 
 DAT_0077acdc	g_keys_changed	global	0077acdc	src/optionkeys.cpp: the keys have been changed
 DAT_0077ace0	g_processor_check	global	0077ace0	src/setup.cpp: the ProcessorCheck
 DAT_0077ace4	g_program_instance	global	0077ace4	src/dialogmade.cpp: where the resources are
-DAT_0077ace8	g_longest_frame_interval	global	0077ace8	hook/frames.cpp: the longest the tick thread goes on without a
-DAT_0077acf0	g_shortest_frame_interval	global	0077acf0	hook/input.cpp: the shortest a frame takes, 64 bits
-DAT_0077acf8	g_last_frame_start	global	0077acf8	hook/frames.cpp: when the main thread's frame started, the low half
+DAT_0077ace8	g_longest_frame_interval	global	0077ace8	port/harness/play/frames.cpp: the longest the tick thread goes on without a
+DAT_0077acf0	g_shortest_frame_interval	global	0077acf0	port/harness/play/input.cpp: the shortest a frame takes, 64 bits
+DAT_0077acf8	g_last_frame_start	global	0077acf8	port/harness/play/frames.cpp: when the main thread's frame started, the low half
 DAT_0077ad00	g_tick_thread_end	global	0077ad00	src/winmain.cpp: set: the ticks' thread is to end
 DAT_0077ad04	g_closed_tick_handles	global	0077ad04	src/setup.cpp: which are closed, by bit: g_tick_mutex, g_tick_thread_end, g_not_paused_event
 DAT_0077ad08	g_tick_thread	global	0077ad08	src/setup.cpp: The ticks' thread (src/winmain.cpp), not started
@@ -1725,7 +1725,7 @@ DAT_0077ad0c	g_tick_thread_id	global	0077ad0c	_beginthreadex gives it as g_tick_
 DAT_0077ad10	g_tick_length	global	0077ad10	src/turnqueue.cpp: and how long one is
 DAT_0077ad18	g_next_tick_time	global	0077ad18	when the next tick is due, not a frame (turnqueue.cpp:249, winmain.cpp:212); ticks and frames are two threads' here
 DAT_0077ad20	g_ticks_start_now	global	0077ad20	src/turnqueue.cpp: the tick's time is taken anew
-DAT_0077ad24	g_not_paused_event	global	0077ad24	hook/frames.cpp: set while the game isn't paused
+DAT_0077ad24	g_not_paused_event	global	0077ad24	port/harness/play/frames.cpp: set while the game isn't paused
 DAT_0077ad28	g_tick_mutex	global	0077ad28	winmain.cpp: held by the ticks or a frame
 DAT_0077ad2c	g_frame_count	global	0077ad2c	the frames drawn since the program started
 DAT_0077ad30	g_ticks_run	global	0077ad30	one more after each tick of the thread; nothing else uses it (winmain.cpp)
@@ -3140,7 +3140,7 @@ DAT_009fe17c	g_set_depth_part	global	009fe17c	src/renderer.h: z's 0 to 1 is this
 DAT_009fe180	g_depth_far	global	009fe180	src/renderer.h: and far
 DAT_009fe184	g_drawn_image_pixels	global	009fe184	src/cameratimes.cpp: the pixels of the images drawn this frame
 DAT_009fe188	g_screen_height_float	global	009fe188	src/window.h: the screen's height and width themselves
-DAT_009fe18c	g_screen_width_float	global	009fe18c	hook/wide.cpp: the screen's width and height
+DAT_009fe18c	g_screen_width_float	global	009fe18c	the screen's width and height
 DAT_009fe190	g_graphics_devices	global	009fe190	renderer.h: the devices there are, each backend's enumeration adding its own
 DAT_009fe1a4	g_texture_clock	global	009fe1a4	src/meshdraw.cpp: the frame, which is the clock the textures move by
 DAT_009fe1a8	g_scene_ambient_light	global	009fe1a8	the ambient light of the hour, always kept beside g_ambient_light, which an object may change for itself and which is put back from it (scenemeshes.cpp:359, scenelight.cpp:96)

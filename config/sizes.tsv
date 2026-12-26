@@ -1,5 +1,5 @@
 # Functions that Ghidra's analysis cuts short, or cuts into several: address, size to the end of what's reached
-# from the start through branches and jump tables (found by following them). tools/fcompare.py takes these over the map's.
+# from the start through branches and jump tables (found by following them). tools/exe.py takes these over the map's.
 0040c7d0	561
 004426e0	791
 0045fd90	98

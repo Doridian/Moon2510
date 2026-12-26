@@ -119,10 +119,10 @@ Most ids read as version-1 GUIDs, some as version 4 or 2. One of
 ### Compression
 
 Members, headers and directories are zlib streams (`78 9c`) made by zlib
-1.1.3 at level 6, the copy linked into the game (`make zlib-check`). zlib
+1.1.3 at level 6, the copy linked into the game. zlib
 1.1.3's `compress2` at level 6 gives every one of them back byte for byte.
 Modern zlib gives back only a few of them, so `tools/wd.py` builds 1.1.3
-from its pinned source (the one `tools/zlib_check.py` fetches) with the
+from its pinned source with the
 system's C compiler.
 
 One archive (`Update001.wd`) holds three paths twice, with the same data

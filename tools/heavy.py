@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One queue for this machine's heavy work: games, links, builds, linters, of every
-worktree and whoever starts them (docs/HOOK.md, "One queue"). They wait for their turn
+worktree and whoever starts them (docs/PORT.md, "One queue"). They wait for their turn
 instead of slowing each other down.
 
   heavy.py [status]                         what runs, and what waits

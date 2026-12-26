@@ -3,7 +3,7 @@
 are counted in config/lint-baseline.tsv, which may only shrink.
 
   lint.py [check] [PART...]   all parts, or these:
-        tidy     clang-tidy over src/, hook/ and port/ (.clang-tidy,
+        tidy     clang-tidy over src/ and port/ (.clang-tidy,
                  port/.clang-tidy) with clang's own warnings
         gcc      g++'s warnings, optimised, for what only that finds
         python   ruff over tools/ (pyproject.toml)
@@ -110,7 +110,7 @@ def sources() -> list[Path]:
 
 
 def tree(source: Path) -> str:
-    """src, hook or port."""
+    """src or port."""
     return source.relative_to(ROOT).parts[0]
 
 
