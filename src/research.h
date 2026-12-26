@@ -297,7 +297,7 @@ public:
     void begin_level(int level);        // the level's buildings begun: building_entries's, none
                                         // held back
     void end_level(int level);          // the level's emptied, or every level's (-1)
-    void FUN_005294e0();                // does nothing
+    void FUN_00479fc0();                // does nothing
     void finish_item(int item);         // the item into researched_items, what it needed for
     void open_group_entries(int item);  // and what it makes possible
     // An entry into one of the best_entries: the first of its group is

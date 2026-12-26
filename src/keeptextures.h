@@ -6,7 +6,7 @@
 #include "mesh.h"
 
 // The textures that are kept for the dialogs, never let go of here
-extern "C" struct Type_009dc3b8 {
+extern "C" struct Type_009fd590 {
     void set_size(int size, int step, int free);        // MFC's SetSize
 
     typedef Texture *Element;

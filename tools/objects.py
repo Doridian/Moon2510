@@ -2,7 +2,7 @@
 """The game's objects (source files): candidates and the checked list.
 
   tools/objects.py            measure the evidence and write candidate cuts to
-                              build/map/objects-candidates.tsv (needs the project)
+                              build/lostsouls/map/objects-candidates.tsv (needs the project)
   tools/objects.py --check    config/objects.tsv well-formed (CI; no game needed)
 
 How the evidence stands (docs/SUBSYSTEMS.md, "Objects"):
@@ -133,7 +133,7 @@ def candidates(span: int, window: int) -> None:
         for a, why in cuts:
             w.write(f"{a:08x}\t{why}\n")
     print("\n".join(report))
-    print("objects: candidates in build/map/objects-candidates.tsv (not evidence of a boundary on their own)")
+    print("objects: candidates in build/lostsouls/map/objects-candidates.tsv (not evidence of a boundary on their own)")
 
 
 def main() -> int:

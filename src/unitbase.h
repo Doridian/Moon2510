@@ -27,7 +27,7 @@ extern "C" int g_rank_values[9][6];
 extern "C" int g_destroyed_for_rank[9];
 
 // An empty function, where the game's debug output was: a text and its values
-extern "C" void __cdecl FUN_004a7da0(const char *text, ...);
+extern "C" void __cdecl FUN_00479fc0_twin(const char *text, ...);
 
 // A part of a unit, held by it (PlacedObject; 0x44 bytes)
 class UnitPart : public MapObject {

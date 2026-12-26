@@ -18,7 +18,7 @@ class VehicleArray;
 class ShotArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);           // read
+    virtual int FUN_004d2650(Stream *stream);           // read
     virtual int write(Stream *stream);                  // written
     virtual ShotArray *deleting_destructor(unsigned flags);       // the deleting destructor
 

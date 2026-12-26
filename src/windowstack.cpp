@@ -355,8 +355,8 @@ extern "C" int clear_focus_window()
 
 extern "C" WCHAR *g_text_characters_room;
 extern "C" int g_text_room_length;
-extern "C" void *LSDAT_00a60184;
-extern "C" int LSDAT_00a60188;
+extern "C" void *DAT_00a60184;
+extern "C" int DAT_00a60188;
 
 // All taken from the screen, and the looks, the fonts, the sounds and the
 // textures given back
@@ -372,11 +372,11 @@ extern "C" int close_all_windows()
     g_look_textures.set_size(0, -1, 1);
     g_fonts.set_size(0, -1, 1);
     // what the fonts were drawn with
-    if (LSDAT_00a60184) {
-        deallocate(LSDAT_00a60184);
-        LSDAT_00a60188 = 0;
+    if (DAT_00a60184) {
+        deallocate(DAT_00a60184);
+        DAT_00a60188 = 0;
     }
-    LSDAT_00a60184 = 0;
+    DAT_00a60184 = 0;
     if (g_text_characters_room) {
         deallocate(g_text_characters_room);
         g_text_room_length = 0;

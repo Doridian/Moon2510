@@ -14,9 +14,9 @@
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
-                    build/<game>/port/replay/G.trace, must agree tick for tick
+                    build/lostsouls/port/replay/G.trace, must agree tick for tick
                     with the original's, DIR/G.original.trace (default:
-                    build/<game>/port/original). --compare: only the traces
+                    build/lostsouls/port/original). --compare: only the traces
                     there are. --play-original: the original's are made
                     instead, by its OpenGL renderer, which needs Wine and the
                     hook DLL. (replay.py check's are Direct3D's, which finds
@@ -41,7 +41,7 @@
 
 The program is tools/port.py link --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
-in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
+in build/lostsouls/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and Mesa's OpenGL, which draws without a card.
 """
 from __future__ import annotations
@@ -63,9 +63,9 @@ import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAM = which.THIS.build / "port" / "g++" / "moon2510-harness"
-OUT = which.THIS.build / "port" / "replay"
-ORIGINALS = which.THIS.build / "port" / "original"
+PROGRAM = which.BUILD / "port" / "g++" / "moon2510-harness"
+OUT = which.BUILD / "port" / "replay"
+ORIGINALS = which.BUILD / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
          "mission", "goals", "natives", "keys", "ed", "mouse", "weapons"]
@@ -178,7 +178,7 @@ class Native:
             shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
-        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.THIS.orig),
+        command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.ORIG),
                    "--size", self.size, "--window", "--renderer", self.renderer, *self.options]
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours

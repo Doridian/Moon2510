@@ -11,8 +11,8 @@
 
 // Those already ended, by bit
 extern "C" BYTE g_ended_page_buildings;
-extern "C" BYTE LSDAT_007a20b9;
-extern "C" BYTE LSDAT_007a2088;
+extern "C" BYTE DAT_007a20b9;
+extern "C" BYTE DAT_007a2088;
 extern "C" BYTE g_ended_page_objects;
 extern "C" BYTE g_ended_dialog_objects;
 
@@ -24,8 +24,8 @@ extern "C" Building *g_production_building;  // what the panel of what's made sh
 extern "C" CountedObject *g_page_builder;
 extern "C" MapObject *g_designed_object;    // what the design dialog shows (src/design.cpp)
 
-extern "C" const Vftable LSDAT_00750200;
-extern "C" const Vftable LSDAT_00750210;
+extern "C" const Vftable DAT_00750200;
+extern "C" const Vftable DAT_00750210;
 
 template <class A>
 static __forceinline void make_empty(A *array, const Vftable *table)
@@ -97,7 +97,7 @@ extern "C" void construct_vehicle_sort_names()
 
 extern "C" void destruct_vehicles_by_sort()
 {
-    ENDED(LSDAT_007a20b9, 1);
+    ENDED(DAT_007a20b9, 1);
     VehicleArray *vehicles = &g_vehicles_by_sort[14];
     for (int i = 14; --i >= 0;)
         end_list(--vehicles, &OrderArrayBase::vftable);
@@ -129,8 +129,8 @@ static __forceinline void destruct_places(PagePlace *places, int count)
 
 extern "C" void destruct_page_places()
 {
-    ENDED(LSDAT_007a2088, 1);
-    set_vftable(&g_page_places, &LSDAT_00750210);
+    ENDED(DAT_007a2088, 1);
+    set_vftable(&g_page_places, &DAT_00750210);
     if (g_page_places.elements) {
         destruct_places(g_page_places.elements, g_page_places.count);
         deallocate(g_page_places.elements);

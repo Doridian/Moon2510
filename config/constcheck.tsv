@@ -29,9 +29,9 @@
 0042be50	told:+260<800	read: compared with 0x800 the other way round
 0042be50	told:008fda80=5	read: an end or an inline test that the original has twice, ours once
 0042dc10	bits:0077f098&1	read: the static's guard, which has no name in ours
-0042dc10	bits:??$S206@?1??FUN_0042d460@Class_0072c744@@QAEHPBVType_004127b0@@HH@Z@4EA&1	read: the static's guard, 0077f098 there
+0042dc10	bits:??$S206@?1??FUN_0042dc10@Class_00747940@@QAEHPBVType_004126d0@@HH@Z@4EA&1	read: the static's guard, 0077f098 there
 0042e230	bits:0077f080&1	equivcheck agrees, every block run
-0042e230	bits:??$S208@?1??FUN_0042dab0@Class_0072c744@@QAEHPAV2@@Z@4EA&1	equivcheck agrees, every block run
+0042e230	bits:??$S208@?1??FUN_0042e230@Class_00747940@@QAEHPAV2@@Z@4EA&1	equivcheck agrees, every block run
 00430a20	told:+14<20000	read: more than 1 frame, there in two tests
 00435500	told:+150=26	read: an end or an inline test that the original has twice, ours once
 00439c20	told:+150=5	equivcheck agrees, every block run

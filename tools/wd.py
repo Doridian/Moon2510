@@ -3,14 +3,14 @@
 
   wd.py list ARCHIVE...                   the header and the directory
   wd.py extract ARCHIVE... [-o DIR]       members to DIR/<archive>/, with DIR/<archive>.json
-                                          (default DIR: dump/wd, which git ignores)
+                                          (default DIR: dump/lostsouls/wd, which git ignores)
   wd.py build DIR/<archive>.json -o OUT   an archive again, from an extracted tree
   wd.py check [ARCHIVE...]                rebuild each in memory and compare, byte for byte
-                                          (default: every orig/WDFiles/*.wd; make wd-check)
+                                          (default: every orig-lostsouls/WDFiles/*.wd; make wd-check)
   wd.py resolve NAME... [--root DIR]      which archive (or loose file) the game opens NAME from,
                                           by its rule for names held more than once
   wd.py overrides [--root DIR]            every name held more than once, and which copy wins
-                                          (DIR: the directory the game searches, default orig/)
+                                          (DIR: the directory the game searches, default orig-lostsouls/)
 
 Archives are read with Python's zlib. They are written with zlib 1.1.3 at
 level 6, the game's own copy and settings, built here with the system's C
@@ -43,12 +43,12 @@ import zlib_check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The header starts with these three bytes, then its flags byte (read at 0x6f8570).
+# The header starts with these three bytes, then its flags byte (read at 0x70ff60).
 TAG = b"\xff\xa1\xd0"
-# The header's 0x10 value an archive must carry ("WD", 0, 2), compared at 0x6f8570.
+# The header's 0x10 value an archive must carry ("WD", 0, 2), compared at 0x70ff60.
 MAGIC = 0x02004457
 # Flags, of the header and of each directory entry. 0x02 and 0x04 occur in
-# entries but neither the reader (0x6f8570) nor the opener (0x6f59d0) reads them.
+# entries but neither the reader (0x70ff60) nor the opener (0x70d460) reads them.
 COMPRESSED = 0x01  # zlib: the opener adds 0x6000 (inflate) to the stream's mode
 NAME = 0x08        # a u8-length string
 VALUE = 0x10       # a u32
@@ -242,7 +242,7 @@ def parse(data: bytes, what: str = "archive") -> Archive:
 
 def installed() -> list[Path]:
     """The game's archives (tools/game.py), by name."""
-    return sorted((game.THIS.orig / "WDFiles").glob("*.wd"))
+    return sorted((game.ORIG / "WDFiles").glob("*.wd"))
 
 
 def members(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]:
@@ -254,8 +254,8 @@ def members(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]
         for e in arc.entries:
             if want(e.path) and (data := arc.member(e)) is not None:
                 yield p.name, e, data
-    for p in sorted(game.THIS.orig.rglob("*")):
-        rel = p.relative_to(game.THIS.orig)
+    for p in sorted(game.ORIG.rglob("*")):
+        rel = p.relative_to(game.ORIG)
         if want(_key(rel)) and p.is_file():
             yield str(rel.parent), *_loose(p, _key(rel))
 
@@ -467,7 +467,7 @@ def _filetime(path: Path) -> int:
 
 def _search(root: Path) -> Iterator[Path]:
     """The files under root in the order the game's search finds them for the
-    pattern `>` (0x6f7e70, 0x6f8120): in each directory first every
+    pattern `>` (0x70f960, 0x70fbb0): in each directory first every
     subdirectory, recursively, then the directory's own files, each in
     FindFirstFileA's order (NTFS's: by name, case ignored)."""
     names = sorted(os.listdir(root), key=str.upper)
@@ -480,7 +480,7 @@ def _search(root: Path) -> Iterator[Path]:
 
 
 class Index:
-    """The rule 0x6f8570 applies to each name it adds, kept by name with case
+    """The rule 0x70ff60 applies to each name it adds, kept by name with case
     ignored (the index hashes and compares names that way)."""
 
     def __init__(self) -> None:
@@ -545,11 +545,11 @@ def load_index(root: Path) -> Index:
 def loaded(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]:
     """As members, but only the copy the index keeps under each name, by name."""
     archives: dict[Path, Archive] = {}
-    for key, src in sorted(load_index(game.THIS.orig).names.items()):
+    for key, src in sorted(load_index(game.ORIG).names.items()):
         if key.startswith(">") or not want(_b(src.key)):
             continue
         if src.entry is None:
-            yield str(src.file.parent.relative_to(game.THIS.orig)), *_loose(src.file, _b(src.key))
+            yield str(src.file.parent.relative_to(game.ORIG)), *_loose(src.file, _b(src.key))
             continue
         if src.file not in archives:
             archives[src.file] = parse(src.file.read_bytes(), str(src.file))
@@ -599,7 +599,7 @@ def main() -> None:
     s.add_argument("archives", nargs="+")
     s = sub.add_parser("extract")
     s.add_argument("archives", nargs="+")
-    s.add_argument("-o", "--output", default=str(game.THIS.dump / "wd"))
+    s.add_argument("-o", "--output", default=str(game.DUMP / "wd"))
     s = sub.add_parser("build")
     s.add_argument("manifest")
     s.add_argument("-o", "--output", required=True)
@@ -607,9 +607,9 @@ def main() -> None:
     s.add_argument("archives", nargs="*")
     s = sub.add_parser("resolve")
     s.add_argument("names", nargs="+")
-    s.add_argument("--root", default=str(game.THIS.orig))
+    s.add_argument("--root", default=str(game.ORIG))
     s = sub.add_parser("overrides")
-    s.add_argument("--root", default=str(game.THIS.orig))
+    s.add_argument("--root", default=str(game.ORIG))
     args = ap.parse_args()
     try:
         {"list": cmd_list, "extract": cmd_extract, "build": cmd_build, "check": cmd_check,

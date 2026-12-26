@@ -346,7 +346,7 @@ void GameInterface::switch_upgrade_dialog()
         return;
     Building *building = (Building *)only_selected(this);
     if (!(building && is_kind(building, OBJECT_BUILDING) && is_own(this, building)
-          && building->building_kind != 0x22 && building->FUN_00434710()))
+          && building->building_kind != 0x22 && building->FUN_00434a40()))
         building = 0;
     close_tip(this);
     let_go_shown(dialog);

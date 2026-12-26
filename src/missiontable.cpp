@@ -78,7 +78,6 @@ extern "C" int g_mission_end_asked;
 extern "C" int g_levels_taking_part;    // the levels that take part, a bit each
 extern "C" int g_can_choose_mission;
 extern "C" int g_campaign_mesh_index;
-// Only in Lost Souls
 extern "C" int g_forbidden_commands;
 
 extern "C" void forget_shown_briefing();

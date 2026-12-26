@@ -308,7 +308,7 @@ int MapObject::y_of_position()
     return position.y;
 }
 
-void MapObject::FUN_004786d0(int a, int b, int c, int d)
+void MapObject::FUN_00479680(int a, int b, int c, int d)
 {
 }
 

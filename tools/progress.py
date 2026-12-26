@@ -5,9 +5,7 @@ Counts config/hooks.tsv's functions against the game region's in
 the map's functions.tsv (make map), by number and by size, with a row for
 each 0x80000 bytes of the region. The size says more: what's done first is
 mostly small. The denominator is all of the game region, with the code the
-port replaces (the renderers, DirectPlay) still in it. For Lost Souls
-(MOON_GAME=lostsouls) without a table of its own, nothing counts as done:
-it says how much has a pair among the first game's done functions.
+port replaces (the renderers, DirectPlay) still in it.
 """
 from __future__ import annotations
 
@@ -49,9 +47,6 @@ def main() -> int:
     sizes = game_sizes()
     status = hooked()
     done = {a for a in status if a in sizes}
-    if not hook.TABLE.exists():
-        print(share("done", 0, len(sizes), 0, sum(sizes.values())))
-        print(f"paired with the first game's done functions (config/{game.NAME}/pairs.tsv):")
     for start in range(0x400000, max(sizes) + 1, STEP):
         here = [a for a in sizes if start <= a < start + STEP]
         ours = [a for a in here if a in done]

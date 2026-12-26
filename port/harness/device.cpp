@@ -22,7 +22,7 @@
 extern "C" int __stdcall masks_match(unsigned a, unsigned b);
 
 enum { PLACES = 4, PLACE_MASK = 0x6c / 4, FITS = 0x3c / 4, TAKES = 0x40 / 4 };  // values of entries
-enum { CHANGES = 0xb8 / 4, ITS_CHANGES = 0xc0 / 4 };     // (Building::FUN_0042f840)
+enum { CHANGES = 0xb8 / 4, ITS_CHANGES = 0xc0 / 4 };     // (Building::FUN_0042ff30)
 enum { WEAPON_KIND = 0x102, UPPER = 2, BOTH = 3, NOTHING = -1, MANY = 40 };
 
 struct Tried {

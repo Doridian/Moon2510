@@ -34,7 +34,7 @@ struct UnitGroup {
     UnitGroup *deleting_destructor(unsigned flags);      // the deleting destructor
 };
 
-// The groups, by number (the game's +0x24)
+// The groups, by number (GameInterface::groups)
 class UnitGroupArray {
 public:
     virtual unsigned class_bits();
@@ -125,7 +125,7 @@ struct BuildingGroups {
     }
 };
 
-// Them all (the game's +0xe8)
+// Them all (GameInterface::building_groups)
 class BuildingGroupsArray {
 public:
     virtual unsigned class_bits();
@@ -241,7 +241,7 @@ struct WaitingVoice {
     MessageSoundArray *voice;
 };
 
-// An array of them (the game's +0x344)
+// An array of them (GameInterface::voices)
 class VoiceArray {
 public:
     virtual unsigned class_bits();
@@ -325,7 +325,7 @@ public:
     ProductionRecordArray records;      // the records, as g_kept_records has the race's
 };
 
-// Objects by their numbers (a unit's +0x6c), as the commands sent name them:
+// Objects by their numbers (PlacedObject::object_number), as the commands sent name them:
 // a block that grows (0xc bytes)
 class NumberBlock {
 public:
@@ -441,7 +441,7 @@ struct RecordMessage {
     WCHAR name[1];
 };
 
-// By player, at the game's +0x458 (0x3c bytes): its files' ids, as its
+// By player (GameInterface::files_by_player; 0x3c bytes): its files' ids, as its
 // machine sends them (GameInterface::send_player_files) and the others read them
 // (GameInterface::player_files_received)
 struct FilesOfPlayer {

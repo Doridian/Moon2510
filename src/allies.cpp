@@ -1146,7 +1146,7 @@ void ScriptChoiceDialog::fill_script_list()
             empty_scripts();
             list_scripts(&g_unit_script_ids, (WideTextArray *)&g_unit_script_names,
                          &g_unit_script_unit_kinds);
-            g_interface->FUN_004c62b0(&g_unit_script_ids, &g_unit_script_names, &g_unit_script_unit_kinds);
+            g_interface->FUN_00479fe0(&g_unit_script_ids, &g_unit_script_names, &g_unit_script_unit_kinds);
             int count = g_unit_script_ids.count;
             for (int n = 0; n < count; n++)
                 g_unit_scripts_listed.add_sized(0);

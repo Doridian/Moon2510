@@ -587,7 +587,7 @@ int Weapon::own_read(Stream *stream)
         ShotArray *made = (ShotArray *)allocate_cleared(sizeof(ShotArray));
         ShotArray *array = made ? made->construct() : 0;
         this->shots = array;
-        array->FUN_004159c0(stream);
+        array->FUN_004d2650(stream);
     }
     read_object(stream, weapon_target);
     read_value(stream, had_target);
@@ -2598,7 +2598,7 @@ void Shot::end_soon()
     }
 }
 
-// --- only in Lost Souls ---------------------------------------------------------
+// --- the rest -------------------------------------------------------------------
 
 // Done with a target: its unit told, and it turns back
 static __forceinline void done_with(Weapon *weapon, int how)

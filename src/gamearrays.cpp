@@ -80,7 +80,7 @@ static __forceinline void destruct_elements(ReleasedOutside *elements, int count
 static __forceinline void destruct_elements(Destructed *elements, int count)
 {
     for (; count; count--, elements++)
-        FUN_00497010(&elements->field_0);
+        FUN_004048d0(&elements->field_0);
 }
 
 // What the elements are let go of by
@@ -775,32 +775,6 @@ SavedIntArray *SavedIntArray::deleting_destructor(unsigned flags)
     return delete_array(this, &WordArray::vftable, elements, flags);
 }
 
-int SavedIntArray::read(Stream *stream)
-{
-    int count = 0;
-    int grow = 0;
-    read_value(stream, count);
-    read_value(stream, grow);
-    if (grow != -1)
-        grow_by = grow;
-    remove_all(this, elements);
-    for (int i = 0; i < count; i++) {
-        int word;
-        read_value(stream, word);
-        add(this, word);
-    }
-    return 1;
-}
-
-int SavedIntArray::write(Stream *stream)
-{
-    write_word(stream, count);
-    write_word(stream, grow_by);
-    for (int i = 0; i < count; i++)
-        write_word(stream, elements[i]);
-    return 1;
-}
-
 // --- a list's slot --------------------------------------------------------------
 
 int ListSlot::read_orders(Stream *stream)
@@ -825,7 +799,7 @@ int ListSlot::write(Stream *stream)
 
 // --- a held object ----------------------------------------------------------------
 
-extern "C" void __fastcall FUN_00497010(CountedObject **element)
+extern "C" void __fastcall FUN_004048d0(CountedObject **element)
 {
     let_go(*element);
 }

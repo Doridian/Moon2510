@@ -36,9 +36,9 @@ extern "C" void __stdcall show_film_place(int on)
         g_talk_options.shown = 0;
 }
 
-VARIABLE(add_campaign_films_setting, LSDAT_00a61048, "Video.ShowNewVideoInCampaign", g_campaign_films_shown)
-VARIABLE(add_skirmish_films_setting, LSDAT_00a61044, "Video.ShowNewVideoInSkirmish", g_skirmish_films_shown)
-VARIABLE(add_network_films_setting, LSDAT_00a61040, "Video.ShowNewVideoInNetwork", g_network_films_shown)
+VARIABLE(add_campaign_films_setting, DAT_00a61048, "Video.ShowNewVideoInCampaign", g_campaign_films_shown)
+VARIABLE(add_skirmish_films_setting, DAT_00a61044, "Video.ShowNewVideoInSkirmish", g_skirmish_films_shown)
+VARIABLE(add_network_films_setting, DAT_00a61040, "Video.ShowNewVideoInNetwork", g_network_films_shown)
 
 extern "C" int g_network_commands_added;  // the console has the network's
 extern "C" int g_turn_flags;

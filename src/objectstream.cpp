@@ -22,7 +22,7 @@ ObjectKey *ObjectKey::construct()
     return this;
 }
 
-// Lost Souls' order: by the number, unsigned
+// The order: by the number, unsigned
 extern "C" int __stdcall is_number_lower(const ObjectKey *a, const ObjectKey *b)
 {
     return a->object_number < b->object_number;

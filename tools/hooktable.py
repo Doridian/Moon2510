@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""config/lostsouls/hooks.tsv from what our functions are found to be.
+"""config/hooks.tsv from what our functions are found to be.
 
   hooktable.py check [-j N] [--runs N] [--time N] [--through CMD] [NAME...]
               equivcheck for each function in src/ that doesn't match (or
@@ -20,19 +20,19 @@
               (reason). No reason is cut off: where one is too long, or the
               table has it cut off, nothing is written and the functions are
               listed: shorter words in --notes, or "see src" where src/ says
-              it. Left out: what config/lostsouls/hooks-out.tsv names, with
+              it. Left out: what config/hooks-out.tsv names, with
               why, what uses a name without a pair, what equivcheck reached
               little of, and the rest of a group of
-              config/lostsouls/hooks-together.tsv that lacks one of them.
+              config/hooks-together.tsv that lacks one of them.
               Prints how many of each
   hooktable.py read NAME WHY
               a function equivcheck disagrees on, read by somebody who didn't
               write it, against the original block by block, and the same: what
-              the difference really is goes into config/lostsouls/hooks-read.tsv
+              the difference really is goes into config/hooks-read.tsv
               with the hash of its code, and write takes it as an equivalent
               while that's its code
 
-config/lostsouls/proven.tsv is for what equivcheck reaches little of: address,
+config/proven.tsv is for what equivcheck reaches little of: address,
 name, what proves it, what that covered. Either a check of its own (then
 equivcheck's verdict doesn't matter), or "read by" somebody who didn't write it,
 or "equivcheck" itself with more runs or first values than check gives it (for
@@ -40,7 +40,7 @@ these two its verdict still has to agree as far as it gets). A family is one
 line, "-" and a pattern as the name (RegisterGoal_*). The table's note says it.
 It's true of the code as it was then: check or read it again when it changes.
 
-After make hook-objects. The first game's table is written by hand.
+After make hook-objects.
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ OUT = game.CONFIG / "hooks-out.tsv"
 PROVEN = game.CONFIG / "proven.tsv"
 READ = game.CONFIG / "hooks-read.tsv"
 SAME = game.CONFIG / "same.tsv"
-VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
+VERDICTS = game.BUILD / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if proven.tsv has nothing
 NOTE = 92           # characters of a noted reason at most: the guard refuses a table over 512 KB
 SHORT = 48          # and of the instructions that one lists
@@ -83,11 +83,9 @@ GUESS = "what a virtual call takes off the stack, guessed again"
 
 
 HEAD = """\
-# Lost Souls' functions that src/ replaces: the first game's table (config/hooks.tsv),
-# for what has been moved to Lost Souls and checked against its code. A file of src/
-# goes in whole (tools/hook.py, sources). Written by tools/hooktable.py.
-# Columns: address	name	status	note. The names keep the first game's addresses;
-# pairs.tsv, pairs-data.tsv and pairs-hand.tsv give Lost Souls' for each.
+# The game's functions that src/ replaces, each checked against its code. A file of
+# src/ goes in whole (tools/hook.py, sources). Written by tools/hooktable.py.
+# Columns: address	name	status	note
 # An equiv's note: how its code differs, then what shows that it does the same.
 # Without the first it differs only in registers, what's kept on the stack and the
 # order: its other instructions are the original's.
@@ -477,7 +475,7 @@ def cmd_write(args: argparse.Namespace) -> int:
     # what has no address: a name src/ doesn't define, or a function of its own
     # that the original must have somewhere
     missing = {n for n in undefined if n != "__fltused" and hook.resolve(n, imports, named) is None}
-    missing |= {s for p, s in symbol.items() if re.search(r"(FUN|LS)_[0-9a-f]{8}$", p)
+    missing |= {s for p, s in symbol.items() if re.search(r"FUN_[0-9a-f]{8}$", p)
                 and hook.resolve(s, imports, named) is None}
     stuck = hook.without_address(objs, missing)
     exe = fcompare.Exe()
@@ -568,8 +566,6 @@ def main() -> int:
     s.add_argument("name", type=names.old)
     s.add_argument("why")
     args = ap.parse_args()
-    if game.THIS is game.FIRST:
-        raise SystemExit("hooktable: MOON_GAME=lostsouls: the first game's table is written by hand")
     return {"check": cmd_check, "write": cmd_write, "read": cmd_read}[args.cmd](args)
 
 

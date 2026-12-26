@@ -1,6 +1,6 @@
 // The vehicles that carry another (Transporter, kind 0x40c00101) with
-// what they hold it by (TransporterMount, kind 0x2002): only in Lost Souls,
-// where the scripts' CommandTransporter... natives tell them what to do
+// what they hold it by (TransporterMount, kind 0x2002):
+// the scripts' CommandTransporter... natives tell them what to do
 // (src/transporter.cpp).
 #ifndef E2150_TRANSPORTER_H
 #define E2150_TRANSPORTER_H

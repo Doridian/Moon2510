@@ -52,14 +52,7 @@ ByteTextArrayBase *ByteTextArrayBase::base_deleting_destructor(unsigned flags)
     return delete_array(this, &vftable, elements, flags);
 }
 
-ARRAY_BASE_DELETED(MessageTimeArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(MoneyTransferArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(OrderedVehicleArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(WaitingVehicleArrayBase, deleting_destructor)
 ARRAY_BASE_DELETED(TransportArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(UnitListArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(CellArrayBase, deleting_destructor)
-ARRAY_BASE_DELETED(MessageTimesBase, deleting_destructor)
 
 RectangleArray *RectangleArray::deleting_destructor(unsigned flags)
 {

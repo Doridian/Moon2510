@@ -553,7 +553,7 @@ int Player::tick(int a)
 {
     if (is_before_first_tick) {
         is_before_first_tick = 0;
-        research->FUN_005294e0();
+        research->FUN_00479fc0();
     }
     for (int level = 0; level < 4; level++)
         if (parts[level]) {
@@ -648,7 +648,7 @@ void Player::remove_lab(Building *lab)
         }
 }
 
-// The 16 tiles of a cell drawn again, and slot 318 of the vehicles its
+// The 16 tiles of a cell drawn again, and show_on_tiles of the vehicles its
 // objects are
 extern "C" void __stdcall redraw_map_cell(int x, int y, int layer)
 {
@@ -748,7 +748,7 @@ void Player::send_orbit_transport_for(Building *)
     send_orbit_transport();
 }
 
-// The first of those waiting whose slot 40 returns 1 sent to the building of
+// The first of those waiting whose tick returns 1 sent to the building of
 // kind 0x1c, one at a time
 void Player::tick_money_transports()
 {
@@ -1118,19 +1118,6 @@ static __forceinline void destruct_elements(PlayerPart **elements, int count)
 }
 
 // --- its parts and the times between levels --------------------------------------
-
-void Player::list_parts_in_others_bases(PlayerPartArray *parts)
-{
-    if (parts->count > 0)
-        parts->count = 0;
-    for (int i = 0; i < 4; i++)
-        if (this->parts[i] && this->parts[i]->is_base == 2 && is_level_taking_part(i)) {
-            PlayerPart *part = this->parts[i];
-            int index = parts->count;
-            array_set_size(parts, index + 1);
-            parts->elements[index] = part;
-        }
-}
 
 // A part's level's index
 static __forceinline int level_of(PlayerPart *part)

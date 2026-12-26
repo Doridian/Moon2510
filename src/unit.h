@@ -7,8 +7,8 @@
 // The numbers in names as _s119 are a virtual function's place in the first
 // game's vtable.
 //
-// The virtual functions were listed by tools/vtable.py (0072b6fc 0073d150
-// --base 00730aec=0073d150): each class declares those it adds. In most of
+// The virtual functions were listed by tools/vtable.py (00746770 0075ac08
+// --base 0074c3a0=0075ac08): each class declares those it adds. In most of
 // them the base does nothing and returns 0, 1 or -1. Types are ours where our
 // code calls the function; the rest are ints until known. The names in
 // CamelCase (GetHP) are those the script natives report
@@ -83,7 +83,7 @@ public:
     virtual int move_by(WORD x, WORD y, BYTE turn);     // moved by so much
     virtual int place_at(const Position *position, const BYTE *directions,
                          int how);      // put at a position, turned
-    virtual void FUN_004786d0(int a, int b, int c, int d);
+    virtual void FUN_00479680(int a, int b, int c, int d);
     virtual WORD players_seeing();
     virtual int is_wall();
     virtual int is_flier_down();
@@ -182,7 +182,7 @@ public:
     virtual int set_weapon_seeks_targets(int weapon, int on);
     virtual int clear_weapon_target(int weapon);
     virtual int weapon_waits_for_ammunition(int weapon);
-    virtual int FUN_005463a0_s130(int a);
+    virtual int FUN_00478fe0_s138(int a);
     virtual int can_weapon_hit_ground(int weapon);
     virtual int raises_ranks();
     virtual int has_radar();
@@ -198,7 +198,7 @@ public:
     virtual int weapon_direction_to_tile(int weapon, int x, int y, int z);
     virtual int weapon_turns_all_round(int a);
     virtual int lacks_ammunition();
-    virtual int FUN_0049bd90_s145();
+    virtual int FUN_00557310_s154();
     virtual int found_object_x();
     virtual int found_object_y();
     virtual int found_object_layer();
@@ -498,7 +498,7 @@ public:
     void set_hp(WORD hp);               // the hit points set
     virtual int move_to_tile(int x, int y, int layer, int facing);
     virtual void put_from_save();
-    virtual int FUN_005463a0_s292(int a);
+    virtual int FUN_00478fe0_s323(int a);
     virtual int weapon_kinds();
     virtual int is_selected();
     virtual int has_bars();
@@ -515,7 +515,7 @@ public:
     virtual int is_seen_by_all(int players);
     virtual int is_hidden_from(int players);
     virtual int is_hidden_from_others(int players);
-    virtual int LS_004ede90();
+    virtual int FUN_004ede90_twin();
     virtual void set_seen_by(WORD players);     // a building's two objects' (Building::own_seen_by_more)
     virtual int seen_by_more(int players);
     virtual int add_seen_by(int a);
@@ -533,13 +533,13 @@ public:
     virtual int set_planned(CountedObject *object, const Position *position,
                             int direction, int d, int e);           // what's to stand here, for a site
     virtual int is_copula();
-    virtual int FUN_0049bd90_s324();
+    virtual int FUN_00557310_s355();
     virtual int daylight_changed(int daylight);
     // What stands on its footprint's tiles set; -1 where it stands, or as it
     // faces
     virtual void set_footprint_tiles(int what, int x, int y, int layer, int facing);
 
-    BYTE own_answer_shot(CountedObject *object);  // Lost Souls' own
+    BYTE own_answer_shot(CountedObject *object);  // slot 17
     void set_position(const Position *position);        // its position set, nothing else
     int height_on_tile(int x, int y, int layer);  // the height of the ground at a tile
     int get_object_number();           // its object_number
@@ -624,7 +624,6 @@ public:
     void own_set_up(int number);
     void own_fit_shield(int shield);    // its shield's entry chosen
     void own_set_record_id(int id);
-    int own_record_id();
     void own_release_all();
     void own_leave_map(int how);
     BYTE own_answer_shot(CountedObject *object);

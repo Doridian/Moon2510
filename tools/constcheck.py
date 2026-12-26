@@ -41,8 +41,7 @@ the compiler may do by itself is set aside, by these rules:
 It's a list to read, not a verdict, and nothing said isn't one either: a test
 dropped whose constant is used elsewhere in the function isn't seen, nor are
 numbers that are only passed or stored (`--all` has those without a match). What was
-read and is right goes into config/constcheck.tsv (Lost Souls':
-config/lostsouls/constcheck.tsv): address, item, why.
+read and is right goes into config/constcheck.tsv: address, item, why.
 """
 from __future__ import annotations
 
@@ -70,7 +69,7 @@ import game  # noqa: E402
 import names  # noqa: E402
 import tellcheck  # noqa: E402
 
-KNOWN = game.THIS.config / "constcheck.tsv"
+KNOWN = game.CONFIG / "constcheck.tsv"
 WAYS = ("missing", "extra", "count")
 WEAK = ("number",)
 M32 = 0xFFFFFFFF

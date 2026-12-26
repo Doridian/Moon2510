@@ -2,7 +2,7 @@
 """The native build linked (docs/PORT.md, "Linking"): port.py link calls it.
 
 What the objects of src/, port/runtime/ and port/platform/ leave undefined
-is written as assembly into build/<game>/port/<cxx>/tables/, from the
+is written as assembly into build/lostsouls/port/<cxx>/tables/, from the
 names' addresses and what config/ says of the original's layout
 (tools/port_facts.py). It never looks at the player's executable: what's in
 that the program reads as it starts (port/runtime/places.cpp).
@@ -34,16 +34,16 @@ import names
 import port_facts
 import port_layout
 
-FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
+FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?FUN_[0-9a-f]{8}(?:_s\d+)?(?:_twin\d*)?$")
 STARTS_LEFT_OUT = game.ROOT / "port" / "starts-left-out.tsv"
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
 
 # Pairs (one global, another kept apart from it that it reaches into) that do no harm
 OVERLAPS_READ = {
     # of the ids only the last is read, and it lies behind all three
-    ("LSDAT_00776274", "DAT_00757544"),
-    ("LSDAT_00776274", "LSDAT_00776328"),
-    ("LSDAT_00776274", "DAT_0075759c"),
+    ("DAT_00776274", "DAT_00776324"),
+    ("DAT_00776274", "DAT_00776328"),
+    ("DAT_00776274", "DAT_0077632c"),
 }
 
 
@@ -219,7 +219,7 @@ class Linker:
                 self.vtables[symbol] = 0
                 self.note("vtables without an address here", short)
             elif address is None:
-                if re.search(r"(^|::)(LS)?DAT_[0-9a-f]{8}$", short):
+                if re.search(r"(^|::)DAT_[0-9a-f]{8}$", short):
                     self.globals[symbol] = 0
                     self.unplaced.add(symbol)
                     self.note("globals without an address here", short)
@@ -421,7 +421,7 @@ class Linker:
                     raise LinkError(f"{used} is used, and what makes it, {address:08x}, is left out: write it in "
                                     f"port/runtime/unwritten.cpp and take it out of {STARTS_LEFT_OUT.name}")
         lines.append(f"{WORD} 0")
-        digest = next(line.split()[0] for line in game.THIS.sums.read_text().splitlines()
+        digest = next(line.split()[0] for line in game.SUMS.read_text().splitlines()
                       if line.endswith("  " + game.EXE.name))
         lines += [".globl moon_executable", f'moon_executable: .asciz "{game.EXE.name}"',
                   ".globl moon_executable_sha1", f'moon_executable_sha1: .asciz "{digest}"']

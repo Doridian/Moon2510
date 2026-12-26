@@ -106,7 +106,7 @@ struct Vftable {
 const Vftable NumberArrayBase::vftable = {};
 const Vftable ArrayRoot::vftable = {};
 const Vftable WideTextArrayBase::vftable = {};
-const Vftable LSClass_0075ac44::vftable = {};
+const Vftable Class_0075ac44::vftable = {};
 
 // --- the machine that's at work ---------------------------------------------------
 
@@ -130,7 +130,7 @@ extern "C" void *allocate_cleared(unsigned size)
 extern "C" void __cdecl deallocate(void *block) { free(block); }
 extern "C" void *move_bytes(void *to, const void *from, unsigned size) { return memmove(to, from, size); }
 
-// Lost Souls' linker kept one of some functions for both kinds of texts and
+// The original's linker kept one of some functions for both kinds of texts and
 // arrays; tools/port_link.py gives the program those. Here they're written out
 void WideText::make_buffer(unsigned length)
 {
@@ -395,7 +395,7 @@ int __stdcall end_game_with_text(const WCHAR *text) { if (text) shows(); return 
 int __stdcall show_lasting_text(const WCHAR *, int) { shows(); return 1; }
 int __stdcall end_session(int) { return 1; }
 int __stdcall tell_lobby_of_game(int) { return 1; }
-void __stdcall FUN_005e4480(int, int) {}
+void __stdcall FUN_004edea0(int, int) {}
 void __cdecl format_language_text(WideText *, const char *, ...) {}
 int __stdcall tell_transfer_progress(int, DWORD, int) { return 1; }
 
@@ -472,8 +472,8 @@ Machine::Machine(Network *network, int number, int count)
     start(count);
 }
 
-// The state as the game's start leaves it (0x690ef0, 0x6ad4e0, 0x64c3a0 in
-// Lost Souls), as tools/queuecheck.py has it
+// The state as the game's start leaves it (0x690ef0, 0x6ad4e0, 0x64c3a0),
+// as tools/queuecheck.py has it
 void Machine::start(int count)
 {
     bool decides = number == 0;

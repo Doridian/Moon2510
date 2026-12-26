@@ -9,11 +9,7 @@
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-case "${MOON_GAME:-lostsouls}" in
-e2150) dest="$root/orig" appid=253880 exe=Earth2150.exe sums=e2150.sha1 ;;
-lostsouls) dest="$root/orig-lostsouls" appid=259300 exe=LostSouls.exe sums=lostsouls.sha1 ;;
-*) echo "import: MOON_GAME=$MOON_GAME: e2150 or lostsouls" >&2; exit 1 ;;
-esac
+dest="$root/orig-lostsouls" appid=259300 exe=LostSouls.exe sums=lostsouls.sha1
 
 find_steam() {
 	for lib in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do

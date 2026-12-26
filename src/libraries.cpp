@@ -48,7 +48,7 @@ LIBRARY(load_shell_library, g_shell_library, g_shell_functions)
 FREED(free_winsock_library, g_winsock_library)
 LIBRARY(load_winsock_library, g_winsock_library, g_winsock_functions)
 
-extern "C" void FUN_0067c030()
+extern "C" void FUN_0068fac0()
 {
     g_turn_thread = 0;
     g_turn_thread_id = 0;

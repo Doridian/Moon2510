@@ -21,253 +21,253 @@ class CountedObject;
 extern "C" void __stdcall AIEnable(PlayerPart *, int);
 extern "C" void __stdcall AIEnableFeatures(PlayerPart *, unsigned, int);
 extern "C" void __stdcall AIEnableFeatures2(PlayerPart *, unsigned, int);
-extern "C" void __stdcall AddBriefing_607(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_814(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_608(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_815(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_609(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_816(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_610(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_817(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_611(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_818(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_612(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_819(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_613(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_820(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_614(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_821(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int, int);
-extern "C" void __stdcall AddBriefing_615(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_822(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_616(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_823(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_617(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_824(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_618(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_825(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_619(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_826(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_620(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_827(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_621(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_828(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_622(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_829(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, int, int);
-extern "C" void __stdcall AddBriefing_623(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_830(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_624(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_831(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_625(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_832(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_626(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_833(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_627(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_834(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_628(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_835(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_629(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_836(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_630(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_837(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall AddBriefing_631(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_838(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_632(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_839(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_633(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_840(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_634(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_841(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_635(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_842(Mission *, const char *, const WCHAR *, int, int,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_636(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_843(Mission *, const char *, const WCHAR *, int, int,
     int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_637(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_844(Mission *, const char *, const WCHAR *, int, int,
     int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_638(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_845(Mission *, const char *, const WCHAR *, int, int,
     int, int, int);
-extern "C" void __stdcall AddBriefing_639(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_846(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_640(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_847(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_641(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_848(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_642(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_849(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_643(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_850(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_644(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_851(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_645(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_852(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_646(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_853(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall AddBriefing_647(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_854(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_648(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_855(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_649(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_856(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_650(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_857(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_651(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_858(Mission *, const char *, int, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_652(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_859(Mission *, const char *, int, const WCHAR *, int,
     int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_653(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_860(Mission *, const char *, int, const WCHAR *, int,
     int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_654(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_861(Mission *, const char *, int, const WCHAR *, int,
     int, int, int);
-extern "C" void __stdcall AddBriefing_655(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_862(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_656(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_863(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_657(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_864(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_658(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_865(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_659(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_866(Mission *, const char *, int, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_660(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_867(Mission *, const char *, int, int, const WCHAR *,
     int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_661(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_868(Mission *, const char *, int, int, const WCHAR *,
     int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_662(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_869(Mission *, const char *, int, int, const WCHAR *,
     int, int, int);
-extern "C" void __stdcall AddBriefing_663(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_870(Mission *, const char *, int, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_664(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_871(Mission *, const char *, int, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_665(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_872(Mission *, const char *, int, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_666(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_873(Mission *, const char *, int, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_667(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall AddBriefing_874(Mission *, const char *, int, int, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_668(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall AddBriefing_875(Mission *, const char *, int, int, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_669(Mission *, const char *, int, int, int, int, int,
+extern "C" void __stdcall AddBriefing_876(Mission *, const char *, int, int, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_670(Mission *, const char *, int, int, int, int, int,
+extern "C" void __stdcall AddBriefing_877(Mission *, const char *, int, int, int, int, int,
     int);
-extern "C" void __stdcall AddBriefing_671(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_878(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_672(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_879(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_673(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_880(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_674(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_881(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_675(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_882(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_676(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_883(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_677(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_884(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_678(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_885(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall AddBriefing_679(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_886(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_680(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_887(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_681(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_888(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_682(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_889(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_683(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_890(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_684(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_891(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_685(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_892(Mission *, const char *, const WCHAR *, int, int,
     int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_686(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_893(Mission *, const char *, const WCHAR *, int, int,
     int, int);
-extern "C" void __stdcall AddBriefing_687(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_894(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_688(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_895(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_689(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_896(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_690(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_897(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_691(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_898(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_692(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_899(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_693(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_900(Mission *, const char *, int, const WCHAR *, int,
     int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_694(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_901(Mission *, const char *, int, const WCHAR *, int,
     int, int);
-extern "C" void __stdcall AddBriefing_695(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_902(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_696(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_903(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_697(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_904(Mission *, const char *, int, int, const WCHAR *,
     int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_698(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_905(Mission *, const char *, int, int, const WCHAR *,
     int, int);
-extern "C" void __stdcall AddBriefing_699(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_906(Mission *, const char *, int, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_700(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_907(Mission *, const char *, int, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_701(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall AddBriefing_908(Mission *, const char *, int, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_702(Mission *, const char *, int, int, int, int, int);
-extern "C" void __stdcall AddBriefing_703(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_909(Mission *, const char *, int, int, int, int, int);
+extern "C" void __stdcall AddBriefing_910(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_704(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_911(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_705(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_912(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_706(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_913(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_707(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_914(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_708(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_915(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_709(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_916(Mission *, const char *, const WCHAR *, int, int,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_710(Mission *, const char *, const WCHAR *, int, int,
+extern "C" void __stdcall AddBriefing_917(Mission *, const char *, const WCHAR *, int, int,
     int);
-extern "C" void __stdcall AddBriefing_711(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_918(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_712(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_919(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_713(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_920(Mission *, const char *, int, const WCHAR *, int,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_714(Mission *, const char *, int, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_921(Mission *, const char *, int, const WCHAR *, int,
     int);
-extern "C" void __stdcall AddBriefing_715(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_922(Mission *, const char *, int, int, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_716(Mission *, const char *, int, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_923(Mission *, const char *, int, int, const WCHAR *,
     int);
-extern "C" void __stdcall AddBriefing_717(Mission *, const char *, int, int, int,
+extern "C" void __stdcall AddBriefing_924(Mission *, const char *, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_718(Mission *, const char *, int, int, int, int);
-extern "C" void __stdcall AddBriefing_719(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_925(Mission *, const char *, int, int, int, int);
+extern "C" void __stdcall AddBriefing_926(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_720(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_927(Mission *, const char *, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_721(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall AddBriefing_928(Mission *, const char *, const WCHAR *, int,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_722(Mission *, const char *, const WCHAR *, int, int);
-extern "C" void __stdcall AddBriefing_723(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall AddBriefing_929(Mission *, const char *, const WCHAR *, int, int);
+extern "C" void __stdcall AddBriefing_930(Mission *, const char *, int, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_724(Mission *, const char *, int, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_725(Mission *, const char *, int, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_726(Mission *, const char *, int, int, int);
-extern "C" void __stdcall AddBriefing_727(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall AddBriefing_931(Mission *, const char *, int, const WCHAR *, int);
+extern "C" void __stdcall AddBriefing_932(Mission *, const char *, int, int, const WCHAR *);
+extern "C" void __stdcall AddBriefing_933(Mission *, const char *, int, int, int);
+extern "C" void __stdcall AddBriefing_934(Mission *, const char *, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall AddBriefing_728(Mission *, const char *, const WCHAR *, int);
-extern "C" void __stdcall AddBriefing_729(Mission *, const char *, int, const WCHAR *);
-extern "C" void __stdcall AddBriefing_730(Mission *, const char *, int, int);
-extern "C" void __stdcall AddBriefing_731(Mission *, const char *, const WCHAR *);
-extern "C" void __stdcall AddBriefing_732(Mission *, const char *, int);
-extern "C" void __stdcall AddBriefing_733(Mission *, const char *);
+extern "C" void __stdcall AddBriefing_935(Mission *, const char *, const WCHAR *, int);
+extern "C" void __stdcall AddBriefing_936(Mission *, const char *, int, const WCHAR *);
+extern "C" void __stdcall AddBriefing_937(Mission *, const char *, int, int);
+extern "C" void __stdcall AddBriefing_938(Mission *, const char *, const WCHAR *);
+extern "C" void __stdcall AddBriefing_939(Mission *, const char *, int);
+extern "C" void __stdcall AddBriefing_1071(Mission *, const char *);
 extern "C" void __stdcall AddMoney(PlayerPart *, int);
 extern "C" void __stdcall AddResearch(PlayerPart *, const char *);
 extern "C" void __stdcall AddUnitToSpecialTab(PlayerPart *, CountedObject *, int, int);
-extern "C" void __stdcall Attack_421(PlayerPart *, CountedObject *);
-extern "C" void __stdcall Attack_422(PlayerPart *, int, int, int);
+extern "C" void __stdcall Attack_492(PlayerPart *, CountedObject *);
+extern "C" void __stdcall Attack_493(PlayerPart *, int, int, int);
 extern "C" void __stdcall BeginQuickRecord(CountedObject *);
 extern "C" void __stdcall BeginRecord(CountedObject *);
 extern "C" void __stdcall BuildingAutodestruction(CountedObject *);
@@ -381,8 +381,8 @@ extern "C" int __stdcall DistanceTo(MapObject *, int, int);
 extern "C" void __stdcall EnableBuilding(PlayerPart *, const char *, int);
 extern "C" void __stdcall EnableBuildingSounds(Mission *, int);
 extern "C" void __stdcall EnableCommand(PlayerPart *, int, int);
-extern "C" void __stdcall EnableEndMissionButton_872(Mission *, int, int);
-extern "C" void __stdcall EnableEndMissionButton_873(Mission *, int);
+extern "C" void __stdcall EnableEndMissionButton_1087(Mission *, int, int);
+extern "C" void __stdcall EnableEndMissionButton_1088(Mission *, int);
 extern "C" void __stdcall EnableGoal(Mission *, int, int);
 extern "C" void __stdcall EnableMilitaryUnitsLimit(PlayerPart *, int);
 extern "C" void __stdcall EnableMissionGoalsButton(Mission *, int);
@@ -477,7 +477,7 @@ extern "C" void __stdcall native_ask_for_supply(MapObject *);
 extern "C" int __stdcall native_weapon_count(MapObject *);
 extern "C" int __stdcall native_firing_kind_of_weapon(MapObject *, int);
 extern "C" int __stdcall native_range_of_weapon(MapObject *, int);
-extern "C" int __stdcall FUN_004b6450(MapObject *, int);
+extern "C" int __stdcall FUN_004b7290(MapObject *, int);
 extern "C" void __stdcall native_fire_weapon_at_object(MapObject *, int, CountedObject *, int);
 extern "C" void __stdcall native_fire_weapon_at_tile(MapObject *, int, int, int, int, int);
 extern "C" int __stdcall native_check_shot_at_object(MapObject *, int, CountedObject *);
@@ -485,7 +485,7 @@ extern "C" int __stdcall native_check_shot_at_tile(MapObject *, int, int, int, i
 extern "C" void __stdcall native_set_weapon_seeks_targets(MapObject *, int, int);
 extern "C" void __stdcall native_clear_weapon_target(MapObject *, int);
 extern "C" int __stdcall native_weapon_waits_for_ammunition(MapObject *, int);
-extern "C" int __stdcall FUN_004b69c0(MapObject *, int);
+extern "C" int __stdcall FUN_004b7800(MapObject *, int);
 extern "C" int __stdcall native_raises_ranks(MapObject *);
 extern "C" int __stdcall native_has_radar(MapObject *);
 extern "C" int __stdcall native_jams_enemies(MapObject *);
@@ -550,7 +550,7 @@ extern "C" void __stdcall native_list_ask_for_supply(UnitList *, int);
 extern "C" int __stdcall native_list_weapon_count(UnitList *, int);
 extern "C" int __stdcall native_firing_kind_of_weapon_of(UnitList *, int, int);
 extern "C" int __stdcall native_range_of_weapon_of(UnitList *, int, int);
-extern "C" int __stdcall FUN_004c5e10(UnitList *, int, int);
+extern "C" int __stdcall FUN_004c6660(UnitList *, int, int);
 extern "C" void __stdcall native_fire_weapon_at_object_of(UnitList *, int, int, CountedObject *, int);
 extern "C" void __stdcall native_list_fire_weapon_at_tile(UnitList *, int, int, int, int, int, int);
 extern "C" int __stdcall native_list_check_shot_at_object(UnitList *, int, int, CountedObject *);
@@ -560,7 +560,7 @@ extern "C" void __stdcall native_list_clear_weapon_target(UnitList *, int, int);
 extern "C" void __stdcall native_take_unit(UnitList *, CountedObject *);
 extern "C" void __stdcall native_let_go_of_unit(UnitList *, CountedObject *);
 extern "C" void __stdcall native_send_to_places(UnitList *, int, int, int);
-extern "C" void __stdcall FUN_004c62b0(UnitList *, int, int);
+extern "C" void __stdcall FUN_00479fe0(UnitList *, int, int);
 extern "C" int __stdcall native_is_any_unit_waiting(UnitList *);
 extern "C" CountedObject *__stdcall native_list_last_shooter(UnitList *, int);
 extern "C" void __stdcall native_list_forget_last_shooter(UnitList *, int);
@@ -638,7 +638,7 @@ extern "C" int __stdcall native_is_supply_vehicle(CountedObject *);
 extern "C" int __stdcall native_is_scenery(CountedObject *);
 extern "C" int __stdcall native_has_leader(CActive *);
 extern "C" void __stdcall native_mark_changed(MapObject *);
-extern "C" void __stdcall FUN_00547ac0(int);
+extern "C" void __stdcall FUN_006ccd70(int);
 extern "C" void __stdcall native_load_supplies(MapObject *);
 extern "C" void __stdcall native_bring_supplies(MapObject *);
 extern "C" int __stdcall native_is_loading_supplies(MapObject *);
@@ -754,10 +754,10 @@ extern "C" void __stdcall native_set_resource_load(int);
 extern "C" void __stdcall native_set_price_divisor(int);
 extern "C" void __stdcall native_set_research_divisor(int);
 extern "C" void __stdcall native_select_unit(CountedObject *, int);
-extern "C" int __stdcall FUN_00630160(int, int);
-extern "C" int __stdcall FUN_00667c90(int, int, int);
+extern "C" int __stdcall FUN_00479f90(int, int);
+extern "C" int __stdcall FUN_00479fd0(int, int, int);
 extern "C" int __stdcall GetAmmo(MapObject *);
-extern "C" int __stdcall GetAmmo_111(MapObject *);
+extern "C" int __stdcall GetAmmo_132(MapObject *);
 extern "C" int __stdcall GetBottom(Mission *);
 extern "C" int __stdcall GetBuildingKind(CountedObject *);
 extern "C" int __stdcall GetBuildingTypeRecyclePercent(PlayerPart *, int);
@@ -765,7 +765,7 @@ extern "C" int __stdcall GetDefaultUnitsRecyclePercent(PlayerPart *);
 extern "C" int __stdcall GetElectronics(MapObject *);
 extern "C" int __stdcall GetGoalState(Mission *, int);
 extern "C" int __stdcall GetHP(MapObject *);
-extern "C" int __stdcall GetHP_55(MapObject *);
+extern "C" int __stdcall GetHP_69(MapObject *);
 extern "C" int __stdcall GetHeading(MapObject *);
 extern "C" int __stdcall GetHighestPlayerNumber();
 extern "C" int __stdcall GetIFF(PlayerPart *);
@@ -775,7 +775,7 @@ extern "C" MapObject *__stdcall GetListUnit(UnitList *, int);
 extern "C" int __stdcall GetMaxAmmo(MapObject *);
 extern "C" int __stdcall GetMaxElectronics(MapObject *);
 extern "C" int __stdcall GetMaxHP(MapObject *);
-extern "C" int __stdcall GetMaxHP_54(MapObject *);
+extern "C" int __stdcall GetMaxHP_68(MapObject *);
 extern "C" int __stdcall GetMaxShield(MapObject *);
 extern "C" int __stdcall GetMaxTemperature(MapObject *);
 extern "C" int __stdcall GetMilitaryUnitsLimit(PlayerPart *);
@@ -783,35 +783,35 @@ extern "C" int __stdcall GetMissionTime(Mission *);
 extern "C" int __stdcall GetMoney(PlayerPart *);
 extern "C" int __stdcall GetMoneyCollectedByNow(PlayerPart *);
 extern "C" int __stdcall GetMoneySentToBase(PlayerPart *);
-extern "C" int __stdcall GetMoneySentToOrbit_1003(PlayerPart *);
-extern "C" int __stdcall GetMoneySentToOrbit_440(PlayerPart *);
+extern "C" int __stdcall GetMoneySentToOrbit_465(PlayerPart *);
+extern "C" int __stdcall GetMoneySentToOrbit_521(PlayerPart *);
 extern "C" const WCHAR *__stdcall GetName(PlayerPart *);
 extern "C" int __stdcall GetNumber(PlayerPart *);
-extern "C" int __stdcall GetNumberOfBuildings_456(PlayerPart *, int, int, int);
-extern "C" int __stdcall GetNumberOfBuildings_457(PlayerPart *, int);
-extern "C" int __stdcall GetNumberOfBuildings_458(PlayerPart *);
-extern "C" int __stdcall GetNumberOfUnits_459(PlayerPart *, int, int, int);
-extern "C" int __stdcall GetNumberOfUnits_460(PlayerPart *, int);
-extern "C" int __stdcall GetNumberOfUnits_461(PlayerPart *);
+extern "C" int __stdcall GetNumberOfBuildings_537(PlayerPart *, int, int, int);
+extern "C" int __stdcall GetNumberOfBuildings_538(PlayerPart *, int);
+extern "C" int __stdcall GetNumberOfBuildings_539(PlayerPart *);
+extern "C" int __stdcall GetNumberOfUnits_540(PlayerPart *, int, int, int);
+extern "C" int __stdcall GetNumberOfUnits_541(PlayerPart *, int);
+extern "C" int __stdcall GetNumberOfUnits_542(PlayerPart *);
 extern "C" int __stdcall GetObjectRecyclePercent(CountedObject *);
 extern "C" PlayerPart *__stdcall GetPlayer(Mission *, int);
 extern "C" int __stdcall GetPointX(Mission *, unsigned);
 extern "C" int __stdcall GetPointY(Mission *, unsigned);
 extern "C" unsigned __stdcall GetPointZ(Mission *, unsigned);
-extern "C" int __stdcall GetPositionX_303(UnitList *);
+extern "C" int __stdcall GetPositionX_347(UnitList *);
 extern "C" int __stdcall GetPositionX_4(CActive *);
-extern "C" int __stdcall GetPositionX_53(MapObject *);
+extern "C" int __stdcall GetPositionX_67(MapObject *);
 extern "C" int __stdcall GetPositionY_3(CActive *);
-extern "C" int __stdcall GetPositionY_302(UnitList *);
-extern "C" int __stdcall GetPositionY_52(MapObject *);
+extern "C" int __stdcall GetPositionY_346(UnitList *);
+extern "C" int __stdcall GetPositionY_66(MapObject *);
 extern "C" int __stdcall GetPositionZ_2(CActive *);
-extern "C" int __stdcall GetPositionZ_301(UnitList *);
-extern "C" int __stdcall GetPositionZ_51(MapObject *);
+extern "C" int __stdcall GetPositionZ_345(UnitList *);
+extern "C" int __stdcall GetPositionZ_65(MapObject *);
 extern "C" int __stdcall GetRace(PlayerPart *);
 extern "C" int __stdcall GetRight(Mission *);
 extern "C" int __stdcall GetScriptData(PlayerPart *, int);
-extern "C" CountedObject *__stdcall GetScriptUnit_467(PlayerPart *, int);
-extern "C" void __stdcall GetScriptUnit_468(PlayerPart *, int, CountedObject *);
+extern "C" CountedObject *__stdcall GetScriptUnit_548(PlayerPart *, int);
+extern "C" void __stdcall GetScriptUnit_550(PlayerPart *, int, CountedObject *);
 extern "C" int __stdcall GetShield(MapObject *);
 extern "C" int __stdcall GetSideColor(PlayerPart *);
 extern "C" int __stdcall GetStartingPointX(PlayerPart *);
@@ -820,13 +820,13 @@ extern "C" int __stdcall GetTemperature(MapObject *);
 extern "C" int __stdcall GetTerrainType(Mission *);
 extern "C" int __stdcall GetTop(Mission *);
 extern "C" int __stdcall GetUnitPlayerNumber(CActive *);
-extern "C" CountedObject *__stdcall GetUnit_878(Mission *, int, int, int);
-extern "C" CountedObject *__stdcall GetUnit_879(Mission *, int, int);
+extern "C" CountedObject *__stdcall GetUnit_1093(Mission *, int, int, int);
+extern "C" CountedObject *__stdcall GetUnit_1094(Mission *, int, int);
 extern "C" int __stdcall GetWorldNum(Mission *);
-extern "C" void __stdcall GiveAllBuildingsTo_463(PlayerPart *, PlayerPart *, int, int, int);
-extern "C" void __stdcall GiveAllBuildingsTo_464(PlayerPart *, PlayerPart *);
-extern "C" void __stdcall GiveAllUnitsTo_465(PlayerPart *, PlayerPart *, int, int, int);
-extern "C" void __stdcall GiveAllUnitsTo_466(PlayerPart *, PlayerPart *);
+extern "C" void __stdcall GiveAllBuildingsTo_544(PlayerPart *, PlayerPart *, int, int, int);
+extern "C" void __stdcall GiveAllBuildingsTo_545(PlayerPart *, PlayerPart *);
+extern "C" void __stdcall GiveAllUnitsTo_546(PlayerPart *, PlayerPart *, int, int, int);
+extern "C" void __stdcall GiveAllUnitsTo_547(PlayerPart *, PlayerPart *);
 extern "C" void __stdcall GiveTo(PlayerPart *, PlayerPart *, CActive *);
 extern "C" void __stdcall HideArea(Mission *, unsigned, int, int, int, int);
 extern "C" int __stdcall IsAlly(PlayerPart *, PlayerPart *);
@@ -837,15 +837,15 @@ extern "C" int __stdcall IsEnemy(PlayerPart *, PlayerPart *);
 extern "C" int __stdcall IsGoalEnabled(Mission *, int);
 extern "C" int __stdcall IsInList(UnitList *, CountedObject *);
 extern "C" int __stdcall IsInWorld(MapObject *, int);
-extern "C" int __stdcall IsMoving_306(UnitList *);
-extern "C" int __stdcall IsMoving_59(MapObject *);
+extern "C" int __stdcall IsMoving_350(UnitList *);
+extern "C" int __stdcall IsMoving_73(MapObject *);
 extern "C" int __stdcall IsNeutral(PlayerPart *, PlayerPart *);
 extern "C" int __stdcall IsPlayer(int);
-extern "C" int __stdcall IsPointLocated_449(PlayerPart *, int, int);
-extern "C" int __stdcall IsPointLocated_450(PlayerPart *, int, int, int);
+extern "C" int __stdcall IsPointLocated_530(PlayerPart *, int, int);
+extern "C" int __stdcall IsPointLocated_531(PlayerPart *, int, int, int);
 extern "C" int __stdcall IsWaiting(MapObject *);
 extern "C" void __stdcall KillArea(Mission *, unsigned, int, int, int, int);
-extern "C" void __stdcall FUN_004a7da0();
+extern "C" void __stdcall FUN_00479fc0_twin();
 extern "C" int __stdcall native_is_on_ground(MapObject *);
 extern "C" int __stdcall native_can_be_transported(MapObject *);
 extern "C" int __stdcall native_can_weapon_hit_ground(MapObject *, int);
@@ -856,12 +856,12 @@ extern "C" int __stdcall native_found_object_x(MapObject *);
 extern "C" int __stdcall native_found_object_y(MapObject *);
 extern "C" int __stdcall native_found_object_layer(MapObject *);
 extern "C" int __stdcall native_list_weapon_waits_for_ammunition(UnitList *, int, int);
-extern "C" int __stdcall LS_004c69c0(UnitList *, int, int);
-extern "C" int __stdcall LS_004c6a00(UnitList *, int, int);
+extern "C" int __stdcall FUN_004c69c0(UnitList *, int, int);
+extern "C" int __stdcall FUN_004c6a00(UnitList *, int, int);
 extern "C" int __stdcall native_can_capture_vehicles(MapObject *);
 extern "C" int __stdcall native_can_capture_buildings(MapObject *);
-extern "C" int __stdcall FUN_00530fe0(MapObject *);
-extern "C" int __stdcall FUN_00531010(MapObject *);
+extern "C" int __stdcall native_can_paint(MapObject *);
+extern "C" int __stdcall native_can_improve(MapObject *);
 extern "C" int __stdcall native_is_transporter(MapObject *);
 extern "C" int __stdcall native_is_carried(MapObject *);
 extern "C" void __stdcall native_set_script_name(MapObject *, const char *);
@@ -915,257 +915,257 @@ extern "C" void __stdcall RegenerateElectronics(CountedObject *);
 extern "C" void __stdcall RegenerateHP(CountedObject *);
 extern "C" void __stdcall RegenerateShield(CountedObject *);
 extern "C" void __stdcall RegenerateTemperature(CountedObject *);
-extern "C" void __stdcall RegisterGoal_734(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_940(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_735(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_941(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_736(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_942(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_737(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_943(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_738(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_944(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_739(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_945(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_740(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_946(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_741(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_947(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int, int);
-extern "C" void __stdcall RegisterGoal_742(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_948(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_743(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_949(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_744(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_950(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_745(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_951(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_746(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_952(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_747(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_953(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_748(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_954(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_749(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_955(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int, int, int);
-extern "C" void __stdcall RegisterGoal_750(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_956(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_751(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_957(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_752(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_958(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_753(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_959(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_754(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_960(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_755(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_961(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_756(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_962(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_757(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_963(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall RegisterGoal_758(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_964(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_759(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_965(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_760(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_966(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_761(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_967(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_762(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_968(Mission *, int, const char *, const WCHAR *, int,
     int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_763(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_969(Mission *, int, const char *, const WCHAR *, int,
     int, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_764(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_970(Mission *, int, const char *, const WCHAR *, int,
     int, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_765(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_971(Mission *, int, const char *, const WCHAR *, int,
     int, int, int, int);
-extern "C" void __stdcall RegisterGoal_766(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_972(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_767(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_973(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_768(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_974(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_769(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_975(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_770(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_976(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_771(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_977(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_772(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_978(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_773(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_979(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall RegisterGoal_774(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_980(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_775(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_981(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_776(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_982(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_777(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_983(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_778(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_984(Mission *, int, const char *, int, const WCHAR *,
     int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_779(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_985(Mission *, int, const char *, int, const WCHAR *,
     int, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_780(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_986(Mission *, int, const char *, int, const WCHAR *,
     int, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_781(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_987(Mission *, int, const char *, int, const WCHAR *,
     int, int, int, int);
-extern "C" void __stdcall RegisterGoal_782(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_988(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_783(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_989(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_784(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_990(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_785(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_991(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_786(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_992(Mission *, int, const char *, int, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_787(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_993(Mission *, int, const char *, int, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_788(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_994(Mission *, int, const char *, int, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_789(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_995(Mission *, int, const char *, int, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall RegisterGoal_790(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_996(Mission *, int, const char *, int, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_791(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_997(Mission *, int, const char *, int, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_792(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_998(Mission *, int, const char *, int, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_793(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_999(Mission *, int, const char *, int, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_794(Mission *, int, const char *, int, int, int, int,
+extern "C" void __stdcall RegisterGoal_1000(Mission *, int, const char *, int, int, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_795(Mission *, int, const char *, int, int, int, int,
+extern "C" void __stdcall RegisterGoal_1001(Mission *, int, const char *, int, int, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_796(Mission *, int, const char *, int, int, int, int,
+extern "C" void __stdcall RegisterGoal_1002(Mission *, int, const char *, int, int, int, int,
     int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_797(Mission *, int, const char *, int, int, int, int,
+extern "C" void __stdcall RegisterGoal_1003(Mission *, int, const char *, int, int, int, int,
     int, int);
-extern "C" void __stdcall RegisterGoal_798(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1004(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_799(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1005(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_800(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1006(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_801(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1007(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_802(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1008(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_803(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1009(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_804(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1010(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_805(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1011(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall RegisterGoal_806(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1012(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_807(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1013(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_808(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1014(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_809(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1015(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_810(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1016(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_811(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1017(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_812(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1018(Mission *, int, const char *, const WCHAR *, int,
     int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_813(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1019(Mission *, int, const char *, const WCHAR *, int,
     int, int, int);
-extern "C" void __stdcall RegisterGoal_814(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1020(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_815(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1021(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_816(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1022(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_817(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1023(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_818(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1024(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_819(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1025(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_820(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1026(Mission *, int, const char *, int, const WCHAR *,
     int, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_821(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1027(Mission *, int, const char *, int, const WCHAR *,
     int, int, int);
-extern "C" void __stdcall RegisterGoal_822(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1028(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_823(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1029(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_824(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1030(Mission *, int, const char *, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_825(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1031(Mission *, int, const char *, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_826(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_1032(Mission *, int, const char *, int, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_827(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_1033(Mission *, int, const char *, int, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_828(Mission *, int, const char *, int, int, int, int,
+extern "C" void __stdcall RegisterGoal_1034(Mission *, int, const char *, int, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall RegisterGoal_829(Mission *, int, const char *, int, int, int, int,
+extern "C" void __stdcall RegisterGoal_1035(Mission *, int, const char *, int, int, int, int,
     int);
-extern "C" void __stdcall RegisterGoal_830(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1036(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_831(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1037(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_832(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1038(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_833(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1039(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall RegisterGoal_834(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1040(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_835(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1041(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_836(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1042(Mission *, int, const char *, const WCHAR *, int,
     int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_837(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1043(Mission *, int, const char *, const WCHAR *, int,
     int, int);
-extern "C" void __stdcall RegisterGoal_838(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1044(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_839(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1045(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_840(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1046(Mission *, int, const char *, int, const WCHAR *,
     int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_841(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1047(Mission *, int, const char *, int, const WCHAR *,
     int, int);
-extern "C" void __stdcall RegisterGoal_842(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1048(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_843(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1049(Mission *, int, const char *, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_844(Mission *, int, const char *, int, int, int,
+extern "C" void __stdcall RegisterGoal_1050(Mission *, int, const char *, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall RegisterGoal_845(Mission *, int, const char *, int, int, int, int);
-extern "C" void __stdcall RegisterGoal_846(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1051(Mission *, int, const char *, int, int, int, int);
+extern "C" void __stdcall RegisterGoal_1052(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_847(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1053(Mission *, int, const char *, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_848(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1054(Mission *, int, const char *, const WCHAR *, int,
     const WCHAR *);
-extern "C" void __stdcall RegisterGoal_849(Mission *, int, const char *, const WCHAR *, int,
+extern "C" void __stdcall RegisterGoal_1055(Mission *, int, const char *, const WCHAR *, int,
     int);
-extern "C" void __stdcall RegisterGoal_850(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1056(Mission *, int, const char *, int, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall RegisterGoal_851(Mission *, int, const char *, int, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1057(Mission *, int, const char *, int, const WCHAR *,
     int);
-extern "C" void __stdcall RegisterGoal_852(Mission *, int, const char *, int, int,
+extern "C" void __stdcall RegisterGoal_1058(Mission *, int, const char *, int, int,
     const WCHAR *);
-extern "C" void __stdcall RegisterGoal_853(Mission *, int, const char *, int, int, int);
-extern "C" void __stdcall RegisterGoal_854(Mission *, int, const char *, const WCHAR *,
+extern "C" void __stdcall RegisterGoal_1059(Mission *, int, const char *, int, int, int);
+extern "C" void __stdcall RegisterGoal_1060(Mission *, int, const char *, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall RegisterGoal_855(Mission *, int, const char *, const WCHAR *, int);
-extern "C" void __stdcall RegisterGoal_856(Mission *, int, const char *, int, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_857(Mission *, int, const char *, int, int);
-extern "C" void __stdcall RegisterGoal_858(Mission *, int, const char *, const WCHAR *);
-extern "C" void __stdcall RegisterGoal_859(Mission *, int, const char *, int);
-extern "C" void __stdcall RegisterGoal_862(Mission *, int, const char *);
+extern "C" void __stdcall RegisterGoal_1061(Mission *, int, const char *, const WCHAR *, int);
+extern "C" void __stdcall RegisterGoal_1062(Mission *, int, const char *, int, const WCHAR *);
+extern "C" void __stdcall RegisterGoal_1063(Mission *, int, const char *, int, int);
+extern "C" void __stdcall RegisterGoal_1064(Mission *, int, const char *, const WCHAR *);
+extern "C" void __stdcall RegisterGoal_1065(Mission *, int, const char *, int);
+extern "C" void __stdcall RegisterGoal_1072(Mission *, int, const char *);
 extern "C" void __stdcall Repaint(CountedObject *, PlayerPart *);
 extern "C" void __stdcall RepeatRecordExecution(CountedObject *);
 extern "C" int __stdcall ResourcesLeftInMoney(Mission *);
-extern "C" void __stdcall RussianAttack_420(PlayerPart *, CountedObject *);
-extern "C" void __stdcall RussianAttack_423(PlayerPart *, int, int, int);
+extern "C" void __stdcall RussianAttack_491(PlayerPart *, CountedObject *);
+extern "C" void __stdcall RussianAttack_494(PlayerPart *, int, int, int);
 extern "C" void __stdcall ScriptHelper_Hold(CountedObject *);
 extern "C" void __stdcall ScriptHelper_Release(CountedObject *);
 extern "C" void __stdcall ScriptHelper_SerializeCounted(ADDRESS_FIELD(CountedObject) *);
@@ -1175,502 +1175,502 @@ extern "C" void __stdcall SetAIScript(PlayerPart *, const char *);
 extern "C" void __stdcall SetAlly(PlayerPart *, PlayerPart *);
 extern "C" void __stdcall SetBuildingTypeRecyclePercent(PlayerPart *, int, int);
 extern "C" void __stdcall SetConsoleText(Mission *, const char *);
-extern "C" void __stdcall SetConsoleText2_481(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_688(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_482(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_689(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_483(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_690(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_484(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_691(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_485(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_692(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_486(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_693(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_487(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_694(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_488(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_695(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleText2_489(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_696(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_490(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_697(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_491(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_698(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_492(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_699(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_493(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_700(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_494(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_701(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_495(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_702(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_496(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_703(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, int, int);
-extern "C" void __stdcall SetConsoleText2_497(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_704(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_498(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_705(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_499(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_706(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_500(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_707(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_501(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_708(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_502(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_709(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_503(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_710(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_504(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_711(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleText2_505(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_712(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_506(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_713(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_507(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_714(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_508(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_715(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_509(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_716(Mission *, const char *, const WCHAR *, int,
     int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_510(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_717(Mission *, const char *, const WCHAR *, int,
     int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_511(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_718(Mission *, const char *, const WCHAR *, int,
     int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_512(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_719(Mission *, const char *, const WCHAR *, int,
     int, int, int, int);
-extern "C" void __stdcall SetConsoleText2_513(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_720(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_514(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_721(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_515(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_722(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_516(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_723(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_517(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_724(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_518(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_725(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_519(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_726(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_520(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_727(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleText2_521(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_728(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_522(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_729(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_523(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_730(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_524(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_731(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_525(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_732(Mission *, const char *, int, const WCHAR *,
     int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_526(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_733(Mission *, const char *, int, const WCHAR *,
     int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_527(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_734(Mission *, const char *, int, const WCHAR *,
     int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_528(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_735(Mission *, const char *, int, const WCHAR *,
     int, int, int, int);
-extern "C" void __stdcall SetConsoleText2_529(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_736(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_530(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_737(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_531(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_738(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_532(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_739(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_533(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_740(Mission *, const char *, int, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_534(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_741(Mission *, const char *, int, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_535(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_742(Mission *, const char *, int, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_536(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_743(Mission *, const char *, int, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleText2_537(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_744(Mission *, const char *, int, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_538(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_745(Mission *, const char *, int, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_539(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_746(Mission *, const char *, int, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_540(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_747(Mission *, const char *, int, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_541(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall SetConsoleText2_748(Mission *, const char *, int, int, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_542(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall SetConsoleText2_749(Mission *, const char *, int, int, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_543(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall SetConsoleText2_750(Mission *, const char *, int, int, int, int,
     int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_544(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall SetConsoleText2_751(Mission *, const char *, int, int, int, int,
     int, int);
-extern "C" void __stdcall SetConsoleText2_545(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_752(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_546(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_753(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_547(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_754(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_548(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_755(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_549(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_756(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_550(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_757(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_551(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_758(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_552(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_759(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleText2_553(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_760(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_554(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_761(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_555(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_762(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_556(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_763(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_557(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_764(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_558(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_765(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_559(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_766(Mission *, const char *, const WCHAR *, int,
     int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_560(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_767(Mission *, const char *, const WCHAR *, int,
     int, int, int);
-extern "C" void __stdcall SetConsoleText2_561(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_768(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_562(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_769(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_563(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_770(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_564(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_771(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_565(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_772(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_566(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_773(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_567(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_774(Mission *, const char *, int, const WCHAR *,
     int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_568(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_775(Mission *, const char *, int, const WCHAR *,
     int, int, int);
-extern "C" void __stdcall SetConsoleText2_569(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_776(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_570(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_777(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_571(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_778(Mission *, const char *, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_572(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_779(Mission *, const char *, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_573(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_780(Mission *, const char *, int, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_574(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_781(Mission *, const char *, int, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_575(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall SetConsoleText2_782(Mission *, const char *, int, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_576(Mission *, const char *, int, int, int, int,
+extern "C" void __stdcall SetConsoleText2_783(Mission *, const char *, int, int, int, int,
     int);
-extern "C" void __stdcall SetConsoleText2_577(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_784(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_578(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_785(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_579(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_786(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_580(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_787(Mission *, const char *, const WCHAR *,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleText2_581(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_788(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_582(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_789(Mission *, const char *, const WCHAR *, int,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_583(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_790(Mission *, const char *, const WCHAR *, int,
     int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_584(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_791(Mission *, const char *, const WCHAR *, int,
     int, int);
-extern "C" void __stdcall SetConsoleText2_585(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_792(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_586(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_793(Mission *, const char *, int, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_587(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_794(Mission *, const char *, int, const WCHAR *,
     int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_588(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_795(Mission *, const char *, int, const WCHAR *,
     int, int);
-extern "C" void __stdcall SetConsoleText2_589(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_796(Mission *, const char *, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_590(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_797(Mission *, const char *, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_591(Mission *, const char *, int, int, int,
+extern "C" void __stdcall SetConsoleText2_798(Mission *, const char *, int, int, int,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_592(Mission *, const char *, int, int, int, int);
-extern "C" void __stdcall SetConsoleText2_593(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_799(Mission *, const char *, int, int, int, int);
+extern "C" void __stdcall SetConsoleText2_800(Mission *, const char *, const WCHAR *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_594(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_801(Mission *, const char *, const WCHAR *,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_595(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_802(Mission *, const char *, const WCHAR *, int,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_596(Mission *, const char *, const WCHAR *, int,
+extern "C" void __stdcall SetConsoleText2_803(Mission *, const char *, const WCHAR *, int,
     int);
-extern "C" void __stdcall SetConsoleText2_597(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_804(Mission *, const char *, int, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_598(Mission *, const char *, int, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_805(Mission *, const char *, int, const WCHAR *,
     int);
-extern "C" void __stdcall SetConsoleText2_599(Mission *, const char *, int, int,
+extern "C" void __stdcall SetConsoleText2_806(Mission *, const char *, int, int,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_600(Mission *, const char *, int, int, int);
-extern "C" void __stdcall SetConsoleText2_601(Mission *, const char *, const WCHAR *,
+extern "C" void __stdcall SetConsoleText2_807(Mission *, const char *, int, int, int);
+extern "C" void __stdcall SetConsoleText2_808(Mission *, const char *, const WCHAR *,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_602(Mission *, const char *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleText2_603(Mission *, const char *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_604(Mission *, const char *, int, int);
-extern "C" void __stdcall SetConsoleText2_605(Mission *, const char *, const WCHAR *);
-extern "C" void __stdcall SetConsoleText2_606(Mission *, const char *, int);
+extern "C" void __stdcall SetConsoleText2_809(Mission *, const char *, const WCHAR *, int);
+extern "C" void __stdcall SetConsoleText2_810(Mission *, const char *, int, const WCHAR *);
+extern "C" void __stdcall SetConsoleText2_811(Mission *, const char *, int, int);
+extern "C" void __stdcall SetConsoleText2_812(Mission *, const char *, const WCHAR *);
+extern "C" void __stdcall SetConsoleText2_813(Mission *, const char *, int);
 extern "C" void __stdcall SetConsoleTextCol(Mission *, int, const char *);
-extern "C" void __stdcall SetConsoleTextCol2_1009(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_562(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1010(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_563(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1011(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_564(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1012(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_565(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1013(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_566(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1014(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_567(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1015(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_568(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1016(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_569(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1017(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_570(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1018(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_571(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1019(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_572(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1020(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_573(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1021(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_574(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1022(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_575(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1023(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_576(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1024(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_577(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1025(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_578(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1026(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_579(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1027(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_580(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1028(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_581(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1029(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_582(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1030(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_583(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1031(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_584(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1032(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_585(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1033(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_586(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1034(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_587(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1035(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_588(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1036(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_589(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1037(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_590(Mission *, int, const char *,
     const WCHAR *, int, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1038(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_591(Mission *, int, const char *,
     const WCHAR *, int, int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1039(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_592(Mission *, int, const char *,
     const WCHAR *, int, int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1040(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_593(Mission *, int, const char *,
     const WCHAR *, int, int, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1041(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_594(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1042(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_595(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1043(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_596(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1044(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_597(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1045(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_598(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1046(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_599(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1047(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_600(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1048(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_601(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1049(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_602(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1050(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_603(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1051(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_604(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1052(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_605(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1053(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_606(Mission *, int, const char *, int,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1054(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_607(Mission *, int, const char *, int,
     const WCHAR *, int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1055(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_608(Mission *, int, const char *, int,
     const WCHAR *, int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1056(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_609(Mission *, int, const char *, int,
     const WCHAR *, int, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1057(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_610(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1058(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_611(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1059(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_612(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1060(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_613(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1061(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_614(Mission *, int, const char *, int, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1062(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_615(Mission *, int, const char *, int, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1063(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_616(Mission *, int, const char *, int, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1064(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_617(Mission *, int, const char *, int, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1065(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_618(Mission *, int, const char *, int, int,
     int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1066(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_619(Mission *, int, const char *, int, int,
     int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1067(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_620(Mission *, int, const char *, int, int,
     int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1068(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_621(Mission *, int, const char *, int, int,
     int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1069(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_622(Mission *, int, const char *, int, int,
     int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1070(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_623(Mission *, int, const char *, int, int,
     int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1071(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_624(Mission *, int, const char *, int, int,
     int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1072(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_625(Mission *, int, const char *, int, int,
     int, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1073(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_626(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1074(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_627(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1075(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_628(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1076(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_629(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1077(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_630(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1078(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_631(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1079(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_632(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1080(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_633(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1081(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_634(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1082(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_635(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1083(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_636(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1084(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_637(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1085(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_638(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1086(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_639(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1087(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_640(Mission *, int, const char *,
     const WCHAR *, int, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1088(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_641(Mission *, int, const char *,
     const WCHAR *, int, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1089(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_642(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1090(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_643(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1091(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_644(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1092(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_645(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1093(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_646(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1094(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_647(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1095(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_648(Mission *, int, const char *, int,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1096(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_649(Mission *, int, const char *, int,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1097(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_650(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1098(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_651(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1099(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_652(Mission *, int, const char *, int, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1100(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_653(Mission *, int, const char *, int, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1101(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_654(Mission *, int, const char *, int, int,
     int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1102(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_655(Mission *, int, const char *, int, int,
     int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1103(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_656(Mission *, int, const char *, int, int,
     int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1104(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_657(Mission *, int, const char *, int, int,
     int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1105(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_658(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1106(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_659(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1107(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_660(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1108(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_661(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1109(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_662(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1110(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_663(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1111(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_664(Mission *, int, const char *,
     const WCHAR *, int, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1112(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_665(Mission *, int, const char *,
     const WCHAR *, int, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1113(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_666(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1114(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_667(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1115(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_668(Mission *, int, const char *, int,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1116(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_669(Mission *, int, const char *, int,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1117(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_670(Mission *, int, const char *, int, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1118(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_671(Mission *, int, const char *, int, int,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1119(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_672(Mission *, int, const char *, int, int,
     int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1120(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_673(Mission *, int, const char *, int, int,
     int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1121(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_674(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1122(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_675(Mission *, int, const char *,
     const WCHAR *, const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1123(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_676(Mission *, int, const char *,
     const WCHAR *, int, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1124(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_677(Mission *, int, const char *,
     const WCHAR *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1125(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_678(Mission *, int, const char *, int,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1126(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_679(Mission *, int, const char *, int,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1127(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_680(Mission *, int, const char *, int, int,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1128(Mission *, int, const char *, int, int,
+extern "C" void __stdcall SetConsoleTextCol2_681(Mission *, int, const char *, int, int,
     int);
-extern "C" void __stdcall SetConsoleTextCol2_1129(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_682(Mission *, int, const char *,
     const WCHAR *, const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1130(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_683(Mission *, int, const char *,
     const WCHAR *, int);
-extern "C" void __stdcall SetConsoleTextCol2_1131(Mission *, int, const char *, int,
+extern "C" void __stdcall SetConsoleTextCol2_684(Mission *, int, const char *, int,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1132(Mission *, int, const char *, int, int);
-extern "C" void __stdcall SetConsoleTextCol2_1133(Mission *, int, const char *,
+extern "C" void __stdcall SetConsoleTextCol2_685(Mission *, int, const char *, int, int);
+extern "C" void __stdcall SetConsoleTextCol2_686(Mission *, int, const char *,
     const WCHAR *);
-extern "C" void __stdcall SetConsoleTextCol2_1134(Mission *, int, const char *, int);
+extern "C" void __stdcall SetConsoleTextCol2_687(Mission *, int, const char *, int);
 extern "C" void __stdcall SetDefaultUnitsRecyclePercent(PlayerPart *, int);
 extern "C" void __stdcall SetEnemy(PlayerPart *, PlayerPart *);
 extern "C" void __stdcall SetGoalState(Mission *, int, int);
@@ -1689,8 +1689,8 @@ extern "C" void __stdcall SetTimer(Mission *, int, int);
 extern "C" void __stdcall ShowArea(Mission *, unsigned, int, int, int, int);
 extern "C" void __stdcall Snow(Mission *, int, int, int, int, int, int, int);
 extern "C" void __stdcall SoldBuilding(CountedObject *);
-extern "C" void __stdcall StopMoving_305(UnitList *);
-extern "C" void __stdcall StopMoving_63(MapObject *);
+extern "C" void __stdcall StopMoving_349(UnitList *);
+extern "C" void __stdcall StopMoving_77(MapObject *);
 extern "C" void __stdcall Storm(Mission *, int, int, int, int, int, int, int, int, int);
 extern "C" void __stdcall SwapListUnits(UnitList *, int, int);
 extern "C" void __stdcall Victory(PlayerPart *);

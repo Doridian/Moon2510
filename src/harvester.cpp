@@ -1,9 +1,9 @@
-// The harvester (HarvesterVehicle, src/vehicle731b44.h): how it's made and
+// The harvester (HarvesterVehicle, src/harvester.h): how it's made and
 // let go of, the building and the tile it's given, and what the script
 // natives ask of them.
 #include <windows.h>
 #include <stdlib.h>
-#include "vehicle731b44.h"
+#include "harvester.h"
 #include "command.h"
 #include "interface.h"
 #include "levels.h"
