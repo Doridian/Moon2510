@@ -100,7 +100,7 @@ static __forceinline void set_point(ScreenPoint &point, double x, double y, doub
 }
 
 // The camera's numbers. What's computed of them below is seen to its last bit
-// (docs/HOOK.md, "Frames"): so which of three products the original adds last,
+// (docs/REPLAY.md, "Frames"): so which of three products the original adds last,
 // and what it rounds on the way, is said for each point.
 #define CAMERA(row, column) (double)g_map_to_camera.rows[row][column]
 enum Last { X_LAST, Y_LAST, Z_LAST };

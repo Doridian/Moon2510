@@ -311,13 +311,8 @@ __forceinline void LoadedScript::link()
     unlinked_image.assign(this);
     link_natives((void *const *)g_natives.elements);
     int i;
-#ifdef PORT
     for (i = 0; i < string_relocations.count; i++)
         script_text_linked(&code, string_relocations.elements[i]);
-#else
-    for (i = 0; i < string_relocations.count; i++)
-        *(BYTE **)&code.elements[string_relocations.elements[i]] += (unsigned)data.elements;
-#endif
     for (i = 0; i < handlers.count; i++) {
         ScriptHandler *slot = &handlers.elements[i];
         if (slot->function)

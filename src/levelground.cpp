@@ -261,10 +261,8 @@ int Level::work_out_tiles(int bits)
         // rows of a wide level go past its end, in the original into the
         // grid that's just been cleared
         for (y = edges.top; y < edges.bottom; y++) {
-#ifdef PORT
             if (y * 128 + edges.right > (int)sizeof g_tile_nibbles)
                 break;
-#endif
             memset(&g_tile_nibbles[y][edges.left], 0, edges.right - edges.left);
         }
         for (y = edges.top; y < edges.bottom; y++)

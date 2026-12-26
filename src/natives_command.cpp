@@ -1,4 +1,4 @@
-// The Command* script natives (docs/HOOK.md, "The script natives"): each
+// The Command* script natives (docs/GAME.md, "The script natives"): each
 // makes a command of its type, puts its parameters in, gives it to a unit
 // (CActive::give_command) and lets it go. The object a script passes is any of the map's;
 // a unit is one whose kind (slot 0) has the bits 0x101.

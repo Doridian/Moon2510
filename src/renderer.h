@@ -64,9 +64,7 @@ struct TextureImage {
     HeldComObject direct3d_texture;        // and texture
     BYTE unknown_64[0x84 - 0x64];
     int is_small;                       // one of Glide's small ones, kept together
-#ifdef PORT
     int larger;                         // the player's picture in its place, 0: none (port/render/larger.h)
-#endif
 };
 
 // The image of a texture: a side, of 16 a turn, and two numbers more
@@ -163,11 +161,7 @@ struct Colour {
 struct ScreenVertex {
     ScreenPoint screen_point;
     Colour colour;
-#ifdef PORT
     float fog;                          // 255 none, 0 nothing else (src/opengl.cpp)
-#else
-    BYTE unknown_1c[4];
-#endif
     float texture_coordinates[2];       // u, v, up to g_texture_scale
     int is_off_screen;                  // 1: off the screen, or out of depth: its faces aren't drawn
     float map_light[3];                 // the map's lights where it stands: red, green, blue
@@ -406,7 +400,6 @@ extern "C" int (__stdcall *g_project_one_colour)(const MeshNode *node, const Col
 extern "C" void (__stdcall *g_map_texture_from_above)(const MeshNode *node, float u, float u_scale,
                                                       float v, float v_scale);
 
-#ifdef PORT
 // How far right, or up, a triangle's vertex may be for the triangle to be drawn.
 // The original says 2000 pixels whatever the picture's size, and one that's
 // wider lost what was at its right. A larger one than its 1024 has the room
@@ -415,7 +408,6 @@ inline float farthest_drawn(unsigned size)
 {
     return size <= 1024 ? 2000.0f : size + (2000.0f - 1024.0f);
 }
-#endif
 
 // Triangles, each vertex a point on the screen (x, y, z), its colour, u, v,
 // and, in most, its fog: 255 none, 0 all fog (Direct3D puts it in the

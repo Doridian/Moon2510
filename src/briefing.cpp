@@ -1,4 +1,4 @@
-// The briefing's window (docs/HOOK.md, "The windows and the simple controls"):
+// The briefing's window (docs/GAME.md, "The windows and the simple controls"):
 // the console's ShowBriefing opens it, over the current mission's briefings and
 // goals. And of the credits' window what ends it and what reads a line.
 #include <windows.h>

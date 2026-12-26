@@ -7,9 +7,7 @@
 #include "misheader.h"
 #include "names.h"
 #include "serial.h"
-#ifdef PORT
 #include "../port/runtime/samegame.h"
-#endif
 
 extern "C" GUID g_program_id;           // the program's id: another one is another version
 extern "C" int g_times_state_told;      // how many times the host has told the state
@@ -27,9 +25,7 @@ static __forceinline void write_int(Stream *stream, int value)
 
 int SessionSettings::write_settings(Stream *stream)
 {
-#ifdef PORT
     moon_write_sums(stream, this);
-#endif
     stream->write(&g_program_id, sizeof g_program_id);
     write_int(stream, g_times_state_told);
     write_int(stream, session_state);
@@ -54,9 +50,7 @@ int SessionSettings::write_settings(Stream *stream)
 
 int SessionSettings::read_settings(Stream *stream)
 {
-#ifdef PORT
     moon_read_sums(stream);
-#endif
     stream->read(&g_program_id, sizeof g_program_id);
     stream->read(&g_times_state_told, sizeof g_times_state_told);
     stream->read(&session_state, sizeof session_state);

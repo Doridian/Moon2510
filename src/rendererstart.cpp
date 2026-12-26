@@ -280,7 +280,6 @@ extern "C" int device_in_settings()
                 }
         }
     }
-#ifdef PORT
     // There's no setup program that chooses, and a window can have any size,
     // not only the four a device is given: the first device, in a mode of the
     // settings' size
@@ -298,7 +297,6 @@ extern "C" int device_in_settings()
         device->is_whole_screen = chosen.read_or(g_whole_screen_setting_name, 0);
         return 0;
     }
-#endif
     return -1;
 }
 
@@ -318,11 +316,7 @@ extern "C" int renderer_kind_in_settings()
         && chosen.has(g_kind_height_setting_name)
         && chosen.has(g_kind_depth_setting_name) && chosen.has(g_renderer_type_setting_name))
         return chosen.read_or(g_renderer_type_setting_name, -1);
-#ifdef PORT
     return 1;                               // OpenGL, the only one there is
-#else
-    return -1;
-#endif
 }
 
 // --- the edges of the pictures --------------------------------------------------------------
@@ -349,7 +343,6 @@ extern "C" void measure_picture_edges()
 {
     if (!g_picture_edges_unmeasured)
         return;
-#ifdef PORT
     // Direct3D's answer, for either filter: the edges where they are, and the
     // image half of one of its 32 pixels further. OpenGL's was half a pixel
     // before both, by how the driver settled the edges on pixels' middles, and
@@ -364,7 +357,6 @@ extern "C" void measure_picture_edges()
         g_picture_edges_unmeasured = 0;
         return;
     }
-#endif
     Colour black = {0.0f, 0.0f, 0.0f, 1.0f};
     float in_image[8] = {1.0f / 64 + 1.0f / 65536, -1.0f / 64 + 1.0f / 65536, 0.0f, 1.0f / 64};
     float on_screen[8] = {0.5f, -0.5f, 0.0f, 1.0f};

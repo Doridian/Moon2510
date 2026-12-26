@@ -9,11 +9,9 @@
 #include "player.h"
 #include "script.h"
 #include "terrain.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
 #undef rand
 #define rand moon_weather_rand          // (its own: it falls in frames that aren't counted too)
-#endif
 
 WeatherFlake *WeatherFlake::construct()
 {
@@ -231,9 +229,7 @@ extern "C" void draw_falling_rain()
     g_set_textured(0);
     g_blend_alpha();
     double often = (double)g_frames_a_second * 0.05f;
-#ifdef PORT
     often = moon_weather_often(often);
-#endif
     double step = 1.0f / often;
     float wind_x = rounded(g_current_level->weather_move_x * step * 0.025f);
     float wind_y = rounded(g_current_level->weather_move_y * step * 0.025f);
@@ -306,9 +302,7 @@ extern "C" void draw_falling_snow()
     g_set_textured(0);
     g_blend_alpha();
     double often = (double)g_frames_a_second * 0.05f;
-#ifdef PORT
     often = moon_weather_often(often);
-#endif
     double step = 1.0f / often;
     float wind_x = rounded(g_current_level->weather_move_x * step * 0.025f);
     float wind_y = rounded(g_current_level->weather_move_y * step * 0.025f);

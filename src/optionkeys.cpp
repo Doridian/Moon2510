@@ -127,9 +127,7 @@ static __forceinline unsigned shown_bit(int alone, int many)
     return alone ? 0x40 : many ? 0x10 : 0x20;
 }
 
-#ifdef PORT
 bool moon_shows_command(int place, const Options *options);  // by what's searched (port/runtime/keysearch.cpp)
-#endif
 
 // The two lists filled
 extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options)
@@ -147,10 +145,8 @@ extern "C" void __stdcall fill_key_lists(Dialog *window, Options *options)
     for (int i = 0; i < 210; i++) {
         if (!(g_command_table[i].command_bits & shown_bit(alone, many)))
             continue;
-#ifdef PORT
         if (!moon_shows_command(i, options))
             continue;
-#endif
         int line = g_shown_commands.count;
         if (line >= g_shown_commands.count)
             g_shown_commands.set_size_called(line + 1, -1, 1);

@@ -20,9 +20,7 @@
 #include "screen.h"
 #include "turns.h"
 #include "playing.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM, LPARAM);
 
@@ -178,13 +176,11 @@ static __forceinline int end_ticks()
     return 1;
 }
 
-#ifdef PORT
 void moon_show();                       // port/platform/: what's drawn is shown
 void moon_tell_given_up();              // a save that failed
 void moon_net_frame();                  // port/net/: a network game's connection
 void moon_turns_frame();                // port/runtime/: what its thread leaves to be shown
 void moon_display_frame();              // port/runtime/: other settings of the display
-#endif
 
 // The frames drawn until the window's quit: not faster than the shortest
 // time between two, and with one for each tick if there's no longest time
@@ -204,34 +200,24 @@ extern "C" void run_frames()
         WaitForSingleObject(g_tick_mutex.handle, INFINITE);
         g_last_frame_start = game_clock();
         tick_view_controls(0);
-#ifdef PORT
         moon_tell_given_up();
         moon_net_frame();
         moon_turns_frame();
         moon_display_frame();
         moon_frame_begins();
-#endif
         move_pushed_cameras();
-#ifdef PORT
         moon_frame_placed();
-#endif
         draw_screen(0);
-#ifdef PORT
         moon_frame_over();
-#endif
         if (is_set(g_tick_thread_end) || !is_set(g_not_paused_event))
             play_frame_sounds(0);
         __int64 next = g_next_tick_time;
         g_frame_count++;
         ReleaseSemaphore(g_tick_mutex.handle, 1, 0);
-#ifdef PORT
         moon_show();
-#endif
         int rate = clock_rate();
         int left = (int)(g_shortest_frame_interval - game_clock() + g_last_frame_start) / rate;
-#ifdef PORT
         left = moon_draw_between(left);
-#endif
         Sleep(left > 0 ? left : 0);
         if (!g_longest_frame_interval && next == g_next_tick_time) {
             do
@@ -753,24 +739,4 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
 
 // --- one of them at a time ----------------------------------------------------------------
 
-#ifndef PORT
-extern "C" const char g_instance_mutex_name[];
-extern "C" HANDLE g_instance_mutex;
-
-extern "C" void close_instance_mutex()
-{
-    CloseHandle(g_instance_mutex);
-}
-
-// As the program starts: it ends if another of it is running. The port lets
-// more than one run
-extern "C" void end_if_already_running()
-{
-    g_instance_mutex = CreateMutexA(0, TRUE, g_instance_mutex_name);
-    if (!g_instance_mutex || GetLastError() == ERROR_ALREADY_EXISTS)
-        exit(0);
-    atexit(close_instance_mutex);
-}
-#else
 extern "C" void end_if_already_running() {}
-#endif

@@ -529,9 +529,7 @@ static __forceinline void add_line(GraphLineArray &lines, New_line &made)
     copy_words(added.numbers, line.numbers);
     copy_words(added.grown_numbers, line.grown_numbers);
 }
-#ifdef PORT
 static __forceinline void add_line(GraphLineArray &lines, New_line &&made) { add_line(lines, made); }
-#endif
 
 // The most of a number that a player has
 static __forceinline int most_of(StatisticsPage *page, int what)

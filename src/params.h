@@ -5,9 +5,7 @@
 
 #include <windows.h>
 #include <string.h>
-#ifdef PORT
 #include "address.h"
-#endif
 #include "string.h"
 #include "collection.h"
 #include "index.h"
@@ -19,15 +17,9 @@ class Stream;
 // byte offset into the values, as the schema gives them: 4 bytes a value.
 union ParameterValue {
     unsigned word;
-#ifdef PORT
     ADDRESS_FIELD(const char) text;     // src/address.h
-#else
-    const char *text;
-#endif
 };
-#ifdef PORT
 static_assert(sizeof(ParameterValue) == 4, "a value is a word");
-#endif
 
 // An entry (0x1c bytes): a name, words, and values
 class __declspec(novtable) ParameterEntry {

@@ -42,15 +42,7 @@ static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
 // The nearest whole number, by the FPU (the original's code has it inline)
 static __forceinline void nearest(float value, int *at)
 {
-#ifdef PORT
     *at = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, at
-        fistp dword ptr [eax]
-    }
-#endif
 }
 
 // Whether the program that saved the game was at least this version

@@ -44,16 +44,12 @@ static __forceinline void read_text(Stream *stream, char *&text)
 }
 
 // The same into an entry's value
-#ifdef PORT
 static void read_value_text(Stream *stream, ParameterValue &value)
 {
     char *text = 0;
     read_text(stream, text);
     value.text = text;
 }
-#else
-#define read_value_text(stream, value) read_text(stream, (char *&)(value).text)
-#endif
 
 // A text copied into memory of its own
 static __forceinline void copy_text(char *&to, const char *const &from)

@@ -6,7 +6,7 @@
 // 4.295 GHz or more it wraps, the interval comes out hundreds of times too
 // short, and the simulation runs as fast as the machine can. Ours is the
 // performance counter, whose rate Windows gives exactly. Not the original's
-// code (config/hooks.tsv: fix); the port needs the same.
+// code (config/functions.tsv: fix); the port needs the same.
 #include <windows.h>
 #include "globals.h"
 

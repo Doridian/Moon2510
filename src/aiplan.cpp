@@ -932,11 +932,7 @@ RegionSet *RegionSet::deleting_destructor(unsigned flags)
 // The region of the first kind of movement a tile is in, or 0
 static __forceinline Counted *region_at(int x, int y, int layer)
 {
-#ifdef PORT
     int number = region_number_at(x, y, layer, 0);
-#else
-    int number = g_region_numbers[layer][0][y][x];
-#endif
     return (number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1]
                    : HeldRegion()).region;
 }
