@@ -497,8 +497,8 @@ def directory_of(index: int) -> Path:
 PROGRAM: str | None = None                    # --program
 OWN_HUB = False                               # --hub
 RENDERER = "opengl"                           # what draws, and whether on the graphics card
-CARD = False                                  # (tools/net_pages.py; as in port_replay.py)
-SIZE = "1024x768"                             # of the displays
+CARD: bool = False                                  # (tools/net_pages.py; as in port_replay.py)
+SIZE: str = "1024x768"                             # of the displays
 
 
 def trace_of(index: int) -> Path:

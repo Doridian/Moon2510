@@ -11,8 +11,11 @@ has is asked of the harness (port/harness/pages.cpp). The parts:
 - back: a changed size goes back by itself after 15 seconds, and after a no at once
 - line: what's asked for on the command's line counts for that run and isn't saved
 - nonsense: a settings file with values that can't be
-
-Not here yet: the options' window in a game, with the search among the keys.
+- game: every setting changed in a skirmish, back by itself, saved and loaded
+- campaign: the same in a campaign's first mission
+- keys: the search among the keys, by name and by pressing one; keys given, kept, and as at first
+- network: two programs in a network game, of which one changes its display: whether the other
+  is held up, and whether their worlds stay the same
 
 --card: on the graphics card in gamescope, which Vulkan needs; without it only
 OpenGL is tried.
@@ -26,6 +29,8 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -114,11 +119,12 @@ class Alone:
 class Player(net_pages.Menu):
     """A player with the options, on a display of this size."""
 
-    def __init__(self, size: str, card: bool, shots: Path | None) -> None:
+    def __init__(self, size: str, card: bool, shots: Path | None, name: str = "") -> None:
         self.size, self.card, self.shots = size, card, shots
-        self.name, self.speed = size, 0.0
-        self.program: Alone | None = None
-        self.directory = OUT / size
+        self.name, self.speed = size + name, 0.0
+        self.has_briefings = False
+        self.program: Alone | netplay.Program | None = None
+        self.directory = OUT / self.name
         shutil.rmtree(self.directory, ignore_errors=True)
         self.user = self.directory / "user"
         self.user.mkdir(parents=True)
@@ -180,6 +186,15 @@ class Player(net_pages.Menu):
         self.click(OPTIONS)
         self.wait("the options", lambda: self.ask(f"box {RESOLUTION}") != "-", 10)
         time.sleep(1.5)
+
+    def ask_tabs(self) -> int:
+        """How many pages the options have: more in a network game."""
+        self.ask("options")
+        self.wait("the options", lambda: self.ask("box tab 0") != "-", 10)
+        count = next(n for n in range(20) if self.ask(f"box tab {n}") == "-")
+        self.click(CANCEL, "box")
+        time.sleep(0.5)
+        return count
 
     def display(self) -> str:
         return self.ask("display")
@@ -364,10 +379,10 @@ def part_nonsense(player: Player) -> None:
 # --- in a game ---------------------------------------------------------------------------------
 
 
-NEW_PLAYER, SKIRMISH_START, CAMPAIGN_NEW = 0x4d9, 0x109, 0x102
+NEW_PLAYER, SKIRMISH_START = 0x4d9, 0x109
 
 
-def start_game(player: Player, key: str, button: int) -> None:
+def start_game(player: Player, key: str, button: int | str) -> None:
     """From the main menu to a game, as a new player."""
     player.input("key", key)
     time.sleep(3)
@@ -376,15 +391,32 @@ def start_game(player: Player, key: str, button: int) -> None:
     player.input("key", "Return")
     time.sleep(3)
     player.shot("before-game")
-    player.click(button)
-    player.wait("the game", lambda: player.ask("page") == "-" and int(player.ask("ticks").split()[0]) > 20, 180)
+    player.click(button) if isinstance(button, int) else player.input("key", button)
+    player.wait("the game", lambda: player.ask("page") == "-" and int(player.ask("ticks").split()[0]) > 0, 180)
+    last, still = 0, 0
+    while still < 5:                    # it goes on, once a briefing that has it wait is closed
+        time.sleep(1.5)
+        now, paused = (int(n) for n in player.ask("ticks").split())
+        if paused or now == last:
+            player.input("key", "Return")
+            still = 0
+        last, still = now, still + 1
     player.speed = 0.0
 
 
 def goes_on(player: Player) -> None:
-    """The world goes on after the options, which have it wait."""
+    """The world goes on after the options, which have it wait. (A mission's briefing
+    does too, and can come at any time: it's closed.)"""
     before = int(player.ask("ticks").split()[0])
-    player.wait("the game to go on", lambda: int(player.ask("ticks").split()[0]) > before + 20, 20)
+
+    def later() -> bool:
+        now, paused = (int(n) for n in player.ask("ticks").split())
+        if paused and player.has_briefings:
+            time.sleep(1.5)
+            if player.ask("ticks").endswith(" 1"):
+                player.input("key", "Return")
+        return now > before + 20
+    player.wait("the game to go on", later, 30)
 
 
 def open_tab(player: Player, tab: int, control: int) -> None:
@@ -401,6 +433,15 @@ def part_game(player: Player) -> None:
     player.start()
     start_game(player, "s", SKIRMISH_START)
     in_game(player, "skirmish")
+    player.stop()
+
+
+def part_campaign(player: Player) -> None:
+    """The same in a campaign's mission, whose briefings are closed first."""
+    player.start()
+    start_game(player, "l", "s")
+    player.has_briefings = True
+    in_game(player, "campaign")
     player.stop()
 
 
@@ -466,6 +507,111 @@ def in_game(player: Player, name: str) -> None:
     said(f"{player.size}: {name}: every setting changed in the game, {began} to {kept}, back by itself, saved and loaded")
 
 
+class Watch(threading.Thread):
+    """How long another player's world stands still at the most, looked at all the time."""
+
+    def __init__(self, player: Player) -> None:
+        super().__init__(daemon=True)
+        self.player, self.longest, self.ends, self.wrong = player, 0.0, False, ""
+
+    def run(self) -> None:
+        last, since = "", time.monotonic()
+        while not self.ends:
+            try:
+                tick = self.player.ask("ticks")
+            except (Bad, netplay.Failed) as e:
+                self.wrong = str(e)
+                return
+            now = time.monotonic()
+            self.longest = max(self.longest, now - since)
+            if tick != last:
+                last, since = tick, now
+            time.sleep(0.02)
+
+    def said(self) -> float:
+        """The longest since it was asked last."""
+        if self.wrong:
+            raise Bad(f"the other player: {self.wrong}")
+        longest, self.longest = self.longest, 0.0
+        return longest
+
+
+HELD_UP = 1.0                                   # seconds that nobody would call it a game that waits
+
+
+def part_network(player: Player) -> None:
+    """One of two changes the display in a network game: the other plays on, and the worlds are the same."""
+    players = [Player(player.size, player.card, player.shots, f"-net{i}") for i in range(2)]
+    netplay.PLACE, netplay.SIZE, netplay.CARD = f"options{player.size}", player.size, player.card
+    netplay.OUT.mkdir(parents=True, exist_ok=True)
+    traces = netplay.Comparison([netplay.trace_of(i) for i in range(2)])
+    with tempfile.TemporaryDirectory(prefix="netplay") as directory:
+        hub = netplay.Hub(f"{directory}/hub")
+        try:
+            for i, one in enumerate(players):
+                extra = {"MOON_PAGES": str(one.pipe), "MOON_NET_ORDERS": str(101 + i), "MOON_VULKAN_CHECK": "1",
+                         **({} if i else {"MOON_NET_START": "2"})}
+                one.program = netplay.Program(i, 1, ["--join", hub.invite(2)] if i else ["--host", hub.listens],
+                                              extra, [], True)
+                one.user = one.program.directory / "out"
+                netplay.wait([one.program], "the hub", (lambda: hub.everybody(2)) if i else hub.ready, 60)
+            programs = [one.program for one in players if isinstance(one.program, netplay.Program)]
+            netplay.wait(programs, "the game", lambda: all(had > 40 for had in traces.had), 180)
+            watch = Watch(players[1])
+            watch.start()
+            time.sleep(10)
+            said(f"{player.size}: a network game: the other's world waits {watch.said():.2f} seconds at most by itself")
+            in_network(players[0], watch)
+            watch.ends = True
+            watch.join()
+            if traces.difference or traces.tell(200):
+                raise Bad(f"the worlds aren't the same: {traces.difference}")
+        finally:
+            for one in players:
+                if one.program:
+                    one.program.stop()
+
+
+def in_network(player: Player, watch: Watch) -> None:
+    def change(what: str, control: int, line: str, kept: int | None) -> None:
+        before = player.display()
+        open_tab(player, video, RESOLUTION)
+        player.choose_text(control, line)
+        held = watch.said()
+        player.click(OK, "box")
+        time.sleep(2)
+        if kept is None:
+            if question(player):
+                raise Bad(f"{what} is asked about")
+        else:
+            if not question(player):
+                raise Bad(f"{what} isn't asked about")
+            player.speed = 0.0
+            player.shot("question")
+            if kept:
+                player.click(kept, "box")
+            else:
+                player.changed("the display before", lambda now: now == before, 30)
+        goes_on(player)
+        changing = watch.said()
+        player.shot(f"{control:x}-{line}")
+        said(f"{player.size}: {what}: the other waits {changing:.2f} seconds at most ({held:.2f} with the options open)")
+        if max(changing, held) > HELD_UP:
+            raise Bad(f"the other player is held up by {what}")
+
+    player.speed = 0.0
+    video = player.ask_tabs() - 1
+    change("another frame rate", FRAME_LIMIT, "120", None)
+    if player.card:
+        change("Vulkan", RENDERER, "Vulkan", YES)
+        change("anti-aliasing", ANTI_ALIASING, "8x", None)
+        change("filtering", TEXTURE_FILTERING, "16x", None)
+        change("texture detail", TEXTURE_DETAIL, "High", None)
+    other = "800 x 600" if player.size != "800x600" else "640 x 480"
+    change("another size, back by itself", RESOLUTION, other, 0)
+    change("another size, kept", RESOLUTION, other, YES)
+
+
 def keys_shown(player: Player) -> dict[str, str]:
     """The commands in the lists, and their keys."""
     return {player.ask(f"box line text {NAMES} {n}"): player.ask(f"box line text {KEYS} {n}")
@@ -487,7 +633,8 @@ def search(player: Player, text: str) -> dict[str, str]:
     if text:
         player.input("type", "--delay", "120", text)
     time.sleep(0.5)
-    expect(player, "the field", text_in(player, KEY_SEARCH), text)
+    # (gamescope passes simulated keys on without Shift's state)
+    expect(player, "the field", text_in(player, KEY_SEARCH).lower(), text.lower())
     return keys_shown(player)
 
 
@@ -564,7 +711,7 @@ def part_keys(player: Player) -> None:
     player.shot("keys-waits")
     press(player, "F7")
     expect(player, "after F7", keys_shown(player), {one: "F7"})
-    expect(player, "the field", player.ask(f"box text {KEY_SEARCH}"), one)
+    expect(player, "the field", text_in(player, KEY_SEARCH).lower(), one.lower())
     told_of_key(player)
     # One that another command has, which the search doesn't show
     press(player, "Return")
@@ -599,7 +746,7 @@ def part_keys(player: Player) -> None:
 
 
 PARTS = {"menu": part_menu, "back": part_back, "line": part_line, "nonsense": part_nonsense,
-         "game": part_game, "keys": part_keys}
+         "game": part_game, "campaign": part_campaign, "keys": part_keys, "network": part_network}
 
 
 def main() -> int:
@@ -614,7 +761,7 @@ def main() -> int:
         try:
             for part in args.only.split(","):
                 PARTS[part](player)
-        except Bad as e:
+        except (Bad, netplay.Failed) as e:
             print(f"option_pages: {size}: {e}")
             return 1
         finally:

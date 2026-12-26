@@ -244,8 +244,10 @@ void pages_frame()
     if (!asked_in)
         return;
     if (asks < 0) {
-        // No test is for other machines, also where the page says that they can join
-        moon_session_listens_only_at = "127.0.0.1:0";
+        // No test is for other machines, also where the page says that they can join.
+        // (A session that netgame.cpp starts has an address given to it)
+        if (!getenv("MOON_NET_START"))
+            moon_session_listens_only_at = "127.0.0.1:0";
         // (both ways, so that neither end's closing shows)
         asks = open(asked_in, O_RDWR | O_NONBLOCK | O_CLOEXEC);
         says = open((std::string(asked_in) + ".said").c_str(), O_RDWR | O_CLOEXEC);
