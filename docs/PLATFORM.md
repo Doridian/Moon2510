@@ -628,6 +628,25 @@ Not the system's, but as much a part of what a replay needs:
 - **`qsort`**: VC6's isn't stable, and where equal elements end depends on
   its steps. Where a tick sorts, the port needs the same one.
 
+## The system under the port
+
+What the port itself asks of the operating system goes through one header,
+`port/platform/system.h` (namespace `platform::os`). `port/platform/linux/` has it for
+Linux; another system gets a directory of its own, and nothing else changes.
+
+- **Only what's called is in it**: files by their numbers, what a path is, directories,
+  replacing a file in one step, where fonts and Steam are, libraries, a terminal, sleep, the
+  end, and a crash's report. A function comes in with its first caller and goes with its last.
+- **The rules aren't in it.** The three drives, case that's ignored, a file that takes its
+  place only when it's whole (`files.cpp`), the settings' file (`settings.cpp`), the log kept from
+  before (`error.cpp`), what a crash's report has and in which order (`port/runtime/crash.cpp`):
+  one copy, for every system.
+- **Paths are UTF-8 with "/"**, given and taken.
+- Headers of a system's own (`unistd.h`, `dirent.h`, `dlfcn.h`, `signal.h`, `sys/`) are
+  included in its directory, the harness, the tests and their connection
+  (`port/net/testlink.cpp`), and nowhere else in `port/`. One is left:
+  `port/runtime/scripts.cpp` asks `link.h` where the program lies in memory.
+
 ## What's left to read
 
 0x66be60 to 0x66d670 (the input method), 0x684fb0 and 0x685b90 (the tracks'

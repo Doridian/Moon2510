@@ -1,18 +1,10 @@
 #include "files.h"
 #include "error.h"
+#include "system.h"
 #include <algorithm>
-#include <dirent.h>
-#include <errno.h>
-#include <fcntl.h>
 #include <mutex>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 namespace platform {
-
-static const int64_t SECONDS_TO_1970 = 11644473600;     // from 1601
 
 static std::string install_root;
 static std::string user_root;
@@ -57,7 +49,7 @@ static void leave_note(const std::vector<Written> &files, bool half)
     const std::string &path = files.back().named;
     GivenUp note = {path.substr(path.rfind('/') + 1), GivenUp::NoneBefore};
     for (const Written &file : files)
-        if (!access(file.place.c_str(), F_OK))
+        if (os::exists(file.place))
             note.left = GivenUp::OldOne;
     if (half)
         note.left = GivenUp::Half;
@@ -94,16 +86,16 @@ static std::string as_it_is_now(const std::string &path)
 
 static bool is_directory(const std::string &path)
 {
-    struct stat info;
-    return !stat(path.c_str(), &info) && S_ISDIR(info.st_mode);
+    os::PathInfo info;
+    return os::path_info(path, &info) && info.directory;
 }
 
 static bool make_directories(const std::string &path)
 {
     for (size_t at = 1; at < path.size(); at++)
         if (path[at] == '/')
-            mkdir(path.substr(0, at).c_str(), 0777);
-    mkdir(path.c_str(), 0777);
+            os::make_directory(path.substr(0, at));
+    os::make_directory(path);
     return is_directory(path);
 }
 
@@ -128,27 +120,22 @@ void files_of_port(const std::string &directory)
 
 std::string user_directory()
 {
-    const char *base = getenv("XDG_DATA_HOME");
-    if (base && base[0] == '/')
-        return std::string(base) + "/moon2510-player";
-    base = getenv("HOME");
-    return base && base[0] == '/' ? std::string(base) + "/.local/share/moon2510-player" : std::string();
+    std::string base = os::data_directory();
+    return base.empty() ? base : base + "/moon2510-player";
 }
 
 // The name in a directory that is this one but for its case: itself if it's
 // there or none is, else the first in order
 static std::string found_name(const std::string &directory, const std::string &name)
 {
-    struct stat info;
-    if (!lstat((directory + "/" + name).c_str(), &info))
+    if (os::has_name(directory, name))
         return name;
     std::string found;
-    if (DIR *open = opendir(directory.c_str())) {
-        while (dirent *entry = readdir(open))
-            if (!compare_names(entry->d_name, name) && (found.empty() || found > entry->d_name))
-                found = entry->d_name;
-        closedir(open);
-    }
+    std::vector<std::string> names;
+    os::list_names(directory, &names);
+    for (const std::string &one : names)
+        if (!compare_names(one, name) && (found.empty() || found > one))
+            found = one;
     return found.empty() ? name : found;
 }
 
@@ -196,14 +183,13 @@ static std::string own_path(const char *path)
 
 static bool info_of(const std::string &path, FileInfo *info)
 {
-    struct stat found;
-    if (path.empty() || stat(as_it_is_now(path).c_str(), &found))
+    os::PathInfo found;
+    if (path.empty() || !os::path_info(as_it_is_now(path), &found))
         return false;
     info->name = path.substr(path.rfind('/') + 1);
-    info->directory = S_ISDIR(found.st_mode);
-    info->size = info->directory ? 0 : (int64_t)found.st_size;
-    info->written = (found.st_mtim.tv_sec + SECONDS_TO_1970) * 10000000
-                    + found.st_mtim.tv_nsec / 100;
+    info->directory = found.directory;
+    info->size = info->directory ? 0 : found.size;
+    info->written = found.written;
     return true;
 }
 
@@ -213,25 +199,23 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
 {
     entries->clear();
     std::string directory = native_path(path);
-    DIR *open = directory.empty() ? nullptr : opendir(directory.c_str());
-    if (!open)
+    std::vector<std::string> names;
+    if (directory.empty() || !os::list_names(directory, &names))
         return false;
-    while (dirent *entry = readdir(open)) {
+    directory += '/';
+    for (const std::string &one : names) {
         FileInfo info;
-        struct stat own;
-        std::string name = directory + "/" + entry->d_name;
-        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")
-            || is_unfinished(entry->d_name) || !info_of(name, &info))
+        std::string name = directory + one;
+        if (is_unfinished(one) || !info_of(name, &info))
             continue;
         // A link to a directory may lead out of this one, or round and round:
         // the game's index goes into all there are
-        if (info.directory && !lstat(name.c_str(), &own) && S_ISLNK(own.st_mode)) {
+        if (info.directory && os::is_link(name)) {
             log_line("skipped a link to another directory: %s", name.c_str());
             continue;
         }
         entries->push_back(info);
     }
-    closedir(open);
     std::sort(entries->begin(), entries->end(), [](const FileInfo &a, const FileInfo &b) {
         int order = compare_names(a.name, b.name);
         return order ? order < 0 : a.name < b.name;
@@ -242,19 +226,19 @@ bool list_directory(const char *path, std::vector<FileInfo> *entries)
 bool make_directory(const char *path)
 {
     std::string made = own_path(path);
-    return !made.empty() && !mkdir(made.c_str(), 0777);
+    return !made.empty() && os::make_directory(made);
 }
 
 bool remove_directory(const char *path)
 {
     std::string gone = own_path(path);
-    return !gone.empty() && !rmdir(gone.c_str());
+    return !gone.empty() && os::remove_directory(gone);
 }
 
 bool delete_file(const char *path)
 {
     std::string gone = own_path(path);
-    return !gone.empty() && !unlink(gone.c_str());
+    return !gone.empty() && os::remove_file(gone);
 }
 
 bool copy_file(const char *from, const char *to)
@@ -275,11 +259,7 @@ bool copy_file(const char *from, const char *to)
         out.give_up();
     if (!out.close())
         return false;
-    struct stat info;
-    if (!stat(source.c_str(), &info)) {
-        timespec times[2] = {info.st_atim, info.st_mtim};
-        utimensat(AT_FDCWD, target.c_str(), times, 0);
-    }
+    os::copy_times(source, target);
     return true;
 }
 
@@ -297,23 +277,21 @@ bool File::open(const char *path, Mode mode)
     if (mode == Write) {
         // Beside its place, so that the old one is there until this is whole
         // (a link's file is written, not the link replaced)
-        char *whole = realpath(found.c_str(), nullptr);
-        place = whole ? whole : found;
-        free(whole);
-        if (!access(place.c_str(), F_OK) && access(place.c_str(), W_OK))
+        std::string whole = os::real_path(found);
+        place = whole.empty() ? found : whole;
+        if (os::exists(place) && !os::can_write(place))
             return false;               // one that's only to be read
         beside = place + UNFINISHED;
         // (written twice in a group: the first time is forgotten)
         std::vector<Written> &waiting = group.waiting;
         for (size_t i = waiting.size(); i-- > 0;)
             if (waiting[i].place == place) {
-                ::close(waiting[i].handle);
+                os::close_file(waiting[i].handle);
                 waiting.erase(waiting.begin() + i);
             }
         found = beside;
     }
-    int how = mode == Read ? O_RDONLY : mode == Write ? O_RDWR | O_CREAT | O_TRUNC : O_RDWR | O_CREAT;
-    handle = ::open(found.c_str(), how | O_CLOEXEC, 0666);
+    handle = os::open_file(found, mode == Read ? os::Open::Read : mode == Write ? os::Open::New : os::Open::Change);
     if (handle < 0)
         beside.clear();
     return handle >= 0;
@@ -323,9 +301,7 @@ int64_t File::read(void *data, int64_t size)
 {
     int64_t done = 0;
     while (done < size) {
-        ssize_t got = ::read(handle, (char *)data + done, size - done);
-        if (got < 0 && errno == EINTR)
-            continue;
+        int64_t got = os::read_file(handle, (char *)data + done, size - done);
         if (got < 0)
             return -1;
         if (!got)
@@ -339,11 +315,9 @@ bool File::write(const void *data, int64_t size)
 {
     int64_t done = 0;
     while (done < size) {
-        ssize_t put = ::write(handle, (const char *)data + done, size - done);
-        if (put < 0 && errno == EINTR)
-            continue;
+        int64_t put = os::write_file(handle, (const char *)data + done, size - done);
         if (put <= 0) {
-            log_line("could not write %s: %s", place.c_str(), put ? strerror(errno) : "no data was accepted");
+            log_line("could not write %s: %s", place.c_str(), put ? os::error_text() : "no data was accepted");
             failed = true;
             return false;
         }
@@ -352,30 +326,25 @@ bool File::write(const void *data, int64_t size)
     return true;
 }
 
-int64_t File::seek(int64_t offset, int from) { return lseek(handle, offset, from); }
+int64_t File::seek(int64_t offset, int from) { return os::seek_file(handle, offset, from); }
 
-int64_t File::size() const
-{
-    struct stat info;
-    return fstat(handle, &info) ? -1 : (int64_t)info.st_size;
-}
+int64_t File::size() const { return os::file_size(handle); }
 
-bool File::flush() { return !fsync(handle); }
+bool File::flush() { return os::flush_file(handle) == os::Flushed::Done; }
 
 // Closes written files, all that was written on the disk: false if one isn't
 // good, or wasn't before
 static bool finish(const std::vector<Written> &files, bool good)
 {
     for (const Written &file : files) {
-        struct stat old;
-        if (good && !stat(file.place.c_str(), &old))
-            fchmod(file.handle, old.st_mode & 07777);
-        if (good && fsync(file.handle) && errno != EINVAL) {        // (a file system without it)
-            log_line("could not write %s: %s", file.place.c_str(), strerror(errno));
+        if (good)
+            os::copy_rights(file.place, file.handle);
+        if (good && os::flush_file(file.handle) == os::Flushed::Failed) {
+            log_line("could not write %s: %s", file.place.c_str(), os::error_text());
             good = false;
         }
-        if (::close(file.handle) && good) {
-            log_line("could not close %s: %s", file.place.c_str(), strerror(errno));
+        if (!os::close_file(file.handle) && good) {
+            log_line("could not close %s: %s", file.place.c_str(), os::error_text());
             good = false;
         }
     }
@@ -390,17 +359,17 @@ static bool put_in_place(const std::vector<Written> &files, bool good)
     good = finish(files, good);
     const Written *placed = nullptr;
     for (const Written &file : files) {
-        if (good && rename(file.beside.c_str(), file.place.c_str())) {
-            log_line("could not replace %s: %s", file.place.c_str(), strerror(errno));
+        if (good && !os::replace_file(file.beside, file.place)) {
+            log_line("could not replace %s: %s", file.place.c_str(), os::error_text());
             good = false;
         }
         if (good) {
             placed = &file;
             continue;
         }
-        unlink(file.beside.c_str());
-        log_line(access(file.place.c_str(), F_OK) ? "not saved: %s (there is no earlier version)"
-                                                  : "not saved: %s (the earlier version was kept)",
+        os::remove_file(file.beside);
+        log_line(os::exists(file.place) ? "not saved: %s (the earlier version was kept)"
+                                        : "not saved: %s (there is no earlier version)",
                  file.place.c_str());
     }
     if (!good && placed)
@@ -438,7 +407,7 @@ bool File::close()
     Written file = {handle, named, place, beside};
     handle = -1;
     if (beside.empty())
-        return !::close(file.handle);
+        return os::close_file(file.handle);
     beside.clear();
     if (failed)
         group.one_failed = true;        // (what it belongs to goes with it)

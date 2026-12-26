@@ -3,11 +3,10 @@
 #include "findgame.h"
 #include "../platform/error.h"
 #include "../platform/steam.h"
+#include "../platform/system.h"
 #include "../platform/window.h"
-#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include "runtime.h"
 
 static const int STEAM_APP = 259300;
@@ -40,14 +39,6 @@ static std::string directory_of(const std::string &path)
     return end == std::string::npos ? "." : path.substr(0, end ? end : 1);
 }
 
-static std::string here()
-{
-    char *directory = get_current_dir_name();
-    std::string path = directory ? directory : "";
-    free(directory);
-    return path;
-}
-
 // Where the player put the port: the AppImage, whose own program is in a place
 // made for as long as it runs, or the program
 static std::string beside_program()
@@ -55,9 +46,8 @@ static std::string beside_program()
     const char *image = getenv("APPIMAGE");
     if (image && image[0] == '/')
         return directory_of(image);
-    char path[PATH_MAX];
-    ssize_t length = readlink("/proc/self/exe", path, sizeof path);
-    return length > 0 && length < (ssize_t)sizeof path ? directory_of(std::string(path, length)) : ".";
+    std::string program = platform::os::program_path();
+    return program.empty() ? "." : directory_of(program);
 }
 
 struct Look {
@@ -81,10 +71,10 @@ static bool look_in(const std::string &directory, int depth, Look *look)
 static Look look_around(const std::string &kept)
 {
     Look look;
-    if (look_in(kept, CHOSEN, &look) || look_in(here(), 0, &look) || look_in(beside_program(), 0, &look))
+    if (look_in(kept, CHOSEN, &look) || look_in(platform::os::current_directory(), 0, &look)
+        || look_in(beside_program(), 0, &look))
         return look;
-    const char *home = getenv("HOME");
-    for (const std::string &install : platform::steam_installs(home ? home : "", STEAM_APP))
+    for (const std::string &install : platform::steam_installs(platform::os::home_directory(), STEAM_APP))
         if (look_in(install, WRAPPED, &look))
             break;
     return look;

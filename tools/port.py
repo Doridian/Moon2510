@@ -177,7 +177,8 @@ def sources(side: str = "headless", harness: bool = False, net: str = "") -> lis
                (["sdl/window.cpp", *QUIET] if harness and side == "sdl" else SIDES[side][0])]
     more = [*(HARNESS if harness else []), "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net)]]
     render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
-    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *render, *of_side, *more)
+    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", "port/platform/linux/*.cpp",
+                                *render, *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
 

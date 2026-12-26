@@ -77,7 +77,7 @@ def main() -> int:
         print("platform: no FreeType here (pkg-config freetype2), which the texts need")
         return 1
     # the game's sound needs the game: compiled with src/, not here
-    layer = [path for path in sorted(LAYER.glob("*.cpp")) if not path.name.startswith("game_")]
+    layer = [path for pattern in ("*.cpp", "linux/*.cpp") for path in sorted(LAYER.glob(pattern)) if not path.name.startswith("game_")]
     out = port.ROOT / "build" / "platform" / Path(arguments.cxx).name
     out.mkdir(parents=True, exist_ok=True)
     headless = [*layer, *sorted(LAYER.glob("headless/*.cpp")), *sorted(LAYER.glob("tests/*.cpp")),
