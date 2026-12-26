@@ -250,6 +250,9 @@ public:
     __forceinline bool find_mark()
     {
         WCHAR mark;
+#ifdef PORT                                 // an empty file leaves it as it is
+        mark = 0;
+#endif
         text_kind = TEXT_WIDE;
         read(&mark, sizeof mark);
         if (mark == 0xfeff)

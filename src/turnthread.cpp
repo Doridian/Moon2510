@@ -225,7 +225,12 @@ extern "C" WideText *__stdcall format_said_line(WideText *out, const WCHAR *text
     if (!own) {
         format_wide(&made, g_said_format, name.buffer->text, line.buffer->text);
     } else {
+#ifdef PORT
+        int number = own_number() & 15;     // (0xff when it isn't in the session)
+        int colour = g_players[number] ? g_players[number]->colour : number;
+#else
         int colour = g_players[own_number()] ? g_players[own_number()]->colour : own_number();
+#endif
         format_wide(&made, g_coloured_said_format, g_player_name_colours[colour], name.buffer->text,
                     line.buffer->text);
     }

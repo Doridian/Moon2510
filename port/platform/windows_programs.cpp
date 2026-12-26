@@ -13,6 +13,8 @@
 
 using namespace platform;
 
+bool moon_draws_here();
+
 namespace {
 
 char opengl_library, user_library;      // their handles are these ones' addresses
@@ -91,7 +93,8 @@ BOOL delete_context(HGLRC)
 }
 
 HDC current_dc() { return context_current ? GetDC(0) : 0; }
-HGLRC current_context() { return context_current ? (HGLRC)&gl_context : 0; }
+// (one thread's, as in Windows: hook/frames.cpp asks on the ticks' too)
+HGLRC current_context() { return context_current && moon_draws_here() ? (HGLRC)&gl_context : 0; }
 
 }
 
