@@ -26,6 +26,7 @@ several machines over a made-up network, natively (port/tests/turns/).
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -119,7 +120,7 @@ def play(program: Path, first: int, count: int, kind: str, pool: ThreadPoolExecu
     def one(part: tuple[int, int]) -> str:
         done = subprocess.run(["nice", "-n", "10", str(program), *([f"--{kind}"] if kind else []), *more, *map(str, part)],
                               capture_output=True, text=True, errors="replace",
-                              env={"ASAN_OPTIONS": "detect_leaks=0", "UBSAN_OPTIONS": "halt_on_error=1"})
+                              env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0", "UBSAN_OPTIONS": "halt_on_error=1"})
         if done.returncode not in (0, 1):
             raise RuntimeError(f"{program}: {done.returncode} {done.stderr[-2000:]}")
         return done.stdout
@@ -237,7 +238,7 @@ def main() -> int:
         program = build(set(), "all", args.cxx, True, pool)
         if args.story is not None:
             return subprocess.run([str(program), "--story", *([f"--{args.kind}"] if args.kind else []), str(args.story), "1"],
-                                  env={"ASAN_OPTIONS": "detect_leaks=0"}, check=False).returncode
+                                  env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0"}, check=False).returncode
         bad = 0
         for kind in KINDS:
             wrong = play(program, 0, MADE_MOST, kind, pool) if kind == "made" else play(
