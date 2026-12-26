@@ -178,7 +178,8 @@ port draws the others, and all of them, the counted ones too, show things on the
   between the surface and the tunnels, wasn't seen for four ticks or went farther than
   any does in a tick; a camera that's put somewhere; an animation that starts anew. An
   object's memory is often the next one's, so `MapObject::construct` tells of each.
-- **The ticks don't wait**: a frame that a tick would have to wait for lets it go first.
+- **The ticks don't wait**: a frame that a tick would have to wait for lets it go first,
+  and ticks that are behind go before any extra frame.
   `MOON_PACE` says how many waited all the same, and how long.
 - With 20 frames a second and in the replay harness there's none of this: the pictures
   are the original's. `MOON_BETWEEN=N` draws N between each two there, for the replays to
