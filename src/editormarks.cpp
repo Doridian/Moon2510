@@ -5,7 +5,7 @@
 #include "building.h"
 #include "region.h"
 
-extern "C" int __stdcall FUN_006c5a00(const RECT *tiles, int layer);
+extern "C" int __stdcall things_on_tiles(const RECT *tiles, int layer);
 
 // A tile's marks: five bits for the surface and five for the tunnels
 enum {
@@ -89,7 +89,7 @@ static __forceinline int is_free(const RECT &tiles, const int &footprint)
 static __forceinline int is_free_tile(const RECT &tiles)
 {
     int x = tiles.left, y = tiles.top;
-    if (!inside(g_current_level->edges, x, y) || FUN_006c5a00(&tiles, shown_layer()))
+    if (!inside(g_current_level->edges, x, y) || things_on_tiles(&tiles, shown_layer()))
         return 0;
     int layer = shown_layer();
     DWORD tile = g_tiles[y][x];

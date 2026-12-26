@@ -6,7 +6,7 @@
 
 extern "C" float g_screen_width_float;  // the screen's width and height
 extern "C" float g_screen_height_float;
-extern "C" int __stdcall FUN_0065c660(const char *file);
+extern "C" int __stdcall read_looks_file(const char *file);
 
 static bool g_wide;
 
@@ -26,10 +26,10 @@ bool wide_probe(const char *name)
 extern "C" int __stdcall probe_looks(const char *file)
 {
     if (!g_wide)
-        return FUN_0065c660(file);
+        return read_looks_file(file);
     float width = g_screen_width_float;
     g_screen_width_float = interface_width(width, g_screen_height_float);
-    int good = FUN_0065c660(file);
+    int good = read_looks_file(file);
     g_screen_width_float = width;
     return good;
 }

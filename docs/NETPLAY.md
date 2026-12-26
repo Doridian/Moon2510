@@ -35,7 +35,7 @@ bytes and the number of the player they're from.
 | kind | what | written by | carried out by |
 |---|---|---|---|
 | 0 | a command (`CommandMessage`) | `give_command` | `command_received` |
-| 1, 2 | a record of the production | `send_record_added`, `send_record_changed` | `FUN_004c99a0`, `FUN_004c9d00` |
+| 1, 2 | a record of the production | `send_record_added`, `send_record_changed` | `order_record_added`, `order_record_changed` |
 | 3 | a player's files (`PlayerFilesMessage`) | `send_player_files` | `player_files_received` |
 
 A command:
@@ -142,7 +142,7 @@ rest is trust. Machines that have drifted apart go on so, unnoticed.
 What the worlds' agreeing rests on:
 
 - `g_random_state`, the world's random numbers, starts at 1 on every machine
-  (`FUN_0063cc90`), and so do six numbers beside it. `g_second_random_state` is for marks on the
+  (`start_network_game`), and so do six numbers beside it. `g_second_random_state` is for marks on the
   ground and other looks, and may differ once a game runs.
 - The programs must be the same: the host's state begins with the id of its
   executable, and a guest with another one can't join. The kind of game, the
@@ -230,13 +230,13 @@ A connector of the port's fills in:
 | | |
 |---|---|
 | `send_to_others` | a message to all the others |
-| `FUN_00696a70`, `FUN_006969b0` | the next message, from any player or from one |
+| `next_setup_message`, `next_setup_message_of` | the next message, from any player or from one |
 | `put_player_out` | a player put out |
-| `FUN_00696c90`, `FUN_00696ad0`, `FUN_00696ea0` | the session's description read, set, and that of one found |
+| `read_session_description`, `set_session_description`, `read_found_session_description` | the session's description read, set, and that of one found |
 | `network_player_flags` | who is the host |
-| `g_turns_mutex`, `g_players_changed`, `DAT_00a3e9e0`, `g_own_player` | held while they look; something changed; the host was heard of; the own player |
+| `g_turns_mutex`, `g_players_changed`, `g_host_last_heard`, `g_own_player` | held while they look; something changed; the host was heard of; the own player |
 
-`FUN_00685330`, `FUN_006954b0` and `FUN_00695d60` belong to the matchmaker,
+`send_lobby_line`, `tell_lobby_of_game` and `tell_matchmaker_left` belong to the matchmaker,
 and can do nothing.
 
 The files sent beside the turns (`src/transfers.cpp`), the thread
@@ -293,7 +293,7 @@ may, seldom, cut short a wait of the game's thread that has just been in the lib
 
 **Host and hub.** A program that makes the session has the hub in it, and the session
 ends with it: the others are told so at once, or find out by the silence if it
-crashed. `moon2510-hub` runs without a game; there the first to join is the host, and
+crashed. Somebody put out just before is still told that. `moon2510-hub` runs without a game; there the first to join is the host, and
 when it goes, the lowest number still there is.
 
 ### What goes over the network
@@ -553,8 +553,9 @@ isn't compared any more.
 vehicles attack each other, and the other has to find and destroy the last.
 
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
-invite, a good one, long ones, one changed by single keys, a player put out, the new
-invite, the host that leaves. `--shots DIR` takes pictures; `--card --renderer vulkan` has
+invite, a good one, long ones, one changed by single keys, a guest that leaves before its
+page's first tick, a player put out, the new invite, the host that leaves, a guest that
+stands still for 45 seconds. `--shots DIR` takes pictures; `--card --renderer vulkan` has
 Vulkan draw them. There every session listens on 127.0.0.1, also with other computers
 allowed on the page.
 
@@ -636,7 +637,7 @@ One fault that this list used to have is none. The machine that decides reads
 the byte of `STATE_PAUSE` from the wrong place, where there's always 0; but no
 machine ever sends anything else, as a player pauses the game by an order.
 
-Two more lie outside the queue:
+Three more lie outside the queue:
 
 - **What's on a building's weapon taken off alone.** The construction dialog gives
   an order for it (0x157 with bit 2 and entry -1), and when the weapon has turned round,
@@ -644,7 +645,7 @@ Two more lie outside the queue:
   machines of a network game with it, as each carries the order out: its own code run in the
   emulator faults on reading that entry, or, if there's something to read there, on the
   object that wasn't made. A building whose weapon doesn't turn has the same fault in
-  `CActive::FUN_00410d60`, by the order itself. The port only takes it off, in both.
+  `CActive::change_weapon`, by the order itself. The port only takes it off, in both.
   `MOON_TAKE_OFF=TICK` (port/harness/device.cpp) has the harness do it with every
   building of a game: a mission's 15 weapons stay and lose what was on them. Without the
   mends the port crashes at the first, either way.
@@ -652,6 +653,12 @@ Two more lie outside the queue:
   it has compared the host's game with its own files, and one that was ready for
   one map stays so when the host takes another. The port's guest says so only
   once it has looked, at once then, and the host asks again after each change.
+- **Left before the host has named it.** A guest that goes back from the session's page
+  looks for itself among the players of the host's last state, and leaves the session if it's
+  there. In the page's first two ticks it has read none yet, and one without a place on the map
+  is never among them. It went back all the same but stayed connected, silent, until the host put it
+  out after 45 seconds, and that made the invite no good for anybody. The port's
+  guest leaves in any case.
 
 The new host is the hub's to name.
 
@@ -783,8 +790,8 @@ stands in its way, read in the code and not tried:
 - **The level shown isn't the same on all machines.** `g_current_level` is the
   level being worked on. `tick_world` sets it for each level in turn, but
   leaves it at the one shown (`current_view_level`) at its end, and the next
-  tick calls `FUN_005715a0`, `FUN_004b55c0`, each player's `FUN_0046df20` and
-  `FUN_00571440` before it sets it again; the turns' orders are carried out then
+  tick calls `save_last_when_due`, `age_search_budgets`, each player's `tick` and
+  `tick_campaign` before it sets it again; the turns' orders are carried out then
   too. What these read by `g_current_level` would differ between machines. With
   one level it can't. What an order can reach reads it in the ways' bounds
   (`src/regionways.cpp`), the ground under a site (`src/site.cpp`), `src/unitroot.cpp`,

@@ -62,11 +62,12 @@
 extern "C" DWORD g_turn_flags;
 extern "C" PlayersArray g_session_players;
 extern "C" unsigned g_world_tick;
-extern "C" PlacedObject *__stdcall FUN_0054c2a0(int number);     // an object by its number
+extern "C" PlacedObject *__stdcall object_by_number(int number);  // an object by its number
 extern "C" int g_turn_number, g_next_turn, g_ticks_left_in_turn, g_ticks_to_next_message, g_next_order_number;
 extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn, g_turns;
-extern "C" int __stdcall FUN_00657b80(const WCHAR *text);  // the game ended, after a text if there's one
+extern "C" int __stdcall end_game_with_text(const WCHAR *text);  // the game ended, after a text if there's
+                                                                 // one
 extern "C" int g_view_layout;           // 4 and up: no level is shown
 
 static int number(const char *name, int none)
@@ -133,7 +134,7 @@ static FILE *kinds_file()
 
 static int number_of(CountedObject *object)
 {
-    return object && (object->class_bits() & 1) == 1 ? ((PlacedObject *)object)->LS_0054c0a0() : 0;
+    return object && (object->class_bits() & 1) == 1 ? ((PlacedObject *)object)->get_object_number() : 0;
 }
 
 static void write_order(const char *what, PlayerPart *part, UnitCommand *command, const ObjectArray *objects)
@@ -146,7 +147,7 @@ static void write_order(const char *what, PlayerPart *part, UnitCommand *command
     else {
         for (BYTE parameter : command->parameters)
             fprintf(file, " %02x", parameter);
-        fprintf(file, " %x %x %x", command->parameter, command->field_1c, command->field_20);
+        fprintf(file, " %x %x %x", command->parameter, command->entry, command->second_entry);
     }
     fprintf(file, " at %x for", number_of(command->target_object));
     for (int i = 0; objects && i < objects->count; i++)
@@ -282,8 +283,8 @@ static void give_each_kind(Units &own)
     for (BYTE &parameter : command->parameters)
         parameter = (BYTE)chance(256);
     command->parameter = chance(0x10000) << 16 | chance(0x10000);
-    command->field_1c = some_entry();
-    command->field_20 = some_entry();
+    command->entry = some_entry();
+    command->second_entry = some_entry();
     if (chance(2))
         hold(command->target_object, (CountedObject *)own.any());
     write_order("given", g_interface->part, command, g_interface->selected[g_interface->level_index].array);
@@ -331,7 +332,7 @@ static unsigned state_of(CActive *unit)
 static void look_at_effects()
 {
     for (Looked &one : g_looked) {
-        CountedObject *has = one.type ? FUN_0054c2a0(one.unit) : 0;
+        CountedObject *has = one.type ? object_by_number(one.unit) : 0;
         if (has && is_unit((GridObject *)has)) {
             const UnitCommand *command = is_kind_of((GridObject *)has, OBJECT_VEHICLE)
                 ? (const UnitCommand *)static_cast<Vehicle *>(has)->command_in_hand.get() : 0;
@@ -339,7 +340,7 @@ static void look_at_effects()
         }
         if (!one.type || g_world_tick - one.tick < (unsigned)EFFECT_TICKS)
             continue;
-        CountedObject *object = FUN_0054c2a0(one.unit);
+        CountedObject *object = object_by_number(one.unit);
         if (object && is_unit((GridObject *)object)) {
             g_effects[one.type].given++;
             g_effects[one.type].taken += one.taken;
@@ -448,7 +449,7 @@ static void give_some_order()
                                                                  : COMMAND_SET_REPEAT_PRODUCTION_MODE;
         look_later(type, building);
         if (type == COMMAND_PRODUCE) {
-            g_interface->FUN_0048d450(some_record(building)->record_id, 1);
+            g_interface->give_produce_command(some_record(building)->record_id, 1);
             return;
         }
         UnitCommand *command = make_command(type);
@@ -629,7 +630,7 @@ static void say_how_it_ends()
     if (could_end && !can_end) {
         char said[100];
         sprintf(said, "tick %u: the game ends for this player: %s\n", g_world_tick,
-                g_interface->part->get_level()->mission->field_78 ? "victory" : "defeat");
+                g_interface->part->get_level()->mission->result ? "victory" : "defeat");
         say(said);
     }
     could_end = can_end;
@@ -648,7 +649,7 @@ static void leave_in_time()
         return;
     left = true;
     say("the game is left\n");
-    FUN_00657b80(0);
+    end_game_with_text(0);
 }
 
 bool net_game_draws()

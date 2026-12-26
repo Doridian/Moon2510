@@ -1,7 +1,8 @@
-// The music: which track is played, by the kinds of the race's in the
-// parameters' music entries (the schema's CMusicPackData). In a level the
-// game's LevelMusic (src/game.h) goes from one to the next; around it
-// play_race_music and 0x4b8f50 play one track again and again.
+// The music: which track is played. The parameters' music entries (the schema's
+// CMusicPackData) have a race's tracks, by when they're for. In a level the
+// game's LevelMusic (src/game.h) goes from one to the next; outside of one
+// play_race_music and play_result_music play one track again and again. src/sound.cpp
+// plays them.
 #include <windows.h>
 #include "address.h"
 #include "game.h"
@@ -10,48 +11,53 @@
 #include "names.h"
 #include "console.h"
 #include "gamestate.h"
+#include "playing.h"
 
 // A music entry's values (0x4c bytes). The group's first is the menus', one
 // for each race follows. Tracks are named by their file.
 struct MusicValues {
     ADDRESS_FIELD(const char) menu_track;  // the menus'; the rest is for a race:
-    ADDRESS_FIELD(const char) field_4;  // the one play_race_music plays
-    ADDRESS_FIELD(const char) field_8;  // the two 0x4b8f50 chooses from
-    ADDRESS_FIELD(const char) field_c;
-    ADDRESS_FIELD(const char) day_tracks[5];  // kind 1: by day
-    ADDRESS_FIELD(const char) night_tracks[5];  // kind 2: by night
-    ADDRESS_FIELD(const char) asked_tracks[5];  // kind 3: once asked for
+    ADDRESS_FIELD(const char) race_track;  // the one play_race_music plays
+    ADDRESS_FIELD(const char) lost_track;  // with the statistics of a game that's lost,
+    ADDRESS_FIELD(const char) won_track;  // and of another
+    ADDRESS_FIELD(const char) day_tracks[5];  // TRACKS_DAY
+    ADDRESS_FIELD(const char) night_tracks[5];  // TRACKS_NIGHT
+    ADDRESS_FIELD(const char) asked_tracks[5];  // TRACKS_ASKED
 };
 
-extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
-extern "C" unsigned g_world_tick;       // the tick
-extern "C" int g_ticks_a_second;        // ticks a second
+// The kinds of a level's tracks (LevelMusic::playing_kind; 0: none plays)
+enum {
+    TRACKS_DAY = 1,
+    TRACKS_NIGHT = 2,
+    TRACKS_ASKED = 3                    // once LevelMusic::ask_for_third_kind is called
+};
+
+extern "C" int g_game_state;            // src/gamestate.h: below GAME_EDITOR a game is shown
+extern "C" unsigned g_world_tick;
+extern "C" int g_ticks_a_second;
 
 extern "C" int g_has_music;             // whether there's music (the console's
                                         // Sound.PlayMusic)
 extern "C" int g_playing_race;          // the race whose track play_race_music plays, 0 the menus'
-extern "C" volatile int g_track_repeats;  // the track is played again when it ends (volatile:
-                                        // the original keeps each store where it is)
-extern "C" volatile int g_track_to_stop;         // it's to stop
-extern "C" volatile int g_track_plays;           // one plays
+// The sound's (src/sound.cpp; volatile: its thread reads and sets them)
+extern "C" volatile int g_track_repeats;  // the track is played again when it ends
+extern "C" volatile int g_track_to_stop;  // it's to stop
+extern "C" volatile int g_track_plays;  // one plays
 
-extern "C" int __stdcall play_track_next(const char *file);  // a track played
-extern "C" void __stdcall stop_track_at_once();  // and stopped
-extern "C" void __stdcall play_race_music(int race);
 
-// The music group's entry of a race; of the menus
+// The music group's entry of a race (1 to 3); and of the menus
 static __forceinline const MusicValues *tracks_of(const int &race)
 {
-    int id = (g_parameters.FUN_004ba710(0xf) & 0xffff0000) + race - 1;
+    int id = (g_parameters.special_entry_id(0xf) & 0xffff0000) + race - 1;
     return (const MusicValues *)g_parameters.values(id);
 }
 static __forceinline const MusicValues *menu_tracks()
 {
-    int id = g_parameters.FUN_004ba710(0xf);
+    int id = g_parameters.special_entry_id(0xf);
     return (const MusicValues *)g_parameters.values(id);
 }
 
-// --- the console's variable -------------------------------------------------
+// --- the console's command -------------------------------------------------
 
 extern "C" void __stdcall play_music_command(int on)
 {
@@ -76,10 +82,10 @@ extern "C" void __stdcall play_music_command(int on)
     }
 }
 
-extern "C" int DAT_0076cce0;            // whether it was taken
-extern "C" void FUN_004b8560()
+extern "C" int g_sound_play_music_added;  // whether the console has it
+extern "C" void add_sound_play_music_command()
 {
-    DAT_0076cce0 = Command().set_int_function("Sound.PlayMusic", play_music_command)->add();
+    g_sound_play_music_added = Command().set_int_function("Sound.PlayMusic", play_music_command)->add();
 }
 
 // --- a level's --------------------------------------------------------------
@@ -188,8 +194,9 @@ void LevelMusic::ask_for_third_kind()
     asked_tick = g_world_tick;
 }
 
-// Kind 3 as it's asked for, and again within 19 seconds of it; else by the
-// time of the day, which is 0x4000 ticks
+// A tick of the music, which looks every 60. A track that's asked for is played
+// at once; when one ends another of those follows, if the last was asked for in
+// the 19 seconds before, else one by the time of the day (of 0x4000 ticks)
 void LevelMusic::tick_music()
 {
     if (g_has_music) {
@@ -197,29 +204,29 @@ void LevelMusic::tick_music()
             ticks_to_look = 60;
             if (!g_track_plays)
                 playing_kind = 0;
-            if (third_kind_asked && playing_kind != 3)
-                play_next_of_kind(3);
+            if (third_kind_asked && playing_kind != TRACKS_ASKED)
+                play_next_of_kind(TRACKS_ASKED);
             third_kind_asked = 0;
             if (playing_kind == 0) {
                 int seconds = (g_world_tick - asked_tick) / g_ticks_a_second;
                 if (asked_tick != -1 && seconds > 0 && seconds < 20) {
-                    play_next_of_kind(3);
+                    play_next_of_kind(TRACKS_ASKED);
                     return;
                 }
                 int time = g_world_tick >> 6 & 0xff;
                 if (time >= 0x40 && time <= 0xca)
-                    play_next_of_kind(1);
+                    play_next_of_kind(TRACKS_DAY);
                 else
-                    play_next_of_kind(2);
+                    play_next_of_kind(TRACKS_NIGHT);
             }
         } else
             ticks_to_look--;
     }
 }
 
-// A track played, its file named by the program's resource: the name is
-// taken as the call is made, after the empty string. then is done before the
-// file's name is let go of.
+// A track played, whose file's path the program's resource 0x1901 makes of its
+// name. then is done before the path is let go of. (A macro, for the original
+// does it in this order: the name is read after the empty text is made)
 #define PLAY(name, then)                                                        \
     {                                                                           \
         ByteText file, made, empty;                                             \
@@ -235,15 +242,16 @@ void LevelMusic::tick_music()
         file.release();                                                         \
     }
 
-// The next of the kind; the last of kind 3 once more first
+// The next track of a kind (TRACKS_*). One that was asked for is played twice
+// before the next of those
 void LevelMusic::play_next_of_kind(int kind)
 {
     ByteText name;
     name.init();
     int next;
     switch (kind) {
-    case 1:
-        last_kind = 1;
+    case TRACKS_DAY:
+        last_kind = TRACKS_DAY;
         times_in_row = 0;
         next = (last_of_first_kind + 1) % first_kind_count;
         track = next;
@@ -251,8 +259,8 @@ void LevelMusic::play_next_of_kind(int kind)
         if (tracks->day_tracks[track])
             name.assign(tracks->day_tracks[track]);
         break;
-    case 2:
-        last_kind = 2;
+    case TRACKS_NIGHT:
+        last_kind = TRACKS_NIGHT;
         times_in_row = 0;
         next = (last_of_second_kind + 1) % second_kind_count;
         track = next;
@@ -260,8 +268,8 @@ void LevelMusic::play_next_of_kind(int kind)
         if (tracks->night_tracks[track])
             name.assign(tracks->night_tracks[track]);
         break;
-    case 3:
-        if (last_kind == 3 && times_in_row < 1 && track != -1 && track < third_kind_count) {
+    case TRACKS_ASKED:
+        if (last_kind == TRACKS_ASKED && times_in_row < 1 && track != -1 && track < third_kind_count) {
             times_in_row++;
             next = track;
         } else {
@@ -270,7 +278,7 @@ void LevelMusic::play_next_of_kind(int kind)
         }
         track = next;
         last_of_third_kind = next;
-        last_kind = 3;
+        last_kind = TRACKS_ASKED;
         if (tracks->asked_tracks[track])
             name.assign(tracks->asked_tracks[track]);
         break;
@@ -297,8 +305,8 @@ extern "C" void __stdcall play_race_music(int race)
         g_playing_race = race;
         const MusicValues *tracks = tracks_of(g_playing_race);
         g_track_repeats = 1;
-        if (tracks->field_4)
-            PLAY(tracks->field_4, (void)0)
+        if (tracks->race_track)
+            PLAY(tracks->race_track, (void)0)
     } else {
         g_playing_race = 0;
         const MusicValues *tracks = menu_tracks();
@@ -308,8 +316,8 @@ extern "C" void __stdcall play_race_music(int race)
     }
 }
 
-// The same with one of a race's two others
-extern "C" void __stdcall FUN_004b8f50(int race, int first)
+// The same with the track for a game that's lost, or for one that isn't
+extern "C" void __stdcall play_result_music(int race, int lost)
 {
     if (!g_has_music)
         return;
@@ -317,8 +325,8 @@ extern "C" void __stdcall FUN_004b8f50(int race, int first)
         g_playing_race = -1;
         const MusicValues *tracks = tracks_of(race);
         g_track_repeats = 1;
-        if (first ? tracks->field_8 : tracks->field_c)
-            PLAY(first ? tracks->field_8 : tracks->field_c, (void)0)
+        if (lost ? tracks->lost_track : tracks->won_track)
+            PLAY(lost ? tracks->lost_track : tracks->won_track, (void)0)
     } else {
         const MusicValues *tracks = menu_tracks();
         g_track_repeats = 1;

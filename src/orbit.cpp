@@ -1,6 +1,6 @@
-// The vehicles a player's parts order from orbit (OrderedVehicle, the
-// player's +0xd4 and +0xe8; 0x472760 goes through them each tick): how
-// they're made, copied and kept.
+// The vehicles a player's parts order from orbit (OrderedVehicle; the
+// player's ordered_vehicles and, once sent, orders_on_their_way): how they're
+// made, copied and kept.
 #include <windows.h>
 #include <string.h>
 #include "player.h"
@@ -12,26 +12,12 @@
 #include "game.h"
 #include "params.h"
 #include "stream.h"
+#include "buildingkind.h"
 #include "commandnumbers.h"
+#include "orbitorders.h"
+#include "levels.h"
 
 #pragma inline_depth(255)
-
-extern "C" WORD g_ground_height[256][256];  // the ground's height, by tile
-extern "C" Level *g_current_level;          // the level whose part is in turn
-
-static __forceinline void destruct_elements(OrderedVehicle *elements, int count)
-{
-    for (; count; count--, elements++)
-        elements->deleting_destructor(0);
-}
-
-static __forceinline void construct_elements(OrderedVehicle *elements, int count)
-{
-    memset((void *)elements, 0, count * sizeof *elements);
-    for (; count; count--, elements++)
-        if (elements)
-            elements->construct_empty();
-}
 
 // A slot set to an object, held, and the one before let go of
 template <class T>
@@ -45,11 +31,11 @@ static __forceinline void set(T *&slot, T *object)
 }
 
 // The constructor for a command's order: what it costs, how long it takes
-// (longer to ground that's high: +0x34) and how much room, from the vehicle's
+// (longer to ground that's high) and how much room, from the vehicle's
 // entry. Without a command, for a vehicle there already: paid for, and half as
 // long down
 OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part,
-                                          CountedObject *orderer, int a, int b, int c, int d,
+                                          CountedObject *orderer, int before_x, int before_y, int after_x, int after_y,
                                           int empty)
 {
     this->command = 0;
@@ -58,13 +44,13 @@ OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part
     set(this->command, command);
     paying_part = part;
     set(ordered_by, orderer);
-    field_24 = a;
-    field_28 = b;
-    field_2c = c;
-    field_30 = d;
+    joined_wall_x = before_x;
+    joined_wall_y = before_y;
+    other_wall_x = after_x;
+    other_wall_y = after_y;
     if (!empty && command) {
         Transport *vehicle =
-            (Transport *)make_map_object(command->field_1c, part, 1);
+            (Transport *)make_map_object(command->entry, part, 1);
         const DWORD *values = vehicle->entry_values;
         if (vehicle->is_one_tile)
             room_taken = 1;
@@ -73,8 +59,9 @@ OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part
         cost = values[0x10 / 4];
         is_paid = 0;
         int kind = values[0x7c / 4];
-        if (kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
-            if (kind == 0x1b)
+        if (kind != BUILDING_GENERATOR && kind != BUILDING_SOLAR_BATTERY && kind != BUILDING_SILO
+            && kind != BUILDING_PLASMA_CANNON) {
+            if (kind == BUILDING_LASER_WALL)
                 payment_reason = 7;
             else
                 payment_reason = 5;
@@ -145,16 +132,16 @@ static __forceinline void copy_order(OrderedVehicle *to, const OrderedVehicle *f
     to->is_paid = from->is_paid;
     to->payment_reason = from->payment_reason;
     to->wait_ticks = from->wait_ticks;
-    to->field_24 = from->field_24;
-    to->field_28 = from->field_28;
-    to->field_2c = from->field_2c;
-    to->field_30 = from->field_30;
+    to->joined_wall_x = from->joined_wall_x;
+    to->joined_wall_y = from->joined_wall_y;
+    to->other_wall_x = from->other_wall_x;
+    to->other_wall_y = from->other_wall_y;
     to->travel_ticks = from->travel_ticks;
     to->vehicle_count = from->vehicle_count;
 }
 
 // Its operator =
-OrderedVehicle *OrderedVehicle::FUN_00474cd0(const OrderedVehicle *from)
+OrderedVehicle *OrderedVehicle::assign(const OrderedVehicle *from)
 {
     copy_order(this, from);
     return this;
@@ -163,14 +150,6 @@ OrderedVehicle *OrderedVehicle::FUN_00474cd0(const OrderedVehicle *from)
 void OrderedVehicleArray::set_size(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
-}
-
-// An order made in a function let go of, inline
-static __forceinline void destruct(OrderedVehicle *order)
-{
-    set_vftable(order, &OrbitOrderVtable::vftable);
-    let_go(order->ordered_by);
-    let_go(order->command);
 }
 
 // One added at the end, inline
@@ -182,14 +161,14 @@ static __forceinline void add(OrderedVehicleArray *orders, const OrderedVehicle 
 }
 
 // An entry ordered for a building's part, to a place
-void Player::FUN_00472170(CActive *building, int entry, int x, int y, int angle)
+void Player::order_from_orbit(CActive *building, int entry, int x, int y, int angle)
 {
     UnitCommand *command = make_command(COMMAND_BUILD_FROM_ORBIT);
     command->parameters[0] = x;
     command->parameters[1] = y;
     command->parameters[2] = 0;
     command->parameters[3] = angle;
-    command->field_1c = entry;
+    command->entry = entry;
     PlayerPart *part = building->player_part();
     OrderedVehicle order;
     add(&ordered_vehicles, order.construct(command, part, building,
@@ -208,8 +187,8 @@ static __forceinline int part_index(Player *player, PlayerPart *part)
 
 // An order's vehicle, or the orderer itself without a command, sent by a
 // carrier of its entry's: how many went counted, and the order kept among those on their way
-int Player::FUN_00472340(UnitCommand *command, PlayerPart *part,
-                         CountedObject *orderer, int a, int b, int c, int d)
+int Player::send_ordered_vehicle(UnitCommand *command, PlayerPart *part,
+                                 CountedObject *orderer, int before_x, int before_y, int after_x, int after_y)
 {
     int x, y, angle, entry;
     const ParameterValue *values;
@@ -217,7 +196,7 @@ int Player::FUN_00472340(UnitCommand *command, PlayerPart *part,
         x = command->parameters[0];
         y = command->parameters[1];
         angle = command->parameters[3] << 6;
-        entry = command->field_1c;
+        entry = command->entry;
         values = g_parameters.values(entry);
     } else if (orderer) {
         CActive *vehicle = static_cast<CActive *>(orderer);
@@ -233,13 +212,13 @@ int Player::FUN_00472340(UnitCommand *command, PlayerPart *part,
     g_current_level = part->get_level();
     BuildingTransport *carrier =
         (BuildingTransport *)(CActive *)make_map_object(values[0xc8 / 4].word, part, 1);
-    int count = carrier->FUN_00555b30(x, y, angle, entry, orderer, a, b, c, d);
+    int count = carrier->give_order(x, y, angle, entry, orderer, before_x, before_y, after_x, after_y);
     int sent;
     if (count > 0) {
         vehicles_awaited += count;
         vehicles_awaited_by_level[part_index(this, carrier->player_part())] += count;
         OrderedVehicle order;
-        add(&orders_on_their_way, order.construct(command, part, orderer, a, b, c, d, 1));
+        add(&orders_on_their_way, order.construct(command, part, orderer, before_x, before_y, after_x, after_y, 1));
         ::destruct(&order);
         sent = 1;
     } else {
@@ -250,7 +229,7 @@ int Player::FUN_00472340(UnitCommand *command, PlayerPart *part,
     return sent;
 }
 
-int OrderedVehicleArray::FUN_00473bc0(Stream *stream)
+int OrderedVehicleArray::read(Stream *stream)
 {
     int size = 0;
     int grow = 0;
@@ -267,7 +246,7 @@ int OrderedVehicleArray::FUN_00473bc0(Stream *stream)
     for (int i = 0; i < size; i++) {
         OrderedVehicle order;
         order.construct_empty();
-        FUN_0046b830(stream, &order);
+        read_ordered_vehicle(stream, &order);
         add(this, &order);
         ::destruct(&order);
     }
@@ -277,9 +256,9 @@ int OrderedVehicleArray::FUN_00473bc0(Stream *stream)
 // Money a vehicle brought to orbit counted; the player's told of it, with the
 // next of its race's five messages, after as many times as the vehicle's
 // entry says (half as many the first time)
-void Player::FUN_00471490(CActive *a)
+void Player::money_brought_to_orbit(CActive *transport)
 {
-    MoneyTransport *vehicle = static_cast<MoneyTransport *>(a);
+    MoneyTransport *vehicle = static_cast<MoneyTransport *>(transport);
     money_sent_to_orbit += vehicle->money;
     orbit_send_count++;
     orbit_transport_out = 0;
@@ -288,7 +267,7 @@ void Player::FUN_00471490(CActive *a)
     if ((!orbit_send_count_told && orbit_send_count >= (int)vehicle->entry_values[0x8c / 4] / 2)
         || orbit_send_count - orbit_send_count_told >= (int)vehicle->entry_values[0x8c / 4]) {
         orbit_send_count_told = orbit_send_count;
-        int id = (g_parameters.FUN_004ba710(0x10) & 0xffff0000) + race - 1;
+        int id = (g_parameters.special_entry_id(0x10) & 0xffff0000) + race - 1;
         const ParameterValue *messages = g_parameters.values(id);
         ByteText text;
         text.init();

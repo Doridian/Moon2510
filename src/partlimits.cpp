@@ -8,7 +8,7 @@
 #include "player.h"
 #include "level.h"
 
-// EnableCommand's: the types forbidden are kept in order in +0x288
+// A type of command allowed or forbidden: those forbidden are kept, in order
 void PlayerPart::enable_command_type(int type, int enabled)
 {
     if (enabled) {
@@ -23,19 +23,19 @@ void PlayerPart::enable_command_type(int type, int enabled)
 }
 
 // IsCommandDisabled's
-int PlayerPart::LS_004d0ed0(int type)
+int PlayerPart::is_command_disabled(int type)
 {
     return disabled_commands.index_of(type) != -1;
 }
 
 // IsCommandEnabled's
-int PlayerPart::LS_004d0f60(int type)
+int PlayerPart::is_command_enabled(int type)
 {
     return disabled_commands.index_of(type) == -1;
 }
 
 // SetBuildingTypeRecyclePercent's; type -1 is all of them
-void PlayerPart::LS_004d0ff0(int type, BYTE percent)
+void PlayerPart::set_building_type_recycle_percent(int type, BYTE percent)
 {
     if (type == -1)
         memset(building_recycle_percents, percent, sizeof building_recycle_percents);
@@ -44,7 +44,7 @@ void PlayerPart::LS_004d0ff0(int type, BYTE percent)
 }
 
 // GetBuildingTypeRecyclePercent's
-int PlayerPart::LS_004d1040(int type)
+int PlayerPart::get_building_type_recycle_percent(int type)
 {
     if (type >= 0 && type < (int)sizeof building_recycle_percents)
         return building_recycle_percents[type];
@@ -52,21 +52,21 @@ int PlayerPart::LS_004d1040(int type)
 }
 
 // SetDefaultUnitsRecyclePercent's
-void PlayerPart::LS_004d1070(BYTE percent)
+void PlayerPart::set_unit_recycle_percent(BYTE percent)
 {
     unit_recycle_percent = percent;
 }
 
 // GetDefaultUnitsRecyclePercent's
-int PlayerPart::LS_004d1080()
+int PlayerPart::get_unit_recycle_percent()
 {
     return unit_recycle_percent;
 }
 
-// Whether a tile is within +0x2c8 tiles of the starting place of the player
-// or of a friend with a part here (of the last with one, for a friend
-// without; of the tile itself before any); always, for a player whose +0x4c
-// is 0x10
+// Whether a tile is within so many tiles (the script says how many) of the
+// starting place of the player or of a friend with a part here (of the last
+// with one, for a friend without; of the tile itself before any); always, for
+// the neutral player
 int PlayerPart::is_near_starting_place(int x, int y, int)
 {
     if (player->control == 0x10)

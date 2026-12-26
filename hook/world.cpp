@@ -10,8 +10,8 @@ PLACED(MapObject, position, 0x24);
 PLACED(MapObject, heading, 0x2a);
 PLACED(MapObject, parent, 0x30);
 PLACED(CActive, object_number, 0x64);
-PLACED(CActive, kept_timed_flags, 0xc7);
-PLACED(CActive, held_target, 0xcc);
+PLACED(CActive, kept_sounds, 0xc7);
+PLACED(CActive, last_shooter, 0xcc);
 PLACED(CActive, command, 0xd4);
 PLACED(CActive, command_flags, 0xd8);
 PLACED(CActive, commands, 0xdc);
@@ -145,8 +145,8 @@ UnitCommand *new_command(WORD type, const BYTE *params, GridObject *target)
     c->field_16[0] = params[6];
     c->field_16[1] = params[7];
     c->parameter = dword_at(params + 8);
-    c->field_1c = (int)dword_at(params + 12);
-    c->field_20 = (int)dword_at(params + 16);
+    c->entry = (int)dword_at(params + 12);
+    c->second_entry = (int)dword_at(params + 16);
     hold(c->target_object, (CountedObject *)target);
     return c;
 }
@@ -158,8 +158,8 @@ void command_params(const UnitCommand *c, BYTE *params)
     params[6] = c->field_16[0];
     params[7] = c->field_16[1];
     put_dword(params + 8, c->parameter);
-    put_dword(params + 12, (DWORD)c->field_1c);
-    put_dword(params + 16, (DWORD)c->field_20);
+    put_dword(params + 12, (DWORD)c->entry);
+    put_dword(params + 16, (DWORD)c->second_entry);
 }
 
 void give_command(GridObject *object, UnitCommand *command)

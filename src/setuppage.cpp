@@ -11,12 +11,14 @@
 #include "names.h"
 #include "progress.h"
 #include "turnflags.h"
+#include "controlflags.h"
+#include "windowmessages.h"
 
 extern "C" int g_resource_load;         // the resources are shown in steps of the first,
 extern "C" int g_money_per_load;        // as the second each
 extern "C" const WCHAR g_guest_number_format[];  // and written like this
 extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
-extern "C" int __stdcall FUN_00464530(const GameStart *settings);
+extern "C" int __stdcall start_game(const GameStart *settings);
 
 // Whether the players' races are given by the map: the box is on and the
 // script of the game's kind lets it
@@ -117,7 +119,7 @@ void GameSetup::choose_map(Dialog *page, int index)
         copy.tile_set_id = chosen_map.tile_set_id;
         copy.tile_set_file.copy(&chosen_map.tile_set_file);
         copy.tile_set_first_byte = chosen_map.tile_set_first_byte;
-        map_headers.at(map_ids.FUN_00458ea0(index))->assign(copy);
+        map_headers.at(map_ids.at(index))->assign(copy);
         drop_header(copy);
     }
     look_up_text(&text, chosen_map.tile_set_file.buffer->text);
@@ -185,15 +187,15 @@ void GameSetup::choose_kind(Dialog *page, int kind)
         box(page, CHOICE_TITLES_ID + shown)->set_shown(0);
     }
     ComboList *maps = (ComboList *)page->control(MAPS_ID);
-    if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0)
+    if (!(maps->control_flags & LIST_SELECTION) && maps->selected_line >= 0)
         show_races(page);
 }
 
 void GameSetup::choose_option(Dialog *page, int which, int state)
 {
-    FUN_006ce280(game_script, which + FIRST_CHOICE, state);
+    call_script_handler_with(game_script, which + FIRST_CHOICE, state);
     ComboList *maps = (ComboList *)page->control(MAPS_ID);
-    if (!(maps->control_flags & 0x300000) && maps->selected_line >= 0) {
+    if (!(maps->control_flags & LIST_SELECTION) && maps->selected_line >= 0) {
         show_races(page);
         Text text;
         show_resources(page, &text);
@@ -235,11 +237,11 @@ __forceinline void GameSetup::empty()
     player_files.set_size(0, -1, 1);
 }
 
-extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned id, int param)
+extern "C" int __stdcall skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     GameSetup &setup = g_game_setup;
     switch (message) {
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case 0xa1:
             setup.leave_script();
@@ -259,7 +261,7 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
         }
         }
         break;
-    case 1:
+    case TOLD_OPENED:
         setup.flags = 0;
         if (!setup.fill_setup_page(page, 0)) {
             setup.flags = 0x200;
@@ -268,15 +270,15 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
             setup.choose_map_alone(page, 0);
         }
         break;
-    case 2:
+    case TOLD_CLOSED:
         if (setup.flags) {
             setup.flags = 0;
             setup.game_script = 0;
-            FUN_00464530(&setup.game_start);
+            start_game(&setup.game_start);
         }
         setup.empty();
         break;
-    case 5: {
+    case TOLD_COMBO_CHOSEN: {
         int line = box(page, id)->list->selection();
         if (id >= GameSetup::PLAYERS_ID
             && id < GameSetup::PLAYERS_ID + GameSetup::PLACES)
@@ -287,13 +289,13 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
             setup.choose_kind(page, line);
         break;
     }
-    case 0x11:
+    case TOLD_LINE_CHOSEN:
         if (id == MAPS_ID)
             setup.choose_map_alone(page, param);
         break;
-    case 0x113:
+    case WM_TIMER:
         if (setup.flags & 0x200) {
-            page->message(0, 0xa1, 0);
+            page->message(TOLD_USED, 0xa1, 0);
             setup.flags = 0;
         }
         break;
@@ -306,13 +308,12 @@ extern "C" int __stdcall FUN_0063bc30(Dialog *page, unsigned message, unsigned i
 extern "C" int g_turn_flags;            // bits: 0-3 the machine is 4 the host or 5 a guest;
                                         // 20 the player's name is of bytes
 extern "C" ByteText g_player_name_bytes;  // that name, of bytes
-extern "C" WideText g_default_computer_name;  // and of UTF-16
-extern "C" const char g_empty_text[];   // an empty text
-extern "C" const WCHAR DAT_007454d0[];  // between who says it and what's said
+extern "C" WideText g_player_name;            // and of UTF-16
+extern "C" const WCHAR g_colon_text[];  // between who says it and what's said
 // A line said to the players given by their bits, or to one
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
-extern "C" void __stdcall FUN_00685330(const char *command);    // a line with a / before it
-extern "C" void FUN_00680bb0();         // the connection's messages taken
+extern "C" void __stdcall send_lobby_line(const char *command);  // a line with a / before it
+extern "C" void take_connection_messages();  // the connection's messages taken
 
 enum {
     MACHINE = 0xf, MACHINE_HOST = 4, MACHINE_GUEST = 5,
@@ -336,7 +337,7 @@ static __forceinline void say(Dialog *page)
         typed.to_bytes(&bytes);
         ByteText command;
         command.copy(&bytes);
-        FUN_00685330(command.buffer->text);
+        send_lobby_line(command.buffer->text);
         command.release();
         bytes.release();
         bytes.buffer = 0;
@@ -349,14 +350,14 @@ static __forceinline void say(Dialog *page)
         if (g_turn_flags & TURNS_LOBBY) {
             bytes.copy(&g_player_name_bytes);
         } else {
-            own.copy(&g_default_computer_name);
+            own.copy(&g_player_name);
             own.to_bytes(&bytes);
         }
         WideText name;
         bytes.to_wide(&name);
         WideText both;
         WideText whole;
-        line.ref(join_wide_texts(&whole, join_wide_text_and_characters(&both, &name, DAT_007454d0), &typed));
+        line.ref(join_wide_texts(&whole, join_wide_text_and_characters(&both, &name, g_colon_text), &typed));
         whole.release();
         whole.buffer = 0;
         both.release();
@@ -374,19 +375,19 @@ static __forceinline void say(Dialog *page)
 int moon_host_page_chosen(int id);      // a button of the port's on the host's page (port/net/pages.cpp)
 #endif
 
-extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned id, int param)
+extern "C" int __stdcall network_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
 {
     GameSetup &setup = g_game_setup;
 #ifdef PORT
-    if (message == 0 && moon_host_page_chosen(id))
+    if (message == TOLD_USED && moon_host_page_chosen(id))
         return 0;
     if (message == WM_KEYUP && (BYTE)param == VK_ESCAPE) {
-        page->message(0, 0x85, 0);      // back, as its button does
+        page->message(TOLD_USED, 0x85, 0);  // back, as its button does
         return 0;
     }
 #endif
     switch (message) {
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case 0x85:
             if (!setup.leave_session(page))
@@ -409,7 +410,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
             break;
         }
         break;
-    case 1:
+    case TOLD_OPENED:
         setup.end_reason = 7;
         setup.message_buffer = (BYTE *)allocate_cleared(0x104);
         if (!setup.message_buffer) {
@@ -427,10 +428,10 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         else if ((g_turn_flags & MACHINE) == MACHINE_GUEST)
             setup.show_joined_session(page);
         break;
-    case 2:
+    case TOLD_CLOSED:
         setup.leave_page(page);
         break;
-    case 5: {
+    case TOLD_COMBO_CHOSEN: {
         if (setup.flags & 0x100)
             break;
         int line = box(page, id)->list->selection();
@@ -464,15 +465,15 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         }
         break;
     }
-    case 0x11:
+    case TOLD_LINE_CHOSEN:
         if (id == MAPS_ID)
             setup.host_map_changed(page, param);
         break;
-    case 0x14:
-        FUN_00680bb0();
+    case TOLD_SLID:
+        take_connection_messages();
         setup.tell_session_opened(page);
         break;
-    case 0x113:
+    case WM_TIMER:
         if (!setup.show_received_lines(page))
             break;
         if ((g_turn_flags & MACHINE) == MACHINE_GUEST) {
@@ -482,7 +483,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
             setup.host_tick(page);
         }
         break;
-    case 0x210:
+    case TOLD_PRESSED_ANYWHERE:
         if (setup.flags & 0x100)
             break;
         if ((g_turn_flags & MACHINE) != MACHINE_GUEST)
@@ -493,7 +494,7 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
         if (!setup.ask_for_place(page, id - GameSetup::PLAYERS_ID))
             return 0;
         break;
-    case 0x501:
+    case EN_MAXTEXT:
         if (!(setup.flags & 0x100) && id == LINE_ID && param == 1)
             say(page);
         break;
@@ -503,13 +504,13 @@ extern "C" int __stdcall FUN_0063c550(Dialog *page, unsigned message, unsigned i
 
 // --- the setup, made at the start ---------------------------------------------------
 
-extern "C" void FUN_0063bc20()
+extern "C" void destruct_game_setup()
 {
     g_game_setup.destruct();
 }
 
-extern "C" void FUN_0063bc00()
+extern "C" void construct_game_setup()
 {
     g_game_setup.construct();
-    atexit(FUN_0063bc20);
+    atexit(destruct_game_setup);
 }

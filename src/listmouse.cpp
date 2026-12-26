@@ -5,8 +5,9 @@
 #include <windows.h>
 #include "widgets.h"
 #include "controls.h"
+#include "controlflags.h"
+#include "windowmessages.h"
 
-const int SELECTED = 0x11;              // told its window: a line pressed or gone to
 
 extern "C" int g_mouse_position;        // where the mouse is, in eighths of a pixel
 extern "C" int g_mouse_position_y;
@@ -31,19 +32,19 @@ __forceinline int ListControl::scroll(int line, int room)
 // where it was pressed and each move up or down scrolls by a line
 int ListControl::own_mouse_moved(int x, int y, int keys)
 {
-    if (keys & 0x12 && control_flags & 2) {
-        if (!(control_flags & 0x800000)) {
+    if (keys & (MK_RBUTTON | MK_MBUTTON) && control_flags & CONTROL_FOCUSED) {
+        if (!(control_flags & LIST_PRESSED)) {
             int captured;
-            control_flags |= 0x800000;
+            control_flags |= LIST_PRESSED;
             right_press_x = x;
             right_press_y = y;
             if (parent()->focus_child(&captured) != this || captured != 1)
                 parent()->set_focus_child(this, 1);
-        } else if (!(control_flags & 0x1000000)) {
+        } else if (!(control_flags & LIST_DRAGGED)) {
             if (distance(right_press_x - x, right_press_y - y) >= g_screen_scale * 5.0f)
-                control_flags |= 0x1000000;
+                control_flags |= LIST_DRAGGED;
         }
-        if (control_flags & 0x1000000) {
+        if (control_flags & LIST_DRAGGED) {
             if (shown_lines.size() && abs(y - right_press_y) >= g_screen_scale * 5.0f) {
                 int room = 0;
                 count_fitting_lines(&room);
@@ -55,8 +56,8 @@ int ListControl::own_mouse_moved(int x, int y, int keys)
         }
     } else {
         int captured;
-        control_flags &= ~0x1800000;
-        if (!(keys & 1) && focus_child(&captured) == this)
+        control_flags &= ~(LIST_PRESSED | LIST_DRAGGED);
+        if (!(keys & MK_LBUTTON) && focus_child(&captured) == this)
             parent()->set_focus_child(this, 0);
         if (focus)
             return focus->mouse_moved(x, y, keys);
@@ -76,7 +77,7 @@ int ListControl::own_wheel_turned(int x, int y, int turned, int keys)
 __forceinline void ListControl::mark(int line, int select)
 {
     set_line_selected(line, select);
-    tell_parent(SELECTED, line);
+    tell_parent(TOLD_LINE_CHOSEN, line);
 }
 
 // Every line up to the one so far past a given one that isn't as asked for
@@ -89,15 +90,15 @@ __forceinline void ListControl::mark_all(int &line, const int &from, int past, i
             mark(line, select);
 }
 
-// By field_64's bits 20 and 21: the line the only one selected; none; each
-// turned; or, with several, shift selects those from the last one to it, and
+// By the list's LIST_SELECTION: the line the only one selected; none; each
+// turned; or, with ranges, shift selects those from the last one to it, and
 // control keeps the others
 int ListControl::own_left_pressed(int x, int y, int keys)
 {
     if (focus)
         return focus->left_pressed(x, y, keys);
     parent()->set_focus_child(this, 1);
-    if ((control_flags & 0x300000) == 0x100000)
+    if ((control_flags & LIST_SELECTION) == LIST_SELECTS_NONE)
         return 0;
     int index = shown_lines.size() - 1;
     for (; index >= 0; index--) {
@@ -107,38 +108,38 @@ int ListControl::own_left_pressed(int x, int y, int keys)
     }
     if (index >= 0) {
         int line;
-        switch (control_flags & 0x300000) {
-        case 0:
+        switch (control_flags & LIST_SELECTION) {
+        case LIST_SELECTS_ONE:
             line = first_line + index;
             if ((selected_line < 0 ? -1 : selected_line) != line)
                 select_line(line);
-            tell_parent(SELECTED, line);
+            tell_parent(TOLD_LINE_CHOSEN, line);
             break;
-        case 0x200000:
+        case LIST_SELECTS_MANY:
             mark(first_line + index, marked(first_line + index) == 0);
             break;
-        case 0x300000:
-            if (keys & 4 && selected_line > 0) {
+        case LIST_SELECTS_RANGES:
+            if (keys & MK_SHIFT && selected_line > 0) {
                 line = first_line + index;
                 int at = 0;
                 if (selected_line < line) {
-                    if (!(keys & 8))
+                    if (!(keys & MK_CONTROL))
                         mark_all(at, selected_line, 0, 0);
                     at = selected_line + 1;
                     mark_all(at, first_line, index + 1, 1);
-                    if (!(keys & 8))
+                    if (!(keys & MK_CONTROL))
                         mark_all(at, texts.count, 0, 0);
                 } else if (selected_line > line) {
-                    if (!(keys & 8))
+                    if (!(keys & MK_CONTROL))
                         mark_all(at, first_line, index, 0);
                     // looked up again: the window told of a line may have scrolled
                     at = first_line + index;
                     mark_all(at, selected_line, 0, 1);
                     at = selected_line + 1;
-                    if (!(keys & 8))
+                    if (!(keys & MK_CONTROL))
                         mark_all(at, texts.count, 0, 0);
                 }
-            } else if (keys & 8) {
+            } else if (keys & MK_CONTROL) {
                 line = selected_line = first_line + index;
                 mark(line, marked(line) == 0);
             } else {
@@ -148,7 +149,7 @@ int ListControl::own_left_pressed(int x, int y, int keys)
                 if (!selected_marks.elements[line]) {
                     set_line_selected(line, 1);
                     // looked up again: the window told of the line may have scrolled
-                    tell_parent(SELECTED, first_line + index);
+                    tell_parent(TOLD_LINE_CHOSEN, first_line + index);
                 }
             }
             break;
@@ -161,32 +162,32 @@ int ListControl::own_left_pressed(int x, int y, int keys)
 // or the window told
 int ListControl::own_right_released(int x, int y, int keys)
 {
-    if (control_flags & 0x1000000) {
-        control_flags &= ~0x1800000;
-        if (!(keys & 1))
+    if (control_flags & LIST_DRAGGED) {
+        control_flags &= ~(LIST_PRESSED | LIST_DRAGGED);
+        if (!(keys & MK_LBUTTON))
             parent()->set_focus_child(0, 0);
         return 1;
     }
-    if (!(keys & 1))
+    if (!(keys & MK_LBUTTON))
         parent()->set_focus_child(0, 0);
     return send(WM_RBUTTONUP, MAKELONG(x, y));
 }
 
 int ListControl::own_middle_released(int x, int y, int keys)
 {
-    if (control_flags & 0x1000000) {
-        control_flags &= ~0x1800000;
-        if (!(keys & 1))
+    if (control_flags & LIST_DRAGGED) {
+        control_flags &= ~(LIST_PRESSED | LIST_DRAGGED);
+        if (!(keys & MK_LBUTTON))
             parent()->set_focus_child(0, 0);
         return 1;
     }
-    if (!(keys & 1))
+    if (!(keys & MK_LBUTTON))
         parent()->set_focus_child(0, 0);
     return send(WM_MBUTTONUP, MAKELONG(x, y));
 }
 
 // Either pressed
-int ListControl::LS_00642d10(int x, int y, int keys)
+int ListControl::own_left_or_right_pressed(int x, int y, int keys)
 {
     parent()->set_focus_child(this, 1);
     return 1;
@@ -208,7 +209,7 @@ int ListControl::own_key_pressed(int key, int keys)
     }
     key &= 0xff;
     int last = texts.size() - 1;
-    if (!(control_flags & 0x300000)) {
+    if (!(control_flags & LIST_SELECTION)) {
         int line = -1;
         if (key == VK_UP && selected_line > 0)
             line = selected_line - 1;
@@ -220,10 +221,10 @@ int ListControl::own_key_pressed(int key, int keys)
             line = last;
         if (line != -1) {
             select_line(line);
-            tell_parent(SELECTED, selected_line);
+            tell_parent(TOLD_LINE_CHOSEN, selected_line);
         }
-    } else if ((control_flags & 0x300000) == 0x300000) {
-        if (keys & 4) {
+    } else if ((control_flags & LIST_SELECTION) == LIST_SELECTS_RANGES) {
+        if (keys & MK_SHIFT) {
             if (key == VK_UP && selected_line > 0) {
                 selected_line--;
                 set_line_selected(selected_line, marked(selected_line) == 0);

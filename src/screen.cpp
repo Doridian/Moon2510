@@ -1,3 +1,6 @@
+// The text over the picture (src/screen.h): what the console and the scripts
+// print, put into a page of characters, scrolled, and drawn with two textures
+// that have a picture for each character
 #include <windows.h>
 
 #include <stdarg.h>
@@ -7,7 +10,7 @@
 #include "screen.h"
 #include "terrain.h"
 
-extern "C" void FUN_006193b0()
+extern "C" void drop_console_textures()
 {
     set_texture(g_screen_texture_1, g_null_texture_screen);
     set_texture(g_screen_texture_2, g_null_texture_screen);
@@ -50,12 +53,12 @@ extern "C" void print_console_at(int column, int row, const char *format, ...)
     memcpy(&g_console_screen[row][column], text, strlen(text));
 }
 
-extern "C" void FUN_006198a0()
+extern "C" void clear_console()
 {
     memset(g_console_screen, 0, sizeof g_console_screen);
 }
 
-extern "C" int DAT_00a308c0;            // Display.Show
+extern "C" int g_console_shown;         // Display.Show
 
 // A dot of Windows' picture of the characters, 128 by 256
 static __forceinline DWORD dot(const char *bits, int x, int y)
@@ -63,10 +66,10 @@ static __forceinline DWORD dot(const char *bits, int x, int y)
     return 1 << (7 - x % 8) & bits[y * 16 + x / 8] ? 0xffffffff : 0;
 }
 
-extern "C" int FUN_00619000()
+extern "C" int make_console_textures()
 {
     memset(g_console_screen, 0, sizeof g_console_screen);
-    DAT_00a308c0 = 0;
+    g_console_shown = 0;
     g_next_character_x = 0;
     HDC dc = CreateCompatibleDC(0);
     HBITMAP bitmap = CreateBitmap(128, 256, 1, 1, 0);
@@ -109,23 +112,23 @@ extern "C" int FUN_00619000()
 }
 
 // A character drawn at its place; c is less than 128
-static __forceinline void draw_character(int column, int row, BYTE c)
+static __forceinline void draw_character(int column, int row, BYTE character)
 {
     float x = (float)(column * 8);
     float y = (float)(row * 16);
-    float u = c % 16 * (1 / 16.0f);
-    float v = (float)(c >> 4) * (1 / 8.0f);
+    float left = character % 16 * (1 / 16.0f);
+    float top = (float)(character >> 4) * (1 / 8.0f);
     float edge = g_texture_far_edge_offset[0] * 0.25f;
     float start = g_texture_edge_offset[0] * 0.25f;
     g_draw_rectangle(g_picture_edge_offset[0] + x, g_picture_far_edge_offset[0] + x + 8.0f,
                      g_picture_edge_offset[0] + y,
-                     g_picture_far_edge_offset[0] + y + 16.0f, start + u, edge + u + 1 / 16.0f, start + v,
-                     edge + v + 1 / 8.0f, 0xffffffff, 0.001f);
+                     g_picture_far_edge_offset[0] + y + 16.0f, start + left, edge + left + 1 / 16.0f, start + top,
+                     edge + top + 1 / 8.0f, 0xffffffff, 0.001f);
 }
 
-extern "C" void FUN_006193f0()
+extern "C" void draw_console()
 {
-    if (!DAT_00a308c0)
+    if (!g_console_shown)
         return;
     g_screen_texture_1->use(0, 0x1000);
     g_set_texture_filter(0, 0);
@@ -135,18 +138,18 @@ extern "C" void FUN_006193f0()
     int row;
     for (row = 0; row < rows; row++)
         for (int column = 0; column < columns; column++) {
-            BYTE c = g_console_screen[row][column];
-            if (c && c < 128)
-                draw_character(column, row, c);
+            BYTE character = g_console_screen[row][column];
+            if (character && character < 128)
+                draw_character(column, row, character);
         }
     g_set_texture_filter(1, 0);
     g_screen_texture_2->use(0, 0x1000);
     g_set_texture_filter(0, 0);
     for (row = 0; row < rows; row++)
         for (int column = 0; column < columns; column++) {
-            BYTE c = g_console_screen[row][column];
-            if (c >= 128)
-                draw_character(column, row, c & 0x7f);
+            BYTE character = g_console_screen[row][column];
+            if (character >= 128)
+                draw_character(column, row, character & 0x7f);
         }
     g_set_texture_filter(1, 0);
 }

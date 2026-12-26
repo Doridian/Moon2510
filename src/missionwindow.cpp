@@ -1,4 +1,4 @@
-// Where a mission is chosen (0x66b6f0 to 0x66e430): the button over the base's
+// Where a mission is chosen: the button over the base's
 // view that opens it, or ends the mission from its view, and the window: a
 // globe that turns, with a mark for each mission, its list and what's said of
 // each.
@@ -17,6 +17,7 @@
 #include "views.h"
 #include "widgets.h"
 #include "port.h"
+#include "windowmessages.h"
 
 // g_mission_window_state's bits
 enum {
@@ -49,11 +50,11 @@ enum {
 enum { MARK = 0x1000 };                 // the mesh that goes from mission to mission
 
 extern "C" DWORD g_mission_window_state;  // the bits above
-extern "C" BYTE DAT_00a3d358;           // bit 0: the button's window is let go of
+extern "C" BYTE g_ended_mission_button;  // bit 0: the button's window is let go of
 extern "C" Dialog *g_mission_button_window;  // the button's window, or 0
 static Dialog *const g_null_dialog_missions = 0;  // none
-extern "C" int DAT_00a3d350;            // whether the variables were registered
-extern "C" int DAT_00a3d354;
+extern "C" int g_mission_sphere_command_added;  // whether the variables were registered
+extern "C" int g_mission_earth_command_added;
 extern "C" const char g_mission_dialog_earth_z_name[];  // MissionDialog.EarthZ
 extern "C" const char g_mission_dialog_sphere_z_name[];  // MissionDialog.SphereZ
 extern "C" float g_mission_dialog_earth_z;  // how far the globe is,
@@ -67,7 +68,6 @@ extern "C" int g_screen_width, g_screen_height;  // the screen's size
 extern "C" RECT g_compass_place;        // the compass' place
 extern "C" ScreenState g_panels_shown;
 extern "C" int g_game_state;            // the game's state: 3 and up, no game is shown
-extern "C" int g_statistics_open;       // 1 while the statistics are open
 extern "C" int g_controls_have_tips;    // whether the controls have tips
 extern "C" int g_campaign_mesh_index;   // the meshes the campaign shows, by number: 8 and up the
                                         // others
@@ -85,11 +85,11 @@ extern "C" int g_last_drag_y;
 // it to, and by how much a tick
 extern "C" float g_globe_angle_across;
 extern "C" float g_globe_angle_up;
-extern "C" float DAT_00a3d394;          // the first again
+extern "C" float g_space_angle_across;  // the first again
 extern "C" float g_wanted_globe_across;
 extern "C" float g_wanted_globe_up;
-extern "C" float DAT_00a3d360;
-extern "C" float DAT_00a3d368;
+extern "C" float g_globe_step_across;
+extern "C" float g_globe_step_up;
 // The mark's, the same way
 extern "C" float g_globe_mark_across;
 extern "C" float g_globe_mark_up;
@@ -101,24 +101,23 @@ extern "C" float g_mark_step_up;
 extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
 extern "C" int is_paused();             // whether the game is paused
 extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall FUN_00465980(int mission);
+extern "C" int __stdcall save_at_mission_end(int mission);
 extern "C" void __stdcall start_chosen_mission(int mission);  // the mission chosen started
-extern "C" void FUN_00572310();
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" void end_mission_by_button();
 
 extern "C" const char g_end_mission_key[];  // translateEndMission
 extern "C" const char g_choose_mission_key[];  // translateChooseMission
-extern "C" const char DAT_00752564[];   // NEXMISSION1
-extern "C" const char DAT_00752588[];   // NEXMISSIONS
-extern "C" const char DAT_00752594[];   // NEXMISSION2
-extern "C" const char DAT_0075249c[];   // NEXEND8
-extern "C" const char DAT_007524a4[];   // NEXEND
-extern "C" const char DAT_007524ac[];   // NEXSTARTG8
-extern "C" const char DAT_007524b8[];   // NEXSTARTG
-extern "C" const char DAT_007524c4[];   // NEXSTART8
-extern "C" const char DAT_007524d0[];   // NEXSTART
+extern "C" const char g_mission_mark_mesh[];  // NEXMISSION1
+extern "C" const char g_choosing_mark_mesh[];  // NEXMISSIONS
+extern "C" const char g_chosen_mission_mark_mesh[];  // NEXMISSION2
+extern "C" const char g_later_end_mission_mesh[];  // NEXEND8
+extern "C" const char g_end_mission_mesh[];  // NEXEND
+extern "C" const char g_later_choose_mission_mesh[];  // NEXSTARTG8
+extern "C" const char g_choose_mission_mesh[];  // NEXSTARTG
+extern "C" const char g_later_mission_button_mesh[];  // NEXSTART8
+extern "C" const char g_mission_button_mesh[];  // NEXSTART
 
-extern "C" void __stdcall FUN_0066cc90(Dialog *window);             // the window filled
+extern "C" void __stdcall fill_mission_window(Dialog *window);      // the window filled
 extern "C" void __stdcall choose_mission(Dialog *window, int line);         // a mission chosen
 extern "C" void __stdcall move_globe(Dialog *window);               // the globe and the mark moved
 extern "C" void __stdcall choose_mission_on_globe(Dialog *window);  // where they go
@@ -204,44 +203,45 @@ static __forceinline void clear_button_window()
 
 // --- the statics ------------------------------------------------------------
 
-extern "C" void FUN_0066b710()
+extern "C" void release_mission_button_window()
 {
-    if (!(DAT_00a3d358 & 1)) {
-        DAT_00a3d358 |= 1;
+    if (!(g_ended_mission_button & 1)) {
+        g_ended_mission_button |= 1;
         if (g_mission_button_window)
             g_mission_button_window->give_up();
     }
 }
 
-extern "C" void FUN_0066b6f0()
+extern "C" void clear_mission_button_window()
 {
     g_mission_button_window = g_null_dialog_missions;
-    register_exit(FUN_0066b710);
+    register_exit(release_mission_button_window);
 }
 
-extern "C" void FUN_0066b750()
+extern "C" void add_mission_earth_command()
 {
     Command command;
-    DAT_00a3d354 = command.add_float(g_mission_dialog_earth_z_name, g_mission_dialog_earth_z)
+    g_mission_earth_command_added = command.add_float(g_mission_dialog_earth_z_name, g_mission_dialog_earth_z)
                        ->limits(0.0f, 50.0f)->add();
 }
 
-extern "C" void FUN_0066b7e0()
+extern "C" void add_mission_sphere_command()
 {
     Command command;
-    DAT_00a3d350 = command.add_float(g_mission_dialog_sphere_z_name, g_mission_dialog_sphere_z)
+    g_mission_sphere_command_added = command.add_float(g_mission_dialog_sphere_z_name,
+                                                       g_mission_dialog_sphere_z)
                        ->limits(0.0f, 50.0f)->add();
 }
 
 // --- the button -------------------------------------------------------------
 
 extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, int param);
-extern "C" void FUN_0066c130();
+extern "C" int __stdcall mission_window_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" void show_mission_button();
 
 // Every tick: the window opened once it's asked for, or the button shown.
 // Whether the window is open
-extern "C" int FUN_0066b870()
+extern "C" int tick_mission_window()
 {
     if (g_game_state)
         return 0;
@@ -249,7 +249,7 @@ extern "C" int FUN_0066b870()
         if (!(g_mission_window_state & MISSION_WINDOW)) {
             RECT screen = { 0, 0, g_screen_width, g_screen_height };
             NEW_WINDOW(window, 0x10400801, &screen, 2);
-            window->set_procedure(FUN_0066be30, 0, 1, 1);
+            window->set_procedure(mission_window_procedure, 0, 1, 1);
             window->give_up();
             g_mission_window_state |= MISSION_WINDOW;
         }
@@ -264,14 +264,14 @@ extern "C" int FUN_0066b870()
         }
         return 1;
     }
-    FUN_0066c130();
+    show_mission_button();
     return 0;
 }
 
 extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 1: {
+    case TOLD_OPENED: {
         RECT rect = { 0, 0, 0, 0 };
         Text text;
         rect = window->shown_place_called();
@@ -287,14 +287,15 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
         Mesh *meshes[9];
         memset(meshes, 0, sizeof meshes);
         button->make_mesh_button(0x90000000, &rect, window, 0, g_looks[62]);
-        take_mesh(meshes[0], g_campaign_mesh_index <= 7u ? DAT_007524d0 : DAT_007524c4);
+        take_mesh(meshes[0], g_campaign_mesh_index <= 7u
+                  ? g_mission_button_mesh : g_later_mission_button_mesh);
         button->set_meshes(meshes, 0, 3.2f, 0.0f, 0.0f, 0.0f, g_pi * 0.5f);
         button->set_turning(-0.1f, 0.0f, 0.0f);
         button = new_mesh_button();
         button->make_mesh_button(0x90006000, &rect, window, BUTTON, g_looks[62]);
         take_mesh(meshes[0], g_mission_window_state & MISSION_CHOOSE
-                           ? g_campaign_mesh_index <= 7u ? DAT_007524b8 : DAT_007524ac
-                           : g_campaign_mesh_index <= 7u ? DAT_007524a4 : DAT_0075249c);
+                           ? g_campaign_mesh_index <= 7u ? g_choose_mission_mesh : g_later_choose_mission_mesh
+                           : g_campaign_mesh_index <= 7u ? g_end_mission_mesh : g_later_end_mission_mesh);
         button->set_meshes(meshes, 0, 3.2f, 0.0f, 0.0f, 0.0f, g_pi * 0.5f);
         if (g_controls_have_tips) {
             ControlTip *tip = new_tip();
@@ -312,7 +313,7 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
         }
         break;
     }
-    case 0:
+    case TOLD_USED:
         if (id == BUTTON) {
             if (g_mission_window_state & MISSION_CHOOSE) {
                 window->close(-1);
@@ -324,14 +325,14 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
             }
         }
         break;
-    case 2: {
+    case TOLD_CLOSED: {
         if (g_mission_window_state & MISSION_CHOOSE) {
             g_mission_window_state = g_mission_window_state & ~MISSION_CHOOSE | MISSION_OPEN;
         } else if (g_mission_window_state & MISSION_END) {
             g_mission_window_state &= ~MISSION_END;
             if (g_mission_of_level[0] != -1)
-                FUN_00465980(g_mission_of_level[0]);
-            FUN_00572310();
+                save_at_mission_end(g_mission_of_level[0]);
+            end_mission_by_button();
         }
         g_mission_flash_step = 0;
         g_flash_colour = 0;
@@ -353,10 +354,10 @@ extern "C" int __stdcall mission_window_message(Dialog *window, unsigned message
     return default_dialog_procedure(window, message, id, param);
 }
 
-extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, int param)
+extern "C" int __stdcall mission_window_procedure(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
-    case 2:
+    case TOLD_CLOSED:
         g_mission_window_state &= ~(MISSION_WINDOW | MISSION_OPEN);
         if (g_chosen_mission >= 0) {
             start_chosen_mission(g_chosen_mission);
@@ -368,15 +369,15 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
         }
         g_chosen_mission = -1;
         break;
-    case 1:
-        FUN_0066cc90(window);
+    case TOLD_OPENED:
+        fill_mission_window(window);
         if (!is_paused()) {
             g_mission_window_state |= MISSION_PAUSED;
             pause_game(!is_paused());
         }
         g_mission_window_state |= MISSION_OPEN;
         break;
-    case 0:
+    case TOLD_USED:
         switch (id) {
         case PICKED: {
             MeshButton *globe = (MeshButton *)window->control(GLOBE);
@@ -415,7 +416,7 @@ extern "C" int __stdcall FUN_0066be30(Dialog *window, unsigned message, int id, 
             break;
         }
         break;
-    case 0x11:                          // a line of a list chosen
+    case TOLD_LINE_CHOSEN:              // a line of a list chosen
         if (id == MISSIONS)
             choose_mission(window, param);
         break;
@@ -445,7 +446,7 @@ extern "C" void close_mission_window_state()
 
 // The button shown over the first view, once there's something to choose or
 // to end
-extern "C" void FUN_0066c130()
+extern "C" void show_mission_button()
 {
     int shown = 0;
     DWORD bits = 0;
@@ -558,13 +559,13 @@ extern "C" void __stdcall move_globe(Dialog *window)
             y -= g_last_drag_y;
             KeptFloat turn = x * g_pi * (1.0f / 600);
             g_globe_angle_across += turn;
-            DAT_00a3d394 += turn;
+            g_space_angle_across += turn;
             g_globe_angle_up += y * g_pi * (1.0f / 600);
             if (g_globe_angle_up < g_pi * -0.25f)
                 g_globe_angle_up = g_pi * -0.25f;
             else if (g_globe_angle_up > g_pi * 0.25f)
                 g_globe_angle_up = g_pi * 0.25f;
-            wrap(DAT_00a3d394);
+            wrap(g_space_angle_across);
             wrap(g_globe_angle_across);
             TURN_SPACE();
             TURN_GLOBE();
@@ -598,19 +599,19 @@ extern "C" void __stdcall move_globe(Dialog *window)
             g_mission_window_state |= MISSION_FLASH;
     }
     if (g_mission_window_state & MISSION_GLOBE_X) {
-        g_globe_angle_across += DAT_00a3d360;
-        DAT_00a3d394 += DAT_00a3d360;
+        g_globe_angle_across += g_globe_step_across;
+        g_space_angle_across += g_globe_step_across;
         wrap(g_globe_angle_across);
         if (fabs(g_globe_angle_across - g_wanted_globe_across) < 0.2f + 0.05f) {
             g_globe_angle_across = g_wanted_globe_across;
-            DAT_00a3d394 = g_globe_angle_across;
+            g_space_angle_across = g_globe_angle_across;
             g_mission_window_state &= ~MISSION_GLOBE_X;
         }
         TURN_GLOBE();
         TURN_SPACE();
     }
     if (g_mission_window_state & MISSION_GLOBE_Y) {
-        g_globe_angle_up += DAT_00a3d368;
+        g_globe_angle_up += g_globe_step_up;
         if (fabs(g_globe_angle_up - g_wanted_globe_up) < 0.2f + 0.05f) {
             g_globe_angle_up = g_wanted_globe_up;
             g_mission_window_state &= ~MISSION_GLOBE_Y;
@@ -624,8 +625,8 @@ extern "C" void __stdcall move_globe(Dialog *window)
 
 extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
 {
-    KeptFloat x = g_pi * 2 - g_mission_entries[g_chosen_mission].field_14 * g_pi * (1.0f / 180);
-    float y = g_mission_entries[g_chosen_mission].field_18 * g_pi * (1.0f / 180);
+    KeptFloat x = g_pi * 2 - g_mission_entries[g_chosen_mission].longitude * g_pi * (1.0f / 180);
+    float y = g_mission_entries[g_chosen_mission].latitude * g_pi * (1.0f / 180);
     if (x >= g_pi * 2)
         x -= g_pi * 2;
     else if (x < 0.0f)
@@ -635,12 +636,12 @@ extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
     MeshButton *globe = (MeshButton *)window->control(GLOBE);
     HeldMesh old;
     HeldMesh chosen;
-    chosen.take(DAT_00752594);
+    chosen.take(g_chosen_mission_mark_mesh);
     globe->remove_mesh(g_chosen_mission);
     globe->add_mesh(g_chosen_mission, chosen.mesh, x, y, 0.0f, 0.0f, 0.0f, 0.0f);
     if (g_last_chosen_mission < 0) {
         HeldMesh mark;
-        mark.take(DAT_00752588);
+        mark.take(g_choosing_mark_mesh);
         globe->add_mesh(MARK, mark.mesh, x, y, 0.0f, 0.0f, 0.0f, 0.0f);
         g_globe_mark_across = x;
         g_globe_mark_up = y;
@@ -649,11 +650,11 @@ extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
         g_mission_flash_step = 1;
     } else {
         globe->remove_mesh(g_last_chosen_mission);
-        old.take(DAT_00752564);
+        old.take(g_mission_mark_mesh);
         globe->add_mesh(g_last_chosen_mission, old.mesh,
                         g_pi * 2
-                                - g_mission_entries[g_last_chosen_mission].field_14 * g_pi * (1.0f / 180),
-                        g_mission_entries[g_last_chosen_mission].field_18 * g_pi * (1.0f / 180), 0.0f,
+                                - g_mission_entries[g_last_chosen_mission].longitude * g_pi * (1.0f / 180),
+                        g_mission_entries[g_last_chosen_mission].latitude * g_pi * (1.0f / 180), 0.0f,
                         0.0f, 0.0f, 0.0f);
         // Ten steps, the shorter way round
         double across = g_mark_step_across - g_globe_mark_across;
@@ -691,13 +692,13 @@ extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
         a -= g_pi * 2;
     else if (a < -g_pi)
         a += g_pi * 2;
-    DAT_00a3d368 = 0.0f;
-    DAT_00a3d360 = 0.0f;
+    g_globe_step_up = 0.0f;
+    g_globe_step_across = 0.0f;
     if (a > g_pi * 0.25f || a < g_pi * -0.25f) {
-        DAT_00a3d360 = 0.2f;
+        g_globe_step_across = 0.2f;
         g_mission_window_state |= MISSION_GLOBE_X;
         if (a <= 0.0f)
-            DAT_00a3d360 = -0.2f;
+            g_globe_step_across = -0.2f;
         if (g_wanted_globe_across > g_pi * 2)
             g_wanted_globe_across -= g_pi * 2;
         else if (g_wanted_globe_across < g_pi * -2.0f)
@@ -706,10 +707,10 @@ extern "C" void __stdcall choose_mission_on_globe(Dialog *window)
         g_wanted_globe_across = g_globe_angle_across;
     }
     if (b > g_pi * 0.125f || b < g_pi * -0.125f) {
-        DAT_00a3d368 = 0.2f;
+        g_globe_step_up = 0.2f;
         g_mission_window_state |= MISSION_GLOBE_Y;
         if (b <= 0.0f)
-            DAT_00a3d368 = -0.2f;
+            g_globe_step_up = -0.2f;
     } else {
         g_wanted_globe_up = g_globe_angle_up;
     }
@@ -724,14 +725,11 @@ extern "C" const char g_aip_layer_easy_key[];  // translateAIPlayerEasy
 extern "C" const char g_ai_player_medium_key[];  // translateAIPlayerMedium
 extern "C" const char g_ai_player_hard_key[];  // translateAIPlayerHard
 extern "C" const char g_dialog_button_cancel_key[];  // translateDialogButtonCancel
-extern "C" const char DAT_0075257c[];   // NEXSPACE1
-extern "C" const char DAT_00752570[];   // NEXSPACE2
-extern "C" const char DAT_00752558[];   // NEXMISSION3
-extern "C" const char DAT_0075254c[];   // NEXMISSION4
-extern "C" const char DAT_00752540[];   // NEXMISSION5
-extern "C" const char g_empty_text[];   // ""
-extern "C" const WCHAR g_empty_wide_text[];  // ""
-extern "C" void __cdecl format_bytes(ByteText *out, const char *format, ...);
+extern "C" const char g_space_mesh[];   // NEXSPACE1
+extern "C" const char g_later_space_mesh[];  // NEXSPACE2
+extern "C" const char g_mission_mark_mesh_2[];  // NEXMISSION3
+extern "C" const char g_mission_mark_mesh_3[];  // NEXMISSION4
+extern "C" const char g_mission_mark_mesh_1[];  // NEXMISSION5
 
 // Widths and heights of the screen's, by those they have at 640 by 480
 #define ACROSS(width) ((int)(g_screen_width * (width) * (1.0f / 640)))
@@ -846,7 +844,7 @@ extern "C" void __stdcall make_mission_lists(Dialog *window)
     int count = 0;
     for (int i = 0; i < g_mission_count; i++)
         if (mission_state(g_mission_entries[i]) == 0) {
-            set_name(name, g_mission_entries[i].FUN_00570e80());
+            set_name(name, g_mission_entries[i].script_title());
             look_up_text(&title, name.buffer->text);
             missions->add_last(title.chars());
             count++;
@@ -859,7 +857,7 @@ extern "C" void __stdcall make_mission_lists(Dialog *window)
     words.release();
 }
 
-extern "C" void __stdcall FUN_0066cc90(Dialog *window)
+extern "C" void __stdcall fill_mission_window(Dialog *window)
 {
     RECT rect = { 0, 0, 0, 0 };
     RECT place = { 0, 0, 0, 0 };
@@ -874,7 +872,7 @@ extern "C" void __stdcall FUN_0066cc90(Dialog *window)
     rect = window->shown_place_called();
     MeshButton *button = new_mesh_button();
     button->make_mesh_button(0x90004000, &rect, window, SPACE, g_looks[62]);
-    meshes[0].take(g_campaign_mesh_index <= 7u ? DAT_0075257c : DAT_00752570);
+    meshes[0].take(g_campaign_mesh_index <= 7u ? g_space_mesh : g_later_space_mesh);
     button->set_meshes(&meshes[0].mesh, 0, g_mission_dialog_sphere_z, 0.0f, -0.3f, g_globe_angle_across,
                        g_pi * 0.5f - g_globe_angle_up);
     button->set_turn(0.0f, 0.0f, 0.0f);
@@ -914,10 +912,10 @@ extern "C" void __stdcall FUN_0066cc90(Dialog *window)
     // A mark for each mission
     {
         HeldMesh marks[4];
-        marks[0].take(DAT_00752564);
-        marks[1].take(DAT_00752558);
-        marks[2].take(DAT_0075254c);
-        marks[3].take(DAT_00752540);
+        marks[0].take(g_mission_mark_mesh);
+        marks[1].take(g_mission_mark_mesh_2);
+        marks[2].take(g_mission_mark_mesh_3);
+        marks[3].take(g_mission_mark_mesh_1);
         MeshButton *globe = (MeshButton *)window->control(GLOBE);
         for (int i = 0; i < g_mission_count; i++) {
             int mark;
@@ -930,8 +928,8 @@ extern "C" void __stdcall FUN_0066cc90(Dialog *window)
             }
             globe->add_mesh(i, marks[mark].mesh,
                             g_pi * 2
-                                    - g_mission_entries[i].field_14 * g_pi * (1.0f / 180),
-                            g_mission_entries[i].field_18 * g_pi * (1.0f / 180), 0.0f,
+                                    - g_mission_entries[i].longitude * g_pi * (1.0f / 180),
+                            g_mission_entries[i].latitude * g_pi * (1.0f / 180), 0.0f,
                             0.0f, 0.0f, 0.0f);
         }
         make_mission_lists(window);

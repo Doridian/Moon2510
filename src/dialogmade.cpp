@@ -7,15 +7,16 @@
 #include "index.h"
 #include "mission.h"
 #include "views.h"
+#include "dialogflags.h"
 
-extern "C" int __stdcall FUN_006299b0(Dialog *window, unsigned message, int id, int param);
+extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param);
 extern "C" void __stdcall pause_game(int pause);
 extern "C" int is_paused();             // whether the game stands still
 extern "C" HINSTANCE g_program_instance;  // where the resources are
 
 // Button's parts, each made by a function
-extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
-                                       void (HeldCounted::*constructor)());
+extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
+                                            void (HeldCounted::*constructor)());
 
 // A string the function's end lets go of
 struct LocalText : public WideText {
@@ -72,8 +73,8 @@ __forceinline void construct(Button *button)
     construct((LabelledControl *)button);
     set_vftable(button, &LabelledControl::vftable);
     button->inner_button = 0;
-    FUN_00401000(button->button_parts, sizeof *button->button_parts, 4,
-                 &HeldCounted::construct);
+    call_for_elements(button->button_parts, sizeof *button->button_parts, 4,
+                      &HeldCounted::construct);
     set_vftable(button, &Button::vftable);
 }
 
@@ -91,7 +92,7 @@ __forceinline void construct(ListControl *list)
     construct_window_array(&list->texts);
     construct_window_array(&list->text_sizes);
     construct_window_array(&list->selected_marks);
-    construct_window_array(&list->field_b4);
+    construct_window_array(&list->line_data);
     list->selected_line = -1;
     construct_window_array(&list->shown_lines);
     list->first_line = 0;
@@ -198,47 +199,47 @@ __forceinline int TextControl::make(const WCHAR *text, unsigned style, const REC
 // a boundary of 4
 #pragma pack(push, 1)
 struct DialogTemplate {
-    DWORD field_0;                      // the style
-    DWORD field_4;                      // the extended one
-    WORD field_8;                       // how many controls
-    short field_a;                      // where it is: left, top,
-    short field_c;
-    short field_e;                      // width
-    short field_10;                     // and height
+    DWORD style;                        // the style
+    DWORD extended_style;               // the extended one
+    WORD control_count;                 // how many controls
+    short left;                         // where it is: left, top,
+    short top;
+    short width;                        // width
+    short height;                       // and height
 };
 
 struct DialogTemplateEx {
-    WORD field_0;                       // 1
-    WORD field_2;                       // 0xffff
-    DWORD field_4;                      // the help's id
-    DWORD field_8;                      // the extended style
-    DWORD field_c;                      // the style
-    WORD field_10;                      // how many controls
-    short field_12;                     // where it is
-    short field_14;
-    short field_16;
-    short field_18;
+    WORD version;                       // 1
+    WORD signature;                     // 0xffff
+    DWORD help_id;                      // the help's id
+    DWORD extended_style;               // the extended style
+    DWORD style;                        // the style
+    WORD control_count;                 // how many controls
+    short left;                         // where it is
+    short top;
+    short width;
+    short height;
 };
 
 struct ControlTemplate {
-    DWORD field_0;                      // the style
-    DWORD field_4;                      // the extended one
-    short field_8;                      // where it is
-    short field_a;
-    short field_c;
-    short field_e;
-    WORD field_10;                      // its id
+    DWORD style;                        // the style
+    DWORD extended_style;               // the extended one
+    short left;                         // where it is
+    short top;
+    short width;
+    short height;
+    WORD id;                            // its id
 };
 
 struct ControlTemplateEx {
-    DWORD field_0;                      // the help's id
-    DWORD field_4;                      // the extended style
-    DWORD field_8;                      // the style
-    short field_c;                      // where it is
-    short field_e;
-    short field_10;
-    short field_12;
-    WORD field_14;                      // its id
+    DWORD help_id;                      // the help's id
+    DWORD extended_style;               // the extended style
+    DWORD style;                        // the style
+    short left;                         // where it is
+    short top;
+    short width;
+    short height;
+    WORD id;                            // its id
 };
 #pragma pack(pop)
 
@@ -272,11 +273,11 @@ __forceinline void to_text(const WCHAR *from, char *to)
 struct CopiedText {
     __forceinline CopiedText(const char *text)
     {
-        field_0 = character_buffer(strlen(text) + 1);
-        MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, strlen(text) + 1);
+        characters = character_buffer(strlen(text) + 1);
+        MultiByteToWideChar(CP_ACP, 0, text, -1, characters, strlen(text) + 1);
     }
 
-    WCHAR *field_0;
+    WCHAR *characters;
 };
 
 // A control of an extended template, before it's made: they're made once all
@@ -290,12 +291,12 @@ struct TemplateControl {
     }
     __forceinline ~TemplateControl() { text.release(); }
 
-    int field_0;                        // its class, as make_control takes them all
+    int control_class;                  // its class, as make_control takes them all
     RECT place;
-    DWORD field_14;                     // the style
-    DWORD field_18;                     // the extended one
-    int field_1c;                       // its id
-    int field_20;                       // its image
+    DWORD style;                        // the style
+    DWORD extended_style;               // the extended one
+    int id;                             // its id
+    int image;                          // its image
     WideText text;
 };
 
@@ -327,7 +328,7 @@ struct LSClass_00a5db34 {
 extern "C" LSClass_00a5db34 g_template_controls;
 extern "C" BYTE LSDAT_00a5db48;
 
-extern "C" void LS_00633400()
+extern "C" void destruct_template_controls()
 {
     set_vftable(&g_template_controls, &WordArray::vftable);
     if (g_template_controls.elements) {
@@ -348,13 +349,13 @@ static __forceinline void keep_control(const RECT &place, DWORD style, DWORD sho
                                        int kind, int image, const CopiedText &wide)
 {
     TemplateControl *control = new_control();
-    control->field_0 = kind;
+    control->control_class = kind;
     control->place = place;
-    control->field_14 = style;
-    control->field_18 = shown;
-    control->field_1c = id;
-    control->field_20 = image;
-    control->text.assign(wide.field_0);
+    control->style = style;
+    control->extended_style = shown;
+    control->id = id;
+    control->image = image;
+    control->text.assign(wide.characters);
     g_template_controls.add(control);
 }
 
@@ -363,8 +364,8 @@ static __forceinline void make_kept_controls(Dialog *dialog)
 {
     for (int n = 0; n < g_template_controls.count; n++) {
         TemplateControl *control = g_template_controls.elements[n];
-        dialog->make_control(control->field_0, &control->place, control->field_14,
-            control->field_18, control->field_1c, control->field_20, control->text.chars());
+        dialog->make_control(control->control_class, &control->place, control->style,
+            control->extended_style, control->id, control->image, control->text.chars());
         control = g_template_controls.elements[n];
         if (control) {
             control->~TemplateControl();
@@ -435,7 +436,7 @@ int Dialog::make_from_resource(const char *resource, Look *look)
     if (!(LSDAT_00a5db48 & 1)) {
         LSDAT_00a5db48 |= 1;
         g_template_controls.make_empty();
-        atexit(LS_00633400);
+        atexit(destruct_template_controls);
     }
     if (g_template_controls.count > 0)
         g_template_controls.count = 0;
@@ -452,14 +453,14 @@ int Dialog::make_from_resource(const char *resource, Look *look)
     const WCHAR *at = (const WCHAR *)LockResource(loaded);
     if (!at)
         return 0;
-    if (in<DialogTemplateEx>(at)->field_2 == 0xffff) {
-        style = in<DialogTemplateEx>(at)->field_c;
-        extended = in<DialogTemplateEx>(at)->field_8;
-        place.left = in<DialogTemplateEx>(at)->field_12;
-        place.top = in<DialogTemplateEx>(at)->field_14;
-        place.right = in<DialogTemplateEx>(at)->field_16 + place.left;
-        place.bottom = in<DialogTemplateEx>(at)->field_18 + place.top;
-        int count = in<DialogTemplateEx>(at)->field_10;
+    if (in<DialogTemplateEx>(at)->signature == 0xffff) {
+        style = in<DialogTemplateEx>(at)->style;
+        extended = in<DialogTemplateEx>(at)->extended_style;
+        place.left = in<DialogTemplateEx>(at)->left;
+        place.top = in<DialogTemplateEx>(at)->top;
+        place.right = in<DialogTemplateEx>(at)->width + place.left;
+        place.bottom = in<DialogTemplateEx>(at)->height + place.top;
+        int count = in<DialogTemplateEx>(at)->control_count;
         at = after<DialogTemplateEx>(at);
         style &= ~0x20;
         // No menu and no class of its own
@@ -483,13 +484,13 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         }
         for (int i = 0; i < count; i++) {
             at = aligned(at);
-            DWORD style = in<ControlTemplateEx>(at)->field_8;
-            DWORD shown = in<ControlTemplateEx>(at)->field_4;
-            WORD id = in<ControlTemplateEx>(at)->field_14;
-            place.left = in<ControlTemplateEx>(at)->field_c;
-            place.top = in<ControlTemplateEx>(at)->field_e;
-            place.right = in<ControlTemplateEx>(at)->field_10 + place.left;
-            place.bottom = in<ControlTemplateEx>(at)->field_12 + place.top;
+            DWORD style = in<ControlTemplateEx>(at)->style;
+            DWORD shown = in<ControlTemplateEx>(at)->extended_style;
+            WORD id = in<ControlTemplateEx>(at)->id;
+            place.left = in<ControlTemplateEx>(at)->left;
+            place.top = in<ControlTemplateEx>(at)->top;
+            place.right = in<ControlTemplateEx>(at)->width + place.left;
+            place.bottom = in<ControlTemplateEx>(at)->height + place.top;
             at = aligned(after<ControlTemplateEx>(at));
             int kind = read_kind(at, text, classes);
             if (kind < 0) {
@@ -505,12 +506,12 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         }
         make_kept_controls(this);
     } else {
-        style = in<DialogTemplate>(at)->field_0;
-        place.left = in<DialogTemplate>(at)->field_a;
-        place.top = in<DialogTemplate>(at)->field_c;
-        place.right = in<DialogTemplate>(at)->field_e + place.left;
-        place.bottom = in<DialogTemplate>(at)->field_10 + place.top;
-        int count = in<DialogTemplate>(at)->field_8;
+        style = in<DialogTemplate>(at)->style;
+        place.left = in<DialogTemplate>(at)->left;
+        place.top = in<DialogTemplate>(at)->top;
+        place.right = in<DialogTemplate>(at)->width + place.left;
+        place.bottom = in<DialogTemplate>(at)->height + place.top;
+        int count = in<DialogTemplate>(at)->control_count;
         at = after<DialogTemplate>(at);
         style &= ~0x20;
         if (*(const DWORD *)at) {
@@ -535,12 +536,12 @@ int Dialog::make_from_resource(const char *resource, Look *look)
         }
         for (int i = 0; i < count; i++) {
             at = aligned(at);
-            DWORD style = in<ControlTemplate>(at)->field_0;
-            WORD id = in<ControlTemplate>(at)->field_10;
-            place.left = in<ControlTemplate>(at)->field_8;
-            place.top = in<ControlTemplate>(at)->field_a;
-            place.right = in<ControlTemplate>(at)->field_c + place.left;
-            place.bottom = in<ControlTemplate>(at)->field_e + place.top;
+            DWORD style = in<ControlTemplate>(at)->style;
+            WORD id = in<ControlTemplate>(at)->id;
+            place.left = in<ControlTemplate>(at)->left;
+            place.top = in<ControlTemplate>(at)->top;
+            place.right = in<ControlTemplate>(at)->width + place.left;
+            place.bottom = in<ControlTemplate>(at)->height + place.top;
             at = after<ControlTemplate>(at);
             int kind = read_kind(at, text, classes);
             if (kind < 0) {
@@ -550,13 +551,14 @@ int Dialog::make_from_resource(const char *resource, Look *look)
             int image = read_image(text, at);
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)at + more);
-            make_control(kind, &place, style, 0, id, image, CopiedText(text).field_0);
+            make_control(kind, &place, style, 0, id, image, CopiedText(text).characters);
         }
     }
-    dialog_flags |= (style & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
+    dialog_flags |= (style & 0x100 && look->values(0, 3) ? DIALOG_SLIDES : 0)
+                    | DIALOG_HIDDEN | DIALOG_OPEN;
     if (style & WS_VISIBLE) {
         style &= ~WS_VISIBLE;
-        if (dialog_flags & 0x40000) {
+        if (dialog_flags & DIALOG_SLIDES) {
             // From which side, when the extended style says it
             slide_in(this, extended);
         }
@@ -565,7 +567,7 @@ int Dialog::make_from_resource(const char *resource, Look *look)
     take(input_method_text, make_input_method_text(this));
     if (g_template_controls.count > 0)
         g_template_controls.count = 0;
-    return dialog_flags & 0x8000;
+    return dialog_flags & DIALOG_OPEN;
 }
 
 // A text by its key, the key in UTF-16
@@ -704,7 +706,7 @@ public:
             elements[index++] = number;
     }
     void set_size(int size, int grow, int release);         // SetSize
-    ButtonIdArray *FUN_0063b2c0(unsigned flags);    // slot 3: the deleting destructor
+    ButtonIdArray *own_deleting_destructor(unsigned flags);  // slot 3: the deleting destructor
 
     Vftable *field_0;                   // the vtable
     int *elements;                      // the elements
@@ -713,7 +715,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-ButtonIdArray *ButtonIdArray::FUN_0063b2c0(unsigned flags)
+ButtonIdArray *ButtonIdArray::own_deleting_destructor(unsigned flags)
 {
     destruct();
     if (flags & 1)
@@ -757,7 +759,7 @@ extern "C" Dialog *__stdcall show_message_box(
         look_up_text(&all, "translateInterfaceStandardButtons");
         const WCHAR *chars = all.chars();
         names.set_size(0, -1, 1);
-        names.LS_00718370(0, chars, ';');
+        names.insert_split(0, chars, ';');
         all.release();
     }
     // As Windows' MessageBox has them
@@ -850,11 +852,11 @@ extern "C" Dialog *__stdcall show_message_box(
     if (slides)
         window->move_to(window->screen_place.left, window->screen_place.top * 2 - place.top, -1);
     if (kind & 0x1000 && !is_paused()) {
-        window->dialog_flags |= 0x20000;
+        window->dialog_flags |= DIALOG_PAUSED_GAME;
         pause_game(!is_paused());
     }
     if (!procedure)
-        procedure = FUN_006299b0;
+        procedure = message_box_procedure;
     window->set_procedure(procedure, ~kind >> 13 & 1, 1, 0);
     if (out)
         *out = -1;

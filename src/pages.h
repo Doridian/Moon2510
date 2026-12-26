@@ -33,8 +33,8 @@ struct MeshPose;
 class TipArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual TipArray *deleting_destructor(unsigned flags);        // the deleting destructor
 
     static const Vftable vftable;
@@ -46,12 +46,12 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class Class_00733ec0 {
+class MeshArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
-    virtual Class_00733ec0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int stream);
+    virtual int write(int stream);
+    virtual MeshArray *deleting_destructor(unsigned flags);       // the deleting destructor
 
     static const Vftable vftable;
 
@@ -63,12 +63,12 @@ public:
     int room;                           // room for how many
     int grow_by;                        // the step it grows by
 };
-class Class_00733eb0 {
+class MeshPoseArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
-    virtual Class_00733eb0 *deleting_destructor(unsigned flags);  // the deleting destructor
+    virtual int read(int stream);
+    virtual int write(int stream);
+    virtual MeshPoseArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;
 
@@ -80,7 +80,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 struct PagePlace;
-class Class_007343a0 {
+class PagePlaceArrayBase {
 public:
     static const Vftable vftable;
 };
@@ -108,16 +108,16 @@ template <class T, class Table>
 class PageArray {
 public:
     virtual unsigned class_bits();
-    virtual int read(int a);
-    virtual int write(int a);
+    virtual int read(int stream);
+    virtual int write(int stream);
     virtual PageArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void set_size_called(int size, int grow, int release);  // SetSize, for words
-    void FUN_0063b4f0(int size, int grow, int release);     // for counted windows
+    void set_window_count(int size, int grow, int release);  // for counted windows
     void set_mesh_count(int size, int grow, int release);   // for meshes
     // The destructors, out of line
     void destruct_words();              // of words
-    void FUN_00409700();                // of strings of bytes
+    void destruct_byte_texts();         // of strings of bytes
     void destruct_strings();            // and of UTF-16
     void destruct_meshes();             // of meshes
     void destruct_poses();              // of how they're looked at
@@ -186,7 +186,7 @@ public:
     __forceinline void add_window(T window)
     {
         int index = count;
-        FUN_0063b4f0(index + 1, -1, 1);
+        set_window_count(index + 1, -1, 1);
         T &slot = elements[index];
         assign_window(slot, window);
     }
@@ -237,7 +237,7 @@ public:
 
 typedef PageArray<WideText, WideTextArrayBase> Strings;           // counted strings, UTF-16
 typedef PageArray<int, NumberArrayBase> Words;
-typedef PageArray<Mesh *, Class_00733ec0> Meshes;               // counted
+typedef PageArray<Mesh *, MeshArray> Meshes;                    // counted
 typedef PageArray<ControlTip *, TipArray> Tips;                 // counted
 
 // How an item's mesh is looked at: an entry of the parameters'
@@ -249,9 +249,9 @@ struct MeshPose {
 extern "C" const float g_vehicle_turning_speed;
 extern "C" const float g_building_turning_speed;
 extern "C" const float g_production_turning_speed;
-extern "C" const float DAT_00733cc0;
-extern "C" const float DAT_00733cc4;
-extern "C" const float DAT_00733cc8;
+extern "C" const float g_platoon_turning_speed;
+extern "C" const float g_building_list_turning_speed;
+extern "C" const float g_buildable_turning_speed;
 
 // The meshes of an object (src/pages.cpp), and those a parameter entry gives
 extern "C" const MeshPose *__stdcall object_meshes(MapObject *object,
@@ -272,7 +272,8 @@ extern "C" int g_orders_shown;          // the list of an object's orders is sho
 extern "C" int g_tab_tips_shown;
 extern "C" int g_hit_point_bars_shown;  // the bars of hit points are shown
 extern "C" int g_shield_bars_shown;     // and of shields
-extern "C" int g_right_button_switches_tab;  // the right button turns the page (0x4d3330 sets it)
+extern "C" int g_right_button_switches_tab;  // the right button turns the page (set_right_button_switches_tab
+                                             // sets it)
 extern "C" int g_research_tips_shown;
 extern "C" int g_research_numbers_shown;
 extern "C" int g_page_poses;            // the groups of parameters the pictures' looks are in:
@@ -280,13 +281,13 @@ extern "C" int g_dialog_poses;          // for the pages, and for elsewhere (con
 
 // --- the panel's pages ------------------------------------------------------
 
-// The first page, of what's selected (0x274 bytes; constructor 0x4d3360; kind 1)
+// The first page, of what's selected (0x274 bytes; kind 1)
 class SelectionPage : public InnerDialog {
 public:
     virtual int page_told(unsigned message, unsigned id, unsigned position);        // a
                                         // message of its controls
 
-    void refresh_selection(int a);      // shown again, what's selected having changed
+    void refresh_selection(int force);  // shown again, what's selected having changed
     void refresh_command_texts(int a);  // and its commands
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void object_changed(MapObject *object, BYTE what);      // an object changed
@@ -313,7 +314,8 @@ public:
     void format_order(MapObject *object, UnitCommand *order, WideText *text);
                                         // an order's text
     void show_object_values(MapObject *object);
-    void show_values(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j);
+    void show_values(int state, int hp, int shield, int most_shield, int armour, int damage, int range,
+                     int ammo, int mines, int resources);
     void get_object_values(MapObject *object, int *state, int *hp, int *shield, int *b, int *armour,
                            int *c, int *d, int *ammo, int *mines, int *resources);  // what they show
     void place_for_several(int own);    // its controls as they are for several,
@@ -328,7 +330,7 @@ public:
     void refresh_tips();                // its tips made again, or closed
     void make_tips();
     void make_tab_tips();
-    void set_bars(int a, int most, int b, int most_b);      // its two bars
+    void set_bars(int hit_points, int most_hit_points, int shield, int most_shield);  // its two bars
     void show_picture(CountedObject *object);       // its picture
     void show_commands();               // the commands' buttons, from the first
     void show_commands_from(int first);  // and from one
@@ -426,7 +428,7 @@ public:
     PageArray<Button *, WordArray> command_buttons;         // the commands' buttons
     int had_command_tips;               // g_command_tips_shown,
     Tips command_tips;                  // their tips
-    Words field_160;
+    Words commands_with_tip;
     PageArray<WideText, WideTextList> command_tip_texts;
     PageArray<int, NumberWordArray> command_indices;
     int is_wide;                        // whether it's wider than it's tall
@@ -440,7 +442,7 @@ public:
     int arrows_move_y;
     int had_hidden_arrows;              // g_hide_unusable_arrows
     BYTE shown_kind;                    // what it shows: 0 nothing
-    BYTE field_1d9;                     // the object is one with a list (kind 0x20101)
+    BYTE is_unit_list;                  // the object is one with a list (kind 0x20101)
     BYTE unknown_1da[2];
     int is_own;                         // the object is the player's own
     int order_count;                    // how many orders it shows
@@ -460,13 +462,13 @@ public:
     int field_224;
     int shown_hit_points;
     int shown_shield;
-    int field_230;
+    int shown_most_shield;
     int shown_armour;
-    int field_238;
-    int field_23c;
-    int field_240;
-    int field_244;
-    int field_248;
+    int shown_damage;
+    int shown_range;
+    int shown_ammunition;
+    int shown_mines;
+    int shown_resources;
     int shown_values[10];               // the same of a building or a transporter: show_building
 };
 
@@ -490,8 +492,8 @@ struct Text : public WideText {
     }
 };
 
-// The base of the pages of items (0x25c bytes; constructor 0x4e4fe0). Its
-// last 25 slots are pure (0x71f1df): what each page answers for its items,
+// The base of the pages of items (0x25c bytes). Its
+// last 25 slots are pure: what each page answers for its items,
 // by index
 class ItemPage : public InnerDialog {
 public:
@@ -515,7 +517,7 @@ public:
     virtual int right_button_switches_tab();    // the right button turns the page
     virtual int item_pressed(int index, int twice);         // an item pressed
     virtual int item_right_pressed(int index);  // with the right button: 1 if it's done
-    virtual float turning_speed(int a);              // how fast their meshes turn
+    virtual float turning_speed(int item);           // how fast their meshes turn
     virtual const MeshPose *get_item_meshes(int index, Mesh **meshes);                  // an
                                         // item's meshes, nine, and how they're looked at
     virtual int item_colour(int index);         // its colour
@@ -526,7 +528,7 @@ public:
     virtual int has_second_bar();               // and a second
     virtual Look *first_bar_look();                         // the first's look
     virtual Look *second_bar_look();                        // the second's
-    virtual int FUN_0071f1df_s64();
+    virtual int has_marked_item_texts();
     virtual int has_own_tips();                 // a text of their tips' own (own_tip_texts)
 
     static const Vftable vftable;
@@ -708,7 +710,7 @@ public:
     int progress_whole;                 // the bar of an item being made: its most
     int progress_left;                  // and its value
     Meshes item_meshes;                 // their meshes, nine each
-    PageArray<const MeshPose *, Class_00733eb0> item_poses;         // how each is looked at
+    PageArray<const MeshPose *, MeshPoseArray> item_poses;          // how each is looked at
     Words meshes_loaded;                // whether each one's meshes are here
     PageArray<MeshButton *, WordArray> item_buttons;        // the buttons shown
     PageArray<TextControl *, WordArray> item_names;         // their names
@@ -734,7 +736,7 @@ public:
     int press_y;
 };
 
-// The page of what can be built (0x284 bytes; constructor 0x4eddf0)
+// The page of what can be built (0x284 bytes)
 class BuildPage : public ItemPage {
 public:
     static const Vftable vftable;
@@ -750,14 +752,14 @@ public:
     static void __stdcall own_get_tip_line(WideText *text, WideText *line);             // 44
     int own_item_pressed(int index, int twice);  // 52: that building chosen, to be placed
     int own_item_right_pressed(int index);  // 53: one being built given up
-    float own_turning_speed(int a);          // 54
+    float own_turning_speed(int item);       // 54
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
 
     PageArray<int, NumberArray> building_ids;   // the buildings' ids
     PageArray<int, NumberArray> ordered_counts;  // how many of each are being built
 };
 
-// The page of the buildings (0x28c bytes; constructor 0x4ee950)
+// The page of the buildings (0x28c bytes)
 class BuildingsPage : public ItemPage {
 public:
     static const Vftable vftable;
@@ -775,7 +777,7 @@ public:
     int own_class_bits();               // 34: its kind
     int own_item_pressed(int index, int twice);  // 52: that building selected
     int own_item_right_pressed(int index);  // 53
-    float own_turning_speed(int a);          // 54
+    float own_turning_speed(int item);       // 54
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
     int own_item_colour(int index);     // 56
     int own_has_first_bar_now();        // 58
@@ -786,7 +788,7 @@ public:
     int had_shield_bars;                // g_shield_bars_shown, likewise
 };
 
-// The page of the units with lists (0x234 bytes; constructor 0x4efc00)
+// The page of the units with lists (0x234 bytes)
 class PlatoonsPage : public ItemPage {
 public:
     static const Vftable vftable;
@@ -797,18 +799,18 @@ public:
     void refill();                      // filled again
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void press_selected();              // the ones selected shown pressed
-    void FUN_004effd0();                // emptied for good (GameInterface::forget_level)
+    void forget_platoons();             // emptied for good (GameInterface::forget_level)
 
     // Its slots
     int own_class_bits();               // 34: its kind
     int own_item_pressed(int index, int twice);  // 52: that unit selected
     int own_item_right_pressed(int index);  // 53
-    float own_turning_speed(int a);          // 54
+    float own_turning_speed(int item);       // 54
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
     int own_item_colour(int index);     // 56
 };
 
-// The page of the vehicles (0x4d4 bytes; constructor 0x4f0680): those of one
+// The page of the vehicles (0x4d4 bytes): those of one
 // of twelve sorts, chosen from a list
 class VehiclesPage : public ItemPage {
 public:
@@ -838,7 +840,7 @@ public:
     void own_take_item_room(RECT *rect);  // 40: the list of sorts takes its room
     int own_item_pressed(int index, int twice);  // 52: that vehicle selected
     int own_item_right_pressed(int index);  // 53
-    float own_turning_speed(int a);          // 54
+    float own_turning_speed(int item);       // 54
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
     int own_item_colour(int index);     // 56
     int own_has_second_bar_now();       // 59
@@ -874,13 +876,13 @@ public:
     void refresh();                     // brought up to date
     void refill();                      // filled again
     int record_under_mouse(int *id, int *index);  // the item the mouse is over: its id
-    void set_group_number(int id, int a, int b);
+    void set_group_number(int id, int index, int group);
 
     // Its slots
     int own_class_bits();               // 34: its kind
     int own_item_pressed(int index, int twice);  // 52: one more made
     int own_item_right_pressed(int index);  // 53: one fewer
-    float own_turning_speed(int a);          // 54
+    float own_turning_speed(int item);       // 54
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
 
     void count_text(WideText &text, int next, int all);           // inline (src/pages.cpp)
@@ -933,7 +935,7 @@ public:
     // Its slots
     int own_class_bits();               // 34: its kind
     int own_item_pressed(int index, int twice);  // 52
-    float own_turning_speed(int a);          // 54
+    float own_turning_speed(int item);       // 54
     const MeshPose *own_get_item_meshes(int index, Mesh **meshes);          // 55
 
     // The constructor, inline
@@ -959,7 +961,7 @@ public:
 // --- the panels -------------------------------------------------------------
 
 // The panel whose child 0x210d is the tabs of the game's pages (0x94 bytes;
-// constructor 0x4f2400; kind 6): g_selection_panel
+// kind 6): g_selection_panel
 class SelectionPanel : public Dialog {
 public:
     static const Vftable vftable;
@@ -990,8 +992,8 @@ struct PagePlace {
     }
 };
 
-// The panel of what the labs and the factories do (0xb0 bytes; constructor
-// 0x4f26f0; kind 7)
+// The panel of what the labs and the factories do (0xb0 bytes;
+// kind 7)
 class ProductionPanel : public Dialog {
 public:
     int show_selected();                // 1 or 2: show_production_panel is told 1 or 0

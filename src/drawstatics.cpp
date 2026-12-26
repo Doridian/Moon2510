@@ -15,7 +15,7 @@
 #include "script.h"
 #include "arrays.h"
 
-// The devices' (vtable 0x73af2c; GraphicsDevices by its vtable)
+// The graphics devices' array
 class GraphicsDeviceArray {
 public:
     virtual unsigned class_bits();
@@ -33,19 +33,19 @@ public:
 
 // Those already ended, by bit
 extern "C" BYTE g_ended_camera_statics;
-extern "C" BYTE DAT_009dc784;
+extern "C" BYTE g_ended_object_under_mouse_static;
 extern "C" BYTE g_ended_vertex_statics;
-extern "C" BYTE DAT_009dcdbc;
+extern "C" BYTE g_ended_kept_looks_static;
 extern "C" BYTE g_ended_terrain_statics;
 extern "C" BYTE g_ended_tunnel_statics;
 extern "C" BYTE g_ended_weather_statics;
-extern "C" BYTE DAT_00a308c8;
-extern "C" BYTE DAT_00a3c8d8;
+extern "C" BYTE g_ended_screen_texture_statics;
+extern "C" BYTE g_ended_held_images_static;
 
 extern "C" CameraRecordArray g_kept_camera_records;  // the cameras' records put away
 extern "C" DrawnView g_current_view;        // the current view's, copied
 extern "C" MapObject *g_object_under_mouse;  // the object the mouse is over
-extern "C" WordArray DAT_00a20318[3];
+extern "C" WordArray g_weather_cell_indices[3];
 extern "C" WeatherCellArray g_weather_flakes[3];
 extern "C" CellLightArray g_lava_lights;
 
@@ -144,11 +144,13 @@ static __forceinline void end_plain(A *array, const Vftable *table)
 
 // --- the views' and the cameras' --------------------------------------------
 
-FULL(FUN_005f9030, FUN_005f9060, g_kept_camera_records, CameraRecordArray, g_ended_camera_statics, 1)
-FULL(FUN_005f9100, FUN_005f9130, g_camera_records, CameraRecordArray, g_ended_camera_statics, 2)
-PLAIN(FUN_005f91d0, FUN_005f9200, g_drawn_views, DrawnViewArray, g_ended_camera_statics, 4)
+FULL(construct_kept_camera_records, destruct_kept_camera_records, g_kept_camera_records, CameraRecordArray,
+     g_ended_camera_statics, 1)
+FULL(construct_camera_records, destruct_camera_records, g_camera_records, CameraRecordArray,
+     g_ended_camera_statics, 2)
+PLAIN(construct_drawn_views, destruct_drawn_views, g_drawn_views, DrawnViewArray, g_ended_camera_statics, 4)
 
-extern "C" void FUN_005f92b0()
+extern "C" void destruct_camera_record()
 {
     if (!(g_ended_camera_statics & 8)) {
         g_ended_camera_statics |= 8;
@@ -156,14 +158,14 @@ extern "C" void FUN_005f92b0()
     }
 }
 
-extern "C" void FUN_005f9250()
+extern "C" void construct_camera_record()
 {
     g_camera_record.empty();
-    atexit(FUN_005f92b0);
+    atexit(destruct_camera_record);
 }
 
 // The current view's, its two places empty
-extern "C" void FUN_005f9300()
+extern "C" void construct_current_view()
 {
     g_current_view.screen_place.left = 0;
     g_current_view.screen_place.top = 0;
@@ -175,29 +177,32 @@ extern "C" void FUN_005f9300()
     g_current_view.room.bottom = 0;
 }
 
-extern "C" void FUN_005f9980()
+extern "C" void destruct_object_under_mouse()
 {
-    if (!(DAT_009dc784 & 1)) {
-        DAT_009dc784 |= 1;
+    if (!(g_ended_object_under_mouse_static & 1)) {
+        g_ended_object_under_mouse_static |= 1;
         let_go(g_object_under_mouse);
     }
 }
 
-extern "C" void FUN_005f9960()
+extern "C" void construct_object_under_mouse()
 {
     g_object_under_mouse = 0;
-    atexit(FUN_005f9980);
+    atexit(destruct_object_under_mouse);
 }
 
 PLAIN_DELETED(DrawnViewArray, deleting_destructor)
 
 // --- the renderer's ---------------------------------------------------------
 
-PLAIN(FUN_005fd0e0, FUN_005fd110, g_monitors, MonitorArray, g_ended_vertex_statics, 1)
-PLAIN(FUN_005fd160, FUN_005fd190, g_drawn_vertices, ScreenVertexArray, g_ended_vertex_statics, 2)
-PLAIN(FUN_005fd1e0, FUN_005fd210, g_kept_vertices, ScreenVertexArray, g_ended_vertex_statics, 4)
-FULL(FUN_005fd260, FUN_005fd290, g_graphics_devices, GraphicsDeviceArray, g_ended_vertex_statics, 8)
-FULL(FUN_005feea0, FUN_005feed0, g_kept_looks, KeptLookArray, DAT_009dcdbc, 1)
+PLAIN(construct_monitors, destruct_monitors, g_monitors, MonitorArray, g_ended_vertex_statics, 1)
+PLAIN(construct_drawn_vertices, destruct_drawn_vertices, g_drawn_vertices, ScreenVertexArray,
+      g_ended_vertex_statics, 2)
+PLAIN(construct_kept_vertices, destruct_kept_vertices, g_kept_vertices, ScreenVertexArray,
+      g_ended_vertex_statics, 4)
+FULL(construct_graphics_devices, destruct_graphics_devices, g_graphics_devices, GraphicsDeviceArray,
+     g_ended_vertex_statics, 8)
+FULL(construct_kept_looks, destruct_kept_looks, g_kept_looks, KeptLookArray, g_ended_kept_looks_static, 1)
 
 PLAIN_DELETED(MonitorArray, deleting_destructor)
 PLAIN_DELETED(ScreenVertexArray, deleting_destructor)
@@ -223,25 +228,33 @@ HeldMeshTexture *HeldMeshTexture::deleting_destructor(unsigned flags)
 
 // --- the terrain's ----------------------------------------------------------
 
-PLAIN(FUN_00609480, FUN_006094b0, g_cell_lights, CellLightArray, g_ended_terrain_statics, 1)
-PLAIN(FUN_00609500, FUN_00609530, g_water_colours, WaterColourArray, g_ended_terrain_statics, 2)
-PLAIN(FUN_00609580, FUN_006095b0, g_cell_looks, CellLookArray, g_ended_terrain_statics, 4)
+PLAIN(construct_cell_lights, destruct_cell_lights, g_cell_lights, CellLightArray, g_ended_terrain_statics, 1)
+PLAIN(construct_water_colours, destruct_water_colours, g_water_colours, WaterColourArray,
+      g_ended_terrain_statics, 2)
+PLAIN(construct_cell_looks, destruct_cell_looks, g_cell_looks, CellLookArray, g_ended_terrain_statics, 4)
 
-TEXTURE(FUN_00609600, FUN_00609620, g_tile_set_texture, g_ended_terrain_statics, 8)
-TEXTURE(FUN_00609650, FUN_00609670, g_water_texture, g_ended_terrain_statics, 0x10)
-TEXTURE(FUN_006096a0, FUN_006096c0, g_lava_texture, g_ended_terrain_statics, 0x20)
-TEXTURE(FUN_006096f0, FUN_00609710, g_arrows_texture, g_ended_terrain_statics, 0x40)
-TEXTURE(FUN_00609740, FUN_00609760, g_terrains_texture, g_ended_terrain_statics, 0x80)
-TEXTURE(FUN_00609790, FUN_006097b0, g_resource_texture, g_ended_tunnel_statics, 1)
-TEXTURE(FUN_006097e0, FUN_00609800, g_tunnel_wall_texture, g_ended_tunnel_statics, 2)
-TEXTURE(FUN_00609830, FUN_00609850, DAT_00a20378, g_ended_tunnel_statics, 4)
-TEXTURE(FUN_00609880, FUN_006098a0, g_tunnel_floor_texture, g_ended_tunnel_statics, 8)
-TEXTURE(FUN_006098d0, FUN_006098f0, g_tunnel_forbidden_texture, g_ended_tunnel_statics, 0x10)
-TEXTURE(FUN_00609920, FUN_00609940, g_tunnel_allowed_texture, g_ended_tunnel_statics, 0x20)
-TEXTURE(FUN_00609970, FUN_00609990, g_symbolic_texture, g_ended_tunnel_statics, 0x40)
+TEXTURE(construct_tile_set_texture, destruct_tile_set_texture, g_tile_set_texture, g_ended_terrain_statics, 8)
+TEXTURE(construct_water_texture, destruct_water_texture, g_water_texture, g_ended_terrain_statics, 0x10)
+TEXTURE(construct_lava_texture, destruct_lava_texture, g_lava_texture, g_ended_terrain_statics, 0x20)
+TEXTURE(construct_arrows_texture, destruct_arrows_texture, g_arrows_texture, g_ended_terrain_statics, 0x40)
+TEXTURE(construct_terrains_texture, destruct_terrains_texture, g_terrains_texture, g_ended_terrain_statics,
+        0x80)
+TEXTURE(construct_resource_texture, destruct_resource_texture, g_resource_texture, g_ended_tunnel_statics, 1)
+TEXTURE(construct_tunnel_wall_texture, destruct_tunnel_wall_texture, g_tunnel_wall_texture,
+        g_ended_tunnel_statics, 2)
+TEXTURE(construct_unused_terrain_texture, destruct_unused_terrain_texture, DAT_00a20378,
+        g_ended_tunnel_statics, 4)
+TEXTURE(construct_tunnel_floor_texture, destruct_tunnel_floor_texture, g_tunnel_floor_texture,
+        g_ended_tunnel_statics, 8)
+TEXTURE(construct_tunnel_forbidden_texture, destruct_tunnel_forbidden_texture, g_tunnel_forbidden_texture,
+        g_ended_tunnel_statics, 0x10)
+TEXTURE(construct_tunnel_allowed_texture, destruct_tunnel_allowed_texture, g_tunnel_allowed_texture,
+        g_ended_tunnel_statics, 0x20)
+TEXTURE(construct_symbolic_texture, destruct_symbolic_texture, g_symbolic_texture, g_ended_tunnel_statics,
+        0x40)
 
 // Something with nothing to make
-extern "C" void FUN_006099c0() {}
+extern "C" void FUN_006099c0() {}       // empty in the original too
 
 // Three of them, ended from the last
 #define THREE(make, end, arrays, name, guard, bit)                             \
@@ -261,16 +274,22 @@ extern "C" void FUN_006099c0() {}
         atexit(end);                                                           \
     }
 
-THREE(FUN_006099d0, FUN_00609a10, DAT_00a20318, WordArray, g_ended_tunnel_statics, 0x80)
-THREE(FUN_00609a70, FUN_00609ab0, g_weather_flakes, WeatherCellArray, g_ended_weather_statics, 1)
+THREE(construct_weather_cell_indices, destruct_weather_cell_indices, g_weather_cell_indices, WordArray,
+      g_ended_tunnel_statics, 0x80)
+THREE(construct_weather_flakes, destruct_weather_flakes, g_weather_flakes, WeatherCellArray,
+      g_ended_weather_statics, 1)
 
-PLAIN(FUN_00609b10, FUN_00609b40, g_shown_corners, ShownCornerArray, g_ended_weather_statics, 2)
-PLAIN(FUN_00609b90, FUN_00609bc0, g_lava_lights, CellLightArray, g_ended_weather_statics, 4)
+PLAIN(construct_shown_corners, destruct_shown_corners, g_shown_corners, ShownCornerArray,
+      g_ended_weather_statics, 2)
+PLAIN(construct_lava_lights, destruct_lava_lights, g_lava_lights, CellLightArray, g_ended_weather_statics, 4)
 
 // --- the screens' and the images' -------------------------------------------
 
-TEXTURE(FUN_00618e60, FUN_00618e80, g_screen_texture_1, DAT_00a308c8, 1)
-TEXTURE(FUN_00618eb0, FUN_00618ed0, g_screen_texture_2, DAT_00a308c8, 2)
-PLAIN(FUN_006199e0, FUN_00619a10, g_held_images, HeldImageArray, DAT_00a3c8d8, 1)
+TEXTURE(construct_screen_texture_1, destruct_screen_texture_1, g_screen_texture_1,
+        g_ended_screen_texture_statics, 1)
+TEXTURE(construct_screen_texture_2, destruct_screen_texture_2, g_screen_texture_2,
+        g_ended_screen_texture_statics, 2)
+PLAIN(construct_held_images, destruct_held_images, g_held_images, HeldImageArray, g_ended_held_images_static,
+      1)
 
 PLAIN_DELETED(HeldImageArray, deleting_destructor)

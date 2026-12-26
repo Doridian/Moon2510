@@ -731,8 +731,9 @@ def take(paths: list[Path], code: Code) -> list[str]:
                 if wrong := style(one):
                     said.append(f"{at}: {name}: {wrong}")
                     break
-                if key in rows and rows[key].name != name and known.old(c[0]) == c[0]:
-                    said.append(f"{at}: {name}: it's {rows[key].name} already ({rows[key].basis})")
+                if key in rows and rows[key].name != name:     # the table alone would leave src/ with the old one
+                    said.append(f"{at}: {name}: it's {rows[key].name} already ({rows[key].basis}); "
+                                f"another name goes through apply --renames, which changes src/, too")
                     break
                 rows[key] = one
     spread(rows, code)

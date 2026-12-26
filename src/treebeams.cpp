@@ -9,8 +9,8 @@
 #include "renderer.h"
 #include "scene.h"
 #include "terrain.h"
+#include "treepicture.h"
 
-extern "C" unsigned g_world_tick;       // the game's tick
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
 extern "C" float g_unlit_brightness;    // how bright textures that aren't lit are
 extern "C" __int64 game_clock();        // the clock
@@ -90,22 +90,6 @@ static __forceinline void take_color(const TreeMesh *tree, const TimedEffect *ef
         alpha = done * tree->alpha2 + (1.0f - done) * tree->alpha;
     }
     color.parts[3] = (float)(alpha * g_colour_scale);
-}
-
-// How foggy it is where the node is
-static __forceinline float node_fog()
-{
-    int y = (int)g_node_to_map.rows[3][1];
-    int x = (int)g_node_to_map.rows[3][0];
-    if (x > g_drawn_right)
-        x = g_drawn_right;
-    if (y > g_drawn_bottom)
-        y = g_drawn_bottom;
-    if (x < g_drawn_left)
-        x = g_drawn_left;
-    if (y < g_drawn_top)
-        y = g_drawn_top;
-    return g_cell_looks.elements[(y - g_drawn_top) * g_drawn_row_length - g_drawn_left + x].fog;
 }
 
 static __forceinline void set_point(ScreenPoint &point, double x, double y, double z)

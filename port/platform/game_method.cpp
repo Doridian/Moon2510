@@ -12,7 +12,7 @@ extern "C" {
 static Window *focused;
 
 // The window's messages would go to the method first
-void LS_0066be60(HWND) {}
+void replace_window_procedure(HWND) {}
 
 extern const WCHAR LSDAT_0077143c[];    // what its line says until something is written in it
 

@@ -15,14 +15,15 @@ extern "C" int g_research_tree_tips_shown;  // whether the tree has tips
 extern "C" BYTE g_make_node_tip_statics;
 
 // A tip's text, made from a place (__stdcall)
-extern "C" void __stdcall FUN_00514cb0(ResearchNode *place, WideText *out);
+extern "C" void __stdcall research_node_tip(ResearchNode *place, WideText *out);
 
 // Whether an item needs another and all it needs are had, or are that one
-extern "C" int __stdcall LS_00517300(const ResearchItem *item, int given, SortedNumberArray *placed);
+extern "C" int __stdcall are_other_needs_placed(const ResearchItem *item, int given,
+                                                SortedNumberArray *placed);
 
 // Whether an item can be at the top of the tree: all it needs are items that
 // are had and need nothing but themselves (src/laterorders.cpp)
-extern "C" int __stdcall LS_00516cf0(const ResearchItem *item, SortedNumberArray *items);
+extern "C" int __stdcall are_needs_placed(const ResearchItem *item, SortedNumberArray *items);
 
 // A string let go of, its count written once
 static __forceinline void let_go(WideText &text)
@@ -105,7 +106,7 @@ void ResearchTree::destruct()
             set_window(node_tips.elements[i], none);
         }
     }
-    node_tips.FUN_0063b4f0(0, -1, 1);
+    node_tips.set_window_count(0, -1, 1);
     destroy_array(node_lines, &WordArray::vftable);
     set_vftable(&node_tips, &TipArray::vftable);
     if (node_tips.elements) {
@@ -221,15 +222,15 @@ void ResearchTree::refresh_scroll_buttons()
     }
 }
 
-STATIC_TEXT(DAT_00780af4, FUN_005144b0)
+STATIC_TEXT(g_research_node_tip_text, destruct_research_node_tip_text)
 
 void ResearchTree::make_node_tip(ResearchNode *place, int column, int row)
 {
     Button *shown = button(column, row);
     if (!place || !shown || !g_research_tree_tips_shown)
         return;
-    START_STATIC(DAT_00780af4, g_make_node_tip_statics, 1, FUN_005144b0)
-    FUN_00514cb0(place, &DAT_00780af4);
+    START_STATIC(g_research_node_tip_text, g_make_node_tip_statics, 1, destruct_research_node_tip_text)
+    research_node_tip(place, &g_research_node_tip_text);
     PlaceTip *tip = (PlaceTip *)allocate_cleared(sizeof(PlaceTip));
     if (tip) {
         tip->construct();
@@ -237,7 +238,7 @@ void ResearchTree::make_node_tip(ResearchNode *place, int column, int row)
         tip->node = place;
     } else
         tip = 0;
-    tip->make_for_control(DAT_00780af4.buffer->text, shown, 0, 0, 0);
+    tip->make_for_control(g_research_node_tip_text.buffer->text, shown, 0, 0, 0);
     int index = row * columns_shown + column;
     if (index < node_tips.count) {
         ControlTip *was = node_tips.elements[index];
@@ -430,7 +431,7 @@ ResearchNode *ResearchTree::make_node(ResearchNode *above, int item, PlayerPart 
                 || other->needed_item_count <= 0)
                 continue;
             if (other->needed_item_count == 1 ? other->needed_items[0] != item
-                                     : !LS_00517300(other, item, items))
+                                     : !are_other_needs_placed(other, item, items))
                 continue;
             if (hidden->index_of(n) != -1)
                 continue;
@@ -459,7 +460,7 @@ void ResearchTree::lay_out_tree()
         for (int n = 0; n < count; n++) {
             ResearchItem *item = &g_parameters.items.elements[n];
             if ((item->race == race || !item->race) && item->research_kind == kind
-                && LS_00516cf0(item, items) && hidden->index_of(n) == -1) {
+                && are_needs_placed(item, items) && hidden->index_of(n) == -1) {
                 rows = row;
                 ResearchNode *place =
                     make_node(0, n, g_interface->get_part(), race, hidden, items, queue,
@@ -624,28 +625,28 @@ void ResearchTree::refresh_node(ResearchNode *place, PlayerPart *part,
 // --- the times --------------------------------------------------------------------
 
 extern "C" int g_ticks_a_second;        // ticks to a second of the times shown
-extern "C" BYTE DAT_00780adc;
+extern "C" BYTE g_research_tree_time_text_statics;
 
 STATIC_TEXT(g_research_tree_time_format_sec_text, destruct_research_tree_time_format_sec_text)
 STATIC_TEXT(g_research_tree_time_format_min_sec_text, destruct_research_tree_time_format_min_sec_text)
 STATIC_TEXT(g_research_tree_time_format_min_text, destruct_research_tree_time_format_min_text)
 
 // A time, in minutes and seconds; it returns the seconds
-extern "C" int __stdcall FUN_00515150(int time, WideText *out)
+extern "C" int __stdcall research_tree_time_text(int time, WideText *out)
 {
     time /= g_ticks_a_second;
     if (time < 60) {
-        START_STATIC(g_research_tree_time_format_sec_text, DAT_00780adc, 1,
+        START_STATIC(g_research_tree_time_format_sec_text, g_research_tree_time_text_statics, 1,
                      destruct_research_tree_time_format_sec_text)
         look_up(g_research_tree_time_format_sec_text, "translateResearchTreeTimeFormatSec");
         format_wide(out, g_research_tree_time_format_sec_text.buffer->text, time);
     } else if (time % 60) {
-        START_STATIC(g_research_tree_time_format_min_sec_text, DAT_00780adc, 2,
+        START_STATIC(g_research_tree_time_format_min_sec_text, g_research_tree_time_text_statics, 2,
                      destruct_research_tree_time_format_min_sec_text)
         look_up(g_research_tree_time_format_min_sec_text, "translateResearchTreeTimeFormatMinSec");
         format_wide(out, g_research_tree_time_format_min_sec_text.buffer->text, time / 60, time % 60);
     } else {
-        START_STATIC(g_research_tree_time_format_min_text, DAT_00780adc, 4,
+        START_STATIC(g_research_tree_time_format_min_text, g_research_tree_time_text_statics, 4,
                      destruct_research_tree_time_format_min_text)
         look_up(g_research_tree_time_format_min_text, "translateResearchTreeTimeFormatMin");
         format_wide(out, g_research_tree_time_format_min_text.buffer->text, time / 60);

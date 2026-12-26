@@ -7,10 +7,8 @@
 #include "building.h"
 #include "lists.h"
 #include "mapfind.h"
+#include "buildingkind.h"
 #include "objectkind.h"
-
-// By tile, y first: the layers' bits for the shots and mines on it
-extern "C" WORD g_heights_taken[256][256];
 
 // What stands on a tile's layer (PlacedObject::set_footprint_tiles's three bits; 4 a building),
 static __forceinline int standing(DWORD tile, int layer)
@@ -105,7 +103,7 @@ extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject 
 }
 
 // The first of them, slots 45 and 46 as in find_object_at
-extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, CountedObject **out)
+extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -170,7 +168,7 @@ extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject
 }
 
 // The building of kind 0x10 or 0x19 there, or 0
-extern "C" PlacedObject *__stdcall FUN_005492d0(int x, int y, int layer)
+extern "C" PlacedObject *__stdcall teleport_or_tunnel_at(int x, int y, int layer)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -184,7 +182,7 @@ extern "C" PlacedObject *__stdcall FUN_005492d0(int x, int y, int layer)
             if (!IS_A(object, OBJECT_BUILDING))
                 continue;
             int kind = ((Building *)object)->building_kind;
-            if (kind != 0x10 && kind != 0x19)
+            if (kind != BUILDING_TELEPORT && kind != BUILDING_TUNNEL_ENTRANCE)
                 continue;
             if (object->is_one_tile) {
                 if (!is_at(object, x, y, layer))
@@ -225,7 +223,7 @@ extern "C" void __stdcall bridge_part_at(int x, int y, int layer, CountedObject 
 }
 
 // The vehicle there
-extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out)
+extern "C" void __stdcall vehicle_on_tile(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
     DWORD tile = g_tiles[y][x];
@@ -248,8 +246,8 @@ extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **
     let_go(object);
 }
 
-// The vehicle there that stands on it: of those with 0x18, 0x20 or 0x28 in
-// their values' +0x98, only the ones with bit 18 or 19 of +4
+// The vehicle there that stands on it: of those of the kinds of chassis 3 to 5
+// (bits 3 to 5 of value 38), only the ones with bit 18 or 19 of their flags
 extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
@@ -290,7 +288,7 @@ extern "C" void __stdcall object_at_height(int x, int y, int index, CountedObjec
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
             if (IS_A(object, OBJECT_VEHICLE) && is_at(object, x, y)
-                && object->FUN_004b5210(index)) {
+                && object->takes_height(index)) {
                 hold(*out, (CountedObject *)object);
                 let_go(object);
                 return;

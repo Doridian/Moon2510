@@ -398,7 +398,7 @@ public:
         this->object = object;
         set_vftable(this, &vftable);
     }
-    ObjectKey *FUN_006ef060();          // the first constructor, out of line
+    ObjectKey *construct();             // the first constructor, out of line
 
     // The vtable's is the root's: this sets the two alone
     __forceinline void operator=(const ObjectKey &other)
@@ -427,8 +427,8 @@ class ObjectStream;
 class __declspec(novtable) StreamObjectArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_006ef3b0(ObjectStream *stream);     // the objects read from one
-    virtual int FUN_006ef460(ObjectStream *stream);     // written to one
+    virtual int read(ObjectStream *stream);             // the objects read from one
+    virtual int write(ObjectStream *stream);            // written to one
     virtual StreamObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -449,8 +449,8 @@ public:
 class __declspec(novtable) ReadObjectArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_006ef660(ObjectStream *stream);     // read from one, and
-    virtual int FUN_006ef760(ObjectStream *stream);     // written: the numbers alone
+    virtual int read(ObjectStream *stream);             // read from one, and
+    virtual int write(ObjectStream *stream);            // written: the numbers alone
     virtual ReadObjectArray *deleting_destructor(unsigned flags);   // the deleting destructor
 
     static const Vftable vftable;

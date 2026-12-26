@@ -24,7 +24,7 @@
 #include "../../src/unit.h"
 #include "../../src/view.h"
 
-extern "C" int DAT_00a3e150;            // the console has its variables
+extern "C" int g_sound_settings_added;  // the console has its variables
 extern "C" int g_sound_frame;           // the frames
 extern "C" int g_has_sound;             // whether there's sound
 extern "C" int g_track_repeats;         // the track is played again when it ends
@@ -45,9 +45,9 @@ extern "C" int g_weather_volume;        // and the weather
 extern "C" int g_game_state;            // the game's state: 4 and up, no level is shown
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
-extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right);
+extern "C" void __stdcall loudness_in_ears(float x, float y, float z, float *left, float *right);
 extern "C" int __stdcall play_track_next(const char *file);
-extern "C" int __stdcall FUN_00675630(const char *name);
+extern "C" int __stdcall sound_test_command(const char *name);
 extern "C" int __stdcall stop_track_at_once();
 
 namespace {
@@ -148,30 +148,30 @@ static __forceinline int add_settings()
     ADDED(Command().add_int("Sound.Track.Loop", g_track_repeats)->limits(0, 1))
     ADDED(Command().add_int("Sound.Talks", g_units_talk)->limits(0, 1))
     ADDED(Command().add_int("Sound.FX", g_unit_sounds_heard)->limits(0, 1))
-    ADDED(Command().set_int_text_function("Sound.test", FUN_00675630))
+    ADDED(Command().set_int_text_function("Sound.test", sound_test_command))
     ADDED(Command().add_int("Sound.AllUnitsAudible", g_unseen_units_heard)->limits(0, 1))
     return 1;
 }
 
-extern "C" void FUN_00671040()
+extern "C" void add_sound_settings()
 {
-    DAT_00a3e150 = add_settings();
+    g_sound_settings_added = add_settings();
 }
 
 // The others make what this file has no use for
 #define NOTHING(start) extern "C" void start() {}
-NOTHING(FUN_00671310)
-NOTHING(FUN_00671360)
-NOTHING(FUN_006713b0)
-NOTHING(FUN_00671400)
-NOTHING(FUN_00671450)
-NOTHING(FUN_006714a0)
-NOTHING(FUN_006714f0)
-NOTHING(FUN_00671570)
-NOTHING(FUN_006715d0)
-NOTHING(FUN_006715e0)
-NOTHING(FUN_00671bf0)
-NOTHING(FUN_00671c20)
+NOTHING(construct_direct_sound)
+NOTHING(construct_mixed_sound_buffer)
+NOTHING(construct_primary_sound_buffer)
+NOTHING(construct_unused_sound_object)
+NOTHING(construct_rain_sound)
+NOTHING(construct_wind_sound)
+NOTHING(construct_channels)
+NOTHING(construct_channels_semaphore)
+NOTHING(construct_sound_thread)
+NOTHING(construct_track_file)
+NOTHING(construct_second_unused_sound_object)
+NOTHING(construct_third_unused_sound_object)
 
 // --- played ----------------------------------------------------------------------------------
 
@@ -208,7 +208,7 @@ extern "C" void __stdcall play_object_sounds(MapObject *object, BYTE does, int l
 {
     if (!g_unit_sounds_heard)
         return;
-    MessageSoundArray *sounds = object->message_sounds;
+    MessageSoundArray *sounds = object->object_sounds;
     if (!sounds)
         return;
     unsigned volume = 100;
@@ -270,17 +270,17 @@ static void change_track()
 // What a unit and its weapons do heard, as loud as it's near
 static void play_unit(CActive *unit)
 {
-    BYTE does = unit->FUN_00477850();
+    BYTE does = unit->take_sounds();
     float left, right;
-    FUN_005fb6c0(unit->position.x * (1.0f / 256), unit->position.y * (1.0f / 256),
-                 (unit->position.z & 0x1fff) * (1.0f / 256), &left, &right);
+    loudness_in_ears(unit->position.x * (1.0f / 256), unit->position.y * (1.0f / 256),
+                     (unit->position.z & 0x1fff) * (1.0f / 256), &left, &right);
     if (does)
         play_object_sounds(unit, does, (int)(left * 127.0f), (int)(right * 127.0f));
     for (int weapon = 0; weapon < 4; weapon++) {
         MapObject *part = unit->child(weapon);
         if (!part)
             continue;
-        does = part->FUN_00477850();
+        does = part->take_sounds();
         if (does)
             play_object_sounds(part, does, (int)(left * 127.0f), (int)(right * 127.0f));
     }
@@ -291,7 +291,7 @@ static void play_weather(float rain)
 {
     if (g_weather_volume <= 0)
         return;
-    if (g_current_level->FUN_00568110() && rain > 0.0f) {
+    if (g_current_level->is_raining() && rain > 0.0f) {
         int volume = (int)(g_weather_volume * rain);
         play_repeated(1, rain_sound, volume / 2, -(volume / 2));
     }
@@ -393,7 +393,7 @@ extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
     return 1;
 }
 
-extern "C" void FUN_00672360()
+extern "C" void shut_down_sound()
 {
     platform::close_sound();
     g_has_sound = 0;
@@ -433,7 +433,7 @@ extern "C" int __stdcall say_part_message(MessageSoundArray *voice, int message)
 }
 
 // A file played again and again, for a test
-extern "C" int __stdcall FUN_00675630(const char *name)
+extern "C" int __stdcall sound_test_command(const char *name)
 {
     if (!g_has_sound)
         return 0;
@@ -463,7 +463,7 @@ extern "C" int __stdcall play_sound(Sound *sound)
 }
 
 // A sound at one of the six volumes the player has set
-extern "C" void __stdcall LS_00689fb0(Sound *sound, int kind)
+extern "C" void __stdcall play_sound_of_kind(Sound *sound, int kind)
 {
     int volume = 0;
     switch (kind) {

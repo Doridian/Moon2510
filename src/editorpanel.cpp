@@ -1,5 +1,4 @@
-// The map editor's panel: its pages made, and what they show (MapEditor::fill_panel to
-// 0x6c33d0).
+// The map editor's panel: its pages made, and what they show (MapEditor::fill_panel).
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,7 +17,6 @@
 
 extern "C" const WCHAR g_wide_number_format[];  // %u
 extern "C" const WCHAR g_wide_integer_format[];  // %d
-extern "C" const WCHAR g_empty_wide_text[];  // no text
 extern "C" const char g_editor_units_key[];  // "translateEditorUnits"
 extern "C" const char g_editor_buildings_key[];  // "translateEditorBuildings"
 extern "C" const char g_editor_player_key[];  // "translateEditorPlayer"
@@ -108,7 +106,7 @@ void MapEditor::fill_panel()
         button(pages[2], 0x457)->set_checked(1);
         break;
     }
-    int chosen = field_8e8;
+    int chosen = alive_share;
     button(pages[2], 0x454)->set_checked(chosen);
 
     if (g_editor_bits & 0x8000) {
@@ -386,7 +384,7 @@ void MapEditor::show_page_called(Dialog *window, int page)
         }
         select_only(0, 1);
         clear(held_object, g_null_object_editor);
-        clear(field_e04, g_null_object_editor);
+        clear(last_joined_building, g_null_object_editor);
         break;
     }
     case 3:
@@ -489,13 +487,13 @@ static __forceinline void show_pressed(MapEditor *editor)
         turned = 1;
         for (i = 0; i < 5; i++)
             if (editor->group_a_pressed & 1 << i)
-                entries[i] = g_parameters.find_entry(editor->group_a_names[i].field_0[0]);
+                entries[i] = g_parameters.find_entry(editor->group_a_names[i].names[0]);
     } else if (g_editor_bits & MODE_GROUP_B) {
         for (i = 0; i < 5; i++)
             if (editor->group_b_pressed & 1 << i)
-                entries[i] = g_parameters.find_entry(editor->group_b_names[i].field_0[0]);
+                entries[i] = g_parameters.find_entry(editor->group_b_names[i].names[0]);
     } else if (g_editor_bits & MODE_SINGLE)
-        entries[0] = g_parameters.find_entry(editor->field_e08[editor->single].field_0[0]);
+        entries[0] = g_parameters.find_entry(editor->single_names[editor->single].names[0]);
     else if (g_editor_bits & MODE_LAID)
         entries[0] = g_parameters.find_entry(editor->laid_entry_names[editor->laid]);
     MeshButton *view = (MeshButton *)g_editor_preview->control(0x3e8);
@@ -582,7 +580,7 @@ void MapEditor::button_pressed(Dialog *window, int id)
         g_brush_size = laid_brush;
     } else if (id >= BUTTON_SINGLE && id <= BUTTON_SINGLE + 2) {
         i = id - BUTTON_SINGLE;
-        if (!field_f70[i]) {
+        if (!single_counts[i]) {
             press(window, id, 0);
             set_mode(0);
         } else if (!(g_editor_bits & MODE_SINGLE)) {
@@ -592,7 +590,7 @@ void MapEditor::button_pressed(Dialog *window, int id)
             unpress(window, BUTTON_LAID, 4);
             unpress_ground(window);
         }
-        if (field_f70[i])
+        if (single_counts[i])
             single = i;
     } else if (id >= BUTTON_LAID && id <= BUTTON_LAID + 3) {
         if (!(g_editor_bits & MODE_LAID)) {
@@ -651,16 +649,16 @@ void MapEditor::button_pressed(Dialog *window, int id)
 // --- the buttons that do something at once ----------------------------------
 
 extern "C" const char g_number_format[];  // %d
-extern "C" const char DAT_00754864[];   // %1.1f,%1.1f
-extern "C" int DAT_007510a0;            // the camera's: whether it stays within the level's border,
+extern "C" const char g_two_tenths_format[];  // %1.1f,%1.1f
+extern "C" int g_keeps_camera_in_border;  // the camera's: whether it stays within the level's border,
 extern "C" float g_greatest_camera_distance;  // its greatest distance,
 extern "C" float g_distance_share;      // and how it follows the ground
 extern "C" float g_slope_share;
 extern "C" float g_distance_slope_limit;
 
-extern "C" int FUN_006b6280();
+extern "C" int turn_ground_upside_down();
 extern "C" int __stdcall add_fractal_ground(const char *text, int flat);
-extern "C" void __stdcall FUN_006bd520(int);
+extern "C" void __stdcall roughen_ground(int);
 extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
 extern "C" void __stdcall show_tunnels(int shown);
 extern "C" void open_players_window();
@@ -758,9 +756,9 @@ static __forceinline void dig_or_stop(MapEditor *editor, Dialog *window)
     if (is_pressed(window, BUTTON_DIG)) {
         editor->is_marking = 1;
         if (editor->tunnel_size > 1)
-            editor->order_marks.FUN_00539450(2);
+            editor->order_marks.begin_wide_tunnel(2);
         else
-            editor->order_marks.FUN_00539490(2);
+            editor->order_marks.begin_narrow_tunnel(2);
     } else {
         editor->order_marks.hide_place();
         editor->is_marking = 0;
@@ -797,7 +795,7 @@ static __forceinline void make_fractal_ground(MapEditor *editor, Dialog *window)
     int height = slider(window, SLIDER_HEIGHT)->slider_value;
     int rough = slider(window, SLIDER_ROUGHNESS)->slider_value;
     char text[40];
-    sprintf(text, DAT_00754864, 1.26f - rough * 0.06f, (double)height);
+    sprintf(text, g_two_tenths_format, 1.26f - rough * 0.06f, (double)height);
     keep_heights();
     add_fractal_ground(text, !is_pressed(window, BUTTON_ADDED));
     editor->settle_ground();
@@ -820,7 +818,7 @@ void MapEditor::do_button(Dialog *window, int id)
             g_editor_bits |= 0x10;
         break;
     case BUTTON_4F5:
-        DAT_00a66a20 = !DAT_00a66a20;
+        g_paints_blocked_ground = !g_paints_blocked_ground;
         break;
     case BUTTON_WATER_BACK:             // the water as it was kept
         if (g_editor_bits & MODE_WATER) {
@@ -838,7 +836,7 @@ void MapEditor::do_button(Dialog *window, int id)
         press(pages[3], BUTTON_WATER_BACK, 0);
         break;
     case BUTTON_ALIVE:
-        field_8e8 = 100 - field_8e8;
+        alive_share = 100 - alive_share;
         break;
     case BUTTON_PAINT_ALL:
         paint_over_all();
@@ -876,7 +874,7 @@ void MapEditor::do_button(Dialog *window, int id)
         press(window, BUTTON_KINDS_BY_HEIGHT, 0);
         break;
     case BUTTON_517: {
-        FUN_006b6280();
+        turn_ground_upside_down();
         RECT all = g_current_level->edges;
         settle_objects(&all);
         press(window, BUTTON_517, 0);
@@ -889,7 +887,7 @@ void MapEditor::do_button(Dialog *window, int id)
         make_noise_ground(this, window);
         break;
     case BUTTON_CAMERA_BORDER:
-        DAT_007510a0 = is_pressed(window, BUTTON_CAMERA_BORDER);
+        g_keeps_camera_in_border = is_pressed(window, BUTTON_CAMERA_BORDER);
         break;
     case BUTTON_CAMERA_FAR:
     case BUTTON_CAMERA_NEAR: {
@@ -916,14 +914,14 @@ void MapEditor::do_button(Dialog *window, int id)
         break;
     case BUTTON_526:
         keep_heights();
-        FUN_006bd520(0);
+        roughen_ground(0);
         limit_slopes(g_current_level->edges, 0, 0x200);
         break;
     case BUTTON_HEIGHTS_BACK:
         heights_back(this, window);
         break;
     case BUTTON_52C:
-        field_f94 = is_pressed(window, BUTTON_52C);
+        only_marks_tunnels = is_pressed(window, BUTTON_52C);
         break;
     case BUTTON_PLAYERS:
         check_starting_points(0);
@@ -994,7 +992,7 @@ void MapEditor::show_chosen()
     if (unit_line >= 0) {
         ByteText line;
         line.copy(&lines->elements[unit_line]);
-        sscanf(line.buffer->text, DAT_007544a0, names[0], names[1], names[2], names[3], names[4]);
+        sscanf(line.buffer->text, g_editor_line_format, names[0], names[1], names[2], names[3], names[4]);
         line.release();
         int entry = g_parameters.find_entry(names[0]);
         if (entry == -1)

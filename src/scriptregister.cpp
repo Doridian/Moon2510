@@ -34,10 +34,10 @@ static __forceinline T *allocate(T *)
 // A native: its function, how it's called, no name, what it gives, its
 // arguments up to the 0; the same with its field_30 set; an event, and a
 // state function: no name, what it gives and its arguments
-#define NATIVE(arguments) ->FUN_006ee630(NEW(native, FUN_006d13b0 arguments))
-#define MARKED(arguments) ->FUN_006ee630(NEW(native, FUN_006d13b0 arguments)->LS_007051d0())
-#define EVENT(arguments) ->FUN_006ee790(NEW(function, FUN_006cdba0 arguments))
-#define STATE(arguments) ->FUN_006ee6e0(NEW(function, FUN_006d1010 arguments))
+#define NATIVE(arguments) ->add_native(NEW(native, construct_native arguments))
+#define MARKED(arguments) ->add_native(NEW(native, construct_native arguments)->LS_007051d0())
+#define EVENT(arguments) ->add_event(NEW(function, construct_event arguments))
+#define STATE(arguments) ->add_state(NEW(function, construct_state_function arguments))
 
 // Other compilers make the first argument first (C++17 says so): the numbers
 // of a list's natives turned round, once it's made
@@ -91,15 +91,15 @@ static __forceinline void add(Type type)
     Type old = slot;
     slot = type;
     if (type)
-        type->LS_007051e0();
+        type->add_reference();
     if (old)
         old->release_reference();
 }
 
 // The types a value of any script has
-#define integer DAT_00a66d18.object
-#define string DAT_00a66d0c.object
-#define integers DAT_00a66d10.object
+#define integer g_integer_type.object
+#define string g_string_type.object
+#define integers g_integer_array_type.object
 
 extern "C" void ScriptNatives_RegisterAll()
 {
@@ -107,54 +107,54 @@ extern "C" void ScriptNatives_RegisterAll()
     NativeFunction *native;
     ScriptFunctionType *function;
 
-    keep(DAT_00a66d18, NEW_TYPE(FUN_006d0250(1)));
-    keep(DAT_00a66d0c, NEW_TYPE(FUN_006d0250(2)));
+    keep(g_integer_type, NEW_TYPE(construct_unnamed(1)));
+    keep(g_string_type, NEW_TYPE(construct_unnamed(2)));
     Type nothing;
-    make(nothing, NEW_TYPE(FUN_006d0250(3)));
-    keep(DAT_00a66d10, NEW_TYPE(FUN_006ee9c0(5, integer)));
+    make(nothing, NEW_TYPE(construct_unnamed(3)));
+    keep(g_integer_array_type, NEW_TYPE(construct_array(5, integer)));
     Type any;
-    make(any, NEW_TYPE(FUN_006d0250(0)));       // what has the functions that are on nothing
+    make(any, NEW_TYPE(construct_unnamed(0)));  // what has the functions that are on nothing
 
     // The types of objects, by what most of their natives take (kind_N: the
     // Nth kind of script, docs/SCRIPTS.md)
     Type unit;
-    make(unit, NEW_TYPE(FUN_006ed670("", 0)));
+    make(unit, NEW_TYPE(construct_named("", 0)));
     Type units;
-    make(units, NEW_TYPE(FUN_006ed670("", 0)));
+    make(units, NEW_TYPE(construct_named("", 0)));
     Type campaign;
-    make(campaign, NEW_TYPE(FUN_006ed670("", 0)));
+    make(campaign, NEW_TYPE(construct_named("", 0)));
     Type mission;
-    make(mission, NEW_TYPE(FUN_006ed670("", 0)));
+    make(mission, NEW_TYPE(construct_named("", 0)));
     Type player;
-    make(player, NEW_TYPE(FUN_006ed670("", 0)));
+    make(player, NEW_TYPE(construct_named("", 0)));
     Type game;
-    make(game, NEW_TYPE(FUN_006ed670("", 0)));
+    make(game, NEW_TYPE(construct_named("", 0)));
     Type object;
-    make(object, NEW_TYPE(FUN_006ed670("", 0)));
+    make(object, NEW_TYPE(construct_named("", 0)));
     Type commanded;
-    make(commanded, NEW_TYPE(FUN_006ed670("", 0)));
+    make(commanded, NEW_TYPE(construct_named("", 0)));
     Type building;
-    make(building, NEW_TYPE(FUN_006ed670("", 0)));
+    make(building, NEW_TYPE(construct_named("", 0)));
     Type kind_3;
-    make(kind_3, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_3, NEW_TYPE(construct_named("", 0)));
     Type kind_4;
-    make(kind_4, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_4, NEW_TYPE(construct_named("", 0)));
     Type kind_7;
-    make(kind_7, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_7, NEW_TYPE(construct_named("", 0)));
     Type kind_10;
-    make(kind_10, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_10, NEW_TYPE(construct_named("", 0)));
     Type scripted;
-    make(scripted, NEW_TYPE(FUN_006ed670("", 0)));
+    make(scripted, NEW_TYPE(construct_named("", 0)));
     Type kind_5;
-    make(kind_5, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_5, NEW_TYPE(construct_named("", 0)));
     Type kind_6;
-    make(kind_6, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_6, NEW_TYPE(construct_named("", 0)));
     Type kind_8;
-    make(kind_8, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_8, NEW_TYPE(construct_named("", 0)));
     Type kind_9;
-    make(kind_9, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_9, NEW_TYPE(construct_named("", 0)));
     Type kind_16;
-    make(kind_16, NEW_TYPE(FUN_006ed670("", 0)));
+    make(kind_16, NEW_TYPE(construct_named("", 0)));
 
     // any: natives 0 to 13
     any
@@ -340,20 +340,20 @@ extern "C" void ScriptNatives_RegisterAll()
         STATE(("", integer, 0))
         STATE(("", integer, 0))
         STATE(("", integer, 0))
-        MARKED((FUN_00537160, WITH_OWNER, "", integer, 0))
+        MARKED((native_player_bit_of, WITH_OWNER, "", integer, 0))
         MARKED((GetUnitPlayerNumber, WITH_OWNER, "", integer, 0))
         MARKED((IsBuilding, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00537220, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_005372b0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_005372f0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00537330, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00537360, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00537390, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_005373c0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_005373f0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00537420, WITH_OWNER, "", integer, 0))
-        MARKED((LS_00537f60, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_00537450, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_ground_object, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_ground_vehicle, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_flying_vehicle, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_builder, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_carrier, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_harvester, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_repair_vehicle, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_minelayer, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_supply_vehicle, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_transporter, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_scenery, WITH_OWNER, "", integer, 0))
         NATIVE((Wait, WITH_OWNER, "", nothing, integer, 0))
         MARKED((IsWaiting, WITH_OWNER, "", integer, 0))
         NATIVE((native_command_done, WITH_OWNER, "", nothing, integer, 0))
@@ -361,9 +361,9 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((native_player_number, WITH_OWNER, "", integer, 0))
         MARKED((native_player_colour, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_tile_unexplored, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_00536870, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_00536920, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_005369b0, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_has_resources_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_resources_seen_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        NATIVE((native_has_load_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((native_is_object_enemy, WITH_OWNER, "", integer, unit, 0))
         NATIVE((native_is_object_neutral, WITH_OWNER, "", integer, unit, 0))
         NATIVE((native_is_object_friend, WITH_OWNER, "", integer, unit, 0))
@@ -374,7 +374,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_level_bottom, WITH_OWNER, "", integer, 0))
         MARKED((DistanceTo, WITH_OWNER, "", integer, integer, integer, 0))
         MARKED((GetHeading, WITH_OWNER, "", integer, 0))
-        MARKED((LS_00538090, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_carried, WITH_OWNER, "", integer, 0))
         NATIVE((IsPlayer, ALONE, "", integer, integer, 0))
         MARKED((GetBuildingKind, WITH_OWNER, "", integer, 0))
         MARKED((native_set_script_name, WITH_OWNER, "", nothing, string, 0))
@@ -394,8 +394,8 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_enter_supply_building, WITH_OWNER, "", nothing, 0))
         MARKED((IsMoving_59, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_entering_building, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_004b5f30, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_004b5f50, WITH_OWNER, "", integer, 0))
+        MARKED((native_does_exist, WITH_OWNER, "", integer, 0))
+        MARKED((native_is_disabled, WITH_OWNER, "", integer, 0))
         MARKED((GetHP_55, WITH_OWNER, "", integer, 0))
         MARKED((GetMaxHP_54, WITH_OWNER, "", integer, 0))
         MARKED((GetPositionX_53, WITH_OWNER, "", integer, 0))
@@ -408,27 +408,27 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_change_light_mode, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((native_can_stand_on_tile, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((native_is_on_ground, WITH_OWNER, "", integer, 0))
-        MARKED((LS_004b7130, WITH_OWNER, "", integer, 0))
+        MARKED((native_can_be_transported, WITH_OWNER, "", integer, 0))
         NATIVE((native_ask_for_supply, WITH_OWNER, "", nothing, 0))
         MARKED((native_last_shooter, WITH_OWNER, "", unit, 0))
         MARKED((native_forget_last_shooter, WITH_OWNER, "", nothing, 0))
         NATIVE((native_set_followed, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((native_direction_to_object, WITH_OWNER, "", integer, unit, 0))
         NATIVE((native_direction_to_tile, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_004b7330, WITH_OWNER, "", unit, integer, integer, integer, integer, 0))
-        NATIVE((FUN_004b7370, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_find_unit_in_sight, WITH_OWNER, "", unit, integer, integer, integer, integer, 0))
+        NATIVE((native_find_units_around_it, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         NATIVE((native_find_units_around, WITH_OWNER, "", nothing, integer, integer, integer, integer,
                 integer,
             integer, integer, 0))
-        NATIVE((FUN_004b73b0, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_after_finding_units, WITH_OWNER, "", nothing, 0))
         NATIVE((native_found_unit_count, WITH_OWNER, "", integer, 0))
         NATIVE((native_start_found_units, WITH_OWNER, "", integer, 0))
         NATIVE((native_next_found_unit, WITH_OWNER, "", unit, 0))
         NATIVE((native_clear_found_units, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_004b7450, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_004b7480, WITH_OWNER, "", unit, integer, 0))
-        NATIVE((FUN_004b74b0, WITH_OWNER, "", unit, integer, 0))
-        NATIVE((native_sight_range, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_find_nearest_enemy, WITH_OWNER, "", unit, 0))
+        NATIVE((native_find_nearest_enemy_of_kinds, WITH_OWNER, "", unit, integer, 0))
+        NATIVE((native_find_target, WITH_OWNER, "", unit, integer, 0))
+        NATIVE((native_find_artefact_in_sight, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_find_nearest_artefact, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((native_found_object_x, WITH_OWNER, "", integer, 0))
         NATIVE((native_found_object_y, WITH_OWNER, "", integer, 0))
@@ -442,12 +442,12 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_supply_exit_x, WITH_OWNER, "", integer, 0))
         NATIVE((native_supply_exit_y, WITH_OWNER, "", integer, 0))
         NATIVE((native_supply_exit_layer, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6a80, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6b10, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6ba0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6c30, WITH_OWNER, "", integer, 0))
+        NATIVE((native_raises_ranks, WITH_OWNER, "", integer, 0))
+        NATIVE((native_has_radar, WITH_OWNER, "", integer, 0))
+        NATIVE((native_jams_enemies, WITH_OWNER, "", integer, 0))
+        NATIVE((native_hides_friends, WITH_OWNER, "", integer, 0))
         NATIVE((native_say_by_number, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_00537480, WITH_OWNER, "", integer, 0))
+        MARKED((native_has_leader, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_in_supply_building, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_supply_building_at, WITH_OWNER, "", integer, integer, integer, integer, 0));
     NUMBERED(unit);
@@ -480,11 +480,11 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_clear_weapon_target, WITH_OWNER, "", nothing, integer, 0))
         MARKED((native_weapon_waits_for_ammunition, WITH_OWNER, "", integer, integer, 0))
         MARKED((FUN_004b69c0, WITH_OWNER, "", integer, integer, 0))
-        MARKED((LS_004b78c0, WITH_OWNER, "", integer, integer, 0))
+        MARKED((native_can_weapon_hit_ground, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_weapon_direction_to_object, WITH_OWNER, "", integer, integer, unit, 0))
         NATIVE((native_weapon_direction_to_tile, WITH_OWNER, "", integer, integer, integer, integer, integer,
                 0))
-        NATIVE((FUN_004b72a0, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_weapon_turns_all_round, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_lacks_ammunition, WITH_OWNER, "", integer, 0))
         NATIVE((GetAmmo_111, WITH_OWNER, "", integer, 0));
     NUMBERED(scripted);
@@ -508,13 +508,13 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_has_mines, WITH_OWNER, "", integer, 0))
         NATIVE((native_mines_left, WITH_OWNER, "", integer, 0))
         NATIVE((native_can_lay_mine_at, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_00534420, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_lay_in_rows, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
-        NATIVE((FUN_005344e0, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_lay_every_other, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
-        NATIVE((FUN_005345a0, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_lay_by_chance, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
-        NATIVE((FUN_00534660, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
+        NATIVE((native_lay_along_line, WITH_OWNER, "", integer, integer, integer, integer, integer, integer,
             integer, 0))
         NATIVE((native_add_tile_to_lay, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((native_clear_tiles_to_lay, WITH_OWNER, "", nothing, 0))
@@ -524,9 +524,9 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_next_laying_layer, WITH_OWNER, "", integer, 0))
         NATIVE((native_find_next_laying_tile, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_laying_area, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_005350d0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00535100, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00535130, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_laying_in_rows, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_laying_every_other, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_laying_by_chance, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_laying_tiles, WITH_OWNER, "", integer, 0));
     NUMBERED(kind_3);
 
@@ -536,10 +536,10 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((ScriptHelper_Release, WITH_OWNER, "", nothing, kind_4, 0))
         NATIVE((ScriptHelper_Hold, WITH_OWNER, "", nothing, kind_4, 0))
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, kind_4, 0))
-        NATIVE((FUN_0049b460, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0049b490, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_0049b4c0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b510, WITH_OWNER, "", integer, 0))
+        NATIVE((native_start_loading, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_start_unloading, WITH_OWNER, "", nothing, 0))
+        NATIVE((native_is_loading, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_unloading, WITH_OWNER, "", integer, 0))
         NATIVE((native_set_harvest_building, WITH_OWNER, "", integer, unit, 0))
         NATIVE((native_harvest_building, WITH_OWNER, "", unit, 0))
         NATIVE((native_set_harvest_tile, WITH_OWNER, "", nothing, integer, integer, integer, 0))
@@ -553,8 +553,8 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_found_harvest_x, WITH_OWNER, "", integer, 0))
         NATIVE((native_found_harvest_y, WITH_OWNER, "", integer, 0))
         NATIVE((native_found_harvest_layer, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_0049b9b0, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0049b9f0, WITH_OWNER, "", unit, 0));
+        NATIVE((native_nearest_unloading_refinery, WITH_OWNER, "", unit, 0))
+        NATIVE((native_nearest_unloading_base, WITH_OWNER, "", unit, 0));
     NUMBERED(kind_4);
 
     // kind_5: natives 202 to 227
@@ -582,9 +582,9 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_load_place_x, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((native_load_place_y, WITH_OWNER, "", integer, integer, integer, integer, 0))
         NATIVE((native_load_place_layer, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        NATIVE((FUN_0045bdf0, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0045be30, WITH_OWNER, "", unit, 0))
-        NATIVE((FUN_0045be70, WITH_OWNER, "", unit, 0))
+        NATIVE((native_nearest_mine, WITH_OWNER, "", unit, 0))
+        NATIVE((native_nearest_refinery, WITH_OWNER, "", unit, 0))
+        NATIVE((native_nearest_transport_base, WITH_OWNER, "", unit, 0))
         NATIVE((native_find_nearest_load, WITH_OWNER, "", unit, 0));
     NUMBERED(kind_5);
 
@@ -606,8 +606,8 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_can_repair_buildings, WITH_OWNER, "", integer, 0))
         NATIVE((native_can_capture_disabled_vehicles, WITH_OWNER, "", integer, 0))
         NATIVE((native_can_capture_disabled_buildings, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00531d00, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00531d30, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_capture_vehicles, WITH_OWNER, "", integer, 0))
+        NATIVE((native_can_capture_buildings, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00530fe0, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00531010, WITH_OWNER, "", integer, 0))
         NATIVE((native_can_repair_object, WITH_OWNER, "", integer, unit, 0))
@@ -716,7 +716,7 @@ extern "C" void ScriptNatives_RegisterAll()
     units
         ->set_base(object)
         NATIVE((ScriptHelper_SerializeCounted, WITH_OWNER, "", nothing, units, 0))
-        NATIVE((FUN_004c4100, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_all_fire_at_object, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((native_list_set_weapon_seeks_targets, WITH_OWNER, "", nothing, integer, integer, unit, 0))
         NATIVE((native_command_done, WITH_OWNER, "", nothing, integer, 0))
         MARKED((native_list_player_number, WITH_OWNER, "", integer, 0))
@@ -730,26 +730,28 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_level_right, WITH_OWNER, "", integer, 0))
         NATIVE((native_level_bottom, WITH_OWNER, "", integer, 0))
         MARKED((native_list_distance_to, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((FUN_004b6a80, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6b10, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6ba0, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004b6c30, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c4ed0, WITH_OWNER, "", unit, integer, integer, integer, integer, integer, 0))
-        NATIVE((FUN_004c4f30, WITH_OWNER, "", nothing, integer, integer, integer, integer, 0))
-        NATIVE((FUN_004c4f80, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_raises_ranks, WITH_OWNER, "", integer, 0))
+        NATIVE((native_has_radar, WITH_OWNER, "", integer, 0))
+        NATIVE((native_jams_enemies, WITH_OWNER, "", integer, 0))
+        NATIVE((native_hides_friends, WITH_OWNER, "", integer, 0))
+        NATIVE((native_find_unit_in_sight_of, WITH_OWNER, "", unit, integer, integer, integer, integer,
+                integer, 0))
+        NATIVE((native_find_units_around_unit, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                0))
+        NATIVE((native_after_finding_units_of, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((native_list_found_unit_count, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_list_start_found_units, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_list_next_found_unit, WITH_OWNER, "", unit, integer, 0))
         NATIVE((native_list_clear_found_units, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004c50c0, WITH_OWNER, "", unit, integer, 0))
-        NATIVE((FUN_004c5110, WITH_OWNER, "", unit, integer, integer, 0))
-        NATIVE((FUN_004c5540, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_find_nearest_enemy_of, WITH_OWNER, "", unit, integer, 0))
+        NATIVE((native_find_nearest_enemy_of_kinds_of, WITH_OWNER, "", unit, integer, integer, 0))
+        NATIVE((native_set_places_kept, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((native_list_say_message, WITH_OWNER, "", nothing, 0))
         NATIVE((native_list_weapon_count, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004c5d90, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((FUN_004c5dd0, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((native_firing_kind_of_weapon_of, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((native_range_of_weapon_of, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((FUN_004c5e10, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((FUN_004c5e50, WITH_OWNER, "", nothing, integer, integer, unit, integer, 0))
+        NATIVE((native_fire_weapon_at_object_of, WITH_OWNER, "", nothing, integer, integer, unit, integer, 0))
         NATIVE((native_list_fire_weapon_at_tile, WITH_OWNER, "", nothing, integer, integer, integer, integer,
                 integer,
             integer, 0))
@@ -760,20 +762,20 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_list_set_weapon_seeks_targets, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         NATIVE((native_list_clear_weapon_target, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((native_list_ask_for_supply, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_004c5bf0, WITH_OWNER, "", nothing, integer, integer, 0))
+        NATIVE((native_change_light_mode_of, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((native_list_weapon_waits_for_ammunition, WITH_OWNER, "", integer, integer, 0))
         NATIVE((LS_004c69c0, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((LS_004c6a00, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((FUN_004c6130, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_004c61d0, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((FUN_004c6220, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_take_unit, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_let_go_of_unit, WITH_OWNER, "", nothing, unit, 0))
+        NATIVE((native_send_to_places, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         NATIVE((IsMoving_306, WITH_OWNER, "", integer, 0))
         NATIVE((StopMoving_305, WITH_OWNER, "", nothing, 0))
         NATIVE((FUN_004c62b0, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((GetPositionX_303, WITH_OWNER, "", integer, 0))
         NATIVE((GetPositionY_302, WITH_OWNER, "", integer, 0))
         NATIVE((GetPositionZ_301, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_004c6380, WITH_OWNER, "", integer, 0))
+        NATIVE((native_is_any_unit_waiting, WITH_OWNER, "", integer, 0))
         NATIVE((native_list_last_shooter, WITH_OWNER, "", unit, integer, 0))
         NATIVE((native_list_forget_last_shooter, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((native_list_weapon_direction_to_object, WITH_OWNER, "", integer, integer, integer, unit, 0))
@@ -782,46 +784,47 @@ extern "C" void ScriptNatives_RegisterAll()
             0))
         NATIVE((GetListSize, WITH_OWNER, "", integer, 0))
         NATIVE((GetListUnit, WITH_OWNER, "", building, integer, 0))
-        NATIVE((FUN_004c67e0, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_004c6830, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004c6870, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_set_place_offset, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_place_offset_x, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((native_place_offset_y, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_list_make_first, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((IsInList, WITH_OWNER, "", integer, unit, 0))
-        NATIVE((FUN_004c6920, WITH_OWNER, "", nothing, integer, integer, 0))
-        NATIVE((FUN_004c40e0, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((native_set_unit_list_flags, WITH_OWNER, "", nothing, integer, integer, 0))
+        NATIVE((native_turn_places, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((SwapListUnits, WITH_OWNER, "", nothing, integer, integer, 0))
-        NATIVE((FUN_004c6ae0, WITH_OWNER, "", integer, 0));
+        NATIVE((native_unit_list_movement, WITH_OWNER, "", integer, 0));
     NUMBERED(units);
 
     // game: natives 399 to 420
     game
         ->set_base(any)
-        NATIVE((FUN_00572560, ALONE, "", nothing, 0))
-        NATIVE((FUN_00572570, ALONE, "", nothing, 0))
-        NATIVE((FUN_00572580, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_005725a0, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_005725c0, ALONE, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_keep_camera, ALONE, "", nothing, 0))
+        NATIVE((native_restore_camera, ALONE, "", nothing, 0))
+        NATIVE((native_keep_camera_of_view, ALONE, "", nothing, integer, 0))
+        NATIVE((native_restore_camera_of_view, ALONE, "", nothing, integer, 0))
+        NATIVE((native_put_camera, ALONE, "", nothing, integer, integer, integer, integer, integer,
             integer, integer, 0))
-        NATIVE((FUN_005726a0, ALONE, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_put_camera_of_view, ALONE, "", nothing, integer, integer, integer, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((FUN_005727c0, ALONE, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_send_camera, ALONE, "", nothing, integer, integer, integer, integer, integer,
             integer, integer, integer, integer, 0))
-        NATIVE((FUN_005728a0, ALONE, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_send_camera_of_view, ALONE, "", nothing, integer, integer, integer, integer, integer,
             integer, integer, integer, integer, integer, 0))
-        NATIVE((LS_00574520, ALONE, "", nothing, integer, 0))
-        NATIVE((LS_00574550, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_005723f0, ALONE, "", nothing, string, 0))
-        NATIVE((FUN_00572470, ALONE, "", nothing, string, 0))
-        NATIVE((FUN_00572550, ALONE, "", nothing, integer, 0))
+        NATIVE((native_enable_map_clicks, ALONE, "", nothing, integer, 0))
+        NATIVE((native_enable_view_mouse, ALONE, "", nothing, integer, 0))
+        NATIVE((native_show_film, ALONE, "", nothing, string, 0))
+        NATIVE((native_show_message, ALONE, "", nothing, string, 0))
+        NATIVE((native_set_levels_taking_part, ALONE, "", nothing, integer, 0))
         NATIVE((open_level_bits, ALONE, "", integer, 0))
-        NATIVE((FUN_005724d0, ALONE, "", nothing, string, 0))
-        NATIVE((FUN_00572a10, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_00572a00, ALONE, "", integer, 0))
-        MARKED((FUN_00572b10, ALONE, "", nothing, integer, integer, integer, integer, integer, 0))
-        NATIVE((LS_00574bc0, ALONE, "", nothing, string, 0))
-        NATIVE((LS_00574be0, ALONE, "", nothing, string, 0))
-        NATIVE((LS_00574c10, ALONE, "", nothing, string, integer, 0))
-        NATIVE((LS_00574c50, ALONE, "", nothing, integer, integer, 0));
+        NATIVE((native_end_game_with_film, ALONE, "", nothing, string, 0))
+        NATIVE((native_set_time_of_day, ALONE, "", nothing, integer, 0))
+        NATIVE((native_computer_level, ALONE, "", integer, 0))
+        MARKED((native_call_event_in_all_scripts, ALONE, "", nothing, integer, integer, integer, integer,
+                integer, 0))
+        NATIVE((native_play_track, ALONE, "", nothing, string, 0))
+        NATIVE((native_play_sound, ALONE, "", nothing, string, 0))
+        NATIVE((native_play_sound_at_volume, ALONE, "", nothing, string, integer, 0))
+        NATIVE((native_forbid_commands, ALONE, "", nothing, integer, integer, 0));
     NUMBERED(game);
 
     // campaign: natives 421 to 457
@@ -841,47 +844,51 @@ extern "C" void ScriptNatives_RegisterAll()
         STATE(("", nothing, 0))
         STATE(("", nothing, 0))
         STATE(("", nothing, 0))
-        NATIVE((FUN_005715c0, ALONE, "", integer, 0))
-        NATIVE((native_assign, ALONE, "", nothing, integer, string, string, string, integer, integer,
+        NATIVE((native_world_tick, ALONE, "", integer, 0))
+        NATIVE((native_add_mission_with_four_next, ALONE, "", nothing, integer, string, string, string,
+                integer, integer,
             integer, integer, integer, integer, integer, integer, integer, integer, 0))
-        NATIVE((FUN_00571a50, ALONE, "", nothing, integer, string, string, string, integer, integer,
+        NATIVE((native_add_mission_with_three_next, ALONE, "", nothing, integer, string, string, string,
+                integer, integer,
             integer, integer, integer, integer, integer, integer, integer, 0))
-        NATIVE((FUN_00571aa0, ALONE, "", nothing, integer, string, string, string, integer, integer,
+        NATIVE((native_add_mission_with_two_next, ALONE, "", nothing, integer, string, string, string,
+                integer, integer,
             integer, integer, integer, integer, integer, integer, 0))
-        NATIVE((FUN_00571ae0, ALONE, "", nothing, integer, string, string, string, integer, integer,
+        NATIVE((native_add_mission_with_next, ALONE, "", nothing, integer, string, string, string, integer,
+                integer,
             integer, integer, integer, integer, integer, 0))
-        NATIVE((FUN_00571b20, ALONE, "", nothing, integer, string, string, string, integer, integer,
+        NATIVE((native_add_mission, ALONE, "", nothing, integer, string, string, string, integer, integer,
             integer, integer, integer, integer, 0))
-        NATIVE((FUN_00571b60, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00571bb0, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00571c00, ALONE, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_00571c70, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00571cd0, ALONE, "", nothing, integer, integer, integer, 0))
-        NATIVE((FUN_00571d40, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00571f40, ALONE, "", integer, integer, 0))
-        NATIVE((FUN_00571f20, ALONE, "", integer, integer, 0))
-        NATIVE((FUN_00571de0, ALONE, "", integer, integer, 0))
-        NATIVE((FUN_00571da0, ALONE, "", integer, integer, 0))
-        NATIVE((FUN_00571e70, ALONE, "", integer, integer, integer, 0))
-        NATIVE((FUN_00571e20, ALONE, "", integer, integer, integer, 0))
-        NATIVE((FUN_00571ec0, ALONE, "", integer, integer, integer, 0))
-        NATIVE((FUN_00571f60, ALONE, "", integer, 0))
-        NATIVE((FUN_00572240, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00572280, ALONE, "", nothing, integer, integer, integer, 0))
-        NATIVE((LS_00574210, ALONE, "", nothing, integer, 0))
-        NATIVE((LS_00574220, ALONE, "", nothing, 0))
-        NATIVE((LS_00574230, ALONE, "", nothing, 0))
-        NATIVE((FUN_00572340, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00571f00, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00572540, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_005723a0, ALONE, "", nothing, integer, integer, integer, string, 0))
-        NATIVE((LS_00574370, ALONE, "", integer, integer, 0))
-        NATIVE((LS_00574390, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00572a60, ALONE, "", integer, 0))
-        NATIVE((FUN_00572a50, ALONE, "", integer, 0))
-        NATIVE((FUN_00572a30, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_00572a90, ALONE, "", nothing, integer, integer, 0))
-        NATIVE((FUN_00572ae0, ALONE, "", integer, integer, 0))
+        NATIVE((native_offer_mission, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_open_mission, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_offer_missions_matching, ALONE, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_offer_missions_with_any, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_open_missions_matching, ALONE, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_open_missions_with_any, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_is_mission_offered, ALONE, "", integer, integer, 0))
+        NATIVE((native_is_mission_open, ALONE, "", integer, integer, 0))
+        NATIVE((native_has_offered_mission_with_any, ALONE, "", integer, integer, 0))
+        NATIVE((native_has_open_mission_with_any, ALONE, "", integer, integer, 0))
+        NATIVE((native_has_offered_mission_matching, ALONE, "", integer, integer, integer, 0))
+        NATIVE((native_has_open_mission_matching, ALONE, "", integer, integer, integer, 0))
+        NATIVE((native_next_mission, ALONE, "", integer, integer, integer, 0))
+        NATIVE((native_present_mission, ALONE, "", integer, 0))
+        NATIVE((native_load_mission, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_load_mission_for_player, ALONE, "", nothing, integer, integer, integer, 0))
+        NATIVE((native_keep_progress_for_levels, ALONE, "", nothing, integer, 0))
+        NATIVE((native_hide_progress_after_level, ALONE, "", nothing, 0))
+        NATIVE((native_keep_briefing_picture, ALONE, "", nothing, 0))
+        NATIVE((native_show_player, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_set_campaign_timer, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_set_can_choose_mission, ALONE, "", nothing, integer, 0))
+        NATIVE((native_make_player, ALONE, "", nothing, integer, integer, integer, string, 0))
+        NATIVE((native_colour_of_player, ALONE, "", integer, integer, 0))
+        NATIVE((native_set_colour_of_player, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_money_sent_to_orbit, ALONE, "", integer, 0))
+        NATIVE((native_campaign_meshes, ALONE, "", integer, 0))
+        NATIVE((native_set_campaign_meshes, ALONE, "", nothing, integer, 0))
+        NATIVE((native_set_mission_outcome, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_get_mission_outcome, ALONE, "", integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))
@@ -908,7 +915,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((SetScriptData, WITH_OWNER, "", nothing, integer, integer, 0))
         MARKED((GetScriptData, WITH_OWNER, "", integer, integer, 0))
         MARKED((GetScriptUnit_468, WITH_OWNER, "", nothing, integer, commanded, 0))
-        MARKED((LS_00588e40, WITH_OWNER, "", nothing, integer, commanded, integer, 0))
+        MARKED((native_set_script_unit, WITH_OWNER, "", nothing, integer, commanded, integer, 0))
         MARKED((GetScriptUnit_467, WITH_OWNER, "", commanded, integer, 0))
         MARKED((GiveAllUnitsTo_466, WITH_OWNER, "", nothing, player, 0))
         MARKED((GiveAllUnitsTo_465, WITH_OWNER, "", nothing, player, integer, integer, integer, 0))
@@ -931,9 +938,11 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((IsPointLocated_449, WITH_OWNER, "", integer, integer, integer, 0))
         MARKED((Defeat, WITH_OWNER, "", nothing, 0))
         MARKED((Victory, WITH_OWNER, "", nothing, 0))
-        MARKED((FUN_005884b0, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        MARKED((native_put_player_camera, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             integer, 0))
-        MARKED((FUN_00588510, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        MARKED((native_send_player_camera, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             integer, integer, integer, 0))
         MARKED((SetName, WITH_OWNER, "", nothing, string, 0))
         MARKED((GetName, WITH_OWNER, "", string, 0))
@@ -972,40 +981,41 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((Attack_421, WITH_OWNER, "", nothing, commanded, 0))
         MARKED((RussianAttack_420, WITH_OWNER, "", nothing, commanded, 0))
         MARKED((ChooseEnemy, WITH_OWNER, "", nothing, player, 0))
-        MARKED((FUN_0058d2b0, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d2e0, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d310, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d340, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d380, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d3c0, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d400, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d440, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058d480, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_attack_group_units, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_air_attack_group_units, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_ship_attack_group_units, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_attack_group_count, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_ship_attack_group_count, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_air_attack_group_count, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_defence_group_count, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_ship_defence_group_count, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_set_air_defence_group_count, WITH_OWNER, "", nothing, integer, 0))
         MARKED((SetAIScript, WITH_OWNER, "", nothing, string, 0))
-        MARKED((FUN_0058db20, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058db40, WITH_OWNER, "", nothing, player, 0))
-        MARKED((FUN_0058d690, WITH_OWNER, "", nothing, commanded, 0))
-        MARKED((FUN_0058d8f0, WITH_OWNER, "", nothing, 0))
-        MARKED((FUN_0058d980, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058dad0, WITH_OWNER, "", nothing, 0))
-        MARKED((FUN_0058dfc0, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058dff0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_0058e280, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058e2a0, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_0058e180, WITH_OWNER, "", integer, 0))
+        MARKED((native_set_in_statistics, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_take_over_research, WITH_OWNER, "", nothing, player, 0))
+        MARKED((native_add_building_to_attack, WITH_OWNER, "", nothing, commanded, 0))
+        MARKED((native_clear_buildings_to_attack, WITH_OWNER, "", nothing, 0))
+        MARKED((native_add_building_kind_to_attack, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_clear_building_kinds_to_attack, WITH_OWNER, "", nothing, 0))
+        MARKED((native_set_build_interval, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_build_interval, WITH_OWNER, "", integer, 0))
+        MARKED((native_set_can_give_money, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_can_give_money, WITH_OWNER, "", integer, 0))
+        MARKED((native_has_ai_feature_0, WITH_OWNER, "", integer, 0))
         MARKED((IsEnemy, WITH_OWNER, "", integer, player, 0))
         MARKED((IsAlly, WITH_OWNER, "", integer, player, 0))
         MARKED((IsNeutral, WITH_OWNER, "", integer, player, 0))
         MARKED((GetMoneySentToOrbit_1003, WITH_OWNER, "", integer, 0))
-        MARKED((FUN_0058e1b0, WITH_OWNER, "", player, 0))
-        MARKED((FUN_005885f0, WITH_OWNER, "", commanded, integer, integer, integer, string, string,
+        MARKED((native_chosen_enemy_part, WITH_OWNER, "", player, 0))
+        MARKED((native_make_unit, WITH_OWNER, "", commanded, integer, integer, integer, string, string,
             string, string, string, string, 0))
-        MARKED((FUN_00588630, WITH_OWNER, "", commanded, integer, integer, integer, string, string,
+        MARKED((native_make_unit_with_shield, WITH_OWNER, "", commanded, integer, integer, integer, string,
+                string,
             string, string, string, string, integer, 0))
-        MARKED((FUN_0058e230, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((FUN_0058e250, WITH_OWNER, "", integer, 0))
-        MARKED((LS_005913f0, WITH_OWNER, "", nothing, integer, 0))
-        MARKED((LS_00591410, WITH_OWNER, "", integer, 0));
+        MARKED((native_set_can_give_units, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_can_give_units, WITH_OWNER, "", integer, 0))
+        MARKED((native_set_starting_place_distance, WITH_OWNER, "", nothing, integer, 0))
+        MARKED((native_starting_place_distance, WITH_OWNER, "", integer, 0));
     NUMBERED(player);
 
     // mission: natives 562 to 1116
@@ -1035,7 +1045,7 @@ extern "C" void ScriptNatives_RegisterAll()
         STATE(("", integer, unit, 0))
         STATE(("", integer, 0))
         NATIVE((GetWorldNum, WITH_OWNER, "", integer, 0))
-        NATIVE((FUN_00590740, ALONE, "", nothing, integer, integer, 0))
+        NATIVE((native_tell_campaign, ALONE, "", nothing, integer, integer, 0))
         NATIVE((SetTimer, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((EndMission, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((GetMissionTime, WITH_OWNER, "", integer, 0))
@@ -1058,7 +1068,8 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((DamageArea, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
             integer, 0))
         NATIVE((ShowArea, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer, 0))
-        NATIVE((LS_00593d70, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer,
+        NATIVE((native_show_area_of_kinds, WITH_OWNER, "", nothing, integer, integer, integer, integer,
+                integer,
             integer, 0))
         NATIVE((HideArea, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer, 0))
         NATIVE((GetUnit_879, WITH_OWNER, "", commanded, integer, integer, 0))
@@ -1072,7 +1083,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((EnableMissionGoalsButton, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((IsGoalEnabled, WITH_OWNER, "", integer, integer, 0))
         NATIVE((CallCamera, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_005912e0, ALONE, "", nothing, integer, 0))
+        NATIVE((native_set_resource_load, ALONE, "", nothing, integer, 0))
         NATIVE((PointExist, WITH_OWNER, "", integer, integer, 0))
         NATIVE((GetPointX, WITH_OWNER, "", integer, integer, 0))
         NATIVE((GetPointY, WITH_OWNER, "", integer, integer, 0))
@@ -1082,9 +1093,9 @@ extern "C" void ScriptNatives_RegisterAll()
             integer, 0))
         NATIVE((CreateArtefact2, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((FUN_005b55a0, ALONE, "", nothing, commanded, integer, 0))
-        NATIVE((FUN_005912f0, ALONE, "", nothing, integer, 0))
-        NATIVE((FUN_00591310, ALONE, "", nothing, integer, 0))
+        NATIVE((native_select_unit, ALONE, "", nothing, commanded, integer, 0))
+        NATIVE((native_set_price_divisor, ALONE, "", nothing, integer, 0))
+        NATIVE((native_set_research_divisor, ALONE, "", nothing, integer, 0))
         NATIVE((RegisterGoal_862, WITH_OWNER, "", nothing, integer, string, 0))
         NATIVE((AddBriefing_733, WITH_OWNER, "", nothing, string, 0))
         NATIVE((SetConsoleText, WITH_OWNER, "", nothing, string, 0))
@@ -2106,7 +2117,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((ExecuteRecord, WITH_OWNER, "", nothing, 0))
         MARKED((SetObjectRecyclePercent, WITH_OWNER, "", nothing, integer, 0))
         MARKED((GetObjectRecyclePercent, WITH_OWNER, "", integer, 0))
-        MARKED((LS_005912d0, WITH_OWNER, "", nothing, string, 0))
+        MARKED((native_set_script_by_name, WITH_OWNER, "", nothing, string, 0))
         MARKED((CommandStop, WITH_OWNER, "", nothing, 0))
         MARKED((CommandLand, WITH_OWNER, "", nothing, 0))
         MARKED((CommandMove, WITH_OWNER, "", nothing, integer, integer, integer, 0))

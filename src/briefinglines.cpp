@@ -19,12 +19,12 @@ extern "C" int g_briefing_lines_shown;          // how many lines the briefings'
 extern "C" WideText *__stdcall take_line_called(WideText *out, WideText *text,
                                                 int *start, int width, int fill);
 // Whether a text has more lines than the list shows
-extern "C" int __stdcall LS_006305f0(WideText text, int width);
+extern "C" int __stdcall briefing_is_too_long(WideText text, int width);
 // The characters from start to end, which are used pixels wide, with their
 // spaces made more until that's nearly width
-extern "C" WideText *__stdcall LS_00630980(WideText *out, WideText *text,
-                                           int start, int end, int used, int spaces,
-                                           GameFont *font, int width);
+extern "C" WideText *__stdcall justify_line(WideText *out, WideText *text,
+                                            int start, int end, int used, int spaces,
+                                            GameFont *font, int width);
 
 // The font of a look, its state let go of by a call
 static __forceinline GameFont *font_of(Look *look)
@@ -104,7 +104,7 @@ extern "C" void __stdcall show_briefing_text(Dialog *dialog, WideText text)
                 - place.left;
     WideText measured;
     measured.copy_construct(&text);
-    if (LS_006305f0(measured, width))
+    if (briefing_is_too_long(measured, width))
         width -= g_looks[10]->width;
     rest.ref(&text);
     for (;;) {
@@ -179,7 +179,7 @@ extern "C" WideText *__stdcall take_line_called(WideText *out, WideText *text,
                 WideText part;
                 WideText *made;
                 if (fill)
-                    made = LS_00630980(&line, text, begin, last, up_to, spaces, font, width);
+                    made = justify_line(&line, text, begin, last, up_to, spaces, font, width);
                 else {
                     first.make(g_briefing_line_start);
                     made = join_wide_texts(&line, &first,
@@ -226,7 +226,7 @@ extern "C" WideText *__stdcall take_line_called(WideText *out, WideText *text,
     return out;
 }
 
-extern "C" int __stdcall LS_006305f0(WideText text, int width)
+extern "C" int __stdcall briefing_is_too_long(WideText text, int width)
 {
     WideText rest;
     WideText part;
@@ -262,9 +262,9 @@ more:
     return 1;
 }
 
-extern "C" WideText *__stdcall LS_00630980(WideText *out, WideText *text,
-                                           int start, int end, int used, int spaces,
-                                           GameFont *font, int width)
+extern "C" WideText *__stdcall justify_line(WideText *out, WideText *text,
+                                            int start, int end, int used, int spaces,
+                                            GameFont *font, int width)
 {
     int missing;
     if (!spaces || (missing = (width - used) / font->glyphs[' '].glyph_width) <= 0) {

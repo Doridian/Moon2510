@@ -1,7 +1,7 @@
 // The player's input by frame, for the replay harness (docs/HOOK.md, "Input").
 //
-// The game's main thread (0x40a980) draws in a loop, and each time round it
-// first calls 0x657ec0, which reads the mouse and the keyboard (tick_input) and
+// The game's main thread (run_frames) draws in a loop, and each time round it
+// first calls tick_view_controls, which reads the mouse and the keyboard (tick_input) and
 // has the interface act on them. The tick thread is kept out meanwhile (the
 // semaphore g_tick_mutex). E2150_INPUT_IN=FILE: from the first world tick on,
 // the probe on the call of tick_input hands the game FILE's input in place of
@@ -39,8 +39,8 @@
 extern "C" int __stdcall tick_input(int a);             // the devices read
 extern "C" void __stdcall mouse_button_event(InputEvent *event);  // an event of the mouse's
 extern "C" void __stdcall keyboard_event(InputEvent *event);    // and of the keyboard's
-extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level);
-extern "C" void __stdcall FUN_0046a1c0(int won, int b);         // the players' results written down
+extern "C" void __stdcall native_put_camera(int x, int y, int z, int a, int b, int c, int level);
+extern "C" void __stdcall take_mission_records(int won, int b);  // the players' results written down
 extern "C" HANDLE g_tick_mutex;         // held by the thread that ticks or draws
 extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
 extern "C" HANDLE g_tick_thread_end;    // set for the tick thread to end
@@ -288,7 +288,7 @@ static void act(const InputRecord &r)
         keyboard_event(&e);
         break;
     case INPUT_CAMERA:
-        FUN_005725c0(v[0], v[1], v[2], v[3], v[4], 0, 0);
+        native_put_camera(v[0], v[1], v[2], v[3], v[4], 0, 0);
         break;
     case INPUT_WHEEL:
         e.what = 8;
@@ -296,7 +296,7 @@ static void act(const InputRecord &r)
         mouse_button_event(&e);
         break;
     case INPUT_STATISTICS:
-        FUN_0046a1c0(1, -1);
+        take_mission_records(1, -1);
         g_interface->show_mission_end();
         break;
     }

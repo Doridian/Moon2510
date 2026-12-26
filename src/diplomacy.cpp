@@ -1,14 +1,16 @@
 // Diplomacy between players: the commands the diplomacy natives give
-// (SetEnemy 0x11d, SetNeutral 0x11e, SetAlly 0x11f) and the answer to an
-// offer of an alliance (0x120), which carry_out_player_command carries out, and the
-// players' bits they keep (Player +0x3c to +0x44, +0x6c to +0x84).
+// (SetEnemy, SetNeutral, SetAlly) and the answer to an offer of an alliance,
+// which carry_out_player_command carries out; and the bits by which a player
+// keeps who its allies, neutrals and enemies are.
 #include <windows.h>
 #include <string.h>
 #include "player.h"
 #include "game.h"
 #include "levels.h"
+#include "playercontrol.h"
+#include "diplomacychange.h"
 
-// Set as alliances change (0x469920 is all it does)
+// Set as alliances change (make_all_due_next_tick is all it does)
 
 // The players by their bits made its allies: its friends are itself and
 // them, and they're no longer its neutrals or enemies
@@ -58,7 +60,7 @@ void Player::make_enemies(WORD bits)
 
 // The player's offer of an alliance to this one made (its bit and its
 // number added) or taken back
-void Player::FUN_004702b0(int player, int offered)
+void Player::set_alliance_offer(int player, int offered)
 {
     if (offered)
         alliances_received |= 1 << player;
@@ -87,12 +89,12 @@ static __forceinline void withdraw(Player *player, int number, int other)
     if ((1 << other) & player->alliances_offered)
         clear(player->alliances_offered, other);
     if ((1 << number) & g_players[other]->alliances_received)
-        g_players[other]->FUN_004702b0(number, 0);
+        g_players[other]->set_alliance_offer(number, 0);
 }
 
 // The player makes the other its enemy, and if they were allies the other
-// makes it its enemy too (SetEnemy's command, 0x11d)
-extern "C" void __stdcall FUN_0046fe00(int number, int other)
+// makes it its enemy too (SetEnemy's command)
+extern "C" void __stdcall make_enemy(int number, int other)
 {
     Player *player = g_players[number];
     if (player && g_players[other]) {
@@ -108,12 +110,12 @@ extern "C" void __stdcall FUN_0046fe00(int number, int other)
             player->make_enemies(bit);
         }
         if (g_interface)
-            g_interface->diplomacy_changed(number, other, 2);
+            g_interface->diplomacy_changed(number, other, BECAME_ENEMIES);
     }
 }
 
-// The same, neutral (SetNeutral's command, 0x11e)
-extern "C" void __stdcall FUN_0046ff00(int number, int other)
+// The same, neutral (SetNeutral's command)
+extern "C" void __stdcall make_neutral(int number, int other)
 {
     Player *player = g_players[number];
     if (player && g_players[other]) {
@@ -129,7 +131,7 @@ extern "C" void __stdcall FUN_0046ff00(int number, int other)
             player->make_neutrals(bit);
         }
         if (g_interface)
-            g_interface->diplomacy_changed(number, other, 1);
+            g_interface->diplomacy_changed(number, other, BECAME_NEUTRAL);
     }
 }
 
@@ -143,49 +145,49 @@ static __forceinline void ally(int number, int other)
             if ((bit & (1 << k)) && g_players[k])
                 g_players[k]->make_allies(player->player_bit);
         player->make_allies(bit);
-        FUN_00469920();
+        make_all_due_next_tick();
     }
 }
 
-// The player offers the other an alliance (SetAlly's command, 0x11f): a
-// player whose +0x48 is 2 answers at once (its +0x58's ResearchAi::accepts_alliance_with), any
-// other has the offer to answer (0x470130)
-extern "C" void __stdcall FUN_00470000(int number, int other)
+// The player offers the other an alliance (SetAlly's command): a
+// computer's answers at once (ResearchAi::accepts_alliance_with), a person has
+// the offer to answer (answer_alliance_offer)
+extern "C" void __stdcall offer_alliance(int number, int other)
 {
     if (g_players[number] && g_players[other]) {
-        if (g_players[other]->control == 2) {
+        if (g_players[other]->control == PLAYER_COMPUTER) {
             if (g_players[other]->research_ai->accepts_alliance_with(number)) {
                 ally(number, other);
                 if (g_interface)
-                    g_interface->diplomacy_changed(number, other, 0);
+                    g_interface->diplomacy_changed(number, other, BECAME_ALLIES);
             } else if (g_interface)
-                g_interface->diplomacy_changed(number, other, 4);
+                g_interface->diplomacy_changed(number, other, ALLIANCE_REFUSED);
         } else {
             g_players[number]->alliances_offered |= 1 << other;
-            g_players[other]->FUN_004702b0(number, 1);
+            g_players[other]->set_alliance_offer(number, 1);
             if (g_interface)
-                g_interface->diplomacy_changed(number, other, 3);
+                g_interface->diplomacy_changed(number, other, ALLIANCE_OFFERED);
         }
     }
 }
 
-// The player's offer of an alliance to the other answered (0x120): taken
+// The player's offer of an alliance to the other answered: taken
 // up if it was made, else taken back, refused unless accepted
-extern "C" void __stdcall FUN_00470130(int number, int other, int accept)
+extern "C" void __stdcall answer_alliance_offer(int number, int other, int accept)
 {
     Player *player = g_players[number];
     if (player && g_players[other]) {
         if (accept && ((1 << other) & player->alliances_offered)
             && ((1 << number) & g_players[other]->alliances_received)) {
             clear(player->alliances_offered, other);
-            g_players[other]->FUN_004702b0(number, 0);
+            g_players[other]->set_alliance_offer(number, 0);
             ally(number, other);
             if (g_interface)
-                g_interface->diplomacy_changed(number, other, 0);
+                g_interface->diplomacy_changed(number, other, BECAME_ALLIES);
         } else {
             withdraw(player, number, other);
             if (!accept && g_interface)
-                g_interface->diplomacy_changed(number, other, 4);
+                g_interface->diplomacy_changed(number, other, ALLIANCE_REFUSED);
         }
     }
 }

@@ -13,15 +13,13 @@
 
 // What tile_debug_image looks up, by tile
 extern "C" int g_private_info_type;
-extern "C" DWORD g_tiles[256][256];
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 extern "C" BYTE g_searched_tiles[256][256][2];
-extern "C" WORD g_heights_taken[256][256];
-extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
+extern "C" BYTE g_bit_counts[256];          // how many bits each byte has set
 static CountedObject *const g_null_object_map_view = 0;  // 0, in .rdata
-extern "C" void __stdcall FUN_00549750(int x, int y, int layer, CountedObject **out);
+extern "C" void __stdcall vehicle_on_tile(int x, int y, int layer, CountedObject **out);
 
-extern "C" int __stdcall FUN_00569510(Stream *stream)
+extern "C" int __stdcall read_map_view(Stream *stream)
 {
     if (!g_shown_tiles.read(stream))
         stream->status = STATUS_MISUSE;
@@ -35,7 +33,7 @@ extern "C" int __stdcall FUN_00569510(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall FUN_005695a0(Stream *stream)
+extern "C" int __stdcall write_map_view(Stream *stream)
 {
     if (!g_shown_tiles.write(stream))
         stream->status = STATUS_MISUSE;
@@ -61,7 +59,7 @@ void Texture::release_image(unsigned number)
 }
 
 // The surface it's given isn't kept
-extern "C" int __stdcall FUN_00569ab0(MapScroller *)
+extern "C" int __stdcall clear_map_scroller(MapScroller *)
 {
     g_map_scroller = 0;
     return 1;
@@ -149,7 +147,7 @@ extern "C" int whole_map_scale()
 
 // The level given shown, or without one the next there is, around to the
 // one shown now
-extern "C" int __stdcall FUN_0056ace0(Level *level)
+extern "C" int __stdcall show_level_on_map(Level *level)
 {
     if (level == g_map_level && level)
         return 1;
@@ -201,12 +199,12 @@ extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int 
 }
 
 // The game told of the middle of the tiles at a point
-extern "C" int __stdcall FUN_0056c0a0(int x, int y, int b)
+extern "C" int __stdcall right_clicked_on_small_map(int x, int y, int keys)
 {
     int last_x, last_y;
     if (map_tiles_at_point(&x, &y, &last_x, &last_y)) {
         Position position(((x + last_x) / 2 << 8) + 0x7f, ((y + last_y) / 2 << 8) + 0x7f, 0);
-        g_interface->right_clicked_on_map(&position, b);
+        g_interface->right_clicked_on_map(&position, keys);
     }
     return 1;
 }
@@ -215,12 +213,12 @@ static __forceinline unsigned bits_set(unsigned value)
 {
     unsigned count = 0;
     for (unsigned i = 0; i < sizeof value; i++)
-        count += DAT_00a671fc[((BYTE *)&value)[i]];
+        count += g_bit_counts[((BYTE *)&value)[i]];
     return count;
 }
 
 // What's shown of a tile for testing, by the console's choice
-// (g_private_info_type, 0x55b550): its bits, its player's sight, the weather, ...
+// (g_private_info_type): its bits, its player's sight, the weather, ...
 extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
 {
     unsigned result = 0;
@@ -246,7 +244,7 @@ extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
         return g_heights_taken[y][x] & 0x7fff;
     case 8: {
         CountedObject *object = g_null_object_map_view;
-        FUN_00549750(x, y, layer, &object);
+        vehicle_on_tile(x, y, layer, &object);
         if (object) {
             if (IS_A(object, OBJECT_VEHICLE)) {
                 if (object->flags & 0x4000)
@@ -263,7 +261,7 @@ extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
     }
     case 9: {
         CountedObject *object = g_null_object_map_view;
-        FUN_00549750(x, y, layer, &object);
+        vehicle_on_tile(x, y, layer, &object);
         if (object) {
             if (IS_A(object, OBJECT_VEHICLE)) {
                 if (object->flags & 0x800000)
@@ -288,7 +286,7 @@ extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
 
 // The current level's bits set, unless they're negative, and shown; the
 // bits it has
-extern "C" int __stdcall FUN_0055b450(int bits)
+extern "C" int __stdcall set_level_map_bits(int bits)
 {
     if (bits >= 0) {
         Level *level = g_current_level;

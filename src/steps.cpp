@@ -14,11 +14,11 @@ extern "C" float g_sines[256];
 extern "C" float g_cosines[256];
 
 // The pools (src/pool.cpp)
-extern "C" void *__stdcall allocate_flash(unsigned size);
-extern "C" void *__stdcall FUN_00460410(unsigned size);
-extern "C" void *__stdcall allocate_effect(unsigned size);
-extern "C" void *__stdcall FUN_00460ff0(unsigned size);
-extern "C" void __stdcall FUN_00461130(void *object);     // the last one's delete
+extern "C" void *__stdcall allocate_ground_mark(unsigned size);
+extern "C" void *__stdcall allocate_debris(unsigned size);
+extern "C" void *__stdcall allocate_puff_source(unsigned size);
+extern "C" void *__stdcall allocate_timed_steps(unsigned size);
+extern "C" void __stdcall free_timed_steps(void *object);  // the last one's delete
 
 static __forceinline float sine(int angle) { return g_sines[angle]; }
 static __forceinline float cosine(int angle) { return g_cosines[angle]; }
@@ -59,17 +59,17 @@ TimedSteps *TimedSteps::own_deleting_destructor(unsigned flags)
     set_vftable(this, &vftable);
     destruct();
     if (flags & 1)
-        FUN_00461130(this);
+        free_timed_steps(this);
     return this;
 }
 
-void TimedSteps::FUN_004b7d30(int entry, Level *level, const Position *position,
-                              const Angles *facing, WORD bits)
+void TimedSteps::begin(int entry, Level *level, const Position *position,
+                       const Angles *facing, WORD bits)
 {
     if (!level && (level = g_current_level) == 0)
         return;
     entry_id = entry;
-    entry_values = (Type_004b7d30 *)g_parameters.values_by_id(entry);
+    entry_values = (TimedStepsValues *)g_parameters.values_by_id(entry);
     if (!entry_values)
         return;
     place.copy(*position);
@@ -78,10 +78,10 @@ void TimedSteps::FUN_004b7d30(int entry, Level *level, const Position *position,
     this->facing.roll = facing->roll;
     player_bits = bits;
     ticks = 0;
-    if (entry_values->field_48[0].field_0 != -1) {
-        next_step_tick = entry_values->field_48[0].field_4;
+    if (entry_values->steps[0].entry_id != -1) {
+        next_step_tick = entry_values->steps[0].tick;
         step = 0;
-        level->FUN_005687b0(this);
+        level->add_waiting_object(this);
     }
 }
 
@@ -90,7 +90,7 @@ int TimedSteps::own_read(Stream *stream)
     if (!CountedObject::read(stream))
         return 0;
     read_entry_id(stream, (int *)&entry_id);
-    entry_values = (Type_004b7d30 *)g_parameters.values_by_id(entry_id);
+    entry_values = (TimedStepsValues *)g_parameters.values_by_id(entry_id);
     if (!entry_values)
         return 0;
     if (!place.read(stream))
@@ -120,16 +120,16 @@ int TimedSteps::own_write(Stream *stream)
 
 // A step's: made, then the next, if there's one, waited for
 #define STEP(i)                                                                 \
-    FUN_004b8190(level, entry_values->field_48[i].field_0, entry_values->field_48[i].field_8, \
-                 entry_values->field_48[i].field_c)
+    make_step_effect(level, entry_values->steps[i].entry_id, entry_values->steps[i].direction, \
+                     entry_values->steps[i].distance)
 
 #define NEXT(i)                                                                 \
-    if (entry_values->field_48[i].field_0 == -1)                                \
+    if (entry_values->steps[i].entry_id == -1)                                  \
         return 0;                                                               \
     step = i;                                                                   \
-    next_step_tick = entry_values->field_48[i].field_4
+    next_step_tick = entry_values->steps[i].tick
 
-int TimedSteps::FUN_004b7f40(Level *level)
+int TimedSteps::tick(Level *level)
 {
     if (ticks++ != next_step_tick)
         return 1;
@@ -176,17 +176,17 @@ int TimedSteps::FUN_004b7f40(Level *level)
 
 static __forceinline TimedSteps *new_steps()
 {
-    TimedSteps *steps = (TimedSteps *)FUN_00460ff0(sizeof(TimedSteps));
+    TimedSteps *steps = (TimedSteps *)allocate_timed_steps(sizeof(TimedSteps));
     return steps ? steps->construct() : 0;
 }
 
-void TimedSteps::FUN_004b8190(Level *level, int entry, int direction, int distance)
+void TimedSteps::make_step_effect(Level *level, int entry, int direction, int distance)
 {
     DWORD kind = g_parameters.values_by_id(entry)->word;
     if ((kind & 0x20401) == 0x20401) {
         Position position(0, 0, 0);
-        FUN_004b8470(level, direction, distance, &position);
-        GroundMark *mark = (GroundMark *)allocate_flash(sizeof(GroundMark));
+        step_position(level, direction, distance, &position);
+        GroundMark *mark = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
         mark = mark ? mark->construct() : 0;
         mark->make_from_entry(entry);
         mark->set_seen_by(player_bits);
@@ -195,8 +195,8 @@ void TimedSteps::FUN_004b8190(Level *level, int entry, int direction, int distan
         release(mark);
     } else if ((kind & 0x80401) == 0x80401) {
         Position position(0, 0, 0);
-        FUN_004b8470(level, direction, distance, &position);
-        PuffSource *trail = (PuffSource *)allocate_effect(sizeof(PuffSource));
+        step_position(level, direction, distance, &position);
+        PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
         trail = trail ? trail->construct() : 0;
         trail->make_from_entry(entry);
         trail->set_seen_by(player_bits);
@@ -204,13 +204,13 @@ void TimedSteps::FUN_004b8190(Level *level, int entry, int direction, int distan
         release(trail);
     } else if ((kind & 0x40401) == 0x40401) {
         Position position(0, 0, 0);
-        FUN_004b8470(level, direction, distance, &position);
+        step_position(level, direction, distance, &position);
         Angles facing;
         facing.heading = this->facing.heading;
         facing.tilt = this->facing.tilt;
         facing.roll = this->facing.roll;
         facing.heading += direction;
-        Debris *piece = (Debris *)FUN_00460410(sizeof(Debris));
+        Debris *piece = (Debris *)allocate_debris(sizeof(Debris));
         piece = piece ? piece->construct_called() : 0;
         piece->make_from_entry(entry);
         piece->set_seen_by(player_bits);
@@ -218,15 +218,15 @@ void TimedSteps::FUN_004b8190(Level *level, int entry, int direction, int distan
         release(piece);
     } else if ((kind & 0x10004) == 0x10004) {
         Position position(0, 0, 0);
-        FUN_004b8470(level, direction, distance, &position);
+        step_position(level, direction, distance, &position);
         TimedSteps *steps = new_steps();
-        steps->FUN_004b7d30(entry, level, &position, &facing, player_bits);
+        steps->begin(entry, level, &position, &facing, player_bits);
         release(steps);
     }
 }
 
-void TimedSteps::FUN_004b8470(Level *level, BYTE direction, int distance,
-                              Position *position)
+void TimedSteps::step_position(Level *level, BYTE direction, int distance,
+                               Position *position)
 {
     if (distance > 0) {
         int angle = (BYTE)(facing.heading + direction);

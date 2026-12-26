@@ -408,7 +408,7 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
     searches.construct();
     data_directory.buffer = 0;
     data_directory.init();
-    field_64.construct();
+    unused_numbers.construct();
     unsigned char *data = 0;
     IndexRecord entry;
     entry.init();
@@ -577,6 +577,19 @@ static __forceinline void read_text(FileStream *stream, char *text, BYTE &length
     text[length] = 0;
 }
 
+// A file's path (260 characters): its directory's, a backslash and its name
+static __forceinline void make_path(char *path, const char *directory, const char *name)
+{
+    strncpy(path, directory, 260);
+    if (directory[strlen(directory) - 1] != '\\')
+        strncat(path, "\\", 260);
+    strncat(path, name, 260);
+}
+
+// A file added to the index: under its own name, or under its id if a copy at
+// least as new has the name; and if it's an archive, its members the same way.
+// It's this long as with its parts in functions of their own the compiler
+// inlines other calls
 void NameIndex::add_file(const char *directory, const char *name)
 {
     ByteTextList removed;
@@ -599,10 +612,7 @@ void NameIndex::add_file(const char *directory, const char *name)
     int added;
     int i;
 
-    strncpy(path, directory, 260);
-    if (directory[strlen(directory) - 1] != '\\')
-        strncat(path, "\\", 260);
-    strncat(path, name, 260);
+    make_path(path, directory, name);
     HANDLE find = FindFirstFileA(path, &found);
     if (find == INVALID_HANDLE_VALUE || !FindClose(find)
         || (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
@@ -784,10 +794,7 @@ add_file:
 
     // an archive: its directory, from the trailer at its end
     {
-        strncpy(path, directory, 260);
-        if (directory[strlen(directory) - 1] != '\\')
-            strncat(path, "\\", 260);
-        strncat(path, name, 260);
+        make_path(path, directory, name);
         stream.open(path, MODE_READ | MODE_SEEK, 0, -1);
         if (!stream.good())
             goto forget;
@@ -961,7 +968,7 @@ extern "C" int __stdcall delete_file_called(const char *name)
 
 // The file a name is in, or its part of an archive, copied to another name in
 // the data directory, which goes into the index; whether it was
-extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
+extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
 {
     IndexRecord entry;
     entry.init();
@@ -1126,8 +1133,8 @@ extern "C" ByteText *__stdcall join_path(ByteText *out, const char *directory,
     return path.give(out);
 }
 
-extern "C" int __cdecl FUN_006f5980(IndexedFile *stream, const char *directory,
-                                    const char *name, ...)
+extern "C" int __cdecl open_formatted_name(IndexedFile *stream, const char *directory,
+                                           const char *name, ...)
 {
     va_list arguments;
     va_start(arguments, name);
