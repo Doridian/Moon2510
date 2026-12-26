@@ -567,11 +567,6 @@ void CActive::own_set_record_id(int id)
     record_id_made_from = id;
 }
 
-int CActive::own_record_id()
-{
-    return record_id_made_from;
-}
-
 // Hit: a shield takes what it can of the kinds with bit 2, and lets bit 1's
 // by; its strings call it Hit
 int CActive::Hit(const Position *position, int part, int amount, unsigned kinds)

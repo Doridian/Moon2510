@@ -1417,11 +1417,6 @@ void PlatoonsPage::refresh()
     }
 }
 
-void PlatoonsPage::forget_platoons()
-{
-    forget_meshes();
-}
-
 void PlatoonsPage::press_selected()
 {
     UnitListArray **units = g_interface->get_part()->groups_slot();

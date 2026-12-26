@@ -417,7 +417,6 @@ public:
     virtual CountedObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void destruct();                    // the destructor, out of line
-    CountedObjectArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     static const Vftable vftable;
 

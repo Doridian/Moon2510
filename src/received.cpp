@@ -743,12 +743,6 @@ void GameInterface::ignore_script_names(IdArray *ids, WideTextArrayInUse *names)
 {
 }
 
-void GameInterface::list_script_files(IdArray *ids, ByteTextArrayInUse *names, NumberArray *kinds)
-{
-    if (g_turn_flags & TURNS_NETWORK)
-        *(volatile int *)&ids = ids->count;
-}
-
 // The ids of all the files a player sends: what list_object_ids finds, and its two
 extern "C" void __stdcall find_sent_file_ids(IdArray *ids)
 {

@@ -108,7 +108,6 @@ LSClass_00759ce0::LS_0067ece0	set_size	function	0067ece0	src/widgets.h: MFC's Se
 LSClass_00759cf0::FUN_00404120	read	function	00404450	src/widgets.h: slot 1: a stream read into it; the one there does nothing
 LSClass_00759cf0::FUN_00404120_s2	write	function	00404450	src/widgets.h: slot 2: written to a stream; the one there does nothing
 LSClass_00759cf0::FUN_004095a0	set_size	function	00409920	src/widgets.h: MFC's SetSize
-LSClass_00759cf0::FUN_0063adf0	insert_at	function	-	src/widgets.h: MFC's InsertAt, for a text
 LSClass_00759cf0::LS_0064a950	deleting_destructor	function	0064a950	the deleting destructor: its flag 1 gives the memory back
 LSClass_0075a15c::FUN_0064e820	deleting_destructor	function	0065e4e0	the deleting destructor: its flag 1 gives the memory back
 LSClass_0075a15c::LS_0065e4c0	construct	function	0065e4c0	the constructor: stores the vtable or clears the fields

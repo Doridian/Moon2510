@@ -10,9 +10,6 @@
 #include "building.h"
 #include "widgets.h"
 
-// The room for a rectangle's 0x34 bytes, given back to its pool (src/pool.cpp)
-extern "C" void __stdcall free_screen_picture(void *block);
-
 // A rectangle of a texture on the screen (0x5c bytes). Its moments are ticks (g_frame_count).
 class ScreenPicture {
 public:

@@ -775,32 +775,6 @@ SavedIntArray *SavedIntArray::deleting_destructor(unsigned flags)
     return delete_array(this, &WordArray::vftable, elements, flags);
 }
 
-int SavedIntArray::read(Stream *stream)
-{
-    int count = 0;
-    int grow = 0;
-    read_value(stream, count);
-    read_value(stream, grow);
-    if (grow != -1)
-        grow_by = grow;
-    remove_all(this, elements);
-    for (int i = 0; i < count; i++) {
-        int word;
-        read_value(stream, word);
-        add(this, word);
-    }
-    return 1;
-}
-
-int SavedIntArray::write(Stream *stream)
-{
-    write_word(stream, count);
-    write_word(stream, grow_by);
-    for (int i = 0; i < count; i++)
-        write_word(stream, elements[i]);
-    return 1;
-}
-
 // --- a list's slot --------------------------------------------------------------
 
 int ListSlot::read_orders(Stream *stream)

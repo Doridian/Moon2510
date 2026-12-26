@@ -1119,19 +1119,6 @@ static __forceinline void destruct_elements(PlayerPart **elements, int count)
 
 // --- its parts and the times between levels --------------------------------------
 
-void Player::list_parts_in_others_bases(PlayerPartArray *parts)
-{
-    if (parts->count > 0)
-        parts->count = 0;
-    for (int i = 0; i < 4; i++)
-        if (this->parts[i] && this->parts[i]->is_base == 2 && is_level_taking_part(i)) {
-            PlayerPart *part = this->parts[i];
-            int index = parts->count;
-            array_set_size(parts, index + 1);
-            parts->elements[index] = part;
-        }
-}
-
 // A part's level's index
 static __forceinline int level_of(PlayerPart *part)
 {

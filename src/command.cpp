@@ -598,15 +598,6 @@ extern "C" const char *__stdcall key_name(int code)
     return code < g_key_names[low].code ? 0 : g_key_names[low].name_text;
 }
 
-// The key a command has now, or -1
-extern "C" int __stdcall key_of_command(int command)
-{
-    int index = g_command_places[command];
-    if (index == -1 || !g_command_keys[index].command_number || !g_command_keys[index].key)
-        return -1;
-    return g_command_keys[index].key;
-}
-
 extern "C" WORD g_place_to_go[3];       // a position
 
 extern "C" void clear_place_to_go()

@@ -322,7 +322,6 @@ public:
     // The ids two dialogs show and what they're called: in a game of several
     // machines something was to be done with them, and nothing is
     void ignore_script_names(IdArray *ids, class WideTextArrayInUse *names);
-    void list_script_files(IdArray *ids, class ByteTextArrayInUse *names, class NumberArray *kinds);
     // The second in Lost Souls, whose linker made one of all the empty
     // functions of three arguments
     void FUN_004c62b0(IdArray *ids, class WideTextArrayInUse *names, class NumberArray *kinds);

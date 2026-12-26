@@ -119,7 +119,6 @@ __forceinline GameFont *Look::called_font_first(WORD state)
 class ScrollThumb : public Window {
 public:
     ScrollThumb *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    Window *own_parent();               // slot 6: the control
     int own_state();                    // slot 10: the control's state
 
     int put(Window *control, int left, int top, int right, int bottom,
@@ -443,7 +442,6 @@ public:
             memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
         count--;
     }
-    void insert_at(int index, WideText text, int count);              // InsertAt: it takes the text
 
     static const Vftable vftable;
 
@@ -744,21 +742,11 @@ public:
     static const Vftable vftable;
 };
 
-// Two more texts, which nothing derives from: one whose slot 16 answers
-// 0x10f, and one made as the text above (show_message_line) and always set with 0x20
-// of slot 12's bits
-class Class_0073bc08 : public LabelledControl {
-public:
-    Class_0073bc08 *construct();        // the constructor
-    int own_contains(int x, int y, int keys);       // slot 16
-
-    static const Vftable vftable;
-};
-
+// One more, which nothing derives from: made as the text above (show_message_line) and always set with 0x20 of
+// slot 12's bits
 class MessageText : public TextControl {
 public:
     MessageText *construct();           // the constructor
-    unsigned own_text_flags();                      // slot 12
 
     static const Vftable vftable;
 };
@@ -1037,7 +1025,6 @@ public:
 class MeshWindow : public Dialog {
 public:
     void own_draw_window(int how);      // slot 5: its children drawn
-    int own_set_shown(int show);        // slot 35: InnerDialog's, the same code
 
     static const Vftable vftable;
 

@@ -12,7 +12,6 @@ Class_007340e4::FUN_004efc20	own_deleting_destructor	function	004ef3c0	its own f
 Class_007340e4::FUN_004efc50	make_platoons_page	function	004ef3f0	src/pages.h: made
 Class_007340e4::FUN_004efd70	refresh	function	004ef510	src/pages.h: brought up to date (0x47e0b0)
 Class_007340e4::FUN_004efe60	press_selected	function	004ef610	src/pages.h: the ones selected shown pressed
-Class_007340e4::FUN_004effd0	forget_platoons	function	-	src/pages.cpp: forget_meshes, called as a level is forgotten (GameInterface::forget_level)
 Class_007340e4::FUN_004f0030	own_class_bits	function	004ef760	its own function in slot 45 of its vtable
 Class_007340e4::FUN_004f0040	own_item_pressed	function	004ef770	its own function in slot 64 of its vtable, ItemPage's item_pressed
 Class_007340e4::FUN_004f00a0	own_item_right_pressed	function	004ef7d0	its own function in slot 65 of its vtable, ItemPage's item_right_pressed
@@ -499,8 +498,6 @@ Class_00735bc4::FUN_00533480	next_tile_every_other	function	005340e0	src/minelay
 Class_00735bc4::FUN_00533880	next_tile_by_chance	function	005344e0	src/minelayer.cpp: the next tile of the way 3, by chance, at most four on
 Class_00735bc4::FUN_00533b50	next_tile_in_list	function	00534790	src/minelayer.cpp: the next tile of the way 4: of its list
 Class_00735bc4::FUN_00533bf0	can_lay_at	function	00534830	src/vehicle.h: whether it can lay at a tile
-Class_00735bc4::FUN_00533da0	ammo_with_mines	function	-	src/minelayer.cpp: its weapons' ammunition and its mines
-Class_00735bc4::FUN_00533dc0	max_ammo_with_mines	function	-	src/minelayer.cpp: the most of both
 Class_00735bc4::FUN_00533de0	add_ammunition	function	005349e0	src/vehicle.h: ammunition put in; the entry isn't used
 Class_00735bc4::FUN_00533e00	get_tile_list	function	00534a00	src/minelayer.cpp: the tiles of its list copied out, in the way 4
 Class_00735bc4::FUN_00534050	get_next_listed_tile	function	00534c40	src/minelayer.cpp: the next tile, in the way 4
@@ -1172,35 +1169,29 @@ Class_0073ab50::FUN_004159c0	read	function	004d2650	src/array.h: read from a str
 Class_0073ab50::FUN_00474150	write	function	00476320	slot 2: the array written to a stream
 Class_0073ab50::FUN_005791a0	deleting_destructor	function	00592ab0	the deleting destructor: its flag 1 gives the memory back
 Class_0073ab50::FUN_0058ed40	destruct	function	00592040	the destructor
-Class_0073ab50::FUN_0058fb30	base_deleting_destructor	function	-	aiarrays.cpp: its base's deleting destructor
 Class_0073ab60::FUN_00438510	read	function	00591de0	aiarrays.cpp: the array from a stream
 Class_0073ab60::FUN_00438710	write	function	00591fc0	aiarrays.cpp: the array to a stream
 Class_0073ab60::FUN_005790e0	deleting_destructor	function	0057aeb0	the deleting destructor: its flag 1 gives the memory back
 Class_0073ab60::FUN_0058f7a0	set_size	function	0043b6d0	src/ai.h: MFC's SetSize
 Class_0073ab60::FUN_0058fa70	destruct	function	00592a10	the destructor
-Class_0073ab60::FUN_0058fe50	base_deleting_destructor	function	-	aiarrays.cpp: its base's deleting destructor
 Class_0073ab70::FUN_0046ae60	set_size	function	0067ece0	src/ai.h: MFC's SetSize
 Class_0073ab70::FUN_005790a0	deleting_destructor	function	00592cd0	the deleting destructor: its flag 1 gives the memory back
 Class_0073ab70::FUN_0058ebd0	read	function	00591c90	aiarrays.cpp: the array from a stream
 Class_0073ab70::FUN_0058eca0	write	function	00591d50	aiarrays.cpp: the array to a stream
 Class_0073ab70::FUN_0058f770	destruct	function	005929e0	the destructor
-Class_0073ab70::FUN_0058fe10	base_deleting_destructor	function	-	aiarrays.cpp: its base's deleting destructor
 Class_0073ab80::FUN_00579010	deleting_destructor	function	00592bd0	the deleting destructor: its flag 1 gives the memory back
 Class_0073ab80::FUN_0058e880	read	function	00591980	aiarrays.cpp: the array from a stream
 Class_0073ab80::FUN_0058eaa0	write	function	00591b80	aiarrays.cpp: the array to a stream
 Class_0073ab80::FUN_0058f470	set_size	function	00592700	src/ai.h: MFC's SetSize
 Class_0073ab80::FUN_0058f6f0	destruct	function	00592960	the destructor
-Class_0073ab80::FUN_0058fd10	base_deleting_destructor	function	-	aiarrays.cpp: its base's deleting destructor
 Class_0073ab90::FUN_00578f50	deleting_destructor	function	0057ae00	the deleting destructor: its flag 1 gives the memory back
 Class_0073ab90::FUN_0058e530	read	function	00591670	aiarrays.cpp: the array from a stream
 Class_0073ab90::FUN_0058e780	write	function	005918a0	aiarrays.cpp: the array to a stream
 Class_0073ab90::FUN_0058f070	set_size	function	00592350	src/ai.h: MFC's SetSize
-Class_0073ab90::FUN_0058fc50	base_deleting_destructor	function	-	aiarrays.cpp: its base's deleting destructor
 Class_0073aba0::FUN_00578ec0	deleting_destructor	function	00592b40	the deleting destructor: its flag 1 gives the memory back
 Class_0073aba0::FUN_0058e2d0	read	function	00591430	aiarrays.cpp: the array from a stream
 Class_0073aba0::FUN_0058e470	write	function	005915c0	aiarrays.cpp: the array to a stream
 Class_0073aba0::FUN_0058edd0	set_size	function	005920c0	src/ai.h: MFC's SetSize
-Class_0073aba0::FUN_0058fbc0	base_deleting_destructor	function	-	aiarrays.cpp: its base's deleting destructor
 Class_0073ac10::FUN_00404120	read	function	00404450	src/ai.h: slot 1: a stream read into it; the one there does nothing
 Class_0073ac10::FUN_00404120_s2	write	function	00404450	src/ai.h: slot 2: written to a stream; the one there does nothing
 Class_0073ac10::FUN_0058ff10	deleting_destructor	function	00592d10	the deleting destructor: its flag 1 gives the memory back
@@ -1701,10 +1692,7 @@ Class_0073badc::LS_006381a0	own_middle_double_clicked	function	006381a0	its own 
 Class_0073badc::LS_00638340	get_byte_text	function	00638340	its text copied out as bytes
 Class_0073badc::LS_006383f0	set_byte_text	function	006383f0	src/window.h: the same, of bytes
 Class_0073bb84::FUN_0062b910	own_deleting_destructor	function	006384b0	its own function in slot 0 of its vtable
-Class_0073bc08::FUN_0062bcc0	construct	function	-	the constructor: stores the vtable or clears the fields
-Class_0073bc08::FUN_0062bda0	own_contains	function	-	its own function in slot 16, Window's contains
 Class_0073bcb0::FUN_0062bdb0	construct	function	00638730	the constructor: stores the vtable or clears the fields
-Class_0073bcb0::FUN_0062bdf0	own_text_flags	function	-	its own function in slot 12, Window's text_flags
 Class_0073bd58::FUN_0062e270	construct	function	0063b430	the constructor: stores the vtable or clears the fields
 Class_0073bd58::FUN_0062e2f0	own_deleting_destructor	function	0063b4c0	its own function in slot 0 of its vtable
 Class_0073bd58::FUN_0062e490	make_mesh_button	function	0063b660	meshbutton.cpp: makes the control and the window the mesh is in
@@ -1724,7 +1712,6 @@ Class_0073be04::LS_0064a780	construct	function	0064a780	the constructor: stores 
 Class_0073be04::LS_0064a7b0	first_position	function	0064a7b0	src/widgets.h: MFC's GetStartPosition: -1, or 0 without any
 Class_0073be04::LS_0064a7c0	next_entry	function	0064a7c0	MFC's GetNextAssoc
 Class_0073be14::FUN_0062f4d0	own_draw_window	function	0063c8f0	its own function in slot 5 of its vtable, Window's draw_window
-Class_0073be14::FUN_0062f510	own_set_shown	function	-	src/widgets.cpp: slot 35: shown or hidden (show_window)
 Class_0073bed0::FUN_0062f630	own_parent	function	0063ca20	its own function in slot 6 of its vtable, Window's parent
 Class_0073bed0::FUN_0062f640	own_tell_parent	function	0063ca30	src/widgets.cpp: slot 42: the combo box told
 Class_0073bf7c::FUN_0062f660	own_deleting_destructor	function	0063fb90	its own function in slot 0 of its vtable
@@ -1742,7 +1729,6 @@ Class_0073bf7c::FUN_00630160_s43	thumb_moved	function	00479f90	slot 54: it moved
 Class_0073bf7c::LS_0063ca50	construct	function	0063ca50	the constructor
 Class_0073c02c::FUN_00630170	own_deleting_destructor	function	0063d4e0	its own function in slot 0 of its vtable
 Class_0073c02c::FUN_006301a0	own_state	function	0063d510	its own function in slot 10 of its vtable, Window's state
-Class_0073c02c::FUN_006301b0	own_parent	function	-	src/widgets.cpp: slot 6: returns control
 Class_0073c0b0::FUN_00630e30	own_deleting_destructor	function	0063e180	its own function in slot 0 of its vtable
 Class_0073c0b0::LS_0063e1b0	make_progress_thumb	function	0063e1b0	progressbar.cpp: placed for its control with the share shown
 Class_0073c0b0::LS_0063e270	own_make_frame_images	function	0063e270	its own function in slot 16, Window's make_frame_images

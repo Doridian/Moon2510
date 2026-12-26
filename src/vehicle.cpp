@@ -455,11 +455,6 @@ void Vehicle::own_show_on_tiles(int shown)
     show_on_tile(flies() ? 0x20 : 0x10, x, y, z, shown);
 }
 
-int Vehicle::FUN_004a92a0()
-{
-    return flies();
-}
-
 int Vehicle::own_is_flier_down()
 {
     return flies() && is_down();
@@ -1264,11 +1259,6 @@ int Vehicle::own_hides_friends()
             return 1;
     }
     return 0;
-}
-
-void Vehicle::own_forget_last_shooter()
-{
-    clear(last_shooter, g_null_object_vehicle);
 }
 
 void Vehicle::own_set_followed(CountedObject *object)

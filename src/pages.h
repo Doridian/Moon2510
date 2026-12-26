@@ -799,7 +799,6 @@ public:
     void refill();                      // filled again
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void press_selected();              // the ones selected shown pressed
-    void forget_platoons();             // emptied for good (GameInterface::forget_level)
 
     // Its slots
     int own_class_bits();               // 34: its kind

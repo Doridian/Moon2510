@@ -542,7 +542,6 @@ public:
 
     static const Vftable vftable;
 
-    OrderedBuildingArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -571,7 +570,6 @@ public:
 
     static const Vftable vftable;
 
-    OrderedProductArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -601,7 +599,6 @@ public:
     static const Vftable vftable;
 
     void destruct();
-    BuildingPlanArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -631,7 +628,6 @@ public:
     static const Vftable vftable;
 
     void destruct();
-    WantedUnitArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -661,7 +657,6 @@ public:
     static const Vftable vftable;
 
     void destruct();
-    ObjectPairArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     __forceinline void construct()
     {

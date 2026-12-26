@@ -908,11 +908,6 @@ ParameterValue *ParameterDatabase::special_mesh_values(int index)
     return values((first_special_mesh & 0xffff0000) + index);
 }
 
-unsigned ParameterDatabase::special_name(int index)
-{
-    return values((first_special_name & 0xffff0000) + index)->word;
-}
-
 // --- the schema's static objects --------------------------------------------
 
 // MFC's SetAtGrow, inline

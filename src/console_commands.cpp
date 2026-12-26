@@ -44,7 +44,6 @@
     }
 
 extern "C" void __stdcall init_timer_command();
-extern "C" void __stdcall artefact_respawn_divide_command(int divisor);
 extern "C" int __stdcall editor_check_sub_buildings_command();
 extern "C" int __stdcall allow_cheats_command();
 extern "C" int __stdcall create_from_text_command(const char *text);
@@ -52,7 +51,6 @@ extern "C" int __stdcall create_iff_command(const char *text);
 extern "C" int __stdcall restore_selected_command();
 extern "C" int __stdcall lay_mines_here_command();
 extern "C" int __stdcall switch_to_player_command(int value);
-extern "C" int __stdcall money_iff_command(const char *text);
 extern "C" int __stdcall give_own_money_command(int value);
 extern "C" int __stdcall weather_addrain_command(const char *text);
 extern "C" int __stdcall weather_addsnow_command(const char *text);
@@ -86,43 +84,6 @@ extern "C" void __stdcall quit_command();
 extern "C" void __stdcall play_music_command(int value);
 extern "C" void __stdcall set_map_upside_down(int up);
 
-REGISTER(add_i_wanna_cheat_command, g_i_wanna_cheat_added, add_int_function, g_i_wanna_cheat_name,
-         allow_cheats_command)
-REGISTER(add_one_more_please_command, g_one_more_please_added, set_int_text_function, g_one_more_please_name,
-         create_from_text_command)
-REGISTER(add_x_mas_pack_command, g_x_mas_pack_added, add_int_function, g_x_mas_pack_name,
-         restore_selected_command)
-REGISTER(add_fireworks_command, g_fireworks_added, add_int_function, g_fireworks_name, lay_mines_here_command)
-REGISTER(add_i_love_this_game_command, g_i_love_this_game_added, set_int_int_function,
-         g_i_love_this_game_name, give_own_money_command)
-REGISTER(add_i_hate_limits_command, g_i_hate_limits_added, set_int_text_function, g_i_hate_limits_name,
-         units_limit_command)
-REGISTER(add_einstein_command, g_einstein_added, set_int_int_function, g_einstein_name,
-         instant_research_command)
-REGISTER(add_help_me_please_command, g_help_me_please_added, set_int_int_function, g_help_me_please_name,
-         instant_human_research_command)
-REGISTER(add_time_is_relative_command, g_time_is_relative_added, add_int_function, g_time_is_relative_name,
-         faster_research_command)
-REGISTER(add_dirt_cheap_research_command, g_dirt_cheap_research_added, add_int_function,
-         g_dirt_cheap_research_name, cheaper_research_command)
-REGISTER(add_the_hammer_of_thor_command, g_the_hammer_of_thor_added, add_int_function,
-         g_the_hammer_of_thor_name, kill_others_here_command)
-REGISTER(add_massacre_command, g_massacre_added, add_int_function, g_massacre_name, kill_all_here_command)
-REGISTER(add_see_you_next_life_command, g_see_you_next_life_added, add_int_function, g_see_you_next_life_name,
-         destroy_selected_command)
-REGISTER(add_hasta_la_vista_amigos_command, g_hasta_la_vista_amigos_added, add_int_function,
-         g_hasta_la_vista_amigos_name, destroy_shown_enemies_command)
-REGISTER(add_bad_time_bad_place_command, g_bad_time_bad_place_added, add_int_function,
-         g_bad_time_bad_place_name, damage_others_here_command)
-REGISTER(add_eagle_eye_command, g_eagle_eye_added, add_int_function, g_eagle_eye_name, show_area_here_command)
-REGISTER(add_let_be_darkness_command, g_let_be_darkness_added, add_int_function, g_let_be_darkness_name,
-         hide_area_here_command)
-REGISTER(add_no_one_hides_command, g_no_one_hides_added, add_int_function, g_no_one_hides_name,
-         show_unseen_objects_command)
-REGISTER(add_no_more_secrets_command, g_no_more_secrets_added, add_int_function, g_no_more_secrets_name,
-         show_whole_layer_command)
-REGISTER(add_armageddon_command, g_armageddon_added, add_int_function, g_armageddon_name,
-         meteors_here_command)
 REGISTER(add_init_timer_command, g_init_timer_added, set_function, g_init_timer_name, init_timer_command)
 REGISTER(add_editor_check_sub_buildings_command, g_editor_check_sub_buildings_added, add_int_function,
          g_editor_check_sub_buildings_name, editor_check_sub_buildings_command)
@@ -132,7 +93,6 @@ REGISTER(add_ai_local_command, g_ai_local_added, set_int_int_function, g_ai_loca
          switch_to_player_command)
 REGISTER(add_create_iff_command, g_create_iff_added, set_int_text_function, g_create_iff_name,
          create_iff_command)
-REGISTER(add_money_iff_command, g_money_iff_added, set_int_text_function, g_money_iff_name, money_iff_command)
 REGISTER(add_weather_addrain_command, g_weather_addrain_added, set_int_text_function, g_weather_addrain_name,
          weather_addrain_command)
 REGISTER(add_weather_addsnow_command, g_weather_addsnow_added, set_int_text_function, g_weather_addsnow_name,
@@ -159,9 +119,6 @@ REGISTER(add_enable_building_command, g_enable_building_added, set_int_text_func
          enable_building_command)
 REGISTER(add_enable_units_limit_command, g_enable_units_limit_added, set_int_text_function,
          g_enable_units_limit_name, enable_units_limit_command)
-REGISTER(add_create_command, g_create_added, set_int_text_function, g_create_name, create_from_text_command)
-REGISTER(add_artefact_respawn_divide_command, g_artefact_respawn_divide_added, set_int_function,
-         g_artefact_respawn_divide_name, artefact_respawn_divide_command)
 REGISTER(add_play_music_command, g_play_music_added, set_int_function, g_play_music_name, play_music_command)
 REGISTER(add_quit_command, g_quit_added, set_function, g_quit_name, quit_command)
 
@@ -185,19 +142,7 @@ REGISTER_RATE(add_graph_rate_command, g_graph_rate_added, set_int_int_function, 
 REGISTER_RATE(add_graph_min_rate_command, g_graph_min_rate_added, set_int_int_function, g_graph_min_rate_name,
               graph_min_rate_command)
 
-// Two variables, the second only if the first was taken
-extern "C" int g_resource_variables_added;
-extern "C" int g_resource_load;
-extern "C" int g_money_per_load;
-extern "C" const char g_resources_per_container_name[];
-extern "C" const char g_money_per_container_name[];
-extern "C" void add_resource_variables()
-{
-    g_resource_variables_added = Command().add_int(g_resources_per_container_name, g_resource_load)->add()
-                   && Command().add_int(g_money_per_container_name, g_money_per_load)->add();
-}
-
-// And the map view's bits, 0 at least, with a variable
+// The map view's bits, 0 at least, with a variable
 extern "C" int g_world_map_settings_added;
 extern "C" int g_private_info_type;
 extern "C" const char g_world_map_flags_name[];
@@ -350,15 +295,6 @@ extern "C" int __stdcall graph_min_rate_command(int least)
     return 1;
 }
 
-extern "C" int g_artefact_respawn_divide;  // what the time until an artefact is back is divided by
-
-extern "C" void __stdcall artefact_respawn_divide_command(int divisor)
-{
-    if (divisor == 0)
-        divisor = 1;
-    g_artefact_respawn_divide = divisor;
-}
-
 extern "C" GameInterface *get_game_interface()
 {
     return g_interface;
@@ -467,28 +403,6 @@ extern "C" int __stdcall switch_to_player_command(int number)
                 set_map_player(player);
                 redraw_map_area(-1, -1, -1, -1, -1, 1);
                 return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-// Money, to a player by number and to the game's own
-extern "C" const char g_money_iff_format[];
-
-extern "C" int __stdcall money_iff_command(const char *text)
-{
-    if (allowed()) {
-        int amount;
-        int number;
-        if (sscanf(text, g_money_iff_format, &amount, &number) == 2 && number >= 0 && number <= 15) {
-            Player *player = g_players[number];
-            if (player) {
-                PlayerPart *part = player->part_in(level_index(g_current_level));
-                if (part) {
-                    part->receive_money(amount, 1);
-                    return 1;
-                }
             }
         }
     }

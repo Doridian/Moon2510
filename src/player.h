@@ -88,8 +88,6 @@ public:
     int first_alliance_offer();         // the first player whose offer it has, or -1
     void set_orbit_building(Building *building);    // orbit_building set, held
     void forget_orbit_building(Building *building);  // let go of, if it's that one
-    void list_parts_in_others_bases(PlayerPartArray *parts);  // its parts whose is_base is 2 and
-                                        // whose level is_level_taking_part allows, into an array
     int has_part_at(int level);         // whether it has a part in the level that is_level_taking_part
                                         // allows
     PlayerPart *get_mission_part();     // its part in the mission, or 0

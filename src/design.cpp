@@ -68,8 +68,6 @@ static __forceinline const ParameterValue *values_of(int id)
 // --- the texts let go of at exit ---------------------------------------------------
 //
 // The strings of functions that aren't ours yet; the others are beside theirs
-STATIC_TEXT(DAT_00780dc4, FUN_004fde30)
-STATIC_TEXT(DAT_00780dc8, FUN_004fde60)
 STATIC_TEXT(g_building_state_upgrading_in_designparts_2_text,
             destruct_building_state_upgrading_in_designparts_2_text)
 STATIC_TEXT(g_interface_our_base_prefix_in_designparts_text,

@@ -68,7 +68,6 @@ Class_0072b6fc::FUN_0040d750	own_leave_track	function	0040d8d0	its own function 
 Class_0072b6fc::FUN_0040d780	own_leave_remains	function	0040d900	its own function in slot 66 of its vtable, MapObject's leave_remains
 Class_0072b6fc::FUN_0040d7d0	own_fit_shield	function	0040d950	its own function in slot 10 of its vtable, MapObject's fit_shield
 Class_0072b6fc::FUN_0040d860	own_set_record_id	function	0040d9e0	its own function in the slot set_record_id
-Class_0072b6fc::FUN_0040d870	own_record_id	function	-	its own function in the slot record_id: what set_record_id kept
 Class_0072b6fc::FUN_0040d880	own_take_shot	function	0040da00	its own function in slot 62 of its vtable, MapObject's take_shot
 Class_0072b6fc::FUN_0040dde0	own_answer_shot	function	0040df80	its own function in slot 17 of its vtable, MapObject's answer_shot
 Class_0072b6fc::FUN_0040de10	own_get_last_shooter	function	0040dfd0	its own function in slot 144 of its vtable, MapObject's get_last_shooter
@@ -875,7 +874,6 @@ Class_00730990::FUN_0046ae60	set_size	function	0067ece0	src/arrays.h: Class_0073
 Class_007309a0::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_007309a0::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
 Class_007309a0::FUN_004644f0	own_deleting_destructor	function	0046c920	src/setup.cpp: slot 3: the deleting destructor, as setup.cpp has it
-Class_007309a0::FUN_0046b1f0	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_007309b0::FUN_0046aa50	read	function	0046c2d0	src/arraybases.cpp: slot 1: the count and each rectangle read
 Class_007309b0::FUN_0046ab30	write	function	0046c3a0	src/arraybases.cpp: slot 2: the count and each rectangle written
 Class_007309b0::FUN_0046afc0	set_size	function	0046c6c0	src/arrays.h: MFC's SetSize
@@ -971,7 +969,6 @@ Class_00730a1c::FUN_00472760	tick_orders	function	004742e0	src/player.cpp: the o
 Class_00730a1c::FUN_004729c0	has_part_at	function	004746d0	whether it has a part in the level that takes part (player.h)
 Class_00730a1c::FUN_004729f0	get_mission_part	function	00474700	src/player.cpp: its part in the level that isn't its base
 Class_00730a1c::FUN_00472a20	get_base_part	function	00474730	src/player.cpp: its part in the level that is its base
-Class_00730a1c::FUN_00472a50	list_parts_in_others_bases	function	-	src/player.cpp: its parts in the levels that are another's base
 Class_00730a1c::FUN_00472bf0	add_transport_from_orbit	function	00474760	src/player.cpp: a transport that comes from orbit put on the map
 Class_00730a1c::FUN_00472e40	set_transport	function	004749a0	its transport set, held (player.h)
 Class_00730a1c::FUN_00472e90	time_between_parts	function	004749f0	src/player.cpp: how long its transport takes from one level to another
@@ -1017,10 +1014,8 @@ Class_00730a68::FUN_00474350	set_size	function	004763b0	src/part.h: MFC's SetSiz
 Class_00730a68::FUN_004747b0	destruct	function	00476600	the destructor
 Class_00730a78::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00730a78::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
-Class_00730a78::FUN_00474a90	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_00730a88::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00730a88::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
-Class_00730a88::FUN_00474ad0	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_00730aa8::FUN_004159c0	read	function	004d2650	array.h: ObjectArray's, read from a stream
 Class_00730aa8::FUN_00474150	write	function	00476320	slot 2: the array written to a stream
 Class_00730aa8::FUN_00474bd0	deleting_destructor	function	00476290	the deleting destructor: its flag 1 gives the memory back
@@ -1031,7 +1026,6 @@ Class_00730ab8::FUN_004740c0	deleting_destructor	function	00476200	the deleting 
 Class_00730ab8::FUN_00474150	write	function	00476320	slot 2: the array written to a stream
 Class_00730ac8::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00730ac8::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
-Class_00730ac8::FUN_00474b40	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_00730ad8::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00730ad8::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
 Class_00730ad8::FUN_00474bd0	deleting_destructor	function	00476290	slot 3: the deleting destructor
@@ -1552,7 +1546,6 @@ Class_00730f90::FUN_00493800	read_record_message	function	004953b0	src/received.
 Class_00730f90::FUN_004939c0	send_player_files	function	00495560	src/update.cpp: This player's files, found again and sent to the other machines
 Class_00730f90::FUN_00493d70	player_files_received	function	004958f0	src/received.cpp: Its files' ids kept, and the two it's given that this machine has too; without a second it's given the first in its place. Once every player's have come the commands go o
 Class_00730f90::FUN_00494000	ignore_script_names	function	004edea0	does nothing with the scripts' ids and names it's given (received.cpp, design.cpp)
-Class_00730f90::FUN_00494020	list_script_files	function	-	src/received.cpp: does nothing with a list of files but read its count
 Class_00730f90::FUN_00494900	show_pause_if_paused	function	00496440	src/game.h: the same while it's paused
 Class_00730f90::FUN_00494930	split_numbers	function	00496470	src/orders.cpp: The numbers' low words before their high ones, or put together again
 Class_00730f90::FUN_006c58d0	screen_size_changed	function	006dc4e0	src/editor.cpp: The screen's size changed: the dialog closed, and the panel again
@@ -1746,8 +1739,6 @@ Class_00732640::FUN_004a5320	construct_empty	function	004a63f0	src/shotarrays.cp
 Class_00732640::FUN_004a53a0	set_size	function	004a6410	src/shot.h: MFC's SetSize
 Class_00732640::FUN_004a5610	sort	function	004a6650	quicksort, about the middle one (shot.cpp)
 Class_00732640::FUN_004a5820	deleting_destructor_of_base	function	004a6850	src/shotarrays.cpp: the base's deleting destructor
-Class_00732674::FUN_00495cd0	read	function	-	slot 1: the count and every element read from a stream
-Class_00732674::FUN_00495d90	write	function	-	slot 2: written to a stream
 Class_00732674::FUN_00496090	set_size	function	00409790	src/looks.h: MFC's SetSize, WordArray's
 Class_00732674::FUN_004a5340	construct	function	-	the constructor: stores the vtable or clears the fields
 Class_00732674::FUN_004a5360	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
@@ -1856,7 +1847,6 @@ Class_00732688::FUN_004b6b30	own_has_radar	function	004b7a30	its own function in
 Class_00732688::FUN_004b6bc0	own_jams_enemies	function	004b7ac0	its own function in the slot jams_enemies: an equipment mount with bit 2
 Class_00732688::FUN_004b6c50	own_hides_friends	function	004b7b50	its own function in the slot hides_friends: an equipment mount with bit 3
 Class_00732688::FUN_004b6ce0	own_get_last_shooter	function	004b7be0	its own function in slot 144 of its vtable, MapObject's get_last_shooter
-Class_00732688::FUN_004b6d10	own_forget_last_shooter	function	-	its own function in the slot forget_last_shooter
 Class_00732688::FUN_004b6d80	own_set_followed	function	004b7c30	its own function in slot 146 of its vtable, MapObject's set_followed
 Class_00732688::FUN_004b6df0	own_say_by_number	function	004b7ca0	its own function in slot 147 of its vtable, MapObject's say_message
 Class_00732688::FUN_004b6e30	own_direction_to_object	function	004b7ce0	its own function in slot 148 of its vtable, MapObject's direction_to_object
@@ -1937,7 +1927,6 @@ Class_00732cd4::FUN_004ba660	find_entry	function	004bb340	an entry's id by its n
 Class_00732cd4::FUN_004ba6b0	find_item	function	004bb390	a research item by its number
 Class_00732cd4::FUN_004ba710	special_entry_id	function	004bb3f0	value 1 of an entry of the special updates' group: the entry it names
 Class_00732cd4::FUN_004ba750	special_mesh_values	function	004bb430	the values of an entry of the special meshes' group, which special entry 1 names: a mesh's name and pose (pages.cpp)
-Class_00732cd4::FUN_004ba790	special_name	function	-	value 0 of an entry of the group special entry 2 names; nothing calls it
 Class_00732ce4::FUN_00404120	read	function	00404450	src/params.h: slot 1: a stream read into it; the one there does nothing
 Class_00732ce4::FUN_00404120_s2	write	function	00404450	src/params.h: slot 2: written to a stream; the one there does nothing
 Class_00732ce4::FUN_004bb000	deleting_destructor	function	004bbcd0	the deleting destructor: its flag 1 gives the memory back
@@ -2228,7 +2217,6 @@ Class_00733bc4::FUN_004d1c80	write	function	004d2840	slot 2: written to a stream
 Class_00733bc4::FUN_004d2280	destruct	function	004d3000	the destructor
 Class_00733bd4::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00733bd4::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
-Class_00733bd4::FUN_004d2830	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_00733be4::FUN_00404120	read	function	00404450	src/arrays.cpp: slot 1: a stream read into it; the one there does nothing
 Class_00733be4::FUN_00404120_s2	write	function	00404450	src/arrays.cpp: slot 2: written to a stream; the one there does nothing
 Class_00733be4::FUN_004d2870	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
@@ -2250,10 +2238,8 @@ Class_00733c70::FUN_0056cbb0	construct_called	function	0056f180	src/array.h: the
 Class_00733c70::FUN_0056cee0	set_size	function	00415f20	src/array.h: ObjectArray's
 Class_00733c80::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00733c80::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
-Class_00733c80::FUN_004d2960	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_00733c90::FUN_00404120	read	function	00404450	src/arrays.h: slot 1: a stream read into it; the one there does nothing
 Class_00733c90::FUN_00404120_s2	write	function	00404450	src/arrays.h: slot 2: written to a stream; the one there does nothing
-Class_00733c90::FUN_004d27a0	deleting_destructor	function	-	slot 3: the deleting destructor
 Class_00733ce4::FUN_004d3360	construct	function	004d3ea0	the constructor: stores the vtable or clears the fields
 Class_00733ce4::FUN_004d3550	own_deleting_destructor	function	004d4090	its own function in slot 0 of its vtable
 Class_00733ce4::FUN_004d3580	destruct	function	004d40c0	the destructor

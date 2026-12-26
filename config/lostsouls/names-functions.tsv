@@ -9,26 +9,6 @@
 # through names.py.
 *::FUN_00404110	class_bits	function	00404440	slot 0 of counted objects and dialogs: what class it is, as bits; 0 in the arrays
 FUN_00401000	call_for_elements	function	00401000	src/console_commands.cpp: the compiler's vector constructor iterator: a constructor called for each element of an array
-FUN_00401030	add_i_wanna_cheat_command	function	-	adds the console's command I_wanna_cheat
-FUN_004010a0	add_one_more_please_command	function	-	adds the console's command One_more_please
-FUN_00401110	add_x_mas_pack_command	function	-	adds the console's command X-mas_pack
-FUN_00401180	add_fireworks_command	function	-	adds the console's command Fireworks
-FUN_004011f0	add_i_love_this_game_command	function	-	adds the console's command I_love_this_game
-FUN_00401260	add_i_hate_limits_command	function	-	adds the console's command I_hate_limits
-FUN_004012d0	add_einstein_command	function	-	adds the console's command Einstein
-FUN_00401340	add_help_me_please_command	function	-	adds the console's command Help_me_please
-FUN_004013b0	add_time_is_relative_command	function	-	adds the console's command Time_is_relative
-FUN_00401420	add_dirt_cheap_research_command	function	-	adds the console's command Dirt_cheap_research
-FUN_00401490	add_the_hammer_of_thor_command	function	-	adds the console's command The_hammer_of_Thor
-FUN_00401500	add_massacre_command	function	-	adds the console's command Massacre
-FUN_00401570	add_see_you_next_life_command	function	-	adds the console's command see_you_next_life
-FUN_004015e0	add_hasta_la_vista_amigos_command	function	-	adds the console's command Hasta_la_vista_amigos
-FUN_00401650	add_bad_time_bad_place_command	function	-	adds the console's command Bad_time_bad_place
-FUN_004016c0	add_eagle_eye_command	function	-	adds the console's command Eagle_eye
-FUN_00401730	add_let_be_darkness_command	function	-	adds the console's command Let_be_darkness
-FUN_004017a0	add_no_one_hides_command	function	-	adds the console's command No_one_hides
-FUN_00401810	add_no_more_secrets_command	function	-	adds the console's command No_more_secrets
-FUN_00401880	add_armageddon_command	function	-	adds the console's command Armageddon
 FUN_004018f0	init_timer_command	function	00401f60	what the console's command InitTimer calls
 FUN_00401900	graph_rate_command	function	00401f70	the greatest frame rate set, the least kept (console_commands.cpp); what the console's command GraphRate calls
 FUN_00401920	graph_min_rate_command	function	00401f90	the least frame rate set, the greatest kept (console_commands.cpp); what the console's command GraphMinRate calls
@@ -40,7 +20,6 @@ FUN_00401b60	add_editor_check_sub_buildings_command	function	004021d0	adds the c
 FUN_00401bd0	add_switch_to_player_command	function	00402240	adds the console's command SwitchToPlayer
 FUN_00401c40	add_ai_local_command	function	004022b0	adds the console's command AI.local
 FUN_00401cb0	add_create_iff_command	function	00402320	adds the console's command CreateIFF
-FUN_00401d20	add_money_iff_command	function	-	adds the console's command MoneyIFF
 FUN_00401d90	add_weather_addrain_command	function	00402390	adds the console's command weather.addrain
 FUN_00401e00	add_weather_addsnow_command	function	00402400	adds the console's command weather.addsnow
 FUN_00401e70	add_weather_addstorm_command	function	00402470	adds the console's command weather.addstorm
@@ -54,10 +33,6 @@ FUN_00402180	add_world_create_meteor_command	function	00402780	adds the console'
 FUN_004021f0	add_enable_research_command	function	004027f0	adds the console's command enableResearch
 FUN_00402260	add_enable_building_command	function	00402860	adds the console's command enableBuilding
 FUN_004022d0	add_enable_units_limit_command	function	004028d0	adds the console's command enableUnitsLimit
-FUN_00402340	add_create_command	function	-	adds the console's command Create
-FUN_004023b0	add_artefact_respawn_divide_command	function	-	adds the console's command artefactRespawnDivide
-FUN_00402420	artefact_respawn_divide_command	function	-	the artefacts' times are divided by it, 1 for 0 (console_commands.cpp); what the console's command artefactRespawnDivide calls
-FUN_00402440	add_resource_variables	function	-	adds the console's variables building.resourcesPerContainer and building.moneyPerContainer (console_commands.cpp)
 FUN_00402520	add_play_music_command	function	00402940	adds the console's command playMusic
 FUN_00402590	editor_check_sub_buildings_command	function	004029c0	what the console's command Editor.CheckSubBuildings calls
 FUN_004027b0	get_game_interface	function	00402c10	returns g_interface and nothing else (console_commands.cpp)
@@ -69,7 +44,6 @@ FUN_00402ca0	restore_selected_command	function	004030e0	what's selected made who
 FUN_00402e40	lay_mines_here_command	function	00403260	mines laid on 25 by 25 tiles round the point the camera looks at (console_commands.cpp); what the console's command Fireworks calls
 FUN_00403080	get_view	function	004034a0	a view, -1 for the current one; 0 if there's none
 FUN_004030e0	switch_to_player_command	function	00403500	what the console's command SwitchToPlayer calls
-FUN_004031d0	money_iff_command	function	-	money to a player by number (console_commands.cpp); what the console's command MoneyIFF calls
 FUN_00403280	give_own_money_command	function	004035f0	money to the game's own player (console_commands.cpp); what the console's command I_love_this_game calls
 FUN_004032c0	weather_addrain_command	function	00403630	what the console's command weather.addrain calls
 FUN_00403350	weather_addsnow_command	function	004036c0	what the console's command weather.addsnow calls
@@ -260,7 +234,6 @@ FUN_00459210	command_type_place	function	0045b4f0	src/command.cpp: the placement
 FUN_00459260	is_key_without_command	function	0045b540	src/command.cpp: whether a code is one of fourteen kept from the commands
 FUN_00459290	dialog_command_key	function	0045b570	src/keys.h: the first of the six keys of DAT_00743028 that's down, or 0
 FUN_004592c0	key_name	function	0045b5a0	binary search of a key's code in the table of 120 codes and names
-FUN_00459320	key_of_command	function	-	src/command.cpp: the key a command has now, or -1
 FUN_00459360	clear_place_to_go	function	0045b600	src/command.cpp: g_place_to_go set to nothing as the program starts
 FUN_00459380	constructor_of_carrier_vehicle	function	0045b620	the constructor of CarrierVehicle, as kinds.cpp gives it
 FUN_0045b6a0	native_take_load	function	0045d640	the native that calls take_load and nothing else (natives_unit.cpp)
@@ -2468,7 +2441,6 @@ FUN_00654250	show_next_level	function	006641d0	src/gameinterface.cpp: the presen
 FUN_00654380	bring_view_to	function	006642f0	a view brought to a level; 0 if it isn't one there is
 FUN_006544c0	show_surface_or_tunnels	function	00664420	src/gameinterface.cpp: A view's camera brought to the surface or to the tunnels
 FUN_006545c0	show_level_name	function	00664510	src/gameinterface.cpp: The level's name on the bar, in a tip too if there isn't room
-FUN_006547e0	centred_in_view	function	-	src/views.cpp: the place in the middle of the view, or of the screen, for something of a size
 FUN_00654860	panel_message	function	00664740	src/gameinterface.cpp: What the panels' windows' procedures do first. Message 0x113, a frame gone by: they slide, and the views with them. 0x14, one has stopped: the next that isn't as it shoul
 FUN_00654da0	menu_page_procedure	function	00664ca0	src/panels.cpp: The procedure of the main menu's pages and of the game's bar. Messages: 0 a control's chosen, by its id; 1 it's made; 2 it's closed, param the choice; 0x111 a menu's entr
 FUN_006561a0	console_line_procedure	function	006665d0	the window procedure of the line typed in the game: 1 makes it, 0x106 chooses whom it goes to, 0x501 sends it
@@ -2511,7 +2483,6 @@ FUN_0065bec0	destruct_shown_windows	function	0066da40	src/looks.cpp: the atexit 
 FUN_0065bf40	clear_first_focus_window	function	0066dac0	src/looks.cpp: g_focus_window none before WinMain, its atexit function registered
 FUN_0065bf60	release_focus_window	function	0066dae0	src/looks.cpp: the atexit function of g_focus_window
 FUN_0065c660	read_looks_file	function	0066e190	src/lookfiles.cpp: a file of looks read: the scales, the textures, the sounds and the looks
-FUN_0065cf60	delete_looks	function	-	src/looks.cpp: looks of an array deleted, from the last on
 FUN_0065cf90	open_font_setting_key	function	0066e9a0	src/lookfiles.cpp: opens the registry key of a setting for the fonts that nothing reads any more
 FUN_00665980	measure_text	function	006785d0	a text's size in a font, or where a character of it is
 FUN_00665b70	measure_lines	function	006788a0	src/text.cpp: A text's lines, added to an array, and its size: with TEXT_WRAPPED, lines wider than this are broken at the last space that lets them fit, or the first there is. A paragr

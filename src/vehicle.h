@@ -133,7 +133,6 @@ public:
     void own_release_all();             // let go of by a level
     void own_leave_level(Level *level);
     int own_move_to_tile(int x, int y, int z, int facing);  // taken off its tile, put on another
-    int FUN_004a92a0();                 // whether it flies
     int own_is_flier_down();            // whether it flies, and is down
     void own_move_to_point(int x, int y, int z); // what its script asks for,
     void own_move_to_exact_point(int x, int y, int z); // each an action: 2 to 8
@@ -174,7 +173,6 @@ public:
     int own_has_radar();                // the bit 0, 1, 2 or 3
     int own_jams_enemies();
     int own_hides_friends();
-    void own_forget_last_shooter();     // the last that shot at it forgotten
     void own_set_followed(CountedObject *object);
     void own_say_by_number(int number);  // one of seven messages, 0 to 6
     int own_direction_to_object(MapObject *object);  // the angle to an object
@@ -394,8 +392,6 @@ public:
     void own_stop_action();             // stopped, as its script is
     int own_tick_fall();                // every 12th time, it looks around it
     void own_find_mines_around();       // what's laid around it seen by its players
-    WORD ammo_with_mines();             // its ammunition with its weapons',
-    WORD max_ammo_with_mines();         // and the most
     void own_start_laying();            // told to lay, whether it lays,
     int own_is_laying();                // whether it has any to, and how many
     int own_has_mines();

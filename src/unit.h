@@ -624,7 +624,6 @@ public:
     void own_set_up(int number);
     void own_fit_shield(int shield);    // its shield's entry chosen
     void own_set_record_id(int id);
-    int own_record_id();
     void own_release_all();
     void own_leave_map(int how);
     BYTE own_answer_shot(CountedObject *object);

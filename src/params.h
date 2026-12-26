@@ -283,7 +283,6 @@ public:
     // 0xc: the voices of the three races); a mesh's name and pose; a name
     int special_entry_id(int index);
     ParameterValue *special_mesh_values(int index);
-    unsigned special_name(int index);
 
     __forceinline ParameterValue *values(int id)
     {
