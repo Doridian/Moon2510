@@ -293,6 +293,7 @@ func (n *movedNetwork) run() {
 // Connections that change their address while they're strangers are taken out of the count they
 // were put in: else that address is kept out for as long as the hub runs.
 func TestStrangersThatMove(t *testing.T) {
+	t.Parallel()
 	s, _ := hosted(t)
 	hub := s.socket.LocalAddr().(*net.UDPAddr)
 	for range strangersOfAddressMost {
