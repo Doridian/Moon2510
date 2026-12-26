@@ -337,7 +337,7 @@ static int32_t eco_run(EcoMachine *machine, uint32_t entry, const int32_t *argum
                                             &stack[reg[SP] / 4],
                                             (ECO_STACK_BYTES - reg[SP]) / 4, &answer);
                 if (taken < 0)
-                    ECO_FAIL("a native that can't be called");
+                    ECO_FAIL(machine->error ? machine->error : "a native that can't be called");
                 if ((uint32_t)taken > (ECO_STACK_BYTES - reg[SP]) / 4)
                     ECO_FAIL("a native took more than the stack has");
                 reg[SP] += (uint32_t)taken * 4;

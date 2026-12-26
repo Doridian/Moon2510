@@ -3,16 +3,27 @@
 #include "../platform/error.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <link.h>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include "../../src/names.h"
 #include "../../src/script.h"
+#include "../../src/address.h"
+#include "../../src/objectkind.h"
+#include "../../src/mission.h"
+#include "../../src/player.h"
+#include "../../src/stream.h"
+#include "../../src/scriptnatives.h"
 #include "eco_machine.h"
 #include "natives.h"
 #include "runtime.h"
 
 static_assert(sizeof(EcoLink) == sizeof(ScriptNativeCall), "a native call to link, as the script has it");
 static_assert(sizeof(int) == 4, "a cell");
+
+extern "C" Stream *g_script_state_stream;
 
 namespace {
 
@@ -25,6 +36,8 @@ const unsigned TEXTS_AT = 0x7e000000;
 struct Native {
     AnyFunction function;
     NativeCall call;
+    NativeCheck check;
+    const char *kinds;                  // of its arguments (natives.h)
     int arguments;
 };
 
@@ -34,14 +47,125 @@ std::vector<Native> &natives()
     return *made;
 }
 
+// The address of a word that a native's caller or a script's variable has: 0 for a wrong
+// or an old one, as address_of_word, but nothing is said
+const void *known_address(int cell)
+{
+    return cell > 0xffff ? address_if_there(cell) : 0;
+}
+
+// Whether an object is of a class that comes from CountedObject: they all have its slot 4,
+// and nothing else has. (Texts have words, too, so its first bytes may be anything)
+bool is_counted(const void *object)
+{
+    enum { SAME_SLOT = 4 };
+    struct Program {
+        uintptr_t start = 0, end = 0;
+        Program()
+        {
+            dl_iterate_phdr([](dl_phdr_info *file, size_t, void *program) {
+                for (int i = 0; i < file->dlpi_phnum; i++) {        // (the first file is the program itself)
+                    const auto &part = file->dlpi_phdr[i];
+                    Program *all = (Program *)program;
+                    if (part.p_type != PT_LOAD)
+                        continue;
+                    uintptr_t start = file->dlpi_addr + part.p_vaddr;
+                    if (!all->start)
+                        all->start = start;
+                    all->end = start + part.p_filesz;
+                }
+                return 1;
+            }, this);
+        }
+    };
+    static const Program program;
+    typedef const void *Slot;
+    const Slot *table = *(const Slot *const *)object;
+    if ((uintptr_t)table % sizeof(Slot) || (uintptr_t)table < program.start
+        || (uintptr_t)(table + SAME_SLOT + 1) > program.end)
+        return false;
+    return table[SAME_SLOT] == ((const Slot *)&CountedObject::vftable)[SAME_SLOT];
+}
+
+// How many references to each object the scripts have taken and not given back, by the
+// object's word: a script can't give back one that none took
+std::unordered_map<int, int> &references_held()
+{
+    static auto *made = new std::unordered_map<int, int>;
+    return *made;
+}
+
+void hold_for_scripts(int cell)
+{
+    if (cell)
+        references_held()[cell]++;
+}
+
+bool gives_back(int cell)
+{
+    auto found = references_held().find(cell);
+    if (!cell || found == references_held().end())
+        return !cell;
+    if (!--found->second)
+        references_held().erase(found);
+    return true;
+}
+
+typedef ADDRESS_FIELD(CountedObject) ScriptObject;
+
+// The natives that keep a script's variables, whose types don't say all: the place of the
+// first argument that can't be one, or -1
+int check_helper(AnyFunction native, const ScriptCells &cells, const int *arguments)
+{
+    if (native == (AnyFunction)ScriptHelper_Release)
+        return gives_back(arguments[0]) ? -1 : 0;
+    if (native == (AnyFunction)ScriptHelper_Hold)
+        hold_for_scripts(arguments[0]);
+    bool counted = native == (AnyFunction)ScriptHelper_SerializeCounted;
+    if (counted || native == (AnyFunction)ScriptHelper_SerializePlayer) {
+        // Only while the game saves or loads the script; what's in the variable is given
+        // back before one is read into it
+        int there = *(const int *)cell_variable(cells, arguments[0]);
+        if (!g_script_state_stream || !(cell_is(KIND_COUNTED, there) || (!counted && cell_is(KIND_PLAYER_PART, there))))
+            return 0;
+        if (counted && g_script_state_stream->mode & MODE_READ && !gives_back(there))
+            return 0;
+    } else if (native == (AnyFunction)ScriptHelper_SerializeInt && !g_script_state_stream)
+        return 0;
+    return -1;
+}
+
 int call_native(EcoMachine *machine, uint32_t index, const int32_t *arguments, uint32_t available,
                 int32_t *answer)
 {
     const std::vector<Native> &all = natives();
     if (index >= all.size() || !all[index].call || (uint32_t)all[index].arguments > available)
         return -1;
-    *answer = all[index].call(all[index].function, *(const ScriptCells *)machine->user, arguments);
-    return all[index].arguments;
+    const Native &native = all[index];
+    const ScriptCells &cells = *(const ScriptCells *)machine->user;
+    int wrong = native.check(cells, arguments);
+    if (wrong < 0)
+        wrong = moon_wrong_number(native.function, arguments);
+    if (wrong < 0)
+        wrong = check_helper(native.function, cells, arguments);
+    if (wrong == NUMBERS_NOWHERE) {
+        *answer = 0;
+        return native.arguments;
+    }
+    if (wrong >= 0) {
+        static char said[80];
+        if (wrong == NUMBERS_NOT_NOW)
+            snprintf(said, sizeof said, "native %u can't be called now", (unsigned)index);
+        else
+            snprintf(said, sizeof said, "native %u can't take %#x as its argument %d", (unsigned)index,
+                     (unsigned)arguments[wrong], wrong + 1);
+        machine->error = said;
+        return -1;
+    }
+    *answer = native.call(native.function, cells, arguments);
+    if (native.function == (AnyFunction)ScriptHelper_SerializeCounted && g_script_state_stream->mode & MODE_READ)
+        hold_for_scripts(*(const int *)cell_variable(cells, arguments[0]));
+    return native.arguments;
 }
 
 std::vector<std::string> not_told;      // the scripts that the player hasn't been told of
@@ -88,14 +212,14 @@ void complain(const LoadedScript *script, const EcoMachine &machine)
 
 }
 
-void moon_native(int index, AnyFunction native, NativeCall call, int arguments)
+void moon_native(int index, AnyFunction native, NativeCall call, NativeCheck check, const char *kinds)
 {
     std::vector<Native> &all = natives();
     if (index < 0)
         return;
     if ((size_t)index >= all.size())
         all.resize((size_t)index + 1);
-    all[(size_t)index] = {native, call, arguments};
+    all[(size_t)index] = {native, call, check, kinds, (int)strlen(kinds)};
 }
 
 void moon_natives_exchanged(int one, int other)
@@ -174,21 +298,68 @@ bool script_image_sound(const LinkedScriptImage *image)
     return !wrong;
 }
 
+// Whether a cell can be what a native takes it for: call_native asks before the native
+// is called. An object that isn't there, 0, the natives look for themselves
+bool cell_is(CellKind kind, int cell)
+{
+    if (!cell)
+        return true;
+    const void *object = known_address(cell);
+    if (!object)
+        return false;
+    if (kind == KIND_MISSION)
+        return *(const Vftable *const *)object == &Mission::vftable;
+    if (kind == KIND_PLAYER_PART)
+        return *(const Vftable *const *)object == &PlayerPart::vftable;
+    if (!is_counted(object))
+        return false;
+    // (src/kinds.cpp: what isn't on a map has this bit)
+    enum { NOT_ON_A_MAP = 4 };
+    CountedObject *counted = (CountedObject *)object;
+    return kind == KIND_COUNTED
+        || (kind == KIND_MAP_OBJECT ? !(counted->class_bits() & NOT_ON_A_MAP)
+                                    : IS_A(counted, kind == KIND_ACTIVE ? OBJECT_ACTIVE : OBJECT_UNIT_LIST));
+}
+
 // Every such text a native takes is the script's own: none gives one
+bool cell_is_text(const ScriptCells &cells, int cell)
+{
+    return !cell || (unsigned)cell - TEXTS_AT < cells.strings_size;
+}
+
 const char *cell_text(const ScriptCells &cells, int cell)
 {
-    unsigned offset = (unsigned)cell - TEXTS_AT;
-    if (!cell)
-        return 0;
-    if (offset >= cells.strings_size) {
-        platform::log_line("a native got %#x for a text", (unsigned)cell);
-        return "";
-    }
-    return cells.strings + offset;
+    return cell ? cells.strings + ((unsigned)cell - TEXTS_AT) : 0;
 }
 
 // One of 16-bit characters is the script's own or what a native gave, a
 // player's name (GetName), which is an address as an object's is
+static std::unordered_set<int> &wide_texts()
+{
+    static auto *made = new std::unordered_set<int>;
+    return *made;
+}
+
+void note_wide_text(int cell)
+{
+    if (cell)
+        wide_texts().insert(cell);
+}
+
+bool cell_is_wide_text(const ScriptCells &cells, int cell)
+{
+    if (!cell)
+        return true;
+    unsigned offset = (unsigned)cell - TEXTS_AT;
+    if (offset >= cells.strings_size)
+        return wide_texts().count(cell) && known_address(cell);
+    // Its end has to be there, too: the data ends in one 0 byte only
+    for (; offset + 1 < cells.strings_size; offset += 2)
+        if (!cells.strings[offset] && !cells.strings[offset + 1])
+            return true;
+    return false;
+}
+
 const WCHAR *cell_wide_text(const ScriptCells &cells, int cell)
 {
     if ((unsigned)cell - TEXTS_AT < cells.strings_size)
@@ -196,15 +367,15 @@ const WCHAR *cell_wide_text(const ScriptCells &cells, int cell)
     return WORD_ADDRESS(const WCHAR *, cell);
 }
 
-void *cell_variable(const ScriptCells &cells, int cell)
+bool cell_is_variable(const ScriptCells &cells, int cell)
 {
     unsigned offset = (unsigned)cell - cells.variables_at;
-    static int none[2];
-    if (offset >= cells.variables_size) {
-        platform::log_line("a native got %#x for a variable's address", (unsigned)cell);
-        return none;
-    }
-    return (char *)cells.variables + offset;
+    return !(offset % sizeof(int)) && offset < cells.variables_size;
+}
+
+void *cell_variable(const ScriptCells &cells, int cell)
+{
+    return (char *)cells.variables + ((unsigned)cell - cells.variables_at);
 }
 
 int g_scripts_stopped;
@@ -219,7 +390,7 @@ const char *moon_take_stopped_script()
     return name.c_str();
 }
 
-int run_script(RunningScript *copy, ScriptFunction function, const int *arguments, int count)
+static ScriptCells cells_of(RunningScript *copy)
 {
     const LoadedScript *script = copy->script.get_script();
     ScriptCells cells;
@@ -228,7 +399,34 @@ int run_script(RunningScript *copy, ScriptFunction function, const int *argument
     cells.variables = &copy->script_variables.state;
     cells.variables_size = script->variables_size & ~3u;
     cells.variables_at = VARIABLES_AT;
+    return cells;
+}
 
+int moon_text_cell(unsigned offset) { return (int)(TEXTS_AT + offset); }
+int moon_variable_cell(unsigned offset) { return (int)(VARIABLES_AT + offset); }
+
+bool moon_native_known(int index, NativeKnown *native)
+{
+    if ((size_t)index >= natives().size())
+        return false;
+    *native = {natives()[(size_t)index].function, natives()[(size_t)index].kinds};
+    return true;
+}
+
+bool moon_try_native(RunningScript *copy, int index, const int *arguments)
+{
+    ScriptCells cells = cells_of(copy);
+    EcoMachine machine;
+    machine.error = 0;
+    machine.user = &cells;
+    int answer;
+    return call_native(&machine, (uint32_t)index, arguments, 0x1000, &answer) >= 0;
+}
+
+int run_script(RunningScript *copy, ScriptFunction function, const int *arguments, int count)
+{
+    const LoadedScript *script = copy->script.get_script();
+    ScriptCells cells = cells_of(copy);
     EcoMachine machine;
     machine.code = script->code.elements;
     machine.code_size = (uint32_t)script->code.count;

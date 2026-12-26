@@ -446,6 +446,9 @@ extern "C" int __stdcall read_running_script(Stream *stream, RunningScript **cop
     (*copy)->owner = owner;
     set_script_state_stream(stream);
     call_script_handler(*copy, 1);
+#ifdef PORT
+    set_script_state_stream(0);         // a script can ask for it at any time
+#endif
     return 1;
 }
 
@@ -458,6 +461,9 @@ extern "C" int __stdcall write_running_script(Stream *stream, RunningScript *cop
         stream->write_number(copy->wait_ticks);
         set_script_state_stream(stream);
         call_script_handler(copy, 1);
+#ifdef PORT
+        set_script_state_stream(0);
+#endif
     }
     return 1;
 }

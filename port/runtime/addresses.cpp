@@ -108,6 +108,16 @@ extern "C" void *address_of_word(int word)
     return const_cast<void *>(place.address);
 }
 
+extern "C" const void *address_if_there(int word)
+{
+    unsigned index = (unsigned)word & INDEX_MASK;
+    Table &t = table();
+    std::lock_guard<std::mutex> lock(t.mutex);
+    if (word < 0 || index >= t.places.size() || (unsigned)word >> INDEX_BITS != t.places[index].turn)
+        return 0;
+    return t.places[index].address;
+}
+
 extern "C" void forget_address(const void *address)
 {
     if (!count_of(address))

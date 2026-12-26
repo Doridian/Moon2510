@@ -150,6 +150,7 @@ extern "C" unsigned g_world_tick;
 void same_game_frame();                 // samegame.cpp
 void device_tick(unsigned tick);        // device.cpp
 void pages_frame();                     // pages.cpp
+void moon_try_natives(unsigned tick);   // natives.cpp
 
 // The interface, for a frame, on the main thread
 extern "C" void __real_tick_view_controls(int ticks);
@@ -225,6 +226,7 @@ extern "C" int __wrap_tick_world(unsigned flags)
         return __real_tick_world(flags);
     inside = true;
     device_tick(g_world_tick);
+    moon_try_natives(g_world_tick);
     static const bool is_timed = getenv("MOON_TIME_SUMS");
     double start = is_timed ? milliseconds() : 0;
     int result = probe_world_tick(flags);

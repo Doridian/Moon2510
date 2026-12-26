@@ -511,6 +511,13 @@ extern "C" void __stdcall SetAIScript(PlayerPart *player, const char *name)
         path.append(name);
         path.append(g_script_file_ending);
         LoadedScript *script = load_script_by_path(path.buffer->text);
+#ifdef PORT
+        // One that isn't there, or can't be run: it keeps the script it has
+        if (!script) {
+            path.release();
+            return;
+        }
+#endif
         ScriptOwner owner;
         owner.player = ai->part;
         ai->ai_script = start_script_copy(script, owner);
