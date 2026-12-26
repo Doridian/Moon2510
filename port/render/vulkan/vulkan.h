@@ -46,8 +46,25 @@ struct Submission {
     VkSemaphore acquired;               // the window's picture may be drawn on
     Buffer vertices, common;
     VkDescriptorSet common_set;
+    Buffer scenes, places, cells;       // for the models
+    VkDescriptorSet models_set;
     std::vector<Buffer> uploads;
     std::vector<uint32_t> textures;     // let go of: they go once it's done
+    std::vector<uint32_t> models;       // the same
+    VkQueryPool times;                  // 0 unless they're asked for (times.h)
+    std::vector<Part> parts;            // whose the time is from each of its stamps on; the last is the end's
+};
+
+// Models' corners and triangles, one model after the other. A block is filled once, and
+// again when the last model in it has gone
+struct ModelBlock {
+    Buffer buffer;
+    int models;
+};
+struct Model {
+    uint32_t block;
+    uint32_t first_index, index_count;
+    int32_t first_corner;
 };
 
 class VulkanDevice : public Device {
@@ -61,6 +78,9 @@ public:
     Quality quality() override { return has; }
     uint32_t make_texture(Size size, int levels, const uint32_t *pixels) override;
     void let_go_texture(uint32_t texture) override;
+    uint32_t make_model(const ModelCorner *corners, uint32_t corner_count, const uint32_t *indices,
+                        uint32_t index_count) override;
+    void let_go_model(uint32_t model) override { waiting_models.push_back(model); }
     bool draw(const Pass &pass) override;
     bool read(int left, int top, Size size, uint32_t *pixels) override;
     bool show(Size window) override;
@@ -68,7 +88,7 @@ public:
     void wait() override;
 
 private:
-    enum { SUBMISSIONS = 4, LOOKS = 12, SAMPLINGS = 4 };
+    enum { SUBMISSIONS = 4, LOOKS = 12, SAMPLINGS = 4, STAMPS = 1024 };
 
     // start.cpp
     bool make_instance(std::string *why);
@@ -81,7 +101,7 @@ private:
     bool make_scene_pipelines();
     bool take_quality(Quality wanted);  // the samplers and pipelines made for it, if they aren't
     VkPipeline make_pipeline(VkShaderModule vertex, VkShaderModule fragment, VkPipelineLayout layout,
-                             const Look *look, VkFormat format, int samples);
+                             const Look *look, VkFormat format, int samples, bool of_models = false);
     bool make_shown_pipeline(VkFormat format);
     VkShaderModule make_shader(const uint32_t *code, size_t size);
 
@@ -90,6 +110,9 @@ private:
     int memory_type(uint32_t allowed, VkMemoryPropertyFlags wanted);
     bool make_buffer(Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage);
     void drop_buffer(Buffer *buffer);
+    bool grow(Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage);
+    bool give_models(Submission *submission, const Pass &pass);
+    void drop_model(uint32_t model);
     bool make_image(Image *image, Size size, int levels, VkFormat format, VkImageUsageFlags usage,
                     VkImageAspectFlags aspect, bool of_pool, int samples = 1);
     void drop_image(Image *image);
@@ -102,6 +125,8 @@ private:
     void change_picture(VkCommandBuffer commands, VkImageLayout to, VkPipelineStageFlags2 before,
                         VkAccessFlags2 used);
     bool make_attachments(Size size);
+    void stamp_time(Submission *submission, Part part);
+    void take_times(Submission *submission);
     void bind_common(VkCommandBuffer commands, const Submission *submission, const float *fog_colour,
                      const Pass &pass, VkDeviceSize *place);
 
@@ -128,9 +153,10 @@ private:
     bool checks = false;                // the validation layers look on
 
     VkDescriptorSetLayout picture_layout = VK_NULL_HANDLE, sampler_layout = VK_NULL_HANDLE,
-                          common_layout = VK_NULL_HANDLE;
+                          common_layout = VK_NULL_HANDLE, models_set_layout = VK_NULL_HANDLE;
+    VkPipelineLayout models_layout = VK_NULL_HANDLE;    // the scene's, and the models' buffers
     VkPipelineLayout scene_layout = VK_NULL_HANDLE, shown_layout = VK_NULL_HANDLE;
-    VkPipeline looks[LOOKS] = {};
+    VkPipeline looks[LOOKS] = {}, model_looks[LOOKS] = {};
     VkPipeline shown = VK_NULL_HANDLE;
     VkSampler samplers[SAMPLINGS + 1] = {};             // the last: the window's
     VkDescriptorSet sampler_sets[SAMPLINGS + 1] = {};
@@ -167,6 +193,10 @@ private:
     };
     std::vector<Upload> waiting;                        // to be copied before the next pass
     std::vector<Buffer> waiting_buffers;
+    std::vector<ModelBlock> model_blocks;
+    std::vector<Model> models;                          // by their names, less 1
+    std::vector<uint32_t> free_models;
+    std::vector<uint32_t> waiting_models;               // let go of since the last pass
     std::vector<uint32_t> waiting_textures;             // let go of since the last pass
 
     VkSwapchainKHR swapchain = VK_NULL_HANDLE;

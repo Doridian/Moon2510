@@ -14,6 +14,8 @@
 
 #include <stdint.h>
 #include <string>
+#include "modeldata.h"
+#include "times.h"
 
 namespace render {
 
@@ -53,6 +55,8 @@ struct Draw {
     uint32_t texture;                   // make_texture's; 0: none, only their colours
     float fog_colour[3];
     uint32_t first, count;              // of the pass's vertices, three a triangle
+    uint32_t model;                     // or make_model's, count times, from the pass's places at first on. 0: none
+    Part part;                          // whose time it is on the card (times.h)
 };
 
 // Draws in their order, which decides what's seen: a device may not change it
@@ -65,6 +69,12 @@ struct Pass {
     uint32_t vertex_count;
     const Draw *draws;
     uint32_t draw_count;
+    const ModelScene *scenes;           // for the draws of models
+    uint32_t scene_count;
+    const ModelPlace *places;
+    uint32_t place_count;
+    const ModelCell *cells;
+    uint32_t cell_count;
 };
 
 struct Size { int width, height; };
@@ -99,6 +109,12 @@ public:
     // Those let go of are gone at once, for the room they take, not once the card
     // has got there by itself. Nothing may be left to draw with them
     virtual void free_textures() = 0;
+
+    // A model's corners and its triangles, three indices each, clockwise as they face us
+    // (y up). 0: there's no room
+    virtual uint32_t make_model(const ModelCorner *corners, uint32_t corner_count, const uint32_t *indices,
+                                uint32_t index_count) = 0;
+    virtual void let_go_model(uint32_t model) = 0;      // as let_go_texture
 
     // These three are false once the card is lost: then all that it had is
     // gone, and only another device helps

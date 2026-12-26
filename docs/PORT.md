@@ -1198,7 +1198,9 @@ the setting `Renderer`, went in December 2026; a settings file that still has it
 | `device.h` | all that it needs of a graphics card, and all that WebGPU would have to fill in |
 | `vulkan/` | that by Vulkan, whose library is looked for as the program runs |
 | `without/` | that where Vulkan's headers can't be had: it says so, and such a program only plays the tests that draw nothing |
-| `shaders/` | two pairs, in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
+| `models.cpp` | the models that the card puts on the screen itself, off until it's done (docs/RENDERER.md, "The models on the card") |
+| `times.cpp` | where a frame's time goes |
+| `shaders/` | in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
 
 - What isn't drawing is the original's own code: the transforms, their light and
   what's under the mouse in `src/meshproject.cpp`, the ground in `src/grounddraw.cpp`, whose
@@ -1286,6 +1288,9 @@ check of what's done at the same time; each thing they say is a line of the
 log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame,
 `MOON_VULKAN_MEMORY=N` leaves N MB for textures, and
 `MOON_VULKAN_LIBRARY=FILE` looks for another library.
+
+`MOON_FRAME_TIMES=5` says every five seconds where a frame's time went, on the processor and on
+the card, with the triangles and draws of each part (`port/render/times.h`).
 
 `tools/port_replay.py --card` has its games drawn, always with
 those layers, and fails on whatever they say: in a gamescope without a screen, on

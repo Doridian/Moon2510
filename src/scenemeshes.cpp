@@ -14,6 +14,7 @@
 #include "scene.h"
 #include "spans.h"
 #include "objectkind.h"
+#include "../port/render/models.h"
 
 extern "C" Level *g_current_level;          // the current level
 extern "C" int g_takes_no_images;       // 1: no image is taken for what's drawn
@@ -319,6 +320,7 @@ static inline void destruct_elements(KeptLook *elements, int count)
 
 extern "C" void draw_objects(MapObject **under)
 {
+    render::ObjectsDrawn drawn;
     float nearest = FAR_AWAY;
     PlayerPart *part_of_player = g_interface->get_part();
     WORD player = part_of_player->player->player_bit;

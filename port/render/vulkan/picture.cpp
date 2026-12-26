@@ -40,8 +40,11 @@ bool VulkanDevice::make_buffer(Buffer *buffer, VkDeviceSize size, VkBufferUsageF
     vkGetBufferMemoryRequirements(device, buffer->buffer, &wanted);
     // Read back from memory that's quick to read, where there is some
     const VkMemoryPropertyFlags plain = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    // and what's written once and drawn often in the card's own, where the program can write to it
     int type = usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT
-        ? memory_type(wanted.memoryTypeBits, plain | VK_MEMORY_PROPERTY_HOST_CACHED_BIT) : -1;
+        ? memory_type(wanted.memoryTypeBits, plain | VK_MEMORY_PROPERTY_HOST_CACHED_BIT)
+        : usage & VK_BUFFER_USAGE_INDEX_BUFFER_BIT
+        ? memory_type(wanted.memoryTypeBits, plain | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) : -1;
     if (type < 0)
         type = memory_type(wanted.memoryTypeBits, plain);
     VkMemoryAllocateInfo take = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, wanted.size, (uint32_t)type};
@@ -114,14 +117,43 @@ void VulkanDevice::drop_image(Image *image)
 
 // --- what's given to the card -------------------------------------------------------------
 
+// The card's clock, as all that was recorded before is done: what comes next is this
+// part's. (The next draws may have begun by then: a part's time is what it adds)
+void VulkanDevice::stamp_time(Submission *submission, Part part)
+{
+    if (!submission->times || submission->parts.size() == STAMPS)
+        return;
+    vkCmdWriteTimestamp2(submission->commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, submission->times,
+                         (uint32_t)submission->parts.size());
+    submission->parts.push_back(part);
+}
+
+void VulkanDevice::take_times(Submission *submission)
+{
+    uint64_t at[STAMPS];
+    uint32_t count = (uint32_t)submission->parts.size();
+    if (count > 1 && vkGetQueryPoolResults(device, submission->times, 0, count, count * sizeof *at, at, sizeof *at,
+                                           VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+        double by_part[FRAME_PARTS] = {};
+        for (uint32_t i = 0; i + 1 < count; i++)
+            by_part[(int)submission->parts[i]] += (double)(at[i + 1] - at[i]) * properties.limits.timestampPeriod / 1e6;
+        times_of_card(by_part);
+    }
+    submission->parts.clear();
+}
+
 void VulkanDevice::finish(Submission *submission)
 {
+    take_times(submission);
     for (Buffer &buffer : submission->uploads)
         drop_buffer(&buffer);
     submission->uploads.clear();
     for (uint32_t texture : submission->textures)
         drop_texture(texture);
     submission->textures.clear();
+    for (uint32_t model : submission->models)
+        drop_model(model);
+    submission->models.clear();
     submission->given = false;
 }
 
@@ -131,8 +163,11 @@ Submission *VulkanDevice::start_submission()
         return nullptr;
     last_submission = (last_submission + 1) % SUBMISSIONS;
     Submission *next = &submissions[last_submission];
-    if (next->given && !good(vkWaitForFences(device, 1, &next->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
-        return nullptr;
+    if (next->given) {
+        Timed timed(Part::Waiting);
+        if (!good(vkWaitForFences(device, 1, &next->done, VK_TRUE, UINT64_MAX), "waiting for the card"))
+            return nullptr;
+    }
     finish(next);
     VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -168,6 +203,8 @@ bool VulkanDevice::end_submission(Submission *submission, VkSemaphore wait, VkSe
     // (what was let go of may still have been drawn with in this one)
     submission->textures.insert(submission->textures.end(), waiting_textures.begin(), waiting_textures.end());
     waiting_textures.clear();
+    submission->models.insert(submission->models.end(), waiting_models.begin(), waiting_models.end());
+    waiting_models.clear();
     return true;
 }
 
@@ -260,6 +297,81 @@ struct Common {
     float fog_colour[4];
 };
 
+// A buffer of this submission's made larger if what comes is. What was in it is gone
+bool VulkanDevice::grow(Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage)
+{
+    if (size <= buffer->size)
+        return true;
+    drop_buffer(buffer);
+    return good(make_buffer(buffer, size + size / 2, usage) ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY,
+                "making a buffer");
+}
+
+// Where the pass's models are and what light falls there, for their shader
+bool VulkanDevice::give_models(Submission *submission, const Pass &pass)
+{
+    if (!pass.place_count)
+        return true;
+    const struct { Buffer *to; const void *from; VkDeviceSize bytes; } parts[] = {
+        {&submission->scenes, pass.scenes, pass.scene_count * sizeof *pass.scenes},
+        {&submission->places, pass.places, pass.place_count * sizeof *pass.places},
+        {&submission->cells, pass.cells, pass.cell_count * sizeof *pass.cells},
+    };
+    for (uint32_t i = 0; i < 3; i++) {
+        VkBuffer had = parts[i].to->buffer;
+        if (!grow(parts[i].to, parts[i].bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT))
+            return false;
+        memcpy(parts[i].to->mapped, parts[i].from, parts[i].bytes);
+        if (parts[i].to->buffer == had)
+            continue;
+        VkDescriptorBufferInfo is = {parts[i].to->buffer, 0, VK_WHOLE_SIZE};
+        VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, submission->models_set, i, 0,
+                                      1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &is, nullptr};
+        vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+    }
+    return true;
+}
+
+uint32_t VulkanDevice::make_model(const ModelCorner *corners, uint32_t corner_count, const uint32_t *indices,
+                                  uint32_t index_count)
+{
+    const VkDeviceSize BLOCK = 4 << 20, CORNER = sizeof(ModelCorner);       // (indices fit in between corners)
+    VkDeviceSize bytes = corner_count * CORNER + (index_count * sizeof *indices + CORNER - 1) / CORNER * CORNER;
+    uint32_t block = 0;
+    while (block < model_blocks.size() && model_blocks[block].buffer.size - model_blocks[block].buffer.used < bytes)
+        block++;
+    if (block == model_blocks.size()) {
+        ModelBlock made = {};
+        if (!make_buffer(&made.buffer, std::max(BLOCK, bytes),
+                         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT))
+            return 0;
+        model_blocks.push_back(made);
+    }
+    Buffer &buffer = model_blocks[block].buffer;
+    VkDeviceSize place = buffer.used + corner_count * CORNER;
+    memcpy((char *)buffer.mapped + buffer.used, corners, corner_count * CORNER);
+    memcpy((char *)buffer.mapped + place, indices, index_count * sizeof *indices);
+    Model model = {block, (uint32_t)(place / sizeof *indices), index_count, (int32_t)(buffer.used / CORNER)};
+    buffer.used += bytes;
+    model_blocks[block].models++;
+    if (free_models.empty()) {
+        models.push_back(model);
+        return (uint32_t)models.size();
+    }
+    uint32_t name = free_models.back();
+    free_models.pop_back();
+    models[name - 1] = model;
+    return name;
+}
+
+void VulkanDevice::drop_model(uint32_t model)
+{
+    ModelBlock &block = model_blocks[models[model - 1].block];
+    if (!--block.models)
+        block.buffer.used = 0;
+    free_models.push_back(model);
+}
+
 bool VulkanDevice::draw(const Pass &pass)
 {
     Submission *submission = start_submission();
@@ -271,16 +383,10 @@ bool VulkanDevice::draw(const Pass &pass)
         commons += memcmp(pass.draws[i].fog_colour, pass.draws[i - 1].fog_colour, sizeof pass.draws->fog_colour) != 0;
     VkDeviceSize step = std::max<VkDeviceSize>(sizeof(Common), properties.limits.minUniformBufferOffsetAlignment);
     VkDeviceSize vertices = pass.vertex_count * sizeof(Vertex);
-    auto grown = [this](Buffer *buffer, VkDeviceSize size, VkBufferUsageFlags usage) {
-        if (size <= buffer->size)
-            return true;
-        drop_buffer(buffer);
-        return good(make_buffer(buffer, size + size / 2, usage) ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY,
-                    "making a buffer");
-    };
     VkDeviceSize common_had = submission->common.size;
-    if (!grown(&submission->vertices, std::max<VkDeviceSize>(vertices, 1 << 16), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
-        || !grown(&submission->common, commons * step, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT))
+    if (!grow(&submission->vertices, std::max<VkDeviceSize>(vertices, 1 << 16), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
+        || !grow(&submission->common, commons * step, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT)
+        || !give_models(submission, pass))
         return false;
     if (submission->common.size != common_had) {
         VkDescriptorBufferInfo is = {submission->common.buffer, 0, sizeof(Common)};
@@ -292,6 +398,9 @@ bool VulkanDevice::draw(const Pass &pass)
         memcpy(submission->vertices.mapped, pass.vertices, vertices);
 
     VkCommandBuffer commands = submission->commands;
+    if (submission->times)
+        vkCmdResetQueryPool(commands, submission->times, 0, STAMPS);
+    stamp_time(submission, Part::Giving);
     record_uploads(commands);
     submission->uploads.swap(waiting_buffers);
     change_picture(commands, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -342,8 +451,10 @@ bool VulkanDevice::draw(const Pass &pass)
     VkViewport view = {0, 0, (float)picture_size.width, (float)picture_size.height, 0, 1};
     vkCmdSetViewport(commands, 0, 1, &view);
     vkCmdSetScissor(commands, 0, 1, &whole);
-    VkDeviceSize start = 0;
-    vkCmdBindVertexBuffers(commands, 0, 1, &submission->vertices.buffer, &start);
+    if (pass.place_count)
+        vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, models_layout, 3, 1,
+                                &submission->models_set, 0, nullptr);
+    VkBuffer corners = VK_NULL_HANDLE;
 
     VkPipeline pipeline = VK_NULL_HANDLE;
     VkDescriptorSet texture = VK_NULL_HANDLE, sampling = VK_NULL_HANDLE;
@@ -351,7 +462,9 @@ bool VulkanDevice::draw(const Pass &pass)
     for (uint32_t i = 0; i < pass.draw_count; i++) {
         const Draw &draw = pass.draws[i];
         const Look &look = draw.look;
-        VkPipeline wanted = looks[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
+        if (submission->times && (!i || draw.part != pass.draws[i - 1].part))
+            stamp_time(submission, draw.part);
+        VkPipeline wanted = (draw.model ? model_looks : looks)[(int)look.blend * 4 + look.tests_depth * 2 + look.writes_depth];
         if (wanted != pipeline)
             vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline = wanted);
         VkDescriptorSet its = textures[(draw.texture ? draw.texture : white) - 1].set;
@@ -373,9 +486,23 @@ bool VulkanDevice::draw(const Pass &pass)
                                     &submission->common_set, 1, &place);
             place += (uint32_t)step;
         }
-        vkCmdDraw(commands, draw.count, 1, draw.first, 0);
+        VkBuffer its_corners = draw.model ? model_blocks[models[draw.model - 1].block].buffer.buffer
+            : submission->vertices.buffer;
+        if (its_corners != corners) {
+            VkDeviceSize start = 0;
+            vkCmdBindVertexBuffers(commands, 0, 1, &(corners = its_corners), &start);
+            if (draw.model)
+                vkCmdBindIndexBuffer(commands, corners, 0, VK_INDEX_TYPE_UINT32);
+        }
+        if (draw.model) {
+            const Model &model = models[draw.model - 1];
+            vkCmdDrawIndexed(commands, model.index_count, draw.count, model.first_index, model.first_corner, draw.first);
+        } else {
+            vkCmdDraw(commands, draw.count, 1, draw.first, 0);
+        }
     }
     vkCmdEndRendering(commands);
+    stamp_time(submission, Part::Rest);
     return end_submission(submission, VK_NULL_HANDLE, VK_NULL_HANDLE);
 }
 

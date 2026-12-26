@@ -186,3 +186,92 @@ filled by Glide only, and nothing calls them.
   pixel 2000 (`inside` in `port/render/renderer.cpp`). On a wide picture that's the
   compass and the smoke there, so the port's limit grows with the picture
   above 1024 (`farthest_drawn`, `src/renderer.h`).
+
+## The models on the card
+
+Begun, and off (`MOON_MODELS_ON_CARD=1` turns it on): the graphics card puts the
+models' corners on the screen and lights them, instead of `opengl_project_near_lights`
+on the processor. The nodes of the objects in sight go this way so far
+(`port/render/models.cpp`, `shaders/model.vert`).
+
+**What it's for.** A saved battle at 1920x1200, some 45 vehicles in sight, 138 meshes of
+330 nodes and 16,000 corners; gcc with `port/flags.txt` (`src/` on the x87), Ryzen 9
+9950X3D, RTX 5090; `MOON_FRAME_TIMES=5`, 240 frames a second. Milliseconds a frame:
+
+| | processor, as it was | with the models on the card | the card, as it was |
+| --- | --- | --- | --- |
+| models: their corners | 0.45 | 0.01 | |
+| their faces gathered | 0.11 | 0.00 | 0.02 to 0.07 |
+| their nodes gone through | 0.03 | 0.02 | |
+| what's sent for them instead | | 0.04 | |
+| the ground | 0.10 | 0.10 | 0.03 to 0.11 |
+| textures laid on it | 0.02 | 0.02 | 0.01 |
+| the rest of the view: what's in sight, effects | 0.51 | 0.52 | 0.02 to 0.03 |
+| the minimap | 0.20 | 0.20 | |
+| the interface | 0.19 | 0.21 | 0.01 |
+| all draws given to the card, and shown | 0.31 | 0.26 | 0.02 |
+| together | 1.92 | 1.37 | 0.08 to 0.25 |
+
+The card's times go up and down by three times with its own clock, which falls when it
+has so little to do: only the order of size counts. The models' part of the first column grows with their
+corners (issue #167 may bring 4 to 8 times as many), and that of the second doesn't. The ground stays
+as it is: of its 0.1 ms the card could take little, as nearly every cell is a draw with a
+texture of its own.
+
+**What the card keeps**: for each node its corners (place, normal, u and v: 32 bytes) and
+its triangles, in blocks of 4 MB or of what a larger one needs. They're made as a node is
+first drawn and go with it (`forget_node`, called by the nodes' destructors on whichever
+thread; the block's room is free again once all in it have gone).
+
+**What a frame sends**: 128 bytes a node (`ModelPlace`: the way to the camera and to the map,
+the sun's direction in its own axes, the height of the water, the light everywhere, how far
+its texture has moved), and once for the objects in sight the camera's numbers, the light's colours
+(`ModelScene`) and the cells' lights, brightness and fog as the game has them
+(`CellLook`, 28 bytes each).
+
+How each thing stays as it is:
+
+- **The sun, the lights nearby, the water, the fog**: `model.vert` does what
+  `opengl_project_near_lights` does, at each corner. The lights nearby are in the cells, which
+  the game still works out itself (`add_omni_lights`, `add_spot_lights`), as the ground takes them too.
+- **An object's own light** (heat) is in its nodes' light everywhere.
+- **Player colours and damage** are images of the texture (`g_texture_image_index`): the
+  draw takes the same one.
+- **The frames between** put their places into `g_node_to_map` before a node is drawn
+  (`port/runtime/smooth_meshes.cpp`), and that's what is sent.
+- **Depth and textures**: w is 1, as everywhere: the depth is even over the view and textures
+  aren't corrected for perspective.
+- **The order**: a node's draw stands where its triangles stood. Partly clear nodes are kept
+  for the frame's end, unsorted, as the original does, in one row with the faces that its own
+  way keeps (`draw_kept_models`).
+- **Lamps and the like**, which lie in the plane of the face they're on: which is seen goes by the
+  last bits of the depth. So both have to be worked out the same way: while partly clear nodes still
+  went the original's way, lamps of a building were missing. And the depth is rounded once (`away_rest`).
+- **Snow** lies exactly on the faces it's drawn over: those that look up are kept once more, with the
+  same corners and the texture laid on them from above, as the first snow falls on them.
+
+**What stays on the processor**
+
+- **What's under the pointer.** The game reads it (`draw_objects` gives the object, by which the
+  cursor and the player's orders go), so it isn't worked out in another way: for a node whose box on the
+  screen, a pixel larger, has the pointer in it, the original's transform and its test of the faces
+  run as before. The others can't be under it, so the answer is the original's to the last bit.
+  Only the finding is the processor's: the card draws such a node like the others, or the lamps on
+  what's pointed at would go.
+- **Nodes on the picture's edge.** The original leaves out each face with a corner
+  200 pixels outside or out of the depth. A card can't leave out a whole triangle for one corner, so
+  a node whose box goes that far is drawn the original's way.
+- Going through the nodes, what's mounted on them, and which image they take.
+- The beams, the flares and the effects, which are few corners.
+
+**How near it comes.** The ten scenes of `tools/frames.py`, 1024x768, one card, both ways: 0 to
+0.15 % of a picture's pixels differ, nearly all by 1 of 255, as the corners are worked out in 32
+bits instead of the x87's 53. Up to 0.002 % (some 15 pixels) differ by more, one here and one there on a
+model's edges, where a pixel's middle falls to the other side. More than a few of them side by side is a
+fault, as the lamps were: that's the limit for a comparison.
+
+**What's still to do**, in this order: what's drawn outside of `draw_objects` (effects with a
+mesh, smoke, what's put down before it's built: `opengl_project_one_colour`, and pictures of
+single meshes: `opengl_project_sun_alone`); memory for cards that don't let the program write to
+all of theirs, where the blocks are in the computer's own now; on by default, and the original's
+way left for the pointer and the edge alone.

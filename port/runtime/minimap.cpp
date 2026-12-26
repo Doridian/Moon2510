@@ -32,6 +32,7 @@
 #include "../../src/terrain.h"
 #include "../../src/unit.h"
 #include "../../src/view.h"
+#include "../render/times.h"
 #include "runtime.h"
 
 #undef min                              // windows.h has them as macros
@@ -448,6 +449,7 @@ void moon_draw_minimap()
 {
     if (!texture || !g_map_scroller)
         return;
+    render::Timed timed(render::Part::Minimap);
     const int64_t began = platform::clock_now();
     const Shown now = shown_now();
     const bool all = !(now == shown);
