@@ -151,8 +151,9 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - **Nothing of the game leaves for them**, nor VC6, traces or recordings,
   unless the owner of the files has said so for that machine. Sending what git
   tracks (`git ls-files -co --exclude-standard`) sends none of it.
-- The port builds without the game: `nix develop` (flake.nix) has all it needs,
-  then `python3 -I tools/port.py link`; `J` in a claim's shell isn't `nproc`.
+- The port builds without the game: `nix develop` (flake.nix) has what the
+  build and its checks need, then `python3 -I tools/port.py link`. A tool
+  that's missing there goes into flake.nix.
 - `.claude/skills/`: `prove-change` (which checks a change needs),
   `play-hidden` (the game on a hidden display: `tools/hidden_play.py`),
   `match-function` (the way to a matching function). What's learnt twice
