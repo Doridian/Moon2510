@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -28,6 +29,17 @@ def main() -> int:
     # Shares: every file in one of them
     all_of_them = lint.sources()
     assert sorted(f for k in range(4) for f in all_of_them[k::4]) == sorted(all_of_them)
+    # What's kept of clang-tidy's is found from every worktree: nothing of its place in the key
+    asked: list[str] = []
+
+    def remembered(_source: Path, command: Sequence[str], _identity: str, _run: lint.Run | None) -> list[lint.Finding]:
+        asked.extend(command)
+        return []
+    setattr(lint, "tool", lambda name: "true")
+    setattr(lint, "remembered", remembered)
+    assert lint.tidy(share=(1, len(all_of_them))) == []
+    filters = [word for word in asked if word.startswith("--header-filter=")]
+    assert [lint.objcache.placeless(word) for word in filters] == [f"--header-filter=^{lint.objcache.HERE}/{lint.tree(all_of_them[0])}/"], filters
     # A compiler's lines, and that a file that doesn't compile is no clean one
     source = lint.ROOT / "src" / "x.cpp"
     said = "src/x.cpp:7:3: warning: a [-Wb]\nsrc/x.cpp:7:3: warning: a [-Wb]\nport/y.h:1:1: warning: c [-Wd]\n"
