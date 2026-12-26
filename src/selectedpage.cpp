@@ -19,11 +19,11 @@
 #include "keys.h"
 #include "selectedtext.h"
 
-extern "C" int __stdcall resources_of_field(int x, int y, const RECT *edges);  // src/terrain.cpp's
+extern "C" int resources_of_field(int x, int y, const RECT *edges);            // src/terrain.cpp's
 
 // One of three parts of a rectangle, side by side or one above another
-extern "C" void __stdcall place_of_four(const RECT *all, int width, int height, int index,
-                                        int down, RECT *part)
+extern "C" void place_of_four(const RECT *all, int width, int height, int index,
+                              int down, RECT *part)
 {
     if (down) {
         int step = ((all->bottom - 4 * height - all->top) / 3 + height) * index;
@@ -73,13 +73,13 @@ SelectionPage *SelectionPage::construct()
     return this;
 }
 
-static __forceinline void release_called(ControlTip **tip)
+static inline void release_called(ControlTip **tip)
 {
     ((HeldReference *)tip)->let_go_called();
 }
 
 // close_tip_called for a tip in a list, which is looked up again after each call
-static __forceinline void close_tip_at(Tips &tips, int at)
+static inline void close_tip_at(Tips &tips, int at)
 {
     if (tips.elements[at] && tips.elements[at]->is_window_open())
         tips.elements[at]->close_tip();
@@ -276,7 +276,7 @@ void SelectionPage::show_several()
 }
 
 // The first of the selected, whatever was before it let go of
-static __forceinline MapObject *first_of(ObjectArray *&selected)
+static inline MapObject *first_of(ObjectArray *&selected)
 {
     int i = -1;
     List<ByDestructor>::next_live(selected, i);
@@ -284,7 +284,7 @@ static __forceinline MapObject *first_of(ObjectArray *&selected)
 }
 
 // Nothing left of a list whose objects are all gone
-static __forceinline void drop_dead(ObjectArray **selected)
+static inline void drop_dead(ObjectArray **selected)
 {
     int i = -1;
     if (*selected && !((ListSlot *)selected)->next(&i))
@@ -324,7 +324,7 @@ void SelectionPage::refresh_selection(int force)
 
 // One object held as what's shown, its picture and its texts; whether it's
 // the player's
-static __forceinline int show_one(SelectionPage *page)
+static inline int show_one(SelectionPage *page)
 {
     ObjectArray **selected = &g_interface->selected_here()->array;
     drop_dead(selected);
@@ -436,7 +436,7 @@ void SelectionPage::get_object_values(MapObject *object, int *state, int *hp, in
 }
 
 // The controls that show the object's values shown, for its picture, or not
-static __forceinline void show_control(Control *control, int show)
+static inline void show_control(Control *control, int show)
 {
     if (control)
         control->set_shown(show);
@@ -652,7 +652,7 @@ void SelectionPage::show_values(int state, int hp, int shield, int most_shield, 
 
 // The bars as they are with the texts: the first two of the object's life,
 // one or the other by whether it has a shield, and the shield's
-static __forceinline void show_bars(SelectionPage *page)
+static inline void show_bars(SelectionPage *page)
 {
     if (page->shield_bar && g_selected_object && ((CActive *)g_selected_object)->is_shield_on) {
         if (page->hit_point_bar)
@@ -672,7 +672,7 @@ static __forceinline void show_bars(SelectionPage *page)
             page->shield_bar->set_shown(0);
     }
 }
-static __forceinline void hide_bars(SelectionPage *page)
+static inline void hide_bars(SelectionPage *page)
 {
     if (page->hit_point_bar)
         page->hit_point_bar->set_shown(0);
@@ -684,7 +684,7 @@ static __forceinline void hide_bars(SelectionPage *page)
 
 // The picture's tip closed and its text emptied, the name and the texts
 // shown (5) or hidden (0)
-static __forceinline void show_texts(SelectionPage *page, int name, int texts)
+static inline void show_texts(SelectionPage *page, int name, int texts)
 {
     close_tip_called(page->picture_tip);
     empty_text(page->picture_tip_text);
@@ -694,13 +694,13 @@ static __forceinline void show_texts(SelectionPage *page, int name, int texts)
 }
 
 // The orders' list and its four buttons, if there's one
-static __forceinline void show_orders(SelectionPage *page, int how)
+static inline void show_orders(SelectionPage *page, int how)
 {
     page->order_list->set_shown(how);
     for (int i = 0; i < 4; i++)
         (&page->record_button)[i]->set_shown(how);
 }
-static __forceinline void hide_orders(SelectionPage *page)
+static inline void hide_orders(SelectionPage *page)
 {
     show_orders(page, 0);
     for (int i = 0; i < 4; i++)
@@ -708,7 +708,7 @@ static __forceinline void hide_orders(SelectionPage *page)
 }
 
 // The arrows moved to where they are with the orders' list, or back
-static __forceinline void move_arrows(SelectionPage *page, int moved)
+static inline void move_arrows(SelectionPage *page, int moved)
 {
     if (page->arrows_moved == moved)
         return;
@@ -723,7 +723,7 @@ static __forceinline void move_arrows(SelectionPage *page, int moved)
 }
 
 // The arrows and what's beside them
-static __forceinline void show_arrows(SelectionPage *page, int arrows, int first, int second)
+static inline void show_arrows(SelectionPage *page, int arrows, int first, int second)
 {
     page->back_button->set_shown(arrows);
     page->forward_button->set_shown(arrows);
@@ -731,7 +731,7 @@ static __forceinline void show_arrows(SelectionPage *page, int arrows, int first
     page->building_commands_frame->set_shown(second);
 }
 
-static __forceinline void close_600f(SelectionPage *page)
+static inline void close_600f(SelectionPage *page)
 {
     Control *control = (Control *)page->control(0x600f);
     if (control)
@@ -799,7 +799,7 @@ void SelectionPage::place_for_several(int own)
 }
 
 // For a building or a transporter: no orders
-static __forceinline void show_place(SelectionPage *page, int own)
+static inline void show_place(SelectionPage *page, int own)
 {
     page->picture->set_shown(5);
     if (g_picture_replaces_texts) {
@@ -843,7 +843,7 @@ extern "C" int g_controls_have_tips;        // and ShowOtherToolTips
 extern "C" const char *g_order_tip_keys[4];  // the keys of its orders' buttons' tips,
 extern "C" int g_order_tip_commands[4];     // and their commands
 extern "C" WideText g_order_tip_texts[4]; // those tips' texts
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
 
 extern "C" void destruct_order_tip_texts()
 {

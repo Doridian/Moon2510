@@ -19,7 +19,7 @@ extern "C" struct Type_009fd590 {
 } g_kept_textures;
 
 // A slot given a texture it holds a reference to, the old one let go of
-__forceinline void hold_texture(Texture *&slot, Texture *texture)
+inline void hold_texture(Texture *&slot, Texture *texture)
 {
     Texture *old = slot;
     slot = texture;
@@ -29,7 +29,7 @@ __forceinline void hold_texture(Texture *&slot, Texture *texture)
         old->release_reference();
 }
 
-__forceinline void keep_texture(Texture *texture)
+inline void keep_texture(Texture *texture)
 {
     for (int i = 0; i < g_kept_textures.count; i++)
         if (g_kept_textures.elements[i] == texture)

@@ -12,7 +12,7 @@ struct SettingsKey {
     // The names of the keys under both, each once, into names (src/versiontext.cpp)
     int list_subkeys(class ByteTextList *names);
 
-    __forceinline SettingsKey(const char *name, DWORD *disposition)
+    inline SettingsKey(const char *name, DWORD *disposition)
     {
         player_key = 0;
         machine_key = 0;
@@ -21,7 +21,7 @@ struct SettingsKey {
     }
 
     // The same, not asking whether they were made
-    __forceinline SettingsKey(const char *name)
+    inline SettingsKey(const char *name)
     {
         DWORD disposition;
         player_key = 0;
@@ -31,7 +31,7 @@ struct SettingsKey {
     }
 
     // A key in another
-    __forceinline SettingsKey(const SettingsKey &in, const char *name)
+    inline SettingsKey(const SettingsKey &in, const char *name)
     {
         DWORD disposition;
         player_key = 0;
@@ -41,7 +41,7 @@ struct SettingsKey {
     }
 
     // (a root that is one of them is forgotten)
-    __forceinline ~SettingsKey()
+    inline ~SettingsKey()
     {
         if (g_registry_root == player_key)
             g_registry_root = 0;
@@ -56,7 +56,7 @@ struct SettingsKey {
     }
 
     // Whether either has the value, the player's before the machine's
-    __forceinline BOOL read(const char *name, DWORD *value) const
+    inline BOOL read(const char *name, DWORD *value) const
     {
         DWORD type;
         DWORD size = sizeof(*value);
@@ -65,7 +65,7 @@ struct SettingsKey {
     }
 
     // The value; with none, the one given, written for the player
-    __forceinline int read_or(const char *name, int otherwise) const
+    inline int read_or(const char *name, int otherwise) const
     {
         DWORD type;
         DWORD value;
@@ -80,7 +80,7 @@ struct SettingsKey {
     }
 
     // Whether there's such a value, whatever case it's in
-    __forceinline BOOL has(const char *name) const
+    inline BOOL has(const char *name) const
     {
         for (int i = 0;; i++) {
             char value[0x104];
@@ -94,7 +94,7 @@ struct SettingsKey {
     }
 
     // A text
-    __forceinline void read(const char *name, char *value, DWORD size) const
+    inline void read(const char *name, char *value, DWORD size) const
     {
         DWORD type;
         if (RegQueryValueExA(player_key, name, 0, &type, (BYTE *)value, &size))

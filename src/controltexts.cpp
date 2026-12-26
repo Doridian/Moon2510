@@ -82,7 +82,7 @@ int Control::own_close_window()
 }
 
 // The key a text has: the letter after its '&', small, or -1
-extern "C" int __stdcall key_of_text(const WCHAR *text)
+extern "C" int key_of_text(const WCHAR *text)
 {
     for (int i = 0; i < lstrlenW(text) - 1; i++)
         if (text[i] == '&')

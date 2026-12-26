@@ -21,7 +21,7 @@ extern "C" int g_turn_thread_id;
 
 // A library loaded with all that's asked of it: 0 if anything's missing
 #define LIBRARY(load, library, wanted)                                          \
-    extern "C" int __stdcall load(const char *file)                             \
+    extern "C" int load(const char *file)                                       \
     {                                                                           \
         library = LoadLibraryExA(file, 0, 0);                                   \
         if (!library)                                                           \
@@ -74,7 +74,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-static __forceinline void destruct_elements(VideoFile *elements, int count)
+static inline void destruct_elements(VideoFile *elements, int count)
 {
     while (count--)
         (elements++)->name.destroy();

@@ -21,7 +21,7 @@
 
 // A slot set to an object, held, and the one before let go of
 template <class T>
-static __forceinline void set(T *&slot, T *object)
+static inline void set(T *&slot, T *object)
 {
     CountedObject *old = slot;
     slot = object;
@@ -122,7 +122,7 @@ OrderedVehicle *OrderedVehicle::construct(UnitCommand *command, PlayerPart *part
     return this;
 }
 
-static __forceinline void copy_order(OrderedVehicle *to, const OrderedVehicle *from)
+static inline void copy_order(OrderedVehicle *to, const OrderedVehicle *from)
 {
     hold(to->command, from->command);
     to->paying_part = from->paying_part;
@@ -153,7 +153,7 @@ void OrderedVehicleArray::set_size(int size, int grow, int release)
 }
 
 // One added at the end, inline
-static __forceinline void add(OrderedVehicleArray *orders, const OrderedVehicle *order)
+static inline void add(OrderedVehicleArray *orders, const OrderedVehicle *order)
 {
     int index = orders->count;
     orders->set_size(index + 1, -1, 1);
@@ -177,7 +177,7 @@ void Player::order_from_orbit(CActive *building, int entry, int x, int y, int an
     command->give_up();
 }
 
-static __forceinline int part_index(Player *player, PlayerPart *part)
+static inline int part_index(Player *player, PlayerPart *part)
 {
     for (int i = 0; i < 4; i++)
         if (part == player->parts[i])

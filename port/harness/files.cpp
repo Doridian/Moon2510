@@ -23,10 +23,10 @@
 
 extern "C" SessionMachineArray g_session_players;
 extern "C" DWORD g_own_player;
-extern "C" int __stdcall send_open_file(FileStream *file, int player);  // sent to a player
-extern "C" int __stdcall begin_transfer(int number);
-extern "C" int __stdcall await_file(int number, int machine, const char *name);
-extern "C" int __stdcall give_up_transfer(int number, int machine);
+extern "C" int send_open_file(FileStream *file, int player);            // sent to a player
+extern "C" int begin_transfer(int number);
+extern "C" int await_file(int number, int machine, const char *name);
+extern "C" int give_up_transfer(int number, int machine);
 
 static std::vector<std::string> g_parts;
 
@@ -40,30 +40,30 @@ struct KeepingTransport {
     }
 };
 class TestTransport : public TurnTransport {
-#define NOTHING(slot) LONG __stdcall slot() override { return 0; }
-    LONG __stdcall QueryInterface(const GUID &, void **) override { return 0; }
-    DWORD __stdcall AddRef() override { return 1; }
-    DWORD __stdcall Release() override { return 1; }
+#define NOTHING(slot) LONG slot() override { return 0; }
+    LONG QueryInterface(const GUID &, void **) override { return 0; }
+    DWORD AddRef() override { return 1; }
+    DWORD Release() override { return 1; }
     NOTHING(slot_3) NOTHING(slot_4) NOTHING(slot_5) NOTHING(slot_6) NOTHING(slot_7) NOTHING(slot_8)
-    LONG __stdcall DestroyPlayer(DWORD) override { return 0; }
+    LONG DestroyPlayer(DWORD) override { return 0; }
     NOTHING(slot_10) NOTHING(slot_11) NOTHING(slot_12) NOTHING(slot_13) NOTHING(slot_14) NOTHING(slot_15)
     NOTHING(slot_16) NOTHING(slot_17) NOTHING(slot_18) NOTHING(slot_19)
-    LONG __stdcall GetPlayerData(DWORD, BYTE *, DWORD *, DWORD) override { return -1; }
+    LONG GetPlayerData(DWORD, BYTE *, DWORD *, DWORD) override { return -1; }
     NOTHING(slot_21) NOTHING(slot_22) NOTHING(slot_23) NOTHING(slot_24)
-    LONG __stdcall Receive(DWORD *, DWORD *, DWORD, BYTE *, DWORD *) override { return TRANSPORT_NO_MESSAGES; }
-    LONG __stdcall Send(DWORD, DWORD, DWORD, const BYTE *, DWORD) override { return 0; }
+    LONG Receive(DWORD *, DWORD *, DWORD, BYTE *, DWORD *) override { return TRANSPORT_NO_MESSAGES; }
+    LONG Send(DWORD, DWORD, DWORD, const BYTE *, DWORD) override { return 0; }
     NOTHING(slot_27) NOTHING(slot_28) NOTHING(slot_29) NOTHING(slot_30) NOTHING(slot_31) NOTHING(slot_32)
     NOTHING(slot_33) NOTHING(slot_34) NOTHING(slot_35) NOTHING(slot_36) NOTHING(slot_37) NOTHING(slot_38) NOTHING(slot_39)
-    LONG __stdcall SendChatMessage(DWORD, DWORD, DWORD, ChatText *) override { return 0; }
+    LONG SendChatMessage(DWORD, DWORD, DWORD, ChatText *) override { return 0; }
     NOTHING(slot_41) NOTHING(slot_42) NOTHING(slot_43) NOTHING(slot_44) NOTHING(slot_45)
-    LONG __stdcall GetPlayerFlags(DWORD, DWORD *) override { return 0; }
+    LONG GetPlayerFlags(DWORD, DWORD *) override { return 0; }
     NOTHING(slot_47) NOTHING(slot_48)
-    LONG __stdcall SendEx(DWORD, DWORD, DWORD, const BYTE *data, DWORD size, DWORD, DWORD, int *, int *number) override
+    LONG SendEx(DWORD, DWORD, DWORD, const BYTE *data, DWORD size, DWORD, DWORD, int *, int *number) override
     {
         return KeepingTransport::send(data, size, number);
     }
-    LONG __stdcall GetMessageQueue(DWORD, DWORD, DWORD, int *count, DWORD *) override { return *count = 0; }
-    LONG __stdcall CancelMessage(int, DWORD) override { return 0; }
+    LONG GetMessageQueue(DWORD, DWORD, DWORD, int *count, DWORD *) override { return *count = 0; }
+    LONG CancelMessage(int, DWORD) override { return 0; }
 };
 
 // (rand gives 15 bits)

@@ -19,7 +19,7 @@ template <class Entry>
 class Table {
 public:
     // The buckets, emptied and as many as this (MFC's InitHashTable)
-    __forceinline void init_table(unsigned size)
+    inline void init_table(unsigned size)
     {
         if (buckets) {
             deallocate(buckets);
@@ -70,7 +70,7 @@ extern "C" void undo_cheats();
 extern "C" void forget_terrain_file();
 extern "C" void set_editor_defaults();
 
-static __forceinline void set_defaults()
+static inline void set_defaults()
 {
     undo_cheats();
     set_editor_defaults();
@@ -85,11 +85,11 @@ static __forceinline void set_defaults()
 
 extern "C" const char g_campaigns_directory[];  // the campaigns' directory
 extern "C" const char g_script_file_ending[];  // and their files' extension
-extern "C" int __stdcall start_campaign(const char *name);  // a campaign's script started
+extern "C" int start_campaign(const char *name);            // a campaign's script started
 
 // The name the index has for a file, or 0. The entry's reference to it is
 // given up: the index holds another
-static __forceinline const char *title_of(const char *file)
+static inline const char *title_of(const char *file)
 {
     IndexRecord entry;
     entry.construct();
@@ -104,7 +104,7 @@ static __forceinline const char *title_of(const char *file)
 
 // A campaign started by its name, shown on the progress window by its title,
 // and saved as the last game
-extern "C" int __stdcall start_campaign_by_name(const char *name)
+extern "C" int start_campaign_by_name(const char *name)
 {
     reset_progress();
     g_keeps_briefing_picture = 0;
@@ -140,11 +140,11 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
-                                       int number);
+extern "C" int LoadMisAndLnd(const GUID *id, RunningScript *script, unsigned version, int index,
+                             int number);
 
 // A random number, 0 to 0x7fff
-static __forceinline int random()
+static inline int random()
 {
     g_random_state = g_random_state * 0x343fd + 0x269ec3;
     return g_random_state >> 16 & 0x7fff;
@@ -152,7 +152,7 @@ static __forceinline int random()
 
 // The players' colours: their own numbers' among those there are, shuffled
 // (by who plays and their races too, as the numbers go on by them)
-static __forceinline void shuffle(const GameStart *settings, int *colours)
+static inline void shuffle(const GameStart *settings, int *colours)
 {
     int players = 0;
     int i;
@@ -184,7 +184,7 @@ static __forceinline void shuffle(const GameStart *settings, int *colours)
 
 // A game started as the dialogs have it: its players made, its map read, and an interface for those
 // of them who are shown; 0 if the map cannot be read
-extern "C" int __stdcall start_game(const GameStart *settings)
+extern "C" int start_game(const GameStart *settings)
 {
     reset_progress();
     g_keeps_briefing_picture = 0;
@@ -230,8 +230,8 @@ extern "C" int __stdcall start_game(const GameStart *settings)
 
 // --- the editor -------------------------------------------------------------
 
-extern "C" int __stdcall load_profile(const WCHAR *name, int kind); // a player by name, read,
-extern "C" int __stdcall create_profile(const WCHAR *name, int kind); // and made (src/profiles.cpp)
+extern "C" int load_profile(const WCHAR *name, int kind);           // a player by name, read,
+extern "C" int create_profile(const WCHAR *name, int kind);           // and made (src/profiles.cpp)
 extern "C" const WCHAR g_editor_name[];  // "Editor"
 
 // The editor started, on a flat level of 96 by 96 tiles

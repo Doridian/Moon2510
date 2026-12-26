@@ -109,7 +109,7 @@ MenuWindow *GameInterface::get_menu_window()
 
 // --- the views --------------------------------------------------------------
 
-extern "C" int __stdcall show_level_in_view(int level, int view, int again)
+extern "C" int show_level_in_view(int level, int view, int again)
 {
     if (!g_levels[level])
         return 0;
@@ -122,7 +122,7 @@ extern "C" int __stdcall show_level_in_view(int level, int view, int again)
     return bring_view_to(g_levels[level], view_by_index(view), again);
 }
 
-extern "C" int __stdcall show_surface_in_view(int surface, int view, int again)
+extern "C" int show_surface_in_view(int surface, int view, int again)
 {
     if (view < -1)
         return 0;
@@ -164,7 +164,7 @@ MenuCommand *MenuCommand::assign(const MenuCommand *other)
 
 // The place in a list of entries of a building of a kind, or of one that does
 // for it: of the kind 0, by its second value
-extern "C" int __stdcall find_building_entry(NumberArray *entries, int kind, int second)
+extern "C" int find_building_entry(NumberArray *entries, int kind, int second)
 {
     for (int i = 0; i < entries->count; i++) {
         const ParameterValue *values = g_parameters.values(entries->elements[i]);
@@ -186,7 +186,7 @@ extern "C" int __stdcall find_building_entry(NumberArray *entries, int kind, int
 
 // --- the arrays -------------------------------------------------------------
 
-static __forceinline void construct_elements(KeptView *elements, int count)
+static inline void construct_elements(KeptView *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -200,7 +200,7 @@ void KeptViewArray::set_size(int size, int grow, int release)
 
 class Class_0074c9b4 { public: static const Vftable vftable; };
 
-static __forceinline void destruct(KeptViewArray *array)
+static inline void destruct(KeptViewArray *array)
 {
     set_vftable(array, &Class_0074c9b4::vftable);
     if (array->elements) {
@@ -268,7 +268,7 @@ int KeptViewArray::write(Stream *stream)
 extern "C" NumberArray g_script_sorts;
 extern "C" PositionArray g_side_points;
 
-void __cdecl destruct_script_sorts()
+void destruct_script_sorts()
 {
     set_vftable(&g_script_sorts, &NumberArrayBase::vftable);
     if (g_script_sorts.elements) {
@@ -278,7 +278,7 @@ void __cdecl destruct_script_sorts()
     set_vftable(&g_script_sorts, &ArrayRoot::vftable);
 }
 
-void __cdecl destruct_side_points()
+void destruct_side_points()
 {
     set_vftable(&g_side_points, &PositionArrayBase::vftable);
     if (g_side_points.elements) {

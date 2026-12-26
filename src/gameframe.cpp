@@ -30,7 +30,7 @@ extern "C" int *g_command_objects;      // the objects a command is for (src/ord
 extern "C" int g_command_objects_room;  // and how many there's room for
 extern "C" const CursorTable::Values g_cursors_before_selection;
 extern "C" const CursorTable::Values g_no_cursors;
-extern "C" int __stdcall is_command_before(const MenuCommand *a, const MenuCommand *b);
+extern "C" int is_command_before(const MenuCommand *a, const MenuCommand *b);
 extern "C" void forget_gift_amount();   // the money given: the first amount again
 
 // What the panel's pages show (src/pagestatics.cpp)
@@ -57,7 +57,7 @@ const int MENU_CAMPAIGN = 0x2003;
 
 // A counted object let go of, its variable emptied
 template <class T>
-static __forceinline void let_go_slot(T *&slot)
+static inline void let_go_slot(T *&slot)
 {
     T *gone = slot;
     if (gone)
@@ -66,7 +66,7 @@ static __forceinline void let_go_slot(T *&slot)
 }
 
 template <class T>
-static __forceinline void let_go_shown(T *&slot)
+static inline void let_go_shown(T *&slot)
 {
     T *gone = slot;
     if (gone)
@@ -77,7 +77,7 @@ static __forceinline void let_go_shown(T *&slot)
 // A list emptied, its room kept: its elements let go of by their deleting
 // destructor, inline, or by their destructor
 template <class A>
-static __forceinline void empty_deleting(A &list)
+static inline void empty_deleting(A &list)
 {
     if (list.count > 0) {
         ArrayElement *gone = (ArrayElement *)list.elements;
@@ -88,7 +88,7 @@ static __forceinline void empty_deleting(A &list)
 }
 
 template <class A>
-static __forceinline void empty(A &list)
+static inline void empty(A &list)
 {
     if (list.count > 0) {
         CountedObject **gone = list.elements;
@@ -99,7 +99,7 @@ static __forceinline void empty(A &list)
 }
 
 template <class A>
-static __forceinline void empty_calling(A &list)
+static inline void empty_calling(A &list)
 {
     if (list.count > 0) {
         CountedObject **gone = list.elements;
@@ -109,21 +109,21 @@ static __forceinline void empty_calling(A &list)
     }
 }
 
-static __forceinline void construct(NumberBlock *numbers)
+static inline void construct(NumberBlock *numbers)
 {
     numbers->room = 0;
     numbers->number_count = 0;
     numbers->numbers = 0;
 }
 
-static __forceinline void destroy(NumberBlock *numbers)
+static inline void destroy(NumberBlock *numbers)
 {
     if (numbers->numbers)
         deallocate(numbers->numbers);
 }
 
 // The players' files as none has come
-static __forceinline void forget_files(FilesOfPlayer *files)
+static inline void forget_files(FilesOfPlayer *files)
 {
     files->is_awaited = 0;
     files->has_come = 0;
@@ -134,7 +134,7 @@ static __forceinline void forget_files(FilesOfPlayer *files)
 }
 
 // The tip closed and let go of
-static __forceinline void close_tip(GameInterface *game)
+static inline void close_tip(GameInterface *game)
 {
     game->building_tip_shown = 0;
     let_go_slot(game->tip_building);
@@ -145,7 +145,7 @@ static __forceinline void close_tip(GameInterface *game)
     game->building_tip = 0;
 }
 
-static __forceinline int levels_open()
+static inline int levels_open()
 {
     int open = 0;
     for (int i = 0; i < LEVELS; i++)
@@ -155,7 +155,7 @@ static __forceinline int levels_open()
 }
 
 // Whether a level but the first is open
-static __forceinline int other_levels()
+static inline int other_levels()
 {
     for (int i = 1; i < LEVELS; i++)
         if (g_levels[i])
@@ -163,13 +163,13 @@ static __forceinline int other_levels()
     return 0;
 }
 
-static __forceinline MenuWindow *make_menu(int id)
+static inline MenuWindow *make_menu(int id)
 {
     MenuWindow *menu = (MenuWindow *)allocate_cleared(sizeof(MenuWindow));
     return menu ? menu->construct(LoadMenuA(0, MAKEINTRESOURCE(id))) : 0;
 }
 
-static __forceinline MenuWindow *game_menu()
+static inline MenuWindow *game_menu()
 {
     if (levels_open() >= 2 || other_levels())
         return make_menu(MENU_LEVELS);
@@ -409,7 +409,7 @@ void GameInterface::game_loaded()
 // --- saved games ----------------------------------------------------------------
 
 template <class T>
-static __forceinline T *part_of(T *part)
+static inline T *part_of(T *part)
 {
     return part;                        // so that its slot is called through its table
 }
@@ -604,7 +604,7 @@ void GameInterface::begin_game()
     let_go_slot(tip_building);
 }
 
-static __forceinline int is_in(CountedObject *object, Level *level)
+static inline int is_in(CountedObject *object, Level *level)
 {
     return ((MapObject *)object)->player_part()->get_level() == level;
 }

@@ -9,10 +9,10 @@
 
 extern "C" PositionArray g_side_points;     // the points of a side
 extern "C" BYTE g_side_points_static;
-extern "C" void __cdecl destruct_side_points();
+extern "C" void destruct_side_points();
 
 
-static __forceinline void keep_within(Position &tile, const RECT *edges)
+static inline void keep_within(Position &tile, const RECT *edges)
 {
     if (tile.x < edges->left)
         tile.x = (WORD)edges->left;
@@ -25,14 +25,14 @@ static __forceinline void keep_within(Position &tile, const RECT *edges)
 }
 
 // A position to its tile
-static __forceinline void to_tile(Position &position)
+static inline void to_tile(Position &position)
 {
     position.x = position.x >> 8;
     position.y = position.y >> 8;
 }
 
-extern "C" void __stdcall rows_of_rectangle(const RECT *edges, short x1, short y1, short x2, short y2,
-                                            int camera, Span *rows)
+extern "C" void rows_of_rectangle(const RECT *edges, short x1, short y1, short x2, short y2,
+                                  int camera, Span *rows)
 {
     Position first(0, 0, 0);
     Position second(0, 0, 0);

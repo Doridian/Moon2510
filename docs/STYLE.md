@@ -44,7 +44,7 @@ quietly needs a local called `changed` in new code), and is in UPPER_CASE.
 `src/` was written so that Visual C++ 6 made the original's bytes of it, which is no
 longer asked for. `/* fake: why */` marks what nobody would have written: a variable with
 two uses, an assignment to itself, a `volatile`, a `goto` in place of a loop. Such a form
-may go when its function is touched, with the check above. So may a `__forceinline` that
+may go when its function is touched, with the check above. So may an `inline` that
 only stood for the compiler's budget. Comments that explain the old assembly go with them.
 
 ## Comments

@@ -10,7 +10,7 @@ extern "C" const char g_version_rest_format[];  // a dot, a number, a dot and a 
 extern "C" char g_version_root_name[];      // the version resource's root
 
 // The executable's product version, without what's 0 at its end; whether it has one
-extern "C" int __stdcall version_text(ByteText *out)
+extern "C" int version_text(ByteText *out)
 {
     ByteText none;
     none.init();
@@ -47,7 +47,7 @@ extern "C" int __stdcall version_text(ByteText *out)
     return 1;
 }
 
-static __forceinline void add_name(ByteTextList *names, const char *name)
+static inline void add_name(ByteTextList *names, const char *name)
 {
     int index = names->count;
     names->set_size(index + 1, -1, 1);

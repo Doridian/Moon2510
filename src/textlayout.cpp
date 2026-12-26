@@ -27,10 +27,10 @@ extern "C" int g_frame_count;           // the moment, in ticks
 
 
 // A text's lines, added to an array, and its size; and one line's size
-extern "C" SIZE __stdcall measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
-                                        int width, TextLineArray *lines);
-extern "C" SIZE __stdcall measure_line(const WCHAR *text, unsigned flags, GameFont *font,
-                                       int *, int *at, int *above, GameFont **own);
+extern "C" SIZE measure_lines(const WCHAR *text, unsigned flags, GameFont *font,
+                              int width, TextLineArray *lines);
+extern "C" SIZE measure_line(const WCHAR *text, unsigned flags, GameFont *font,
+                             int *, int *at, int *above, GameFont **own);
 
 enum {
     TEXT_TOP = 1,
@@ -42,7 +42,7 @@ enum {
     TEXT_EDITED = 0x100
 };
 
-__forceinline int size_of(char offset) { return offset < 0 ? -offset : offset; }
+inline int size_of(char offset) { return offset < 0 ? -offset : offset; }
 
 // --- the arrays ---------------------------------------------------------------------------
 
@@ -311,7 +311,7 @@ void ParagraphLayout::align_lines()
 
 // --- a line ---------------------------------------------------------------------------------
 
-__forceinline void add_character(WindowLook *image, ScreenPicture *character)
+inline void add_character(WindowLook *image, ScreenPicture *character)
 {
     int last = image->characters.count;
     image->characters.set_size(last + 1, -1, 1);
@@ -319,14 +319,14 @@ __forceinline void add_character(WindowLook *image, ScreenPicture *character)
 }
 
 // The image's last character, where a tab's text or a line that scrolls has it
-static __forceinline void note_tab(WindowLook *image, TextTabArray *tabs,
-                                   TabCharactersArray &texts, int tab)
+static inline void note_tab(WindowLook *image, TextTabArray *tabs,
+                            TabCharactersArray &texts, int tab)
 {
     if (tab >= 0 && tabs->elements[tab].side != 'l')
         add_number(texts.elements[tab], image->characters.count - 1);
 }
 
-static __forceinline void note_line(Window *window, WindowLook *image)
+static inline void note_line(Window *window, WindowLook *image)
 {
     if (window->has_scrolling_text())
         add_number(image->glyphs.elements[image->glyphs.count - 1],
@@ -334,18 +334,18 @@ static __forceinline void note_line(Window *window, WindowLook *image)
 }
 
 // Look 99, whose states are the fonts and the colours of the marks, or 0
-__forceinline Look *mark_look()
+inline Look *mark_look()
 {
     return g_look_array.count > 99 ? g_looks[99] : 0;
 }
 
-__forceinline int is_side(WCHAR character)
+inline int is_side(WCHAR character)
 {
     return character == 'l' || character == 'r' || character == 'c';
 }
 
 // A picture's part of its texture
-__forceinline void show_picture(ScreenPicture *made, Texture *texture, const RECT &part)
+inline void show_picture(ScreenPicture *made, Texture *texture, const RECT &part)
 {
     float shown[4];
     shown[0] = (part.left + g_texture_edge_near * 32.0f) / (float)(unsigned)texture->texture_images.elements->width;

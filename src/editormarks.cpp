@@ -5,7 +5,7 @@
 #include "building.h"
 #include "region.h"
 
-extern "C" int __stdcall things_on_tiles(const RECT *tiles, int layer);
+extern "C" int things_on_tiles(const RECT *tiles, int layer);
 
 // A tile's marks: five bits for the surface and five for the tunnels
 enum {
@@ -21,26 +21,26 @@ const int FOOTPRINT_SIDE = 4;           // a mesh's place: 4 by 4 tiles, the fir
 const int FOOTPRINT_FIRST = 0x8000;
 
 // The layer the current view shows: 0 the surface, 1 the tunnels
-static __forceinline int shown_layer()
+static inline int shown_layer()
 {
     return !shown_surface();
 }
 
-static __forceinline void set_mark(int x, int y, int mark)
+static inline void set_mark(int x, int y, int mark)
 {
     int shift = shown_layer() * MARK_WIDTH + MARK_SHIFT;
     DWORD &tile = g_tiles[y][x];
     tile = tile & ~(MARK_BITS << shift) | mark << shift;
 }
 
-static __forceinline int inside(const RECT &edges, int x, int y)
+static inline int inside(const RECT &edges, int x, int y)
 {
     return x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom;
 }
 
 // The marks of the brush's last place taken away: with the tunnels' mode those
 // of the tunnels come back
-__forceinline void MapEditor::remove_marks()
+inline void MapEditor::remove_marks()
 {
     int x, y;
     if (g_editor_bits & MODE_KINDS && g_brush_is_corner)
@@ -60,7 +60,7 @@ __forceinline void MapEditor::remove_marks()
 
 // Whether a player can start on a tile: on the surface, above the water, not on
 // the two steepest slopes, and with a way out
-static __forceinline int can_start_at(int x, int y)
+static inline int can_start_at(int x, int y)
 {
     if (!shown_surface() || g_ground_height[y][x] < (g_water_height[y][x] & 0x1fff))
         return 0;
@@ -74,7 +74,7 @@ static __forceinline int can_start_at(int x, int y)
 }
 
 // Whether nothing stands on the tiles of a footprint that are in the level
-static __forceinline int is_free(const RECT &tiles, const int &footprint)
+static inline int is_free(const RECT &tiles, const int &footprint)
 {
     int bit = FOOTPRINT_FIRST;
     for (int y = tiles.top; y < tiles.bottom; y++)
@@ -86,7 +86,7 @@ static __forceinline int is_free(const RECT &tiles, const int &footprint)
 }
 
 // Whether something small can be put on the first of some tiles
-static __forceinline int is_free_tile(const RECT &tiles)
+static inline int is_free_tile(const RECT &tiles)
 {
     int x = tiles.left, y = tiles.top;
     if (!inside(g_current_level->edges, x, y) || things_on_tiles(&tiles, shown_layer()))
@@ -100,7 +100,7 @@ static __forceinline int is_free_tile(const RECT &tiles)
 
 // The tiles become those round what's held, and can_put whether it may be
 // put there
-__forceinline void MapEditor::place_footprint(RECT &tiles)
+inline void MapEditor::place_footprint(RECT &tiles)
 {
     int across = footprint >> 30 & 3, down = footprint >> 28 & 3;
     if (g_editor_bits & MODE_OBJECTS && !(g_editor_bits & PUT_ARTEFACTS)) {
@@ -130,7 +130,7 @@ __forceinline void MapEditor::place_footprint(RECT &tiles)
 
 // The tiles of what's held marked: those too near the level's edges as taken,
 // and then it can't be put
-__forceinline void MapEditor::mark_footprint(const RECT &tiles)
+inline void MapEditor::mark_footprint(const RECT &tiles)
 {
     int mark = can_put ? MARK_FREE : MARK_TAKEN;
     int bit = FOOTPRINT_FIRST;

@@ -10,7 +10,7 @@
 
 extern "C" BYTE g_ended_kept_textures;  // bit 0 once they're let go of
 
-static __forceinline void construct_elements(Texture **elements, int count)
+static inline void construct_elements(Texture **elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
     for (; count; count--, elements++)
@@ -19,7 +19,7 @@ static __forceinline void construct_elements(Texture **elements, int count)
 }
 
 // The array's shrinking calls the search
-static __forceinline void destruct_elements(Texture **elements, int count)
+static inline void destruct_elements(Texture **elements, int count)
 {
     for (; count; count--, elements++) {
         Texture *texture = *elements;
@@ -37,14 +37,14 @@ static __forceinline void destruct_elements(Texture **elements, int count)
     }
 }
 
-static __forceinline void let_go(Texture **elements, int count)
+static inline void let_go(Texture **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)
             give_up(*elements);
 }
 
-extern "C" void __cdecl destruct_kept_textures()
+extern "C" void destruct_kept_textures()
 {
     if (g_ended_kept_textures & 1)
         return;

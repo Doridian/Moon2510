@@ -21,28 +21,28 @@ extern "C" int g_screen_height;
 // A text of the program's resources, while it's used
 class ResourceText : public ByteText {
 public:
-    __forceinline ResourceText(unsigned id)
+    inline ResourceText(unsigned id)
     {
         char text[256];
         unsigned length = LoadStringA(g_instance, id, text, 255);
         make(text, length);
     }
-    __forceinline ~ResourceText() { release(); }
+    inline ~ResourceText() { release(); }
 };
 
 // A string, as its class's constructor and destructor have it
 struct LocalText : public ByteText {
-    __forceinline LocalText() { init(); }
-    __forceinline ~LocalText() { destroy(); }
+    inline LocalText() { init(); }
+    inline ~LocalText() { destroy(); }
 };
 
 // --- a look -----------------------------------------------------------------------------
 
-extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
-                                            void (ClearedRect::*constructor)());
+extern "C" void call_for_elements(void *elements, unsigned size, int count,
+                                  void (ClearedRect::*constructor)());
 
 // A state as it's made: no pieces
-__forceinline LookState *make_state()
+inline LookState *make_state()
 {
     LookState *state = (LookState *)allocate_cleared(sizeof(LookState));
     if (state) {
@@ -62,7 +62,7 @@ __forceinline LookState *make_state()
 }
 
 // MFC's SetAt: a state under its number
-__forceinline void set_state(LookStateTable *map, WORD number, LookState *state)
+inline void set_state(LookStateTable *map, WORD number, LookState *state)
 {
     unsigned count = map->bucket_count;
     unsigned bucket = (number >> 4) % count;
@@ -154,7 +154,7 @@ int Look::read(Stream *stream)
 
 // --- a file -----------------------------------------------------------------------------
 
-__forceinline void add_font(GameFontArray *fonts, GameFont *font)
+inline void add_font(GameFontArray *fonts, GameFont *font)
 {
     int last = fonts->count;
     if (last >= fonts->count)
@@ -166,7 +166,7 @@ __forceinline void add_font(GameFontArray *fonts, GameFont *font)
 static Sound *const g_null_window = 0;
 
 // A look as it's made: no states
-__forceinline Look *make_look()
+inline Look *make_look()
 {
     Look *look = (Look *)allocate_cleared(sizeof(Look));
     if (look) {
@@ -186,7 +186,7 @@ __forceinline Look *make_look()
 // A file with looks read: 0 if it's bad or a texture isn't there. A sound
 // that isn't is none.
 // A font as it's before a file gives it anything: no character drawn yet
-static __forceinline GameFont *make_font(GameFont *font)
+static inline GameFont *make_font(GameFont *font)
 {
     if (!font)
         return 0;
@@ -203,7 +203,7 @@ static __forceinline GameFont *make_font(GameFont *font)
     return font;
 }
 
-extern "C" int __stdcall read_looks_file(const char *file)
+extern "C" int read_looks_file(const char *file)
 {
     IndexedFile stream;
     char name[260];

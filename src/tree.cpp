@@ -45,7 +45,7 @@ TreeMeshArray *TreeMeshArray::deleting_destructor(unsigned flags)
     if (!stream->read(&(field), sizeof(field))->good())                                     \
         return 0
 
-static __forceinline TreeMesh *new_tree()
+static inline TreeMesh *new_tree()
 {
     TreeMesh *made = (TreeMesh *)allocate_cleared(sizeof(TreeMesh));
     return made ? made->construct() : 0;

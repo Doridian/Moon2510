@@ -64,11 +64,11 @@ void ProcessorCheck::try_sse()
 extern "C" const char g_kernel32_dll_name[];  // Windows' library,
 extern "C" const char g_set_thread_execution_state_name[];  // and its function, absent before Windows 98
 
-extern "C" void __stdcall set_execution_state(DWORD state)
+extern "C" void set_execution_state(DWORD state)
 {
     HMODULE library = LoadLibraryA(g_kernel32_dll_name);
     if (library) {
-        typedef DWORD (__stdcall *SetState)(DWORD state);
+        typedef DWORD (*SetState)(DWORD state);
         SetState set = (SetState)GetProcAddress(library, g_set_thread_execution_state_name);
         if (set)
             set(state);

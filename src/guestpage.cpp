@@ -10,20 +10,20 @@
 extern "C" int g_resource_load;         // the resources are shown in steps of the first,
 extern "C" int g_money_per_load;        // as the second each
 extern "C" const WCHAR g_guest_number_format[];  // how a number is written
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
-extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...);
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" void format_language_text(WideText *out, const char *key, ...);
 // A control's tip, with a text where the control's is too long to be seen
-extern "C" void __stdcall add_tip_for_cut_text(TextControl *control, const WideText *text);
+extern "C" void add_tip_for_cut_text(TextControl *control, const WideText *text);
 
 enum { PLACES_TEXT_ID = 0x487 };        // how many can play on the map
 
-static __forceinline void tip(Dialog *page, int id, const WideText *text)
+static inline void tip(Dialog *page, int id, const WideText *text)
 {
     add_tip_for_cut_text((TextControl *)page->control(id), text);
 }
 
 // The name the index has for a file, or 0
-static __forceinline const char *title_of(const char *name)
+static inline const char *title_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -38,7 +38,7 @@ static __forceinline const char *title_of(const char *name)
     return title;
 }
 
-static __forceinline void take_path(ByteText *path, GUID id)
+static inline void take_path(ByteText *path, GUID id)
 {
     ByteText found;
     g_index.name_of_id(&found, &id);
@@ -49,7 +49,7 @@ static __forceinline void take_path(ByteText *path, GUID id)
 
 // What the script lets the host choose, as it's chosen now; the boxes left over
 // are hidden
-static __forceinline void show_choices(GameSetup *setup, Dialog *page, WideText &text)
+static inline void show_choices(GameSetup *setup, Dialog *page, WideText &text)
 {
     int shown = 0;
     for (int slot = FIRST_CHOICE; slot < FIRST_CHOICE + CHOICES; slot++) {
@@ -70,7 +70,7 @@ static __forceinline void show_choices(GameSetup *setup, Dialog *page, WideText 
 }
 
 // As many places shown as the map has room for players
-static __forceinline void show_places(GameSetup *setup, Dialog *page, int places, int &i)
+static inline void show_places(GameSetup *setup, Dialog *page, int places, int &i)
 {
     for (i = 0; i < setup->PLACES; i++) {
         if (i < places) {

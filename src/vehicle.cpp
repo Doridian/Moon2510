@@ -1463,7 +1463,7 @@ RegionArray *RegionArray::deleting_destructor(unsigned flags)
 // --- read and written ---------------------------------------------------------
 
 // An object read, held, into a slot
-static __forceinline void read_held(Stream *stream, CountedObject *&slot)
+static inline void read_held(Stream *stream, CountedObject *&slot)
 {
     let_go(slot);
     slot = 0;
@@ -1584,7 +1584,7 @@ int Vehicle::own_can_be_transported()
 }
 
 // Whether something it carries is a weapon with bit 0x100 of its field_72
-static __forceinline int is_marked(MapObject *object)
+static inline int is_marked(MapObject *object)
 {
     return IS_A(object, OBJECT_WEAPON)
            && static_cast<Weapon *>(object)->weapon_flags & 0x100;

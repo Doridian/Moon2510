@@ -17,9 +17,9 @@ extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 extern "C" BYTE g_searched_tiles[256][256][2];
 extern "C" BYTE g_bit_counts[256];          // how many bits each byte has set
 static CountedObject *const g_null_object_map_view = 0;  // 0, in .rdata
-extern "C" void __stdcall vehicle_on_tile(int x, int y, int layer, CountedObject **out);
+extern "C" void vehicle_on_tile(int x, int y, int layer, CountedObject **out);
 
-extern "C" int __stdcall read_map_view(Stream *stream)
+extern "C" int read_map_view(Stream *stream)
 {
     if (!g_shown_tiles.read(stream))
         stream->status = STATUS_MISUSE;
@@ -33,7 +33,7 @@ extern "C" int __stdcall read_map_view(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall write_map_view(Stream *stream)
+extern "C" int write_map_view(Stream *stream)
 {
     if (!g_shown_tiles.write(stream))
         stream->status = STATUS_MISUSE;
@@ -59,14 +59,14 @@ void Texture::release_image(unsigned number)
 }
 
 // The surface it's given isn't kept
-extern "C" int __stdcall clear_map_scroller(MapScroller *)
+extern "C" int clear_map_scroller(MapScroller *)
 {
     g_map_scroller = 0;
     return 1;
 }
 
 // The level it shows, set and cleared
-static __forceinline int show(Level *level)
+static inline int show(Level *level)
 {
     g_map_level = level;
     if (g_map_scroller && g_map_level && g_shown_player)
@@ -74,19 +74,19 @@ static __forceinline int show(Level *level)
     return 1;
 }
 
-extern "C" int __stdcall show_map_level(Level *level)
+extern "C" int show_map_level(Level *level)
 {
     return show(level);
 }
 
-extern "C" int __stdcall forget_map_level(Level *)
+extern "C" int forget_map_level(Level *)
 {
     g_map_level = 0;
     return 1;
 }
 
 // The player, the same
-extern "C" int __stdcall set_map_player(Player *player)
+extern "C" int set_map_player(Player *player)
 {
     g_shown_player = player;
     if (g_map_scroller && g_map_level && g_shown_player)
@@ -94,7 +94,7 @@ extern "C" int __stdcall set_map_player(Player *player)
     return 1;
 }
 
-extern "C" int __stdcall forget_map_player(Player *)
+extern "C" int forget_map_player(Player *)
 {
     g_shown_player = 0;
     g_map_sight_players = 0;
@@ -147,7 +147,7 @@ extern "C" int whole_map_scale()
 
 // The level given shown, or without one the next there is, around to the
 // one shown now
-extern "C" int __stdcall show_level_on_map(Level *level)
+extern "C" int show_level_on_map(Level *level)
 {
     if (level == g_map_level && level)
         return 1;
@@ -164,7 +164,7 @@ extern "C" int __stdcall show_level_on_map(Level *level)
 
 // Whether two positions are shown at different points: always, at a scale
 // of 0 or more
-extern "C" int __stdcall differ_on_map(int x, int y, int other_x, int other_y)
+extern "C" int differ_on_map(int x, int y, int other_x, int other_y)
 {
     if (!g_map_level || (x == other_x && y == other_y))
         return 0;
@@ -177,7 +177,7 @@ extern "C" int __stdcall differ_on_map(int x, int y, int other_x, int other_y)
 
 // A point of the view's as the tiles it shows, from the first to the last;
 // the level, or 0 where there's none
-extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int *last_y)
+extern "C" Level *map_tiles_at_point(int *x, int *y, int *last_x, int *last_y)
 {
     if (!g_map_level)
         return 0;
@@ -199,7 +199,7 @@ extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int 
 }
 
 // The game told of the middle of the tiles at a point
-extern "C" int __stdcall right_clicked_on_small_map(int x, int y, int keys)
+extern "C" int right_clicked_on_small_map(int x, int y, int keys)
 {
     int last_x, last_y;
     if (TILES_AT_POINT(&x, &y, &last_x, &last_y)) {
@@ -209,7 +209,7 @@ extern "C" int __stdcall right_clicked_on_small_map(int x, int y, int keys)
     return 1;
 }
 
-static __forceinline unsigned bits_set(unsigned value)
+static inline unsigned bits_set(unsigned value)
 {
     unsigned count = 0;
     for (unsigned i = 0; i < sizeof value; i++)
@@ -219,7 +219,7 @@ static __forceinline unsigned bits_set(unsigned value)
 
 // What's shown of a tile for testing, by the console's choice
 // (g_private_info_type): its bits, its player's sight, the weather, ...
-extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
+extern "C" unsigned tile_debug_image(int x, int y, int layer)
 {
     unsigned result = 0;
     switch (g_private_info_type) {
@@ -286,7 +286,7 @@ extern "C" unsigned __stdcall tile_debug_image(int x, int y, int layer)
 
 // The current level's bits set, unless they're negative, and shown; the
 // bits it has
-extern "C" int __stdcall set_level_map_bits(int bits)
+extern "C" int set_level_map_bits(int bits)
 {
     if (bits >= 0) {
         Level *level = g_current_level;

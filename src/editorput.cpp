@@ -12,17 +12,17 @@
 #include "race.h"
 #include "objectkind.h"
 
-extern "C" int __stdcall put_on_ground(Position *position);         // the ground's height there
+extern "C" int put_on_ground(Position *position);                   // the ground's height there
 
 // --- after the ground's height has changed ----------------------------------
 
-static __forceinline int inside(int x, int y)
+static inline int inside(int x, int y)
 {
     const RECT &edges = g_current_level->edges;
     return x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom;
 }
 
-static __forceinline int water_at(const Position &position)
+static inline int water_at(const Position &position)
 {
     return g_water_height[position.y >> 8][position.x >> 8] & 0x1fff;
 }
@@ -134,7 +134,7 @@ extern "C" int g_last_large_pick;
 extern "C" int g_last_small_pick;
 
 // One of so many at random, each as often
-static __forceinline int pick(int count)
+static inline int pick(int count)
 {
     int drawn = land_random();
     int share = 0x7fff / count;
@@ -261,7 +261,7 @@ done:
 
 extern "C" WORD g_tunnel_heights[256][256];  // the tunnels' heights: 0x200 more where there's none
 extern "C" BYTE g_tunnel_tile_looks[256][256];  // their looks: 0x40 none, 0x41 marked
-extern "C" int __stdcall make_tunnel_walls(int left, int top, int right, int bottom);  // their walls again
+extern "C" int make_tunnel_walls(int left, int top, int right, int bottom);            // their walls again
 
 
 const int DEPTH = 0x200;

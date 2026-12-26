@@ -12,19 +12,19 @@
 
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit; bit 16:
                                         // the narrow ones
-extern "C" void __stdcall place_of_four(const RECT *all, int width, int height, int index,
-                                        int upright, RECT *place);
+extern "C" void place_of_four(const RECT *all, int width, int height, int index,
+                              int upright, RECT *place);
 
 STATIC_TEXT(g_interface_button_width_text, destruct_interface_button_width_text)
 extern "C" BYTE g_make_controls_statics_4;
 
-static __forceinline ListControl *new_list()
+static inline ListControl *new_list()
 {
     ListControl *list = (ListControl *)allocate_cleared(sizeof *list);
     return list ? list->construct() : 0;
 }
 
-static __forceinline MeshButton *new_picture()
+static inline MeshButton *new_picture()
 {
     MeshButton *picture = (MeshButton *)allocate_cleared(sizeof *picture);
     return picture ? picture->construct() : 0;
@@ -40,8 +40,8 @@ static __forceinline MeshButton *new_picture()
     ((each) * count + (frame) * 2 - gap / 2 + (arrow) + (start))
 
 // The arrows' size, in whole pieces of their looks
-static __forceinline void measure_arrows(SelectionPage *page, const RECT &all, int frame_x,
-                                         int frame_y, int &arrow_x, int &arrow_y)
+static inline void measure_arrows(SelectionPage *page, const RECT &all, int frame_x,
+                                  int frame_y, int &arrow_x, int &arrow_y)
 {
     if (page->is_wide) {
         Look *look = g_looks[42];
@@ -68,9 +68,9 @@ static __forceinline void measure_arrows(SelectionPage *page, const RECT &all, i
 }
 
 // The room of the orders' list with its four buttons, and the least it can do with
-static __forceinline void measure_orders(SelectionPage *page, const RECT &all, int &order_x,
-                                         int &order_y, int &list_x, int &list_y, int &least_x,
-                                         int &least_y)
+static inline void measure_orders(SelectionPage *page, const RECT &all, int &order_x,
+                                  int &order_y, int &list_x, int &list_y, int &least_x,
+                                  int &least_y)
 {
     order_x = g_looks[37]->width;
     order_y = g_looks[37]->height;
@@ -105,10 +105,10 @@ static __forceinline void measure_orders(SelectionPage *page, const RECT &all, i
 
 // The commands' room, with the list beside it (some) and without (whole): so wide
 // that whole buttons go in
-static __forceinline void measure_rooms_across(SelectionPage *page, const RECT &all,
-                                               const RECT &picture, int frame_x, int arrow_x,
-                                               int list_x, int least_x, RECT &some, RECT &whole,
-                                               int gap)
+static inline void measure_rooms_across(SelectionPage *page, const RECT &all,
+                                        const RECT &picture, int frame_x, int arrow_x,
+                                        int list_x, int least_x, RECT &some, RECT &whole,
+                                        int gap)
 {
     int count;
     some.left = picture.right - gap;
@@ -144,10 +144,10 @@ static __forceinline void measure_rooms_across(SelectionPage *page, const RECT &
 }
 
 // The same where the page is higher than wide
-static __forceinline void measure_rooms_down(const RECT &all,
-                                             const RECT &picture, int frame_y, int arrow_y,
-                                             int button_y, int list_y, int least_y, RECT &some,
-                                             RECT &whole, int gap)
+static inline void measure_rooms_down(const RECT &all,
+                                      const RECT &picture, int frame_y, int arrow_y,
+                                      int button_y, int list_y, int least_y, RECT &some,
+                                      RECT &whole, int gap)
 {
     int count;
     some.right = all.right;
@@ -183,7 +183,7 @@ static __forceinline void measure_rooms_down(const RECT &all,
 }
 
 // Two bars for the hit points, at the top or at the bottom
-static __forceinline void make_hit_point_bars(SelectionPage *page, RECT &place, const RECT &inside)
+static inline void make_hit_point_bars(SelectionPage *page, RECT &place, const RECT &inside)
 {
     int margin;
     page->hit_point_bar = new_bar();
@@ -214,7 +214,7 @@ static __forceinline void make_hit_point_bars(SelectionPage *page, RECT &place, 
 }
 
 // One for the shield, beside those
-static __forceinline void make_shield_bar(SelectionPage *page, RECT &place, const RECT &inside)
+static inline void make_shield_bar(SelectionPage *page, RECT &place, const RECT &inside)
 {
     int margin;
     page->shield_bar = new_bar();
@@ -232,8 +232,8 @@ static __forceinline void make_shield_bar(SelectionPage *page, RECT &place, cons
 }
 
 // The six texts in the picture's place, a line each
-static __forceinline void make_texts(SelectionPage *page, RECT &place, const RECT &inside,
-                                     const SIZE &size)
+static inline void make_texts(SelectionPage *page, RECT &place, const RECT &inside,
+                              const SIZE &size)
 {
     int i;
     int left = inside.bottom - size.cy * 6 - inside.top;
@@ -253,8 +253,8 @@ static __forceinline void make_texts(SelectionPage *page, RECT &place, const REC
 }
 
 // The list of the orders and its four buttons
-static __forceinline void make_orders(SelectionPage *page, const RECT &all, RECT &place, int order_x,
-                                      int order_y, const RECT &some)
+static inline void make_orders(SelectionPage *page, const RECT &all, RECT &place, int order_x,
+                               int order_y, const RECT &some)
 {
     int gap;
     RECT list;
@@ -314,7 +314,7 @@ static __forceinline void make_orders(SelectionPage *page, const RECT &all, RECT
 }
 
 // The two rooms' frames, and the rooms within them
-static __forceinline void make_frames(SelectionPage *page, const RECT &all)
+static inline void make_frames(SelectionPage *page, const RECT &all)
 {
     Button *button = new_button();
     page->commands_frame = button;
@@ -330,7 +330,7 @@ static __forceinline void make_frames(SelectionPage *page, const RECT &all)
 }
 
 // The two arrows, one half of the side each
-static __forceinline void make_arrows(SelectionPage *page, RECT &place, int arrow_x, int arrow_y)
+static inline void make_arrows(SelectionPage *page, RECT &place, int arrow_x, int arrow_y)
 {
     Look *look;
     if (!page->is_wide) {
@@ -366,8 +366,8 @@ static __forceinline void make_arrows(SelectionPage *page, RECT &place, int arro
 }
 
 // Its text, and a number at the lower right
-static __forceinline void make_name_and_number(SelectionPage *page, RECT &place, const RECT &inside,
-                                               const SIZE &size)
+static inline void make_name_and_number(SelectionPage *page, RECT &place, const RECT &inside,
+                                        const SIZE &size)
 {
     page->picture_text = new_label();
     int margin = scaled(-2.0f);
@@ -390,7 +390,7 @@ static __forceinline void make_name_and_number(SelectionPage *page, RECT &place,
 }
 
 // What is left beside the commands
-static __forceinline void keep_rest(SelectionPage *page, const RECT &all, const RECT &whole)
+static inline void keep_rest(SelectionPage *page, const RECT &all, const RECT &whole)
 {
     if (!page->is_wide) {
         page->texts_room.left = all.left;

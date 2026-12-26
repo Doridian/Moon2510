@@ -33,7 +33,7 @@ struct TileWay {
 extern "C" const TileWay g_tile_ways[8];
 
 // A tile one step on, by the way's number
-static __forceinline void step(int &x, int &y, int way)
+static inline void step(int &x, int &y, int way)
 {
     if (g_tile_ways[way].dx > 0)
         ++x;
@@ -46,12 +46,12 @@ static __forceinline void step(int &x, int &y, int way)
 }
 
 // What stands on a tile, in a layer
-static __forceinline int occupant(int x, int y, int layer)
+static inline int occupant(int x, int y, int layer)
 {
     return g_tiles[y][x] >> (layer * 3 + 12) & 7;
 }
 
-static __forceinline void set_occupant(int x, int y, int layer, DWORD what)
+static inline void set_occupant(int x, int y, int layer, DWORD what)
 {
     g_tiles[y][x] = g_tiles[y][x] & ~(7 << (layer * 3 + 12)) | what << (layer * 3 + 12);
 }
@@ -82,7 +82,7 @@ extern "C" WORD g_heights_taken[256][256];
 extern "C" WORD g_height_halves[256][256];
 
 // A tile's number in g_tile_nibbles (src/array.h)
-static __forceinline int top_half(int x, int y)
+static inline int top_half(int x, int y)
 {
     return g_tile_nibbles[y][x / 2] >> (BYTE)(x % 2 ? 0 : 4) & 15;
 }
@@ -112,10 +112,10 @@ struct RouteSpeeds {
 // The route from a tile to another: the number of steps in its top 5 bits,
 // the ways from the lowest, 3 bits each. kind: its lowest bit is the regions'
 // (g_region_numbers); UnitList::send_to_places gives 0, 1 or 2. (Not decompiled.)
-extern "C" unsigned __int64 __stdcall find_route(int x, int y, int layer, int to_x, int to_y,
-                                                 int to_layer, int kind,
-                                                 const RouteSpeeds *speeds, const WORD *limits,
-                                                 RegionArray *regions);
+extern "C" unsigned __int64 find_route(int x, int y, int layer, int to_x, int to_y,
+                                       int to_layer, int kind,
+                                       const RouteSpeeds *speeds, const WORD *limits,
+                                       RegionArray *regions);
 
 // A vehicle. (Its virtual functions are as tools/vtable.py writes them,
 // 0074e1e0 00752558.)
@@ -241,11 +241,11 @@ public:
     int own_read(Stream *stream);               // read, written
     int own_write(Stream *stream);
     void own_put_from_save();
-    __forceinline void take_route(int x, int y);
-    __forceinline int cut_route();
+    inline void take_route(int x, int y);
+    inline int cut_route();
     int own_carry_out_action();         // a tick of its action
-    __forceinline int shares_air();
-    __forceinline void drop();
+    inline int shares_air();
+    inline void drop();
     void take_up_movement();            // actions 2 to 12 taken up
     void turn_in_place(BYTE angle, WORD height);    // turned to an angle where it is
     void start_turn_to(BYTE angle);
@@ -289,8 +289,8 @@ public:
     int ask_for_room(int x, int y, int layer, int way, int steps, unsigned __int64 route);
     // How soon it could itself, and by which way (waited_way), those in its own way included; -1
     // if it can't
-    __forceinline int stands_at(int x, int y);
-    __forceinline void leave_route(int x, int y, int size);
+    inline int stands_at(int x, int y);
+    inline void leave_route(int x, int y, int size);
     int ticks_to_make_room(int steps, unsigned __int64 route, int up);
     int make_room(int ticks, int way);      // and it does
     int ticks_of_steps(int count, int *ways); // the ticks till it's free to go, and those that the
@@ -311,8 +311,8 @@ public:
     }
     // A step along a curve: where it is after a part of it
     void follow_curve();
-    __forceinline void roll_on(int before);
-    __forceinline void drop_waiting();
+    inline void roll_on(int before);
+    inline void drop_waiting();
     // A pair of effects ended, and others of an entry (-1 none) made instead at two
     // places of its mesh; whether their puffs go along with it, and whether they turn with it
     void replace_effects(CountedObject **slots, int entry, int first, int second,
@@ -430,7 +430,7 @@ public:
     void show_laying_effects();         // two effects, at two places of its mesh
 
     // The mesh's third animation back from the tile, frame by frame
-    __forceinline void raise()
+    inline void raise()
     {
         // From VALUE_FRAME_RAISING (55) to VALUE_FRAME_RAISED (56)
         if (entry_values[56] > entry_values[55]) {
@@ -459,7 +459,7 @@ public:
 };
 
 // The heights its route has taken, from a tile, but for the first
-__forceinline void Vehicle::leave_route(int x, int y, int size)
+inline void Vehicle::leave_route(int x, int y, int size)
 {
     int left = 8;
     int ways = 0;

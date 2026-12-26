@@ -22,7 +22,7 @@ union ParameterValue {
 static_assert(sizeof(ParameterValue) == 4, "a value is a word");
 
 // An entry (0x1c bytes): a name, words, and values
-class __declspec(novtable) ParameterEntry {
+class ParameterEntry {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -43,14 +43,14 @@ public:
     ParameterValue *values;             // the values; value 0 is the kind of object
 
     // The value at a byte offset (the schema's offsets are in bytes)
-    __forceinline ParameterValue *value_at(unsigned offset)
+    inline ParameterValue *value_at(unsigned offset)
     {
         return (ParameterValue *)((char *)values + offset);
     }
 };
 
 // A group (0x14 bytes): two words, then its entries
-class __declspec(novtable) ParameterGroup {
+class ParameterGroup {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -73,11 +73,11 @@ public:
     ParameterEntry *entries;            // the entries
 
     // An entry, by an index the game takes as a WORD
-    __forceinline ParameterEntry *entry(WORD index) { return &entries[index]; }
+    inline ParameterEntry *entry(WORD index) { return &entries[index]; }
 };
 
 // An item (0x38 bytes): what AddResearch looks up by name
-class __declspec(novtable) ResearchItem {
+class ResearchItem {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -115,7 +115,7 @@ public:
 };
 
 // The groups (the shape of MFC's CArray)
-class __declspec(novtable) ParameterGroupArray {
+class ParameterGroupArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -127,7 +127,7 @@ public:
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
     void destruct_called();             // the destructor
-    __forceinline void destruct();      // and inline
+    inline void destruct();             // and inline
 
     ParameterGroup *elements;           // the elements
     int count;                          // how many
@@ -135,11 +135,11 @@ public:
     int grow_by;                        // the step
 
     // A group, by an index the game takes as a short
-    __forceinline ParameterGroup *at(int index) { return &elements[(short)index]; }
+    inline ParameterGroup *at(int index) { return &elements[(short)index]; }
 };
 
 // The items (the shape of MFC's CArray)
-class __declspec(novtable) ResearchItemArray {
+class ResearchItemArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -151,7 +151,7 @@ public:
 
     void set_size(int size, int grow, int release);         // MFC's SetSize
     void destruct_called();             // the destructor
-    __forceinline void destruct();      // and inline
+    inline void destruct();             // and inline
 
     ResearchItem *elements;             // the elements
     int count;                          // how many
@@ -169,7 +169,7 @@ struct ParameterName {
 
 // The entries' ids by name (the shape of MFC's CMap: keys compared as text with
 // case ignored, hash_ignoring_case's hash), filled by index_entry_names
-class __declspec(novtable) ParameterNameTable {
+class ParameterNameTable {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -186,7 +186,7 @@ public:
     int block_size;                     // entries to a block
 
     // The buckets made, count of them (MFC's InitHashTable)
-    __forceinline void init_buckets(unsigned count)
+    inline void init_buckets(unsigned count)
     {
         if (buckets) {
             deallocate(buckets);
@@ -198,7 +198,7 @@ public:
     }
 
     // The key's entry, or 0 (MFC's GetAssocAt)
-    __forceinline ParameterName *find(const char *key)
+    inline ParameterName *find(const char *key)
     {
         unsigned hash = hash_ignoring_case(key) % bucket_count;
         if (!buckets)
@@ -211,7 +211,7 @@ public:
 
     // The key's id, to be set: a new entry with 0 if there's none (MFC's
     // operator [], with NewAssoc)
-    __forceinline int &at(const char *key)
+    inline int &at(const char *key)
     {
         unsigned hash = hash_ignoring_case(key) % bucket_count;
         ParameterName *entry = 0;
@@ -249,11 +249,11 @@ public:
     }
 
     // Every entry's name let go, and the blocks: the destructor, inline
-    __forceinline void destruct();
+    inline void destruct();
 };
 
 // The parameter database: one, g_parameters, which load_file fills from the .par file
-class __declspec(novtable) ParameterDatabase {
+class ParameterDatabase {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // the .par file read from a stream
@@ -264,7 +264,7 @@ public:
 
     ParameterDatabase *construct();     // the constructor
     void destruct_called();             // the destructor
-    __forceinline void destruct();      // and inline
+    inline void destruct();             // and inline
     int load_file();                    // the .par file loaded
 
     int index_entry_names();            // ids_by_name made: 0 if a name is there twice
@@ -276,17 +276,17 @@ public:
     int special_entry_id(int index);
     ParameterValue *special_mesh_values(int index);
 
-    __forceinline ParameterValue *values(int id)
+    inline ParameterValue *values(int id)
     {
         return groups.elements[id >> 16].entries[id & 0xffff].values;
     }
 
     // An entry by its id: its group's index << 16, its own
-    __forceinline ParameterEntry *entry_by_id(int id)
+    inline ParameterEntry *entry_by_id(int id)
     {
         return &groups.elements[id >> 16].entries[id & 0xffff];
     }
-    __forceinline ParameterValue *values_by_id(int id)
+    inline ParameterValue *values_by_id(int id)
     {
         return groups.elements[id >> 16].entries[id & 0xffff].values;
     }
@@ -323,7 +323,7 @@ struct NameRule {
 };
 
 // The sizes (the shape of MFC's CArray): g_size_rules
-class __declspec(novtable) SizeRuleArray {
+class SizeRuleArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -344,7 +344,7 @@ public:
 extern "C" SizeRuleArray g_size_rules;
 
 // The names to resolve (the shape of MFC's CArray): g_name_rules
-class __declspec(novtable) NameRuleArray {
+class NameRuleArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -363,7 +363,7 @@ extern "C" NameRuleArray g_name_rules;
 
 // One of the static objects (only a vtable): each constructor adds an element
 // to one of the two arrays
-class __declspec(novtable) ParameterRule {
+class ParameterRule {
 public:
     virtual ParameterRule *deleting_destructor(unsigned flags);   // the deleting destructor
 
@@ -383,7 +383,7 @@ extern "C" int g_schema_checked;        // the schema checked: it's checked once
 
 // A name read from a stream and looked up in the parameter database: the
 // entry's id, or -1; and an entry's name written
-extern "C" void __stdcall read_entry_id(Stream *stream, int *id);
-extern "C" void __stdcall write_entry_id(Stream *stream, int id);
+extern "C" void read_entry_id(Stream *stream, int *id);
+extern "C" void write_entry_id(Stream *stream, int id);
 
 #endif

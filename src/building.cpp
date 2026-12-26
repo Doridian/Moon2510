@@ -33,7 +33,7 @@ extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 // --- its points -------------------------------------------------------------
 
 // A direction rounded to an eighth of a turn, as the game has it inline
-static __forceinline void round_direction(int *direction)
+static inline void round_direction(int *direction)
 {
     if ((*direction & 0x1f) < 0xf)
         *direction = (BYTE)*direction & 0xe0;
@@ -123,8 +123,8 @@ void Building::get_loading_point(Position *point, int *direction, int slot)
     round_direction(direction);
 }
 
-__forceinline void Building::exit_at(const Position *position, int direction,
-                                     Position *point, int *out)
+inline void Building::exit_at(const Position *position, int direction,
+                              Position *point, int *out)
 {
     Position offset(0, 0, 0);
     mesh->point_of_slot(POINT_LANDING, direction, &offset);
@@ -193,7 +193,7 @@ void Building::own_set_seen_by_player(int now)
 }
 
 // The side whose entry it is: its group's
-static __forceinline int entry_side(unsigned id)
+static inline int entry_side(unsigned id)
 {
     return g_parameters.groups.elements[id >> 16].side;
 }
@@ -372,7 +372,7 @@ int Building::own_is_copula()
 }
 
 // What loads of resources are worth
-static __forceinline int worth(int loads)
+static inline int worth(int loads)
 {
     return g_money_per_load * loads;
 }
@@ -751,7 +751,7 @@ int Building::get_is_transport_centre_active()
     return is_transport_centre_active;
 }
 
-__forceinline int Building::has_parts()
+inline int Building::has_parts()
 {
     if (building_kind != BUILDING_COPULA && building_kind != BUILDING_WALL) {
         for (int i = 0; i < 4; i++)
@@ -824,7 +824,7 @@ int Building::has_waiting_unit(CountedObject *object)
     return 0;
 }
 
-int __stdcall is_less(const int *element, int value)
+int is_less(const int *element, int value)
 {
     return *element < value;
 }
@@ -889,13 +889,13 @@ ObjectWithOrders *ObjectWithOrders::construct_called()
 
 // --- distances --------------------------------------------------------------
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
 // The game's distance: the longer side and half the shorter
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;
 }
@@ -903,7 +903,7 @@ static __forceinline int distance(int x, int y)
 // --- more of its points -----------------------------------------------------
 
 // A point of its mesh's slots: the middle of its tile
-__forceinline void Building::tile_at(int slot, Position *point, int *direction)
+inline void Building::tile_at(int slot, Position *point, int *direction)
 {
     Position offset(0, 0, 0);
     mesh->point_of_slot(slot, heading, &offset);
@@ -930,8 +930,8 @@ void Building::get_landing_tile(Position *point, int *direction)
     tile_at(POINT_LANDING, point, direction);
 }
 
-__forceinline int Building::nearest(int first, const Position *from,
-                                    Position *point)
+inline int Building::nearest(int first, const Position *from,
+                             Position *point)
 {
     Position offset(0, 0, 0);
     int found = 0;
@@ -1361,7 +1361,7 @@ void Building::receive_loads(int loads)
     }
 }
 
-__forceinline void Building::count_sent(int amount)
+inline void Building::count_sent(int amount)
 {
     PlayerPart *part = player_part();
     part->statistics.money_by_reason[14] += amount;
@@ -1426,7 +1426,7 @@ void Building::add_supply_unit(CActive *object)
 
 // --- the rest ---------------------------------------------------------------
 
-unsigned __stdcall entry_for_layer(unsigned entry, int layer)
+unsigned entry_for_layer(unsigned entry, int layer)
 {
     if (!layer)
         return entry & 0xffff0000;
@@ -1680,7 +1680,7 @@ void Building::remove_supplied_pair(CountedObject *other, CountedObject *object)
         object_pairs.remove_at(index);
 }
 
-__forceinline void ObjectWithOrders::construct()
+inline void ObjectWithOrders::construct()
 {
     object = 0;
     weapons_supplied.NumberArray::construct();
@@ -1691,7 +1691,7 @@ __forceinline void ObjectWithOrders::construct()
     since_tick = 0;
 }
 
-__forceinline void ObjectWithOrders::construct(CountedObject *object)
+inline void ObjectWithOrders::construct(CountedObject *object)
 {
     weapons_supplied.elements = 0;
     weapons_supplied.grow_by = 0;
@@ -1707,7 +1707,7 @@ __forceinline void ObjectWithOrders::construct(CountedObject *object)
         ++this->object->references;
 }
 
-__forceinline void ObjectWithOrders::destroy()
+inline void ObjectWithOrders::destroy()
 {
     set_vftable(&weapons_supplied, &NumberArrayBase::vftable);
     if (weapons_supplied.elements) {
@@ -1719,7 +1719,7 @@ __forceinline void ObjectWithOrders::destroy()
         object->give_up();
 }
 
-__forceinline void ObjectWithOrders::let_go()
+inline void ObjectWithOrders::let_go()
 {
     set_vftable(&weapons_supplied, &NumberArrayBase::vftable);
     if (weapons_supplied.elements) {
@@ -1990,14 +1990,14 @@ void Building::remove_supplied_building(Building *building)
 }
 
 // Another source asked for: not when it's stopped or gone
-__forceinline int Building::find_source()
+inline int Building::find_source()
 {
     return !(flags & 8) && is_to_be_on && !(building_flags & BUILDING_IS_TAKEN_DOWN)
         && find_power_source(0);
 }
 
 // Off, until it looks for a source again
-__forceinline void Building::lose_source()
+inline void Building::lose_source()
 {
     switch_power(0);
     seeks_source = 1;
@@ -2247,7 +2247,7 @@ void Building::own_destroy(int amount, int kinds)
 }
 
 // How full it is, as its third animation's frame
-__forceinline void Building::show_stock()
+inline void Building::show_stock()
 {
     if (state_ticks-- > 0)
         return;
@@ -2347,7 +2347,7 @@ int Building::tick_laser_wall()
 // --- the two laser walls it's joined to --------------------------------------
 
 // Another no longer joined to it, or with none given both of them
-__forceinline void Building::unjoin(Building *other)
+inline void Building::unjoin(Building *other)
 {
     int i;
     if (!other) {
@@ -2364,7 +2364,7 @@ __forceinline void Building::unjoin(Building *other)
 }
 
 // The first of the two places that's free, or 2
-__forceinline int Building::free_place()
+inline int Building::free_place()
 {
     int i;
     for (i = 0; i < 2; i++)
@@ -2373,7 +2373,7 @@ __forceinline int Building::free_place()
     return i;
 }
 
-__forceinline int Building::is_joined(Building *other)
+inline int Building::is_joined(Building *other)
 {
     for (int i = 0; i < 2; i++)
         if (joined_buildings[i] == other)
@@ -2381,7 +2381,7 @@ __forceinline int Building::is_joined(Building *other)
     return 0;
 }
 
-__forceinline int Building::distance_to(Building *other)
+inline int Building::distance_to(Building *other)
 {
     Position at(other->position.x, other->position.y, other->position.z);
     int y = magnitude(position.y - at.y);
@@ -2468,8 +2468,8 @@ void Building::join_walls_at(int x, int y, int other_x, int other_y)
 
 // --- the building beside a tile that can carry one ---------------------------
 
-extern "C" Building *__stdcall find_carrier_beside(Building *building, int x, int y,
-                                                   int layer)
+extern "C" Building *find_carrier_beside(Building *building, int x, int y,
+                                         int layer)
 {
     Held<Building> found(0, 0);
     int i = 0;
@@ -2609,7 +2609,7 @@ void Building::find_exit_target(const Position *position)
 // --- the vehicle it lets out ------------------------------------------------
 
 // A command to move to its exit_target, for the vehicle
-__forceinline UnitCommand *Building::send_away(CActive *vehicle)
+inline UnitCommand *Building::send_away(CActive *vehicle)
 {
     UnitCommand *command = make_command(COMMAND_MOVE);
     command->parameters[0] = (BYTE)exit_target.x;
@@ -2724,7 +2724,7 @@ void Building::drop_gone_waiting_units()
 // --- switched on and off ----------------------------------------------------
 
 // Bit 18 of the tile at its door set or cleared, and the tile shown
-__forceinline void Building::mark_door(int on)
+inline void Building::mark_door(int on)
 {
     Position point(0, 0, 0);
     int direction;
@@ -2860,7 +2860,7 @@ extern "C" int is_one_level_file();
 // By tile, bit 15 where a wall stands (own_put_from_save)
 extern "C" WORD g_heights_taken[256][256];
 extern "C" int g_game_state;
-extern "C" void *__stdcall allocate_puff_source(unsigned size);
+extern "C" void *allocate_puff_source(unsigned size);
 
 // --- its footprint on the map -----------------------------------------------
 
@@ -2978,7 +2978,7 @@ void Building::own_put_from_save()
 
 // A wall destroyed as any building is, counted for a part that did
 // it, and gone
-__forceinline void Building::destroy_wall(PlayerPart *part)
+inline void Building::destroy_wall(PlayerPart *part)
 {
     if (IS_A(this, OBJECT_VEHICLE)) {
         int player = player_part()->player_number;
@@ -2997,7 +2997,7 @@ __forceinline void Building::destroy_wall(PlayerPart *part)
         leave_map(0);
 }
 
-__forceinline void Building::drop_source()
+inline void Building::drop_source()
 {
     Building *source = supplier;
     supplier = 0;
@@ -3045,14 +3045,14 @@ void Building::own_disable()
 }
 
 // The game's random number below n
-static __forceinline int random(int count)
+static inline int random(int count)
 {
     g_random_state = g_random_state * 214013 + 2531011;
     return ((g_random_state >> 16) & 0x7fff) % count;
 }
 
 // To be destroyed in so many ticks (own_destroy does it)
-__forceinline void Building::doom(int ticks)
+inline void Building::doom(int ticks)
 {
     building_flags |= BUILDING_IS_DOOMED;
     ticks_to_destruction = ticks;
@@ -3351,7 +3351,7 @@ void Building::own_change_player(PlayerPart *part, int b)
 // --- ammunition for its weapons, and the units' ------------------------------
 
 // Whether an object is a weapon that isn't full
-static __forceinline int lacks(MapObject *object)
+static inline int lacks(MapObject *object)
 {
     return IS_A(object, OBJECT_WEAPON)
         && (((Weapon *)object)->weapon_flags & 1)
@@ -3359,7 +3359,7 @@ static __forceinline int lacks(MapObject *object)
 }
 
 // The best its player has of the ammunition the weapon takes, or -1
-__forceinline int Building::ammunition(int id)
+inline int Building::ammunition(int id)
 {
     PlayerResearch *research = player_part()->player->research;
     return research->best_entry_of_group(id);
@@ -3386,7 +3386,7 @@ int Building::has_ammunition_for(CountedObject *object)
 }
 
 // own_fill_weapon's for one that isn't full
-__forceinline void Building::fill(Weapon *weapon)
+inline void Building::fill(Weapon *weapon)
 {
     int id = ammunition(((Weapon *)weapon)->ammunition_entry);
     if (id == -1)
@@ -3422,7 +3422,7 @@ void Building::own_fill_weapon(Weapon *weapon)
 
 // What a weapon lacks of its ammunition, paid for and put in it: all of it, or
 // as much as the money buys
-__forceinline void Building::refill(Weapon *weapon)
+inline void Building::refill(Weapon *weapon)
 {
     if (!lacks(weapon))
         return;

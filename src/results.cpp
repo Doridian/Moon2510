@@ -15,9 +15,9 @@ extern "C" int g_statistics_lost;       // take_mission_records's lost
 extern "C" int g_all_due_next_tick;
 extern "C" int DAT_00788cb0;
 
-extern "C" void __stdcall clear_player_from_level(int player);  // a player's things destroyed
+extern "C" void clear_player_from_level(int player);            // a player's things destroyed
 
-static __forceinline void destruct_elements(PartStatistics *elements, int count)
+static inline void destruct_elements(PartStatistics *elements, int count)
 {
     for (; count; count--, elements++) {
         elements->player_name.release();
@@ -25,7 +25,7 @@ static __forceinline void destruct_elements(PartStatistics *elements, int count)
     }
 }
 
-extern "C" int __cdecl clear_game_state()
+extern "C" int clear_game_state()
 {
     g_game_state = GAME_NOT_YET;
     g_is_one_level_file = 0;
@@ -36,7 +36,7 @@ extern "C" int __cdecl clear_game_state()
     return 1;
 }
 
-extern "C" void __cdecl clear_mission_records()
+extern "C" void clear_mission_records()
 {
     if (g_mission_records.elements) {
         destruct_elements(g_mission_records.elements, g_mission_records.count);
@@ -50,7 +50,7 @@ extern "C" void __cdecl clear_mission_records()
 
 // The records taken at a level's end: a player's things destroyed first, if
 // one's given, then each player's part's in the surface
-extern "C" void __stdcall take_mission_records(int lost, int player)
+extern "C" void take_mission_records(int lost, int player)
 {
     g_mission_records.set_size(0, -1, 1);
     g_statistics_race = 0;

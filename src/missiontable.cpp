@@ -84,7 +84,7 @@ extern "C" void forget_shown_briefing();
 extern "C" void save_restart_game();
 
 // The table emptied: MFC's RemoveAll
-static __forceinline void empty_table()
+static inline void empty_table()
 {
     if (g_mission_table.elements) {
         TableEntry *entry = g_mission_table.elements;
@@ -158,13 +158,13 @@ extern "C" void end_mission_by_button()
     g_mission_end_asked_by_button = 1;
 }
 
-extern "C" void __stdcall start_chosen_mission(int mission)
+extern "C" void start_chosen_mission(int mission)
 {
     g_can_choose_mission = 0;
     g_ai_start_mission = mission;
 }
 
-extern "C" unsigned __stdcall is_level_taking_part(int level)
+extern "C" unsigned is_level_taking_part(int level)
 {
     return g_levels_taking_part & 1 << level;
 }

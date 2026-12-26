@@ -181,7 +181,7 @@ CountedRoot *CountedRoot::construct()
 // --- the classes a stream can make ------------------------------------------
 
 // The object's kind written, if it's one of the list's: 1 if it was
-extern "C" int __stdcall write_by_kind(Stream *stream, CountedObject *object)
+extern "C" int write_by_kind(Stream *stream, CountedObject *object)
 {
     for (ObjectMaker *type = g_object_kinds; type; type = type->next) {
         unsigned kind = type->kind;
@@ -196,7 +196,7 @@ extern "C" int __stdcall write_by_kind(Stream *stream, CountedObject *object)
 }
 
 // An object made of the kind read, or 0
-extern "C" CountedObject *__stdcall read_by_kind(Stream *stream)
+extern "C" CountedObject *read_by_kind(Stream *stream)
 {
     unsigned kind;
     read_value(stream, kind);
@@ -209,7 +209,7 @@ extern "C" CountedObject *__stdcall read_by_kind(Stream *stream)
 }
 
 // An object made of the kind, or 0
-extern "C" CountedObject *__stdcall make_by_kind(unsigned kind)
+extern "C" CountedObject *make_by_kind(unsigned kind)
 {
     for (ObjectMaker *type = g_object_kinds; type; type = type->next)
         if (type->kind == kind)

@@ -27,7 +27,7 @@ extern "C" int g_rank_values[9][6];
 extern "C" int g_destroyed_for_rank[9];
 
 // An empty function, where the game's debug output was: a text and its values
-extern "C" void __cdecl FUN_00479fc0_twin(const char *text, ...);
+extern "C" void FUN_00479fc0_twin(const char *text, ...);
 
 // A part of a unit, held by it (PlacedObject; 0x44 bytes)
 class UnitPart : public MapObject {
@@ -47,13 +47,13 @@ public:
     int own_put_at_tile(int x, int y, int layer, int facing, int flags);  // put on the map
 };
 
-__forceinline int size_of(int value)
+inline int size_of(int value)
 {
     return value < 0 ? -value : value;
 }
 
 // How far apart two places are, about: the longer way and half the shorter
-__forceinline int far_apart(const Position &a, const Position &b)
+inline int far_apart(const Position &a, const Position &b)
 {
     int down = size_of(a.y - b.y);
     int across = size_of(a.x - b.x);
@@ -75,14 +75,14 @@ struct FoundUnit {
             unit->references++;
         distance = other.distance;
     }
-    __forceinline FoundUnit &operator=(const FoundUnit &other)
+    inline FoundUnit &operator=(const FoundUnit &other)
     {
         set(other.unit);
         distance = other.distance;
         return *this;
     }
     // Its object set, the one before let go of
-    __forceinline void set(CountedObject *object)
+    inline void set(CountedObject *object)
     {
         CountedObject *old = unit;
         unit = object;
@@ -130,24 +130,24 @@ public:
 
     static const Vftable vftable;
 
-    int (__stdcall *is_before)(const FoundUnit *a, const FoundUnit *b);         // whether a
+    int (*is_before)(const FoundUnit *a, const FoundUnit *b);                   // whether a
                                         // is before b
 };
 extern "C" SortedFoundUnitArray g_found_units;
-extern "C" int __stdcall is_nearer(const FoundUnit *a, const FoundUnit *b);
+extern "C" int is_nearer(const FoundUnit *a, const FoundUnit *b);
 
 extern "C" FoundUnit *g_found_unit_elements;  // its elements
 extern "C" int g_found_unit_count;          // how many
 extern "C" int g_next_found_unit;           // the one the next call gives (CActive::own_next_found_unit)
 
 // A cell's counts of a player's live objects, and the players' bits
-__forceinline void count_in(int x, int y, int player)
+inline void count_in(int x, int y, int player)
 {
     int cell = y * GRID_WIDTH + x;
     g_object_counts_by_cell[cell][player]++;
     g_player_stakes[cell] |= 1 << player;
 }
-__forceinline void count_out(int x, int y, int player)
+inline void count_out(int x, int y, int player)
 {
     int cell = y * GRID_WIDTH + x;
     if (--g_object_counts_by_cell[cell][player] == 0)
@@ -156,7 +156,7 @@ __forceinline void count_out(int x, int y, int player)
 
 // An entry's values by its id: the group's index in the high word, the
 // entry's in the low
-__forceinline ParameterValue *entry_values(int id)
+inline ParameterValue *entry_values(int id)
 {
     return g_parameters.groups.elements[id >> 16].entries[id & 0xffff].values;
 }

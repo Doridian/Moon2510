@@ -16,7 +16,7 @@ struct ObjectDistanceArrayBase {
 };
 
 // What the elements are let go of by
-static __forceinline void let_go_elements(ObjectDistance *element, int count)
+static inline void let_go_elements(ObjectDistance *element, int count)
 {
     for (; count; count--, element++)
         let_go(element->object);
@@ -32,12 +32,12 @@ ObjectDistanceArray *ObjectDistanceArray::construct_empty()
     return this;
 }
 
-extern "C" int __stdcall is_farther(const ObjectDistance *a, const ObjectDistance *b)
+extern "C" int is_farther(const ObjectDistance *a, const ObjectDistance *b)
 {
     return a->distance > b->distance;
 }
 
-static __forceinline void destroy(ObjectDistanceArray *array)
+static inline void destroy(ObjectDistanceArray *array)
 {
     set_vftable(array, &ObjectDistanceArrayDestroyed::vftable);
     if (array->elements) {
@@ -75,14 +75,14 @@ ObjectDistanceArray *ObjectDistanceArray::deleting_destructor_of_base(unsigned f
 }
 
 // MFC's RemoveAll: the elements given back out of line, one by one
-static __forceinline void destruct(ObjectDistance *element, int count)
+static inline void destruct(ObjectDistance *element, int count)
 {
     for (; count; count--, element++)
         ((ArrayElement *)element)->deleting_destructor(0);
 }
 
 template <class A>
-static __forceinline void remove_all(A *array)
+static inline void remove_all(A *array)
 {
     if (array->elements) {
         destruct(array->elements, array->count);
@@ -93,7 +93,7 @@ static __forceinline void remove_all(A *array)
 }
 
 // An element's object set to one just read
-static __forceinline void set(CountedObject *&slot, CountedObject *const &object)
+static inline void set(CountedObject *&slot, CountedObject *const &object)
 {
     CountedObject *old = slot;
     slot = object;

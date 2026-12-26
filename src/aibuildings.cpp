@@ -16,19 +16,19 @@
 #include "buildingkind.h"
 
 // The simulation's generator, inline wherever it's used
-static __forceinline int next_random()
+static inline int next_random()
 {
     g_random_state = g_random_state * 214013 + 2531011;
     return (g_random_state >> 16) & 0x7fff;
 }
 
-static __forceinline Building *building_at(ObjectArray *list, int index)
+static inline Building *building_at(ObjectArray *list, int index)
 {
     return static_cast<Building *>(list->elements[index]);
 }
 
 // The part's building of a number (Building::ai_number), or 0
-static __forceinline Building *numbered(PlayerPart *part, int number)
+static inline Building *numbered(PlayerPart *part, int number)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
     int i = -1;
@@ -42,7 +42,7 @@ static __forceinline Building *numbered(PlayerPart *part, int number)
 
 // How many buildings the part has of a kind, by those numbers: the walk out
 // of line, and inline
-static __forceinline int count_of(PlayerPart *part, int kind)
+static inline int count_of(PlayerPart *part, int kind)
 {
     ListSlot *list = (ListSlot *)part->buildings_slot();
     int count = 0;
@@ -52,7 +52,7 @@ static __forceinline int count_of(PlayerPart *part, int kind)
             count++;
     return count;
 }
-static __forceinline int count_inline(PlayerPart *part, int kind)
+static inline int count_inline(PlayerPart *part, int kind)
 {
     ObjectArray **list = part->buildings_slot();
     int count = 0;
@@ -66,7 +66,7 @@ static __forceinline int count_inline(PlayerPart *part, int kind)
 // --- power --------------------------------------------------------------------------
 
 // Something carried by a building meant to be built: count of it
-static __forceinline void plan_carried(PartAi *ai, int number, int count)
+static inline void plan_carried(PartAi *ai, int number, int count)
 {
     BuildingPlan *plan = ai->add_plan(0xff);
     plan->plan_kind = 1;
@@ -75,13 +75,13 @@ static __forceinline void plan_carried(PartAi *ai, int number, int count)
 }
 
 // Whether it's one of the kinds that make power or pass it on
-static __forceinline int is_supply(int kind)
+static inline int is_supply(int kind)
 {
     return kind == BUILDING_POWER_PLANT || kind == BUILDING_SOLAR_POWER_PLANT
         || kind == BUILDING_SOLAR_BATTERY || kind == BUILDING_GENERATOR;
 }
 
-static __forceinline BOOL needs_power(Building *building)
+static inline BOOL needs_power(Building *building)
 {
     return (unsigned)building->values()->power_needed > 0;
 }
@@ -168,7 +168,7 @@ void PartAi::plan_power()
 // --- its launchers ---------------------------------------------------------------------
 
 // The first of an enemy's buildings in the level of a kind, or of any for -1
-static __forceinline Building *enemy_building(PartAi *ai, int kind)
+static inline Building *enemy_building(PartAi *ai, int kind)
 {
     Player *enemy = g_players[ai->chosen_enemy];
     Level *level = ai->part->get_level();
@@ -186,7 +186,7 @@ static __forceinline Building *enemy_building(PartAi *ai, int kind)
 }
 
 // A launcher told to fire at an object's tile
-static __forceinline void fire(Building *launcher, int type, Building *target)
+static inline void fire(Building *launcher, int type, Building *target)
 {
     UnitCommand *command = make_command(type);
     command->parameters[0] = high_byte(target->position.x);

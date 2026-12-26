@@ -10,11 +10,11 @@
 #include "scene.h"
 
 // How the console takes a function that's given an object with the text
-typedef int (__stdcall *ObjectHandler)(ConsoleValue);
+typedef int (*ObjectHandler)(ConsoleValue);
 
-extern "C" int __stdcall parse_colour(LightColour *color, const char *text);
-extern "C" int __stdcall read_colour(LightColour *color, const char *text);
-extern "C" void __stdcall set_movie(const char *name);      // a movie's name (src/screendraw.cpp)
+extern "C" int parse_colour(LightColour *color, const char *text);
+extern "C" int read_colour(LightColour *color, const char *text);
+extern "C" void set_movie(const char *name);                // a movie's name (src/screendraw.cpp)
 extern "C" void free_level_meshes();    // the meshes nobody holds let go of (src/meshes.cpp)
 extern "C" __int64 game_clock();        // the clock
 
@@ -65,20 +65,20 @@ extern "C" const char DAT_0076961c[]; // and of four numbers
 
 // --- the commands ------------------------------------------------------------------------
 
-extern "C" int __stdcall graph_logo_command()
+extern "C" int graph_logo_command()
 {
     g_logo_ticks_left = 0xff;
     return 1;
 }
 
 // The film: shown,
-extern "C" int __stdcall graph_video_show_command(const char *file)
+extern "C" int graph_video_show_command(const char *file)
 {
     return g_film_player.open(file);
 }
 
 // put somewhere on the screen,
-extern "C" int __stdcall graph_video_set_rect_command(const char *text)
+extern "C" int graph_video_set_rect_command(const char *text)
 {
     float place[4];
     if (sscanf(text, DAT_0076961c, &place[0], &place[1], &place[2], &place[3]) != 4)
@@ -91,7 +91,7 @@ extern "C" int __stdcall graph_video_set_rect_command(const char *text)
 }
 
 // going on or held still,
-extern "C" int __stdcall graph_video_play_command(const char *text)
+extern "C" int graph_video_play_command(const char *text)
 {
     if (!g_film_player.is_shown())
         return 0;
@@ -102,7 +102,7 @@ extern "C" int __stdcall graph_video_play_command(const char *text)
 }
 
 // and at a part of it
-extern "C" int __stdcall graph_video_seek_command(const char *text)
+extern "C" int graph_video_seek_command(const char *text)
 {
     if (!g_film_player.is_shown())
         return 0;
@@ -113,20 +113,20 @@ extern "C" int __stdcall graph_video_seek_command(const char *text)
 }
 
 // The statistics, from now on or not
-extern "C" int __stdcall switch_statistics()
+extern "C" int switch_statistics()
 {
     g_statistics_asked_time = game_clock();
     return 1;
 }
 
-extern "C" int __stdcall stats_off_command()
+extern "C" int stats_off_command()
 {
     g_statistics_asked_time = 0;
     return 1;
 }
 
 // The meshes read again from their files, the marks' too
-extern "C" void __stdcall graph_mesh_cache_clear_command()
+extern "C" void graph_mesh_cache_clear_command()
 {
     Mesh **marks[5] = {
         &g_noise_mesh, &g_scream_mesh, &g_disabled_mesh, &g_disabled_building_mesh, &g_no_power_mesh,
@@ -160,7 +160,7 @@ extern "C" void __stdcall graph_mesh_cache_clear_command()
 }
 
 // A texture to show
-extern "C" void __stdcall graph_texture_show_command(const char *name)
+extern "C" void graph_texture_show_command(const char *name)
 {
     g_shown_texture_name.assign(name);
 }
