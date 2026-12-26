@@ -304,18 +304,18 @@ def part_line(player: Player) -> None:
         player.start()                  # (as the part before has left it)
         player.stop()
     had = player.settings() if ini.exists() else {}
-    player.start("--size", "800x600", "--frames", "100", "--texture-filtering", "8")
-    if not player.display().startswith("800x600 "):
+    player.start("--size", "640x480", "--frames", "100", "--texture-filtering", "8")
+    if not player.display().startswith("640x480 "):
         raise Bad(f"--size isn't heeded: {player.display()}")
     player.open()
-    expect(player, "the page", [player.chosen(RESOLUTION), player.chosen(FRAME_LIMIT)], ["800 x 600", "100 fps"])
+    expect(player, "the page", [player.chosen(RESOLUTION), player.chosen(FRAME_LIMIT)], ["640 x 480", "100 fps"])
     player.choose_text(FRAME_LIMIT, "60")
     player.click(OK, "box")
     time.sleep(1)
     expect(player, "the settings file", player.settings(), {**had, "Frames": "60"})
     player.stop()
     player.start()
-    if player.display().startswith("800x600 "):
+    if player.display().startswith("640x480 "):
         raise Bad("--size was kept for the next time")
     player.stop()
     said(f"{player.size}: the command's line counts for one run")
