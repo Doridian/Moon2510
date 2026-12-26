@@ -918,6 +918,9 @@ which images a texture has.
   fringe whatever a painting program left there. An image without alpha in the
   original is opaque in its place too.
 - It's always drawn smooth, and in its full detail.
+- A button that's longer than its look has its arrow again and again in the
+  original, as the middle is repeated. With a picture of the player's it's there
+  once, in the middle (`put_one_arrow`, src/windowframe.cpp).
 - What can't be used is said once in `moon2510.log` with the reason (another
   shape, interlaced, damaged, over 4096 pixels), and the original's is drawn. So
   it is where the game has drawn on an image since it was read.
