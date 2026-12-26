@@ -10,11 +10,13 @@
 // that a tick would have to wait for lets it go first.
 #include <algorithm>
 #include <math.h>
+#include <optional>
 #include <stdlib.h>
 #include <vector>
 #include "../platform/clock.h"
 #include "../platform/window.h"
 #include <windows.h>
+#include "../../src/objects.h"
 #include "../../src/state.h"
 #include "../../src/renderer.h"
 #include "../../src/view.h"
@@ -47,6 +49,10 @@ extern "C" float g_draw_distance;       // how far the land is drawn, by how lon
 extern "C" int g_first_frame_index;
 extern "C" int g_next_frame_index;
 extern "C" int g_frame_number;
+extern "C" int g_tile_under_mouse_x;
+extern "C" int g_tile_under_mouse_y;
+extern "C" int g_tile_under_mouse_layer;
+extern "C" MapObject *g_object_under_mouse;
 
 const int MESH_TURN = 0x16;             // what a frame adds to g_interface_mesh_angle
 const int64_t A_MILLISECOND = platform::CLOCK_RATE / 1000;
@@ -188,6 +194,28 @@ private:
     const Value before;
 };
 
+// What's under the mouse, found by drawing. In a test it stays what the counted
+// frame found: that's what the replays are compared by
+class KeptUnderMouse {
+public:
+    KeptUnderMouse() : x(g_tile_under_mouse_x), y(g_tile_under_mouse_y), layer(g_tile_under_mouse_layer),
+        object(g_object_under_mouse)
+    {
+        if (object)
+            object->references++;
+    }
+    ~KeptUnderMouse()
+    {
+        if (g_object_under_mouse)
+            g_object_under_mouse->give_up();
+        g_object_under_mouse = object;
+    }
+
+private:
+    Kept<int> x, y, layer;
+    MapObject *object;                  // held
+};
+
 // The cameras stand still in it, where the last counted frame shook them to
 class NotShaken {
 public:
@@ -219,6 +247,9 @@ static void draw_uncounted()
     Kept<float> rate(g_frames_a_second), distance(g_draw_distance);
     Kept<BYTE> angle(g_interface_mesh_angle);
     NotShaken cameras;
+    std::optional<KeptUnderMouse> under_mouse;
+    if (!moon_is_smooth())
+        under_mouse.emplace();
     if (!moon_is_smooth())
         g_weather_moves = 0;
     g_interface_mesh_angle += (BYTE)(int)(MESH_TURN * counted_share) - MESH_TURN;      // (it adds that first)
