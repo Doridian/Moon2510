@@ -202,7 +202,7 @@ extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int 
 extern "C" int __stdcall right_clicked_on_small_map(int x, int y, int keys)
 {
     int last_x, last_y;
-    if (map_tiles_at_point(&x, &y, &last_x, &last_y)) {
+    if (TILES_AT_POINT(&x, &y, &last_x, &last_y)) {
         Position position(((x + last_x) / 2 << 8) + 0x7f, ((y + last_y) / 2 << 8) + 0x7f, 0);
         g_interface->right_clicked_on_map(&position, keys);
     }

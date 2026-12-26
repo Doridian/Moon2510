@@ -25,7 +25,7 @@ struct Inline {
 struct ByDestructor {
     static __forceinline void let_go(CountedObject **element)
     {
-        FUN_00497010(element);
+        FUN_004048d0(element);
     }
 };
 
@@ -102,7 +102,7 @@ static __forceinline void insert_at(A *array, int index, CountedObject *object)
         CountedObject **gone = (CountedObject **)&array->elements[old_size];
         int count;
         for (count = 1; count; count--, gone++)
-            FUN_00497010(gone);
+            FUN_004048d0(gone);
         move_bytes(&array->elements[index + 1], &array->elements[index],
                    (old_size - index) * sizeof *array->elements);
         construct_elements((EmptySlot *)&array->elements[index], 1);

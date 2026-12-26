@@ -44,6 +44,7 @@ extern int moon_frames;                 // how many a second there are to be wit
 extern int moon_frames_between;         // how many there have been
 // A line of how many there are, every few seconds (pace.cpp)
 void moon_tell_pace(int mouse_x, int mouse_y);
+void moon_tell_minimap();               // how long the minimap took since (minimap.cpp)
 // A save that failed or a script that did, told where the player sees it (givenup.cpp)
 void moon_tell_given_up();
 // The next script that has stopped at a fault and that the player hasn't been told

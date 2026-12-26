@@ -18,7 +18,7 @@
 static __forceinline void destruct_elements(FoundUnit *elements, int count)
 {
     for (; count; count--, elements++)
-        FUN_00497010(&elements->unit);
+        FUN_004048d0(&elements->unit);
 }
 
 extern "C" int g_circle_columns[32][64][2];   // a circle's rows, as in src/unitbase.cpp

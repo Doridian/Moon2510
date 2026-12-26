@@ -100,14 +100,14 @@ Rules made_rules()
     add(all, native_put_at_tile, [](const int *a) { return a[0] ? tile_and_layer<1>(a) : 0; });
     // Groups
     add(all, DistanceTo, with_units);
-    add(all, StopMoving_63, with_units);
+    add(all, StopMoving_77, with_units);
     // What has to be there
     add(all, native_turn_places, there<0>);
-    add(all, GetPositionX_303, there<0>);
-    add(all, GetPositionY_302, there<0>);
-    add(all, GetPositionZ_301, there<0>);
+    add(all, GetPositionX_347, there<0>);
+    add(all, GetPositionY_346, there<0>);
+    add(all, GetPositionZ_345, there<0>);
     add(all, native_set_places_kept, there<0>);
-    add(all, GetUnit_878, there<0>);
+    add(all, GetUnit_1093, there<0>);
     add(all, native_show_message, there<0>);
     add(all, SetConsoleText, there<1>);
     add(all, EnableBuilding, there<1>);
@@ -138,25 +138,25 @@ Rules made_rules()
     add(all, ChooseEnemy, with_ai);
     add(all, AIEnableFeatures, with_ai);
     add(all, AIEnableFeatures2, with_ai);
-    add(all, RussianAttack_423, with_ai);
+    add(all, RussianAttack_494, with_ai);
     add(all, native_set_defence_group_count, with_ai);
     add(all, native_set_air_attack_group_units, with_ai);
     add(all, native_clear_building_kinds_to_attack, with_ai);
     add(all, native_add_building_to_attack, with_ai);
     add(all, native_has_ai_feature_0, with_ai);
-    add(all, Attack_421, with_ai);
+    add(all, Attack_492, with_ai);
     add(all, AIEnable, with_ai);
     add(all, SetAIScript, with_ai);
     add(all, Victory, with_ai);
     add(all, native_set_attack_group_units, with_ai);
-    add(all, RussianAttack_420, with_ai);
+    add(all, RussianAttack_491, with_ai);
     add(all, native_set_build_interval, with_ai);
     add(all, native_set_ship_attack_group_count, with_ai);
     add(all, native_set_ship_defence_group_count, with_ai);
     add(all, native_set_attack_group_count, with_ai);
     add(all, native_set_ship_attack_group_units, with_ai);
     add(all, native_set_air_attack_group_count, with_ai);
-    add(all, Attack_422, with_ai);
+    add(all, Attack_493, with_ai);
     add(all, native_set_air_defence_group_count, with_ai);
     add(all, Defeat, with_ai);
     add(all, native_add_building_kind_to_attack, with_ai);
@@ -190,22 +190,22 @@ Rules made_rules()
     ONE(name##0) ONE(name##1) ONE(name##2) ONE(name##3) ONE(name##4) \
     ONE(name##5) ONE(name##6) ONE(name##7) ONE(name##8) ONE(name##9)
 #define ONE(native) add(all, native, (in_table<1, COLOURS>));
-    ONE(SetConsoleTextCol2_1009) TEN(SetConsoleTextCol2_101) TEN(SetConsoleTextCol2_102)
+    ONE(SetConsoleTextCol2_562) TEN(SetConsoleTextCol2_101) TEN(SetConsoleTextCol2_102)
     TEN(SetConsoleTextCol2_103) TEN(SetConsoleTextCol2_104) TEN(SetConsoleTextCol2_105)
     TEN(SetConsoleTextCol2_106) TEN(SetConsoleTextCol2_107) TEN(SetConsoleTextCol2_108)
     TEN(SetConsoleTextCol2_109) TEN(SetConsoleTextCol2_110) TEN(SetConsoleTextCol2_111)
-    TEN(SetConsoleTextCol2_112) ONE(SetConsoleTextCol2_1130) ONE(SetConsoleTextCol2_1131)
-    ONE(SetConsoleTextCol2_1132) ONE(SetConsoleTextCol2_1133) ONE(SetConsoleTextCol2_1134)
+    TEN(SetConsoleTextCol2_112) ONE(SetConsoleTextCol2_683) ONE(SetConsoleTextCol2_684)
+    ONE(SetConsoleTextCol2_685) ONE(SetConsoleTextCol2_686) ONE(SetConsoleTextCol2_687)
 #undef ONE
 #define ONE(native) add(all, native, (in_table<1, MOST_GOALS>));
-    ONE(RegisterGoal_734) ONE(RegisterGoal_735) ONE(RegisterGoal_736) ONE(RegisterGoal_737)
-    ONE(RegisterGoal_738) ONE(RegisterGoal_739) TEN(RegisterGoal_74) TEN(RegisterGoal_75) TEN(RegisterGoal_76)
+    ONE(RegisterGoal_940) ONE(RegisterGoal_941) ONE(RegisterGoal_942) ONE(RegisterGoal_943)
+    ONE(RegisterGoal_944) ONE(RegisterGoal_945) TEN(RegisterGoal_74) TEN(RegisterGoal_75) TEN(RegisterGoal_76)
     TEN(RegisterGoal_77) TEN(RegisterGoal_78) TEN(RegisterGoal_79) TEN(RegisterGoal_80) TEN(RegisterGoal_81)
     TEN(RegisterGoal_82) TEN(RegisterGoal_83) TEN(RegisterGoal_84) TEN(RegisterGoal_85) 
     
 #undef ONE
 #undef TEN
-    add(all, RegisterGoal_862, [](const int *a) { return in_table<1, MOST_GOALS>(a) == NUMBERS_GOOD ? there<2>(a) : 1; });
+    add(all, RegisterGoal_1072, [](const int *a) { return in_table<1, MOST_GOALS>(a) == NUMBERS_GOOD ? there<2>(a) : 1; });
     return all;
 }
 

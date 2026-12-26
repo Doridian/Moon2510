@@ -140,7 +140,7 @@ extern "C" float g_screen_middle_y;
 
 extern "C" int g_node_direction;        // the direction it faces, and 0x40
 extern "C" int g_barrel_tilt;           // its barrel's angle
-extern "C" int g_view_turn;             // what a unit's slot 41 gives: another angle
+extern "C" int g_view_turn;             // what a unit's rotor_angle_drawn gives: another angle
 extern "C" int g_image_over_view;       // an image drawn over all that has one's place, or 0
 extern "C" int g_camera_direction;      // the camera's direction,
 extern "C" int g_camera_tilt;           // how far it looks down, 256 a turn both,

@@ -93,7 +93,7 @@ WideTextArray *WideTextArray::construct_empty()
 {
     elements = 0;
     count = room = grow_by = 0;
-    set_vftable(this, &LSClass_0075ac44::vftable);
+    set_vftable(this, &Class_0075ac44::vftable);
     return this;
 }
 
@@ -101,7 +101,7 @@ WideTextArray *WideTextArray::construct_split(WideText text, WCHAR separator)
 {
     elements = 0;
     count = room = grow_by = 0;
-    set_vftable(this, &LSClass_0075ac44::vftable);
+    set_vftable(this, &Class_0075ac44::vftable);
     set_size(0, -1, 1);
     insert_split(0, text.buffer->text, separator);
     text.release();

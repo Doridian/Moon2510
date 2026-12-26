@@ -39,7 +39,7 @@ compilers order and share code differently, and the following goes wrong where
 paths meet. Nothing said isn't a verdict either: docs/HOOK.md has how many
 of a hundred planted errors it saw. The weak kinds leave out what an inlined
 function, a folded constant or a moved pointer explains. What was read and is right goes into config/tellcheck.tsv
-(Lost Souls': config/lostsouls/tellcheck.tsv) with its reason: address, kind,
+with its reason: address, kind,
 place, why. The weak kinds are listed with --all or --kind.
 """
 from __future__ import annotations
@@ -65,8 +65,8 @@ import names  # noqa: E402
 
 STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "lost", "ret")
 WEAK = ("bound", "call", "number", "field")
-KNOWN = game.THIS.config / "tellcheck.tsv"
-OBJECTS = game.THIS.build / "hook" / "obj" / "src"
+KNOWN = game.CONFIG / "tellcheck.tsv"
+OBJECTS = game.BUILD / "hook" / "obj" / "src"
 SIGNED = {"jl", "jle", "jg", "jge", "setl", "setle", "setg", "setge"}
 UNSIGNED = {"jb", "jbe", "ja", "jae", "setb", "setbe", "seta", "setae"}
 EQUAL = {"je", "jne", "sete", "setne"}
@@ -111,7 +111,6 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
     frame: dict[int, Value] = {}
     compared: tuple[str, list[Value], int | None, int] | None = None    # how, what, the number, the width
     ins_imm: tuple[int, int] | None = None                              # where its number is, if it may be an address
-    pushed = 0
     instructions = list(md.disasm(code, base))
 
     def memory(ins: Any, op: Any) -> tuple[str, int | None]:
@@ -569,7 +568,7 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
         if sym.sec > 0 and not obj.sections[sym.sec - 1].code:
             mine_too.add(text(obj.sections[sym.sec - 1].data[sym.value + add:][:200]))
         named = fcompare.plain(sym.name)
-        m = re.fullmatch(r"((?:LS)?(?:Class|Type)_[0-9a-f]{8})::\1", named)
+        m = re.fullmatch(r"((?:Class|Type)_[0-9a-f]{8})::\1", named)
         one = game.named(named) if m else None
         places = {one} if one is not None else exe.addresses(sym.name)
         if places:
@@ -643,7 +642,7 @@ def known() -> dict[tuple[int, str, str], str]:
 def rows() -> dict[str, int]:
     """The functions this game's table has, with their addresses in it."""
     out: dict[str, int] = {}
-    for line in (game.THIS.config / "hooks.tsv").read_text().splitlines():
+    for line in (game.CONFIG / "hooks.tsv").read_text().splitlines():
         c = line.split("\t")
         if len(c) > 2 and not line.startswith("#"):
             out[c[1]] = int(c[0], 16)

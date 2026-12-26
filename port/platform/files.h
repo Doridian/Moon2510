@@ -3,7 +3,7 @@
 //
 // There are two drives and nothing else. G: is the player's install, which
 // is never written; U: the user's own directory, where all the game writes
-// goes. Lost Souls' settings for that are DataPath "G:\/>;U:\/>" and
+// goes. The game's settings for that are DataPath "G:\/>;U:\/>" and
 // OutputDir "U:\".
 //
 // Names are bytes, passed on as they are. Case is ignored for ASCII only.

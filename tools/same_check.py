@@ -40,7 +40,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-os.environ.setdefault("MOON_GAME", "lostsouls")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mis  # noqa: E402
 import netplay  # noqa: E402

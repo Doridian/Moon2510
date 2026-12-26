@@ -279,7 +279,7 @@ public:
             let_go(found);
             return object;
         }
-        FUN_00497010(&found);
+        FUN_004048d0(&found);
         return 0;
     }
     // Its fourth animation from one frame to another, a frame a tick: by the

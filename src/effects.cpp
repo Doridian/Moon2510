@@ -3,6 +3,7 @@
 // comes near, the change of a weapon.
 #include <windows.h>
 #include "address.h"
+#include "angles.h"
 #include "effects.h"
 #include "building.h"
 #include "lists.h"
@@ -30,10 +31,6 @@ extern "C" float g_cosines[256];
 extern "C" float g_sines[256];
 extern "C" BYTE g_random_bytes[256];
 
-// The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
-// 256
-extern "C" const int g_arc_tangents[257];
-
 // The current level
 extern "C" Level *g_current_level;
 
@@ -60,49 +57,6 @@ static __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
 
 static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
 static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
-
-// The nearest whole number, by the FPU (the original's code has it inline)
-static __forceinline void nearest(float value, int *at)
-{
-#ifdef PORT
-    *at = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, at
-        fistp dword ptr [eax]
-    }
-#endif
-}
-
-// The angle from a point to another: 0 up, 0x40 right
-static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
-{
-    int x = to_x - from_x;
-    int y = to_y - from_y;
-    if (!y)
-        return x < 0 ? 0xc0 : 0x40;
-    if (!x)
-        return -(y >= 0) & 0x80;
-    if (x > 0) {
-        if (y > 0) {
-            if (x > y)
-                return g_arc_tangents[y * 256 / x] + 0x40;
-            return 0x80 - g_arc_tangents[x * 256 / y];
-        }
-        if (x > -y)
-            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
-        return g_arc_tangents[-(x * 256 / y)] + 0x100;
-    }
-    if (y > 0) {
-        if (-x > y)
-            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
-        return g_arc_tangents[-(x * 256 / y)] + 0x80;
-    }
-    if (x < y)
-        return g_arc_tangents[y * 256 / x] + 0xc0;
-    return 0x100 - g_arc_tangents[x * 256 / y];
-}
 
 static __forceinline int size(int value)
 {

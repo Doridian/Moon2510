@@ -1,4 +1,4 @@
-// Lost Souls' strings of what is shown (WideText, src/string.h), in
+// The strings of what is shown (WideText, src/string.h), in
 // UTF-16: the pieces out of line, which are those of the strings of bytes
 // (src/strings.cpp) again, and the two kinds made from each other.
 #include <windows.h>

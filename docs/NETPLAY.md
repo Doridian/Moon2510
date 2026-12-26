@@ -7,7 +7,7 @@ read from the code and played by `make queue-check` with two to four
 emulated machines (docs/HOOK.md). No game between real machines has been
 played for it.
 
-Addresses are Lost Souls'. The code is in `src/turnqueue.cpp` and
+The code is in `src/turnqueue.cpp` and
 `src/turns.cpp` (the turns), `src/setupnetwork.cpp` and `src/setupstart.cpp`
 (before a game), `src/orders.cpp` and `src/received.cpp` (the orders).
 All numbers are little-endian; an int is 32 bits.
@@ -500,7 +500,6 @@ its own process on a hidden display, and compares their traces with each other
 tick for tick as they're written:
 
 ```
-export MOON_GAME=lostsouls
 tools/port.py link --harness
 tools/port.py link --harness --net hub                  # the same over the port's own hub
 make hub                                                # and that as a program of its own
@@ -524,7 +523,7 @@ the program's `hook.log`.
 What's compared is everything traced of the world but `g_second_random_state`,
 which is for looks. The hash is told apart, as it has what a program's own
 harness read back. At the first difference the game stops, and the last
-hundred ticks of each stay in `build/<game>/port/net/N.last` for
+hundred ticks of each stay in `build/lostsouls/port/net/N.last` for
 `tools/trace.py diff`. The tool also says every 2000 ticks how many objects are
 gone and hit points lost: a game where nothing happens shows nothing.
 

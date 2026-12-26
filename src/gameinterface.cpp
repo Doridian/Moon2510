@@ -38,15 +38,18 @@ extern "C" RECT g_compass_place;        // the compass' place: the current view'
                                         // (move_mission_button)
 extern "C" int g_menu_question_answer;  // what the main menu's question was closed with, -1 for
 extern "C" int g_message_answer;        // nothing; and the game's
-extern "C" int LSDAT_0077104c;          // interface.WideVertPanel: a fifth column in the panel
+extern "C" int DAT_0077104c;          // interface.WideVertPanel: a fifth column in the panel
 
 extern "C" Dialog *g_main_menu_window;      // the main menu's page, held, or 0
-extern "C" Dialog *DAT_00a3d20c;            // a window of its own, held, or 0
+extern "C" Dialog *DAT_00a5e3e4;            // a window of its own, held, or 0
 extern "C" Dialog *g_second_view_line;      // the line between the second and the third view
 extern "C" Dialog *g_first_view_line;       // and the one between those and the first
 extern "C" Dialog *g_text_panel;            // the messages'
 extern "C" Dialog *g_main_menu_dialog;      // the dialog on the main menu's page, held, or 0
 extern "C" Dialog *g_map_window;            // the map's
+#ifdef PORT
+bool moon_minimap_is_live();            // whether the map view's picture is the port's (mapview.h)
+#endif
 extern "C" Dialog *g_top_bar;               // the bar
 extern "C" ProductionPanel *g_production_panel;  // the panel of what the buildings do
 extern "C" Dialog *g_selection_panel;       // the panel of what's selected
@@ -85,8 +88,8 @@ extern "C" int make_selection_panel();
 extern "C" Dialog *g_focus_window;          // the window that has the keys, or 0
 extern "C" ByteText g_scheme_name;          // the scheme's name
 extern "C" int g_is_first_screen;       // 1 until the first screen
-extern "C" float g_mouse_scale;         // the screen's width by LSDAT_0075a160, a 80th
-extern "C" const float LSDAT_0075a160;
+extern "C" float g_mouse_scale;         // the screen's width by DAT_0075a160, a 80th
+extern "C" const float DAT_0075a160;
 extern "C" Position g_right_pressed_tile;  // where the right button was pressed; -2: it isn't
 extern "C" Position g_middle_pressed_tile;  // the middle one
 extern "C" Position g_left_pressed_tile;  // and the left one
@@ -204,6 +207,16 @@ static __forceinline int upright()      // whether the panel is at the top or th
 static __forceinline int map_size()
 {
     return g_screen_scale >= 2.0f ? 256 : 128;
+}
+
+// The map's in its window: the port's is as large as there's room for
+static __forceinline int map_size_in(const RECT &inside)
+{
+#ifdef PORT
+    if (moon_minimap_is_live())
+        return max(map_size(), min(inside.right - inside.left, inside.bottom - inside.top));
+#endif
+    return map_size();
 }
 
 
@@ -476,7 +489,7 @@ extern "C" int __stdcall panel_text_columns_width(int first)
     const RECT &left = look->freed_piece(0, 3);
     const RECT &right = look->freed_piece(0, 4);
     int columns = 4;
-    if (LSDAT_0077104c && first)
+    if (DAT_0077104c && first)
         columns = 5;
     return columns * (size.cx + right.right - right.left + left.right - left.left)
            - g_looks[21]->width - g_looks[8]->width - look->width;
@@ -761,10 +774,10 @@ extern "C" int make_map_window()
     g_map_window->set_slide(upright_slide, to, from);
     g_map_window->set_procedure(menu_page_procedure, 0, 0, 0);
     const RECT &inside = g_map_window->inner_place();
-    rect.left = inside.left + (inside.right - map_size() - inside.left) / 2;
-    rect.right = map_size() + rect.left;
-    rect.top = inside.top + (inside.bottom - map_size() - inside.top) / 2;
-    rect.bottom = map_size() + rect.top;
+    rect.left = inside.left + (inside.right - map_size_in(inside) - inside.left) / 2;
+    rect.right = map_size_in(inside) + rect.left;
+    rect.top = inside.top + (inside.bottom - map_size_in(inside) - inside.top) / 2;
+    rect.bottom = map_size_in(inside) + rect.top;
     MapScroller *map = (MapScroller *)allocate_cleared(sizeof *map);
     if (map) {
         map->construct();
@@ -1321,8 +1334,8 @@ extern "C" int __stdcall close_screen_windows(int keep)
             close(g_first_view_line);
         if (g_second_view_line)
             close_inline(g_second_view_line);
-        if (DAT_00a3d20c)
-            close_inline(DAT_00a3d20c);
+        if (DAT_00a5e3e4)
+            close_inline(DAT_00a5e3e4);
         if (g_text_panel) {
             close_inline(g_text_panel);
             g_message_texts.set_size_called(0, -1, 1);
@@ -1739,7 +1752,7 @@ extern "C" int __stdcall make_game_screen(int width, int height, const char *sch
         g_mouse_position = g_screen_width / 2 << 3;
         g_mouse_position_y = g_screen_height / 2 << 3;
     }
-    g_mouse_scale = (float)width * LSDAT_0075a160;
+    g_mouse_scale = (float)width * DAT_0075a160;
     close_mission_window_state();
     if (keep)
         return 1;
@@ -1786,9 +1799,9 @@ extern "C" void forget_game_screen()
     g_middle_pressed_tile.z = 0xfffe;
     g_left_pressed_tile.z = 0xfffe;
     g_view_layout = 5;
-    if (DAT_00a3d20c)
-        DAT_00a3d20c->release_reference();
-    DAT_00a3d20c = 0;
+    if (DAT_00a5e3e4)
+        DAT_00a5e3e4->release_reference();
+    DAT_00a5e3e4 = 0;
     Dialog *old = g_text_panel;
     g_text_panel = 0;
     if (old && --old->references == 0)

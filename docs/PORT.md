@@ -2,8 +2,7 @@
 
 What it takes to build `src/` for Linux and Windows without VC6, how far that
 is, and in what order the rest goes (docs/ROADMAP.md, phases 4 and 5). The
-numbers are Lost Souls', on the branch this page came with; the tools at the
-end give them again.
+tools at the end give its numbers again.
 
 ## In short
 
@@ -275,7 +274,7 @@ What the link has to know of the original comes from three places:
   in them is of. One of a global, a vtable or a function of ours becomes that;
   one of a text that no name is for stays in the file's copy; one of a variable
   that's zero and that nothing in `src/` names gets a word of its own.
-- **`config/lostsouls/port-*.tsv`**, for what neither can say
+- **`config/port-*.tsv`**, for what neither can say
   (`tools/port_facts.py`): addresses, offsets and sizes only, as in
   `classes.tsv`. `make port-facts` writes them where the game is, `make
   port-facts-check` compares, and `make selftest` sees that they're whole.
@@ -300,7 +299,7 @@ error if `src/` comes to use some of that, or if one is neither ours nor listed.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
 0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
-the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
+the 6090 images in the game's `.tex` files
 does: all are 0x8888. Nothing else in `src/` uses the library. So `load_image_library`
 keeps saying it isn't there, and the port needs no JPEG library unless it's to
 read other people's `.tex` files. For that, `stb_image` or libjpeg-turbo does:
@@ -339,12 +338,11 @@ From `tools/port.py missing`:
 | --- | --- | --- |
 | functions nobody has written | 156 | 124 addresses |
 | written under another name | 555 | 151 addresses: a stub that fills many slots has a name in each |
-| names with no Lost Souls address | 63 | the first game's, still named in shared code |
 | vtables | 442 | generated |
 | the original's data | 2730 | generated |
 
 The lists go to `build/lostsouls/port/`. The unwritten ones include the
-drawing's (0x5b5b60 to 0x5f0340 in the first game), DirectPlay's side and the
+drawing's (0x5c1440 to 0x5fb430), DirectPlay's side and the
 films', so not all of them need writing.
 
 ## Decisions
@@ -366,7 +364,7 @@ with one would run the base's function.
    executable slot by slot. Of 19827 slots in 431 tables, 1158 are filled by
    only 20 functions we don't have. Nothing here uses RTTI, `virtual`
    destructors or virtual bases. Classes with a second vtable inside
-   (`parts` in config/lostsouls/classes.tsv) get theirs the same way.
+   (`parts` in config/classes.tsv) get theirs the same way.
 2. **The slots' types.** A call goes by the declaration, the callee by its
    own. On x86-64 an `int` argument leaves the upper half of the register
    undefined, so a function expecting an address there crashes, and no
@@ -515,7 +513,7 @@ the word is the address, so no code changes. In the port
 it's a handle from `port/runtime/addresses.cpp`:
 
 - one address has one handle, the same until its block is given back. The
-  game's memory release (0x71e2bc) calls `forget_address` for every block;
+  game's memory release (0x735d24) calls `forget_address` for every block;
   nearly all have no handle, which is known without the lock;
 - 20 bits are the place in the table and 11 count how often it was taken, so
   an old handle isn't mistaken for the block that came after. A place rests
@@ -603,7 +601,7 @@ port's own bugs, and jumping out of it isn't defined.
 A script that goes wrong is one such fault. The original runs off into the
 script's variables and faults there; the port's machine stops that run, says
 so and counts it (`g_scripts_stopped`, `src/script.h`). `unitlist`'s tick
-(Lost Souls' 0x4c4b50, its handler at 0x4c50ca) asks the count after its
+(0x4c4b50, its handler at 0x4c50ca) asks the count after its
 script and gives up its platoon as the original does: a platoon's script that
 called native 356 as it's registered (docs/SCRIPTS.md) ended so in both, and
 the 957 ticks were the same. Elsewhere the port goes on where the original's
@@ -907,6 +905,34 @@ VC6 keeps some values in memory as a `float` where gcc goes on with the x87's
 `MOON_GO_ON=1` makes a function that isn't written say so once and give 0,
 instead of stopping.
 
+### The minimap
+
+The original keeps the minimap as a picture of one point a tile, or of one for
+several, in one of two sizes (128 or 256 points), and the renderer gets what
+changed in it every 11th tick: about twice a second at the usual speed. The port draws
+its own in every frame (`port/runtime/minimap.cpp`):
+
+- It's as large as its window has room for (about 430 points instead of 256 at
+  3840x2160), always shows the whole level, and has no bars to scroll it. The level's
+  border is on it: the view shows it too, it's uncovered like the rest, and some
+  levels have buildings there.
+- The ground is worked out for each point from the heights at the tiles' corners, so
+  shores and slopes are smooth, and only again where a tile changed. All tiles are
+  compared with what was drawn, so nothing has to say that it changed.
+- Units are where they are, not on the middle of a tile, and shots are on it too, as
+  white points: those that the player sees in the view as well.
+- What may be seen is asked of the game's own code (`show_on_tile`). A tile that isn't
+  seen shows nothing.
+
+No thread is needed: it takes 0.3 ms a frame at 1280x960 and 0.5 ms at 3840x2160 in a
+saved battle with some 700 marks (`MOON_PACE` says how long), and 7 ms once, when a
+level starts. It's drawn while the ticks wait, reads the game's arrays and writes none.
+
+The original's is still kept behind it, as saves have what it shows.
+`MOON_ORIGINAL_MINIMAP=1` shows it, and `MOON_ORIGINAL_PIXELS=1` does too. The replay's
+games that are played by the mouse need it: they click where it is, and the
+windows' places are compared (`tools/port_replay.py` sets it for them).
+
 ### Vulkan
 
 `--renderer vulkan` (kept for the next time, like the others; `--renderer
@@ -991,8 +1017,7 @@ a frame with Vulkan and 4.2 ms with OpenGL.
    `tools/port.py` ("Built on GitHub").
 2. The generators: data definitions with their aliases and the loader's list,
    then vtables with the type check. *Done.*
-3. The unwritten functions that no seam replaces, and the names without a
-   Lost Souls address.
+3. The unwritten functions that no seam replaces.
 4. `port/runtime`: the C runtime's part, files, clock, threads. First run:
    without window or sound, loading the archives and the
    parameters. *Done.*
@@ -1043,7 +1068,7 @@ make port-replay     # the replay's games by the native build, against the origi
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port            # the program
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
-make port-facts-check  # config/lostsouls/port-*.tsv against the executable; port-facts writes them
+make port-facts-check  # config/port-*.tsv against the executable; port-facts writes them
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far

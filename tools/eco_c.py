@@ -4,7 +4,7 @@
   eco_c.py FILE.eco [-o OUT.c]      one script
   eco_c.py all [-o DIR]             every script the game loads (where two
                                     archives hold one, the copy the index
-                                    keeps), into build/eco/ (the archive's
+                                    keeps), into build/lostsouls/eco/ (the archive's
                                     paths, .c for .eco), eco.h beside them
   eco_c.py check                    all, and every file compiled by cc
                                     (-std=c99 -Wall -Werror), make eco-c
@@ -49,7 +49,7 @@ faults faults both ways. The port's own machine for the scripts' code
 (port/runtime/eco_machine.h) plays the same beside them.
 
 The C is made from the player's own files and stays out of the repository
-like them: it goes to build/eco/ (ignored). eco.h, which declares what
+like them: it goes to build/lostsouls/eco/ (ignored). eco.h, which declares what
 the C needs from the port's runtime, is written beside it.
 """
 from __future__ import annotations
@@ -71,11 +71,10 @@ import game  # noqa: E402
 import wd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = game.THIS.build / "eco"
+OUT = game.BUILD / "eco"
 # The compiler's helpers: registered with flag 0 and one argument, but they
 # take only that one (docs/SCRIPTS.md, "Registration").
-HELPERS = {"e2150": {0x547AC0, 0x6D1DD0, 0x6D1E00, 0x6D1E30, 0x6D1E60, 0x6D1ED0},
-           "lostsouls": {0x6CCD70, 0x6E8010, 0x6E8040, 0x6E8070, 0x6E80A0, 0x6E8100}}[game.NAME]
+HELPERS = {0x6CCD70, 0x6E8010, 0x6E8040, 0x6E8070, 0x6E80A0, 0x6E8100}
 REGS = ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")
 SHARED = ("ebx", "esi", "edi")      # in the context
 OWN = ("eax", "ecx", "edx")         # each function's

@@ -74,7 +74,7 @@ public:
 };
 
 // The arrays of UTF-16 strings that are made of a text's parts: their vtable
-class LSClass_0075ac44 {
+class Class_0075ac44 {
 public:
     static const Vftable vftable;
 };
@@ -85,7 +85,7 @@ class WideTextArray {
 public:
     virtual void class_bits();
     virtual int read(Stream *stream);                   // read from a stream
-    virtual int LS_00526130(Stream *stream);            // written to one
+    virtual int FUN_00526130(Stream *stream);            // written to one
     virtual WideTextArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     // The size; grow, unless -1, the step it grows by; release as the
@@ -186,7 +186,7 @@ public:
     Level *level;                       // its level
     GoalArray goals;                    // the goals
     WideTextArray briefings;             // the briefings: AddBriefing's
-    int result;                         // EndMission's, EnableEndMissionButton_872's; 1 at first
+    int result;                         // EndMission's, EnableEndMissionButton_1087's; 1 at first
     unsigned mission_flags;             // MissionFlag, src/missionflags.h
     CountedObjectArray field_80;
     int timers[8];                      // the timers: SetTimer's, 0x7fffffff for none

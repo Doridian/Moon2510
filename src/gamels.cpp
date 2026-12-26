@@ -198,11 +198,11 @@ void KeptViewArray::set_size(int size, int grow, int release)
     array_set_size_step(this, size, grow, release);
 }
 
-class LSClass_0074c9b4 { public: static const Vftable vftable; };
+class Class_0074c9b4 { public: static const Vftable vftable; };
 
 static __forceinline void destruct(KeptViewArray *array)
 {
-    set_vftable(array, &LSClass_0074c9b4::vftable);
+    set_vftable(array, &Class_0074c9b4::vftable);
     if (array->elements) {
         deallocate(array->elements);
         array->elements = 0;

@@ -393,7 +393,7 @@ public:
 class LevelObjectArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_004159c0(Stream *stream);
+    virtual int FUN_004d2650(Stream *stream);
     virtual int write(Stream *stream);
     virtual LevelObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 

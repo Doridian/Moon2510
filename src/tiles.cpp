@@ -10,7 +10,7 @@
 
 extern "C" TileTable g_tile_table;          // the terrain's tiles
 extern "C" GUID g_terrain_file_id;          // the id of the file they're from
-extern "C" const Vftable DAT_0072bce4;      // held objects' arrays'
+extern "C" const Vftable DAT_00746de4;      // held objects' arrays'
 extern "C" ObjectArray g_transport_buildings;  // the vehicles nearest_reached_region looks through
 
 extern "C" short g_region_search_number;    // the regions seen by the present search have this
@@ -144,7 +144,7 @@ extern "C" void __stdcall move_into_region(int *x, int *y, const MapRegion *regi
 
 extern "C" void destruct_transport_buildings()
 {
-    set_vftable(&g_transport_buildings, &DAT_0072bce4);
+    set_vftable(&g_transport_buildings, &DAT_00746de4);
     if (g_transport_buildings.elements) {
         CountedObject **object = (CountedObject **)g_transport_buildings.elements;
         int count = g_transport_buildings.count;

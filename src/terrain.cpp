@@ -241,7 +241,7 @@ extern "C" void __stdcall light_at(int x, int y, LightColour *color)
 
 extern "C" float g_water_alpha;         // the alpha of the water's colour
 extern "C" LightColour g_basic_colours[3];  // red, green, blue at first
-extern "C" float DAT_00a20468[3];       // set here and read nowhere
+extern "C" float DAT_00a41604[3];       // set here and read nowhere
 extern "C" WaterColour g_rain_low_colour;  // two colours set_day_light sets and draw_falling_rain reads
 extern "C" WaterColour g_rain_high_colour;
 
@@ -261,9 +261,9 @@ extern "C" int start_terrain()
     set_color(&g_basic_colours[0], 1.0f, 0.0f, 0.0f);
     set_color(&g_basic_colours[1], 0.0f, 1.0f, 0.0f);
     set_color(&g_basic_colours[2], 0.0f, 0.0f, 1.0f);
-    DAT_00a20468[0] = 0.025f;
-    DAT_00a20468[1] = 0.025f;
-    DAT_00a20468[2] = -0.3f;
+    DAT_00a41604[0] = 0.025f;
+    DAT_00a41604[1] = 0.025f;
+    DAT_00a41604[2] = -0.3f;
     set_color(&g_water_colour, 1.0f, 1.0f, 1.0f);
     set_color(&g_tunnel_ambient, 0.3f, 0.3f, 0.3f);
     g_rain_length = 4.0f;
@@ -282,7 +282,7 @@ extern "C" int end_terrain()
     set_texture(g_resource_texture, g_null_texture_terrain);
     set_texture(g_lava_texture, g_null_texture_terrain);
     set_texture(g_tunnel_wall_texture, g_null_texture_terrain);
-    set_texture(DAT_00a20378, g_null_texture_terrain);
+    set_texture(DAT_00a41520, g_null_texture_terrain);
     set_texture(g_tunnel_floor_texture, g_null_texture_terrain);
     set_texture(g_tunnel_forbidden_texture, g_null_texture_terrain);
     set_texture(g_tunnel_allowed_texture, g_null_texture_terrain);
@@ -1155,7 +1155,7 @@ extern "C" int prepare_seen_cells()
 
     // The original's own slip, not ours: it takes the sun's colour off the
     // ambient light's difference, and nothing off the sun's under water
-    // (0x00615e6e in Lost Souls)
+    // (0x00615e6e)
     LightColour deep_ambient = g_underwater_ambient_colour, deep_sun = g_underwater_sun_colour;
     deep_ambient.parts[0] -= g_ambient_light.parts[0];
     double green = (double)deep_ambient.parts[1] - g_ambient_light.parts[1];

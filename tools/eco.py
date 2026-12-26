@@ -14,7 +14,7 @@
 
 A script is i386 machine code with relocation tables. It calls the game's
 natives by their registration index (docs/SCRIPTS.md). `dis` and `natives`
-name a native by its index, its address (from build/map/script_bindings.tsv,
+name a native by its index, its address (from build/lostsouls/map/script_bindings.tsv,
 `make script-bindings`) and its name where config/symbols.tsv has one.
 
 `natives` and `check` read the scripts straight out of the archives in
@@ -37,10 +37,9 @@ import game  # noqa: E402
 import symbols  # noqa: E402
 import wd  # noqa: E402
 
-MAGIC = 0x004F4345   # "ECO\0", compared by the reader at 0x6d0520
-# The only version the reader accepts, and the files' ending: the layout is the same in both games
-# (Lost Souls' reader is 0x6e6a20)
-VERSION, ENDING = {"e2150": (1, ".eco"), "lostsouls": (2, ".ecomp")}[game.NAME]
+MAGIC = 0x004F4345   # "ECO\0", compared by the reader at 0x6e6a20
+VERSION = 2          # the only one the reader accepts
+ENDING = ".ecomp"
 CALL = 0xE8          # call rel32: every native call site
 PROLOGUE = b"\x55\x89\xe5"  # push ebp; mov ebp, esp: the start of every entry point
 
@@ -51,18 +50,14 @@ class FormatError(Exception):
 
 # The kinds of script, by their numbers of handler slots and events
 # (docs/SCRIPTS.md, "Entering a script"). Missions and game types have the
-# same shape; a mission level runs either. Lost Souls' campaigns have an event
-# more and its units 14 commands more.
-KINDS = {(3, 0): "aiplayer", (3, 19): "campaign", (10, 22): "mission",
-         (125, 9): "unit", (125, 0): "unit"} if game.NAME == "e2150" else {
-         (3, 0): "aiplayer", (3, 20): "campaign", (10, 22): "mission",
+# same shape; a mission level runs either.
+KINDS = {(3, 0): "aiplayer", (3, 20): "campaign", (10, 22): "mission",
          (139, 9): "unit", (139, 0): "unit"}
 
 # The arguments the engine passes to each event, after the variables
 EVENT_ARGS = {
-    "campaign": ({0: 1, 1: 2, 2: 3, **{i: 0 for i in range(3, 11)}, **{i: 4 for i in range(11, 19)}}
-                 if game.NAME == "e2150" else   # Lost Souls': 0x5733c0, 0x574240, 0x574b40
-                 {0: 1, 1: 2, 2: 2, 3: 3, **{i: 0 for i in range(4, 12)}, **{i: 4 for i in range(12, 20)}}),
+    # 0x5733c0, 0x574240, 0x574b40
+    "campaign": {0: 1, 1: 2, 2: 2, 3: 3, **{i: 0 for i in range(4, 12)}, **{i: 4 for i in range(12, 20)}},
     "mission": {**{i: 0 for i in range(10)}, 10: 2, 11: 1, 12: 1, 13: 0, **{i: 4 for i in range(14, 22)}},
     "unit": {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 1, 6: 0, 7: 0, 8: 0},
 }
@@ -92,7 +87,7 @@ def slot_label(k: str | None, i: int) -> str:
 
 @dataclass
 class Handler:
-    """One 20-byte slot of the handler table. Only `code` is relocated (0x6cfc00)."""
+    """One 20-byte slot of the handler table. Only `code` is relocated (0x6e6160)."""
     code: int          # offset into the code, 0 for an empty slot
     value: int         # offset of its descriptor in the strings block, or 0
     rest: tuple[int, ...] = (0, 0, 0)  # always 0 in the install
@@ -130,7 +125,7 @@ class Script:
 
 
 def parse(data: bytes, what: str = "script") -> Script:
-    """The blocks in the order 0x6d0520 reads them."""
+    """The blocks in the order 0x6e6a20 reads them."""
     pos = 0
 
     def u32() -> int:

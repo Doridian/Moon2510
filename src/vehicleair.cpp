@@ -217,7 +217,7 @@ void Vehicle::own_send_on_from_building(CActive *building, const Position *posit
     if (g_landing_buildings.count > 0) {
         CountedObject **gone = g_landing_buildings.elements;
         for (int count = g_landing_buildings.count; count; count--, gone++)
-            FUN_00497010(gone);
+            FUN_004048d0(gone);
         g_landing_buildings.count = 0;
     }
     building->place_and_facing(&at, &facing);
