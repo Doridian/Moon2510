@@ -81,14 +81,15 @@ def main() -> int:
     out = port.ROOT / "build" / "platform" / Path(arguments.cxx).name
     out.mkdir(parents=True, exist_ok=True)
     headless = [*layer, *sorted(LAYER.glob("headless/*.cpp")), *sorted(LAYER.glob("tests/*.cpp")),
-                port.PORT / "runtime" / "executable.cpp", port.PORT / "runtime" / "findgame.cpp"]
-    good = build(arguments.cxx, headless, *freetype, out / "tests") and run([out / "tests", out])
+                port.PORT / "runtime" / "executable.cpp", port.PORT / "runtime" / "findgame.cpp",
+                port.PORT / "render" / "levels.cpp"]
+    good = build(arguments.cxx, headless, freetype[0], [*freetype[1], "-lz"], out / "tests") and run([out / "tests", out])
     sdl = package("sdl3")
     if sdl is None:
         print("sdl      not built: no SDL3 here")
         return 0 if good else 1
     sources = [*layer, *sorted(LAYER.glob("sdl/*.cpp")), *sorted(LAYER.glob("tests/sdl/*.cpp"))]
-    good = (build(arguments.cxx, sources, sdl[0] + freetype[0], sdl[1] + freetype[1], out / "sdl")
+    good = (build(arguments.cxx, sources, sdl[0] + freetype[0], [*sdl[1], *freetype[1], "-lz"], out / "sdl")
             and run([out / "sdl"])
             and between_programs(out / "sdl")) and good
     return 0 if good else 1

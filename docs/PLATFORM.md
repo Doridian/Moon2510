@@ -173,7 +173,7 @@ but a slow frame then delays the ticks, which it already does.
 **The same**: ticks one by one, in the order above, with the orders given
 between the same two of them. When a tick comes, and how many frames lie
 between, is free, and the replays pin the clock to be rid of it
-(docs/HOOK.md, "Frames").
+(docs/REPLAY.md, "Frames").
 
 ## The input
 
@@ -613,7 +613,7 @@ Not the system's, but as much a part of what a replay needs:
   skirmish's sides (`src/gamesetup.cpp`) is seeded from `GetTickCount`, and
   the drawing from the clock. Those may differ, but neither may touch the
   first one's results. The simulation has three states of its own
-  (`g_random_state`, `g_second_random_state`, `g_land_random_state`, docs/HOOK.md).
+  (`g_random_state`, `g_second_random_state`, `g_land_random_state`, docs/REPLAY.md).
 - **The FPU's precision.** The game's code never loads a control word, so it
   keeps what each thread starts with on Windows: 53 bits, rounding to the
   nearest (0x027f). Two things follow for x86-64. SSE's doubles round the

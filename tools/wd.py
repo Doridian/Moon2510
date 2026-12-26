@@ -14,8 +14,7 @@
 
 Archives are read with Python's zlib. They are written with zlib 1.1.3 at
 level 6, the game's own copy and settings, built here with the system's C
-compiler ($CC, else cc) from the pinned source tools/zlib_check.py fetches
-into build/zlib/. That is what makes a rebuild byte for byte: newer zlibs
+compiler ($CC, else cc) from the pinned source, fetched into build/zlib/. That is what makes a rebuild byte for byte: newer zlibs
 deflate the same data differently.
 
 Everything extracted is the game's: it stays in dump/ (or another ignored
@@ -31,6 +30,8 @@ import os
 import struct
 import subprocess
 import sys
+import tarfile
+import urllib.request
 import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -39,9 +40,10 @@ from typing import Any, overload
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
-import zlib_check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+ZLIB = "https://zlib.net/fossils/zlib-1.1.3.tar.gz"
+ZLIB_SHA256 = "cae5847bc0e1cf113d3f70d037400da3e47c2e2b7b1c96b0b08447a5fbb906f4"
 
 # The header starts with these three bytes, then its flags byte (read at 0x70ff60).
 TAG = b"\xff\xa1\xd0"
@@ -281,6 +283,26 @@ def files(ending: str) -> Iterator[tuple[str, str, bytes]]:
         yield where, _s(e.path), data
 
 
+def zlib_source(dest: Path) -> Path:
+    """zlib 1.1.3's source in dest/zlib-1.1.3, downloaded once and checked."""
+    src = dest / "zlib-1.1.3"
+    if src.is_dir():
+        return src
+    dest.mkdir(parents=True, exist_ok=True)
+    tgz = dest / "zlib-1.1.3.tar.gz"
+    if not tgz.exists():
+        print(f"wd: fetching {ZLIB}")
+        # curl first: it uses the system's certificates where Python's may not find them
+        if subprocess.run(["curl", "-sSfL", "-o", str(tgz), ZLIB], check=False).returncode:
+            urllib.request.urlretrieve(ZLIB, tgz)
+    if hashlib.sha256(tgz.read_bytes()).hexdigest() != ZLIB_SHA256:
+        tgz.unlink()
+        raise SystemExit("wd: the download's sha256 is wrong")
+    with tarfile.open(tgz) as t:
+        t.extractall(dest, filter="data")
+    return src
+
+
 class Deflate113:
     """zlib 1.1.3's compress2, built once into build/zlib/."""
 
@@ -288,7 +310,7 @@ class Deflate113:
         work = ROOT / "build" / "zlib"
         lib = work / "libz113.so"
         if not lib.exists():
-            src = zlib_check.fetch(work, "wd")
+            src = zlib_source(work)
             files = ["adler32", "compress", "crc32", "deflate", "trees", "zutil"]
             cc = os.environ.get("CC", "cc")
             cmd = [cc, "-O2", "-fPIC", "-shared", "-w", "-o", str(lib)] + [str(src / f"{f}.c") for f in files]

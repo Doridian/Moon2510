@@ -1,4 +1,4 @@
-# The game "ui2" (tools/replay.py; docs/HOOK.md, "Input"; tools/inputs.py has the words): the
+# The game "ui2" (tools/replay.py; docs/REPLAY.md, "Input"; tools/inputs.py has the words): the
 # skirmish of "ui" with the console, lost, the menus after it, and a campaign's start.
 #
 # The console, by return: what's no command, the cheats refused and on, their names' hint twice (the map

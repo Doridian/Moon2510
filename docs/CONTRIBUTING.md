@@ -10,9 +10,8 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 - Linux (Windows through WSL should work but is untested), `make`,
   Python 3.12+, Ghidra 11.4+ with a JDK 21+ (docs/ANALYSIS.md,
   "Requirements"), `git`.
-- For compiling and comparing: Wine and your own Visual C++ 6 disc
-  (`tools/get_vc6.sh`, docs/DECOMPILING.md). `make zlib-check` tells you
-  it works. Not needed for naming and mapping.
+- For building the port: what README.md lists. Ghidra and the JDK are only needed for
+  analysing the original.
 
 ```
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
@@ -42,9 +41,8 @@ Open an issue saying what you take, so two people don't do the same work:
 - **Name what still shows an address.** About 2,800 functions are called
   `FUN_` and their address, and 160 classes `Class_`. docs/NAMING.md says how to
   name them; one that isn't understood keeps its address.
-- **Test games for code that no game reaches** (docs/HOOK.md, the replays):
-  about 700 functions that aren't exact matches have only been compared one by
-  one.
+- **Test games for code that no game reaches** (docs/REPLAY.md): about 700
+  functions have only been compared one by one.
 - **Try it on other machines**: graphics cards by other makers with Vulkan,
   other distributions, several monitors.
 - **Films, and a Windows build** (docs/PORT.md): nobody has begun either.

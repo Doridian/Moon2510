@@ -4,7 +4,7 @@
 # The bars over a building as it's put up, its builder's, and over the other
 # player's (tools/frames.py --scene site): the skirmish's power plant, chosen
 # and hit as it grows, then the computer's base, hit and chosen.
-# hook/scene.h: 0xfff7 the camera, 0xfff5 a setting, 0xfff2 which bars there
+# port/harness/play/scene.h: 0xfff7 the camera, 0xfff5 a setting, 0xfff2 which bars there
 # are, 0xfff1 the units chosen, 0xffef a value set.
 # Columns: tick	type	params (0x14 bytes, hex)	target	units
 6200	0xfff5	0900000000000000000000000000000000000000	-	

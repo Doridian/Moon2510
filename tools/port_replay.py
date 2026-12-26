@@ -16,11 +16,9 @@
                     menus and with the orders of tools/replay.py; its trace,
                     build/lostsouls/port/replay/G.trace, must agree tick for tick
                     with the original's, DIR/G.original.trace (default:
-                    build/lostsouls/port/original). --compare: only the traces
-                    there are. --play-original: the original's are made
-                    instead, by its OpenGL renderer, which needs Wine and the
-                    hook DLL. (replay.py check's are Direct3D's, which finds
-                    another object under the mouse at times.) --speed: the
+                    build/lostsouls/port/original; where they're from:
+                    docs/REPLAY.md, "The original's traces"). --compare: only
+                    the traces there are. --speed: the
                     pinned clock's step, which seeds the shaking of the view,
                     is by it, so ours plays at the original's trace's, which
                     is in G.original.trace.speed; without that it isn't played. --shot: the screen at the end.
@@ -36,14 +34,16 @@
                     Mesa's, and Vulkan's pictures are shown nowhere
                     --options: the picture's, as the program takes them,
                     --options='--anti-aliasing 4'
-                    --own-sounds: this directory's WAV files as the player's
-                    in place of the game's (docs/PORT.md, "Sounds of the
+                    --own-pictures: this directory's PNG files as the player's
+                    in place of the game's (docs/PORT.md, "Pictures of the
+                    player's own"); --own-sounds: its WAV files
+                    ("Sounds of the
                     player's own"); the traces must be the same as without
                     --recording: a person's game (tools/recording.py) instead,
                     --ticks of it or all, against the trace that was recorded
 
-The program is tools/port.py link --harness: ours, with the hook
-DLL's trace and orders in it. Its settings, its players and its saved games are
+The program is tools/port.py link --harness: ours, with the harness's
+trace and orders in it (port/harness/). Its settings, its players and its saved games are
 in build/lostsouls/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and Mesa's OpenGL, which draws without a card.
 """
@@ -106,7 +106,7 @@ def window_picture(display: str, path: str) -> bool:
 
 
 class Native:
-    """What run.py does for the original, for the commands replay.py gives."""
+    """Plays the native build, by the commands replay.py gives."""
     program: subprocess.Popen[bytes] | None = None
     screen: subprocess.Popen[bytes] | None = None
     display = ""
@@ -115,6 +115,7 @@ class Native:
     frames: tuple[str, str] | None = None
     recorded: Path | None = None
     renderer = "opengl"
+    own_pictures: Path | None = None    # to be the player's Pictures
     own_sounds: Path | None = None      # to be the player's Sounds
     options: list[str] = []             # the picture's, as the program takes them
     card = False
@@ -147,6 +148,8 @@ class Native:
         for name, data in scripts.items():
             (user / name).parent.mkdir(parents=True, exist_ok=True)
             (user / name).write_bytes(data)
+        if self.own_pictures:
+            shutil.copytree(self.own_pictures, user / "Pictures")
         if self.own_sounds:
             shutil.copytree(self.own_sounds, user / "Sounds")
         if not self.card:
@@ -169,6 +172,10 @@ class Native:
                   "E2150_FRAMES_PIN": given["--pin"],
                   # it clicks where the original's minimap is, and the windows' places are compared
                   "MOON_ORIGINAL_MINIMAP": "1"}
+            if not self.pictures:
+                # What the windows show is hashed: without what the port adds there, its version in the
+                # main menu and the fog that its renderers have, on the options' page
+                e["MOON_ORIGINAL_PIXELS"] = "1"
         if self.frames:
             (user / "frames").mkdir()
             e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": "U:\\frames",
@@ -224,7 +231,7 @@ class Native:
             raise replay.ReplayError(f"it ended ({self.program.returncode}, {log}): " + " / ".join(last))
 
     def move(self, dx: str, dy: str) -> None:
-        # In one go, as run.py: the game rounds each. But the program reads how
+        # In one go: the game rounds each. But the program reads how
         # far the pointer has gone, which the screen's edge stops
         # (a count of the mouse's is a 640th of the picture's width, and the
         # menus are as large as the picture is high)
@@ -325,7 +332,7 @@ def play_scenes(native: Native, scenes: list[str], to: Path) -> int:
         directory.mkdir(parents=True)
         try:
             replay.play(scene.game, directory / f"{scene.game}.trace",
-                        ticks[-1] - frames.FIRST_TICK - scene.waited + 3, None, scene.orders)
+                        ticks[-1] - frames.FIRST_TICK - scene.waited + 3, scene.orders)
         except replay.ReplayError as e:
             print(f"port_replay: {name}: {e}")
             bad += 1
@@ -362,11 +369,11 @@ def speed_of(path: Path) -> int | None:
         return None
 
 
-def play_noted(name: str, path: Path, ticks: int, hooks_off: str | None, speed: int) -> None:
+def play_noted(name: str, path: Path, ticks: int, speed: int) -> None:
     """A game played into a trace, with the speed beside it."""
     speed_file(path).unlink(missing_ok=True)
     replay.SPEED[0] = speed
-    replay.play(name, path, ticks, hooks_off, replay.game_orders(name))
+    replay.play(name, path, ticks, replay.game_orders(name))
     speed_file(path).write_text(f"{speed}\n")
 
 
@@ -378,8 +385,7 @@ def original_speed(game: str, original: Path, asked: int | None) -> int | None:
     speed = speed_of(theirs)
     if speed is None:
         print(f"port_replay: {game}: not played: nothing says at which speed {theirs} was made. "
-              f"Write it into {speed_file(theirs).name} beside it if you know it, or make the trace again "
-              "(--play-original)")
+              f"Write it into {speed_file(theirs).name} beside it if you know it")
     elif asked and asked != speed:
         print(f"port_replay: {game}: not played: the original's trace was made at --speed {speed}, not {asked}")
         return None
@@ -400,7 +406,7 @@ def compare(game: str, original: Path, ticks: int) -> int:
     theirs = original / f"{game}.original.trace"
     for path in (ours, theirs):
         if not path.exists():
-            print(f"port_replay: {game}: no {path}" + (" (--play-original)" if path is theirs else ""))
+            print(f"port_replay: {game}: no {path}" + (" (docs/REPLAY.md, \"The original's traces\")" if path is theirs else ""))
             return 1
     speeds = speed_of(theirs), speed_of(ours)
     if None in speeds or speeds[0] != speeds[1]:
@@ -466,32 +472,12 @@ def native_log() -> Path:
     return unfinished if unfinished.exists() else log
 
 
-def play_originals(games: list[str], directory: Path, ticks: int, speed: int) -> int:
-    """The original's traces, by the renderer the native build has: what's under
-    the mouse is the renderer's to say, and Direct3D's says otherwise at times."""
-    directory.mkdir(parents=True, exist_ok=True)
-    replay.START_ARGS[:] = ["--renderer", "opengl", "--no-sse"]
-    bad = 0
-    for name in games:
-        try:
-            play_noted(name, directory / f"{name}.original.trace", ticks or replay.LONGER.get(name, replay.TICKS),
-                       replay.originals_list(), speed)
-        except replay.ReplayError as e:
-            print(f"port_replay: {name}, the original's: {e}")
-            bad = 1
-            continue
-        if replay.input_log().exists():
-            shutil.copyfile(replay.input_log(), directory / f"{name}.original.input.log")
-    return bad
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=",".join(GAMES))
     ap.add_argument("--ticks", type=int, default=0)
     ap.add_argument("--speed", type=int)
     ap.add_argument("--original", type=Path, default=ORIGINALS)
-    ap.add_argument("--play-original", action="store_true")
     ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
@@ -500,20 +486,19 @@ def main() -> int:
     ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
     ap.add_argument("--options", default="", metavar="TEXT",
                     help="the picture's options as the program takes them, --options='--anti-aliasing 4'")
+    ap.add_argument("--own-pictures", type=Path, metavar="DIR")
     ap.add_argument("--own-sounds", type=Path, metavar="DIR")
     ap.add_argument("--card", action="store_true")
     ap.add_argument("--size", default="1024x768")
     ap.add_argument("--pictures", type=Path, metavar="DIR")
     ap.add_argument("--scene", default="base")
     args = ap.parse_args()
-    if args.play_original:
-        replay._local.name = f"{RUN}-original"
-        return play_originals(args.game.split(","), args.original.resolve(), args.ticks, args.speed or SPEED)
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
     native.renderer, native.card, native.size = args.renderer, args.card, args.size
     native.options = args.options.split()
+    native.own_pictures = args.own_pictures
     native.own_sounds = args.own_sounds
     native.path = (args.program or PROGRAM).resolve()
     native.frames = tuple(args.frames) if args.frames else None
@@ -528,7 +513,6 @@ def main() -> int:
         return records(path)
 
     setattr(replay, "records", counted)
-    setattr(replay, "check_hook_log", lambda hooks_off: None)
     setattr(replay, "input_log", native_log)
     if args.pictures:
         return play_scenes(native, args.scene.split(","), args.pictures.resolve())
@@ -544,7 +528,7 @@ def main() -> int:
             continue
         try:
             if not args.compare:
-                play_noted(name, traced(name), ticks, None, speed)
+                play_noted(name, traced(name), ticks, speed)
         except replay.ReplayError as e:
             print(f"port_replay: {name}: {e}")
         if not args.compare:
