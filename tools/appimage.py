@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import hub  # noqa: E402
 import port  # noqa: E402
 import vulkan_headers  # noqa: E402
@@ -174,7 +175,9 @@ def make(again: bool) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--again", action="store_true", help="only what changed is compiled")
-    make(parser.parse_args().again)
+    args = parser.parse_args()
+    heavy.take("the AppImage", heavy.BUILD)
+    make(args.again)
     return 0
 
 

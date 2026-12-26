@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import exe  # noqa: E402
+import heavy  # noqa: E402
 import port  # noqa: E402
 
 TEST = port.PORT / "tests" / "turns"
@@ -233,6 +234,7 @@ def main() -> int:
     ap.add_argument("--story", type=int, metavar="N")
     ap.add_argument("--kind", choices=KINDS, default="", help="with --story")
     args = ap.parse_args()
+    heavy.take("turns-check", args.jobs)
     with ThreadPoolExecutor(args.jobs) as pool:
         if args.original:
             return beside_original(build(set(mends()), "as-original", args.cxx, False, pool), args.first,
