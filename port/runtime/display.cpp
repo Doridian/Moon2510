@@ -6,6 +6,7 @@
 // its own settings (Moon2510), and starts the renderer again for a change.
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -14,6 +15,8 @@
 #include "../platform/error.h"
 #include "../platform/settings.h"
 #include <windows.h>
+#undef min
+#undef max
 #include "../../src/window.h"
 #include "../../src/widgets.h"
 #include "../../src/renderer.h"
@@ -80,17 +83,13 @@ static std::string text_of_size(WindowSize size)
     return size.width ? std::to_string(size.width) + "x" + std::to_string(size.height) : "fit";
 }
 
-// The largest usual size that leaves the desktop some room
+// A window of the monitor's shape that leaves the desktop some room, for its bar
+// and the window's title
 static WindowSize fitting(WindowSize screen)
 {
-    static const WindowSize sizes[] = {
-        {2560, 1600}, {2560, 1440}, {1920, 1200}, {1920, 1080}, {1680, 1050}, {1440, 900},
-        {1280, 800}, {1024, 768},
-    };
-    for (const WindowSize &size : sizes)
-        if (size.width * 10 <= screen.width * 9 && size.height * 20 <= screen.height * 17)
-            return size;
-    return {800, 600};
+    enum { TENTHS = 9, STEP = 8, LEAST_WIDTH = 800, LEAST_HEIGHT = 600 };
+    auto part = [](int whole) { return whole * TENTHS / 10 / STEP * STEP; };
+    return {std::max(part(screen.width), (int)LEAST_WIDTH), std::max(part(screen.height), (int)LEAST_HEIGHT)};
 }
 
 WindowSize moon_picture_size(const DisplaySettings &settings)
@@ -344,8 +343,24 @@ void moon_choose_display(const DisplaySettings &settings)
     g_chosen = true;
 }
 
+// The size is chosen before there's a window. Once the desktop has put that on a
+// monitor, it may turn out to be another than was thought: the size is that one's then
+static void follow_monitor()
+{
+    static bool followed;
+    if (followed || !platform::window_placed())
+        return;
+    followed = true;
+    WindowSize wanted = moon_picture_size(g_in_force);
+    if (!g_in_force.size.width && (wanted.width != g_screen_width || wanted.height != g_screen_height)
+        && !put_in_force(g_in_force))
+        platform::fail("The game can't draw in the size of this monitor.");
+}
+
 void moon_display_frame()
 {
+    if (g_game_state >= GAME_NONE)
+        follow_monitor();
     if (g_asks) {
         look_at_answer();
         return;

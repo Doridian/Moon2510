@@ -35,6 +35,8 @@ void fill_screen(bool) {}
 bool fills_screen() { return false; }
 WindowSize window_size() { return inside; }
 WindowSize screen_size() { return {1024, 768}; }
+std::vector<WindowSize> screen_sizes() { return {}; }
+bool window_placed() { return true; }
 WindowSize largest_screen_size() { return {0, 0}; }     // (none that anything has to fit on)
 bool window_focused() { return made; }
 void hold_mouse(bool) {}

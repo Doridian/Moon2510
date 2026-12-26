@@ -78,7 +78,7 @@ static std::string text_of(WindowSize size)
     return std::to_string(size.width) + " x " + std::to_string(size.height);
 }
 
-// The usual ones that the monitor has room for, its own, and the one there is
+// The usual ones that the monitor has room for, its own, those of its shape, and the one there is
 static void find_sizes(const DisplaySettings &now)
 {
     static const WindowSize usual[] = {
@@ -88,9 +88,15 @@ static void find_sizes(const DisplaySettings &now)
         {7680, 4320},
     };
     WindowSize screen = platform::screen_size();
+    std::vector<WindowSize> all = platform::screen_sizes();
+    all.insert(all.end(), std::begin(usual), std::end(usual));
+    // A wide monitor has few others as wide as itself among them
+    if (screen.width * 9 > screen.height * 16)
+        for (int height : {720, 900, 1080, 1200, 1440, 1600, 2160})
+            all.push_back({(screen.width * height / screen.height + 4) / 8 * 8, height});
     g_sizes.clear();
-    for (const WindowSize &size : usual)
-        if (size.width <= screen.width && size.height <= screen.height)
+    for (const WindowSize &size : all)
+        if (size.width >= 800 && size.height >= 600 && size.width <= screen.width && size.height <= screen.height)
             g_sizes.push_back(size);
     g_sizes.push_back(screen);
     g_sizes.push_back(now.size);

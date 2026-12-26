@@ -427,12 +427,15 @@ WindowSize window_inside()
 
 bool fills_screen() { return window && full; }
 
+static WindowSize in_pixels(const SDL_DisplayMode &mode)
+{
+    return {(int)lroundf(mode.w * mode.pixel_density), (int)lroundf(mode.h * mode.pixel_density)};
+}
+
 static WindowSize size_of_display(SDL_DisplayID display)
 {
     const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(display);
-    if (!mode)
-        return {0, 0};
-    return {(int)lroundf(mode->w * mode->pixel_density), (int)lroundf(mode->h * mode->pixel_density)};
+    return mode ? in_pixels(*mode) : WindowSize{0, 0};
 }
 
 // The displays are asked for before there's a window, too: SDL knows them only once
@@ -442,12 +445,48 @@ static bool knows_displays()
     return SDL_WasInit(SDL_INIT_VIDEO) || start_video();
 }
 
+static bool under_wayland()
+{
+    const char *driver = SDL_GetCurrentVideoDriver();
+    return driver && !strcmp(driver, "wayland");
+}
+
+// The window's, or before there's one the one it's likely to come up on: desktops
+// take the pointer's (which Wayland doesn't tell of)
+static SDL_DisplayID display_of_window()
+{
+    if (window)
+        return SDL_GetDisplayForWindow(window);
+    SDL_DisplayID display = 0;
+    if (!under_wayland()) {
+        float x = 0, y = 0;
+        SDL_GetGlobalMouseState(&x, &y);
+        SDL_Point pointer = {(int)x, (int)y};
+        display = SDL_GetDisplayForPoint(&pointer);
+    }
+    return display ? display : SDL_GetPrimaryDisplay();
+}
+
 WindowSize screen_size()
 {
     if (!knows_displays())
         return {0, 0};
-    return size_of_display(window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay());
+    return size_of_display(display_of_window());
 }
+
+std::vector<WindowSize> screen_sizes()
+{
+    std::vector<WindowSize> sizes;
+    int count = 0;
+    SDL_DisplayMode **modes = knows_displays() ? SDL_GetFullscreenDisplayModes(display_of_window(), &count) : nullptr;
+    for (int i = 0; modes && i < count; i++)
+        sizes.push_back(in_pixels(*modes[i]));
+    SDL_free(modes);
+    return sizes;
+}
+
+// (it has the keyboard only once it's there)
+bool window_placed() { return window && SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS; }
 
 WindowSize largest_screen_size()
 {
@@ -472,8 +511,7 @@ bool window_focused()
         return false;
     if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)
         return had_focus = true;
-    const char *driver = SDL_GetCurrentVideoDriver();
-    return !had_focus && driver && !strcmp(driver, "wayland");
+    return !had_focus && under_wayland();
 }
 
 void hold_mouse(bool now)

@@ -85,6 +85,14 @@ extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned mess
     return default_dialog_procedure(window, message, id, param);
 }
 
+// How much of the picture is shown: all that's drawn on, and less on a wide screen in the port
+#ifdef PORT
+int moon_background_part(int part, const RECT &screen);     // port/runtime/background.cpp
+#define SHOWN_PART(part, where) moon_background_part(part, *(where))
+#else
+#define SHOWN_PART(part, where) part
+#endif
+
 int BackgroundWindow::make_background(const RECT *where, int picture, int other, int hides_views)
 {
     make_dialog(0x10400001, where, 0);
@@ -104,7 +112,8 @@ int BackgroundWindow::make_background(const RECT *where, int picture, int other,
         }
     }
     ByteText file;
-    shown->make_image_by_byte_name(resource_name(&file, 0x1607, g_empty_text, picture), 0x90000032, 0xd8f3,
+    shown->make_image_by_byte_name(resource_name(&file, 0x1607, g_empty_text, picture), 0x90000032,
+                                   SHOWN_PART(0xd8f3, where),
                                    where,
                                    this, 0xffff);
     file.release();
