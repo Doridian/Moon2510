@@ -633,7 +633,7 @@ BYTE Building::supply_reaches(const Position *position, int needed)
     return 1;
 }
 
-int Building::FUN_00419e10(int x, int y, int layer, int direction)
+int Building::FUN_0041a060(int x, int y, int layer, int direction)
 {
     set_footprint_tiles(0, -1, -1, -1, -1);
     PlacedObject::own_put_at_tile(x, y, layer, direction, 3);

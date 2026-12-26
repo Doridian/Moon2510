@@ -26,11 +26,11 @@
 static CountedObject *const g_null_object_transporter = 0;
 
 // The tile Transporter::own_find_tile_to_put finds
-extern "C" Position LSDAT_007aaedc;
+extern "C" Position DAT_007aaedc;
 
 extern "C" void clear_transporter_point()
 {
-    LSDAT_007aaedc.copy(Position(0, 0, 0));
+    DAT_007aaedc.copy(Position(0, 0, 0));
 }
 
 // The actions, and what field_19c keeps of them
@@ -905,9 +905,9 @@ static __forceinline int can_stand(int x, int y, int layer, int on_ground, int a
 
 static __forceinline int found(int x, int y, int layer)
 {
-    LSDAT_007aaedc.x = x;
-    LSDAT_007aaedc.y = y;
-    LSDAT_007aaedc.z = layer;
+    DAT_007aaedc.x = x;
+    DAT_007aaedc.y = y;
+    DAT_007aaedc.z = layer;
     return 1;
 }
 
@@ -964,17 +964,17 @@ int Transporter::own_find_tile_to_put(int x, int y, int layer, int distance)
 
 int Transporter::own_found_put_tile_x()
 {
-    return LSDAT_007aaedc.x;
+    return DAT_007aaedc.x;
 }
 
 int Transporter::own_found_put_tile_y()
 {
-    return LSDAT_007aaedc.y;
+    return DAT_007aaedc.y;
 }
 
 int Transporter::own_found_put_tile_layer()
 {
-    return LSDAT_007aaedc.z;
+    return DAT_007aaedc.z;
 }
 
 void Transporter::own_land_at_point(int x, int y, int layer)

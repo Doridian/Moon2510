@@ -4,7 +4,7 @@
 The game has no RTTI, so its classes are found from what MSVC 6's code does
 with vtables (docs/CLASSES.md):
 
-1. A vtable is a candidate from build/map/vtables.tsv that some instruction
+1. A vtable is a candidate from build/lostsouls/map/vtables.tsv that some instruction
    stores into an object: `mov [reg+d], VT`, or `mov reg, VT` then
    `mov [reg2+d], reg`. Candidates that are only loaded or called through
    (`call [T+n]`) are tables of function pointers, not vtables.
@@ -31,8 +31,7 @@ with vtables (docs/CLASSES.md):
    Vtables stored at [this+d], d > 0, in a constructor are parts: a second
    base or a member object with its own vtable.
 
-config/classes.tsv (config/lostsouls/classes.tsv for that game, tools/game.py)
-is this tool's output, but its name and evidence columns are ours: they're
+config/classes.tsv is this tool's output, but its name and evidence columns are ours: they're
 kept when it's regenerated. Every class is named
 `Class_<vtable>` until evidence names it (docs/CLASSES.md, "Naming").
 
@@ -116,7 +115,6 @@ def analyse(prog: Program) -> tuple[list[Row], Info]:
     lst = prog.getListing()
     fm = prog.getFunctionManager()
     rm = prog.getReferenceManager()
-    mem = prog.getMemory()
     sp = prog.getAddressFactory().getDefaultAddressSpace()
     regions = symbols.load_regions()
 

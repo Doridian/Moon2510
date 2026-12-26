@@ -11,7 +11,7 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
              [--place NAME]
                     N programs (default 2) in one skirmish: each its own process
                     on a hidden display, with its own directory
-                    (build/<game>/run-net0/ and on). The first is the host. They
+                    (build/lostsouls/run-net0/ and on). The first is the host. They
                     talk through the hub in here, by a Unix socket
                     (port/net/testlink.cpp). --loss: how many of a hundred unsure
                     messages are lost; --delay and --jitter: how long each takes,
@@ -91,7 +91,7 @@ import port_replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = which.THIS.build / "port" / "net"
+OUT = which.BUILD / "port" / "net"
 KEPT = 100                      # a program's last ticks, kept if they differ
 STALLED = 90                    # seconds without a tick from any program
 
@@ -491,7 +491,7 @@ PLACE = "net"                                 # --place
 
 
 def directory_of(index: int) -> Path:
-    return which.THIS.build / f"run-{PLACE}{index}"
+    return which.BUILD / f"run-{PLACE}{index}"
 
 
 PROGRAM: str | None = None                    # --program
@@ -530,11 +530,11 @@ class Program:
         if RENDERER == "vulkan":
             e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
         own = "-hub" if OWN_HUB else ""
-        path = Path(PROGRAM) if PROGRAM else which.THIS.build / "port" / "g++" / f"moon2510-harness{own}"
+        path = Path(PROGRAM) if PROGRAM else which.BUILD / "port" / "g++" / f"moon2510-harness{own}"
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --harness"
                          + (" --net hub" if OWN_HUB else ""))
-        command = ["nice", "-n", "10", *under, str(path), "--install", str(which.THIS.orig), "--size", SIZE,
+        command = ["nice", "-n", "10", *under, str(path), "--install", str(which.ORIG), "--size", SIZE,
                    "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]
         if CARD:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours

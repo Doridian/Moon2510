@@ -2,8 +2,8 @@
 """The index of the game's files built by our functions and by the original's,
 in an emulator, compared (make index-check).
 
-The builder (0x6f6940), the reader of a file or an archive (0x6f8570) and the
-removal of a name (0x6fc3d0) walk maps and read archives for thousands of
+The builder (0x70e3d0), the reader of a file or an archive (0x70ff60) and the
+removal of a name (0x713b80) walk maps and read archives for thousands of
 instructions, so equivcheck's made-up states reach little of them. Here each
 runs whole, with the original's own streams, zlib and maps under it; only
 Windows and the C runtime's heap are answered in Python, from files given as
@@ -43,9 +43,9 @@ HEAP_SIZE = 0x8000000
 WINDOWS = STOP + 0x1000         # an address for each import
 DIRECTORY = "C:\\Game\\"
 SEARCH, DATA, KEY, USER, MACHINE = b"Search\0", b"Data\0", b"Key\0", 0x101, 0x102
-OURS = {"FUN_006f6940": "index", "FUN_006f8570": "index", "FUN_006fc3d0": "indexfind"}
-CLASS = "Type_006f6940::"
-MALLOC, CALLOC, FREE = 0x738039, 0x738CEE, 0x738E2B     # Lost Souls'
+OURS = {"FUN_0070e3d0": "index", "FUN_0070ff60": "index", "FUN_00713b80": "indexfind"}
+CLASS = "Type_0070e3d0::"
+MALLOC, CALLOC, FREE = 0x738039, 0x738CEE, 0x738E2B
 LIMIT = 60_000_000                      # instructions: a run that goes on is cut off
 
 
@@ -78,7 +78,7 @@ class Machine:
         self.x = x
         self.orig, self.files = orig, files
         self.uc = uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
-        lo, hi = game.THIS.image
+        lo, hi = game.IMAGE
         uc.mem_map(lo, (hi - lo + 0xFFF) & ~0xFFF)
         for s in orig.exe.pe.sections:
             uc.mem_write(orig.exe.pe.OPTIONAL_HEADER.ImageBase + s.VirtualAddress, s.get_data())
@@ -426,20 +426,20 @@ def run(orig: equivcheck.Original, ours: bool, files: Files, steps: list[Step], 
     key = KEY[:-1]
     if way:
         m.search, m.directory, m.user, key = way
-    at = game.named("DAT_00759f58")
+    at = game.named("DAT_0077ad58")
     assert at is not None
     out: dict[str, object] = {}
     try:
-        m.call("FUN_006f6940", at, m.give(b"Program"), m.give(b"Title"),
+        m.call("FUN_0070e3d0", at, m.give(b"Program"), m.give(b"Title"),
                m.give(str(uuid.UUID(int=77)).encode()), 5, m.give(key), m.give(SEARCH[:-1]), m.give(DATA[:-1]))
         m.files = files | later
         for what, name, *contents in steps:
             if what == "write":
                 m.files = m.files | {name: contents[0]}
             elif what == "add":
-                m.call("FUN_006f8570", at, m.give(DIRECTORY.encode()), m.give(name.encode()))
+                m.call("FUN_0070ff60", at, m.give(DIRECTORY.encode()), m.give(name.encode()))
             else:
-                m.call("FUN_006fc3d0", at, m.give(name.encode()))
+                m.call("FUN_00713b80", at, m.give(name.encode()))
     except Stuck as e:
         text = str(e).split(" at ")[0]          # not the place: ours has others
         return {"stopped": text}, m
@@ -644,7 +644,7 @@ def main() -> int:
     bad = 0
     stopped: dict[str, int] = {}
     if args.install:
-        root = game.THIS.orig
+        root = game.ORIG
         files = {str(p.relative_to(root)).replace("/", "\\"): File(p.read_bytes(), wd._filetime(p))
                  for p in wd._search(root) if p.name != ".ok"}      # (make import's own mark)
         got = [run(orig, side, files, [], {}) for side in (False, True)]

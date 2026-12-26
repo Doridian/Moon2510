@@ -169,7 +169,7 @@ public:
     }
 
     // Let go of, another's text shared, a text copied in, the characters
-    void FUN_0051a310();
+    void FUN_00439bf0();
     ByteText *assign_called(const ByteText *other);
 
     Buffer *buffer;
@@ -264,7 +264,7 @@ static __forceinline void assign_text(ByteText &to, const char *text, unsigned l
     buffer->text[length] = 0;
 }
 
-// Lost Souls' other string, for what is shown: the same in UTF-16. Where the
+// The other string, for what is shown: the same in UTF-16. Where the
 // two have the same code the linker kept one of it.
 class WideText {
 public:
@@ -516,7 +516,7 @@ extern "C" int (__stdcall *g_look_up_function)(ByteText *out, const char *key);
 // A text in the code page's bytes, size of them at most
 extern "C" void __stdcall wide_to_bytes(char *out, const WCHAR *text, int size);
 
-// Lost Souls' texts are UTF-16: the function's own type changes once all its
+// The texts are UTF-16: the function's own type changes once all its
 // callers do, and until then this has the cast for those that have
 static __forceinline int look_up_text(WideText *out, const char *key)
 {

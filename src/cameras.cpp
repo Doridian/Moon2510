@@ -88,7 +88,7 @@ extern "C" int g_tile_under_mouse_layer;  // and the layer
 extern "C" int g_view_cursor;           // the cursor: 0x24 for the views'
 // Where each button was pressed on the map; field_4: 0xfffe while it isn't
 extern "C" Position g_left_pressed_tile;  // the left one,
-extern "C" Position DAT_00a3d1d2;       // the third,
+extern "C" Position DAT_00a5e3ac;       // the third,
 extern "C" Position g_right_pressed_tile;  // the right one
 
 // Two static positions, made the first time and the bit set (their
@@ -147,7 +147,7 @@ extern "C" int mouse_over_map()
         int view = view_at(g_mouse_position / 8, g_mouse_position_y / 8);
         if (buttons & 1 && g_left_pressed_tile.z != 0xfffe)
             view = 3;
-        if (buttons & 0x10 && DAT_00a3d1d2.z != 0xfffe)
+        if (buttons & 0x10 && DAT_00a5e3ac.z != 0xfffe)
             view = 3;
         if (((buttons & 2 && g_right_pressed_tile.z != 0xfffe) || view >= 0)
             && (!g_focus_window || !g_focus_has_mouse)) {

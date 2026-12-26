@@ -15,7 +15,7 @@
 #include "console.h"
 #include "builder.h"
 #include "vehicle.h"
-#include "vehicle731b44.h"
+#include "harvester.h"
 #include "carrier.h"
 #include "transporter.h"
 #include "spans.h"
@@ -56,14 +56,14 @@ extern "C" int drag_follows_camera();   // whether it's as the camera shows it (
 
 // By cell, players' bits (a player's at its +0x30); whether a set one says that
 // the player sees the cell or, as g_unseen_cells's, that he doesn't isn't settled
-extern "C" WORD DAT_00769f70[GRID_WIDTH][GRID_WIDTH];
+extern "C" WORD DAT_0078b108[GRID_WIDTH][GRID_WIDTH];
 
 // By tile: the terrain's kinds, bits 0 to 2; 1 is where an order's place can't
 // be (OrderMarks::keep_possible_tiles)
 extern "C" BYTE g_terrain_kinds[256][256];
 
 // The deleting destructors' vtables
-class Class_00736788 { public: static const Vftable vftable; };
+class Class_00752bd0 { public: static const Vftable vftable; };
 
 // The mark of a tile
 static __forceinline void set_mark(int x, int y, int layer, int mark)
@@ -296,7 +296,7 @@ OrderMarks *OrderMarks::construct()
     shown_tiles.bottom = 0;
     construct_array(&reaches);
     construct_array(&units);
-    set_vftable(this, &Class_00736788::vftable);
+    set_vftable(this, &Class_00752bd0::vftable);
     calls_to_refresh = 0;
     building_entry = -1;
     order_step = STEP_NONE;
@@ -320,7 +320,7 @@ OrderMarks *OrderMarks::construct()
 
 void OrderMarks::destruct()
 {
-    set_vftable(this, &Class_00736788::vftable);
+    set_vftable(this, &Class_00752bd0::vftable);
     destroy_array(&units, &OrderedUnitMarksArrayBase::vftable);
     destroy_array(&reaches, &BuildingReachArrayBase::vftable);
     ::let_go(builder);
@@ -1253,7 +1253,7 @@ void OrderMarks::mark_ground_bits(int on)
     int bottom = (edges.bottom - 1) >> 2;
     for (int cell_y = top; cell_y <= bottom; cell_y++)
         for (int cell_x = left; cell_x <= right; cell_x++)
-            if (!(DAT_00769f70[cell_y][cell_x] & marked_part->player->player_bit)) {
+            if (!(DAT_0078b108[cell_y][cell_x] & marked_part->player->player_bit)) {
                 RECT cell;
                 cell.left = cell_x * 4;
                 cell.top = cell_y * 4;
@@ -1990,7 +1990,7 @@ OrderedUnitMarksArray *OrderedUnitMarksArray::deleting_destructor(unsigned flags
 
 OrderMarks *OrderMarks::deleting_destructor(unsigned flags)
 {
-    set_vftable(this, &Class_00736788::vftable);
+    set_vftable(this, &Class_00752bd0::vftable);
     destroy_array(&units, &OrderedUnitMarksArrayBase::vftable);
     destroy_array(&reaches, &BuildingReachArrayBase::vftable);
     ::let_go(builder);

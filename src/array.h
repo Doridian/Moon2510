@@ -61,7 +61,7 @@ struct VehicleArrayBase {
 
 // An element let go of: its object released, out of line (__thiscall on the
 // element; called as __fastcall, the element in ECX)
-extern "C" void __fastcall FUN_00497010(CountedObject **element);
+extern "C" void __fastcall FUN_004048d0(CountedObject **element);
 
 // Their arrays' base, by its vtable, which the destructor stores
 class HeldObjectArrayBase { public: static const Vftable vftable; };
@@ -102,7 +102,7 @@ private:
     static void let_go(CountedObject **elements, int count)
     {
         for (; count; count--, elements++)
-            FUN_00497010(elements);
+            FUN_004048d0(elements);
     }
 };
 
@@ -115,7 +115,7 @@ public:
     virtual int write(Stream *stream);
     virtual TransportArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    TransportArray *construct();        // the constructor, inline in the first game
+    TransportArray *construct();        // the constructor
 
     static const Vftable vftable;
 
@@ -417,7 +417,6 @@ public:
     virtual CountedObjectArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     void destruct();                    // the destructor, out of line
-    CountedObjectArray *base_deleting_destructor(unsigned flags);  // the template's deleting destructor
 
     static const Vftable vftable;
 
@@ -473,7 +472,7 @@ extern "C" BYTE g_resources[256][256];
 // By tile, y first: bits 0 to 3 the ground's kind, three bits a layer from
 // 12 on what stands there, one a layer from 18 the tunnels'
 extern "C" DWORD g_tiles[256][256];
-// By cell, in the two layers (0 and 1, as IsPointLocated_450 and
+// By cell, in the two layers (0 and 1, as IsPointLocated_531 and
 // CreateArtefact take them): the bits of the players who don't see it
 extern "C" WORD g_unseen_cells[2][GRID_WIDTH][GRID_WIDTH];
 

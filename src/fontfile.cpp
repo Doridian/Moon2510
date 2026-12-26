@@ -1,4 +1,4 @@
-// A font made as a file with fonts has it (GameFont::load), rewritten in Lost Souls
+// A font made as a file with fonts has it (GameFont::load),
 // for characters of UTF-16: Windows says how wide each is and, for that takes
 // long, the widths are kept in files of the data directory's FontsCache.
 #include <windows.h>
@@ -14,8 +14,8 @@ extern "C" HINSTANCE g_instance;        // the texts' module
 extern "C" WCHAR *g_text_characters_room;  // room for a text's characters,
 extern "C" int g_text_room_length;      // and for how many
 extern "C" const char g_use_fonts_cache_name[]; // the setting: whether the widths are kept
-extern "C" const char LSDAT_00771494[]; // the files they are kept in,
-extern "C" const char LSDAT_007714a8[]; // and a new one's name
+extern "C" const char DAT_00771494[]; // the files they are kept in,
+extern "C" const char DAT_007714a8[]; // and a new one's name
 
 enum {
     CHARACTERS = 0x10000,
@@ -31,7 +31,7 @@ extern "C" int __stdcall read_font_widths(int *widths, short height, short weigh
     ByteText name;
     name.buffer = 0;
     name.init();
-    int search = g_index.find_first(LSDAT_00771494, &name);
+    int search = g_index.find_first(DAT_00771494, &name);
     if (search >= 0) {
         do {
             ObjectStream stream;
@@ -82,7 +82,7 @@ extern "C" void __stdcall write_font_widths(const int *widths, short height, sho
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof *file);
     Stream *opened = 0;
     if (file) {
-        g_index.next_numbered_name(&name, LSDAT_007714a8);
+        g_index.next_numbered_name(&name, DAT_007714a8);
         opened = file->construct_opened(name.buffer->text, MODE_WRITE);
     }
     stream.construct_on(opened);

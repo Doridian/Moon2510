@@ -20,11 +20,11 @@ extern "C" int __stdcall start_game(const GameStart *settings);
 
 // The random numbers, the same on every machine
 extern "C" int g_second_random_state;
-extern "C" int LSDAT_00775eb0;
+extern "C" int DAT_00775eb0;
 extern "C" int g_land_random_state;
-extern "C" int LSDAT_00775eb8;
-extern "C" int LSDAT_00775ebc;
-extern "C" int LSDAT_00775ec0;
+extern "C" int DAT_00775eb8;
+extern "C" int DAT_00775ebc;
+extern "C" int DAT_00775ec0;
 
 // The machines' ticks and what they send each other for them: a run of globals
 // (src/turnqueue.cpp has them one by one), cleared here together
@@ -131,11 +131,11 @@ extern "C" int __stdcall start_network_game(GameStart *start, int host)
     forget_objects_by_number();
     g_random_state = 1;
     g_second_random_state = 1;
-    LSDAT_00775eb0 = 1;
+    DAT_00775eb0 = 1;
     g_land_random_state = 1;
-    LSDAT_00775eb8 = 1;
-    LSDAT_00775ebc = 1;
-    LSDAT_00775ec0 = 1;
+    DAT_00775eb8 = 1;
+    DAT_00775ebc = 1;
+    DAT_00775ec0 = 1;
     int i;
     for (i = 0; i < 15; i++) {
         int kind = start->place_values[i] & 0x1f;

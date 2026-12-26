@@ -38,10 +38,9 @@ proves little, and hand-check or equivcheck to the last bit is the proof.
 Read the `only` lines too (they need --all): most are a value one side has under
 another name or in a function it calls, but a rounding that's really missing can
 end up there, when its terms aren't known to be the same (the camera's angle in
-Lost Souls' 0x6057c0, which only `equivcheck.py --exact` showed).
+0x6057c0, which only `equivcheck.py --exact` showed).
 
-What was read and is right goes into config/floatcheck.tsv (Lost Souls':
-config/lostsouls/floatcheck.tsv): address, `*`, why.
+What was read and is right goes into config/floatcheck.tsv: address, `*`, why.
 """
 from __future__ import annotations
 
@@ -71,7 +70,7 @@ import game  # noqa: E402
 import names as ours  # noqa: E402
 import tellcheck  # noqa: E402
 
-KNOWN = game.THIS.config / "floatcheck.tsv"
+KNOWN = game.CONFIG / "floatcheck.tsv"
 M32 = 0xFFFFFFFF
 WAYS_IN = 24                # how many states a place is looked at with
 DEEP = 60                   # a tree deeper than that isn't followed on (a loop unrolled)

@@ -18,7 +18,7 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
 make setup      # the commit hook, the venv; prints the Ghidra and JDK found
 make import     # your Steam install into orig-lostsouls/, sha1-checked (or GAME=/path)
-make analyze    # the Ghidra project and build/map/ (~3 minutes the first time)
+make analyze    # the Ghidra project and build/lostsouls/map/ (~3 minutes the first time)
 ```
 
 ## The one rule that can't bend
@@ -48,6 +48,8 @@ Open an issue saying what you take, so two people don't do the same work:
 - **Try it on other machines**: graphics cards by other makers with Vulkan,
   other distributions, several monitors.
 - **Films, and a Windows build** (docs/PORT.md): nobody has begun either.
+- **Improving what's there** (docs/IMPROVING.md): structure and speed, ranked, with what each
+  gains and risks.
 
 ## Making a change
 
@@ -56,7 +58,8 @@ Open an issue saying what you take, so two people don't do the same work:
    `make export-names`. Write the evidence for every name
    (docs/ANALYSIS.md, "Naming things"; docs/NAMING.md for names of ours).
 3. `make symbols-check selftest` (and `make regions-check` if you touched
-   regions, `make typecheck` if you touched `tools/`).
+   regions, `make typecheck` if you touched `tools/`, `make lint` for any code:
+   docs/LINTING.md).
 4. Commit on a branch, open a pull request against `main`. Keep one topic
    (one class, one subsystem) per pull request, so they merge without
    conflicts. `symbols.tsv` is one line per address, sorted, so parallel
@@ -67,6 +70,6 @@ Open an issue saying what you take, so two people don't do the same work:
 CLAUDE.md is written for you. In short: read docs/ANALYSIS.md, take one
 narrow topic, put evidence beside every name, never commit anything of
 the game, run the checks, and say in the pull request what you
-couldn't establish. The project in `ghidra/` is opened with
+couldn't establish. The project in `ghidra-lostsouls/` is opened with
 `tools/genv.py`'s `Program()` (pyghidra). Put drafts in `scratch/`,
 which git ignores.

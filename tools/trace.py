@@ -62,9 +62,9 @@ class Object(NamedTuple):
     x: int              # +0x28, in 256ths of a tile
     y: int
     z: int              # the top 3 bits the layer
-    field_2e: int
-    field_2f: int
-    field_30: int
+    heading: int
+    tilt: int
+    roll: int
     unit: int           # 1: a unit or a building; the fields below are theirs
     hp: int
     shield: int
@@ -83,16 +83,16 @@ class Object(NamedTuple):
 
 
 class Tick(NamedTuple):
-    world: int          # DAT_00767a50, the world tick counter
-    other: int          # DAT_00767b3c, counted instead when the state is above 2
-    state: int          # DAT_00745420
-    random0: int        # DAT_00757134
-    random1: int        # DAT_00757138
-    random2: int        # DAT_0075713c
+    world: int          # DAT_00788bc4, the world tick counter
+    other: int          # DAT_00788cc0, counted instead when the state is above 2
+    state: int          # DAT_00763cf8
+    random0: int        # DAT_00775ea8
+    random1: int        # DAT_00775eac
+    random2: int        # DAT_00775eb4
     n_players: int
     n_objects: int      # the live objects in every level's cells
     object_hash: int    # FNV-1a over the players' and objects' records
-    races: bytes        # each player's race, by number (DAT_00767a6c); NO_PLAYER for none
+    races: bytes        # each player's race, by number (DAT_00788be0); NO_PLAYER for none
     cells: bytes        # the current level's cells: x0, y0, x1, y1
     body: bytes = b""   # the players' and objects' records, as written
 
@@ -250,7 +250,7 @@ def cmd_show(args: argparse.Namespace) -> int:
                   f" at {p.current} ({p.research:08x})")
         for o in t.objects:
             print(f"  {o.key()}: at {o.x:#06x},{o.y:#06x},{o.z:#06x}"
-                  f" {o.field_2e:02x}{o.field_2f:02x}{o.field_30:02x} hp {o.hp}"
+                  f" {o.heading:02x}{o.tilt:02x}{o.roll:02x} hp {o.hp}"
                   + (f" shield {o.shield} temperature {o.temperature} electronics"
                      f" {o.electronics} ammo {o.ammo} command {o.command:#x}"
                      f" ({o.commands} in turn, at {o.command_at}, bits {o.command_bits:#x})"

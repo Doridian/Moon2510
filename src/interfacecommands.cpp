@@ -4,7 +4,7 @@
 #include "string.h"
 #include "console.h"
 
-extern "C" int LSDAT_00a5e3f8;          // whether all are
+extern "C" int DAT_00a5e3f8;          // whether all are
 
 extern "C" const char g_game_interface_create_name[], g_game_interface_scheme_name[],
     g_game_interface_ground_name[], g_game_interface_panel_name[];
@@ -46,5 +46,5 @@ extern "C" void add_interface_commands()
         added = Command().add_int(g_interface_wheel_zoom_factor_name,
                                   g_interface_wheel_zoom_factor)->limits(1, 100)
                     ->add();
-    LSDAT_00a5e3f8 = added != 0;
+    DAT_00a5e3f8 = added != 0;
 }

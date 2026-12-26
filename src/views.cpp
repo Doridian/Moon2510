@@ -188,22 +188,6 @@ extern "C" void __stdcall pause_and_show(int pause)
         g_interface->show_pause(pause, 0);
 }
 
-// The middle of the view, or of the screen
-extern "C" RECT __stdcall centred_in_view(const SIZE *size, int screen)
-{
-    RECT rect;
-    if (!screen && g_view_layout == 4) {
-        rect.left = (g_views[0]->right + g_views[0]->left - size->cx) / 2;
-        rect.top = (g_views[0]->bottom + g_views[0]->top - size->cy) / 2;
-    } else {
-        rect.left = (g_screen_width - size->cx) / 2;
-        rect.top = (g_screen_height - size->cy) / 2;
-    }
-    rect.right = size->cx + rect.left;
-    rect.bottom = size->cy + rect.top;
-    return rect;
-}
-
 extern "C" int __stdcall end_game_with_text(const WCHAR *text)
 {
     if (!text) {
@@ -340,6 +324,15 @@ void MapScroller::set_texture(Texture *texture, int scale)
     ((Dialog *)parent())->remove_child(old);
     cover(map_image);
     ImageControl *image = map_image;
+#ifdef PORT
+    if (moon_minimap_is_live()) {
+        ImageParts one = { 1, 1, 1 };
+        ShownPart whole = { 0, 1, 0, 1 };
+        image->change_image(moon_minimap_texture(image->screen_place.right - image->screen_place.left),
+                            &whole, &one);
+        return;
+    }
+#endif
     part.right = (float)(image->screen_place.right - image->screen_place.left)
                      / (texture->texture_images.elements->width * scale);
     part.bottom = (float)(image->screen_place.bottom - image->screen_place.top)

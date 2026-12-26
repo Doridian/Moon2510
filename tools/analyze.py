@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """The Ghidra project, rebuilt from the executable and config/ (make analyze).
 
-1. Import orig/Earth2150.exe into ghidra/e2150 and run Ghidra's analysis
+1. Import orig-lostsouls/LostSouls.exe into ghidra-lostsouls/lostsouls and run Ghidra's analysis
    (headless, ~3 minutes), unless the project exists (--fresh redoes it).
 2. Functions at every pointer into .text that has none: the hand-written
    asm's table and the game's callbacks (--no-pointers skips it).
 3. Function ID's names inside the game region dropped (false positives),
    then config/symbols.tsv applied: functions created, our names set.
 4. Each vtable in config/classes.tsv labelled `<class>::vftable`.
-5. The map written to build/map/ (tools/map.py).
+5. The map written to build/lostsouls/map/ (tools/map.py).
 
-ghidra/ and build/ are ignored by git: anyone with the game rebuilds them,
+ghidra-lostsouls/ and build/ are ignored by git: anyone with the game rebuilds them,
 and only config/ (our names, with evidence) is shared.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 def import_and_analyze() -> None:
     if not genv.ORIG_EXE.exists():
-        genv.die("no orig/Earth2150.exe: run make import")
+        genv.die("no orig-lostsouls/LostSouls.exe: run make import")
     if genv.PROJECT_DIR.exists():
         shutil.rmtree(genv.PROJECT_DIR)
     genv.PROJECT_DIR.mkdir(parents=True)

@@ -89,6 +89,36 @@ static __forceinline int angle_of(int x, int y)
     return 0x100 - g_arc_tangents[x * 256 / y];
 }
 
+// The same from a point to another. Not by the one above: the compiler would keep
+// its values in other registers than the original does
+static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
+{
+    int x = to_x - from_x;
+    int y = to_y - from_y;
+    if (!y)
+        return x < 0 ? 0xc0 : 0x40;
+    if (!x)
+        return -(y >= 0) & 0x80;
+    if (x > 0) {
+        if (y > 0) {
+            if (x > y)
+                return g_arc_tangents[y * 256 / x] + 0x40;
+            return 0x80 - g_arc_tangents[x * 256 / y];
+        }
+        if (x > -y)
+            return 0x40 - g_arc_tangents[-(y * 256 / x)] & 0xff;
+        return g_arc_tangents[-(x * 256 / y)] + 0x100;
+    }
+    if (y > 0) {
+        if (-x > y)
+            return 0xc0 - g_arc_tangents[-(y * 256 / x)];
+        return g_arc_tangents[-(x * 256 / y)] + 0x80;
+    }
+    if (x < y)
+        return g_arc_tangents[y * 256 / x] + 0xc0;
+    return 0x100 - g_arc_tangents[x * 256 / y];
+}
+
 // The angle up a slope: how much higher, and how far
 static __forceinline int slope_of(int up, int far_off)
 {

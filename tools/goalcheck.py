@@ -64,7 +64,7 @@ class Machine:
         self.entry = loaded.entry if loaded else orig.named[name]
         self.uc = uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
         code = loaded.code if loaded else [(self.entry, orig.read(self.entry, orig.exe.sizes[self.entry]))]
-        lo, hi = game.THIS.image
+        lo, hi = game.IMAGE
         uc.mem_map(lo, hi - lo + 0xFFF & ~0xFFF)
         self.spans: list[tuple[int, int]] = []
         for at, data in code:
@@ -245,8 +245,6 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=400)
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
-    if game.THIS is game.FIRST:
-        raise SystemExit("goalcheck: MOON_GAME=lostsouls: its addresses are Lost Souls'")
     orig = equivcheck.Original()
     types = types_of(names.source(game.ROOT / "src" / OBJ.replace(".obj", ".cpp")))
     bad = stopped = 0

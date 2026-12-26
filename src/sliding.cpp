@@ -1,6 +1,5 @@
-// The windows' sliding as Lost Souls has it: a window can start from this far
-// off the edge, and go along with another (the two steps were in
-// src/windows.cpp).
+// The windows' sliding: a window can start from this far
+// off the edge, and go along with another.
 #include <windows.h>
 #include "controls.h"
 

@@ -302,8 +302,8 @@ extern "C" int __stdcall read_looks_file(const char *file)
 
 // --- the setting ------------------------------------------------------------------------
 
-// The key the first game had its setting in, to keep every file's fonts, is
-// opened; nothing is read from it any more and no fonts are kept
+// The key of an old setting, to keep every file's fonts, is opened; nothing is
+// read from it any more and no fonts are kept
 extern "C" void open_font_setting_key()
 {
     SettingsKey key(ResourceText(0x1f37).chars());
