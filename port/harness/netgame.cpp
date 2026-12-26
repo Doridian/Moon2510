@@ -656,7 +656,8 @@ bool net_game_draws()
 {
     static const DWORD between = number("MOON_NET_DRAWN", 0);
     static DWORD drawn;
-    if (!between || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING))
+    static const bool alone = getenv("MOON_COMPUTERS") != 0;
+    if (!between || g_view_layout >= 4 || (!alone && !(g_turn_flags & TURNS_RUNNING)))
         return true;
     DWORD now = GetTickCount();
     if (now - drawn < between)
@@ -736,9 +737,67 @@ static void choose_map(Dialog *page, int line, const char *wanted)
     page->message(0x11, MAPS_ID, line);
 }
 
+// The kind, the map and the boxes that $MOON_NET_KIND and the others name
+static void choose_all(Dialog *page, int map, const char *map_file)
+{
+    static const int kind = number("MOON_NET_KIND", -1);
+    ComboBox *kinds = (ComboBox *)page->control(KINDS_ID);
+    for (int i = 0; kind >= 0 && i < kinds->list->texts.count; i++) {
+        std::string line = platform::utf8_of(kinds->list->texts.elements[i].chars());
+        say(("kind of game " + std::to_string(i) + ": " + line + "\n").c_str());
+    }
+    if (kind >= 0) {
+        kinds->select_line(kind);
+        page->message(5, KINDS_ID, kind);
+        say_choices(page);
+    }
+    choose_map(page, map, map_file);
+    choose_boxes(page);
+}
+
+// A skirmish's page, for the games of computer players ($MOON_COMPUTERS, port/harness/computers.cpp):
+// chosen in the same way, then started
+static Dialog *g_alone;
+
+extern "C" int __stdcall __real_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param);
+extern "C" int __stdcall __wrap_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
+{
+    enum { OPENED = 1, CLOSED = 2 };
+    int result = __real_skirmish_setup_procedure(page, message, id, param);
+    static const bool wanted = getenv("MOON_COMPUTERS") != 0;
+    if (wanted && message == OPENED)
+        g_alone = page;
+    else if (message == CLOSED)
+        g_alone = 0;
+    return result;
+}
+
+static void start_alone_in_time()
+{
+    static int frames;
+    if (!g_alone || ++frames < 30)      // (it opens by degrees)
+        return;
+    Dialog *page = g_alone;
+    if (frames == 30) {
+        for (int line = 0; line < g_game_setup.map_ids.count; line++) {
+            ByteText name;
+            name.init();
+            g_index.name_of_id(&name, &g_game_setup.map_ids.elements[line]);
+            say(("map " + std::to_string(line) + ": " + name.buffer->text + "\n").c_str());
+            name.release();
+        }
+        choose_all(page, number("MOON_NET_MAP", -1), getenv("MOON_NET_MAP_FILE"));
+    } else if (frames == 60) {
+        g_alone = 0;
+        say("the skirmish starts\n");
+        page->message(0, 0x109, 0);
+    }
+}
+
 // Each frame, on the main thread
 void net_game_frame()
 {
+    start_alone_in_time();
     watch_the_turns();
     look_at_effects();
     play_by_chance();
@@ -755,19 +814,7 @@ void net_game_frame()
         return;
     if (!chosen) {
         chosen = true;
-        static const int kind = number("MOON_NET_KIND", -1);
-        ComboBox *kinds = (ComboBox *)page->control(KINDS_ID);
-        for (int i = 0; kind >= 0 && i < kinds->list->texts.count; i++) {
-            std::string line = platform::utf8_of(kinds->list->texts.elements[i].chars());
-            say(("kind of game " + std::to_string(i) + ": " + line + "\n").c_str());
-        }
-        if (kind >= 0) {
-            kinds->select_line(kind);
-            page->message(5, KINDS_ID, kind);
-            say_choices(page);
-        }
-        choose_map(page, map, late ? 0 : map_file);
-        choose_boxes(page);
+        choose_all(page, map, late ? 0 : map_file);
         return;
     }
     // The start puts out whoever has no place, which happens when the map has fewer
