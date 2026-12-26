@@ -44,8 +44,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: What the setup's messages are packed with
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ zlib1g-dev
+      - name: The libraries whose headers the port takes
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ libgl-dev zlib1g-dev
       - name: What other machines send, good and changed (docs/NETPLAY.md, "What's checked")
         run: python3 tools/setup_check.py
       - name: Whole network games' turns, and each mend of the queue shown
