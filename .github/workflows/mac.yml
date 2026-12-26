@@ -83,6 +83,19 @@ jobs:
         run: |
           make address-check CXX=clang++
           python3 -I tools/setup_check.py --cxx clang++
+
+  hub:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: port/net/hub/go.sum
       - name: The hub's own tests
-        if: '!cancelled()'
-        run: cd port/net/hub && go vet ./... && go test -count=1 .
+        run: |
+          sudo ifconfig lo0 alias 127.0.0.2     # (Linux has all of 127/8 by itself)
+          cd port/net/hub && go vet ./... && go test -count=1 .

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <ftw.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 int failures;
 std::string test_directory;
