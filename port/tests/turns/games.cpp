@@ -545,6 +545,10 @@ std::string Game::wrong()
         }
     if (!complaint.empty())
         return complaint;
+    for (auto &machine : machines)
+        if (machine->shown_by_thread)
+            return text("machine %d's receiving thread shows texts or gives orders, %d times", machine->number,
+                        machine->shown_by_thread);
     if (hostile >= 0 && (host_changed || hostile == 0))
         return "";                          // what it says may count: they needn't agree
     Machine *before = 0;
