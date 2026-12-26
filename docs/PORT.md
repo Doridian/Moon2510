@@ -210,9 +210,14 @@ MOON_USER=DIRECTORY build/lostsouls/port/g++/moon2510 --install orig-lostsouls
 
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
 undefined, writes that as assembly (`tools/port_link.py`) and links again
-until nothing is. **It doesn't need the game**: a machine that never had it
-builds the same program. Python, gdb (it reads the types' layouts), gcc with
-the C library's headers for 32 bits, Go and the libraries' headers do.
+until nothing is. Only what changed is compiled, and what another worktree has
+compiled already is taken from there (docs/HOOK.md, "What is compiled again").
+The objects name their sources from the repository's root (`./src/unit.cpp`), so
+start gdb there, or tell it `set substitute-path . DIRECTORY`.
+
+**It doesn't need the game**: a machine that never had it builds the same
+program. Python, gdb (it reads the types' layouts), gcc with the C library's
+headers for 32 bits, Go and the libraries' headers do.
 
 The 32 bits are the original's: every address of its data counts 4 bytes a
 pointer. So the compiler is asked for the size of each global, and for the place of

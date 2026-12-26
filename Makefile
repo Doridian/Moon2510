@@ -383,6 +383,7 @@ selftest: guard names-check symbols-check objects-check hooks-check pairs-check 
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
+	python3 -I tools/objcache_test.py
 	python3 -I tools/shaders.py check
 	python3 -I tools/port_facts.py form
 
