@@ -525,6 +525,11 @@ different game (docs/PLATFORM.md, "Numbers").
   the saved games, both battles and the 98 minutes a person played are the
   original's, tick for tick. It goes with `-ffp-contract=off`: ARM would else
   multiply and add in one step, rounded once.
+- A constant worked out from `float`s, `1.0f / 30`, is a `float` to VC6 and gcc and
+  a `double` to clang. Turning the view with the mouse came out otherwise so.
+  Where the two aren't the same number, `src/` says `(float)(1.0f / 30)`: the
+  editor, the globe, the light, the wind's sound and others, none in the simulation.
+  `0.2f + 0.05f` is the one the original has as a `double`.
 - A `float` made a 32-bit `int` that has no such value: the original's `_ftol`
   makes 64 bits and takes the lower half, which is 0 for a NaN, an infinity and
   what's beyond 64 bits too. A plain `(int)` gives 0x80000000 there, by both

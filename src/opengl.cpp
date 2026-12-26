@@ -1104,7 +1104,7 @@ extern "C" void __stdcall opengl_set_gamma(float red, float green, float blue)
     green = 1 / green;
     blue = 1 / blue;
     for (int i = 0; i < 255; i++) {
-        float level = i * (1 / 255.0f);
+        float level = i * (float)(1 / 255.0f);
         ramp[0][i] = gamma_level(level, red);
         ramp[1][i] = gamma_level(level, green);
         ramp[2][i] = gamma_level(level, blue);

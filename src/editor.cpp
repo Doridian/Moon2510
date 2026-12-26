@@ -598,8 +598,8 @@ extern "C" void open_players_window()
     int width = 200;
     if (players > 8)
         width = 400;
-    place.right = (int)(g_screen_width * width * (1.0f / 640));
-    place.bottom = (int)(g_screen_height * 250 * (1.0f / 480));
+    place.right = (int)(g_screen_width * width * (float)(1.0f / 640));
+    place.bottom = (int)(g_screen_height * 250 * (float)(1.0f / 480));
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     window = window ? window->construct_made(0x10400801, &place, 0) : 0;
     window->set_procedure(players_window_procedure, players, 1, 0);

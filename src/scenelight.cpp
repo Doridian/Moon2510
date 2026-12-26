@@ -90,7 +90,7 @@ extern "C" void set_day_light()
             break;
         }
     }
-    double along = time * (1.0f / PART);
+    double along = time * (float)(1.0f / PART);
 
     between(g_ambient_light, g_ambient_light_colours, part, next, along);
     g_scene_ambient_light = g_ambient_light;

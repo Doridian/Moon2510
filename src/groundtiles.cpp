@@ -111,7 +111,7 @@ void Painting::next(int corner)
 // One of so many tiles, by chance
 static __forceinline WORD any_of(const WORD *tiles, int count)
 {
-    return tiles[-(int)((land_random() - 1) * count * (-1.0f / 0x7fff))];
+    return tiles[-(int)((land_random() - 1) * count * (float)(-1.0f / 0x7fff))];
 }
 
 // A corner of another kind (-1: the one it has, and another tile for its

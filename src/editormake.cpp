@@ -194,7 +194,7 @@ static __forceinline void make_random_level(int width, int height)
     int count = tiles_for_corners(corners, 0, tiles, 0);
     for (int y = edges.top + 1; y <= edges.bottom - 2; y++)
         for (int x = edges.left + 1; x <= edges.right - 2; x++)
-            g_cell_tiles[y][x] = tiles[(int)((float)(land_random() - 1) * count * (1 / 32767.0f))];
+            g_cell_tiles[y][x] = tiles[(int)((float)(land_random() - 1) * count * (float)(1 / 32767.0f))];
 }
 
 int MapEditor::make_windows(int width, int height, int random)

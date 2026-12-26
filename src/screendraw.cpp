@@ -562,7 +562,7 @@ static __forceinline void fill(const RECT &place, DWORD colour, float z)
 
 static __forceinline float shaken(float place, float by)
 {
-    return (0x80 - rand() % 0x100) * by * (1 / 2304.0f) + place;
+    return (0x80 - rand() % 0x100) * by * (float)(1 / 2304.0f) + place;
 }
 
 // A view of the game drawn; object: what's under the mouse
@@ -697,11 +697,11 @@ static __forceinline void keep_time(__int64 time)
             if (g_last_frame_times[(g_first_frame_index + i) % 4] >= longest)
                 longest = g_last_frame_times[(g_first_frame_index + i) % 4];
         g_first_frame_index = (g_first_frame_index + 1) % 4;
-        if (longest > 1 / 12.0f) {
+        if (longest > (float)(1 / 12.0f)) {
             g_draw_distance -= 0.25f;
             return;
         }
-        if (longest >= 1 / 18.0f)
+        if (longest >= (float)(1 / 18.0f))
             return;
     }
     g_draw_distance += 0.25f;

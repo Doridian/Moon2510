@@ -1184,7 +1184,7 @@ extern "C" int prepare_seen_cells()
             }
             if (g_draws_cloud_shadows)
                 g_shown_corners.elements[cell].sunlight = (510.0f - g_cell_darkness[(int)y >> 2][(int)x >> 2])
-                    * g_shown_corners.elements[cell].sunlight * (1 / 510.0f);
+                    * g_shown_corners.elements[cell].sunlight * (float)(1 / 510.0f);
             g_cell_looks.elements[cell].light.parts[0] = 0.0f;
             g_cell_looks.elements[cell].light.parts[1] = 0.0f;
             g_cell_looks.elements[cell].light.parts[2] = 0.0f;
@@ -1242,7 +1242,7 @@ extern "C" int prepare_seen_cells()
                         average += brightness(cell + 1);
                         average += brightness(cell - 1);
                         average += brightness(cell);
-                        average *= 1 / 9.0f;
+                        average *= (float)(1 / 9.0f);
                         if (average >= largest)
                             average = largest;
                         brightness(cell) = average;
@@ -1494,7 +1494,7 @@ extern "C" void find_cell_fog()
                         average += FOG(cell - g_drawn_row_length);
                         average += FOG(cell - g_drawn_row_length - 1);
                         average += FOG(cell);
-                        average *= 1 / 9.0f;
+                        average *= (float)(1 / 9.0f);
                         FOG(cell) = average;
                     }
                 }

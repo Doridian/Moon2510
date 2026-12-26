@@ -1959,18 +1959,18 @@ extern "C" void __stdcall tick_view_controls(int ticks)
         if (mouse_dragged(2, &from_x, &from_y)) {
             int view = view_at(from_x, from_y);
             if (view >= 0) {
-                turn_view(view, (x - from_x) * (1.0f / 30));
+                turn_view(view, (x - from_x) * (float)(1.0f / 30));
                 if (x != from_x) {
                     x = from_x;
                     g_view_cursor = 3;
                 }
                 if (buttons & 1) {
-                    change_view_distance(view, (y - from_y) * (1.0f / 30));
+                    change_view_distance(view, (y - from_y) * (float)(1.0f / 30));
                     y = from_y;
                     tilt_view(view, 0);
                 } else {
                     change_view_distance(view, 0);
-                    tilt_view(view, (y - from_y) * (1.0f / 30));
+                    tilt_view(view, (y - from_y) * (float)(1.0f / 30));
                     y = from_y;
                 }
             }
@@ -1979,7 +1979,7 @@ extern "C" void __stdcall tick_view_controls(int ticks)
             int view = view_at(from_x, from_y);
             if (view >= 0) {
                 tilt_view(view, 0);
-                change_view_distance(view, (y - from_y) * (1.0f / 30));
+                change_view_distance(view, (y - from_y) * (float)(1.0f / 30));
                 y = from_y;
             }
         }

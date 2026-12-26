@@ -229,8 +229,8 @@ void MapEditor::roughen_kinds(float smooth)
             g_terrain_kinds[y][x] &= ~8;
     for (y = level->edges.top; y < level->edges.bottom - 1; y += 8)
         for (x = level->edges.left; x < level->edges.right - 1; x += 8) {
-            int at_x = x + (int)(land_random() * (8 / 32767.0f));
-            int at_y = y + (int)(land_random() * (8 / 32767.0f));
+            int at_x = x + (int)(land_random() * (float)(8 / 32767.0f));
+            int at_y = y + (int)(land_random() * (float)(8 / 32767.0f));
             if (at_x < level->edges.right - 1 && at_y < level->edges.bottom - 1)
                 g_terrain_kinds[at_y][at_x] |= 8;
         }

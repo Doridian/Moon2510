@@ -163,7 +163,7 @@ __forceinline int MapEditor::put_with_text(const Position &tile, ByteText &text)
             return 0;
         remove_scenery_at(tile.x, tile.y);
         int random = land_random();
-        put_entry(single_names[single].names[(int)((float)single_counts[single] * random * (1 / 32767.0f))], tile, facing);
+        put_entry(single_names[single].names[(int)((float)single_counts[single] * random * (float)(1 / 32767.0f))], tile, facing);
     }
     return 1;
 }

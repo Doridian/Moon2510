@@ -101,8 +101,8 @@ extern "C" Dialog *__stdcall open_credits(Dialog *background)
     RECT place = {0, 0, 0, 0};
     int line = font_of(g_looks[LOOK_CREDITS])->line_height;
     font_of(g_looks[LOOK_CREDITS]);
-    place.left = (int)(g_screen_width * 90 * (1 / 640.0f));
-    place.top = (int)(g_screen_height * 40 * (1 / 480.0f));
+    place.left = (int)(g_screen_width * 90 * (float)(1 / 640.0f));
+    place.top = (int)(g_screen_height * 40 * (float)(1 / 480.0f));
     place.right = place.left - (int)(g_screen_width * -0.6000000000000001);
     place.bottom = place.top - (int)(g_screen_height * -0.6) / line * line + 12;
     Look *look = g_looks[0];

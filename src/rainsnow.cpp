@@ -125,7 +125,7 @@ static __forceinline void take_color(Colour &color)
     color.parts[0] *= g_colour_scale;
     color.parts[1] *= g_colour_scale;
     color.parts[2] *= g_colour_scale;
-    color.parts[3] = color.parts[3] * g_colour_scale * (1 / 255.0f);
+    color.parts[3] = color.parts[3] * g_colour_scale * (float)(1 / 255.0f);
 }
 
 static __forceinline void limit_color(Colour &color)

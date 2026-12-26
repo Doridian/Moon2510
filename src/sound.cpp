@@ -1211,7 +1211,7 @@ extern "C" void __stdcall play_frame_sounds(int start)
                 play_repeated(OWNER_RAIN, g_rain_sound.object, volume / 2, -(volume / 2));
             }
         }
-        float wind = g_current_level->wind_strength * (1.0f / 15);
+        float wind = g_current_level->wind_strength * (float)(1.0f / 15);
         if (wind != 0.0f && g_weather_volume > 0) {
             int volume = (int)(g_weather_volume * wind);
             play_repeated(OWNER_WIND, g_wind_sound.object, volume / 2, volume / 2);

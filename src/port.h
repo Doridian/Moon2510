@@ -80,4 +80,8 @@ typedef double KeptFloat;
 typedef float KeptFloat;
 #endif
 
+// A constant worked out from floats, 1 / 30.0f, is a float to VC6 and gcc and a
+// double to clang, as the standard has it. Where that isn't the same number,
+// it's written with its type: (float)(1 / 30.0f)
+
 #endif
