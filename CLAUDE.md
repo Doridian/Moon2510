@@ -44,8 +44,7 @@ The repository is public. Only our own work goes in it.
   archives), `ghidra-lostsouls/` (the analysis database), `build/`, `scratch/`.
 - No disassembly, decompiler output pasted wholesale, extracted assets,
   text from the game or its readme, or Microsoft/Intel/3dfx binaries
-  (VC6, the CRT's objects, `ijl10.dll`, Glide) in the repository. VC6
-  lives in `$VC6_DIR`, outside the tree.
+  (compilers, the CRT's objects, `ijl10.dll`, Glide) in the repository.
   Our written C++, our names and types, and our docs are what go in.
 - `tools/guard.py` (the pre-commit hook from `make setup`, and CI) refuses
   the game's files by sha1, its kinds of file, the derived directories and
@@ -125,7 +124,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   it, linters, fuzzing, cross builds. Claim what's needed, no more, give it back
   when done, and copy results out before. The own machine isn't worth a claim:
   run there directly.
-- **Nothing of the game leaves for them**, nor VC6, traces or recordings,
+- **Nothing of the game leaves for them**, nor traces or recordings,
   unless the owner of the files has said so for that machine. Sending what git
   tracks (`git ls-files -co --exclude-standard`) sends none of it.
 - The port builds without the game: `nix develop` (flake.nix) has what the
@@ -137,23 +136,16 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 
 ## Rules
 
-- **Per function, the original is the arbiter.** A decompiled function
-  matches the original's code when compiled by VC6, or is marked as an
-  equivalent non-match with its reason. Either way it gets played through
-  the hook DLL and the replay harness before it counts (phase 2 on).
-- **An `equiv` row has run beside the original.** Before it's committed,
-  `make equivcheck FN=...` says `agrees`, `make tellcheck` lists nothing
-  unexplained, and the blocks no run reached have been read against the
-  original: `agrees, part` says nothing about them. A verdict that isn't
-  clean goes in the row's note.
-- **Fewer differences isn't more correct.** Trying variants, by hand or by
-  a search, scores instructions, not meaning: it has put a loop's counter
-  where a value belonged. Unless it matches, a variant is kept only if it
-  does what the original does, even where another one is closer.
-- **A form only the compiler needs is marked** `/* fake: why */`: code that
-  nobody would have written, there only to match. Look for the natural form
-  first (each value its own variable, a declaration's place, an `x = a + x`),
-  and try again later: many turn out not to be needed.
+- **The original is the arbiter.** What the port simulates is what the original
+  does. Its recorded games show it (`make port-replay`), tick for tick; where
+  they don't reach, its code is read (`tools/exe.py`, Ghidra). A change of the
+  simulation is a decision, said so in the pull request, never a by-product.
+- **The original's traces can't be made again.** They're kept outside the
+  repository; nothing writes over them.
+- **A change of form is shown to be one.** The port's objects are the same before
+  and after, or the recorded games are played (docs/STYLE.md, "The check").
+- **Forms only the old compiler needed** (`/* fake: why */`) may go when their
+  function is touched.
 - **Names say what the code does, and whose they are.** The developers' own
   names only from evidence: the game's debug and script strings, the
   libraries' known code, the Win32/DirectX APIs; they come first, with the
@@ -166,8 +158,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   type defined once.
 - **Port-safe from the start.** No addresses in the C++. On-disk and
   in-save layouts are read through explicit fixed-width readers, never by
-  copying bytes into structs that hold pointers (64-bit). Port-only code
-  is `#ifdef PORT`.
+  copying bytes into structs that hold pointers (64-bit).
 - **The port is deterministic.** Same input, same simulation: no host
   time, no address, no uninitialised memory in the game's logic. Where the
   original reads something nobody set, find out what is there and give the
@@ -180,8 +171,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   connector (docs/ROADMAP.md, "Multiplayer").
 - **Reports say what wasn't checked.** Checks that weren't run, blocks that
   weren't reached and tests that were skipped are named, in pull requests
-  too. After a merge that changes shared types, build and check the
-  functions that don't match as well.
+  too.
 - **Generated configs keep their generated columns.** `config/classes.tsv`
   is written by `tools/classes.py`; only its `name` and `evidence` columns
   are edited by hand. A `?` after a base means the evidence conflicts.
