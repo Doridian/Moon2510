@@ -29,9 +29,7 @@
 #include "race.h"
 #include "objectkindmore.h"
 #include "aifeatures.h"
-#ifdef PORT
 #include "../port/runtime/fixes.h"
-#endif
 
 // --- the console's commands -----------------------------------------------------
 
@@ -935,11 +933,7 @@ RegionSet *RegionSet::deleting_destructor(unsigned flags)
 // The region of the first kind of movement a tile is in, or 0
 static __forceinline Counted *region_at(int x, int y, int layer)
 {
-#ifdef PORT
     int number = region_number_at(x, y, layer, 0);
-#else
-    int number = g_region_numbers[layer][0][y][x];
-#endif
     return (number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1]
                    : HeldRegion()).region;
 }
@@ -1521,7 +1515,6 @@ static __forceinline RECT inside(Level *level)
     return tiles;
 }
 
-#ifdef PORT
 // Whether the builder that would be sent, the first (find_free_builder), has a way to a tile
 // of the surface, by its own kind of movement. The regions it has none to are kept in
 // g_searched_regions, which is to be emptied before the first tile
@@ -1540,17 +1533,14 @@ static bool builder_reaches(PartAi *ai, int x, int y)
     g_searched_regions.at(to) = 0;
     return false;
 }
-#endif
 
 // Whether a builder may be sent to a tile that find_place wasn't asked about
 static __forceinline int may_send_builder(PartAi *ai, int x, int y)
 {
-#ifdef PORT
     if (is_mended(MEND_BUILDER_WAY)) {
         g_searched_regions.remove_all();
         return builder_reaches(ai, x, y);
     }
-#endif
     return 1;
 }
 
@@ -1559,11 +1549,9 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                                               const int *y),
                        int place_for)
 {
-#ifdef PORT
     const bool asks_builder = place_for == PLACE_FOR_BUILDER && is_mended(MEND_BUILDER_WAY);
     if (asks_builder)
         g_searched_regions.remove_all();
-#endif
     g_next_building_direction = 0;
     RECT tiles = inside(part->get_level());
     mark_tiles_near_buildings();
@@ -1580,11 +1568,9 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                 int comes = 0;
                 if (part->player->race == RACE_LC)
                     comes = 1;
-#ifdef PORT
                 if (asks_builder)
                     comes = comes || builder_reaches(this, x, y);
                 else
-#endif
                 for (int i = 0; i < builders.count; i++) {
                     if (!(builders.elements[i]->flags & 2))
                         continue;
@@ -1709,21 +1695,17 @@ int PartAi::is_at_starting_point(MapObject *unit)
     Level *level = part->get_level();
     int x = start_x(level, part->player_number);
     int y = start_y(level, part->player_number);
-#ifdef PORT
     if (is_mended(MEND_HERO_AT_HOME)) {
         if (unit->position.z >> 13)             // in the tunnels below
             return 0;
         x = high_byte(unit->position.x) - x;
         y = high_byte(unit->position.y) - y;
     } else {
-#endif
     // The original's slip: the unit's place, in 256ths of a tile, is made 256 times as large
     // instead of as small, so no unit is ever there
     x = unit->position.x * 256 - x;
     y = unit->position.y * 256 - y;
-#ifdef PORT
     }
-#endif
     if (x < 0)
         x = -x;
     if (y < 0)
@@ -2301,10 +2283,8 @@ void PartAi::send_attack()
                 target = if_reached((Building *)buildings_to_attack.elements[0], region, pass);
             // The original's slip: with kinds to look for, that one isn't kept
             for (int i = 0; i < building_kinds_to_attack.count; i++) {
-#ifdef PORT
                 if (target && is_mended(MEND_FIRST_TARGET))
                     break;
-#endif
                 target = if_reached(enemy_building(this, building_kinds_to_attack.elements[i]), region, pass);
                 if (target)
                     break;
@@ -2365,12 +2345,10 @@ void PartAi::send_attack()
                 && (fetched = send_transporters_for_heroes(i)) != 0)
                 break;
         }
-#ifdef PORT
         // The original never comes here with a hero at home. The transporters have just been
         // sent for an enemy's: they'd be sent for the first there is instead, an ally's too
         if (is_mended(MEND_HERO_AT_HOME))
             fetched = 0;
-#endif
         if (fetched)
             for (i = 0; i < 16; i++) {
                 Player *player = g_players[i];

@@ -21,9 +21,7 @@
 #include "objectflags.h"
 #include "unitvalues.h"
 #include "vehiclebits.h"
-#ifdef PORT
 #include "../port/runtime/fixes.h"
-#endif
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 static CountedObject *const g_null_object_unit_list = 0;
@@ -1037,10 +1035,9 @@ int UnitList::own_x_of_position()
         sum += units.elements[i].listed_unit->position.x;
         ++count;
     }
-#ifdef PORT                                 // only a camera that follows it asks: the original divides by 0
+    // only a camera that follows it asks: the original divides by 0
     if (!count)
         return position.x;
-#endif
     return sum / count;
 }
 
@@ -1052,10 +1049,9 @@ int UnitList::own_y_of_position()
         sum += units.elements[i].listed_unit->position.y;
         ++count;
     }
-#ifdef PORT                                 // only a camera that follows it asks: the original divides by 0
+    // only a camera that follows it asks: the original divides by 0
     if (!count)
         return position.y;
-#endif
     return sum / count;
 }
 
@@ -1211,13 +1207,11 @@ void UnitList::set_places_kept(int on)
     for (int i = 0; i < units.size(); ++i) {
         if (on) {
             units[i].state_bits |= 1;
-#ifdef PORT
             if (is_mended(MEND_FORMATION)) {
                 units[i].place_offset.x = (units[i].listed_unit->position.x >> 8) - (units[0].listed_unit->position.x >> 8);
                 units[i].place_offset.y = (units[i].listed_unit->position.y >> 8) - (units[0].listed_unit->position.y >> 8);
                 continue;
             }
-#endif
             // The game takes the unit's place from itself, so always 0
             units[i].place_offset.x = (units[i].listed_unit->position.x
                                        - units[i].listed_unit->position.x) >> 8;
@@ -1447,14 +1441,10 @@ int UnitList::own_tick(int)
         }
         int i;
         if (units.count) {
-#ifdef PORT
             int stopped = g_scripts_stopped;
-#endif
             tick_script(script);
-#ifdef PORT
             if (g_scripts_stopped != stopped)   // its fault, which goes to the handler
                 return 0;
-#endif
             int arrived = 1;
             for (i = 0; i < units.count; ++i) {
                 if (units.elements[i].listed_unit->IsMoving()) {

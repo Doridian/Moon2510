@@ -49,13 +49,6 @@ int LoadedScript::add_reference()
 // Each native call's rel32 pointed at the native, by its registration index
 void LinkedScriptImage::link_natives(void *const *natives)
 {
-#ifndef PORT
-    for (int i = 0; i < native_calls.count; i++) {
-        unsigned offset = native_calls.elements[i].code_offset;
-        BYTE *site = code.elements + offset;
-        *(int *)site = (BYTE *)natives[native_calls.elements[i].native_index] - site - 4;
-    }
-#endif
 }
 
 // The events' offsets made addresses, the empty ones left 0

@@ -496,10 +496,8 @@ public:
     int question_answer;
 };
 
-#ifdef PORT
 // Both files of the current level under a map's name, or neither: 1 if they
 // were (src/maps.cpp)
 int save_map(const char *name);
-#endif
 
 #endif

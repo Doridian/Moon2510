@@ -93,7 +93,7 @@ BOOL delete_context(HGLRC)
 }
 
 HDC current_dc() { return context_current ? GetDC(0) : 0; }
-// (one thread's, as in Windows: hook/frames.cpp asks on the ticks' too)
+// (one thread's, as in Windows: port/harness/play/frames.cpp asks on the ticks' too)
 HGLRC current_context() { return context_current && moon_draws_here() ? (HGLRC)&gl_context : 0; }
 
 }

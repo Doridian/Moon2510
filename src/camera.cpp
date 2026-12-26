@@ -14,9 +14,7 @@
 #include "view.h"
 #include "objectkind.h"
 #include "port.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 #define TWO_PI 6.28318f
 #define KEEP (-1.0f)                    // leaves a value as it is
@@ -288,11 +286,7 @@ void CameraRecord::set_view(float x, float y, float distance, float angle, float
     ground_height_speed = g_camera_height_force * way - g_camera_height_friction * ground_height_speed;
     if (absolute(ground_height_speed) < g_camera_height_friction * 0.01f)
         ground_height_speed = 0;
-#ifdef PORT
     float ground = rounded(ground_height + ground_height_speed * moon_frame_share);
-#else
-    float ground = rounded(ground_height + ground_height_speed);
-#endif
     look_at[0] = x;
     ground_height = ground;
     look_at[1] = y;
@@ -459,7 +453,6 @@ extern "C" void step_cameras_on_way()
 }
 
 // Pushed ahead and aside
-#ifdef PORT
 // The same for a part of a frame: as many as make one push as much
 static float pushed(float speed, float force)
 {
@@ -469,18 +462,15 @@ static float pushed(float speed, float force)
         : (float)(speed + (force - friction * speed) * part);
     return absolute(speed) < friction * 0.01f ? 0 : speed;
 }
-#endif
 
 extern "C" void __stdcall scroll_view(int view, float ahead, float aside)
 {
     CameraRecord *record = record_of(view);
-#ifdef PORT
     if (moon_is_smooth()) {
         record->push_speed[0] = pushed(record->push_speed[0], g_camera_push_force * ahead);
         record->push_speed[1] = pushed(record->push_speed[1], g_camera_push_force * aside);
         return;
     }
-#endif
     record->push_speed[0] += g_camera_push_force * ahead - g_camera_push_friction * record->push_speed[0];
     if (absolute(record->push_speed[0]) < g_camera_push_friction * 0.01f)
         record->push_speed[0] = 0;

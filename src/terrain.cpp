@@ -1163,7 +1163,6 @@ extern "C" int prepare_seen_cells()
     deep_ambient.parts[0] -= g_sun_colour.parts[0];
     deep_ambient.parts[1] = (float)(green - g_sun_colour.parts[1]);
     deep_ambient.parts[2] -= g_sun_colour.parts[2];
-#ifdef PORT
     // Each off its own, as the meshes under water are lit (LIGHT in src/opengl.cpp)
     if (!original_look()) {
         deep_ambient = g_underwater_ambient_colour;
@@ -1172,7 +1171,6 @@ extern "C" int prepare_seen_cells()
             deep_sun.parts[i] -= g_sun_colour.parts[i];
         }
     }
-#endif
     int layer = view_layer() != 0;
     for (y = top; y <= bottom; y++) {
         cell = cell_index(left, y);

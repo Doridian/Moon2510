@@ -10,7 +10,7 @@ struct Vftable;
 // The vtable pointer, which the compiler keeps at +0 of an object with
 // virtual functions. The game's constructors and destructors store their
 // class's table there; ours store the same one, the original's, by its
-// address (Class_<vtable>::vftable, which tools/hook.py binds).
+// address (Class_<vtable>::vftable, which tools/port_link.py places).
 inline void set_vftable(void *object, const Vftable *table)
 {
     *(const Vftable **)object = table;

@@ -94,10 +94,9 @@ void MapEditor::paint_kinds(RECT tiles, int keys)
             before[3] = kind_at(tiles.left, tiles.bottom);
             paint(tiles.left, tiles.top, tiles.right, tiles.bottom, kind);
         }
-#ifdef PORT                                 // nothing painted, and no corners as they were
+        // nothing painted, and no corners as they were
         else
             return;
-#endif
         if (tiles.left > level->edges.left && tiles.top > level->edges.top)
             mend(tiles.left - 1, tiles.top - 1, tiles.left, tiles.top, before[0]);
         if (tiles.right + 1 < level->edges.right && tiles.top > level->edges.top)

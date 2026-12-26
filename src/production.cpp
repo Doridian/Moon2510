@@ -12,9 +12,7 @@
 #include "player.h"
 #include "objectkind.h"
 #include "researchlists.h"
-#ifdef PORT
 #include "../port/runtime/fixes.h"
-#endif
 
 // An entry's values, by its id
 static __forceinline const ParameterValue *values(int id)
@@ -443,11 +441,9 @@ void PlayerResearch::take_over_research(Player *other)
     researched_items.copy(from->researched_items);
     open_items.copy(from->open_items);
     held_back_open_items.copy(from->held_back_open_items);
-#ifdef PORT
     if (is_mended(MEND_HELD_RESEARCH))
         held_back_items.copy(from->held_back_items);
     else
-#endif
     // The original's slip: those whose turn hasn't come yet aren't held back any more
     held_back_items.copy(from->held_back_open_items);
     building_entries.copy(from->building_entries);

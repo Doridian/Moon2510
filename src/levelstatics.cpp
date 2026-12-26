@@ -58,16 +58,6 @@ static __forceinline void give_up(Counted *element)
 static __forceinline void destruct_elements(DWORD *, int) {}
 static __forceinline void destruct_elements(DWORD **, int) {}
 
-// VC6 takes this one over src/resize.h's, which does the same
-#ifndef PORT
-static __forceinline void destruct_elements(Counted **elements, int count)
-{
-    for (; count; count--, elements++)
-        if (*elements)
-            give_up(*elements);
-}
-#endif
-
 extern "C" BYTE g_ended_mean_statics;  // whether they've ended
 
 extern "C" void destruct_flight_means()

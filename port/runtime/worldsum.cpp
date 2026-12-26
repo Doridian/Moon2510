@@ -1,5 +1,5 @@
 // The world summed (worldsum.h): what the replay harness traces of it
-// (hook/trace.cpp), by which the port's games are held against the original's.
+// (port/harness/play/trace.cpp), by which the port's games are held against the original's.
 // Only what all machines have alike: nothing that a player's own interface or
 // picture changes, no address, and not the second random numbers, which are for
 // the looks of things.
