@@ -434,6 +434,22 @@ void test_models(Device *device)
     drawing.model(BY_DEPTH, another, 5, 1);
     drawing.draw_anew(device);
     LOOK(Picture(device, SIZE), 56, 24, lit(0.606f));
+
+    // More and more in a pass, and the last of them is looked at, until the card has room for them all
+    drawing.places.assign(1, drawing.places[5]);
+    for (size_t count : {10, 100, 1000, 10000})
+        for (int pass = 0; pass < 4; pass++) {
+            ModelPlace outside = drawing.places[0];
+            outside.across[3] = 100;
+            drawing.places.resize(count, outside);
+            drawing.places.back() = drawing.places[0];
+            drawing.places[0] = outside;
+            drawing.draws.clear();
+            drawing.model(BY_DEPTH, another, 0, (uint32_t)count);
+            drawing.draw_anew(device);
+            LOOK(Picture(device, SIZE), 56, 24, lit(0.606f));
+            std::swap(drawing.places[0], drawing.places.back());
+        }
     device->let_go_model(another);
     device->let_go_texture(texture);
 }

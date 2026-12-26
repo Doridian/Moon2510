@@ -78,10 +78,8 @@ which drew then.)
 
 ### Only drawing: the result may differ by what can't be seen
 
-1. **Corners projected and lit by the graphics card.** `project_node_near_lights` does each corner
-   of each object on the processor, for each picture: 25 % of the drawing thread. In a shader it
-   costs next to nothing. *Effort*: large. The processor's result
-   also tells what is under the mouse, so that needs its own way.
+1. **Corners projected and lit by the graphics card.** Done for the objects in sight, which were nearly
+   all of the corners (docs/RENDERER.md, "The models on the card").
 2. **Corners filled with zeros before they're written**, in `next_triangle` (`port/render/renderer.cpp`):
    7 % of the drawing thread. *Effort*: a few lines.
 3. **Pictures between two ticks made from scratch.** Two thirds of the drawing are such pictures.

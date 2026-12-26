@@ -728,6 +728,20 @@ int project_near_lights(const MeshNode *node)
     return project_node_near_lights(node);
 }
 
+int project_one_colour(const MeshNode *node, const Colour *color, float unused)
+{
+    Timed timed(Part::MeshCorners);
+    count_corners((int)node->vertices);
+    return project_node_one_colour(node, color, unused);
+}
+
+int project_sun_alone(const MeshNode *node)
+{
+    Timed timed(Part::MeshCorners);
+    count_corners((int)node->vertices);
+    return project_node_sun_alone(node);
+}
+
 int mouse_on_faces(const MeshFaceArray *faces)
 {
     Timed timed(Part::MeshPointer);
@@ -803,8 +817,8 @@ void fill_table()
     g_set_depth_part = set_depth_part;
     g_project_near_lights = project_near_lights;
     g_project_near_lights_sse = project_node_near_lights_sse;
-    g_project_one_colour = project_node_one_colour;
-    g_project_sun_alone = project_node_sun_alone;
+    g_project_one_colour = project_one_colour;
+    g_project_sun_alone = project_sun_alone;
     g_map_texture_from_above = map_texture_from_above;
     g_mouse_on_faces = mouse_on_faces;
     g_draw_terrain = draw_terrain;

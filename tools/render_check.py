@@ -10,8 +10,9 @@
         or the system's.
         Without --on: the card where there's one and a gamescope, else software.
 
-Whatever the validation layers say is a failure; where they aren't installed, a
-line says so. Without any Vulkan that's one in CI, and elsewhere nothing is tried.
+Each run is done twice: with the validation layers, and without them as players have
+it, since a driver gives other names to things then. Whatever the layers say is a
+failure; where they aren't installed, a line says so. Without any Vulkan that's one in CI, and elsewhere nothing is tried.
 """
 from __future__ import annotations
 
@@ -63,13 +64,13 @@ def build(cxx: str) -> Path | None:
     return out / "tests" if good else None
 
 
-def run_on_card(program: Path) -> str:
+def run_on_card(program: Path, checked: bool) -> str:
     # (gamescope's own layer does what the validation layers would hold against us)
     env = {name: value for name, value in os.environ.items() if name not in ("DISPLAY", "WAYLAND_DISPLAY")}
-    return said_by([*port_replay.on_the_card(*SIZE), str(program)], env | {"DISABLE_GAMESCOPE_WSI": "1"})
+    return said_by([*port_replay.on_the_card(*SIZE), str(program)], env | {"DISABLE_GAMESCOPE_WSI": "1"}, checked)
 
 
-def run_in_software(program: Path, driver: str) -> str:
+def run_in_software(program: Path, driver: str, checked: bool) -> str:
     read, write = os.pipe()
     with subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", f"{'x'.join(SIZE)}x24", "-nolisten", "tcp"],
                           pass_fds=(write,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as screen:
@@ -80,13 +81,14 @@ def run_in_software(program: Path, driver: str) -> str:
             if not display:
                 return "render: Xvfb didn't start"
             return said_by([str(program)], {**os.environ, "DISPLAY": f":{display}", "WAYLAND_DISPLAY": "",
-                                            "SDL_VIDEO_DRIVER": "x11", "VK_DRIVER_FILES": driver})
+                                            "SDL_VIDEO_DRIVER": "x11", "VK_DRIVER_FILES": driver}, checked)
         finally:
             screen.terminate()
 
 
-def said_by(command: list[str], env: dict[str, str]) -> str:
-    done = subprocess.run(command, env=env | {"MOON_VULKAN_CHECK": "1"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+def said_by(command: list[str], env: dict[str, str], checked: bool) -> str:
+    env = {name: value for name, value in env.items() if name != "MOON_VULKAN_CHECK"}
+    done = subprocess.run(command, env=env | ({"MOON_VULKAN_CHECK": "1"} if checked else {}), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, errors="replace", timeout=LONGEST, check=False)
     # (gamescope tells much of its own)
     return "\n".join(line for line in done.stdout.splitlines() if line.startswith(("render:", "moon2510:")))
@@ -100,23 +102,30 @@ def main() -> int:
     on = args.on or ("card" if has_card() else "software")
     driver = software_driver()
     if on == "software" and (not driver or not shutil.which("Xvfb")):
-        said = f"{NO_VULKAN}: no graphics card with a gamescope, and no lavapipe (mesa-vulkan-drivers) with an Xvfb"
-    else:
-        program = build(args.cxx)
-        if program is None:
-            return 1
-        said = run_on_card(program) if on == "card" else run_in_software(program, str(driver))
-    print(said)
-    if NO_VULKAN in said:
-        print("render: nothing was tried")
-        return 1 if args.on or "CI" in os.environ else 0
-    if on == "software" and "llvmpipe" not in said:
-        print("render: that isn't lavapipe")
+        print(f"{NO_VULKAN}: no graphics card with a gamescope, and no lavapipe (mesa-vulkan-drivers) with an Xvfb")
+        return nothing_tried(args.on)
+    program = build(args.cxx)
+    if program is None:
         return 1
-    checks = said.count("vulkan check: ")
-    if checks:
-        print(f"render: the validation layers said {checks} things")
-    return 0 if said.endswith("render: ok") and not checks else 1
+    good = True
+    for checked in (True, False):
+        said = run_on_card(program, checked) if on == "card" else run_in_software(program, str(driver), checked)
+        print(said)
+        if NO_VULKAN in said:
+            return nothing_tried(args.on)
+        if on == "software" and "llvmpipe" not in said:
+            print("render: that isn't lavapipe")
+            return 1
+        checks = said.count("vulkan check: ")
+        if checks:
+            print(f"render: the validation layers said {checks} things")
+        good = good and said.endswith("render: ok") and not checks
+    return 0 if good else 1
+
+
+def nothing_tried(asked: str | None) -> int:
+    print("render: nothing was tried")
+    return 1 if asked or "CI" in os.environ else 0
 
 
 if __name__ == "__main__":

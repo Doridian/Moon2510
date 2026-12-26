@@ -6,8 +6,9 @@ of them compared. tools/port_replay.py --pictures makes them.
                     two directories of port_replay.py --pictures: for each
                     scene's picture how many pixels differ, how many by more
                     than 1, 4 and 16 of 255, and by how much on average and at
-                    most; and whether the scene's traces are the same. 1 if a
-                    trace isn't, a picture is missing, or a pixel differs by
+                    most; whether the game found the same under the pointer; and
+                    whether the scene's traces are the same. 1 if a trace or what
+                    was found isn't, a picture is missing, or a pixel differs by
                     more than N (default 0)
 
 The pictures are the game's: they stay in build/ or scratch/.
@@ -73,6 +74,12 @@ def cmd_pictures(args: argparse.Namespace) -> int:
             print(f"{scene:10} {Path(name).stem:>5} " + " ".join(f"{s:7.3f}%" for s in shares)
                   + f" {sum(by) / len(by):8.4f} {worst:5}")
             bad |= worst > args.near
+        pointed = [p.read_text().splitlines() if (p := top / scene / "pointed.txt").exists() else [] for top in (a, b)]
+        if any(pointed):
+            same = pointed[0] == pointed[1]
+            print(f"{scene:10} under the pointer {'the same' if same else 'NOT the same'}: "
+                  f"something in {sum(not line.endswith('nothing') for line in pointed[1])} of {len(pointed[1])}")
+            bad |= not same
         for file in sorted({f.name for top in (a, b) for f in (top / scene).glob("*.trace")}):
             traces = [top / scene / file for top in (a, b)]
             # (the games are ended from outside, one some ticks later than the other)

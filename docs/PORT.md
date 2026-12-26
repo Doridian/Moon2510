@@ -1244,7 +1244,7 @@ the setting `Renderer`, went in December 2026; a settings file that still has it
 | `device.h` | all that it needs of a graphics card, and all that WebGPU would have to fill in |
 | `vulkan/` | that by Vulkan, whose library is looked for as the program runs |
 | `without/` | that where Vulkan's headers can't be had: it says so, and such a program only plays the tests that draw nothing |
-| `models.cpp` | the models that the card puts on the screen itself, off until it's done (docs/RENDERER.md, "The models on the card") |
+| `models.cpp` | the models that the card puts on the screen itself (docs/RENDERER.md, "The models on the card") |
 | `times.cpp` | where a frame's time goes |
 | `shaders/` | in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
 
@@ -1341,7 +1341,8 @@ textures and a model made up there go through `device.h`, and pixels of the pict
 the window, are looked at: the smaller levels, blending, fog, depth, several samples, another size, the
 stop and a second start. It draws on the graphics card, in a gamescope, or in software by Mesa's
 Vulkan, in an Xvfb (`ON=card`, `ON=software`; CI does the second), and fails on whatever the validation
-layers say, where they're installed. `renderer.cpp` isn't in it, as it takes the game's own code:
+layers say, where they're installed. It does all that once more without them, as players have it: a driver
+may give a new buffer the name of one that's gone, which the layers never do. `renderer.cpp` isn't in it, as it takes the game's own code:
 `tools/port_replay.py --card` tries that.
 
 `MOON_FRAME_TIMES=5` says every five seconds where a frame's time went, on the processor and on

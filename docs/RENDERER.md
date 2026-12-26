@@ -189,10 +189,10 @@ filled by Glide only, and nothing calls them.
 
 ## The models on the card
 
-Begun, and off (`MOON_MODELS_ON_CARD=1` turns it on): the graphics card puts the
-models' corners on the screen and lights them, instead of `project_node_near_lights`
-on the processor. The nodes of the objects in sight go this way so far
-(`port/render/models.cpp`, `shaders/model.vert`).
+The graphics card puts the models' corners on the screen and lights them, instead of
+`project_node_near_lights` on the processor. The nodes of the objects in sight go this way
+(`port/render/models.cpp`, `shaders/model.vert`). `MOON_MODELS_ON_CARD=0` leaves them to the
+processor, to compare the two: every tool that starts the program passes it on.
 
 **What it's for.** A saved battle at 1920x1200, some 45 vehicles in sight, 138 meshes of
 330 nodes and 16,000 corners; gcc with `port/flags.txt` (`src/` on the x87), Ryzen 9
@@ -200,21 +200,23 @@ on the processor. The nodes of the objects in sight go this way so far
 
 | | processor, as it was | with the models on the card | the card, as it was |
 | --- | --- | --- | --- |
-| models: their corners | 0.45 | 0.01 | |
+| models: their corners | 0.46 | 0.01 | |
 | their faces gathered | 0.11 | 0.00 | 0.02 to 0.07 |
 | their nodes gone through | 0.03 | 0.02 | |
-| what's sent for them instead | | 0.04 | |
+| what's sent for them instead | | 0.04 | 0.02 to 0.03 |
 | the ground | 0.10 | 0.10 | 0.03 to 0.11 |
 | textures laid on it | 0.02 | 0.02 | 0.01 |
 | the rest of the view: what's in sight, effects | 0.51 | 0.52 | 0.02 to 0.03 |
 | the minimap | 0.20 | 0.20 | |
 | the interface | 0.19 | 0.21 | 0.01 |
 | all draws given to the card, and shown | 0.31 | 0.26 | 0.02 |
-| together | 1.92 | 1.37 | 0.08 to 0.25 |
+| together | 1.90 | 1.33 | 0.08 to 0.25 |
 
 The card's times go up and down by three times with its own clock, which falls when it
 has so little to do: only the order of size counts. The models' part of the first column grows with their
-corners (issue #167 may bring 4 to 8 times as many), and that of the second doesn't. The ground stays
+corners, and that of the second hardly does. 27 power plants of the UCS in sight at 3456x1440, a frame's
+milliseconds on the processor: 1.47 and 0.87 with the original's mesh (some 300 corners), 6.4 and 1.3
+with a redrawn one of 4600. The ground stays
 as it is: of its 0.1 ms the card could take little, as nearly every cell is a draw with a
 texture of its own.
 
@@ -258,20 +260,25 @@ How each thing stays as it is:
   run as before. The others can't be under it, so the answer is the original's to the last bit.
   Only the finding is the processor's: the card draws such a node like the others, or the lamps on
   what's pointed at would go.
-- **Nodes on the picture's edge.** The original leaves out each face with a corner
-  200 pixels outside or out of the depth. A card can't leave out a whole triangle for one corner, so
-  a node whose box goes that far is drawn the original's way.
+- **Nodes with a hole at the picture's edge.** The original leaves out each face with a corner
+  200 pixels outside, also one that reaches into the picture: there's a hole then. A card can't leave out
+  a whole triangle for one corner, so such a node is drawn the original's way
+  (`misses_a_face`). It takes a face longer than 200 pixels, so only a node's longest faces are looked at,
+  and only where its box goes that far. A node out of the depth goes the original's way too.
 - Going through the nodes, what's mounted on them, and which image they take.
-- The beams, the flares and the effects, which are few corners.
+- The beams, the flares and the effects, and what's drawn outside of `draw_objects`: effects with a
+  mesh, smoke, what's put down before it's built (`project_node_one_colour`), pictures of single meshes
+  (`project_node_sun_alone`). They're few corners: some 300 in a battle, 0.01 ms a frame.
+
+**The card's memory.** The blocks lie in the card's own memory where the program can write to it, and
+else in the computer's. With the second forced on a card that has the first, the pictures were the same to the last
+bit and the times too.
 
 **How near it comes.** The ten scenes of `tools/frames.py`, 1024x768, one card, both ways: 0 to
 0.15 % of a picture's pixels differ, nearly all by 1 of 255, as the corners are worked out in 32
 bits instead of the x87's 53. Up to 0.002 % (some 15 pixels) differ by more, one here and one there on a
 model's edges, where a pixel's middle falls to the other side. More than a few of them side by side is a
-fault, as the lamps were: that's the limit for a comparison.
-
-**What's still to do**, in this order: what's drawn outside of `draw_objects` (effects with a
-mesh, smoke, what's put down before it's built: `project_node_one_colour`, and pictures of
-single meshes: `project_node_sun_alone`); memory for cards that don't let the program write to
-all of theirs, where the blocks are in the computer's own now; on by default, and the original's
-way left for the pointer and the edge alone.
+fault, as the lamps were: that's the limit for a comparison. Deep snow, vehicles in tunnels, the pointer going
+over buildings and vehicles, and 300 cameras over a base, by chance, stay in it too (0.24 % at most, never more
+than 3 side by side), on cards by NVIDIA and AMD. The pointer finds the same object both ways:
+`tools/frames.py pictures` compares that as well.
