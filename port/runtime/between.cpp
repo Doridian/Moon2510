@@ -283,18 +283,28 @@ static int64_t draw_between()
 
 // --- their pace ----------------------------------------------------------------------
 
-// A tick that's due before a frame would be over goes first: else it waited for the
-// frame, and the game went slower. One that's long due isn't waited for: it has
-// something else to wait for itself (a network game's turn)
-static void let_tick_go(int64_t held)
+// A tick that's due before a frame would be over goes first, and all that are behind:
+// else they waited for the frame, and the game went slower. Till the next counted frame
+// at most, which the original draws too. A tick that doesn't come isn't waited for again:
+// it has something else to wait for itself (a network game's turn)
+static void let_tick_go(int64_t held, int64_t next)
 {
-    const int64_t due = g_next_tick_time;
-    int64_t now = platform::clock_now();
-    if (due - now > held || now - due > 10 * A_MILLISECOND || !ticks_go_on())
-        return;
-    for (int64_t end = now + held + 10 * A_MILLISECOND; g_next_tick_time == due && now < end;
-         now = platform::clock_now())
-        platform::clock_sleep_until(now + A_MILLISECOND / 10);
+    static int64_t in_vain = -1;        // the tick that didn't come
+    int64_t ahead = held;
+    for (int64_t now = platform::clock_now(); now < next && ticks_go_on(); ) {
+        const int64_t due = g_next_tick_time;
+        if (due - now > ahead || due == in_vain)
+            return;
+        for (const int64_t end = std::max(now, due) + 10 * A_MILLISECOND; g_next_tick_time == due; ) {
+            platform::clock_sleep_until(now + A_MILLISECOND / 10);
+            now = platform::clock_now();
+            if (now >= end) {
+                in_vain = due;
+                return;
+            }
+        }
+        ahead = 0;                      // one that's still to come once only: frames may be longer than ticks
+    }
 }
 
 static int draw_smoothly()
@@ -313,7 +323,7 @@ static int draw_smoothly()
         }
         moon_frame_share = within_one((double)(at - shown_at) / whole);
         shown_at = at;
-        let_tick_go(held);
+        let_tick_go(held, next);
         if (at + period / 2 >= next) {
             counted_at = next;
             return 0;
