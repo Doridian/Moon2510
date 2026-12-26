@@ -42,6 +42,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -142,6 +143,9 @@ def headers() -> objcache.Headers:
     return objcache.Headers()
 
 
+LOOKED: list[Path] = []                 # at which a compiler looked anew
+
+
 def remembered(source: Path, command: Sequence[str], identity: str, run: Callable[[], list[Finding]]) -> list[Finding]:
     """run's findings for a source, or those from before if it's made of the same."""
     cache = objcache.shared()
@@ -151,10 +155,12 @@ def remembered(source: Path, command: Sequence[str], identity: str, run: Callabl
     forced = [b for a, b in zip(command, command[1:]) if a == "-include"]
     inputs = headers().inputs(source, looks, [*command, identity], forced)
     if cache is None or inputs.key is None:
+        LOOKED.append(source)
         return run()
     key = objcache.sha(b"moon2510 lint 1" + inputs.key.encode())
     if kept := cache.get(key):
         return [Finding(*row) for row in json.loads(kept.log)]
+    LOOKED.append(source)
     found = run()
     if headers().unchanged(inputs):
         cache.put(key, objcache.Kept(json.dumps(found), b""))
@@ -317,6 +323,8 @@ def cmd_check(parts: list[str], everything: bool, quick: bool) -> int:
     fewer: Counter[str] = Counter()
     touched = changed_lines()
     for part in parts:
+        start = time.monotonic()
+        LOOKED.clear()
         found = sorted(tidy(quick) if part == "tidy" else PARTS[part]())
         counts = Counter((f.check, f.file) for f in found)
         known = moved(baseline(), counts)
@@ -337,7 +345,9 @@ def cmd_check(parts: list[str], everything: bool, quick: bool) -> int:
         gone = sum(n - counts[key] for key, n in known.items() if part_of(*key) == part and n > counts[key])
         if gone and not (quick and part == "tidy"):
             fewer[part] = gone
-        print(f"lint: {part}: {f'{new} NEW, ' if new else ''}{len(found) - new} known")
+        print(f"lint: {part}: {f'{new} NEW, ' if new else ''}{len(found) - new} known"
+              + (f"; {len(LOOKED)} of {len(sources())} files looked at anew" if part in ("tidy", "gcc") else "")
+              + f", {time.monotonic() - start:.0f} s")
         bad += new
     if fewer and not bad:
         print(f"lint: {sum(fewer.values())} fewer than the baseline has ({', '.join(fewer)}): tools/lint.py baseline writes it again")
@@ -382,7 +392,7 @@ def cmd_share(share: str, parts: list[str], quick: bool) -> int:
         tidy(quick, (which, of))
     if "gcc" in parts:
         gcc((which, of))
-    print(f"lint: {len(sources()[which - 1::of])} files looked at, share {share}")
+    print(f"lint: share {share}, {len(sources()[which - 1::of])} files; looked at anew: {len(LOOKED)}, for {' and '.join(parts)}")
     return 0
 
 
