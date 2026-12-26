@@ -9,6 +9,7 @@
 #include <windows.h>
 #undef min
 #undef max
+#include "../../src/port.h"
 #include "../../src/window.h"
 #include "../../src/widgets.h"
 #include "../../src/windowmessages.h"
@@ -55,7 +56,7 @@ const void *moon_option_template(int number, const void *original)
             make_display_page(display);
         return display.words.data();
     }
-    if (number == KEYS_PAGE && original) {
+    if (number == KEYS_PAGE && original && !original_pixels()) {
         if (keys.words.empty())
             moon_make_keys_page(keys);
         return keys.words.data();
@@ -265,6 +266,8 @@ static bool g_has_page;                     // the original's window has it
 
 void moon_options_opened(Dialog *window)
 {
+    if (original_pixels())                  // (compared with the original's windows)
+        return;
     TabControl *tabs = (TabControl *)window->control(OPTIONS_TABS);
     g_has_page = add_display_page(window, tabs->labels.count);
     tabs->show_page(0);
@@ -278,7 +281,7 @@ int moon_options_message(Dialog *window, unsigned message, int id, int param)
         g_has_page = false;
         moon_forget_key_search();
     }
-    return moon_keys_message(window, message, id, param);
+    return original_pixels() ? 0 : moon_keys_message(window, message, id, param);
 }
 
 // The windows are clear, and the menu's buttons would show through this one
