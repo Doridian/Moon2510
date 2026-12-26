@@ -32,7 +32,6 @@ static __forceinline int piece_start(int start, int end, int size, int how)
     return start;
 }
 
-#ifdef PORT
 // port/render/larger.h
 extern "C" void moon_larger_repeats(const TextureImage *image, int *across, int *down);
 
@@ -63,7 +62,6 @@ static void run_on(const TextureImage &image, const RECT &window, const RECT &pl
         shown[3] += first;
     }
 }
-#endif
 
 int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *piece,
                       Texture *texture, int number, BYTE flags)
@@ -95,9 +93,7 @@ int Window::add_piece(ScreenPictureArray *out, const RECT *rect, const RECT *pie
         / (int)texture->texture_images.elements[texture->image((unsigned)number >> 24 & 0xf,
                                                    (unsigned)number >> 12 & texture->second_mask,
                                                    texture->third_mask & number)].height;
-#ifdef PORT
     run_on(texture->texture_images.elements[number], screen_place, *rect, *piece, shown);
-#endif
     ScreenPicture *made = new_rectangle(rect);
     if (!made)
         return 0;

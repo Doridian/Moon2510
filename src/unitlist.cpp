@@ -1034,10 +1034,9 @@ int UnitList::own_x_of_position()
         sum += units.elements[i].listed_unit->position.x;
         ++count;
     }
-#ifdef PORT                                 // only a camera that follows it asks: the original divides by 0
+    // only a camera that follows it asks: the original divides by 0
     if (!count)
         return position.x;
-#endif
     return sum / count;
 }
 
@@ -1049,10 +1048,9 @@ int UnitList::own_y_of_position()
         sum += units.elements[i].listed_unit->position.y;
         ++count;
     }
-#ifdef PORT                                 // only a camera that follows it asks: the original divides by 0
+    // only a camera that follows it asks: the original divides by 0
     if (!count)
         return position.y;
-#endif
     return sum / count;
 }
 
@@ -1437,14 +1435,10 @@ int UnitList::own_tick(int)
         }
         int i;
         if (units.count) {
-#ifdef PORT
             int stopped = g_scripts_stopped;
-#endif
             tick_script(script);
-#ifdef PORT
             if (g_scripts_stopped != stopped)   // its fault, which goes to the handler
                 return 0;
-#endif
             int arrived = 1;
             for (i = 0; i < units.count; ++i) {
                 if (units.elements[i].listed_unit->IsMoving()) {

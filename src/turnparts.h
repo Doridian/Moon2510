@@ -9,9 +9,7 @@ enum {
     PART_FILE = -3,                 // a part of a file
     PART_HAVE = -4,                 // all before a number have come
     PART_STATE = -5,                // one of the next
-#ifdef PORT
     PART_SUMS = -6,                 // the sums of a world at a turn (port/runtime/worldcheck.cpp)
-#endif
 };
 enum {
     STATE_WAITS = 2,                // the sender waits, at a turn

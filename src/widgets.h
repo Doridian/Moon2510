@@ -174,22 +174,14 @@ public:
     int own_mouse_moved(int x, int y, int keys);    // slot 20
 
     // The thumb put there, inline
-#ifdef PORT
     // A range of one value gives 0 / 0: the original keeps the lower half of a
     // conversion to 64 bits, which is 0
 #define PIXEL_AT(at) ((int)(__int64)(thumb_travel * (at) + thumb_start))
-#else
-#define PIXEL_AT(at) ((int)(thumb_travel * (at) + thumb_start))
-#endif
     __forceinline void put(KeptFloat at)
     {
         if (thumb_share != at) {
             thumb_share = (float)at;
-#ifdef PORT
             int now = PIXEL_AT(at);
-#else
-            int now = PIXEL_AT(thumb_share);
-#endif
             RECT thumb = this->thumb->rect();
             if (control_flags & 0x10000)
                 this->thumb->move_by(0, now - thumb.top);

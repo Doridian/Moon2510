@@ -41,7 +41,6 @@ static __forceinline T *allocate(T *)
 
 // Other compilers make the first argument first (C++17 says so): the numbers
 // of a list's natives turned round, once it's made
-#ifdef PORT
 static void number_backwards(Type type)
 {
     FunctionList *list = type->natives;
@@ -58,9 +57,6 @@ static void number_backwards(Type type)
     }
 }
 #define NUMBERED(type) number_backwards(type)
-#else
-#define NUMBERED(type)
-#endif
 
 // A type made kept for good, the one there let go of; a local
 // made, and let go of

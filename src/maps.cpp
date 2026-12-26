@@ -146,7 +146,6 @@ static __forceinline int current_number()
     return -1;
 }
 
-#ifdef PORT
 // port/platform/files.h: a map's two files take their places together, or
 // neither does
 extern "C" void __stdcall moon_files_together();
@@ -164,7 +163,6 @@ static int place_map(Level *level, const GUID &old_land, const char *land)
     path.release();
     return 0;
 }
-#endif
 
 // The current level written as a mission of this name, under an id or a new
 // one, and its land beside it, under the name it had or the mission's
@@ -177,10 +175,8 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
         magic = (magic & 0xffff) ^ (version & 0xffff0000);
         version &= 0xffff;
     }
-#ifdef PORT
     GUID old_land = g_current_level->header.land_id;
     moon_files_together();
-#endif
     ObjectStream stream;
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     stream.construct_on(file ? file->construct_opened(
@@ -207,13 +203,9 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
     }
     int ok = g_current_level->SaveLnd(land.buffer->text, &g_no_guid, version) && stream.good();
     if (!ok) {
-#ifdef PORT
         stream.status = STATUS_FAILED;  // no mission without its land
-#endif
         stream.destruct_called();
-#ifdef PORT
         place_map(g_current_level, old_land, land.buffer->text);
-#endif
         land.release();
         return 0;
     }
@@ -223,20 +215,15 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
     int saved = g_current_level->WriteMisBody(&stream, (magic & 0xffff0000) | version);
     g_level_in_file = current_number();
     g_is_one_level_file = 0;
-#ifdef PORT
     if (!saved)
         stream.status = STATUS_FAILED;
     stream.destruct_called();
     if (!place_map(g_current_level, old_land, land.buffer->text))
         saved = 0;
-#else
-    stream.destruct_called();
-#endif
     land.release();
     return saved;
 }
 
-#ifdef PORT
 // The editor's save, the land under the map's name too: the original writes
 // the land by itself first, and then both
 int save_map(const char *name)
@@ -248,7 +235,6 @@ int save_map(const char *name)
     g_current_level->header.land_id = old_land;
     return 0;
 }
-#endif
 
 // A land alone, as the surface; 1 if it worked
 extern "C" int __stdcall LoadLnd(const GUID *id, unsigned version)

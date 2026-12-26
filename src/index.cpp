@@ -442,9 +442,7 @@ NameIndex *NameIndex::construct(const char *name, const char *title, const char 
         data_directory.append("\\");
     if (data)
         deallocate(data);
-#ifdef PORT
     data = 0;                           // the original frees it again below where there's no search list
-#endif
     // the search list: "directory/pattern" items, ";" between them
     DWORD length = 0;
     if (RegQueryValueExA(user, search_value, 0, &type, 0, &length))
@@ -1064,10 +1062,8 @@ extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
         char c;
         if (in.can_read())
             c = in.buffer[in.buffer_position++];
-#ifdef PORT
         else
             c = 0;                      // an empty file
-#endif
         while (in.good() && out.good()) {
             if (out.can_write()) {
                 out.buffer[out.buffer_position++] = c;

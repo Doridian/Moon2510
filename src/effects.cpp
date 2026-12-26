@@ -885,10 +885,9 @@ int WeaponChange::own_tick(int bits)
             if (on) {
                 if (on->child(0))
                     on->remove_child(on->child(0), -1);
-#ifdef PORT                                 // only taken off: the original makes an object of entry -1, and crashes
+                // only taken off: the original makes an object of entry -1, and crashes
                 if (weapon_entry == -1)
                     break;
-#endif
                 MapObject *second = (MapObject *)make_map_object(weapon_entry, 0, 0);
                 on->put_child(second, -1, 0);
                 second->set_up(static_cast<CActive *>(mounted_on)->number_of_weapon(this) + 1);

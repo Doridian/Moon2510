@@ -5,9 +5,7 @@
 #define E2150_SCRIPTTYPES_H
 
 #include <windows.h>
-#ifdef PORT
 #include "../port/runtime/natives.h"
-#endif
 #include "array.h"
 #include "counted.h"
 #include "string.h"
@@ -205,13 +203,9 @@ public:
 // The types of what a function takes, up to a 0: arguments of the
 // constructors', found on the stack. The port gives them as an array, the
 // 0 a pointer too.
-#ifdef PORT
 #define TYPES ScriptType **types
 inline ScriptType *type_or_end(ScriptType *type) { return type; }
 inline ScriptType *type_or_end(int) { return 0; }
-#else
-#define TYPES ...
-#endif
 
 // A function a script's text can name: a state function, or an
 // event, 0x3c bytes. The base of the natives
@@ -223,7 +217,6 @@ public:
     // their end: what it gives and takes, then 0
     ScriptFunctionType *__cdecl construct_event(const char *name, ScriptType *result, TYPES);
     ScriptFunctionType *__cdecl construct_state_function(const char *name, ScriptType *result, TYPES);
-#ifdef PORT
     template <class... Types>
     ScriptFunctionType *construct_event(const char *name, ScriptType *result, Types... types)
     {
@@ -236,7 +229,6 @@ public:
         ScriptType *list[] = {type_or_end(types)...};
         return construct_state_function(name, result, list);
     }
-#endif
     ScriptFunctionType *own_deleting_destructor(unsigned flags);  // the deleting destructor
 
     __forceinline void construct();
@@ -264,7 +256,6 @@ public:
     // flag: 0 when the function takes the script's owner before its arguments
     NativeFunction *__cdecl construct_native(const void *native, int flag, const char *name,
                                              ScriptType *result, TYPES);
-#ifdef PORT
     template <class Result, class... Arguments, class... Types>
     NativeFunction *construct_native(Result (*native)(Arguments...), int flag, const char *name,
                                      ScriptType *result, Types... types)
@@ -274,7 +265,6 @@ public:
         moon_native(made->native_index, native);
         return made;
     }
-#endif
     NativeFunction *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                                    // the destructor
     NativeFunction *FUN_007051d0();                      // field_30 set

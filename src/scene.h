@@ -13,10 +13,8 @@
 #include "terrain.h"
 #include "unit.h"
 #include "view.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
 #include "../port/runtime/smooth_meshes.h"
-#endif
 
 // The objects to draw this frame, in the order they're drawn in
 class DrawnObjectArray {
@@ -206,9 +204,7 @@ static __forceinline void face_camera()
 // The animations' frames an object is at
 static __forceinline DWORD frames_of(const MapObject *object)
 {
-#ifdef PORT
     moon_frames_of(object);             // (and those in the tick before)
-#endif
     return ((((((DWORD)object->animation_frames[0] << 8) + object->animation_frames[1]) << 8) + object->animation_frames[2]) << 8)
         + object->animation_frames[3];
 }

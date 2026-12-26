@@ -21,10 +21,8 @@
 #include "port.h"
 #include "options.h"
 #include "state.h"
-#ifdef PORT
 #include "wide.h"
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int __stdcall start_graphics_device(int device, HWND window);  // the backend started,
 extern "C" void __stdcall stop_graphics_device(int window);         // and let go of
@@ -473,12 +471,10 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
         g_interface->close_building_tip();
     float width = g_half_screen_width * 0.1f;
     float height = g_projection_scale_y * -0.1f;
-#ifdef PORT
     // A tenth of half the screen's width: on a wide one as on 4:3 of its height
     float most = interface_width((float)g_screen_width_float, (float)g_screen_height_float) * 0.05f;
     width = most;
     height = height < 0 ? -most : most;
-#endif
     if (g_cursor_size)
         width = height = (float)g_cursor_size;
     g_mouse_screen_x = (float)(g_mouse_position / 8);
@@ -709,12 +705,10 @@ static __forceinline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
-#ifdef PORT
 // port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
 void moon_draw_minimap();               // the map view, for this frame (port/runtime/minimap.cpp)
-#endif
 
 // A frame: each view, the current one last, the interface over them, and the cursor; the object
 // under the mouse is found on the way. still: the weather is left as it is
@@ -723,10 +717,8 @@ extern "C" void __stdcall draw_screen(int still)
     HWND window = g_game_window;
     if (!g_renderer_running || GetForegroundWindow() != window)
         return;
-#ifdef PORT
     if (!moon_draws_here())
         return;
-#endif
     __int64 time = game_clock();
     if (g_only_interface_drawn) {
         g_frame_number++;
@@ -790,9 +782,7 @@ extern "C" void __stdcall draw_screen(int still)
             g_blend_off();
             use_view(current);
         }
-#ifdef PORT
         moon_views_drawn();
-#endif
         for (int i = 0; i < g_textures_a_frame; i++) {
             Texture *texture = make_texture(64, 64, 1, 0, 0);
             texture->use(0, 0x1000);
@@ -800,9 +790,7 @@ extern "C" void __stdcall draw_screen(int still)
                 texture->release_reference();
         }
         g_kept_face_count = 0;
-#ifdef PORT
         moon_draw_minimap();
-#endif
         draw_interface();
         if (g_film_player.is_shown())
             g_film_player.show_frame();

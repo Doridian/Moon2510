@@ -82,50 +82,6 @@ extern "C" LONG __stdcall handle_crash(EXCEPTION_POINTERS *exception)
 // functions it was in, from the inside out
 extern "C" void write_crash_log()
 {
-#ifndef PORT
-    write_log_line(g_exception_format, g_exception->ExceptionRecord->ExceptionCode);
-    int i;
-    for (i = 20; i >= 0; i--)
-        if (g_exception_texts[i].code == g_exception->ExceptionRecord->ExceptionCode)
-            break;
-    if (i >= 0)
-        write_log_line(g_exception_text_format, g_exception_texts[i].text);
-    else
-        write_log_line(g_unknown_exception_text);
-    write_log_line(g_exception_place_format, g_exception->ExceptionRecord->ExceptionAddress);
-    CONTEXT *context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_1, context->Eax, context->Ebx, context->Ecx, context->Edx);
-    context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_2, context->Esi, context->Edi, context->Ebp, context->Esp);
-    context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_3, context->Eip, context->SegCs, context->SegSs, context->EFlags);
-    context = g_exception->ContextRecord;
-    write_log_line(g_registers_format_4, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
-    write_log_line(g_calls_text);
-    write_log_line(g_crash_line);
-    // Each function's frame begins with its caller's and where it returns to
-    struct Frame {
-        const Frame *caller;
-        const void *return_address;
-    };
-    const Frame *frame = (const Frame *)g_exception->ContextRecord->Ebp;
-    const void *address = (const void *)g_exception->ContextRecord->Eip;
-    g_last_module_name[0] = 0;
-    g_last_source_file[0] = 0;
-    while (!((DWORD)frame & 3) && !IsBadReadPtr(frame, sizeof *frame)) {
-        if (!address) {
-            address = frame->return_address;
-            frame = frame->caller;
-        }
-        MEMORY_BASIC_INFORMATION memory;
-        VirtualQuery(address, &memory, sizeof memory);
-        if (!memory.AllocationBase)
-            break;
-        write_call(address, (HMODULE)memory.AllocationBase);
-        address = 0;
-    }
-    write_log_line(g_crash_line);
-#endif
 }
 
 // A call told of
