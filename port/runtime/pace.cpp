@@ -42,7 +42,7 @@ void moon_tell_pace(int mouse_x, int mouse_y)
                        (g_world_tick - tick) / seconds, g_ticks_a_second, longest, camera ? camera->look_at[0] : 0,
                        camera ? camera->look_at[1] : 0, camera ? camera->distance : 0,
                        camera ? camera->angle : 0, camera ? camera->wanted_slope : 0,
-                       mouse_x, mouse_y, moon_ticks_late, moon_ticks_waited / (platform::CLOCK_RATE / 1000.0));
+                       mouse_x, mouse_y, moon_ticks_late, (double)moon_ticks_waited / (platform::CLOCK_RATE / 1000.0));
     moon_ticks_late = 0;
     moon_ticks_waited = 0;
     between = moon_frames_between;

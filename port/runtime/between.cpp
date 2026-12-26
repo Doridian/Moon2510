@@ -125,7 +125,10 @@ static bool ticks_go_on()
 
 // --- a frame ------------------------------------------------------------------------
 
-static float within_one(double part) { return (float)std::min(std::max(part, 0.0), 1.0); }
+static float within_one(int64_t part, int64_t whole)
+{
+    return (float)std::clamp((double)part / (double)whole, 0.0, 1.0);
+}
 
 void moon_frame_begins()
 {
@@ -137,8 +140,8 @@ void moon_frame_begins()
         if (!moon_is_between && (shown_at > counted_at + g_shortest_frame_interval
                                  || shown_at < counted_at - g_shortest_frame_interval / 2))
             counted_at = shown_at;
-        tick_share = g_tick_length > 0 ? within_one(1 - (double)(g_next_tick_time - shown_at) / g_tick_length) : 1;
-        counted_share = within_one((double)(shown_at - counted_at) / g_shortest_frame_interval);
+        tick_share = g_tick_length > 0 ? 1 - within_one(g_next_tick_time - shown_at, g_tick_length) : 1;
+        counted_share = within_one(shown_at - counted_at, g_shortest_frame_interval);
         drawn_share = moon_frame_share;
         moon_windows_go();
     } else if (!moon_is_between) {
@@ -324,7 +327,7 @@ static int draw_smoothly()
         } else {
             at += (now - at) / 10;      // the display's own time, without its unevenness
         }
-        moon_frame_share = within_one((double)(at - shown_at) / whole);
+        moon_frame_share = within_one(at - shown_at, whole);
         shown_at = at;
         let_tick_go(held, next);
         if (at + period / 2 >= next) {
@@ -339,8 +342,9 @@ static int draw_smoothly()
 
 int moon_draw_between(int left)
 {
-    for (int i = 1, count = asked_between(); i <= count; i++) {
-        tick_share = counted_share = (float)i / (count + 1);
+    const int count = std::max(asked_between(), 0);
+    for (int i = 1; i <= count; i++) {
+        tick_share = counted_share = (float)i / (float)(count + 1);
         draw_between();
     }
     return moon_is_smooth() ? draw_smoothly() : left;

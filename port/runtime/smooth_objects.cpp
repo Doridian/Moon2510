@@ -199,7 +199,7 @@ void place_puff(Puff *puff)
 
 void place(MapObject *object)
 {
-    const int kind = object->class_bits();
+    const int kind = (int)object->class_bits();
     const Pose pose = pose_of(object, kind);
     auto found = seen.find(object);
     if (found == seen.end() || found->second.mesh != object->mesh || found->second.kind != kind) {
@@ -351,8 +351,8 @@ void moon_places_cameras()
         }
         static const float MOST = 4;    // tiles
         ways.go_on(pose, [](const CameraPose &before, const CameraPose &now, int ticks) {
-            return fabsf(now.x - before.x) > MOST * ticks || fabsf(now.y - before.y) > MOST * ticks
-                || fabsf(now.distance - before.distance) > MOST * ticks;
+            return fabs(now.x - before.x) > MOST * ticks || fabs(now.y - before.y) > MOST * ticks
+                || fabs(now.distance - before.distance) > MOST * ticks;
         });
         const float share = ways.share();
         if (share >= 1)
@@ -384,7 +384,7 @@ void moon_places_cameras()
 void moon_places_back()
 {
     for (auto &one : moved)
-        put(one.first, one.first->class_bits(), one.second);
+        put(one.first, (int)one.first->class_bits(), one.second);
     for (auto &one : moved_puffs)
         one.first->place = one.second;
     for (auto &one : moved_cameras) {

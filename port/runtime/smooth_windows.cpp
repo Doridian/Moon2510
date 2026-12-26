@@ -28,7 +28,7 @@ namespace {
 
 // How much faster than the original's the windows and panels slide
 const double SLIDE_SPEED = 1.15;
-const int64_t A_STEP = (int64_t)(platform::CLOCK_RATE / 20 / SLIDE_SPEED);
+const int64_t A_STEP = (int64_t)((double)platform::CLOCK_RATE / 20 / SLIDE_SPEED);
 
 struct Slide {
     Window *window;
@@ -40,7 +40,7 @@ struct Slide {
     {
         if (!begun)
             return 1 - moon_counted_part();
-        return 1 - std::clamp((float)(moon_shown_at() - begun) / A_STEP, 0.0f, 1.0f);
+        return 1 - (float)std::clamp((double)(moon_shown_at() - begun) / (double)A_STEP, 0.0, 1.0);
     }
 };
 

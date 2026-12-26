@@ -57,7 +57,7 @@ void moon_log_frame()
     static FILE *log = asked ? fopen(asked, "w") : 0;
     if (!log)
         return;
-    fprintf(log, "frame %.2f %s tick %u mouse %d %d", platform::clock_now() * 1000.0 / platform::CLOCK_RATE,
+    fprintf(log, "frame %.2f %s tick %u mouse %d %d", (double)platform::clock_now() * 1000.0 / platform::CLOCK_RATE,
             moon_is_between ? "between" : "counted", g_world_tick, (int)g_mouse_screen_x, (int)g_mouse_screen_y);
     tell_place(log, "map", g_map_window);
     tell_place(log, "selection", g_selection_panel);

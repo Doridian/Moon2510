@@ -30,7 +30,7 @@ float apart(const float *a, const float *b, int count)
 {
     float most = 0;
     for (int i = 0; i < count; i++)
-        most = fmaxf(most, fabsf(a[i] - b[i]));
+        most = fmaxf(most, (float)fabs(a[i] - b[i]));
     return most;
 }
 

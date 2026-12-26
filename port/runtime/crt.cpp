@@ -107,7 +107,7 @@ int moon_weather_rand()
     if (!moon_is_smooth())
         return moon_rand();             // the original's
     state = state * 0x343fd + 0x269ec3;
-    return state >> 16 & 0x7fff;
+    return (int)(state >> 16 & 0x7fff);
 }
 
 // --- qsort ------------------------------------------------------------------------

@@ -11,6 +11,7 @@
 #include "terrain.h"
 #ifdef PORT
 #include "../port/runtime/smooth.h"
+#undef rand
 #define rand moon_weather_rand          // (its own: it falls in frames that aren't counted too)
 #endif
 
