@@ -238,7 +238,7 @@ inline float in_range(float depth)
 
 // The ground of the cells in sight. First what light each corner gets, and
 // which cells have the same at more corners; then the cells.
-extern "C" void opengl_draw_terrain(int a, int arrows, int terrains, int resources)
+extern "C" void draw_cells_in_sight(int a, int arrows, int terrains, int resources)
 {
     PlayerPart *part = g_interface->get_part();
     if (!part)
@@ -551,9 +551,9 @@ inline void corner(CellVertex *v, int at)
 #define AS_IS(u) (u)
 #define MIRRORED(u) (full - (u))
 
-extern "C" void opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y,
-                                            int angle,
-                                            float left, float top, float right, float bottom)
+extern "C" void draw_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y,
+                                      int angle,
+                                      float left, float top, float right, float bottom)
 {
     g_set_texture_repeat(0);
     double wide = -1.0f / (right - left);
@@ -593,10 +593,10 @@ extern "C" void opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, floa
     v.colour.set(g_cell_lights.elements[at].red(), g_cell_lights.elements[at].green(), g_cell_lights.elements[at].blue());  \
     v.colour.parts[3] = alpha
 
-extern "C" void opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y,
-                                             int angle,
-                                             float left, float top, float right, float bottom,
-                                             const Colour *color, int fogged)
+extern "C" void draw_rectangle_on_ground(int x1, int y1, int x2, int y2, float x, float y,
+                                         int angle,
+                                         float left, float top, float right, float bottom,
+                                         const Colour *color, int fogged)
 {
     g_set_texture_repeat(0);
     float full = g_texture_scale;
@@ -624,10 +624,10 @@ extern "C" void opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, flo
     g_set_texture_repeat(1);
 }
 
-extern "C" void opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y,
-                                                 int angle,
-                                                 float left, float top, float right, float bottom,
-                                                 float alpha, int fogged)
+extern "C" void draw_lit_rectangle_on_ground(int x1, int y1, int x2, int y2, float x, float y,
+                                             int angle,
+                                             float left, float top, float right, float bottom,
+                                             float alpha, int fogged)
 {
     g_set_texture_repeat(0);
     float full = g_texture_scale;

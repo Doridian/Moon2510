@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check render-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
 
 all: check
 
@@ -268,3 +268,9 @@ net-check: hub
 platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
 platform-check:
 	$(PY) tools/platform_check.py --cxx $(PORT_CXX)
+
+# the drawing by Vulkan, tried without the game on a hidden display: on the graphics card
+# or in software (ON=card, ON=software; docs/PORT.md, "Vulkan")
+render-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
+render-check:
+	$(PY) tools/render_check.py --cxx $(PORT_CXX) $(if $(ON),--on $(ON))

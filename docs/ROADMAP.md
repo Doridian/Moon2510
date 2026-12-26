@@ -201,8 +201,9 @@ the plan and the decisions.
       should anybody want that (docs/PORT.md, "Vulkan"). It draws
       what the original's OpenGL renderer did. Any resolution, widescreen (an
       RTS camera mostly just shows more), and the UI scaled.
-      Checked against the original's own frames, their GL calls and
-      pictures (`tools/frames.py`, docs/REPLAY.md, "Pictures").
+      Checked with the recorded games drawn, and pictures of their scenes
+      compared from one build to the next (`tools/frames.py`, docs/REPLAY.md,
+      "Pictures"), and by a test that needs no game (`make render-check`).
 - [ ] **Sound and music**: SDL3 audio with our own mixer for what
       DirectSound did. The MP2 music through minimp3 (Layer II included)
       in place of ACM.

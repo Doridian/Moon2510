@@ -1,6 +1,6 @@
 #version 450
 // A corner of a model: put on the screen and lit as src/meshproject.cpp does it
-// (opengl_project_near_lights). device.h's ModelScene, ModelPlace and ModelCell
+// (project_node_near_lights). device.h's ModelScene, ModelPlace and ModelCell
 
 layout(location = 0) in vec3 place;
 layout(location = 1) in vec3 normal;

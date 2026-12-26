@@ -95,6 +95,7 @@ make appimage       # the port as one file for others, its compiler in a contain
 make release-check  # before a tag: the AppImage built where the game isn't, then compared with the game (docs/PORT.md)
 tools/recording.py show DIR  # what the player did in a recorded game, by tick; tools/port_replay.py --recording DIR plays it (docs/REPLAY.md)
 make port-replay    # the recorded games by the port, against the original's traces, tick for tick (GAME=skirmish; docs/REPLAY.md)
+make render-check   # the drawing by Vulkan tried without the game, on the card or in software (ON=software, as CI does; docs/PORT.md)
 make hub            # the network game's hub (port/net/hub, Go): the library beside the native program, moon2510-hub
 make hub-check      # its tests, and two programs in a session by port/net/link.h (docs/NETPLAY.md, "The hub")
 make net-check      # whole network games among native programs here, and the menu's pages for them (docs/NETPLAY.md)

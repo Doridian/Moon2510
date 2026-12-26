@@ -190,7 +190,7 @@ filled by Glide only, and nothing calls them.
 ## The models on the card
 
 Begun, and off (`MOON_MODELS_ON_CARD=1` turns it on): the graphics card puts the
-models' corners on the screen and lights them, instead of `opengl_project_near_lights`
+models' corners on the screen and lights them, instead of `project_node_near_lights`
 on the processor. The nodes of the objects in sight go this way so far
 (`port/render/models.cpp`, `shaders/model.vert`).
 
@@ -232,7 +232,7 @@ its texture has moved), and once for the objects in sight the camera's numbers, 
 How each thing stays as it is:
 
 - **The sun, the lights nearby, the water, the fog**: `model.vert` does what
-  `opengl_project_near_lights` does, at each corner. The lights nearby are in the cells, which
+  `project_node_near_lights` does, at each corner. The lights nearby are in the cells, which
   the game still works out itself (`add_omni_lights`, `add_spot_lights`), as the ground takes them too.
 - **An object's own light** (heat) is in its nodes' light everywhere.
 - **Player colours and damage** are images of the texture (`g_texture_image_index`): the
@@ -271,7 +271,7 @@ model's edges, where a pixel's middle falls to the other side. More than a few o
 fault, as the lamps were: that's the limit for a comparison.
 
 **What's still to do**, in this order: what's drawn outside of `draw_objects` (effects with a
-mesh, smoke, what's put down before it's built: `opengl_project_one_colour`, and pictures of
-single meshes: `opengl_project_sun_alone`); memory for cards that don't let the program write to
+mesh, smoke, what's put down before it's built: `project_node_one_colour`, and pictures of
+single meshes: `project_node_sun_alone`); memory for cards that don't let the program write to
 all of theirs, where the blocks are in the computer's own now; on by default, and the original's
 way left for the pointer and the edge alone.

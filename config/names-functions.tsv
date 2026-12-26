@@ -2241,29 +2241,29 @@ FUN_005fd560	opengl_blend_alpha	function	005fd560	src/opengl.cpp, till December 
 FUN_005fd5a0	opengl_write_depth	function	005fd5a0	src/opengl.cpp, till December 2026: OpenGL's g_write_depth
 FUN_005fd5c0	opengl_test_depth	function	005fd5c0	src/opengl.cpp, till December 2026: OpenGL's g_test_depth
 FUN_005fd5e0	opengl_set_texture_repeat	function	005fd5e0	src/opengl.cpp, till December 2026: OpenGL's g_set_texture_repeat
-FUN_005fd650	opengl_project_near_lights	function	005fd650	src/meshproject.cpp: OpenGL's g_project_near_lights
-FUN_005fe1e0	opengl_project_one_colour	function	005fe1e0	src/meshproject.cpp: OpenGL's g_project_one_colour
-FUN_005fe610	opengl_project_sun_alone	function	005fe610	src/meshproject.cpp: OpenGL's g_project_sun_alone
-FUN_005fea50	opengl_mouse_on_faces	function	005fea50	src/meshproject.cpp: OpenGL's g_mouse_on_faces
+FUN_005fd650	project_node_near_lights	function	005fd650	src/meshproject.cpp: the original's OpenGL backend's g_project_near_lights
+FUN_005fe1e0	project_node_one_colour	function	005fe1e0	src/meshproject.cpp: the original's OpenGL backend's g_project_one_colour
+FUN_005fe610	project_node_sun_alone	function	005fe610	src/meshproject.cpp: the original's OpenGL backend's g_project_sun_alone
+FUN_005fea50	is_mouse_on_faces	function	005fea50	src/meshproject.cpp: the original's OpenGL backend's g_mouse_on_faces
 FUN_005fec30	opengl_draw_kept_faces	function	005fec30	src/opengl.cpp, till December 2026: OpenGL's g_draw_kept_faces
 FUN_005fedf0	opengl_draw_rectangle	function	005fedf0	src/opengl.cpp, till December 2026: OpenGL's g_draw_rectangle
 FUN_005fef40	add_opengl_devices	function	005fef40	src/opengl.cpp, till December 2026: a library's devices, for each monitor, put into g_graphics_devices
 FUN_005ffc90	find_opengl_devices	function	005ffc90	src/opengl.cpp, till December 2026: add_opengl_devices of opengl32.dll, if the settings don't say no
 FUN_005ffdb0	start_opengl_device	function	005ffdb0	src/opengl.cpp, till December 2026: start_opengl for a device, in its mode and on its monitor
-FUN_005ffef0	opengl_map_texture_from_above	function	005ffef0	src/meshproject.cpp: OpenGL's g_map_texture_from_above
+FUN_005ffef0	map_texture_from_above	function	005ffef0	src/meshproject.cpp: the original's OpenGL backend's g_map_texture_from_above
 FUN_005fff90	opengl_set_texture_filter	function	005fff90	src/opengl.cpp, till December 2026: OpenGL's g_set_texture_filter
 FUN_00600010	opengl_dither	function	00600010	src/opengl.cpp, till December 2026: OpenGL's g_dither
 FUN_00600040	opengl_put_film_frame	function	00600040	src/opengl.cpp, till December 2026: OpenGL's g_put_film_frame
 FUN_006000e0	opengl_set_fog_colour	function	006000e0	src/opengl.cpp, till December 2026: OpenGL's g_set_fog_colour
 FUN_00600120	opengl_set_fog	function	00600120	src/opengl.cpp, till December 2026: OpenGL's g_set_fog
-FUN_00600130	opengl_draw_terrain	function	00600130	src/grounddraw.cpp: OpenGL's g_draw_terrain
+FUN_00600130	draw_cells_in_sight	function	00600130	src/grounddraw.cpp: the original's OpenGL backend's g_draw_terrain
 FUN_00601ed0	opengl_read_screen	function	00601ed0	src/opengl.cpp, till December 2026: OpenGL's g_read_screen
 FUN_00601fa0	show_opengl_info_command	function	00601fa0	src/opengl.cpp, till December 2026: what the console's OpenGL.ShowInfo calls
-FUN_00602020	opengl_set_depth_part	function	00602020	src/meshproject.cpp: OpenGL's g_set_depth_part
+FUN_00602020	set_depth_part	function	00602020	src/meshproject.cpp: the original's OpenGL backend's g_set_depth_part
 FUN_00602050	opengl_set_gamma	function	00602050	src/opengl.cpp, till December 2026: OpenGL's g_set_gamma
-FUN_006021b0	opengl_lay_texture_on_cells	function	006021b0	src/grounddraw.cpp: OpenGL's g_lay_texture_on_cells
-FUN_00602820	opengl_draw_ground_rectangle	function	00602820	src/grounddraw.cpp: OpenGL's g_draw_ground_rectangle
-FUN_00602ea0	opengl_draw_lit_ground_rectangle	function	00602ea0	src/grounddraw.cpp: OpenGL's g_draw_lit_ground_rectangle
+FUN_006021b0	draw_texture_on_cells	function	006021b0	src/grounddraw.cpp: the original's OpenGL backend's g_lay_texture_on_cells
+FUN_00602820	draw_rectangle_on_ground	function	00602820	src/grounddraw.cpp: the original's OpenGL backend's g_draw_ground_rectangle
+FUN_00602ea0	draw_lit_rectangle_on_ground	function	00602ea0	src/grounddraw.cpp: the original's OpenGL backend's g_draw_lit_ground_rectangle
 FUN_00603550	draw_cell_arrows	function	00603550	src/grounddraw.cpp: the arrows of g_arrows_texture for the ways out of a cell
 FUN_00603d40	draw_cell_mark	function	00603d40	src/grounddraw.cpp: an image of g_symbolic_texture on a cell's two triangles
 FUN_00604120	construct_kept_camera_records	function	00604120	src/drawstatics.cpp: the static g_kept_camera_records made empty, its end registered
@@ -2442,8 +2442,8 @@ FUN_00624530	make_images	function	00624530	src/renderer.h: So many images made, 
 FUN_00624860	read_texture_file	function	00624860	src/textureread.cpp: a .tex read into images, with its counts
 FUN_00625040	compare_held_images	function	00625040	src/texture.cpp: qsort's: the images drawn last first, so that the last is the first to go
 FUN_00625330	forget_held_image	function	00625330	src/texture.cpp: an image taken out of g_held_images
-FUN_00627ca0	opengl_project_large_node_sse	function	00627ca0	src/meshproject.cpp: opengl_project_near_lights_sse for nodes of 16 vertices or more
-FUN_0062c690	opengl_project_near_lights_sse	function	0062c690	src/meshproject.cpp: OpenGL's g_project_near_lights_sse
+FUN_00627ca0	project_large_node_sse	function	00627ca0	src/meshproject.cpp: the original's OpenGL backend's project_node_near_lights_sse for nodes of 16 vertices or more
+FUN_0062c690	project_node_near_lights_sse	function	0062c690	src/meshproject.cpp: the original's OpenGL backend's g_project_near_lights_sse
 FUN_0062ec10	add_show_briefing_command	function	0062ec10	src/briefing.cpp: adds the console's command that opens the briefing
 FUN_0062ec80	open_briefing	function	0062ec80	the console command and the natives of the briefing open it so
 FUN_0062ed10	forget_shown_briefing	function	0062ed10	src/briefing.cpp: g_shown_briefing_bits cleared, as a campaign is begun, ended or loaded

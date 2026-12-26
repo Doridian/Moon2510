@@ -26,6 +26,9 @@
         # The flags are port/flags.txt's, with none of Nix's own
         hardeningDisable = [ "all" ];
         NIX_LDFLAGS = map (p: "-rpath ${pkgs.lib.getLib p}/lib") opened;
+        # A Vulkan in software and the layers that check one, for tools/render_check.py
+        MOON_LAVAPIPE = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.x86_64.json";
+        VK_LAYER_PATH = "${pkgs.vulkan-validation-layers}/share/vulkan/explicit_layer.d";
       };
     };
 }

@@ -15,7 +15,7 @@
 #include "view.h"
 #include "../port/render/modeldata.h"
 
-extern "C" void opengl_set_depth_part(float near_z, float far_z)
+extern "C" void set_depth_part(float near_z, float far_z)
 {
     g_depth_far = far_z;
     g_depth_near = near_z;
@@ -61,7 +61,7 @@ extern "C" int keep_clear_faces(Texture *texture, const MeshFaceArray *faces, in
     return 1;
 }
 
-extern "C" int opengl_mouse_on_faces(const MeshFaceArray *faces)
+extern "C" int is_mouse_on_faces(const MeshFaceArray *faces)
 {
     int count = faces->count;
     for (int i = 0; i < count; i++) {
@@ -88,8 +88,8 @@ extern "C" int opengl_mouse_on_faces(const MeshFaceArray *faces)
     return 0;
 }
 
-extern "C" void opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
-                                              float v_scale)
+extern "C" void map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
+                                       float v_scale)
 {
     float uo = u, uso = u_scale, vo = v, vso = v_scale;
     float su = uso * g_texture_scale;
@@ -227,7 +227,7 @@ static float map_fog(float x, float y)
            * cells[at + g_corners_in_row + 1].fog);
 }
 
-extern "C" int opengl_project_sun_alone(const MeshNode *node)
+extern "C" int project_node_sun_alone(const MeshNode *node)
 {
     int count = node->vertices;
     MOVE_U;
@@ -276,7 +276,7 @@ extern "C" int opengl_project_sun_alone(const MeshNode *node)
     return 1;
 }
 
-extern "C" int opengl_project_one_colour(const MeshNode *node, const Colour *color, float fog)
+extern "C" int project_node_one_colour(const MeshNode *node, const Colour *color, float fog)
 {
     int count = node->vertices;
     MOVE_U;
@@ -457,7 +457,7 @@ extern "C" float g_node_light_share;    // 0.5: how much of the map's lights a n
 
 // The transform with the lights near the node: the sun's, the map's, and
 // darker where the node goes under the water
-extern "C" int opengl_project_near_lights(const MeshNode *node)
+extern "C" int project_node_near_lights(const MeshNode *node)
 {
     int count = node->vertices;
     int first = g_corners_in_row * g_shown_corners_top + g_shown_corners_left;
@@ -579,7 +579,7 @@ extern "C" int opengl_project_near_lights(const MeshNode *node)
         && g_mouse_screen_y <= bottom;
 }
 
-// What opengl_project_near_lights reads, for the card to do the same (port/render/models.cpp):
+// What project_node_near_lights reads, for the card to do the same (port/render/models.cpp):
 // what's the same for all nodes of a view
 void moon_model_scene(render::ModelScene *scene)
 {
@@ -861,13 +861,13 @@ struct Extent {
     float left, right, top, bottom;
 };
 
-extern "C" int opengl_project_large_node_sse(int, const MeshNode *node, int, int);
+extern "C" int project_large_node_sse(int, const MeshNode *node, int, int);
 
-extern "C" int opengl_project_near_lights_sse(const MeshNode *node)
+extern "C" int project_node_near_lights_sse(const MeshNode *node)
 {
     int count = node->vertices;
     if (count >= 16)
-        return opengl_project_large_node_sse(0, node, 0, 0);
+        return project_large_node_sse(0, node, 0, 0);
     const AxisMatrix &to = g_node_to_map;
     const AxisMatrix &camera = g_map_to_camera;
     Extent extent;
@@ -920,7 +920,7 @@ static inline float column_by(const AxisMatrix &matrix, int axis, float x, float
     return rounded((double)across + up);
 }
 
-extern "C" int opengl_project_large_node_sse(int, const MeshNode *node, int, int)
+extern "C" int project_large_node_sse(int, const MeshNode *node, int, int)
 {
     int count = node->vertices;
     Extent extent;
