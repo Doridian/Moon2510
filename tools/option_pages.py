@@ -26,7 +26,6 @@ import argparse
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -106,14 +105,14 @@ class Alone:
         subprocess.run(["import", "-window", "root", str(path)], env={**os.environ, "DISPLAY": self.display}, check=False)
 
     def stop(self) -> None:
+        # (each by its own number alone: gamescope's display goes with it, and the program with that)
         for process in (self.process, self.screen):
             if process and process.poll() is None:
-                ours = process.pid if process is self.process else 0    # the session we gave it: gamescope's too
-                os.killpg(ours, signal.SIGTERM) if ours else process.send_signal(signal.SIGTERM)
+                process.terminate()
                 try:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
-                    os.killpg(ours, signal.SIGKILL) if ours else process.kill()
+                    process.kill()
 
 
 class Player(net_pages.Menu):
