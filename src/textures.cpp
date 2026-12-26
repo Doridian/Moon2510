@@ -44,7 +44,7 @@ static __forceinline void destruct_images(TextureImageArray *images)
     set_vftable(images, &ArrayRoot::vftable);
 }
 
-void Type_0061b330::destruct()
+void Type_005f8c50::destruct()
 {
     if (field_0)
         deallocate(field_0);

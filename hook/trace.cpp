@@ -16,7 +16,7 @@ extern "C" unsigned g_world_tick;
 extern "C" DWORD g_menu_ticks;
 extern "C" int g_game_state;
 // The generators' states: signed, as the game shifts them arithmetically
-// (0x6d1f10)
+// (0x6e8140)
 extern "C" int g_random_state;
 extern "C" int g_second_random_state;
 extern "C" int g_land_random_state;
@@ -67,8 +67,7 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
 
-// The second kind of building that holds money: a kind was added before it
-// in Lost Souls
+// The second kind of building that holds money
 const int KIND_1F = 0x20;
 
 // What the harness compares of an object: its fields, and the slots the Get
@@ -83,9 +82,9 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.position[0] = o->position.x;
     r.position[1] = o->position.y;
     r.position[2] = o->position.z;
-    r.field_2e = o->heading;
-    r.field_2f = o->tilt;
-    r.field_30 = o->roll;
+    r.heading = o->heading;
+    r.tilt = o->tilt;
+    r.roll = o->roll;
     r.hp = o->GetHP();
     r.shield = o->GetShield();
     r.temperature = o->GetTemperature();
@@ -134,7 +133,7 @@ static void read_research(int number, const Player *player, WORD &researched,
     hash = fnv_bytes(2166136261u, &player->research_index, sizeof player->research_index);
     hash = fnv_bytes(hash, &queue.count, sizeof queue.count);
     // each entry but for the three bytes after its state, which are never set:
-    // 0x46e880 builds the entry on its stack, writes only the byte of the
+    // 0x470090 builds the entry on its stack, writes only the byte of the
     // state there and copies all 0x2c bytes into the queue
     for (int q = 0; q < queue.count; q++) {
         const ResearchQueueEntry &entry = queue.elements[q];

@@ -159,7 +159,7 @@ extern "C" BOOL __stdcall check_schema(ParameterDatabase *db)
                                              g_name_rules.elements[k].name_offset,
                                              g_name_rules.elements[k].id_offset);
     }
-    g_size_rules.FUN_004bd970(0, -1, 1);
+    g_size_rules.FUN_0057a080(0, -1, 1);
     if (g_name_rules.elements) {
         deallocate(g_name_rules.elements);
         g_name_rules.elements = 0;

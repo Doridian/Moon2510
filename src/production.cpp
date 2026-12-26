@@ -1399,6 +1399,6 @@ extern "C" int __stdcall is_record_kept(int index, const ProductionRecord *recor
 }
 
 // Nothing is given at the start here, but the call is still made
-void PlayerResearch::FUN_005294e0()
+void PlayerResearch::FUN_00479fc0()
 {
 }

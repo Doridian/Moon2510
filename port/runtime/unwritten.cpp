@@ -12,7 +12,7 @@
 // An array of counted objects set to a size (MFC's SetSize): the same body
 // for every such array
 struct CountedArray {
-    void LS_006b7aa0(int size, int grow, int release);
+    void FUN_006b7aa0_twin(int size, int grow, int release);
 
     const void *table;
     Counted **elements;
@@ -21,7 +21,7 @@ struct CountedArray {
     int step;
 };
 
-void CountedArray::LS_006b7aa0(int size, int grow, int release)
+void CountedArray::FUN_006b7aa0_twin(int size, int grow, int release)
 {
     if (grow != -1)
         step = grow;
@@ -65,7 +65,7 @@ struct EmptyArray {
 class VideoFileArray { public: static const Vftable vftable; };
 class SessionMachineArrayBase { public: static const Vftable vftable; };
 class SessionsArrayBase { public: static const Vftable vftable; };
-class Class_0073cce0 { public: static const Vftable vftable; };
+class Class_0075a768 { public: static const Vftable vftable; };
 class UnusedOrdersArrayBase { public: static const Vftable vftable; };
 class TransferArrayBase { public: static const Vftable vftable; };
 
@@ -74,40 +74,40 @@ extern "C" {
 extern EmptyArray g_subtitles, g_film_list_names, g_films_after, g_session_players, g_sessions, g_orders_without_turn,
     g_turns, g_unused_orders, g_transfers;
 
-void FUN_005cd8f0() { set_vftable(&g_seen_objects, &DrawnObjectArray::vftable); }
-void FUN_005cd970() { set_vftable(&g_seen_effects, &DrawnObjectArray::vftable); }
-void FUN_005cd9f0() { set_vftable(&g_seen_first_effects, &DrawnObjectArray::vftable); }
-void FUN_00679170() { set_vftable(&g_subtitles, &VideoFileArray::vftable); }
-void FUN_00679230() { set_vftable(&g_film_list_names, &ByteTextArrayBase::vftable); }
-void FUN_006792c0() { set_vftable(&g_films_after, &ByteTextArrayBase::vftable); }
-void FUN_0067c160() { set_vftable(&g_session_players, &SessionMachineArrayBase::vftable); }
-void FUN_0067c250() { set_vftable(&g_sessions, &SessionsArrayBase::vftable); }
-void FUN_0067c620()
+void FUN_005d8df0() { set_vftable(&g_seen_objects, &DrawnObjectArray::vftable); }
+void FUN_005d8e70() { set_vftable(&g_seen_effects, &DrawnObjectArray::vftable); }
+void FUN_005d8ef0() { set_vftable(&g_seen_first_effects, &DrawnObjectArray::vftable); }
+void FUN_0068cb00() { set_vftable(&g_subtitles, &VideoFileArray::vftable); }
+void FUN_0068cbb0() { set_vftable(&g_film_list_names, &ByteTextArrayBase::vftable); }
+void FUN_0068cc40() { set_vftable(&g_films_after, &ByteTextArrayBase::vftable); }
+void FUN_0068fbf0() { set_vftable(&g_session_players, &SessionMachineArrayBase::vftable); }
+void FUN_0068fce0() { set_vftable(&g_sessions, &SessionsArrayBase::vftable); }
+void FUN_006900a0()
 {
-    set_vftable(&g_orders_without_turn, &Class_0073cce0::vftable);
-    set_vftable(&g_turns, &Class_0073cce0::vftable);
+    set_vftable(&g_orders_without_turn, &Class_0075a768::vftable);
+    set_vftable(&g_turns, &Class_0075a768::vftable);
 }
-void FUN_0067c6c0() { set_vftable(&g_unused_orders, &UnusedOrdersArrayBase::vftable); }
-void FUN_0067c790() { set_vftable(&g_transfers, &TransferArrayBase::vftable); }
+void FUN_00690120() { set_vftable(&g_unused_orders, &UnusedOrdersArrayBase::vftable); }
+void FUN_006901e0() { set_vftable(&g_transfers, &TransferArrayBase::vftable); }
 
 // Strings that start as the empty one, which they share
 extern ByteText g_shown_texture_name, g_film_to_show, g_lobby_game_name, g_session_room_name, g_session_player_name;
 extern WideText g_turn_end_text;
 
-void FUN_005ca150() { g_shown_texture_name.init(); }
-void FUN_005ca650() { g_film_to_show.init(); }
-void FUN_0067c370() { g_lobby_game_name.init(); }
-void FUN_0067c5c0() { g_turn_end_text.init(); }
-void FUN_0067ced0() { g_session_room_name.init(); }
-void FUN_0067cf30() { g_session_player_name.init(); }
+void FUN_005d5490() { g_shown_texture_name.init(); }
+void FUN_005d5a30() { g_film_to_show.init(); }
+void FUN_0068fe00() { g_lobby_game_name.init(); }
+void FUN_00690040() { g_turn_end_text.init(); }
+void FUN_006909b0() { g_session_room_name.init(); }
+void FUN_00690a10() { g_session_player_name.init(); }
 
 // Arrays of strings, empty. Nothing in src/ uses the last three
 extern WideTextArray g_others_lines;
-extern ByteTextArray DAT_00a3e6c8, DAT_00a3e6b0, DAT_00a3e698;
+extern ByteTextArray DAT_00a616dc, DAT_00a616c8, DAT_00a616b0;
 
-void FUN_0067c480() { g_others_lines.construct_empty(); }
-void FUN_0067cd50() { DAT_00a3e6c8.construct_called(); }
-void FUN_0067cdd0() { DAT_00a3e6b0.construct_called(); }
-void FUN_0067ce50() { DAT_00a3e698.construct_called(); }
+void FUN_0068ff10() { g_others_lines.construct_empty(); }
+void FUN_00690830() { DAT_00a616dc.construct_called(); }
+void FUN_006908b0() { DAT_00a616c8.construct_called(); }
+void FUN_00690930() { DAT_00a616b0.construct_called(); }
 
 }

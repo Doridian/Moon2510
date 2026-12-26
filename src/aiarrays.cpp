@@ -154,42 +154,6 @@ static __forceinline A *delete_if(A *array, unsigned flags)
     return array;
 }
 
-CountedObjectArray *CountedObjectArray::base_deleting_destructor(unsigned flags)
-{
-    destruct_references(this, (CountedObjectArrayBase *)0);
-    return delete_if(this, flags);
-}
-
-OrderedBuildingArray *OrderedBuildingArray::base_deleting_destructor(unsigned flags)
-{
-    destruct_held(this, (OrderedBuildingArrayInUse *)0);
-    return delete_if(this, flags);
-}
-
-OrderedProductArray *OrderedProductArray::base_deleting_destructor(unsigned flags)
-{
-    destruct_held(this, (OrderedProductArrayInUse *)0);
-    return delete_if(this, flags);
-}
-
-BuildingPlanArray *BuildingPlanArray::base_deleting_destructor(unsigned flags)
-{
-    destruct_held(this, (BuildingPlanArrayBase *)0);
-    return delete_if(this, flags);
-}
-
-WantedUnitArray *WantedUnitArray::base_deleting_destructor(unsigned flags)
-{
-    destruct_plain(this, (WantedUnitArrayBase *)0);
-    return delete_if(this, flags);
-}
-
-ObjectPairArray *ObjectPairArray::base_deleting_destructor(unsigned flags)
-{
-    destruct_held(this, (ObjectPairArrayBase *)0);
-    return delete_if(this, flags);
-}
-
 // --- the arrays' streams --------------------------------------------------------
 
 // An element destroyed by its deleting destructor, its flags 0

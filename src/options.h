@@ -10,7 +10,7 @@ extern "C" int g_shows_electronics_bar;
 extern "C" int g_shows_temperature_bar;
 extern "C" int g_shows_ammunition_bar;
 extern "C" int g_shows_experience_bar;
-extern "C" int g_shows_damaged_selection;   // Lost Souls' own: those of what was hit lately
+extern "C" int g_shows_damaged_selection;   // those of what was hit lately
 
 extern "C" int g_command_tips_shown;        // the commands' tips are shown
 

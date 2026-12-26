@@ -301,7 +301,7 @@ struct TemplateControl {
 };
 
 // Those read so far. Its functions are those of the class of words
-struct LSClass_00a5db34 {
+struct Class_00a5db34 {
     __forceinline void make_empty()
     {
         set_vftable(this, &WordArray::vftable);
@@ -325,8 +325,8 @@ struct LSClass_00a5db34 {
     int room;
     int grow_by;
 };
-extern "C" LSClass_00a5db34 g_template_controls;
-extern "C" BYTE LSDAT_00a5db48;
+extern "C" Class_00a5db34 g_template_controls;
+extern "C" BYTE DAT_00a5db48;
 
 extern "C" void destruct_template_controls()
 {
@@ -433,8 +433,8 @@ int Dialog::make_from_resource(const char *resource, Look *look)
                                "Video", "AnimButton" };
     DWORD extended = 0;
     char text[MAX_PATH];
-    if (!(LSDAT_00a5db48 & 1)) {
-        LSDAT_00a5db48 |= 1;
+    if (!(DAT_00a5db48 & 1)) {
+        DAT_00a5db48 |= 1;
         g_template_controls.make_empty();
         atexit(destruct_template_controls);
     }

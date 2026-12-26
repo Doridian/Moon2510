@@ -24,10 +24,10 @@ public:
     int own_close_window();             // slot 2
     int own_state();                    // slot 10
     void own_draw_window(int how);      // slot 5
-    int own_left_pressed(int x, int y, int keys);  // slot 17
-    int own_mouse_moved(int x, int y, int keys);  // slot 16
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_set_focus(int focus);       // slot 26: without it, the menus are closed
+    int own_left_pressed(int x, int y, int keys);  // slot 22
+    int own_mouse_moved(int x, int y, int keys);  // slot 20
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_set_focus(int focus);       // slot 37: without it, the menus are closed
 
     // An item as its constructor makes it: of no menu, without a text
     __forceinline void construct_item()
@@ -103,7 +103,7 @@ public:
     // An item put in at an index, or at the end by -1: its bits as AppendMenu has
     // them, with 0x10 the menu it is, which this one takes over, else its id
     int insert_item(unsigned index, unsigned bits, size_t item, const WCHAR *key);
-    int own_close_menu();               // slot 33: its items closed too
+    int own_close_menu();               // slot 44: its items closed too
     // Slot 34: the bar's items side by side, a menu's in columns
     int own_open_menu(RECT *rect, unsigned where, Look *look);
     // How many items from this one on a column of this height has
@@ -119,12 +119,12 @@ public:
     int item_place(int index, int first, int last, unsigned *where, RECT *rect);
     RECT column_place(unsigned char where, int width, int column);  // a column's
     MenuWindow *outermost_menu();       // the outermost menu it's in, or it
-    int own_left_pressed(int x, int y, int keys);  // slot 17
-    int own_mouse_moved(int x, int y, int keys);  // slot 16
+    int own_left_pressed(int x, int y, int keys);  // slot 22
+    int own_mouse_moved(int x, int y, int keys);  // slot 20
     MenuItem *item_at(int x, int y); // the item at a point, or 0
     void hide_items();                  // its items hidden, and theirs
-    void own_item_chosen(MenuItem *item);       // slot 35
-    void own_close_from_item(MenuItem *item);   // slot 36
+    void own_item_chosen(MenuItem *item);       // slot 46
+    void own_close_from_item(MenuItem *item);   // slot 47
 
     __forceinline void show_items();
     __forceinline void close_items();

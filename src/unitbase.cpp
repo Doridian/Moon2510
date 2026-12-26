@@ -567,11 +567,6 @@ void CActive::own_set_record_id(int id)
     record_id_made_from = id;
 }
 
-int CActive::own_record_id()
-{
-    return record_id_made_from;
-}
-
 // Hit: a shield takes what it can of the kinds with bit 2, and lets bit 1's
 // by; its strings call it Hit
 int CActive::Hit(const Position *position, int part, int amount, unsigned kinds)
@@ -583,12 +578,12 @@ int CActive::Hit(const Position *position, int part, int amount, unsigned kinds)
                 shield = 0;
                 if (!shield_ticks)
                     shield_ticks = shield_flash;
-                ::FUN_004a7da0(g_debug_shield_text, 0);
+                ::FUN_00479fc0_twin(g_debug_shield_text, 0);
             } else {
                 shield -= amount;
                 if (!shield_ticks)
                     shield_ticks = shield_flash;
-                ::FUN_004a7da0(g_debug_shield_text, shield);
+                ::FUN_00479fc0_twin(g_debug_shield_text, shield);
                 return 0;
             }
         } else if (!(kinds & 2))
@@ -636,12 +631,12 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int part,
                 shield = 0;
                 if (!shield_ticks)
                     shield_ticks = shield_flash;
-                ::FUN_004a7da0(g_debug_shield_text, 0);
+                ::FUN_00479fc0_twin(g_debug_shield_text, 0);
             } else {
                 shield -= amount;
                 if (!shield_ticks)
                     shield_ticks = shield_flash;
-                ::FUN_004a7da0(g_debug_shield_text, shield);
+                ::FUN_00479fc0_twin(g_debug_shield_text, shield);
                 *held = 1;
                 return 0;
             }
@@ -650,7 +645,7 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int part,
     }
     if (shot->effect_kind() == 1) {
         temperature += amount;
-        ::FUN_004a7da0(g_debug_temperature_text, temperature, max_temperature);
+        ::FUN_00479fc0_twin(g_debug_temperature_text, temperature, max_temperature);
         if (temperature > max_temperature) {
             tell_and_destroy(0, 0);
             return 1;
@@ -665,7 +660,7 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int part,
             electronics = 0x400;
         if (!(flags & FLAG_DISABLED) && electronics > entry_values[VALUE_MAX_ELECTRONICS])
             disable();
-        ::FUN_004a7da0(g_debug_electronics_text, electronics);
+        ::FUN_00479fc0_twin(g_debug_electronics_text, electronics);
         return 0;
     }
     if (shot->effect_kind() == 3) {
@@ -674,7 +669,7 @@ int CActive::own_take_shot(Shot *shot, const Position *position, int part,
             electronics = 0x400;
         if (!(flags & FLAG_DISABLED) && electronics > entry_values[VALUE_MAX_ELECTRONICS])
             disable();
-        ::FUN_004a7da0(g_debug_electronics_text, electronics);
+        ::FUN_00479fc0_twin(g_debug_electronics_text, electronics);
         return PlacedObject::own_take_shot(shot, position, part, amount, kinds, held, 1);
     }
     return PlacedObject::own_take_shot(shot, position, part, amount, kinds, held, 1);
@@ -690,17 +685,17 @@ int CActive::HitByLaserWall(int amount)
             shield = 0;
             if (!shield_ticks)
                 shield_ticks = shield_flash;
-            ::FUN_004a7da0(g_debug_laser_wall_shield_text, 0);
+            ::FUN_00479fc0_twin(g_debug_laser_wall_shield_text, 0);
         } else {
             shield -= amount;
             if (!shield_ticks)
                 shield_ticks = shield_flash;
-            ::FUN_004a7da0(g_debug_shield_text, shield);
+            ::FUN_00479fc0_twin(g_debug_shield_text, shield);
             return 0;
         }
     }
     temperature += amount;
-    ::FUN_004a7da0(g_debug_laser_wall_temperature_text, temperature, max_temperature);
+    ::FUN_00479fc0_twin(g_debug_laser_wall_temperature_text, temperature, max_temperature);
     if (temperature > max_temperature) {
         tell_and_destroy(0, 0);
         return 1;

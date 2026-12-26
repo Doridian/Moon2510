@@ -24,7 +24,6 @@ class MessageTextArray : public WindowArray<MessageText> {
 public:
     virtual MessageTextArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
-    void insert_at(int index, MessageTextArgument line, int count);  // MFC's InsertAt
     __forceinline void insert(int index, const MessageTextArgument &line, int count);  // the same in line
 
     static const Vftable vftable;

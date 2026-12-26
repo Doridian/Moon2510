@@ -14,7 +14,7 @@ static Window *focused;
 // The window's messages would go to the method first
 void replace_window_procedure(HWND) {}
 
-extern const WCHAR LSDAT_0077143c[];    // what its line says until something is written in it
+extern const WCHAR DAT_0077143c[];    // what its line says until something is written in it
 
 // Its line and its candidates' list are made as the original has them, never
 // shown: the window's children are the same then
@@ -30,7 +30,7 @@ InputMethodText *make_input_method_text(Dialog *window)
     MessageText *line = (MessageText *)allocate_cleared(sizeof(MessageText));
     line = line->construct();
     made->composition_line = line;
-    line->make_text(LSDAT_0077143c, 0x80800000, &place, window, 0x1231231, look);
+    line->make_text(DAT_0077143c, 0x80800000, &place, window, 0x1231231, look);
     RECT below = {0, 21, 100, 300};
     ListControl *list = (ListControl *)allocate_cleared(sizeof(ListControl));
     list = list->construct();

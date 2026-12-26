@@ -119,7 +119,6 @@ __forceinline GameFont *Look::called_font_first(WORD state)
 class ScrollThumb : public Window {
 public:
     ScrollThumb *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    Window *own_parent();               // slot 6: the control
     int own_state();                    // slot 10: the control's state
 
     int put(Window *control, int left, int top, int right, int bottom,
@@ -166,13 +165,13 @@ public:
                            Look *look, Look *thumb, unsigned where);                // made
     void put_thumb(float at);           // the thumb put there
     Window *own_child_window(int index);            // slot 7: the thumb
-    int own_was_moved(int x, int y);                // slot 25
+    int own_was_moved(int x, int y);                // slot 36
     // What a point is on: 0 the thumb, 1 and -1 the first and the last
     // button, 2 and -2 before and after the thumb
     int part_at(int x, int y);
-    int own_left_pressed(int x, int y, int keys);   // slot 17
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_mouse_moved(int x, int y, int keys);    // slot 16
+    int own_left_pressed(int x, int y, int keys);   // slot 22
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_mouse_moved(int x, int y, int keys);    // slot 20
 
     // The thumb put there, inline
 #ifdef PORT
@@ -270,8 +269,8 @@ public:
                 update();
         }
     }
-    KeptFloat own_next_place(float at, int step);   // slot 42
-    void own_thumb_moved(float at, int last);   // slot 43
+    KeptFloat own_next_place(float at, int step);   // slot 53
+    void own_thumb_moved(float at, int last);   // slot 54
 
     static const Vftable vftable;
 
@@ -284,7 +283,7 @@ public:
 class ScrollControlBar : public ScrollBar {
 public:
     Window *own_parent();                      // slot 6: the control
-    void own_tell_window(int value, int last);  // slot 44: the control told
+    void own_tell_window(int value, int last);  // slot 55: the control told
     int make(unsigned flags, RECT rect, Window *window, class ScrollControl *control,
              Look *look);
 
@@ -301,8 +300,8 @@ public:
                     Look *look);                // made
     void set_range(int low, int high, int put);     // its range set
     void set_value(int value);                  // its value set
-    KeptFloat own_next_place(float at, int step);   // slot 42
-    int own_thumb_moved(float at, int last);    // slot 43: it moved, and the window told
+    KeptFloat own_next_place(float at, int step);   // slot 53
+    int own_thumb_moved(float at, int last);    // slot 54: it moved, and the window told
 
     static const Vftable vftable;
 
@@ -365,12 +364,12 @@ public:
     int set_range_upright(int low, int high);
     Window *own_child_window(int index);            // slot 7: the bars and the corner
     Window *own_window_at(int x, int y);            // slot 15
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_set_focus(int focus);                   // slot 26
-    Window *own_focus_child(int *captured);         // slot 28
-    void own_set_focus_child(Window *child, int capture);   // slot 29
-    RECT own_inner_place();                         // slot 30: without the bars
-    void own_place_inside_frame(RECT *rect);        // slot 31
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_set_focus(int focus);                   // slot 37
+    Window *own_focus_child(int *captured);         // slot 39
+    void own_set_focus_child(Window *child, int capture);   // slot 40
+    RECT own_inner_place();                         // slot 41: without the bars
+    void own_place_inside_frame(RECT *rect);        // slot 42
 
     static const Vftable vftable;
 
@@ -443,7 +442,6 @@ public:
             memcpy(&elements[index], &elements[index + 1], move * sizeof *elements);
         count--;
     }
-    void insert_at(int index, WideText text, int count);              // InsertAt: it takes the text
 
     static const Vftable vftable;
 
@@ -465,8 +463,8 @@ public:
     int make_list(unsigned flags, const RECT *rect, Window *window, int id,
                   Look *look);                  // made, by the flags' bits
     void set_colour_marks(int on);      // whether its lines end at its right edge
-    unsigned own_enable(int enable);                // slot 40
-    void own_set_focus_child(Window *child, int capture);   // slot 29
+    unsigned own_enable(int enable);                // slot 51
+    void own_set_focus_child(Window *child, int capture);   // slot 40
     Window *own_child_window(int index);            // slot 7: the lines, then the bars
     int add_line(int line, const WCHAR *text, BYTE data);        // a line added: 0 if it can't be
     __forceinline int add_last(const WCHAR *text)
@@ -486,13 +484,13 @@ public:
     int remove_line(int line);          // a line taken out
     int scroll_to_line(int line);       // scrolled until a line shows
     void make_shown_lines(const RECT *rect, Look *look);        // the lines made again
-    int own_mouse_moved(int x, int y, int keys);    // slot 16
-    int own_left_pressed(int x, int y, int keys);   // slot 17
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_double_clicked(int x, int y, int keys);  // slot 22
-    int own_right_released(int x, int y, int keys);  // slot 20
-    int own_key_pressed(int key, int keys);         // slot 23
-    int own_wheel_turned(int x, int y, int turned, int keys);  // Lost Souls' slot 21: the wheel
+    int own_mouse_moved(int x, int y, int keys);    // slot 20
+    int own_left_pressed(int x, int y, int keys);   // slot 22
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_double_clicked(int x, int y, int keys);  // slot 29
+    int own_right_released(int x, int y, int keys);  // slot 25
+    int own_key_pressed(int key, int keys);         // slot 34
+    int own_wheel_turned(int x, int y, int turned, int keys);  // slot 21: the wheel
     int own_left_or_right_pressed(int x, int y, int keys);  // its slots 24 and 26
     int own_middle_released(int x, int y, int keys);  // its slot 27
     int scroll(int line, int room);
@@ -503,9 +501,9 @@ public:
     {
         return line >= 0 && line < texts.size() ? selected_marks.elements[line] : -1;
     }
-    int own_set_focus(int focus);                   // slot 26
-    int own_scroll_down(int line, int last);        // slot 44: scrolled to a line
-    int own_scroll_across(int x, int last);         // slot 43: scrolled across
+    int own_set_focus(int focus);                   // slot 37
+    int own_scroll_down(int line, int last);        // slot 55: scrolled to a line
+    int own_scroll_across(int x, int last);         // slot 54: scrolled across
     void show_selected(int line, int select);
     int set_line_selected(int line, int select);  // a line, or all by -1, selected or not
     int line_text(int line, WideText *text);              // a line's text: its length, or -1
@@ -572,9 +570,9 @@ public:
                         int disabled, int takes_marks, int scrolls_down, int scrolls_across,
                         Look *look);    // made
     Window *own_parent();                           // slot 6: the combo box
-    int own_left_pressed(int x, int y, int keys);   // slot 17
-    int own_key_pressed(int key, int keys);         // slot 23
-    void own_tell_parent(int message, int param);   // slot 45: the combo box told
+    int own_left_pressed(int x, int y, int keys);   // slot 22
+    int own_key_pressed(int key, int keys);         // slot 34
+    void own_tell_parent(int message, int param);   // slot 56: the combo box told
 
     static const Vftable vftable;
 
@@ -596,15 +594,15 @@ public:
     const WCHAR *own_shown_text();                   // slot 11: the text, or asterisks
     unsigned own_text_flags();                      // slot 12
     unsigned own_caret_and_selection();             // slot 13
-    void own_set_focus_child(Window *child, int capture);   // slot 29
-    int own_left_pressed(int x, int y, int keys);   // slot 17: the caret put there
-    int own_pressed_anywhere(int x, int y, int keys);  // slot 21
-    int own_key_pressed(int key, int keys);         // slot 23
-    int own_set_focus(int focus);                   // slot 26
-    int own_scroll_down(int lines, int last);     // slot 44: scrolled to a line
-    int own_scroll_across(short x, int last);       // slot 43: scrolled across
-    int own_set_shown_text(const WCHAR *text);       // slot 37: the text set
-    const WCHAR *own_get_shown_text();               // slot 36
+    void own_set_focus_child(Window *child, int capture);   // slot 40
+    int own_left_pressed(int x, int y, int keys);   // slot 22: the caret put there
+    int own_pressed_anywhere(int x, int y, int keys);  // slot 28
+    int own_key_pressed(int key, int keys);         // slot 34
+    int own_set_focus(int focus);                   // slot 37
+    int own_scroll_down(int lines, int last);     // slot 55: scrolled to a line
+    int own_scroll_across(short x, int last);       // slot 54: scrolled across
+    int own_set_shown_text(const WCHAR *text);       // slot 48: the text set
+    const WCHAR *own_get_shown_text();               // slot 47
     int replace_selection(const WCHAR *text);  // the selection replaced: where it ends
     void scroll_to_caret(int bars);     // scrolled until the caret shows; bars: made as they need be
     void delete_selection();            // what's selected removed
@@ -613,7 +611,7 @@ public:
     int character_at(int x, int y);     // the character at a point, or -1
     SIZE caret_offset();                // how far the caret is from the text's start
     // A text to read (EDIT_LINES) is dragged with the right or the
-    // middle button, and turned by the wheel; Lost Souls' slots
+    // middle button, and turned by the wheel; its slots
     int own_text_scrolled();                        // 18: the bar moved to where its text scrolled
     int own_mouse_moved(int x, int y, int keys);    // 20: the mouse moved
     int own_wheel_turned(int x, int y, int turned, int keys);  // 21
@@ -645,7 +643,7 @@ public:
     int make(const RECT *rect, Window *window, ComboBox *box, unsigned style,
              int disabled, int a, Look *look);
     ComboBox *own_parent();                         // slot 6: the combo box
-    int own_tell_window(int message, int param);    // slot 45: the combo box told
+    int own_tell_window(int message, int param);    // slot 56: the combo box told
 
     static const Vftable vftable;
 
@@ -665,23 +663,23 @@ public:
     int make_combo_box(unsigned flags, const RECT *rect, Window *window, int id,
                        Look *look);                 // made
     ComboBox *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    void own_set_focus_child(Window *child, int capture);   // slot 29
-    Window *own_focus_child(int *captured);         // slot 28
+    void own_set_focus_child(Window *child, int capture);   // slot 40
+    Window *own_focus_child(int *captured);         // slot 39
     int own_contains(int x, int y);                 // slot 14
-    unsigned own_enable(int enable);                // slot 40
-    int own_left_pressed(int x, int y, int keys);   // slot 17
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_pressed_anywhere(int x, int y, int keys);  // slot 21
-    int own_mouse_moved(int x, int y, int keys);    // slot 16
-    int own_key_pressed(int key, int keys);         // slot 23
-    int own_key_released(int key, int keys);        // slot 24
-    int own_set_focus(int focus);                   // slot 26
+    unsigned own_enable(int enable);                // slot 51
+    int own_left_pressed(int x, int y, int keys);   // slot 22
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_pressed_anywhere(int x, int y, int keys);  // slot 28
+    int own_mouse_moved(int x, int y, int keys);    // slot 20
+    int own_key_pressed(int key, int keys);         // slot 34
+    int own_key_released(int key, int keys);        // slot 35
+    int own_set_focus(int focus);                   // slot 37
     Window *own_child_window(int index);            // slot 7
     Window *own_window_at(int x, int y);            // slot 15
-    const WCHAR *own_get_shown_text();               // slot 36: its text's
-    int own_set_shown_text(const WCHAR *text);       // slot 37: the same
+    const WCHAR *own_get_shown_text();               // slot 47: its text's
+    int own_set_shown_text(const WCHAR *text);       // slot 48: the same
 
-    int own_wheel_turned(int x, int y, int turned, int keys);  // Lost Souls' slot 21: the wheel's
+    int own_wheel_turned(int x, int y, int turned, int keys);  // slot 21: the wheel's
 
     static const Vftable vftable;
 
@@ -719,7 +717,7 @@ public:
                                    unsigned where);
     const WCHAR *own_get_shown_text();               // slots 11 and 36: its text
     unsigned own_text_flags();                      // slot 12
-    int own_set_shown_text(const WCHAR *text);       // slot 37
+    int own_set_shown_text(const WCHAR *text);       // slot 48
     unsigned text_bits_of_style(unsigned style);  // its bits for how a style sets the text
 
     static const Vftable vftable;
@@ -744,21 +742,11 @@ public:
     static const Vftable vftable;
 };
 
-// Two more texts, which nothing derives from: one whose slot 16 answers
-// 0x10f, and one made as the text above (show_message_line) and always set with 0x20
-// of slot 12's bits
-class Class_0073bc08 : public LabelledControl {
-public:
-    Class_0073bc08 *construct();        // the constructor
-    int own_contains(int x, int y, int keys);       // slot 16
-
-    static const Vftable vftable;
-};
-
+// One more, which nothing derives from: made as the text above (show_message_line) and always set with 0x20 of
+// slot 12's bits
 class MessageText : public TextControl {
 public:
     MessageText *construct();           // the constructor
-    unsigned own_text_flags();                      // slot 12
 
     static const Vftable vftable;
 };
@@ -881,19 +869,19 @@ public:
         change_bits_called(bit, on);
     }
 
-    void own_close();                               // slot 33: closed
-    const WCHAR *own_get_shown_text();               // slot 36
-    int own_set_shown_text(const WCHAR *text);       // slot 37
-    int own_is_grouped();                           // slot 39: whether it's one of a group
+    void own_close();                               // slot 44: closed
+    const WCHAR *own_get_shown_text();               // slot 47
+    int own_set_shown_text(const WCHAR *text);       // slot 48
+    int own_is_grouped();                           // slot 50: whether it's one of a group
     Window *own_child_window(int index);            // slot 7: the button in it, then its parts
     int own_contains(int x, int y);                 // slot 14
-    int own_mouse_moved(int x, int y, int keys);    // slot 16
-    int own_left_pressed(int x, int y, int keys);   // slot 17
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_key_pressed(int key, int keys);         // slot 23
-    int own_key_released(int key, int keys);        // slot 24
-    int own_press_by_key(int key);                  // slot 35
-    unsigned own_enable(int enable);                // slot 40
+    int own_mouse_moved(int x, int y, int keys);    // slot 20
+    int own_left_pressed(int x, int y, int keys);   // slot 22
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_key_pressed(int key, int keys);         // slot 34
+    int own_key_released(int key, int keys);        // slot 35
+    int own_press_by_key(int key);                  // slot 46
+    unsigned own_enable(int enable);                // slot 51
 
     static const Vftable vftable;
 
@@ -1009,7 +997,7 @@ public:
     int make(const RECT *rect, Window *window, ComboBox *box, int disabled,
              Look *look);
     ComboBox *own_parent();                         // slot 6: the combo box
-    void own_tell_parent(int message, int param);   // slot 42: the combo box told
+    void own_tell_parent(int message, int param);   // slot 53: the combo box told
 
     static const Vftable vftable;
 
@@ -1033,11 +1021,10 @@ public:
 };
 
 // The window a button opens (0x6c bytes; MeshButton::make_mesh_button makes it, and the button
-// keeps it at +0x60); only two of its slots are here
+// keeps it, mesh_window); only two of its slots are here
 class MeshWindow : public Dialog {
 public:
     void own_draw_window(int how);      // slot 5: its children drawn
-    int own_set_shown(int show);        // slot 35: InnerDialog's, the same code
 
     static const Vftable vftable;
 
@@ -1054,9 +1041,9 @@ public:
     Window *own_parent();                           // slot 6
     // The tabs, as its code asks for them: through slot 6
     __forceinline TabControl *tabs() { return (TabControl *)parent(); }
-    void own_set_focus_child(Window *child, int capture);       // slot 29
-    int own_set_shown(int show);                    // slot 35
-    int own_message(int message, int id, int param);    // slot 37: the outermost window told
+    void own_set_focus_child(Window *child, int capture);       // slot 40
+    int own_set_shown(int show);                    // slot 46
+    int own_message(int message, int id, int param);    // slot 48: the outermost window told
 
     static const Vftable vftable;
 

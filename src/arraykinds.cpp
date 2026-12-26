@@ -402,12 +402,12 @@ SortedStatistics *SortedStatistics::construct(Compare compare)
 }
 
 // A record of the function's own, which holds the name too
-struct Record_004c93a0 : public PartStatistics {
-    __forceinline Record_004c93a0(const PartStatistics &from) : PartStatistics(from)
+struct Record_004c9a90 : public PartStatistics {
+    __forceinline Record_004c9a90(const PartStatistics &from) : PartStatistics(from)
     {
         player_name.buffer->references++;
     }
-    __forceinline ~Record_004c93a0() { player_name.release(); }
+    __forceinline ~Record_004c9a90() { player_name.release(); }
 };
 
 // Quicksort about the one in the middle
@@ -419,14 +419,14 @@ void SortedStatistics::sort_range(int first, int last)
             return;
     }
     int low = first, high = last;
-    Record_004c93a0 middle(elements[(first + last) / 2]);
+    Record_004c9a90 middle(elements[(first + last) / 2]);
     while (low < high) {
         while (compare(&elements[low], &middle))
             low++;
         while (compare(&middle, &elements[high]))
             high--;
         if (low <= high) {
-            Record_004c93a0 kept(elements[low]);
+            Record_004c9a90 kept(elements[low]);
             elements[low].assign(&elements[high]);
             elements[high].assign(&kept);
             low++;

@@ -44,10 +44,10 @@ static __forceinline void give_none(CountedObject **out)
     *out = none;
 }
 
-// The first object there of those slot 302 is of, but for those with slot 45
-// and without slot 46.
-// With nothing standing on the tile, the first of those with slot 45 and
-// without 46
+// The first object there of those that can be hit (can_be_hit), but for walls
+// (is_wall) without is_flier_down.
+// With nothing standing on the tile, the first of the walls without
+// is_flier_down
 extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
@@ -102,7 +102,7 @@ extern "C" void __stdcall find_object_at(int x, int y, int layer, CountedObject 
     let_go(object);
 }
 
-// The first of them, slots 45 and 46 as in find_object_at
+// The first of them, is_wall and is_flier_down as in find_object_at
 extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
@@ -135,7 +135,7 @@ extern "C" void __stdcall hittable_object_at(int x, int y, int layer, CountedObj
     let_go(object);
 }
 
-// The first object with slot 324 there
+// The first object with slot 355 there
 extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject **out)
 {
     PlacedObject *object = 0, *old;
@@ -147,7 +147,7 @@ extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if (!object->FUN_0049bd90_s324())
+            if (!object->FUN_00557310_s355())
                 continue;
             if (object->is_one_tile) {
                 if (!is_at(object, x, y, layer))

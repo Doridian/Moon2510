@@ -29,7 +29,7 @@ struct GLProc {
     void **slot;
 };
 
-const int GL_PROCS = 355;               // up to 0x74d7bc, where LoadOpenGL stops
+const int GL_PROCS = 355;               // up to 0x76c6e4, where LoadOpenGL stops
 extern "C" int g_has_sse;               // the processor has SSE
 extern "C" const GLProc g_OpenGLProcs[GL_PROCS];
 extern "C" HMODULE g_hOpenGL;
@@ -38,7 +38,7 @@ extern "C" DWORD g_ticks_a_second;      // ticks a second
 extern "C" DWORD g_last_frame_start;    // when the main thread's frame started, the low half
 extern "C" HANDLE g_not_paused_event;   // set while the game isn't paused
 extern "C" DWORD g_longest_frame_interval;  // the longest the tick thread goes on without a
-extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (run_ticks)
+extern "C" DWORD DAT_0077acec;          // frame, 64 bits; 0: a frame for every tick (run_ticks)
 extern "C" DWORD g_frame_count;         // the frames drawn since the program started (run_frames)
 extern "C" unsigned __int64 game_clock();       // the game's clock (src/clock.cpp)
 extern "C" void __stdcall native_put_camera(int x, int y, int z, int a, int b, int c, int level);
@@ -709,7 +709,7 @@ static void pins_install()
 #ifndef PORT
     if (g_pins)
         for (i = 0; i < (int)g_hookCount; i++)
-            if (lstrcmpA(g_hooks[i].name, "FUN_006f3060") == 0) {
+            if (lstrcmpA(g_hooks[i].name, "FUN_0070aa60") == 0) {
                 patch(g_hooks[i].original, pinned_clock);
                 patch((DWORD)g_hooks[i].ours, pinned_clock);
             }
@@ -798,7 +798,7 @@ void frames_before_tick()
     if (g_pins & PIN_PACE) {
         if (!g_ticks)
             g_pace = g_longest_frame_interval;
-        g_longest_frame_interval = DAT_00759eec = 0;
+        g_longest_frame_interval = DAT_0077acec = 0;
         // the cursor's and other animations go by the frame counter, which
         // the menus have run up by some number or other
         g_frame_count = FRAME_COUNTER + g_ticks;

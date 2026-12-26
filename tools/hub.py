@@ -2,7 +2,7 @@
 """The network game's hub (port/net/hub, which is Go; docs/NETPLAY.md, "The hub").
 
   hub.py build                    the library beside the native program,
-        build/<game>/port/g++/libmoon2510-net.so, and the hub as a
+        build/lostsouls/port/g++/libmoon2510-net.so, and the hub as a
         program, build/hub/moon2510-hub. Without Go they're left out, and said to be.
   hub.py check [--cxx g++]   the hub's own tests, with the race
         detector, then port/net/tests/hublink.cpp: two programs in a session by

@@ -176,7 +176,7 @@ extern "C" unsigned __stdcall GetPointZ(Mission *mission, unsigned point)
     return 0;
 }
 
-extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enable)
+extern "C" void __stdcall EnableEndMissionButton_1088(Mission *mission, int enable)
 {
     if (mission) {
         if (enable) {
@@ -190,7 +190,7 @@ extern "C" void __stdcall EnableEndMissionButton_873(Mission *mission, int enabl
 }
 
 // The same, and EndMission's word
-extern "C" void __stdcall EnableEndMissionButton_872(Mission *mission, int enable, int value)
+extern "C" void __stdcall EnableEndMissionButton_1087(Mission *mission, int enable, int value)
 {
     if (mission) {
         mission->result = value;
@@ -334,7 +334,7 @@ extern "C" void __stdcall native_load_mission_for_player(int index, int mission,
 
 extern "C" const char g_register_goal_name[];  // RegisterGoal
 
-extern "C" void __stdcall RegisterGoal_862(Mission *mission, int goal, const char *key)
+extern "C" void __stdcall RegisterGoal_1072(Mission *mission, int goal, const char *key)
 {
     if (!mission || goal < 0) {
         ReportScriptError_IS(g_register_goal_name, mission, goal, key);
@@ -349,7 +349,7 @@ extern "C" const char g_get_unit_name[];  // GetUnit
 
 // The object at the point, or 0. Its reference is given back before it's
 // returned. There's no test of the mission.
-extern "C" CountedObject *__stdcall GetUnit_878(Mission *mission, int x, int y, int layer)
+extern "C" CountedObject *__stdcall GetUnit_1093(Mission *mission, int x, int y, int layer)
 {
     if (layer == 0 || layer == 1) {
         POINT pt = {x, y};
@@ -368,8 +368,8 @@ extern "C" CountedObject *__stdcall GetUnit_878(Mission *mission, int x, int y, 
 }
 
 
-// The object at a point of the level, in layer 0, or 0: as GetUnit_878
-extern "C" CountedObject *__stdcall GetUnit_879(Mission *mission, int x, int y)
+// The object at a point of the level, in layer 0, or 0: as GetUnit_1093
+extern "C" CountedObject *__stdcall GetUnit_1094(Mission *mission, int x, int y)
 {
     if (mission) {
         POINT pt = {x, y};
@@ -925,7 +925,7 @@ extern "C" void __stdcall SetConsoleTextCol(Mission *mission, int colour, const 
         ReportScriptError_V(g_set_console_text_col_name, 0);
 }
 
-// --- Lost Souls' own --------------------------------------------------------
+// --- the later ones ---------------------------------------------------------
 
 extern "C" void __stdcall keep_progress_for_levels(int a);
 extern "C" void __stdcall hide_progress_after_level();

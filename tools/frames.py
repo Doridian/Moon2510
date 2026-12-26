@@ -14,18 +14,17 @@ chosen frames of the replay's skirmish, and a picture of each.
                     called in GAME.calls.tsv. --pin: clock, pace (default both; "none");
                     --camera: the point it looks from, in tiles and height, and
                     two angles in 128ths of pi (default CAMERA; "" the game's).
-                    --sse: Lost Souls' SSE functions light the meshes, not
+                    --sse: the SSE functions light the meshes, not
                     the plain ones, whatever processor it is: the game takes
                     them on Intel's only (docs/RENDERER.md).
                     --scene: another game, or more orders, than the base's:
-                    config/replay/scenes/NAME.tsv (config/lostsouls/...), orders as the replay's
+                    config/replay/scenes/NAME.tsv (config/...), orders as the replay's
                     (docs/HOOK.md, "Orders"), given with the game's own, after
                     lines saying which game it is and its ticks ("# game: lc",
                     "# ticks: 6200,6300")
   frames.py check [capture's options]
-                    two captures side by side, into build/frames/a and b,
-                    both of the original; --ours: b is of our functions
-                    (Lost Souls': build/lostsouls/frames; each
+                    two captures side by side, into build/lostsouls/frames/a and b,
+                    both of the original; --ours: b is of our functions (each
                     a run.py instance of its own), and their diff
   frames.py show FILE [-v]
                     a frame's header and its calls counted; -v: each record
@@ -77,7 +76,7 @@ PINS = {1: "clock", 2: "pace", 4: "sse"}
 FIRST_TICK = 6145                               # the skirmish's first world tick
 TICKS = "6200,6600,7000,7400,7900"
 # over our base (hook/frames.cpp, E2150_CAMERA)
-CAMERA = "24,96,14,0,20" if replay.LOSTSOULS else "22,24,14,0,20"
+CAMERA = "24,96,14,0,20"
 
 ENUMS = {
     0x0B00: "CURRENT_COLOR", 0x0B44: "CULL_FACE", 0x0B50: "LIGHTING", 0x0B54: "SHADE_MODEL",
@@ -420,7 +419,7 @@ def cmd_capture(args: argparse.Namespace) -> int:
     replay.SPEED[0] = args.speed
     replay.START_ARGS[:] = ["--renderer", "opengl", "--frames", ",".join(map(str, ticks)),
                             "--frames-dir", str(out)]
-    if replay.LOSTSOULS and not args.sse:
+    if not args.sse:
         replay.START_ARGS.append("--no-sse")
     pins = [p for p in (args.pin, "sse" if args.sse else "none") if p != "none"]
     if pins:
@@ -452,7 +451,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     options += ["--sse"] if args.sse else []
     ours = ["--ours"] if args.ours else []
     ours += ["--hooks-off", args.hooks_off] if args.hooks_off else []
-    dirs = [which.THIS.build / "frames" / name for name in ("a", "b")]
+    dirs = [which.BUILD / "frames" / name for name in ("a", "b")]
     runs = [subprocess.Popen([sys.executable, "-I", __file__, "capture", str(d), *options,
                               *(ours if d.name == "b" else [])],
                              env={**os.environ, "E2150_RUN": f"frames-{d.name}"}) for d in dirs]

@@ -1,4 +1,4 @@
-// The hook DLL (docs/HOOK.md). Loaded into Earth2150.exe before it runs,
+// The hook DLL (docs/HOOK.md). Loaded into LostSouls.exe before it runs,
 // it points every function in the table at ours: the original's first five
 // bytes become a jump. No CRT: the game's own is the one our functions use.
 //
@@ -35,7 +35,7 @@ struct Probe {
     const char *name;
 };
 
-// build/hook/table.obj, written by tools/hook.py from config/hooks.tsv and
+// build/lostsouls/hook/table.obj, written by tools/hook.py from config/hooks.tsv and
 // config/probes.tsv
 // VC6 marks code with floating point by a reference to _fltused, which a C
 // runtime defines; the DLL has none. Our floating point is the FPU's own
