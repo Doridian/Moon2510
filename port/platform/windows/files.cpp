@@ -65,6 +65,15 @@ std::string as_path(const std::string &given)
     return path;
 }
 
+std::string shown_path(const std::string &path)
+{
+    std::string shown = path;
+    for (char &c : shown)
+        if (c == '/')
+            c = '\\';
+    return shown;
+}
+
 bool is_absolute(const std::string &path)
 {
     return path.size() > 2 && ((path[1] == ':' && is_separator(path[2])) || (is_separator(path[0]) && is_separator(path[1])));
@@ -270,6 +279,7 @@ static std::string known_directory(const KNOWNFOLDERID &which)
 
 std::string home_directory() { return known_directory(FOLDERID_Profile); }
 std::string data_directory() { return known_directory(FOLDERID_LocalAppData); }
+const char PLAYER_DIRECTORY[] = "%LOCALAPPDATA%\\moon2510-player";
 
 std::vector<FontDirectory> font_directories()
 {

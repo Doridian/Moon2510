@@ -20,7 +20,7 @@
         compiler's checks, in a directory of its own. --target windows: for
         Windows, moon2510.exe in the directory of its compiler, by
         MinGW-w64's GCC from `nix develop .#windows` (docs/PORT.md, "For
-        Windows"); without a window, a picture and a network game yet.
+        Windows"); without a network game yet.
   port.py slots
         the vtables' slots as src/ declares them against the functions there
         (tools/port_slots.py): slots.tsv.
@@ -206,8 +206,7 @@ def sources(side: str = "headless", harness: bool = False, net: str = "", system
     on_windows = system == "windows"
     more = [*(HARNESS if harness else []), *([MISSING] if harness and on_windows else []),
             "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net, system)]]
-    # (Vulkan's surface is only made for Linux' windows yet)
-    render = ["port/render/*.cpp", f"port/render/{'vulkan' if not on_windows and vulkan() else 'without'}/*.cpp"]
+    render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
     left_out = {ROOT / one for one in (LINUX_ONLY if on_windows else [])}
     return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", f"port/platform/{system}/*.cpp",
                                 *render, *of_side, *more)
@@ -502,7 +501,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
-    if wrong := windows.cannot_build(args.window, args.net) if windows.made_by(args.cxx) else "":
+    if wrong := windows.cannot_build(args.net) if windows.made_by(args.cxx) else "":
         print(f"port: {wrong}")
         return 1
     import port_facts
@@ -558,15 +557,18 @@ def cmd_link(args: argparse.Namespace) -> int:
     if on_windows and (taken := windows.names_taken(args.cxx, defined)):
         print(f"port: Windows has functions of these names, port/include/windows_names.h is where ours get others: {' '.join(taken)}")
         return 1
-    program = out / ("moon2510" + ("-headless" if args.window == "headless" and not on_windows else "") + ("-harness" if args.harness else "")
+    program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else "") + (".exe" if on_windows else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN]] if args.harness else []
     if gone := [name for name in [*ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN] if args.harness and name not in defined]:
         print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
         return 1
     if on_windows:
-        libraries = [*sanitizing(), "-static", f"-L{windows.libraries()}/lib", "-lfreetype", "-lz", *windows.SYSTEM_LIBRARIES,
-                     f"-Wl,--stack,{windows.STACK}"]
+        libraries = [*sanitizing(), "-static", f"-L{windows.libraries()}/lib", "-lfreetype", "-lz",
+                     *(windows.SDL_LIBRARIES if args.window == "sdl" else []), *windows.SYSTEM_LIBRARIES, f"-Wl,--stack,{windows.STACK}",
+                     # (a player's program opens no console; what the harness says is read)
+                     "-mconsole" if args.harness else "-mwindows"]
+        objs.append(windows.resources(args.cxx, out, program.name, version()))
     # -rdynamic is for the names in a crash's log. The game's globals aren't given out with
     # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
     private = out / "private.ver"
@@ -650,15 +652,14 @@ def main() -> int:
         if name == "link":
             sub.add_argument("--again", action="store_true", help="as without it: only what changed is compiled")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
-            sub.add_argument("--window", choices=SIDES, default="", help="sdl, but for Windows, which has only headless yet")
+            sub.add_argument("--window", choices=SIDES, default="", help="sdl if nothing is said")
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
             sub.add_argument("--target", choices=("linux", "windows"), default="linux")
     args = parser.parse_args()
     if args.command == "link" and args.target == "windows":
         args.cxx = windows.CXX
-        args.window = args.window or "headless"
-    elif args.command == "link":
+    if args.command == "link":
         args.window = args.window or "sdl"
     heavy.take(f"port.py {args.command}", heavy.BUILD)
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)

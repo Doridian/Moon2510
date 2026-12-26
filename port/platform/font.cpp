@@ -29,12 +29,14 @@ const Face FACES[] = {
     // The console's
     {"FIXEDSYS", {"LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf",
                   "LiberationMono-Italic.ttf", "LiberationMono-BoldItalic.ttf"}},
+    {"FIXEDSYS", {"consola.ttf", "consolab.ttf", "consolai.ttf", "consolaz.ttf"}},     // Windows has it
 };
 
 std::mutex lock;                        // FreeType's library, and all that's below
 FT_Library library;
 std::vector<std::string> own_directories;
 std::map<std::string, std::string> found_files;         // by name in small letters
+std::map<std::string, std::vector<uint8_t>> contents;   // of those that were used, by path: the faces read them
 bool searched;
 
 std::string small(std::string text)
@@ -74,6 +76,20 @@ void search_all()
         search(own_directories[i], 1);
     for (const os::FontDirectory &one : os::font_directories())
         search(one.path, one.depth);
+}
+
+// A font's file as a whole: FreeType itself would open it by a name in Windows' old 8 bits
+const std::vector<uint8_t> &content_of(const std::string &path)
+{
+    std::vector<uint8_t> &all = contents[path];
+    FILE *file = all.empty() ? os::open_stream(path, "rb") : nullptr;
+    if (!file)
+        return all;
+    uint8_t block[0x4000];
+    while (size_t got = fread(block, 1, sizeof block, file))
+        all.insert(all.end(), block, block + got);
+    fclose(file);
+    return all;
 }
 
 int rounded(FT_Pos value) { return (int)((value + 32) >> 6); }
@@ -253,7 +269,10 @@ Font *make_font(const FontWanted &wanted)
             continue;
         auto there = found_files.find(small(one.files[kind]));
         FT_Face face;
-        if (there == found_files.end() || FT_New_Face(library, there->second.c_str(), 0, &face))
+        if (there == found_files.end())
+            continue;
+        const std::vector<uint8_t> &content = content_of(there->second);
+        if (FT_New_Memory_Face(library, content.data(), (FT_Long)content.size(), 0, &face))
             continue;
         FreeTypeFont *made = new FreeTypeFont(face, there->second);
         if (made->size(wanted))

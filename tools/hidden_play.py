@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The native game on a hidden display, for trying a change without anybody's screen, sound or saved games.
 
-  hidden_play.py start [--name N] [--size 1024x768] [--program P] [--player DIR] [-- OPTIONS...]
+  hidden_play.py start [--name N] [--size 1024x768] [--program P] [--player DIR] [--windows] [-- OPTIONS...]
                       starts it (default: build/lostsouls/port/g++/moon2510) with a player's directory of its
-                      own, build/hidden/N/player, copied from DIR if given; says when its window is there
+                      own, build/hidden/N/player, copied from DIR if given; says when its window is there.
+                      --windows: the build for Windows, moon2510.exe, in Wine, in a copy of
+                      its directory, $MOON_WINE (tools/windows.py)
   hidden_play.py do [--name N] ACTION...
                       X,Y click; r:X,Y right click; m:X,Y move; d:X,Y,X2,Y2 drag; key:NAME (xdotool's names);
                       text:TEXT; +MS wait; @FILE.png picture. Ends with 1 if the game is gone
@@ -23,6 +25,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import port_replay  # noqa: E402
+import windows  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STEP = 40           # the pointer goes in steps: the game reads how far it moved
@@ -58,7 +61,8 @@ def start(s: Session, args: argparse.Namespace) -> int:
         print("hidden_play: one of that name runs already")
         return 1
     stop(s)
-    program = pathlib.Path(args.program or ROOT / "build/lostsouls/port/g++/moon2510").resolve()
+    made = f"{windows.CXX}/moon2510.exe" if args.windows else "g++/moon2510"
+    program = pathlib.Path(args.program or ROOT / "build/lostsouls/port" / made).resolve()
     if not program.exists():
         print(f"hidden_play: no {program}: make port first")
         return 1
@@ -69,9 +73,13 @@ def start(s: Session, args: argparse.Namespace) -> int:
     (s.at / "player").mkdir(exist_ok=True)
     env = s.env()
     del env["DISPLAY"]                  # (it has none of ours)
+    if args.windows:
+        env |= {**windows.environment(), **windows.own_prefix(s.at / "wine"), "MOON_USER": windows.path(s.at / "player")}
+        if not (s.at / "player/fonts").exists():
+            (s.at / "player/fonts").symlink_to(windows.fonts())
     with (s.at / "out.log").open("w") as log:
-        game = subprocess.Popen([*port_replay.on_the_card(*args.size.split("x")), str(program), "--window", "--size",
-                                 args.size, *args.options], cwd=ROOT, env=env,
+        game = subprocess.Popen([*port_replay.on_the_card(*args.size.split("x"), in_wine=args.windows),
+                                 *(["wine"] if args.windows else []), str(program), "--window", "--size", args.size, *args.options], cwd=ROOT, env=env,
                                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     (s.at / "game.pid").write_text(str(game.pid))       # gamescope's, which ends with the game, and the game with it
     size = [int(n) for n in args.size.split("x")]
@@ -88,7 +96,7 @@ def start(s: Session, args: argparse.Namespace) -> int:
         for window in s.xdotool("search", "--onlyvisible", "--name", ".").split():
             said = dict(line.split("=") for line in s.xdotool("getwindowgeometry", "--shell", window).split("\n") if "=" in line)
             if [int(said.get("WIDTH", 0)), int(said.get("HEIGHT", 0))] == size:
-                time.sleep(args.wait)
+                time.sleep(args.wait or (15 if args.windows else 6))
                 corner(s)
                 print(f"hidden_play: runs on {s.read('display')}, process {game.pid}")
                 return 0
@@ -182,7 +190,8 @@ def main() -> int:
     p.add_argument("--size", default="1024x768")
     p.add_argument("--program", default="")
     p.add_argument("--player", default="")
-    p.add_argument("--wait", type=float, default=6, help="seconds from the window to the menu")
+    p.add_argument("--windows", action="store_true")
+    p.add_argument("--wait", type=float, default=0, help="seconds from the window to the menu: 6, 15 in Wine")
     given = sys.argv[1:]
     cut = given.index("--") if "--" in given else len(given)
     args = p.parse_args(given[:cut])

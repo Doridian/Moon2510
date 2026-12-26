@@ -66,8 +66,9 @@ extern "C" int _vsnprintf(char *text, size_t size, const char *format, va_list a
 #define memcpy memmove
 
 // A text goes down over itself, too: a line whose leading spaces are taken off.
-// glibc's strcpy mixes up one of 32 characters and more
-inline char *moon_strcpy(char *to, const char *from)
+// glibc's strcpy mixes up one of 32 characters and more. (MinGW's intrin.h, which SDL
+// includes, declares strcpy once more, as C's)
+extern "C" inline char *moon_strcpy(char *to, const char *from)
 {
     return (char *)memmove(to, from, strlen(from) + 1);
 }

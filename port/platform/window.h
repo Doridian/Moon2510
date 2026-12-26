@@ -85,10 +85,10 @@ void show_cursor(bool shown);
 void keep_awake(bool awake);            // no screen saver, no sleep
 
 // The window as the system has it, for the renderer, which draws on it by itself
-// (port/render/): X's display and window, or Wayland's display and surface.
-// Nothing: there is none. Unseen: headless/'s, on which nothing is to be drawn
+// (port/render/): X's display and window, Wayland's display and
+// surface, or on Windows the program's handle and the window's. Nothing: there is none. Unseen: headless/'s, on which nothing is to be drawn
 struct NativeWindow {
-    enum System { Nothing, Unseen, X11, Wayland } system;
+    enum System { Nothing, Unseen, X11, Wayland, Windows } system;
     void *display;
     uintptr_t window;
 };

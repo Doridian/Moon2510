@@ -31,8 +31,7 @@
                     (port/render/nothing.cpp), which needs no graphics card, its clock
                     runs CLOCK times as fast, and a game without input has a frame a second
                     --windows: the build for Windows (port.py link --harness --target
-                    windows) in Wine, always --fast: it has no window yet, so BY_MOUSE's
-                    games aren't played. Wine's directory is $MOON_WINE (tools/windows.py)
+                    windows) in Wine, whose directory is $MOON_WINE (tools/windows.py)
                     --card: drawn all the same. What's drawn is by the graphics
                     card, in a gamescope that no screen shows, always checked by
                     Vulkan's validation layers, and what they say fails the game
@@ -87,19 +86,21 @@ CLOCK = os.environ.get("MOON_CLOCK", "16")         # how many times as fast its 
 RUN = os.environ.get("E2150_RUN", "native")
 
 
-def on_the_card(wide: str, high: str) -> list[str]:
+def on_the_card(wide: str, high: str, *, in_wine: bool = False) -> list[str]:
     """What runs a program on the graphics card, with a display that no screen shows.
-    (Without SDL_VIDEO_DRIVER the program would find the desktop's Wayland by itself.)"""
+    (Without SDL_VIDEO_DRIVER the program would find the desktop's Wayland by itself. In
+    Wine it's Windows' SDL, which has no X11: there it's Wine that finds the display.)"""
     return ["gamescope", "--backend", "headless", "-W", wide, "-H", high, "-w", wide, "-h", high, "-r", "240",
-            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", "SDL_VIDEO_DRIVER=x11"]
+            "--force-grab-cursor", "--", "env", "-u", "WAYLAND_DISPLAY", *(["-u", "SDL_VIDEO_DRIVER"] if in_wine else ["SDL_VIDEO_DRIVER=x11"])]
 
 
 def display_of(session: int, program: Path) -> str | None:
     """The display gamescope made: the one the game has, a process of the session we started."""
     for process in Path("/proc").iterdir():
         try:
-            if (process.name.isdigit() and os.getsid(int(process.name)) == session
-                    and os.path.samefile(process / "exe", program)):
+            if process.name.isdigit() and os.getsid(int(process.name)) == session and (
+                    os.path.samefile(process / "exe", program)
+                    or program.suffix == ".exe" and program.name.encode() in (process / "cmdline").read_bytes()):  # (Wine's own exe)
                 words = (process / "environ").read_bytes().split(b"\0")
                 return next(v[8:].decode() for v in words if v.startswith(b"DISPLAY="))
         except (OSError, StopIteration):
@@ -110,7 +111,8 @@ def display_of(session: int, program: Path) -> str | None:
 def window_picture(display: str, path: str) -> bool:
     """The picture of the game's window alone, on a display of gamescope's: whether there was one."""
     e = {**os.environ, "DISPLAY": display}
-    found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "^moon2510$"], env=e,
+    # (in Wine it's called as its program is)
+    found = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", r"^moon2510(|(-harness)?\.exe)$"], env=e,
                            capture_output=True, text=True, check=False).stdout.split()
     return bool(found) and not subprocess.run(["import", "-window", found[0], path], env=e, check=False,
                                               stderr=subprocess.DEVNULL).returncode
@@ -198,7 +200,7 @@ class Native:
         if self.pictures:
             ticks, camera, to = self.pictures
             to.mkdir(parents=True, exist_ok=True)
-            e |= {"MOON_PICTURES": ticks, "MOON_PICTURES_DIR": str(to), "E2150_FRAMES_PIN": "clock,pace"}
+            e |= {"MOON_PICTURES": ticks, "MOON_PICTURES_DIR": place(to), "E2150_FRAMES_PIN": "clock,pace"}
             if camera:
                 e["E2150_CAMERA"] = camera
         if self.recorded:
@@ -209,11 +211,15 @@ class Native:
                    "--size", self.size, "--window", *self.options]
         if self.in_wine:
             e |= windows.environment()
+            if self.card:
+                e |= windows.own_prefix(directory / "wine")
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
             wide, high = self.size.split("x")
-            command = [*on_the_card(wide, high), *command]
+            # (Wine's Vulkan has no layers: they go under it, and not under gamescope's)
+            under = [f"{name}={value}" for name, value in windows.CHECKED.items()] if self.in_wine else []
+            command = [*on_the_card(wide, high, in_wine=self.in_wine), *under, *command]
         with open(directory / "log.txt", "wb") as log:
             self.program = subprocess.Popen(command, env=e, stdout=log, stderr=log, start_new_session=True)
         if self.card:
@@ -555,10 +561,7 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     games = args.game.split(",")
     if args.windows:
-        args.fast = True
-        if left_out := [g for g in games if g in BY_MOUSE]:
-            print(f"port_replay: not played, as the build for Windows has no window yet: {', '.join(left_out)}")
-            games = [g for g in games if g not in BY_MOUSE]
+        windows.prepare()
     if args.jobs > 1 and len(games) > 1 and not (args.pictures or args.recording):
         return side_by_side(games, args.jobs)
     native = Native()

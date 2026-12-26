@@ -51,6 +51,8 @@ FILES = {
         "50af5a157c8aab7d90dcd929a05758b4dc3e78a619f46552bfd5cde67b2d46c1",
     "include/vulkan/vulkan_wayland.h":
         "ebf1981d5b6cf3119f9945759e11f900918d911724bdd25ddf1706f1e323ac09",
+    "include/vulkan/vulkan_win32.h":
+        "fa3a9263d1764b82b634180ec5d3010adc216108bae11c02b157f733073f87f8",
     "include/vulkan/vulkan_xlib.h":
         "e8878c1efe85ce965d3e5019c1ca48043671e1a782804c4ec68eb460d45f7042",
 }

@@ -37,6 +37,19 @@ static bool has_layer(const char *name)
     return false;
 }
 
+// They say of themselves that they look on
+static bool is_validated(VkPhysicalDevice card)
+{
+    uint32_t count = 0;
+    vkGetPhysicalDeviceToolProperties(card, &count, nullptr);
+    std::vector<VkPhysicalDeviceToolProperties> tools(count, {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TOOL_PROPERTIES});
+    vkGetPhysicalDeviceToolProperties(card, &count, tools.data());
+    for (const auto &one : tools)
+        if (one.purposes & VK_TOOL_PURPOSE_VALIDATION_BIT)
+            return true;
+    return false;
+}
+
 bool VulkanDevice::make_instance(std::string *why)
 {
     uint32_t version = 0;
@@ -58,10 +71,11 @@ bool VulkanDevice::make_instance(std::string *why)
     }
     std::vector<const char *> extensions = {VK_KHR_SURFACE_EXTENSION_NAME, of_window};
     // MOON_VULKAN_CHECK=1: with the validation layers, and what they know of
-    // things done in the wrong order. Asked for and not there is a line of the log
+    // things done in the wrong order. Asked for and not there is a line of the log. 2: they're put
+    // under the program from outside, as in Wine, whose Vulkan doesn't name those of its system
     const char *asked = getenv("MOON_VULKAN_CHECK");
-    bool asked_for = asked && atoi(asked) > 0;
-    if (asked_for && !has_layer(CHECKS)) {
+    bool asked_for = asked && atoi(asked) > 0, own = !asked_for || atoi(asked) != 2;
+    if (asked_for && own && !has_layer(CHECKS)) {
         log_line("Vulkan isn't checked: %s isn't installed", CHECKS);
         asked_for = false;
     }
@@ -80,7 +94,7 @@ bool VulkanDevice::make_instance(std::string *why)
     messages.pfnUserCallback = told;
     if (asked_for) {
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        make.enabledLayerCount = 1;
+        make.enabledLayerCount = own ? 1 : 0;
         make.ppEnabledLayerNames = layers;
         features.pNext = &messages;     // (for what's done before there's a messenger, and after)
         make.pNext = &features;
@@ -170,6 +184,10 @@ bool VulkanDevice::choose_card(std::string *why)
     }
     if (best < 0)
         return false;
+    if (checks && !is_validated(card)) {
+        log_line("Vulkan isn't checked: its layers aren't in use");
+        checks = false;
+    }
     vkGetPhysicalDeviceMemoryProperties(card, &memories);
     // The original's window has 24 bits of depth; where there are none, a float has them too
     static const struct { VkFormat format; VkImageAspectFlags aspect; } depths[] = {

@@ -82,6 +82,7 @@ bool is_link(const std::string &path)
 
 bool is_absolute(const std::string &path) { return path[0] == '/'; }
 std::string as_path(const std::string &given) { return given; }
+std::string shown_path(const std::string &path) { return path; }
 
 bool has_name(const std::string &directory, const std::string &name)
 {
@@ -164,6 +165,8 @@ std::string data_directory()
     std::string home = home_directory();
     return is_absolute(home) ? home + "/.local/share" : std::string();
 }
+
+const char PLAYER_DIRECTORY[] = "$XDG_DATA_HOME/moon2510-player (~/.local/share/moon2510-player)";
 
 std::vector<FontDirectory> font_directories()
 {

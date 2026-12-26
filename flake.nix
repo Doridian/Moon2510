@@ -25,9 +25,18 @@
           "--with-png=no" "--with-bzip2=no" "--with-brotli=no" "--with-harfbuzz=no" ];
       });
       threads = windows.windows.mcfgthreads;
+      # With what the AppImage's has (port/appimage/Containerfile): the port draws by itself
+      # and takes a mouse and a keyboard
+      sdl = (windows.sdl3.override { vulkanSupport = false; openglSupport = false; }).overrideAttrs (old: {
+        outputs = [ "out" "lib" "dev" ];
+        cmakeFlags = old.cmakeFlags ++ [ "-DSDL_SHARED=OFF" "-DSDL_STATIC=ON" "-DSDL_TESTS=OFF"
+          "-DSDL_INSTALL_TESTS=OFF" "-DSDL_TEST_LIBRARY=OFF" "-DSDL_CAMERA=OFF" "-DSDL_GPU=OFF" "-DSDL_RENDER=OFF"
+          "-DSDL_JOYSTICK=OFF" "-DSDL_HAPTIC=OFF" "-DSDL_HIDAPI=OFF" "-DSDL_SENSOR=OFF" ];
+        postInstall = "";
+      });
       forWindows = pkgs.symlinkJoin {
         name = "moon2510-for-windows";
-        paths = [ zlib zlib.dev freetype freetype.dev threads threads.dev ];
+        paths = [ zlib zlib.dev freetype freetype.dev threads threads.dev sdl.lib sdl.dev ];
       };
       tools = [ pkgs.gdb pkgs.go pkgs.pkg-config pkgs.git
         (pkgs.python3.withPackages (p: [ p.capstone p.pefile p.unicorn ])) ];
@@ -51,7 +60,7 @@
       # `nix develop .#windows`, then tools/port.py link --target windows. The usual
       # compiler too: it's asked how the original's 32 bits lay things out
       devShells.x86_64-linux.windows = (pkgs.mkShell.override { stdenv = pkgs.multiStdenv; }) {
-        packages = tools ++ [ windows.stdenv.cc ];
+        packages = tools ++ [ windows.stdenv.cc pkgs.librsvg ];       # (which draws the program's icon)
         hardeningDisable = [ "all" ];
         MOON_WINDOWS = "${forWindows}";
       };

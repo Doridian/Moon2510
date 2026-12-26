@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include "../platform/system.h"
 #include "../platform/windows_objects.h"
 #include "mods.h"
 #include <windows.h>
@@ -215,7 +216,7 @@ static int mods_message(Dialog *window, unsigned message, int id, int param)
         g_shown = moon_mods();
         g_before = names_on();
         fill_list(window, g_shown.empty() ? -1 : 0);
-        std::string place = "Copy mods (.wd files or folders) to " + moon_mods_directory()
+        std::string place = "Copy mods (.wd files or folders) to " + platform::os::shown_path(moon_mods_directory())
             + ". A mod lower in the list replaces files of those above it. Only use mods from sources you trust.";
         put_wrapped(window, MODS_PLACE, place);
         return 1;

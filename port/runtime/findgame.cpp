@@ -86,14 +86,14 @@ bool moon_find_game(const char *named, const std::string &kept, FoundGame *found
         Look look;
         if (!look_in(platform::os::as_path(named), 0, &look)) {
             std::string why = look.other.empty() ? NO_GAME_THERE + std::string(named)
-                                                 : OTHER_VERSION + look.other + NEEDS_VERSION;
+                                                 : OTHER_VERSION + platform::os::shown_path(look.other) + NEEDS_VERSION;
             platform::ask("Moon2510", why.c_str());
         }
         found->executable = look.executable;
         return !found->executable.empty();
     }
     Look look = look_around(kept);
-    std::string why = look.other.empty() ? NOT_FOUND : OTHER_VERSION + look.other + NEEDS_VERSION + CHOOSE_AGAIN;
+    std::string why = look.other.empty() ? NOT_FOUND : OTHER_VERSION + platform::os::shown_path(look.other) + NEEDS_VERSION + CHOOSE_AGAIN;
     while (look.executable.empty()) {
         if (platform::ask("Moon2510", why.c_str(), platform::Choices::OkCancel) != platform::Answer::Ok)
             return false;
@@ -109,7 +109,7 @@ bool moon_find_game(const char *named, const std::string &kept, FoundGame *found
         if (look_in(platform::os::as_path(folder), CHOSEN, &look))
             found->chosen = directory_of(look.executable);
         else
-            why = (look.other.empty() ? NO_GAME_THERE + folder : OTHER_VERSION + look.other + NEEDS_VERSION) + CHOOSE_AGAIN;
+            why = (look.other.empty() ? NO_GAME_THERE + platform::os::shown_path(folder) : OTHER_VERSION + platform::os::shown_path(look.other) + NEEDS_VERSION) + CHOOSE_AGAIN;
     }
     found->executable = look.executable;
     return true;

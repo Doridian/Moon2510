@@ -7,6 +7,10 @@ typedef unsigned long Window;
 typedef unsigned long VisualID;
 #include <vulkan/vulkan_wayland.h>
 #include <vulkan/vulkan_xlib.h>
+typedef struct _SECURITY_ATTRIBUTES SECURITY_ATTRIBUTES;
+typedef struct HMONITOR_opaque *HMONITOR;
+#include <windows.h>
+#include <vulkan/vulkan_win32.h>
 
 namespace render {
 
@@ -19,6 +23,8 @@ const char *surface_extension()
         return VK_KHR_XLIB_SURFACE_EXTENSION_NAME;
     case NativeWindow::Wayland:
         return VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME;
+    case NativeWindow::Windows:
+        return VK_KHR_WIN32_SURFACE_EXTENSION_NAME;
     case NativeWindow::Nothing:
     case NativeWindow::Unseen:
         break;
@@ -42,6 +48,13 @@ VkSurfaceKHR surface_of_window(VkInstance instance)
         VkWaylandSurfaceCreateInfoKHR of = {VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR};
         of.display = (wl_display *)window.display;
         of.surface = (wl_surface *)window.window;
+        if (!make || make(instance, &of, nullptr, &made) != VK_SUCCESS)
+            return VK_NULL_HANDLE;
+    } else if (window.system == NativeWindow::Windows) {
+        auto make = (PFN_vkCreateWin32SurfaceKHR)vkGetInstanceProcAddr(instance, "vkCreateWin32SurfaceKHR");
+        VkWin32SurfaceCreateInfoKHR of = {VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR};
+        of.hinstance = (HINSTANCE)window.display;
+        of.hwnd = (HWND)window.window;
         if (!make || make(instance, &of, nullptr, &made) != VK_SUCCESS)
             return VK_NULL_HANDLE;
     }
