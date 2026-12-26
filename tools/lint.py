@@ -326,9 +326,23 @@ def moved(known: Counter[Key], counts: Counter[Key]) -> Counter[Key]:
     return out
 
 
+def from_main() -> str:
+    """The newest commit of this branch that is as main is or was. That's where it left main, also
+    if main has the branch's earlier work in one commit (squashed): git's merge base is then far
+    back, and all files changed since would count as touched here."""
+    def git(*words: str) -> str:
+        return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    mains = set(git("log", "-300", "--format=%T", "origin/main").split())
+    for line in git("log", "-3000", "--format=%H %T", "HEAD").splitlines():
+        commit, tree = line.split()
+        if tree in mains:
+            return commit
+    return git("merge-base", "HEAD", "origin/main")
+
+
 def changed_lines(since: str = "") -> dict[str, set[int]]:
     """{file: its lines that differ from main's}, to show those first."""
-    base = since or subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    base = since or from_main()
     said = subprocess.run(["git", "diff", "-U0", base or "HEAD"], cwd=ROOT, capture_output=True, text=True, errors="replace", check=False).stdout
     out: dict[str, set[int]] = {}
     file = ""
