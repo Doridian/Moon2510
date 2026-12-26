@@ -7,7 +7,7 @@
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list.
   port.py link [--cxx g++] [--again] [--window sdl|headless]
-               [--harness] [--sanitize address]
+               [--harness] [--sanitize address] [--layouts-to|--layouts-from FILE]
         the program, build/<game>/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import functools
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -50,6 +51,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import macho  # noqa: E402
 import names  # noqa: E402
 import objcache  # noqa: E402
 import port_layout  # noqa: E402
@@ -91,6 +93,10 @@ def flags(cxx: str, original: bool = False) -> list[str]:
         elif only[1] == kind:
             found.append(only[2])
     return found
+
+
+# The linker leaves out what nothing reaches
+DROP_UNUSED = "-Wl,-dead_strip" if sys.platform == "darwin" else "-Wl,--gc-sections"
 
 
 def for_the_original(cxx: str) -> str:
@@ -274,7 +280,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
 def nm(obj: Path) -> list[tuple[str, str]]:
     """(kind, symbol) for an object's names."""
     lines = subprocess.run(["nm", str(obj)], capture_output=True, text=True, check=True).stdout.splitlines()
-    return [(c[-2], c[-1]) for c in (line.split() for line in lines)]
+    before = "_" if sys.platform == "darwin" else ""        # what Apple's compilers put before each
+    return [(c[-2], c[-1].removeprefix(before)) for c in (line.split() for line in lines) if len(c) > 1]
 
 
 def source_named(file: str) -> Path:
@@ -325,7 +332,7 @@ def types_probe(cxx: str, source: Path, names: list[str], original: bool) -> Pat
 
 def demangled(symbols: list[str]) -> dict[str, str]:
     """{a symbol: what it names, by address names}"""
-    lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
+    lines = subprocess.run(["c++filt", "-n"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
     return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
@@ -461,6 +468,18 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
     return {f"class {names.old(k.removeprefix('class '))}" if k.startswith("class ") else k: v for k, v in found.items()}
 
 
+def library(package: str) -> list[str]:
+    """What a library takes to be linked, itself in the program."""
+    return subprocess.run(["pkg-config", "--static", "--libs", package], capture_output=True, text=True, check=True).stdout.split()
+
+
+def layouts_kept(path: Path) -> tuple[dict[str, int], dict[str, port_layout.Layout]]:
+    """What link --layouts-to wrote, where there's no compiler for i386 and no gdb."""
+    kept = json.loads(path.read_text())
+    return kept["sizes"], {name: port_layout.Layout(size32, size64, [port_layout.Part(*p) for p in parts], wrong, array)
+                           for name, (size32, size64, parts, wrong, array) in kept["layouts"].items()}
+
+
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_facts
@@ -477,7 +496,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     out = objects(args.cxx)
     objs = [object_of(out, d.source) for d in done
             if d.good and not (d.source.name in known and d.source.parent.name == "src")]
-    if "clang" in args.cxx:
+    apple = port_link.for_apple(args.cxx)
+    if "clang" in args.cxx and not apple:
         # Its tables give way to the original's, as gcc's do that are weak already
         for obj in objs:
             stamp = obj.stat()
@@ -501,17 +521,24 @@ def cmd_link(args: argparse.Namespace) -> int:
         for user in users[name]:
             wanted.setdefault(user, []).append(name)
     sizes: dict[str, int] = {}          # as the original has them
-    objects(args.cxx, original=True).mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(game.JOBS) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, source_named(w[0]), w[1]),
-                              wanted.items()):
-            for name, size in found.items():
-                sizes[name] = max(size, sizes.get(name, 0))
+    if args.layouts_from:
+        sizes, layouts = layouts_kept(args.layouts_from)
+    else:
+        objects(args.cxx, original=True).mkdir(parents=True, exist_ok=True)
+        with ThreadPoolExecutor(game.JOBS) as pool:
+            for found in pool.map(lambda w: sizes_of(args.cxx, source_named(w[0]), w[1]),
+                                  wanted.items()):
+                for name, size in found.items():
+                    sizes[name] = max(size, sizes.get(name, 0))
+        layouts = layouts_of(args.cxx, wanted, sizes)
+    if args.layouts_to:
+        args.layouts_to.write_text(json.dumps({"sizes": sizes, "layouts": layouts}))
     fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"__fastcall (\w+)\(", names.source(f))}
     program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
+    probed = [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN] if args.harness else []
+    wrapped = [f"-Wl,--wrap={name}" for name in probed]
     if gone := [name for name in [*ARRIVALS, *UNITS_GIVEN] if args.harness and name not in defined]:
         print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
         return 1
@@ -519,11 +546,20 @@ def cmd_link(args: argparse.Namespace) -> int:
     # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
     private = out / "private.ver"
     private.write_text("{ local: g_*; };\n")
+    if apple:
+        changed_at = out / "changed"
+        changed_at.mkdir(exist_ok=True)
+        for obj in objs:
+            macho.change(obj, changed_at / obj.name, "_ZTV", probed)
+        objs = [changed_at / obj.name for obj in objs]
+        libraries = [*sanitizing(), "-lz", *library("freetype2"), *(library("sdl3") if args.window == "sdl" else [])]
+    else:
+        libraries = [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm",
+                     *SIDES[args.window][1], *wrapped]
     try:
         linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), fastcall,
-                                  layouts_of(args.cxx, wanted, sizes))
-        linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
-                          *os.environ.get("MOON_LDFLAGS", "").split()], program)
+                                  layouts)
+        linker.link(objs, [*libraries, *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except (port_link.LinkError, port_facts.FactsError) as e:
         print(f"port: {e}")
         return 1
@@ -592,6 +628,9 @@ def main() -> int:
             sub.add_argument("--again", action="store_true", help="as without it: only what changed is compiled")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="sdl")
+            sub.add_argument("--layouts-to", type=Path, metavar="FILE", help="keep where the original's globals have their parts")
+            sub.add_argument("--layouts-from", type=Path, metavar="FILE",
+                             help="that from such a file, made on Linux: for a Mac, which can't be asked")
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
     args = parser.parse_args()

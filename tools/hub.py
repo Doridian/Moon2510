@@ -23,16 +23,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port  # noqa: E402
 
 HUB = port.PORT / "net" / "hub"
-NAME = "libmoon2510-net.so"
+NAME = "libmoon2510-net.dylib" if sys.platform == "darwin" else "libmoon2510-net.so"
 GOVULNCHECK = "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
 HOLES_FOUND = 3                 # what it ends with then
 # The same bytes from the same sources, Go and C compiler, wherever the tree is
 REPRODUCIBLE = ["-trimpath", "-buildvcs=false", "-mod=readonly", "-ldflags=-s -w -buildid="]
 
 
+SYSTEM = {} if sys.platform == "darwin" else {"GOOS": "linux", "GOARCH": "amd64"}
+
+
 def environment() -> dict[str, str]:
     """For the go command: no other Go than the one that's here is fetched."""
-    return {**os.environ, "GOTOOLCHAIN": "local", "GOOS": "linux", "GOARCH": "amd64", "CGO_ENABLED": "1",
+    return {**os.environ, "GOTOOLCHAIN": "local", **SYSTEM, "CGO_ENABLED": "1",
             "CGO_CFLAGS": "-O2", "CGO_LDFLAGS": "", "GOWORK": "off", "GOFLAGS": ""}
 
 

@@ -74,7 +74,7 @@ class X86:
 class Arm64:
     """The same for 64-bit ARM."""
     drops = tuple(f"mov x{n}, x{n + 1}" for n in range(7))
-    says = ("stp x29, x30, [sp, #-16]!", "adrp x0, 1f", "add x0, x0, :lo12:1f", "bl moon_missing",
+    says = ("stp x29, x30, [sp, #-16]!", "adr x0, 1f", "bl moon_missing",
             "ldp x29, x30, [sp], #16", "mov x0, #0", "ret")
 
     @staticmethod
@@ -87,10 +87,48 @@ class Arm64:
 
 
 @functools.cache
+def target(cxx: str) -> str:
+    """What a compiler makes programs for, as it says it: x86_64-pc-linux-gnu, arm64-apple-darwin25."""
+    return subprocess.run([cxx, "-dumpmachine"], capture_output=True, text=True, check=True).stdout.strip()
+
+
 def machine(cxx: str) -> type[X86] | type[Arm64]:
-    """What a compiler makes programs for."""
-    said = subprocess.run([cxx, "-dumpmachine"], capture_output=True, text=True, check=True).stdout
-    return Arm64 if said.startswith(("aarch64", "arm64")) else X86
+    return Arm64 if target(cxx).startswith(("aarch64", "arm64")) else X86
+
+
+def for_apple(cxx: str) -> bool:
+    return "-apple-" in target(cxx)
+
+
+# ELF's sections as Mach-O has them. The tables aren't cut into pieces there (no
+# .subsections_via_symbols): a global stays beside what lies in it
+MACHO_SECTIONS = {"data": "__DATA,__data", "bss": "__DATA,__bss,zerofill", "rodata": "__DATA,__const",
+                  "text": "__TEXT,__text,regular,pure_instructions"}
+NAMES_IN = re.compile(r"(?<![\w.$])[A-Za-z_$][\w.$]*")
+
+
+def for_macho(text: str) -> str:
+    """A table for Apple's assembler: C's names with a _ before them, and its sections."""
+    lines: list[str] = []
+    for line in text.splitlines():
+        if m := re.match(r"\.section \.(\w+)\.", line):
+            line = f".section {MACHO_SECTIONS[m[1]]}"
+        elif line.startswith(".section"):       # the note about the stack
+            continue
+        elif ".asciz" in line:
+            name, rest = line.split(".asciz", 1)
+            line = NAMES_IN.sub(r"_\g<0>", name) + ".asciz" + rest
+        elif m := re.match(r"(\.globl|\.set|\.quad) (.*)", line):
+            line = f"{m[1]} " + NAMES_IN.sub(r"_\g<0>", m[2])
+        elif m := re.match(r"([\w$.]+): (b [\w$.]+|ldr.*)$", line):
+            jump = m[2].split(" ")
+            line = f"_{m[1]}: " + (f"b _{jump[1]}" if jump[0] == "b" else m[2])
+        elif m := re.match(r"([A-Za-z_$][\w$.]*):$", line):
+            line = f"_{m[1]}:"
+        elif m := re.match(r"(bl?) ([\w$.]+)$", line):
+            line = f"{m[1]} _{m[2]}"
+        lines.append(line)
+    return "\n".join(lines) + "\n"
 
 
 class Entry(NamedTuple):
@@ -102,7 +140,7 @@ class Entry(NamedTuple):
 
 def demangled(symbols: list[str]) -> dict[str, str]:
     """{a symbol: what it names, by address names}"""
-    lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
+    lines = subprocess.run(["c++filt", "-n"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
     return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
@@ -491,7 +529,8 @@ class Linker:
         made: list[Path] = []
         for name in ("vtables", "data", "load", "startup", "stubs"):
             source = self.out / f"{name}.s"
-            source.write_text(source.read_text() + note)
+            text = source.read_text() + note
+            source.write_text(for_macho(text) if for_apple(self.cxx) else text)
             obj = self.out / f"{name}.o"
             r = subprocess.run([self.cxx, "-c", str(source), "-o", str(obj)],
                                capture_output=True, text=True)
@@ -502,10 +541,17 @@ class Linker:
 
     def link(self, objs: list[Path], libraries: list[str], program: Path) -> None:
         tables = self.write_all()
+        apple = for_apple(self.cxx)
+        # (Apple's linker stops at what's undefined, and names all of it)
+        how = ["-Wl,--no-demangle", *(["-Wl,-dead_strip"] if apple else
+                                      ["-no-pie", "-Wl,--gc-sections", "-Wl,--warn-unresolved-symbols"])]
         for _ in range(20):
-            r = subprocess.run([self.cxx, "-no-pie", "-Wl,--gc-sections", "-Wl,--no-demangle",
-                                "-Wl,--warn-unresolved-symbols", *map(str, objs), *map(str, tables), *libraries,
+            r = subprocess.run([self.cxx, *how, *map(str, objs), *map(str, tables), *libraries,
                                 "-o", str(program)], capture_output=True, text=True)
+            if apple and (missing := set(re.findall(r'^\s+"_([^"]+)", referenced from', r.stderr, re.M))):
+                self.take(missing)
+                tables = self.write_all()
+                continue
             undefined = set(re.findall(r"undefined reference to [`']([^']+)'|undefined symbol: (\S+)", r.stderr))
             undefined = {gnu or llvm for gnu, llvm in undefined}
             if r.returncode:
