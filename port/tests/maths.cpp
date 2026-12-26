@@ -23,6 +23,13 @@ static double between(double low, double high)
     return low + (high - low) * (double)(state >> 11) / 9007199254740992.0;
 }
 
+static uint64_t bits_of(double value)
+{
+    uint64_t bits;
+    memcpy(&bits, &value, sizeof bits);
+    return bits;
+}
+
 static std::vector<Group> all()
 {
     std::vector<Group> groups;
@@ -77,10 +84,12 @@ int main(int count, char **arguments)
             continue;
         }
         std::vector<double> theirs(size);
-        if (fread(theirs.data(), sizeof(double), size, file) != size)
+        if (fread(theirs.data(), sizeof(double), size, file) != size) {
+            fclose(file);
             return 2;
+        }
         for (size_t i = 0; i < size; i++) {
-            differ += memcmp(&theirs[i], &group.values[i], sizeof(double)) != 0;
+            differ += bits_of(theirs[i]) != bits_of(group.values[i]);
             as_float += (float)theirs[i] != (float)group.values[i];
         }
         printf("%-45s %8zu of %8zu differ, %zu as a float%s\n", group.name.c_str(), differ, size, as_float,

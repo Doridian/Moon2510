@@ -96,7 +96,7 @@ int main()
         uint32_t texture = device->make_texture({64, 64}, levels, pixels.data());
         check(texture, "a texture");
         check(draw_all(*device, texture), "a pass");
-        std::vector<uint32_t> got(PICTURE.width * PICTURE.height);
+        std::vector<uint32_t> got((size_t)PICTURE.width * PICTURE.height);
         check(device->read(0, 0, PICTURE, got.data()), "the picture read");
         auto at = [&](int x, int y) { return got[(PICTURE.height - 1 - y) * PICTURE.width + x]; };
         check(near(at(200, 180), 51, 102, 153), "the clear colour");
