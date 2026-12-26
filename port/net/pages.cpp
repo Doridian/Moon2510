@@ -147,21 +147,21 @@ static void make_host_page(Template &page, const WCHAR *original, unsigned size)
 }
 
 // The original's, with a button for the mods and one for the options, which it has only
-// in a game. The one that ends the game goes down for them
+// in a game. The one that ends the game goes down for them, and the page is a row longer
 static void make_main_menu(Template &page, const WCHAR *original, unsigned size)
 {
-    enum { END = 0x10a };
+    enum { END = 0x10a, ROW = 25 };
     page.words.assign(original, original + size / 2);
     moon_menu_left = page.words[OF_TOP - 1];
     moon_menu_top = page.words[OF_TOP];
-    int bottom = page.words[OF_HEIGHT];
     size_t place = place_in(page.words, END);
     if (!place)
         return;
+    int bottom = page.words[OF_HEIGHT] += ROW;
     int left = page.words[place], width = page.words[place + 2], height = page.words[place + 3];
     page.words[place + 1] = (WCHAR)(bottom - height);
-    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_MODS, left, bottom - height - 50, width, height, "M&ods");
-    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_OPTIONS, left, bottom - height - 25, width, height,
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_MODS, left, bottom - height - 2 * ROW, width, height, "M&ods");
+    page.add_control(BUTTON, REACHED_BY_KEYS, MENU_OPTIONS, left, bottom - height - ROW, width, height,
                      "translateMenuOptions");
     page.words[OF_COUNT] += 2;
 }
