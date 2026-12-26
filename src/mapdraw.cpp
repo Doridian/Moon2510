@@ -146,9 +146,7 @@ static __forceinline void let_go()
 extern "C" int close_map()
 {
     let_go();
-#ifdef PORT
     moon_forget_minimap();
-#endif
     g_map_scroller = 0;
     return 1;
 }
@@ -206,11 +204,9 @@ extern "C" int __stdcall set_map_scale(int scale)
     tiles.top += edge;
     tiles.right -= edge;
     tiles.bottom -= edge;
-#ifdef PORT
     // All of it is always shown, whatever a save from another screen says
     if (moon_minimap_is_live())
         scale = 0;
-#endif
     if (scale == 0)
         scale = whole_map_scale();
     if (scale == -1)
@@ -350,10 +346,8 @@ extern "C" int __stdcall mark_on_map(BYTE kind, WORD players, BYTE player, int x
         return 0;
     if (!(layer == 0 ? g_map_level->map_bits & SHOWS_SURFACE : g_map_level->map_bits & SHOWS_TUNNELS))
         return 0;
-#ifdef PORT
     if (moon_take_mark(kind, player, x, y))
         return 1;
-#endif
     int left = x;
     int top = y;
     int right, bottom;

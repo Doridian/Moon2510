@@ -7,13 +7,9 @@
 #include "stream.h"
 
 // An address means nothing in a file, and is as long as the build's
-#ifdef PORT
 template <class T> struct SavedAddress { static const bool value = false; };
 template <class T> struct SavedAddress<T *> { static const bool value = true; };
 #define NOT_AN_ADDRESS(T) static_assert(!SavedAddress<T>::value, "an address saved");
-#else
-#define NOT_AN_ADDRESS(T)
-#endif
 
 template <class T>
 static __forceinline Stream *read_value(Stream *stream, T &value)

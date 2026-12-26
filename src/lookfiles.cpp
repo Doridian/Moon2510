@@ -216,12 +216,8 @@ extern "C" int __stdcall read_looks_file(const char *file)
     stream.read(&height, 2);
     stream.read(&g_screen_scale, 4);
     stream.read(&g_dialog_unit_scale, 4);
-#ifdef PORT
     g_screen_scale = (float)(int)interface_width(g_screen_width_float, g_screen_height_float) / width
         * g_screen_scale;
-#else
-    g_screen_scale = (float)(int)g_screen_width_float / width * g_screen_scale;
-#endif
     g_dialog_unit_scale = (float)(int)g_screen_height_float / height * g_dialog_unit_scale;
     stream.read(&length, 1);
     while (length > 0) {

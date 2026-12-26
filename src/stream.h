@@ -209,12 +209,8 @@ public:
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
-#ifdef PORT
         if (!Stream::own_finish())
             GIVE_UP_FILE(file);
-#else
-        Stream::own_finish();
-#endif
         if (file)
             CloseHandle(file);
         file = 0;
@@ -229,10 +225,8 @@ public:
     int close()
     {
         int result = Stream::own_finish();
-#ifdef PORT
         if (!result)
             GIVE_UP_FILE(file);
-#endif
         if (file && CloseHandle(file)) {
             file = 0;
             return result;
@@ -250,9 +244,8 @@ public:
     __forceinline bool find_mark()
     {
         WCHAR mark;
-#ifdef PORT                                 // an empty file leaves it as it is
+        // an empty file leaves it as it is
         mark = 0;
-#endif
         text_kind = TEXT_WIDE;
         read(&mark, sizeof mark);
         if (mark == 0xfeff)

@@ -1,4 +1,4 @@
-// The game's string (docs/HOOK.md, "The game's string"): one pointer to a
+// The game's string (docs/GAME.md, "The game's string"): one pointer to a
 // counted buffer, shared by copies until one is written. It has no vtable,
 // so it's named after make_buffer, which makes a buffer (docs/CLASSES.md).
 #ifndef E2150_STRING_H

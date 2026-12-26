@@ -459,12 +459,9 @@ int Window::lay_out_text(WindowLook *image, const WCHAR *text, unsigned flags, i
                         break;
                     char name[260];
                     int length = 0;
-#ifdef PORT                                 // no more than there's room for (the original writes on), and one without
+                    // no more than there's room for (the original writes on), and one without
                     memset(name, 1, sizeof name);   // its end is none (there, what the stack had decides)
                     while (*rest && *rest != '>' && length < (int)sizeof name - 1) {
-#else
-                    while (*rest && *rest != '>') {
-#endif
                         name[length] = (char)*rest;
                         if (name[length] == '\'') {
                             name[length] = 0;
@@ -995,11 +992,7 @@ int Window::make_text_images(WindowLook *made, const WindowLook *of)
     int state = this->state();
     int across = flags >> 12 & 0x3ff;   // how far it's scrolled
     int down = flags >> 22;
-#ifdef PORT
     RECT place = inner_place();
-#else
-    RECT &place = inner_place();
-#endif
     GameFont *font = look->called_font_first((WORD)state);
     static LocalLines lines;
     static TextTabArray tabs;

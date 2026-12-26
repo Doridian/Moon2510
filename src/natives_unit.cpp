@@ -1,5 +1,5 @@
 // The unit scripts' natives that call one slot of the script's unit, their
-// hidden first argument (docs/HOOK.md, "The script natives"): nothing if the
+// hidden first argument (docs/GAME.md, "The script natives"): nothing if the
 // unit is 0, else the slot with the arguments, its value returned. Their
 // slots' types in src/unit.h come from the natives' bindings.
 #include <windows.h>

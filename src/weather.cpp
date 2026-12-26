@@ -7,9 +7,7 @@
 #include "unit.h"
 #include "mission.h"
 #include "resize.h"
-#ifdef PORT
 #include "../port/platform/error.h"
-#endif
 
 // WeatherEffect::kind, as the levels' natives call them (Storm makes a rain
 // and a storm)
@@ -518,15 +516,7 @@ static __forceinline float tangent(int angle) { return g_tangents[angle]; }
 // To the nearest whole number, as the FPU rounds
 static __forceinline void round_to(float value, int *whole)
 {
-#ifdef PORT
     *whole = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, whole
-        fistp dword ptr [eax]
-    }
-#endif
 }
 
 #define ABS(a) ((a) >= 0 ? (a) : -(a))
@@ -978,7 +968,6 @@ WeatherEffect *WeatherEffect::assign(const WeatherEffect &other)
     return this;
 }
 
-#ifdef PORT
 // The port once wrote saves without the effects: their count, and then at once the sixteen
 // numbers that Weather has after them. Five of those, from the second on, count the effects
 // by kind, so they add up to the count. In a whole save the first effect is there, a byte (its
@@ -1031,7 +1020,6 @@ static bool read_effects(WeatherEffectArray *effects, Stream *stream, int *numbe
     }
     return false;
 }
-#endif
 
 int WeatherEffectArray::read(Stream *stream)
 {
@@ -1167,7 +1155,6 @@ int Weather::own_read(Stream *stream)
     if (!SavedObject::read(stream))
         return 0;
     stream->read_object((CountedObject **)&level);
-#ifdef PORT
     int numbers[NUMBERS_AFTER];
     if (read_effects(&effects, stream, numbers)) {
         platform::log_line("a saved game without its weather, which goes on without: %d rains, %d snows, "
@@ -1189,10 +1176,6 @@ int Weather::own_read(Stream *stream)
         wind_change_ticks = numbers[14];
         last_light_time = numbers[15];
     } else {
-#else
-    if (!(&effects)->read(stream))
-        stream->status = STATUS_MISUSE;
-#endif
     read_value(stream, next_number);
     read_value(stream, rain_count);
     read_value(stream, snow_count);
@@ -1209,9 +1192,7 @@ int Weather::own_read(Stream *stream)
     read_value(stream, own_wind_y);
     read_value(stream, wind_change_ticks);
     read_value(stream, last_light_time);
-#ifdef PORT
     }
-#endif
     lightning_entries = g_parameters.special_entry_id(0x11);
     lightning_entry_count = g_parameters.groups.elements[lightning_entries >> 16].entry_count;
     meteor_entries = g_parameters.special_entry_id(0x12);

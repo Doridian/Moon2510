@@ -19,9 +19,7 @@
 #include "turnlink.h"
 
 #include "turnparts.h"
-#ifdef PORT
 #include "../port/runtime/turnsframe.h"
-#endif
 
 extern "C" int g_turn_flags;            // the game running (TURNS_FOLLOWS and so on)
 
@@ -1133,10 +1131,8 @@ extern "C" int __stdcall take_state_of_follower(const BYTE *message, int size, B
 #endif
         if (orders.size)
             orders.bytes = copy_of(message + at + 4, orders.size);
-#ifdef PORT
         else
             orders.bytes = 0;            // the original leaves it unset, or the last one's, and frees that later
-#endif
         g_orders_without_turn.add(orders);
         size -= 4 + orders.size;
         at += 4 + orders.size;

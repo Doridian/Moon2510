@@ -241,9 +241,7 @@ extern "C" void show_mission_button();
 
 // Every tick: the window opened once it's asked for, or the button shown.
 // Whether the window is open
-#ifdef PORT
 bool moon_mission_window_ticks() { return !g_game_state && g_mission_window_state & MISSION_OPEN; }
-#endif
 
 extern "C" int tick_mission_window()
 {

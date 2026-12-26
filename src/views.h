@@ -54,12 +54,8 @@ public:
 };
 
 // How much of a picture behind a menu is shown: all that's drawn on, and less on a wide screen in the port
-#ifdef PORT
 int moon_background_part(int part, const RECT &screen);     // port/runtime/background.cpp
 #define SHOWN_PART(part, where) moon_background_part(part, *(where))
-#else
-#define SHOWN_PART(part, where) part
-#endif
 
 // The background of a page of the main menu, or a full screen's picture: a
 // window with an image (0x68 bytes; kind 19)

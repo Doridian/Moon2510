@@ -4,9 +4,7 @@
 //
 // The replay check runs under Direct3D and calls none of it: tools/frames.py
 // plays it, and compares its frames with the original's.
-#ifdef PORT
 #include "../port/render/larger.h"
-#endif
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
@@ -59,12 +57,8 @@ extern "C" float g_mouse_screen_y;
 // The port's pixels are Direct3D's, unless original_pixels() says otherwise. A
 // 128th less than half gives an edge on a middle to the pixel right of it or
 // below, as Direct3D does.
-#ifdef PORT
 #define ROWS_LOWER original_pixels()
 #define PIXEL_MIDDLE (original_pixels() ? 0 : 63 / 128.0)
-#else
-#define ROWS_LOWER 1
-#endif
 
 extern "C" void UnloadOpenGL()
 {
@@ -121,14 +115,10 @@ extern "C" int __stdcall opengl_end_frame(int show)
 // says it can't draw any: the fog of war is black then, not fog, and the distance
 // has none (src/terrain.cpp). The port gives a vertex its fog by OpenGL 1.4's
 // coordinate, unless original_pixels() says otherwise.
-#ifdef PORT
 #define NO_FOG 255.0f
 static void APIENTRY without_fog(GLfloat) {}
 static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
 #define FOG(amount) g_fog_coordinate(amount)
-#else
-#define FOG(amount)
-#endif
 
 // A vertex of g_drawn_vertices's or g_kept_vertices's
 #define SEND(v) \
@@ -138,7 +128,6 @@ static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
     g_glVertex3fv((v).screen_point.parts)
 // The same with its colour's alpha, by which explosions, smoke and marks fade
 // away under Direct3D. The original's OpenGL draws them in full to their end.
-#ifdef PORT
 #define SEND_FADED(v) \
     FOG((v).fog); \
     g_glTexCoord2fv((v).texture_coordinates); \
@@ -148,10 +137,6 @@ static void (APIENTRY *g_fog_coordinate)(GLfloat) = without_fog;
         g_glColor4fv((v).colour.parts);  \
     g_glVertex3fv((v).screen_point.parts)
 #define SET_ALPHA(v, alpha) (v)->colour.parts[3] = alpha
-#else
-#define SEND_FADED(v) SEND(v)
-#define SET_ALPHA(v, alpha)
-#endif
 
 extern "C" void __stdcall opengl_draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
@@ -228,10 +213,8 @@ extern "C" void __stdcall opengl_set_textured(int on)
 // original_pixels() says otherwise.
 __forceinline void set_filter(float filter, float smaller)
 {
-#ifdef PORT
     if (!original_pixels())
         smaller = filter == GL_NEAREST ? GL_NEAREST_MIPMAP_LINEAR : GL_LINEAR_MIPMAP_LINEAR;
-#endif
     g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, smaller);
     g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 }
@@ -246,12 +229,8 @@ extern "C" void __stdcall opengl_take_texture(const TextureImage *texture)
 {
     g_glEnable(GL_TEXTURE_2D);
     g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
-#ifdef PORT
     render::note_taken(texture);
     if (texture->larger || g_filter_textures)
-#else
-    if (g_filter_textures)
-#endif
         set_filter(GL_LINEAR, GL_LINEAR);
     else
         set_filter(GL_NEAREST, GL_NEAREST);
@@ -289,7 +268,6 @@ extern "C" int __stdcall opengl_upload_texture(TextureImage *texture)
         height >>= 1;
         levels--;
     }
-#ifdef PORT
     // The player's picture in its place, always in full
     render::Larger larger;
     if (texture->larger && render::read_larger(texture, &larger)) {
@@ -299,7 +277,6 @@ extern "C" int __stdcall opengl_upload_texture(TextureImage *texture)
         levels = larger.levels;
         texture->detail_to_upload = 0x1000;
     }
-#endif
     int components = 0;
     if (!(texture->image_flags & IMAGE_HAS_ALPHA))
         components = GL_RGB;
@@ -314,13 +291,11 @@ extern "C" int __stdcall opengl_upload_texture(TextureImage *texture)
         texture->gl_texture = g_next_texture_name++;
     if (texture->gl_texture > 0)
         g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
-#ifdef PORT
     // The levels there are: it goes on to a texel only if it's square
     unsigned last = 0;
     while (last + 1 < levels && width >> (last + 1) && height >> (last + 1))
         last++;
     g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, (float)last);
-#endif
     for (unsigned level = 0; level < levels; level++) {
         g_glTexImage2D(GL_TEXTURE_2D, level, components, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                        pixels);
@@ -376,13 +351,8 @@ extern "C" int __stdcall opengl_upload_unnamed_texture(TextureImage *texture)
 
 // Whether a triangle's vertex can be drawn: not far off the screen, and in
 // depth
-#ifdef PORT
 #define FARTHEST_X farthest_drawn(g_device_width)
 #define FARTHEST_Y farthest_drawn(g_device_height)
-#else
-#define FARTHEST_X 2000
-#define FARTHEST_Y 2000
-#endif
 #define INSIDE(p) \
     ((p)->x() >= -2000 && (p)->x() <= FARTHEST_X && (p)->y() >= -2000 && (p)->y() <= FARTHEST_Y \
      && (p)->z() >= 0 && (p)->z() <= 1)
@@ -591,12 +561,8 @@ extern "C" void __stdcall opengl_set_texture_repeat(int repeat)
     if (repeat)
         set_wrap(GL_REPEAT);
     else
-#ifdef PORT
         // Its edge goes on, as Direct3D's does: GL_CLAMP mixes black into it
         set_wrap(original_pixels() ? GL_CLAMP : GL_CLAMP_TO_EDGE);
-#else
-        set_wrap(GL_CLAMP);
-#endif
 }
 
 extern "C" int __stdcall opengl_mouse_on_faces(const MeshFaceArray *faces)
@@ -660,9 +626,7 @@ extern "C" void __stdcall opengl_draw_rectangle(float left, float right, float t
 {
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
-#ifdef PORT
     render::find_part(left, right, top, bottom, &u_left, &u_right, &v_top, &v_bottom);
-#endif
     top = g_half_screen_height * 2 - top - ROWS_LOWER;
     bottom = g_half_screen_height * 2 - bottom - ROWS_LOWER;
     FOG(NO_FOG);
@@ -807,10 +771,8 @@ extern "C" void __stdcall opengl_draw_lit_ground_rectangle(int x1, int y1, int x
                                                            float left, float top, float right, float bottom,
                                                            float alpha, int fogged);
 extern "C" int __stdcall FUN_00557310();
-#ifdef PORT
 static void start_fog();
 extern "C" int __stdcall can_draw_fog();
-#endif
 extern "C" void __stdcall FUN_006ccd70(TextureImage *texture);
 
 extern "C" int __stdcall start_opengl(const char *library, HWND window, int fullscreen, unsigned width,
@@ -860,11 +822,7 @@ extern "C" int __stdcall start_opengl(const char *library, HWND window, int full
                 g_glMatrixMode(GL_PROJECTION);
                 g_glLoadIdentity();
                 // A pixel a unit, y up from the bottom
-#ifdef PORT
                 g_glOrtho(-PIXEL_MIDDLE, width - PIXEL_MIDDLE, PIXEL_MIDDLE, height + PIXEL_MIDDLE, 0, -1);
-#else
-                g_glOrtho(0, width, 0, height, 0, -1);
-#endif
                 g_glMatrixMode(GL_MODELVIEW);
                 g_glLoadIdentity();
                 g_glEnable(GL_DITHER);
@@ -913,12 +871,8 @@ extern "C" int __stdcall start_opengl(const char *library, HWND window, int full
                 g_draw_terrain = opengl_draw_terrain;
                 g_read_screen = opengl_read_screen;
                 g_set_depth_part = opengl_set_depth_part;
-#ifdef PORT
                 start_fog();
                 g_can_draw_two_textures = can_draw_fog;
-#else
-                g_can_draw_two_textures = FUN_00557310;
-#endif
                 g_set_gamma = opengl_set_gamma;
                 g_lay_texture_on_cells = opengl_lay_texture_on_cells;
                 g_draw_ground_rectangle = opengl_draw_ground_rectangle;
@@ -972,12 +926,10 @@ extern "C" void __stdcall opengl_map_texture_from_above(const MeshNode *node, fl
 
 extern "C" void __stdcall opengl_set_texture_filter(int linear, int levels)
 {
-#ifdef PORT
     if (!original_pixels()) {
         set_filter(linear ? GL_LINEAR : GL_NEAREST, GL_LINEAR);
         return;
     }
-#endif
     if (linear) {
         if (levels)
             g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
@@ -1023,22 +975,16 @@ extern "C" void __stdcall opengl_set_fog_colour(const Colour *color)
 // The original's fog isn't drawn, whatever it's asked
 extern "C" void __stdcall opengl_set_fog(int on)
 {
-#ifdef PORT
     if (on && g_fog_coordinate != without_fog) {
         g_glEnable(GL_FOG);
         return;
     }
-#endif
     g_glDisable(GL_FOG);
 }
 
 // Up to which row they're swapped with the ones below. The original stops short
 // of the last two of an even number, which stay the wrong way round
-#ifdef PORT
 #define MIDDLE_ROW(top, bottom) ((top + bottom + 1) / 2)
-#else
-#define MIDDLE_ROW(top, bottom) ((top + bottom) / 2)
-#endif
 
 extern "C" void __stdcall opengl_read_screen(int left, int top, int right, int bottom, DWORD *pixels)
 {
@@ -1058,7 +1004,6 @@ extern "C" void __stdcall opengl_read_screen(int left, int top, int right, int b
     }
 }
 
-#ifdef PORT
 // The fog by a coordinate that is how much of a vertex isn't fog, if OpenGL has it
 static void start_fog()
 {
@@ -1081,7 +1026,6 @@ extern "C" int __stdcall can_draw_fog()
 {
     return g_fog_coordinate != without_fog;
 }
-#endif
 
 // The game's console: a line at a row and column
 extern "C" void __cdecl print_console_at(int column, int row, const char *format, ...);
@@ -1369,12 +1313,8 @@ extern "C" float g_tile_pixels;                 // pixels at depth 1
 extern "C" float g_screen_middle_x;             // the middle of the screen
 extern "C" float g_screen_middle_y;
 extern "C" int g_texture_clock;                 // the clock the textures move by
-#ifdef PORT
 extern float moon_texture_part;                 // and how far it's behind (port/runtime/)
 #define TEXTURE_STEPS ((g_texture_clock & 0x3f) + moon_texture_part)
-#else
-#define TEXTURE_STEPS (g_texture_clock & 0x3f)
-#endif
 
 // The sun's colour (its direction is g_sun_vector), and the light where it
 // doesn't reach
@@ -1463,21 +1403,12 @@ __forceinline int nearest(float value)
 {
     int whole;
     int *at = &whole;
-#ifdef PORT
     *at = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, at
-        fistp dword ptr [eax]
-    }
-#endif
     return whole;
 }
 
 // How much fog there is at a place on the map, from the cells it's between, taken
 // as the lights' transform takes their brightness
-#ifdef PORT
 static float map_fog(float x, float y)
 {
     int column = nearest(x - 0.5f);
@@ -1503,9 +1434,6 @@ static float map_fog(float x, float y)
            * cells[at + g_corners_in_row + 1].fog);
 }
 #define SET_FOG(v, amount) (v)->fog = amount
-#else
-#define SET_FOG(v, amount)
-#endif
 
 extern "C" int __stdcall opengl_project_sun_alone(const MeshNode *node)
 {
@@ -1894,11 +1822,7 @@ static __forceinline void place_and_sun(const MeshNode *node, int count, int fla
     if (flags & TEXTURE_MOVES_BY_QUARTERS)
         moved = (double)(g_texture_scale * 0.25f) * (int)(g_texture_clock >> 3 & 3);
     else if (flags & TEXTURE_MOVES)
-#ifdef PORT
         moved = (double)(g_texture_scale * 0.015625f) * TEXTURE_STEPS;
-#else
-        moved = (double)(g_texture_scale * 0.015625f) * (int)(g_texture_clock & 0x3f);
-#endif
     for (i = 0; i < count; i++) {
         ScreenVertex *v = &g_drawn_vertices.elements[i];
         const FourVertices &four = node->elements[i >> 2];
@@ -2218,17 +2142,12 @@ extern "C" DWORD g_cell_tiles[256][256];
 struct CellVertex {
     ScreenPoint screen_point;
     Colour colour;
-#ifdef PORT
     float fog;                          // 255 none, 0 nothing else
-#else
-    BYTE unknown_1c[4];
-#endif
     float texture_coordinates[2];
 };
 
 // A corner of the terrain's triangles goes out: to OpenGL, or to the port's own
 // renderer while that one draws (port/render/), whose glBegin and glEnd do nothing
-#ifdef PORT
 void (*moon_take_corner)(const float *place, const float *colour, int has_alpha, float fog,
                          const float *in_texture);
 static void send_corner(const CellVertex &v, int faded)
@@ -2243,10 +2162,6 @@ static void send_corner(const CellVertex &v, int faded)
 }
 #define SEND_CORNER(v) send_corner(v, 0)
 #define SEND_FADED_CORNER(v) send_corner(v, 1)
-#else
-#define SEND_CORNER(v) SEND(v)
-#define SEND_FADED_CORNER(v) SEND_FADED(v)
-#endif
 
 // A cell's two triangles: its corners are 0, then 1 along x, 2 along y and
 // 3 both, cut from 1 to 2 or from 0 to 3
@@ -2700,13 +2615,9 @@ __forceinline void corner(CellVertex *v, int at)
 }
 
 // A cell's corners without the terrain's fog, if they aren't to have it
-#ifdef PORT
 #define CLEAR_FOG(corners, fogged) \
     for (int k = 0; k < 4 && !(fogged); k++) \
         corners[k].fog = NO_FOG
-#else
-#define CLEAR_FOG(corners, fogged)
-#endif
 
 // The part of the cells asked for that's in sight
 #define IN_SIGHT(x1, y1, x2, y2) \

@@ -573,10 +573,9 @@ int SoundSamples::load_file()
         strcpy(path, "Wave44KH\\");
     else
         return 0;
-#ifdef PORT                                 // a text's mark may name any (Window::lay_out_text)
+    // a text's mark may name any (Window::lay_out_text)
     if (strlen(path) + strlen(file_name.chars()) >= sizeof path)
         return 0;
-#endif
     strcat(path, file_name.chars());
     IndexedFile stream;
     stream.construct_called();
@@ -783,10 +782,9 @@ int SoundPack::read_pack(const char *name)
 Sound *SoundPack::choose_sound(unsigned *volume, int lot)
 {
     srand((unsigned)game_clock());
-#ifdef PORT                                 // a lot without sounds: the original divides by 0
+    // a lot without sounds: the original divides by 0
     if (!(lot == 0 ? first_lot_count : lot == 1 ? second_lot_count : lot == 2 ? third_lot_count : 1))
         return 0;
-#endif
     unsigned index = 0;
     switch (lot) {
     case 0:

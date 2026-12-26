@@ -8,9 +8,7 @@
 #include "names.h"
 #include "stream.h"
 #include "lookpiece.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int g_screen_width;          // the screen's size
 extern "C" int g_screen_height;
@@ -205,9 +203,7 @@ extern "C" int __stdcall credits_procedure(Dialog *dialog, unsigned message, int
             place.top -= 2;
             Window *shown = dialog->control(CREDITS_TEXT);
             shown->move_by(place.left - shown->screen_place.left, place.top - shown->screen_place.top);
-#ifdef PORT
             moon_window_slid(shown, 0, -2);
-#endif
             int line = first_font_of(g_looks[LOOK_CREDITS])->line_height;
             if (g_credits_scroll > line) {
                 g_credits_scroll = 0;

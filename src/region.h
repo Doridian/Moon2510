@@ -14,10 +14,8 @@ struct HeldRegion {
     HeldRegion() : region(0) {}
     HeldRegion(MapRegion *region) : region(region) {}
     ~HeldRegion();
-#ifdef PORT
     // `there ? one : HeldRegion()` makes a copy where VC6 makes none: held
     inline HeldRegion(const HeldRegion &other);
-#endif
     void set(MapRegion *region);
 
     MapRegion *region;
@@ -167,13 +165,11 @@ inline HeldRegion::~HeldRegion()
         region->less();
 }
 
-#ifdef PORT
 inline HeldRegion::HeldRegion(const HeldRegion &other) : region(other.region)
 {
     if (region)
         region->more();
 }
-#endif
 
 __forceinline void HeldRegion::set(MapRegion *region)
 {
@@ -227,7 +223,6 @@ inline void RegionArray::add_inline(MapRegion *region)
 extern "C" RegionArray g_sector_regions[2 * 16][16];
 extern "C" BYTE g_region_numbers[2][2][256][256];
 
-#ifdef PORT
 // The original's callers look a tile past the map's edges, too. Before the
 // table's start that reads the lists in front of it, where the original finds
 // 0 (the high byte of a virtual table's address, or an empty list's elements)
@@ -241,19 +236,11 @@ static inline int region_number_at(int x, int y, int layer, int kind)
     int number = (&g_region_numbers[0][0][0][0])[at];
     return number <= g_sector_regions[y / 16 + layer * 16][x / 16].count ? number : 0;
 }
-#endif
 
 static __forceinline MapRegion *region_at(int x, int y, int layer, int kind)
 {
-#ifdef PORT
     int number = region_number_at(x, y, layer, kind);
     return number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1].region : 0;
-#else
-    return (g_region_numbers[layer][kind & 1][y][x]
-        ? (const HeldRegion &)g_sector_regions[y / 16 + layer * 16][x / 16]
-              .elements[g_region_numbers[layer][kind & 1][y][x] - 1]
-        : (const HeldRegion &)HeldRegion(0)).region;
-#endif
 }
 
 extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there

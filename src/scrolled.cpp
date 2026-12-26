@@ -15,19 +15,13 @@ __forceinline ScreenPicture *character(const WindowLook *image, int line, int in
     return image->characters.elements[image->glyphs.elements[line].elements[index]];
 }
 
-#ifdef PORT
 extern int moon_numbers_between;        // how many of them were frames that aren't counted
-#endif
 
 void Window::draw_images(int how)
 {
     int i;
     if (scrolling_state)
-#ifdef PORT
         advance_scrolling(g_frame_number - moon_numbers_between, scroll_start);
-#else
-        advance_scrolling(g_frame_number, scroll_start);
-#endif
     g_dither(1);
     for (i = 0; i < image(this)->pieces.count; i++)
         image(this)->pieces.elements[i]->draw(how);
