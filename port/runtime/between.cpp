@@ -57,7 +57,7 @@ int moon_numbers_between;
 int moon_ticks_late;
 int64_t moon_ticks_waited;
 bool moon_is_between;
-float moon_frame_share = 1;
+thread_local float moon_frame_share = 1;
 
 static int64_t shown_at;                // the moment the frame shows: as even as the display's,
                                         // whenever it's drawn
@@ -144,7 +144,7 @@ void moon_frame_begins()
 
 void moon_frame_placed()
 {
-    moon_frame_share = 1;               // (the ticks move cameras too)
+    moon_frame_share = 1;
     if (!moon_is_between)
         moon_random_frame();
     moon_places_cameras();

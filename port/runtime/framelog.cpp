@@ -10,6 +10,7 @@
 #include "../../src/state.h"
 #include "../../src/gamestate.h"
 #include "../../src/objectkind.h"
+#include "../../src/looks.h"
 #include "../../src/pages.h"
 #include "runtime.h"
 #include "smooth.h"
@@ -17,6 +18,8 @@
 extern "C" Dialog *g_map_window;        // the map's panel
 extern "C" float g_mouse_screen_x;      // where the pointer is drawn
 extern "C" float g_mouse_screen_y;
+extern "C" int g_tile_under_mouse_x;    // the tile under it
+extern "C" int g_tile_under_mouse_y;
 extern "C" unsigned g_world_tick;
 
 static void tell_place(FILE *log, const char *name, const Dialog *panel)
@@ -46,7 +49,11 @@ void moon_log_frame()
         const CameraRecord &camera = g_camera_records.elements[0];
         fprintf(log, " camera %.4f %.4f %.4f %.4f", camera.look_at[0], camera.look_at[1], camera.distance, camera.angle);
     }
-    fputc('\n', log);
+    fprintf(log, " tile %d %d\n", g_tile_under_mouse_x, g_tile_under_mouse_y);
+    for (int i = 0; i < g_shown_windows.count; i++) {
+        const RECT &place = g_shown_windows.elements[i]->screen_place;
+        fprintf(log, "window %p %d %d\n", (const void *)g_shown_windows.elements[i], (int)place.left, (int)place.top);
+    }
     if (g_game_state >= GAME_NONE || g_view_index < 0)
         return;                         // nothing has been gathered
     for (int i = 0; i < g_seen_objects.count; i++) {

@@ -22,9 +22,9 @@ extern int moon_ticks_late;             // how many ticks waited for a frame, an
 extern int64_t moon_ticks_waited;       // all, by the clock
 extern int moon_numbers_between;        // and how far g_frame_number went in them
 extern bool moon_is_between;            // this one isn't counted
-extern float moon_frame_share;          // how much of a counted frame's time this one takes, for
-                                        // what the controls and the cameras do in each. 1 otherwise,
-                                        // for the ticks' thread too
+// How much of a counted frame's time this one takes, for what the controls and the
+// cameras do in each. 1 for the ticks' thread, which moves cameras too
+extern thread_local float moon_frame_share;
 
 bool moon_is_smooth();                  // frames are drawn at the display's rate, by the clock
 bool moon_shows_between();              // or some are drawn between for a test (MOON_BETWEEN)
