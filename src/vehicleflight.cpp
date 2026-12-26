@@ -388,6 +388,7 @@ static inline int needs_new_route(Vehicle *vehicle)
     for (i = vehicle->route_regions.count - 1; i >= 0; i--)
         if (vehicle->route_regions.elements[i].region == now)
             break;
+    // The original's slip, as in has_to_look (src/vehicleway.cpp)
     if (i < 0)
         remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
     return vehicle->route_regions.count < 4 || before && before->find(now) < 0;
