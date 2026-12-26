@@ -250,8 +250,10 @@ static void frame_begin(DWORD tick)
         say(getString(0x1f01));
         say(", OpenGL ");
         say(getString(0x1f02));
-        WORD control;           // the FPU's precision, as the game draws
-#ifdef PORT
+        WORD control = 0;       // the FPU's precision, as the game draws
+#if defined(PORT) && !defined(__x86_64__) && !defined(__i386__)
+        // (there's no x87)
+#elif defined(PORT)
         __asm__ __volatile__("fnstcw %0" : "=m"(control));
 #else
         __asm fnstcw control
@@ -554,6 +556,8 @@ __asm__(".text\n"
         ".byte 0xe9\n.long moon_gl_entry - . - 4\n"    // jmp rel32
         ".set index, index + 1\n"
         ".endr\n");
+#else                                   // no stubs for other processors yet: E2150_FRAMES can't record there
+BYTE moon_gl_stubs[1];
 #endif
 #else
 static __declspec(naked) void gl_entry()

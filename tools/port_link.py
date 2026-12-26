@@ -55,6 +55,44 @@ class LinkError(Exception):
     pass
 
 
+class X86:
+    """The few steps the tables need as instructions: x86-64's."""
+    drops = tuple(f"movq %{b}, %{a}" for a, b in (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9")))
+    says = ("subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp", "xorl %eax, %eax", "ret")
+
+    @staticmethod
+    def jump(target: str) -> str:
+        return f"jmp {target}"
+
+    @staticmethod
+    def reads(place: int, size: int, signed: bool) -> str:
+        """The field of 1, 2, 4 or 8 bytes at a place in the first argument, given back."""
+        return {8: f"movq {place}(%rdi), %rax", 4: f"movl {place}(%rdi), %eax"}.get(size) or \
+            f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {place}(%rdi), %eax"
+
+
+class Arm64:
+    """The same for 64-bit ARM."""
+    drops = tuple(f"mov x{n}, x{n + 1}" for n in range(7))
+    says = ("stp x29, x30, [sp, #-16]!", "adrp x0, 1f", "add x0, x0, :lo12:1f", "bl moon_missing",
+            "ldp x29, x30, [sp], #16", "mov x0, #0", "ret")
+
+    @staticmethod
+    def jump(target: str) -> str:
+        return f"b {target}"
+
+    @staticmethod
+    def reads(place: int, size: int, signed: bool) -> str:
+        return f"ldr{'' if size > 2 else ('s' if signed else '') + ('h' if size == 2 else 'b')} {'x' if size == 8 else 'w'}0, [x0, #{place}]"
+
+
+@functools.cache
+def machine(cxx: str) -> type[X86] | type[Arm64]:
+    """What a compiler makes programs for."""
+    said = subprocess.run([cxx, "-dumpmachine"], capture_output=True, text=True, check=True).stdout
+    return Arm64 if said.startswith(("aarch64", "arm64")) else X86
+
+
 class Entry(NamedTuple):
     """A global of the original's."""
     address: int
@@ -107,6 +145,7 @@ class Linker:
     def __init__(self, cxx: str, objects: Path, sizes: dict[str, int], defined: list[str],
                  fastcall: set[str], layouts: dict[str, port_layout.Layout]) -> None:
         self.cxx, self.objects = cxx, objects
+        self.machine = machine(cxx)
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
         self.places = port_facts.Places()
@@ -194,8 +233,7 @@ class Linker:
                 return None
             whole = any(p.at32 == offset and p.address for p in layout.parts)
             made = f"moon_read_{re.sub(r'[^A-Za-z0-9_]', '_', owner)}_{offset:x}"
-            self.readers[made] = (f"movq {place}(%rdi), %rax" if whole else f"movl {place}(%rdi), %eax" if size == 4 else
-                                  f"mov{'s' if signed else 'z'}{'w' if size == 2 else 'b'}l {place}(%rdi), %eax")
+            self.readers[made] = self.machine.reads(place, 8 if whole else size, signed)
             return made
         return None
 
@@ -432,20 +470,16 @@ class Linker:
         # a slot's place in the table
         lines: list[str] = []
         for symbol, target in sorted(self.aliases.items(), key=lambda e: by_address(e[0])):
-            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: jmp {target}"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: {self.machine.jump(target)}"]
         for name, how in sorted(self.readers.items()):
             lines += [self.section(name, "ax"), ".balign 16", f".globl {name}", f"{name}: {how}", "ret"]
         for thunk, target in sorted(self.thunks.items(), key=lambda e: by_address(e[0])):
             lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
-            lines += [f"movq %{b}, %{a}" for a, b in
-                      (("rdi", "rsi"), ("rsi", "rdx"), ("rdx", "rcx"), ("rcx", "r8"), ("r8", "r9"))]
-            lines += [f"jmp {target}"]
+            lines += [*self.machine.drops, self.machine.jump(target)]
         for symbol, say in sorted(self.stubs.items(), key=lambda e: by_address(e[0])):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
-            lines += ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
-            lines += ["xorl %eax, %eax", "ret"]
-            lines += [f'1: .asciz "{text}"']
+            lines += [*self.machine.says, f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
 
     def write_all(self) -> list[Path]:
@@ -472,7 +506,8 @@ class Linker:
             r = subprocess.run([self.cxx, "-no-pie", "-Wl,--gc-sections", "-Wl,--no-demangle",
                                 "-Wl,--warn-unresolved-symbols", *map(str, objs), *map(str, tables), *libraries,
                                 "-o", str(program)], capture_output=True, text=True)
-            undefined = set(re.findall(r"undefined reference to [`']([^']+)'", r.stderr))
+            undefined = set(re.findall(r"undefined reference to [`']([^']+)'|undefined symbol: (\S+)", r.stderr))
+            undefined = {gnu or llvm for gnu, llvm in undefined}
             if r.returncode:
                 errors = [line for line in r.stderr.splitlines() if "undefined reference" not in line
                           and "in function" not in line]

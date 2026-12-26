@@ -93,6 +93,12 @@ def flags(cxx: str, original: bool = False) -> list[str]:
     return found
 
 
+def for_the_original(cxx: str) -> str:
+    """Who is asked how the original's 32 bits lay things out: the compiler itself, or
+    $MOON_CXX32 where that makes nothing for i386 (it's one for another processor)."""
+    return os.environ.get("MOON_CXX32", cxx)
+
+
 def own_flags(source: Path) -> list[str]:
     """What a file outside src/ takes more: where FreeType's headers are, or
     Vulkan's, and for the hook DLL's the rest of Windows' that it uses."""
@@ -286,7 +292,8 @@ def sizes_of(cxx: str, source: Path, names: list[str]) -> dict[str, int]:
         text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
         building().headers.forget(probe)
-        got = objcache.compile_gnu(building(), [cxx, *flags(cxx, original=True), *own_flags(source), "-w", MAPPED], probe, obj)
+        got = objcache.compile_gnu(building(), [for_the_original(cxx), *flags(for_the_original(cxx), original=True), *own_flags(source), "-w", MAPPED],
+                                   probe, obj)
         if got.good:
             break
         # one whose size isn't known there (an array's of no given length)
@@ -306,9 +313,10 @@ def types_probe(cxx: str, source: Path, names: list[str], original: bool) -> Pat
     out = objects(cxx, original)
     probe, obj = (object_of(out, source).with_suffix(f".types.{kind}") for kind in ("cpp", "o"))
     probe.write_text(f'#include "{source}"\n' + "".join(f"__typeof__({n}) *type_of_{n};\n" for n in names))
-    whole = "-fstandalone-debug" if "clang" in cxx else "-femit-class-debug-always"
+    asked = for_the_original(cxx) if original else cxx
+    whole = "-fstandalone-debug" if "clang" in asked else "-femit-class-debug-always"
     building().headers.forget(probe)
-    got = objcache.compile_gnu(building(), [cxx, *flags(cxx, original), *own_flags(source), "-w", "-g", whole, MAPPED], probe, obj)
+    got = objcache.compile_gnu(building(), [asked, *flags(asked, original), *own_flags(source), "-w", "-g", whole, MAPPED], probe, obj)
     if not got.good:
         print(got.log[:1000])
         return None

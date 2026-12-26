@@ -26,6 +26,20 @@ static void say(int file, const char *text)
     }
 }
 
+// Whether the instruction before a place can be a call
+static bool is_after_call(const unsigned char *at)
+{
+#if defined(__aarch64__)
+    unsigned before;
+    if ((uintptr_t)at % 4)
+        return false;
+    memcpy(&before, at - 4, 4);
+    return (before & 0xfc000000) == 0x94000000 || (before & 0xfffffc1f) == 0xd63f0000;     // bl, blr
+#else
+    return at[-5] == 0xe8 || at[-2] == 0xff || at[-3] == 0xff || at[-6] == 0xff;
+#endif
+}
+
 // The words on the stack that are behind a call of ours: more than the way back
 // has, but also there where that ends early, as behind some libraries' functions
 static void write_stack(int file, uintptr_t top)
@@ -40,7 +54,7 @@ static void write_stack(int file, uintptr_t top)
         const unsigned char *at = (const unsigned char *)in_stack[i];
         if ((const char *)at < __executable_start + 8 || (const char *)at >= etext)
             continue;
-        if (at[-5] != 0xe8 && at[-2] != 0xff && at[-3] != 0xff && at[-6] != 0xff)
+        if (!is_after_call(at))
             continue;
         void *one = (void *)at;
         backtrace_symbols_fd(&one, 1, file);
@@ -115,6 +129,8 @@ static void say_fault(int number, siginfo_t *about, void *state)
     const mcontext_t &at = ((ucontext_t *)state)->uc_mcontext;
 #if defined(__x86_64__)
     uintptr_t place = at.gregs[REG_RIP], stack = at.gregs[REG_RSP];
+#elif defined(__aarch64__)
+    uintptr_t place = at.pc, stack = at.sp;
 #else
     uintptr_t place = 0, stack = 0;
 #endif

@@ -8,6 +8,8 @@
 -fwrapv
 -fno-delete-null-pointer-checks
 -ffp-contract=off
+# char has a sign, as on every x86; ARM's compilers think otherwise
+-fsigned-char
 gnu: -fno-lifetime-dse
 # src/ goes through tables of rows by their first row's index, table[0][n]: no
 # loop ends where that row does
