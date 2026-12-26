@@ -610,6 +610,7 @@ class Comparison:
         self.same = 0                           # ticks that all have, and are the same
         self.only_hash = 0                      # of them those where a program's own differs
         self.difference = ""
+        self.over = False                       # nothing more is compared
         self.happened: list[str] = []
         self.objects: tuple[int, int] = (0, 0)  # when it was last looked at: how many, their hit points
         self.hurt = self.gone = 0
@@ -645,9 +646,14 @@ class Comparison:
                 self.waiting[world].pop(index, None)
                 self.look(world)
 
+    def end(self) -> None:
+        """Before the programs are ended: one after the other, so the rest play on without the first."""
+        with self.changed:
+            self.over = True
+
     def take(self, index: int, tick: trace.Tick, raw: bytes) -> None:
         with self.changed:
-            if self.difference or index in self.left:
+            if self.difference or self.over or index in self.left:
                 return
             if self.had[index] and tick.world != self.last[index] + 1:
                 self.difference = f"program {index} goes from tick {self.last[index]} to {tick.world}"
@@ -862,6 +868,7 @@ def play(args: argparse.Namespace) -> int:
             failed = 1
             time.sleep(2)               # what the programs still say of it
         finally:
+            traces.end()
             for program in programs:
                 if args.shot:
                     program.picture(Path(args.shot) / f"net{program.index}.png")
