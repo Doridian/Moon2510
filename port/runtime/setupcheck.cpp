@@ -146,9 +146,9 @@ bool host_state_is_good(Bytes state, int first_scripts)
     int times_sent, game_state, places[PLACES], choices, scripts, files;
     BYTE races[PLACES];
     GameSums sums;
-    Bytes map(state.at, 0), kind(state.at, 0);
+    Bytes map(state.at, 0), kind(state.at, 0), mods(state.at, 0);
     if (!state.take_whole(&sums) || !take_text(&state, &map) || !can_be_shown(map) || !take_text(&state, &kind)
-        || !can_be_shown(kind))
+        || !can_be_shown(kind) || !take_text(&state, &mods) || !can_be_shown(mods))
         return false;
     if (!state.take_whole(&program) || !state.take(&times_sent) || !state.take(&game_state)
         || !state.take_whole(&places) || !state.take_whole(&races)

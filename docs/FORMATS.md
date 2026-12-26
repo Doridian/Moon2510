@@ -297,6 +297,11 @@ The compiler uses only 23 instructions across all 333,360 (`mov`, `push`,
 frame. Natives and the scripts' own functions remove their arguments
 themselves (`ret n`), and nothing cleans up after a call.
 
+Two of three mods for Lost Souls that were read have scripts of a later build
+of the compiler, which makes four more: `inc eax` and `dec eax`, and `and` and
+`or` of a register with a place (`and eax, [ebp - n]`). The translator and the
+port's machine take these too.
+
 An x86-64 port can't call into this code as it is. The subset is small
 enough to translate each script to C once, from the player's own files:
 `tools/eco_c.py` does, and runs every translation beside the original's
