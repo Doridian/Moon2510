@@ -753,13 +753,6 @@ void WordArray::set_size(int size, int grow, int release)
     array_set_size(this, size, grow, release);
 }
 
-static __forceinline void add(SavedIntArray *array, int word)
-{
-    int index = array->count;
-    array->set_size(index + 1, -1, 1);
-    array->elements[index] = word;
-}
-
 SavedIntArray *SavedIntArray::construct()
 {
     elements = 0;

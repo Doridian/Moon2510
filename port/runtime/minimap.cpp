@@ -189,7 +189,7 @@ DWORD ground_at(float u, float v)
     float seen = middles.of([](const Tile &tile) { return (float)tile.is_seen; }) * 2 - 1;
     if (seen <= 0 || !tiles[corners.y][corners.x].is_seen)
         return packed(nothing);
-    const int mode = shown.bits & SHOWS_GROUND;
+    const int mode = (int)(shown.bits & SHOWS_GROUND);
     Rgb colour;
     if (shown.bits & SHOWS_SPOTS && mode
         && corners.of([](const Tile &tile) { return (float)tile.spot; }) >= A_SPOT) {
@@ -208,7 +208,7 @@ DWORD ground_at(float u, float v)
 
 Tile tile_now(int x, int y)
 {
-    const int mode = shown.bits & SHOWS_GROUND, layer = mode == TUNNELS;
+    const int mode = (int)(shown.bits & SHOWS_GROUND), layer = mode == TUNNELS;
     Tile tile = {g_ground_height[y][x], (WORD)(g_water_height[y][x] & 0x1fff), 0, g_resources[y][x], 0, 0};
     const bool is_wet = tile.height < tile.water;
     if (mode == BY_KIND)
@@ -224,7 +224,10 @@ Tile tile_now(int x, int y)
 }
 
 // The points of a row of the picture that show tiles of a column on, and the other way
-int point_of(float at, float first, float tile) { return (int)ceilf((tile - first) * shown.fit.scale + at - 0.5f); }
+template <class Tiles> int point_of(float at, int first, Tiles tile)
+{
+    return (int)ceilf((float)(tile - first) * shown.fit.scale + at - 0.5f);
+}
 
 // What changed since the last frame, drawn again
 void draw_ground(bool all)
@@ -401,8 +404,8 @@ Shown shown_now()
 // clicks on it or compares the windows
 bool moon_minimap_is_live()
 {
-    static const bool asked = getenv("MOON_ORIGINAL_MINIMAP") != nullptr;
-    return !asked && !original_pixels();
+    static const bool original = getenv("MOON_ORIGINAL_MINIMAP") != nullptr;
+    return !original && !original_pixels();
 }
 
 Texture *moon_minimap_texture(int size)
@@ -474,15 +477,16 @@ void moon_tell_minimap()
 {
     const double A_MILLISECOND = platform::CLOCK_RATE / 1000.0;
     if (times)
-        platform::log_line("the minimap: %d times, %.3f ms each, %.3f ms at most", times, took / A_MILLISECOND / times,
-                           longest / A_MILLISECOND);
+        platform::log_line("the minimap: %d times, %.3f ms each, %.3f ms at most", times,
+                           (double)took / A_MILLISECOND / times,
+                           (double)longest / A_MILLISECOND);
     took = longest = times = 0;
 }
 
 Level *moon_minimap_tiles(int *x, int *y, int *last_x, int *last_y)
 {
     const Fit fit = g_map_level ? fit_of(g_map_level) : Fit();
-    if (fit.scale <= 0)
+    if (!g_map_level || fit.scale <= 0)
         return 0;
     const float u = fit.left + (*x + 0.5f - fit.at_x) / fit.scale;
     const float v = fit.top + (*y + 0.5f - fit.at_y) / fit.scale;
