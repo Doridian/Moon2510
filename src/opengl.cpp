@@ -1369,6 +1369,12 @@ extern "C" float g_tile_pixels;                 // pixels at depth 1
 extern "C" float g_screen_middle_x;             // the middle of the screen
 extern "C" float g_screen_middle_y;
 extern "C" int g_texture_clock;                 // the clock the textures move by
+#ifdef PORT
+extern float moon_texture_part;                 // and how far it's behind (port/runtime/)
+#define TEXTURE_STEPS ((g_texture_clock & 0x3f) + moon_texture_part)
+#else
+#define TEXTURE_STEPS (g_texture_clock & 0x3f)
+#endif
 
 // The sun's colour (its direction is g_sun_vector), and the light where it
 // doesn't reach
@@ -1439,7 +1445,7 @@ extern "C" int g_shown_corners_top;
 // A texture whose image moves: by a quarter each 8 ticks, and by a 64th
 #define MOVE_U \
     KeptFloat quarters = (g_texture_clock >> 3 & 3) * g_texture_scale * 0.25f; \
-    KeptFloat steps = (g_texture_clock & 0x3f) * g_texture_scale * 0.015625f
+    KeptFloat steps = TEXTURE_STEPS * g_texture_scale * 0.015625f
 
 #define TEXTURE(v) \
     { \
@@ -1658,7 +1664,7 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
             v->texture_coordinates[0] = node->elements[i >> 2].u[i & 3] + moved; \
         } \
     } else if (flags & TEXTURE_MOVES) { \
-        float moved = (g_texture_clock & 0x3f) * g_texture_scale * 0.015625f; \
+        float moved = TEXTURE_STEPS * g_texture_scale * 0.015625f; \
         for (i = 0; i < count; i++) { \
             ScreenVertex *v = &g_drawn_vertices.elements[i]; \
             v->texture_coordinates[1] = node->elements[i >> 2].texture_v[i & 3]; \
@@ -1888,7 +1894,11 @@ static __forceinline void place_and_sun(const MeshNode *node, int count, int fla
     if (flags & TEXTURE_MOVES_BY_QUARTERS)
         moved = (double)(g_texture_scale * 0.25f) * (int)(g_texture_clock >> 3 & 3);
     else if (flags & TEXTURE_MOVES)
+#ifdef PORT
+        moved = (double)(g_texture_scale * 0.015625f) * TEXTURE_STEPS;
+#else
         moved = (double)(g_texture_scale * 0.015625f) * (int)(g_texture_clock & 0x3f);
+#endif
     for (i = 0; i < count; i++) {
         ScreenVertex *v = &g_drawn_vertices.elements[i];
         const FourVertices &four = node->elements[i >> 2];

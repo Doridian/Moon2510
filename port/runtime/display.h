@@ -31,7 +31,7 @@ DisplaySettings moon_saved_display();
 void moon_start_display(const DisplaySettings &settings);
 // What is in force, also where Alt+Enter has changed it
 DisplaySettings moon_display();
-// Between the original's frames, for the display to have so many a second. Not
+// So many frames a second, 0 the monitor's (moon_frames, smooth.h). Not
 // done by moon_start_display: the harness has the original's frames only
 void moon_limit_frames(int frames);
 // How many a second those are, by the monitor too
