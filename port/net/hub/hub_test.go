@@ -280,8 +280,10 @@ func through(s *Server, n *badNetwork) string {
 }
 
 func TestBadNetwork(t *testing.T) {
+	t.Parallel()
 	for _, loss := range []float64{0, 0.05, 0.2} {
 		t.Run(fmt.Sprint(loss), func(t *testing.T) {
+			t.Parallel()
 			s, a := hosted(t)
 			n := newBadNetwork(t, addressOf(s), 7, loss, 20*time.Millisecond, 30*time.Millisecond)
 			b := joined(t, through(s, n), "far")
@@ -408,6 +410,7 @@ func TestBreak(t *testing.T) {
 
 // The program with the hub in it leaves: nobody is told of a new host first.
 func TestHostLeaves(t *testing.T) {
+	t.Parallel()
 	s, a := hosted(t)
 	b, c := joined(t, s.Invite(), "b"), joined(t, s.Invite(), "c")
 	b.expect(text(Came, 1, 0, "host"), text(Came, 3, 0, "c"))
@@ -532,6 +535,7 @@ func TestSessionAfterSession(t *testing.T) {
 }
 
 func TestRefused(t *testing.T) {
+	t.Parallel()
 	s := listen(t)
 	good, err := parseInvite(s.Invite())
 	if err != nil {
@@ -863,6 +867,7 @@ func TestFlood(t *testing.T) {
 
 // Those who only connect don't keep others out.
 func TestStrangers(t *testing.T) {
+	t.Parallel()
 	s, _ := hosted(t)
 	refused := 0
 	for range strangersOfAddressMost + 4 {
@@ -891,6 +896,7 @@ func TestStrangers(t *testing.T) {
 }
 
 func TestCancelAndWaiting(t *testing.T) {
+	t.Parallel()
 	s, a := hosted(t)
 	n := newBadNetwork(t, addressOf(s), 3, 0, 0, 0)
 	b := joined(t, through(s, n), "b")
