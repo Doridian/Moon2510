@@ -1,7 +1,6 @@
 #include "track.h"
 #include <algorithm>
 #include <math.h>
-#include <numeric>
 #include <string.h>
 
 namespace platform {
@@ -273,34 +272,9 @@ bool Layer2Decoder::decode(const uint8_t *frame, int size, float *samples)
 
 // --- the rates ---------------------------------------------------------------------
 
-Resampler::Resampler(int from, int to)
+Resampler::Resampler(int from, int to) : weights(&rate_weights(from, to))
 {
-    int common = std::gcd(from, to);
-    up = to / common;
-    down = from / common;
-    // Cut off a little below half of the lower rate
-    double cut = up < down ? (double)up / down : 1;
-    cut *= up == down ? 1 : 0.95;
-    int half = up == down ? 0 : (int)ceil(16 / cut);
-    taps = up == down ? 1 : 2 * half;
-    weights.resize((size_t)up * taps);
-    for (int place = 0; place < up; place++) {
-        double sum = 0;
-        std::vector<double> row(taps);
-        for (int i = 0; i < taps; i++) {
-            if (up == down) {           // as they are
-                row[i] = sum = 1;
-                break;
-            }
-            double x = i - (half - 1) - (double)place / up;
-            double window = 0.42 + 0.5 * cos(PI * x / half) + 0.08 * cos(2 * PI * x / half);
-            row[i] = (x == 0 ? 1 : sin(PI * x * cut) / (PI * x * cut)) * (fabs(x) < half ? window : 0);
-            sum += row[i];
-        }
-        for (int i = 0; i < taps; i++)
-            weights[(size_t)place * taps + i] = (float)(row[i] / sum);
-    }
-    kept.assign(half ? 2 * (half - 1) : 0, 0);     // silence before the first
+    kept.assign(2 * (size_t)weights->before, 0);        // silence before the first
     next = 0;
 }
 
@@ -311,10 +285,11 @@ static int16_t in_16_bits(float value)
 
 void Resampler::convert(const float *samples, int frames, std::vector<int16_t> *out)
 {
+    const int up = weights->up, taps = weights->taps;
     kept.insert(kept.end(), samples, samples + 2 * frames);
     int64_t have = (int64_t)kept.size() / 2;
-    for (; next / up + taps <= have; next += down) {
-        const float *row = &weights[(size_t)(next % up) * taps];
+    for (; next / up + taps <= have; next += weights->down) {
+        const float *row = weights->at((int)(next % up));
         const float *from = &kept[(size_t)(next / up) * 2];
         float left = 0, right = 0;
         for (int i = 0; i < taps; i++) {

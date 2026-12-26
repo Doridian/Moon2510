@@ -3,6 +3,7 @@
 #include "../platform/error.h"
 #include "../platform/files.h"
 #include "../platform/font.h"
+#include "../platform/ownsounds.h"
 #include "../platform/settings.h"
 #include "../platform/window.h"
 #include "../net/link.h"
@@ -136,7 +137,7 @@ static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
     "         [--renderer opengl|vulkan] [--anti-aliasing off|4|8]\n"
     "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
-    "         [--own-pictures on|off]\n"
+    "         [--own-pictures on|off] [--own-sounds on|off]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or this\n"
     "                directory, the program's own, where Steam has it, or what\n"
     "                you choose in the window that asks for it\n"
@@ -153,8 +154,9 @@ static const char usage[] =
     "  --texture-detail     full: every texture at its largest at once\n"
     "  --own-pictures       off: the pictures you put into the directory Pictures\n"
     "                in place of the game's aren't used\n"
+    "  --own-sounds         off: nor the sounds in the directory Sounds\n"
     "From --size on these are for this run only. The game's options have them, too,\n"
-    "under Video, and keep them, but for --own-pictures.\n"
+    "under Video, and keep them, but for --own-pictures and --own-sounds.\n"
     "  --host        a network game made, listening at ADDRESS[:PORT], port 2510 if none is given\n"
     "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
     "  --name        the player's name for it\n"
@@ -193,6 +195,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->options.push_back({*at + 2, at[1]});
             at++;
         }
+        else if (!strcmp(*at, "--own-sounds") && at[1] && (!strcmp(at[1], "on") || !strcmp(at[1], "off")))
+            platform::use_own_sounds(!strcmp(*++at, "on"));
         else if (!strcmp(*at, "--fullscreen") || !strcmp(*at, "--window"))
             asked->whole = !strcmp(*at, "--fullscreen");
         else if (!strcmp(*at, "--host") && at[1])
