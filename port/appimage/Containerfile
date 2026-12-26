@@ -11,18 +11,21 @@ RUN dnf -y --setopt=install_weak_deps=0 --enablerepo=powertools install gcc-tool
         liberation-sans-fonts liberation-mono-fonts \
         cmake ninja-build meson libX11-devel libXcursor-devel libXext-devel libXfixes-devel libXi-devel \
         libXrandr-devel libXScrnSaver-devel libXtst-devel libxkbcommon-devel mesa-libEGL-devel wayland-devel \
-        wayland-protocols-devel dbus-devel ibus-devel alsa-lib-devel pulseaudio-libs-devel cairo-devel pango-devel \
+        wayland-protocols-devel dbus-devel ibus-devel alsa-lib-devel pulseaudio-libs-devel cairo-devel pango-devel git-core \
     && ln -s ../i686-redhat-linux /opt/rh/gcc-toolset-14/root/usr/include/c++/14/x86_64-redhat-linux/32 \
     && dnf clean all
 ENV PATH=/opt/rh/gcc-toolset-14/root/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # SDL3, which that distribution hasn't got, linked into the program. It opens X11's,
 # Wayland's and the sound's libraries as it runs, those that are there: here they're
-# only for their headers. libdecor too, which draws a window's borders under GNOME.
+# only for their headers. libdecor too, which draws a window's borders under GNOME: by its
+# commit (0.2.5), as GitLab packs its archives anew, and then their sums are others.
 RUN fetch() { curl -sSfL -o /tmp/source.tar.gz "$1" && echo "$2  /tmp/source.tar.gz" | sha256sum -c \
         && rm -rf /tmp/source && mkdir /tmp/source && tar xzf /tmp/source.tar.gz -C /tmp/source --strip-components=1; } \
-    && fetch https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.5/libdecor-0.2.5.tar.gz \
-        39c109a9a7eae943ba34d18a282c447d5729f9c486c8bc05ea305e4acd341522 \
+    && git init -q /tmp/source \
+    && git -C /tmp/source fetch -q --depth 1 https://gitlab.freedesktop.org/libdecor/libdecor.git \
+        149c6f0b05663aaa69fdf7f94be2483776d1a311 \
+    && git -C /tmp/source checkout -q FETCH_HEAD \
     && meson setup /tmp/libdecor /tmp/source --prefix /usr -Ddemo=false -Dgtk=disabled \
     && ninja -C /tmp/libdecor -j4 install \
     && fetch https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz \
