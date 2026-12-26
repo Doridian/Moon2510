@@ -616,7 +616,7 @@ replays and `make net-check` go on comparing with the original.
 | Name | What's mended |
 |---|---|
 | `held-research` | what a mission holds back stays so when a script hands one player's research to another. The game's missions only hand it to computer players |
-| `second-weapon` | attack orders, the cursor and the range shown count a second weapon that reaches further |
+| `second-weapon` | the range that the panel shows, and how far a building's attack cursor reaches, count a weapon that sits on another and reaches further |
 | `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
 
 `MOON_MENDS` chooses others, in the harness and for players: `all`, `none`,
