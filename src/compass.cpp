@@ -38,7 +38,7 @@ extern "C" void draw_compass(int left, int top, int right, int bottom, int direc
     double half_width = (right - left) * 0.5f;
     double half_height = (bottom - top) * 0.5f;
     float x = (float)(left + half_width);
-    // The screen's up is down under OpenGL
+    // The screen's up is down with y from the bottom, as under the original's OpenGL and here
     float up = g_projection_scale_y < 0 ? -g_projection_scale_y : g_projection_scale_y;
     float y = (float)((top + half_height - g_half_screen_height) * (-g_projection_scale_y / up)
                       + g_half_screen_height);

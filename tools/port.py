@@ -215,7 +215,7 @@ def write_changed(path: Path, text: str) -> Path:
 
 
 # What a compiler says where the libraries that the port takes aren't installed
-LIBRARY_HEADER = re.compile(r"fatal error: '?(?:(?:GL|SDL3)/\w|zlib\.h|ft2build\.h)")
+LIBRARY_HEADER = re.compile(r"fatal error: '?(?:SDL3/\w|zlib\.h|ft2build\.h)")
 
 
 @functools.cache

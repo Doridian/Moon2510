@@ -15,7 +15,7 @@ proof (docs/STYLE.md, "The check").
    they're used. *Effort*: medium, one subject at a time. *Risk*: low. *Match*: kept.
 2. **The longest functions cut into named pieces.** Without the lists of registrations, 7 have
    over 200 lines: `Window::lay_out_text` (614), `NameIndex::add_file` (330), `draw_tunnels`,
-   `prepare_seen_cells`, `OrderMarks::place_over_tile`, `opengl_draw_terrain`, `plan_bridge`.
+   `prepare_seen_cells`, `OrderMarks::place_over_tile`, `draw_cells_in_sight`, `plan_bridge`.
    Over 100 have 153 in `src/` and 3 in `port/`. Begin with the first two: they read text and
    file names that mods and players write.
    *Gain*: high for whoever changes them. *Effort*: large for the first, medium for the others.
@@ -78,7 +78,7 @@ which drew then.)
 
 ### Only drawing: the result may differ by what can't be seen
 
-1. **Corners projected and lit by the graphics card.** `opengl_project_near_lights` does each corner
+1. **Corners projected and lit by the graphics card.** `project_node_near_lights` does each corner
    of each object on the processor, for each picture: 25 % of the drawing thread. In a shader it
    costs next to nothing. *Effort*: large. The processor's result
    also tells what is under the mouse, so that needs its own way.

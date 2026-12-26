@@ -1204,8 +1204,9 @@ the setting `Renderer`, went in December 2026; a settings file that still has it
 
 - What isn't drawing is the original's own code: the transforms, their light and
   what's under the mouse in `src/meshproject.cpp`, the ground in `src/grounddraw.cpp`, whose
-  corners go to the renderer one by one (`moon_take_corner`). Its functions are the original's
-  OpenGL renderer's, and are named so (`opengl_`...), as their addresses are.
+  corners go to the renderer one by one (`moon_take_corner`). Its functions were the original's
+  OpenGL renderer's (`project_node_near_lights`, `draw_cells_in_sight` and ten more): their
+  addresses in `config/names-functions.tsv` are.
 - Triangles are drawn in the game's order. Those that come one after the other
   with the same texture and state are one draw; none is moved to join others.
 - All is drawn on a picture of the game's size, which is then laid on the
@@ -1288,6 +1289,14 @@ check of what's done at the same time; each thing they say is a line of the
 log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame,
 `MOON_VULKAN_MEMORY=N` leaves N MB for textures, and
 `MOON_VULKAN_LIBRARY=FILE` looks for another library.
+
+`make render-check` tries the drawing without the game (`port/render/tests/`): triangles,
+textures and a model made up there go through `device.h`, and pixels of the picture read back, and of
+the window, are looked at: the smaller levels, blending, fog, depth, several samples, another size, the
+stop and a second start. It draws on the graphics card, in a gamescope, or in software by Mesa's
+Vulkan, in an Xvfb (`ON=card`, `ON=software`; CI does the second), and fails on whatever the validation
+layers say, where they're installed. `renderer.cpp` isn't in it, as it takes the game's own code:
+`tools/port_replay.py --card` tries that.
 
 `MOON_FRAME_TIMES=5` says every five seconds where a frame's time went, on the processor and on
 the card, with the triangles and draws of each part (`port/render/times.h`).
@@ -1377,5 +1386,6 @@ make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-facts-check  # config/port-*.tsv against the executable; port-facts writes them
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
+make render-check    # the drawing by Vulkan, without the game: on the card, or ON=software (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far
 ```

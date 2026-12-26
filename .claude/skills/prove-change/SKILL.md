@@ -12,7 +12,7 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | `src/`, only its form (names, types, splitting) | the port's objects compared with those before (`tools/names.py proof BEFORE AFTER`): the machine code stays the same; where the compiler orders it otherwise, the replays |
 | `src/`, what a function does | the original read where it's in question (`tools/exe.py NAME`), then the replays |
 | anything the simulation may touch | `make port-replay GAME=skirmish`, `mission`, `lc`, `savelc`, `battle`, `battle2`: tick for tick the original's |
-| `port/render/`, drawing | `make platform-check`; `tools/port_replay.py --pictures` before and after; a look with the skill `play-hidden` |
+| `port/render/`, drawing | `make platform-check render-check`, the second with `ON=software` too; `tools/port_replay.py --pictures` before and after; a look with the skill `play-hidden` |
 | `port/platform/`, window, input, files | `make platform-check`, `play-hidden`, and natively under Wayland |
 | `port/net/`, turns, setup | `make hub-check turns-check setup-check same-check net-check orders-check` |
 | `port/runtime/eco_*`, scripts | `make eco-c-test`, and the replays |
@@ -20,7 +20,7 @@ Always: `make selftest typecheck lint`. Then by what changed:
 
 - **The replays, fast and in full.** While you work: `make port-replay FAST=1` (all the games in a minute or two; `GAME=skirmish,lc` for some). Before a merge: the same without `FAST=1`, which is the run that counts (docs/REPLAY.md, "Fast, and what counts"): it draws, and needs a graphics card with Vulkan; the fast one needs none, but for `goals` and `mouse`. Say which one ran.
 - **Independent checks run side by side**, heavy ones under `nice -n 10`. A long one is split (games, seeds) rather than left out.
-- **What needs nothing of the game** can run on another machine: the port's build, selftest, `hub-check`, `platform-check`, `turns-check`, `setup-check`, linters, fuzzing. See CLAUDE.md, "Heavy work".
+- **What needs nothing of the game** can run on another machine: the port's build, selftest, `hub-check`, `platform-check`, `render-check ON=software`, `turns-check`, `setup-check`, linters, fuzzing. See CLAUDE.md, "Heavy work".
 - **What needs the game's files or its traces** (the replays, `same-check`, `net-check`, `orders-check`) runs where they are, unless their owner has allowed them for another machine by name: then see "The native replays on another machine".
 - **A difference is explained, not tolerated.** Find its cause before anything is loosened. Try the check on the version before: it may have been there.
 - Make sure the check can fail: with the mend taken out, it has to.

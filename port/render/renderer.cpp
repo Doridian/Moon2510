@@ -36,23 +36,23 @@ extern "C" int set_display_mode(int width, int height, int bits, int cooperation
 extern "C" int show_in_window();
 // src/meshproject.cpp's and src/grounddraw.cpp's
 extern "C" int keep_clear_faces(Texture *texture, const MeshFaceArray *faces, int mask);
-extern "C" int opengl_project_near_lights(const MeshNode *node);
-extern "C" int opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
-extern "C" int opengl_project_sun_alone(const MeshNode *node);
-extern "C" int opengl_project_near_lights_sse(const MeshNode *node);
-extern "C" int opengl_mouse_on_faces(const MeshFaceArray *faces);
-extern "C" void opengl_map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
-                                              float v_scale);
-extern "C" void opengl_draw_terrain(int a, int arrows, int terrains, int resources);
-extern "C" void opengl_set_depth_part(float near_z, float far_z);
-extern "C" void opengl_lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                            float top, float right, float bottom);
-extern "C" void opengl_draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                             float top, float right, float bottom,
-                                             const Colour *color, int fogged);
-extern "C" void opengl_draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
-                                                 float top, float right, float bottom, float alpha,
-                                                 int fogged);
+extern "C" int project_node_near_lights(const MeshNode *node);
+extern "C" int project_node_one_colour(const MeshNode *node, const Colour *color, float unused);
+extern "C" int project_node_sun_alone(const MeshNode *node);
+extern "C" int project_node_near_lights_sse(const MeshNode *node);
+extern "C" int is_mouse_on_faces(const MeshFaceArray *faces);
+extern "C" void map_texture_from_above(const MeshNode *node, float u, float u_scale, float v,
+                                       float v_scale);
+extern "C" void draw_cells_in_sight(int a, int arrows, int terrains, int resources);
+extern "C" void set_depth_part(float near_z, float far_z);
+extern "C" void draw_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                      float top, float right, float bottom);
+extern "C" void draw_rectangle_on_ground(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                         float top, float right, float bottom,
+                                         const Colour *color, int fogged);
+extern "C" void draw_lit_rectangle_on_ground(int x1, int y1, int x2, int y2, float x, float y, int angle, float left,
+                                             float top, float right, float bottom, float alpha,
+                                             int fogged);
 extern void (*moon_take_corner)(const float *place, const float *colour, int has_alpha, float fog,
                                 const float *in_texture);
 // port/platform/windows_programs.cpp's
@@ -71,7 +71,7 @@ bool lost;                              // the card is gone: another is looked f
 
 // --- textures ----------------------------------------------------------------------------------
 
-// What OpenGL keeps with each texture, and so what the game relies on: its
+// What the original's OpenGL keeps with each texture, and so what the game relies on: its
 // filter is set each time it's taken, but whether it repeats stays
 struct Picture {
     uint32_t texture;                   // the device's, 0: this place is free
@@ -116,8 +116,8 @@ float clear_colour[4];
 
 const float NO_FOG = 255;
 
-// Whatever OpenGL's untextured drawing wouldn't look at is the same for all of
-// it, so that they go together
+// What untextured drawing doesn't look at is the same for all of it, so that
+// they go together
 Look look_now(const Picture *picture)
 {
     return {state.blend, state.writes_depth, state.tests_depth, picture && picture->smooth,
@@ -466,8 +466,8 @@ void draw_facing_tinted(FOGGED_CORNER(a), FOGGED_CORNER(b), FOGGED_CORNER(c))
     SEND(a_colour->alpha(), b_colour->alpha(), c_colour->alpha(), a_fog, b_fog, c_fog);
 }
 
-// An edge between two pixels put on the border of the first that OpenGL's would
-// give to it. Rectangles are the interface's, and stand on whole pixels: with
+// An edge between two pixels put on the border of the first that a drawing
+// without samples gives to it. Rectangles are the interface's, and stand on whole pixels: with
 // several samples a pixel their edges would be half there, and show as lines
 float on_border(float place, float middle)
 {
@@ -504,7 +504,7 @@ void draw_rectangle(float left, float right, float top, float bottom, float u_le
     float colour[3] = {(color & 0xff) * (1 / 256.0f), (color >> 8 & 0xff) * (1 / 256.0f),
                        (color >> 16 & 0xff) * (1 / 256.0f)};
     float alpha = (color >> 24) * (1 / 256.0f);
-    // Its corners in the order of OpenGL's fan: the top right one is both triangles'
+    // Its corners in the order of the original's fan: the top right one is both triangles'
     Vertex corners[4];
     put(&corners[0], right, top, z, colour, alpha, u_right, v_top, NO_FOG);
     put(&corners[1], left, top, z, colour, alpha, u_left, v_top, NO_FOG);
@@ -725,40 +725,40 @@ int project_near_lights(const MeshNode *node)
 {
     Timed timed(Part::MeshCorners);
     count_corners((int)node->vertices);
-    return opengl_project_near_lights(node);
+    return project_node_near_lights(node);
 }
 
 int mouse_on_faces(const MeshFaceArray *faces)
 {
     Timed timed(Part::MeshPointer);
-    return opengl_mouse_on_faces(faces);
+    return is_mouse_on_faces(faces);
 }
 
 void draw_terrain(int lit, int arrows, int terrains, int resources)
 {
     Timed timed(Part::Ground);
-    opengl_draw_terrain(lit, arrows, terrains, resources);
+    draw_cells_in_sight(lit, arrows, terrains, resources);
 }
 
 void lay_texture_on_cells(int x1, int y1, int x2, int y2, float x, float y, int angle, float left, float top,
                           float right, float bottom)
 {
     Timed timed(Part::OnGround);
-    opengl_lay_texture_on_cells(x1, y1, x2, y2, x, y, angle, left, top, right, bottom);
+    draw_texture_on_cells(x1, y1, x2, y2, x, y, angle, left, top, right, bottom);
 }
 
 void draw_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left, float top,
                            float right, float bottom, const Colour *color, int fogged)
 {
     Timed timed(Part::OnGround);
-    opengl_draw_ground_rectangle(x1, y1, x2, y2, x, y, angle, left, top, right, bottom, color, fogged);
+    draw_rectangle_on_ground(x1, y1, x2, y2, x, y, angle, left, top, right, bottom, color, fogged);
 }
 
 void draw_lit_ground_rectangle(int x1, int y1, int x2, int y2, float x, float y, int angle, float left, float top,
                                float right, float bottom, float alpha, int fogged)
 {
     Timed timed(Part::OnGround);
-    opengl_draw_lit_ground_rectangle(x1, y1, x2, y2, x, y, angle, left, top, right, bottom, alpha, fogged);
+    draw_lit_rectangle_on_ground(x1, y1, x2, y2, x, y, angle, left, top, right, bottom, alpha, fogged);
 }
 
 // --- the start and the stop -----------------------------------------------------------------------------------
@@ -800,12 +800,12 @@ void fill_table()
     g_set_gamma = set_gamma;
 
     // the original's own code
-    g_set_depth_part = opengl_set_depth_part;
+    g_set_depth_part = set_depth_part;
     g_project_near_lights = project_near_lights;
-    g_project_near_lights_sse = opengl_project_near_lights_sse;
-    g_project_one_colour = opengl_project_one_colour;
-    g_project_sun_alone = opengl_project_sun_alone;
-    g_map_texture_from_above = opengl_map_texture_from_above;
+    g_project_near_lights_sse = project_node_near_lights_sse;
+    g_project_one_colour = project_node_one_colour;
+    g_project_sun_alone = project_node_sun_alone;
+    g_map_texture_from_above = map_texture_from_above;
     g_mouse_on_faces = mouse_on_faces;
     g_draw_terrain = draw_terrain;
     g_lay_texture_on_cells = lay_texture_on_cells;
@@ -814,7 +814,7 @@ void fill_table()
     moon_take_corner = take_corner;
 }
 
-// What the game reads of the renderer, as OpenGL's start sets it
+// What the game reads of the renderer, as the original's OpenGL start sets it
 void tell_sizes(unsigned width, unsigned height)
 {
     float half = (float)(width >> 1);

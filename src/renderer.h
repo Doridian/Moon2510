@@ -106,8 +106,8 @@ extern "C" void make_images(TextureImageArray *images, int count, int width, int
                             DWORD flags);
 
 // A point on the screen: x and y in pixels and z, the depth, 0 to 1. y goes
-// down, but up from the bottom under OpenGL: the sign of g_projection_scale_y, which
-// the camera's matrix takes, makes it so.
+// down, but up from the bottom under the original's OpenGL and in the port: the sign of
+// g_projection_scale_y, which the camera's matrix takes, makes it so.
 // The game's points and colours are classes whose inline functions give
 // their parts (VC6 passes on a float it reads itself with a mov, and one an
 // inline function returns with fld and fstp, as the original does), so
@@ -363,7 +363,7 @@ extern "C" int (*g_project_near_lights)(const MeshNode *node);            // wit
 extern "C" int (*g_project_near_lights_sse)(const MeshNode *node);            // the same, for the SSE
 extern "C" int (*g_project_sun_alone)(const MeshNode *node);            // with the sun alone
 // The same, all one colour (red, green, blue, alpha). fog: when above 0,
-// the vertices' instead of the map's (below; OpenGL ignores it)
+// the vertices' instead of the map's (below; the original's OpenGL ignores it)
 extern "C" int (*g_project_one_colour)(const MeshNode *node, const Colour *color,
                                        float fog);
 // g_drawn_vertices's texture coordinates from the node's x and y, as a map
@@ -382,7 +382,7 @@ inline float farthest_drawn(unsigned size)
 
 // Triangles, each vertex a point on the screen (x, y, z), its colour, u, v,
 // and, in most, its fog: 255 none, 0 all fog (Direct3D puts it in the
-// specular colour's alpha). OpenGL ignores it. Not drawn if a vertex is far off
+// specular colour's alpha). The original's OpenGL ignores it. Not drawn if a vertex is far off
 // the screen (2000 pixels) or out of depth.
 // Red, green, blue:
 extern "C" void (*g_draw_opaque_fogged_triangle)(
@@ -480,7 +480,7 @@ extern "C" void (*g_draw_lit_ground_rectangle)(int x1, int y1, int x2, int y2, f
                                                float left, float top, float right, float bottom,
                                                float alpha, int fogged);
 
-// Only Glide's start fills these three; OpenGL and Direct3D leave them
+// Only Glide's start fills these three; the original's other two leave them, and so does the port
 extern "C" void (*DAT_009fe204)(int a, int b);            // does nothing in Glide either
 extern "C" void (*DAT_009fe2b8)();                        // a blend, which nothing calls
 extern "C" void (*DAT_009fe33c)(int on);                  // a state, which nothing sets

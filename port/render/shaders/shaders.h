@@ -1,5 +1,5 @@
 // Made by tools/shaders.py from the shaders beside it. Not to be edited
-// sha256 of the shaders: 245dd90ae3b3450c30aa8cb8c0c02e0196ca5c0d10bee5f3fa9506cf9177e2f1
+// sha256 of the shaders: 30239e344ec203ad8242b96814581fa814325aac52b4cce05689edf9bedde658
 #ifndef MOON_RENDER_SHADERS_H
 #define MOON_RENDER_SHADERS_H
 
