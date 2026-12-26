@@ -791,7 +791,7 @@ neither SDL nor Windows in them:
 | `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard, the choice of a folder |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `rates.h` | one rate of samples made another |
-| `ownsounds.h` | WAV files read, and the player's own sounds found |
+| `ownsounds.h` | WAV files read, and the player's own sounds found and chosen |
 | `error.h` | message boxes, the log |
 | `png.h` | PNG files read, for the player's own pictures |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
@@ -880,6 +880,24 @@ Case is ignored. The same can be in a directory further down
 (`Sounds/Anything/Sht/...`), so that collections lie side by side: what's in none
 comes first, then the first of them by name. Speech is found like all others.
 
+A sound can depend on what makes it, and several can take turns:
+
+    Sounds/Sht/dz_d@EDWEQ.wav      only for objects whose name begins with EDWEQ
+    Sounds/Sht/ppm1.2.wav          in turn with ppm1.wav, and so are ppm1.3.wav and so on
+    Sounds/Sht/dz_d@EDWEQ.2.wav    both: in turn with dz_d@EDWEQ.wav
+
+- The names are the parameters' (`tools/par.py dump`): a weapon's for its shot, else the
+  unit's, the building's or the explosion's. The longest that fits is taken, then
+  `dz_d.wav`, then the game's. Several weapons that are to have the same sound need a file each.
+- That's for what's played once. A sound that's repeated is played once for all who make it,
+  speech and the interface's sounds are nobody's: for these it's the file without `@`.
+- Any number will do. Without a `ppm1.wav` the game's own takes its turn. Which is next is
+  chance, but never the last one again; one that's repeated stays as it began. Each file is
+  looked for by itself, so those that take turns may be in several collections.
+- No sound of the game's has a name with `@` or a number after a dot.
+
+For all of them:
+
 - One channel (two are made one), 8, 16, 24 or 32 bits or floats of 32, at any usual
   rate from 8000 to 192000: 48000 is what's put out.
 - It's played as loud as the game's would be, so it should be as loud as that one.
@@ -887,9 +905,11 @@ comes first, then the first of them by name. Speech is found like all others.
   first: it has to run on there, and be as long as the game's if it's to keep its beat.
 - The game still reads its own sound and holds it; only the mixer takes its samples
   from the other one. So nothing that's played can differ, and in a network game each
-  player may have others.
+  player may have others. The turns are by a generator of their own.
+- One that's longer than the game's is heard to its end if it isn't repeated. It keeps its
+  channel for as long, of the 16 there are; a louder one still takes it.
 - What can't be used is said once in `moon2510.log` with the reason, and the game's own
-  is played. `--own-sounds off` leaves them all, for that run.
+  is played, or the next that fits. `--own-sounds off` leaves them all, for that run.
 
 `port/platform/ownsounds.cpp` finds and reads them; its tests are in `make
 platform-check`. Sounds made from the game's own aren't ours to pass on: none are in
