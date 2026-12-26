@@ -198,6 +198,12 @@ class Player(net_pages.Menu):
     def display(self) -> str:
         return self.ask("display")
 
+    def picture(self) -> list[str]:
+        """The display without the window's inside where nobody makes a window fill the
+        screen: Xvfb has no window manager, gamescope is one."""
+        words = self.display().split()
+        return words if self.card else words[:1] + words[2:]
+
     def changed(self, what: str, there: Callable[[str], bool], seconds: int = 20) -> None:
         """Waits until the display is so."""
         self.wait(what, lambda: there(self.display()), seconds)
@@ -252,14 +258,14 @@ def part_menu(player: Player) -> None:
     player.click(YES, "box")
     time.sleep(1)
     player.shot("kept")
-    now = player.display()
+    now = player.picture()
     expected = {"Size": '"800x600"', "FullScreen": "1", "Frames": "120"}
     if player.card:
         expected |= {"Renderer": '"vulkan"', "AntiAliasing": "4", "TextureFiltering": "16", "TextureDetail": "1"}
     expect(player, "the settings file", player.settings(), expected)
     player.stop()
     player.start()
-    expect(player, "after a new start", player.display(), now)
+    expect(player, "after a new start", player.picture(), now)
     player.open()
     shown = [player.chosen(c) for c in (RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, RENDERER, ANTI_ALIASING, TEXTURE_FILTERING)]
     expect(player, "the page after a new start", shown, ["800 x 600", "1", "120 fps",
