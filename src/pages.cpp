@@ -1421,11 +1421,6 @@ void PlatoonsPage::refresh()
     }
 }
 
-void PlatoonsPage::forget_platoons()
-{
-    forget_meshes();
-}
-
 void PlatoonsPage::press_selected()
 {
     UnitListArray **units = g_interface->get_part()->groups_slot();
@@ -3033,7 +3028,7 @@ int BuilderPage::own_item_pressed(int index, int twice)
     return 1;
 }
 
-// Whether the level's +0x58 is 1
+// Whether the level's liquid is 1
 static __forceinline int level_kind_is_one()
 {
     if (g_interface)

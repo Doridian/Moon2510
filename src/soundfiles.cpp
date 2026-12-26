@@ -151,7 +151,7 @@ struct SoundLoop {
     int margin;                         // and how many before its end it does
 };
 
-// The sounds read, by file (0x1c bytes; vtable 0x73cc4c)
+// The sounds read, by file (0x1c bytes; vtable 0x75a6d4)
 class __declspec(novtable) SoundMap : public NameMap<Sound *> {
 public:
     virtual SoundMap *deleting_destructor(unsigned flags);        // the deleting destructor
@@ -159,7 +159,7 @@ public:
     static const Vftable vftable;
 };
 
-// Where those go on that are played again and again (vtable 0x73cc5c)
+// Where those go on that are played again and again (vtable 0x75a6e4)
 class __declspec(novtable) SoundLoopMap : public NameMap<SoundLoop> {
 public:
     virtual SoundLoopMap *deleting_destructor(unsigned flags);    // the deleting destructor
@@ -167,7 +167,7 @@ public:
     static const Vftable vftable;
 };
 
-// The packs read (vtable 0x73cc6c)
+// The packs read (vtable 0x75a6f4)
 class __declspec(novtable) SoundPackMap : public NameMap<SoundPack *> {
 public:
     virtual SoundPackMap *deleting_destructor(unsigned flags);    // the deleting destructor
@@ -175,7 +175,7 @@ public:
     static const Vftable vftable;
 };
 
-// What's been found by the entries of the parameters (vtable 0x73cc2c): the
+// What's been found by the entries of the parameters (vtable 0x75a6b4): the
 // same by number
 class __declspec(novtable) EntrySoundMap {
 public:

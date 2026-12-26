@@ -60,7 +60,7 @@ def play(arguments: list[str], name: str) -> list[str]:
     environment = {**os.environ, "MOON_CHECK_ORDERS": "1", "E2150_RUN": name}
     subprocess.run([sys.executable, str(ROOT / "tools" / "port_replay.py"), *arguments],
                    env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    log = which.THIS.build / f"run-{name}" / "hook.log"
+    log = which.BUILD / f"run-{name}" / "hook.log"
     return [line for line in log.read_text(errors="replace").splitlines() if line.startswith("order ")] \
         if log.exists() else []
 

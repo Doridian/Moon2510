@@ -302,7 +302,7 @@ extern "C" void __stdcall find_unit_makers(ObjectArray *buildings)
     if (buildings->count > 0) {
         CountedObject **gone = buildings->elements;
         for (int count = buildings->count; count; count--, gone++)
-            FUN_00497010(gone);
+            FUN_004048d0(gone);
         buildings->count = 0;
     }
     i = -1;

@@ -24,7 +24,7 @@ A recording is a directory: start.sav, the saved game it starts from; events.bin
 what reached the world (hook/recording.cpp); trace.gz, some numbers of each tick;
 about.json (with --wide it says so, and the size: check plays it the same). It has no paths, and the player's name in start.sav is
 replaced. The games you save while you record stay in
-build/run-record/out/Players/NAME/ (Lost Souls': build/lostsouls/run-record/...):
+build/lostsouls/run-record/out/Players/NAME/:
 to go on from a saved game of another
 install, copy it there.
 """
@@ -58,7 +58,7 @@ SPEED = 200                     # a recording played: as fast as the machine can
 STALLED = 120                  # seconds without a tick: it won't go on
 NEAR = 20                       # ticks before and after --detail's
 
-CAMPAIGN = 0                    # DAT_00745420 in a campaign, 1 in a skirmish
+CAMPAIGN = 0                    # DAT_00763cf8 in a campaign, 1 in a skirmish
 
 MAGIC, VERSION = b"E2RC", 1
 FILE_HEADER = struct.Struct("<4sI")
@@ -67,7 +67,7 @@ START, END, ORDER, DESIGN, GLOBAL, CONSOLE = range(1, 7)
 STARTED = struct.Struct("<IIiii")       # StartedGame
 ORDERED = struct.Struct("<HH20sHH")     # OrderedUnits
 DESIGNED = struct.Struct("<i6i16s8i")   # Design
-GLOBALS = ("the mission chosen on the globe", "0x9d0914", "0x9d08d8", "the mission's end")
+GLOBALS = ("the mission chosen on the globe", "0x9f1af0", "0x9f1ab4", "the mission's end")
 
 
 class Event(NamedTuple):
@@ -161,7 +161,7 @@ def nameless(data: bytes, names: list[str]) -> bytes:
 # --- recording --------------------------------------------------------------------
 
 def run_dir() -> Path:
-    return game.THIS.build / f"run-{INSTANCE}"
+    return game.BUILD / f"run-{INSTANCE}"
 
 
 def players() -> list[str]:
@@ -202,7 +202,7 @@ def pack(raw: Path) -> list[Path]:
             z.write(whole[:trace.HEADER.size] + ticks[first * size:last * size])
         campaign = trace.RECORD.unpack_from(ticks, first * size)[2] == CAMPAIGN
         about = {"ticks": last - first, "first": events[0].tick + 1, "events": len(events) - 1,
-                 "campaign": campaign, "game": game.NAME, **shown}
+                 "campaign": campaign, "game": "lostsouls", **shown}
         (to / "about.json").write_text(json.dumps(about, indent=1) + "\n")
         made.append(to)
         print(f"recording: {to}: {about['ticks']} ticks ({about['ticks'] / 1200:.1f} minutes),"
@@ -362,8 +362,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     WINDOWED = args.window
     recording = Path(args.recording).resolve()
     about = json.loads((recording / "about.json").read_text())
-    if (of := about.get("game", "e2150")) != game.NAME:
-        raise replay.ReplayError(f"{recording.name} is a game of the other one: MOON_GAME={of}")
+    if (of := about.get("game")) != "lostsouls":
+        raise replay.ReplayError(f"{recording.name} is no game of Lost Souls ({of})")
     if old := game.old_hook():
         raise replay.ReplayError(old)
     recorded = read_trace(recording / "trace.gz")

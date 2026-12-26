@@ -309,7 +309,7 @@ static bool running()
         && WaitForSingleObject(g_tick_thread_end, 0) != WAIT_OBJECT_0;
 }
 
-// 0x657ecd: the main thread's call of tick_input, as a frame begins
+// 0x66888b: the main thread's call of tick_input, as a frame begins
 extern "C" int __stdcall probe_input(int a)
 {
     recording_frame();

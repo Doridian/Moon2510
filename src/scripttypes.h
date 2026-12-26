@@ -118,14 +118,14 @@ public:
     int grow_by;
 };
 
-class LSClass_0075aa00 {
+class Class_0075aa00 {
 public:
     static const Vftable vftable;
 
-    LSClass_0075aa00 *deleting_destructor(unsigned flags);  // the deleting destructor of such an
+    Class_0075aa00 *deleting_destructor(unsigned flags);  // the deleting destructor of such an
                                                             // array
 };
-class LSClass_00770c30 {
+class Class_00770c30 {
 public:
     static const Vftable vftable;
 
@@ -139,7 +139,7 @@ struct NumberedName {
     int field_0;
     ByteText name;
 };
-struct Type_0075a9d0_50 {
+struct NamedNumber {
     ByteText field_0;
     int field_4;
 };
@@ -149,7 +149,7 @@ __forceinline void destruct_elements(NumberedName *elements, int count)
     for (; count; count--, elements++)
         elements->name.destroy();
 }
-__forceinline void destruct_elements(Type_0075a9d0_50 *elements, int count)
+__forceinline void destruct_elements(NamedNumber *elements, int count)
 {
     for (; count; count--, elements++)
         elements->field_0.destroy();
@@ -188,14 +188,14 @@ public:
     int grow_by;
 };
 
-class LSClass_00770c10 : public NamedArray<NumberedName, LSClass_00770c10> {
+class Class_00770c10 : public NamedArray<NumberedName, Class_00770c10> {
 public:
     static const Vftable vftable;
 
     void set_size(int size, int grow, int release);      // MFC's SetSize
     void own_deleting(unsigned flags);     // slot 3: the deleting destructor
 };
-class LSClass_00770c20 : public NamedArray<Type_0075a9d0_50, LSClass_00770c20> {
+class Class_00770c20 : public NamedArray<NamedNumber, Class_00770c20> {
 public:
     static const Vftable vftable;
 
@@ -244,11 +244,11 @@ public:
 
     ByteText name;                      // its name: none has one
     HeldObject<ScriptType> result_type;       // the type of what it gives
-    HeldObjects<ScriptType, LSClass_00770c30> argument_types;  // its arguments'
+    HeldObjects<ScriptType, Class_00770c30> argument_types;  // its arguments'
     int native_index;                   // a native's index, -1 for the others
     int field_28;                       // not understood
     int native_flag;                    // a native's flag, 0 for the others
-    int field_30;                       // set by NativeFunction::LS_007051d0 for some natives
+    int field_30;                       // set by NativeFunction::FUN_007051d0 for some natives
     int field_34;
     HeldObject<Counted> field_38;
 };
@@ -277,10 +277,10 @@ public:
 #endif
     NativeFunction *own_deleting_destructor(unsigned flags);  // the deleting destructor
     void destruct();                                    // the destructor
-    NativeFunction *LS_007051d0();                      // field_30 set
+    NativeFunction *FUN_007051d0();                      // field_30 set
 };
 
-class LSClass_0075a9e4 { public: static const Vftable vftable; };
+class Class_0075a9e4 { public: static const Vftable vftable; };
 
 // The natives' functions, by their index: what a script's calls are linked to
 struct NativeTable {
@@ -304,7 +304,7 @@ public:
     FunctionList *construct();                          // the constructor
     FunctionList *own_deleting_destructor(unsigned flags);  // the deleting destructor
 
-    HeldObjects<ScriptFunctionType, LSClass_0075aa00> functions;
+    HeldObjects<ScriptFunctionType, Class_0075aa00> functions;
 };
 
 // A type (0x60 bytes): what its values are, and what a script can call on one
@@ -341,17 +341,17 @@ public:
     HeldObject<ScriptType> base_type;         // the type it has the functions of too
     HeldObject<ScriptType> element_type;      // an array's elements' type
     int type_index;                     // its place in the scripts' types, or -1
-    LSClass_00770c10 field_30;
+    Class_00770c10 field_30;
     int field_44;
     int field_48;
-    LSClass_00770c20 field_4c;
+    Class_00770c20 field_4c;
 };
 
 extern "C" HeldObject<ScriptType> g_integer_type;             // an integer
 extern "C" HeldObject<ScriptType> g_string_type;              // a string
 extern "C" HeldObject<ScriptType> g_integer_array_type;       // an array of integers
 // The types a script can be of, and be about, by the number in the .eco
-extern "C" HeldObjects<ScriptType, LSClass_00770c30> g_script_types;
+extern "C" HeldObjects<ScriptType, Class_00770c30> g_script_types;
 
 // The types and natives made; let go of
 extern "C" void ScriptNatives_RegisterAll();

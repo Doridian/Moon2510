@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import genv  # noqa: E402
 import symbols  # noqa: E402
 
-ALLOWED = {0x00720BA3}  # entry (WinMainCRTStartup) -> WinMain
+ALLOWED = {0x00738F14}  # entry (WinMainCRTStartup) -> WinMain
 
 
 def main() -> int:

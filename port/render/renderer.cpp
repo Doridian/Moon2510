@@ -731,7 +731,7 @@ void tell_sizes(unsigned width, unsigned height)
     float half = (float)(width >> 1);
     g_half_screen_width = half;
     g_projection_scale_y = half;
-    DAT_009dd040 = half;
+    DAT_009fe1f0 = half;
     g_half_screen_height = (float)(height >> 1);
     g_colour_scale = 1;
     g_texture_scale = 1;

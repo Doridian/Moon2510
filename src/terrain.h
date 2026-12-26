@@ -327,7 +327,7 @@ extern "C" Texture *g_arrows_texture;       // Textures\Arrows.tex
 extern "C" Texture *g_terrains_texture;     // Terrains.tex
 extern "C" Texture *g_resource_texture;     // resource.tex
 extern "C" Texture *g_tunnel_wall_texture;  // Textures\TunnelWall.tex
-extern "C" Texture *DAT_00a20378;           // a texture nothing loads: always 0
+extern "C" Texture *DAT_00a41520;           // a texture nothing loads: always 0
 extern "C" Texture *g_tunnel_floor_texture;  // Textures\TunnelFloor.tex
 extern "C" Texture *g_tunnel_forbidden_texture;  // Textures\TunnelForbidden.tex
 extern "C" Texture *g_tunnel_allowed_texture;  // Textures\TunnelAllowed.tex

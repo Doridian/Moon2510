@@ -28,6 +28,7 @@ void moon_tell_pace(int mouse_x, int mouse_y)
     frames++;
     if (now - start < every)
         return;
+    moon_tell_minimap();
     float seconds = (now - start) / 1000.0f;
     const CameraRecord *camera = g_camera_records.count ? &g_camera_records.elements[0] : 0;
     platform::log_line("%.1f frames and %.1f between, %.2f ticks a second of %d, longest %u ms, camera %.2f %.2f"

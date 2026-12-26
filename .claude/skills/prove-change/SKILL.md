@@ -5,7 +5,7 @@ description: Which of Moon2510's checks prove a change, by what was changed, how
 
 # Prove a change
 
-Always: `make selftest typecheck`. Then by what changed:
+Always: `make selftest typecheck lint`. Then by what changed:
 
 | Changed | Run |
 |---|---|

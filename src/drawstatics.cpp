@@ -242,7 +242,7 @@ TEXTURE(construct_terrains_texture, destruct_terrains_texture, g_terrains_textur
 TEXTURE(construct_resource_texture, destruct_resource_texture, g_resource_texture, g_ended_tunnel_statics, 1)
 TEXTURE(construct_tunnel_wall_texture, destruct_tunnel_wall_texture, g_tunnel_wall_texture,
         g_ended_tunnel_statics, 2)
-TEXTURE(construct_unused_terrain_texture, destruct_unused_terrain_texture, DAT_00a20378,
+TEXTURE(construct_unused_terrain_texture, destruct_unused_terrain_texture, DAT_00a41520,
         g_ended_tunnel_statics, 4)
 TEXTURE(construct_tunnel_floor_texture, destruct_tunnel_floor_texture, g_tunnel_floor_texture,
         g_ended_tunnel_statics, 8)
@@ -254,7 +254,7 @@ TEXTURE(construct_symbolic_texture, destruct_symbolic_texture, g_symbolic_textur
         0x40)
 
 // Something with nothing to make
-extern "C" void FUN_006099c0() {}       // empty in the original too
+extern "C" void FUN_00614720() {}       // empty in the original too
 
 // Three of them, ended from the last
 #define THREE(make, end, arrays, name, guard, bit)                             \

@@ -1,6 +1,6 @@
 // The texts by key (docs/FORMATS.md, "The language table"): the files that
 // hold them read into one map at the start, in the order of their names, a
-// key without a text given itself. Lost Souls' texts are UTF-16; the files
+// key without a text given itself. The texts are UTF-16; the files
 // hold them so too, from version 2 on.
 #include <stdlib.h>
 #include <windows.h>
@@ -288,7 +288,7 @@ public:
     int (__stdcall *is_before)(const ByteText *a, const char *b);       // sorted with this:
                                                                         // whether a is before b
 };
-class LSClass_0075aa38 {
+class Class_0075aa38 {
 public:
     static const Vftable vftable;
 
@@ -305,7 +305,7 @@ static __forceinline void destroy_names(FileNameList *names)
     }
     set_vftable(names, &ArrayRoot::vftable);
 }
-void *LSClass_0075aa38::deleting_destructor(unsigned flags)
+void *Class_0075aa38::deleting_destructor(unsigned flags)
 {
     FileNameList *names = (FileNameList *)this;
     if (flags & 2) {
@@ -385,7 +385,7 @@ extern "C" int __stdcall load_language_files()
         FileNameList names;
         names.construct();
         names.is_before = is_file_name_before;
-        set_vftable(&names, &LSClass_0075aa38::vftable);
+        set_vftable(&names, &Class_0075aa38::vftable);
         do
             names.add(name.buffer->text);
         while (!g_index.find_next(search, &name));

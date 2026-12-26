@@ -176,7 +176,7 @@ public:
     void remake();                      // all of them again, the pictures too
     void let_go();                      // nothing held any more
     void set_part(PlayerPart *part);            // another player's part's
-    void FUN_00538cf0(Level *level);     // (not among what's decompiled)
+    void FUN_005398b0_twin(Level *level);     // (not among what's decompiled)
 
     // An order's place begun: layers, the layers it can be in; command, its
     // type. One for each kind there is (src/orderplace.h):

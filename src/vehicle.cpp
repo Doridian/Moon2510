@@ -422,11 +422,6 @@ void Vehicle::own_show_on_tiles(int shown)
     show_on_tile(flies() ? 0x20 : 0x10, x, y, z, shown);
 }
 
-int Vehicle::FUN_004a92a0()
-{
-    return flies();
-}
-
 int Vehicle::own_is_flier_down()
 {
     return flies() && is_down();
@@ -1233,11 +1228,6 @@ int Vehicle::own_hides_friends()
     return 0;
 }
 
-void Vehicle::own_forget_last_shooter()
-{
-    clear(last_shooter, g_null_object_vehicle);
-}
-
 void Vehicle::own_set_followed(CountedObject *object)
 {
     CountedObject *old = followed_object;
@@ -1574,7 +1564,7 @@ int Vehicle::own_write(Stream *stream)
     return 1;
 }
 
-// --- only in Lost Souls ----------------------------------------------------------
+// --- the rest --------------------------------------------------------------------
 
 // Where native_find_nearest_artefact found what it looked for (src/natives_unit.cpp)
 extern "C" int g_found_object_x;        // x

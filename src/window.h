@@ -3,7 +3,7 @@
 // from it: the controls (Control: buttons, texts, bars, lists, tabs;
 // src/widgets.h) and the windows that hold them (Dialog: the panels,
 // src/pages.h, the dialogs, src/dialog.h, and the tabs' pages). A window's
-// slot 34 gives its kind, by number. The slots are written by tools/vtable.py; only what
+// slot 45 gives its kind, by number. The slots are written by tools/vtable.py; only what
 // our code reads is a field.
 #ifndef E2150_WINDOW_H
 #define E2150_WINDOW_H
@@ -451,7 +451,7 @@ public:
     virtual int open_window(const RECT *rect, Look *look);              // placed: 0 if the look
                                         // doesn't fit
     virtual int close_window();         // closed
-    virtual int is_window_open();       // whether it's open: a window's bit 15 at +0x48
+    virtual int is_window_open();       // whether it's open: a window's DIALOG_OPEN
                                         // (Dialog::own_is_window_open)
     virtual void update();              // its images made again, after a change
     virtual void draw_window(int how);  // drawn, and its children
@@ -501,7 +501,7 @@ public:
     Window *construct();                // the constructor
     void destruct();                    // the destructor
     Window *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    void get_inner_size(RECT *rect);    // slot 31's, from 0, 0
+    void get_inner_size(RECT *rect);    // slot 42's, from 0, 0
 
     static const Vftable vftable;
 
@@ -750,7 +750,7 @@ public:
                                         // text's '&' (TabLabel::press_by_id a tab)
     virtual int class_bits();           // its kind: 10 to 24 a dialog's
     virtual int set_shown(int show); // shown or hidden
-    virtual Window *control(int id);                // a child of its (+0x58) by its id, or 0
+    virtual Window *control(int id);                // a child of its by its id, or 0
     virtual int message(int message, int id, int param);        // a control's message: Windows'
                                         // (WM_LBUTTONDOWN, WM_HSCROLL, ...), the control's id and
                                         // the message's parameter
@@ -795,7 +795,7 @@ public:
         }
         return place;
     }
-    int add_child(Window *child);               // a child added to +0x78, taking its reference over
+    int add_child(Window *child);               // a child added, taking its reference over
     int remove_child(Window *child);            // and removed
     int make_dialog(unsigned style, const RECT *rect, Look *look);              // made
     int make_from_resource(const char *resource, Look *look);       // from a dialog's resource, its
@@ -857,26 +857,26 @@ public:
     int own_covers_all_below();                     // slot 9
     int own_state();                                // slot 10
     Window *own_window_at(int x, int y);            // slot 15
-    int own_mouse_moved(int x, int y, unsigned keys);  // slot 16
-    int own_left_pressed(int x, int y, int keys);   // slot 17
-    int own_left_released(int x, int y, int keys);  // slot 18
-    int own_right_pressed(int x, int y, int keys);  // slot 19
-    int own_right_released(int x, int y, int keys);  // slot 20
-    int own_pressed_anywhere(int x, int y, int keys);  // slot 21
-    int own_double_clicked(int x, int y, int keys);  // slot 22
-    int own_middle_pressed(int x, int y, int keys);  // Lost Souls' slot 26: the middle button
+    int own_mouse_moved(int x, int y, unsigned keys);  // slot 20
+    int own_left_pressed(int x, int y, int keys);   // slot 22
+    int own_left_released(int x, int y, int keys);  // slot 23
+    int own_right_pressed(int x, int y, int keys);  // slot 24
+    int own_right_released(int x, int y, int keys);  // slot 25
+    int own_pressed_anywhere(int x, int y, int keys);  // slot 28
+    int own_double_clicked(int x, int y, int keys);  // slot 29
+    int own_middle_pressed(int x, int y, int keys);  // slot 26: the middle button
     int own_middle_released(int x, int y, int keys);  // its slot 27
     int own_right_pressed_anywhere(int x, int y, int keys);  // its slot 30
     int own_right_double_clicked(int x, int y, int keys);  // its slot 31
     int own_middle_pressed_anywhere(int x, int y, int keys);  // its slot 32
     int own_middle_double_clicked(int x, int y, int keys);  // its slot 33
     int own_wheel_turned(int x, int y, int turned, int keys);  // its slot 21: the wheel
-    int own_key_pressed(int key, int keys);         // slot 23
-    int own_key_released(int key, int keys);        // slot 24
-    int own_set_focus(int focus);                   // slot 26
-    int own_frame_passed(DWORD ticks);              // slot 27: WM_TIMER told
-    Window *own_focus_child(int *captured);         // slot 28
-    void own_set_focus_child(Window *child, int capture);   // slot 29
+    int own_key_pressed(int key, int keys);         // slot 34
+    int own_key_released(int key, int keys);        // slot 35
+    int own_set_focus(int focus);                   // slot 37
+    int own_frame_passed(DWORD ticks);              // slot 38: WM_TIMER told
+    Window *own_focus_child(int *captured);         // slot 39
+    void own_set_focus_child(Window *child, int capture);   // slot 40
 
     static const Vftable vftable;
 
@@ -941,20 +941,20 @@ public:
     int own_is_window_open();           // slot 3: whether it's open
     int own_state();                    // slot 10
     Window *own_window_at(int x, int y);            // slot 15 of most controls
-    int own_left_pressed(int x, int y, int keys);  // slot 17: WM_LBUTTONDOWN told
-    int own_left_released(int x, int y, int keys);  // slot 18: WM_LBUTTONUP
-    int own_right_pressed(int x, int y, int keys);  // slot 19: WM_RBUTTONDOWN
-    int own_right_released(int x, int y, int keys);  // slot 20: WM_RBUTTONUP
-    int own_pressed_anywhere(int x, int y, int keys);  // slot 21: 0x210
-    int own_double_clicked(int x, int y, int keys);  // slot 22: WM_LBUTTONDBLCLK
-    int own_middle_pressed(int x, int y, int keys);  // Lost Souls' slot 26: WM_MBUTTONDOWN
+    int own_left_pressed(int x, int y, int keys);  // slot 22: WM_LBUTTONDOWN told
+    int own_left_released(int x, int y, int keys);  // slot 23: WM_LBUTTONUP
+    int own_right_pressed(int x, int y, int keys);  // slot 24: WM_RBUTTONDOWN
+    int own_right_released(int x, int y, int keys);  // slot 25: WM_RBUTTONUP
+    int own_pressed_anywhere(int x, int y, int keys);  // slot 28: 0x210
+    int own_double_clicked(int x, int y, int keys);  // slot 29: WM_LBUTTONDBLCLK
+    int own_middle_pressed(int x, int y, int keys);  // slot 26: WM_MBUTTONDOWN
     int own_middle_released(int x, int y, int keys);  // its slot 27: WM_MBUTTONUP
     int own_right_pressed_anywhere(int x, int y, int keys);  // its slot 30: 0x211
     int own_right_double_clicked(int x, int y, int keys);  // its slot 31: WM_RBUTTONDBLCLK
     int own_middle_pressed_anywhere(int x, int y, int keys);  // its slot 32: 0x212
     int own_middle_double_clicked(int x, int y, int keys);  // its slot 33: WM_MBUTTONDBLCLK
-    int own_key_pressed(int key, int keys);     // slot 23: WM_KEYDOWN
-    int own_key_released(int key, int keys);    // slot 24: WM_KEYUP
+    int own_key_pressed(int key, int keys);     // slot 34: WM_KEYDOWN
+    int own_key_released(int key, int keys);    // slot 35: WM_KEYUP
 
     // A message to the outermost window
     __forceinline int send(int message, int param);
@@ -1012,7 +1012,7 @@ public:
                          const RECT *place);
     int own_close_window();             // slot 2: closed
     int own_state();                    // slot 10: its state: 0, or -1 while it's hidden
-    int own_frame_passed(DWORD ticks);  // slot 27: shown while the mouse is over its place,
+    int own_frame_passed(DWORD ticks);  // slot 38: shown while the mouse is over its place,
                                         // since a frame before; hidden once it leaves
     int own_is_window_open();           // slot 3: whether it's open
     int set_on(int on);                 // turned on, or off and hidden
@@ -1051,7 +1051,7 @@ public:
                                         // the money the building lacks is shown too
 
     BuildingTip *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
-    int own_frame_passed(DWORD ticks);  // slot 27: the money brought up to date
+    int own_frame_passed(DWORD ticks);  // slot 38: the money brought up to date
 
     static const Vftable vftable;
 
@@ -1117,25 +1117,25 @@ public:
     Dialog *page_called(int index);             // page(), out of line
     Window *own_child_window(int index);        // slot 7: the labels and the pages by turns
     Window *own_window_at(int x, int y);                // slot 15
-    int own_mouse_moved(int x, int y, int keys);        // slot 16, the page's, as the next ones
-    int own_left_pressed(int x, int y, int keys);       // slot 17: a label pressed shows its page
-    int own_left_released(int x, int y, int keys);      // slot 18
-    int own_right_pressed(int x, int y, int keys);      // slot 19
-    int own_right_released(int x, int y, int keys);     // slot 20
-    int own_pressed_anywhere(int x, int y, int keys);   // slot 21
-    int own_double_clicked(int x, int y, int keys);     // slot 22
-    int own_wheel_turned(int x, int y, int turned, int keys);  // Lost Souls' slot 21, the wheel's,
+    int own_mouse_moved(int x, int y, int keys);        // slot 20, the page's, as the next ones
+    int own_left_pressed(int x, int y, int keys);       // slot 22: a label pressed shows its page
+    int own_left_released(int x, int y, int keys);      // slot 23
+    int own_right_pressed(int x, int y, int keys);      // slot 24
+    int own_right_released(int x, int y, int keys);     // slot 25
+    int own_pressed_anywhere(int x, int y, int keys);   // slot 28
+    int own_double_clicked(int x, int y, int keys);     // slot 29
+    int own_wheel_turned(int x, int y, int turned, int keys);  // slot 21, the wheel's,
     int own_middle_pressed(int x, int y, int keys);  // and those of the other two buttons
     int own_middle_released(int x, int y, int keys);
     int own_right_pressed_anywhere(int x, int y, int keys);
     int own_right_double_clicked(int x, int y, int keys);
     int own_middle_pressed_anywhere(int x, int y, int keys);
     int own_middle_double_clicked(int x, int y, int keys);
-    int own_key_pressed(int key, int keys);             // slot 23
-    int own_key_released(int key, int keys);            // slot 24
-    void own_set_focus_child(Window *child, int capture);   // slot 29
-    Window *own_control(int id);                        // slot 34: it or a page's control
-    int own_press_by_key(int id);                       // slot 35: a control pressed by its id
+    int own_key_pressed(int key, int keys);             // slot 34
+    int own_key_released(int key, int keys);            // slot 35
+    void own_set_focus_child(Window *child, int capture);   // slot 40
+    Window *own_control(int id);                        // slot 45: it or a page's control
+    int own_press_by_key(int id);                       // slot 46: a control pressed by its id
 
     // The page shown, or 0
     __forceinline Dialog *current()
@@ -1163,7 +1163,7 @@ public:
 
 // The panels, or 0: what the game has as text (its child 0x2112 the
 // console's); the money (0x2110 and 0x2111); the labs and factories; and the
-// one whose child 0x210d is the tabs of the game's pages at +0x2f0 to +0x300
+// one whose child 0x210d is the tabs of the game's pages (GameInterface::selection_page to vehicles_page)
 extern "C" Dialog *g_text_panel;
 extern "C" Dialog *g_top_bar;
 extern "C" ProductionPanel *g_production_panel;

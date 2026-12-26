@@ -1,5 +1,5 @@
 // The streams (docs/FORMATS.md, "Streams"): every file the game reads or
-// writes goes through one of these. The base (vtable 0x73d078) is buffered,
+// writes goes through one of these. The base (vtable 0x75ab30) is buffered,
 // and through zlib when its mode has a level; its subclasses fill and empty
 // the buffer through the slots it leaves pure: a file (FileStream), memory
 // (BufferStream), and a file found through the game's index of names (IndexedFile,
@@ -22,7 +22,7 @@
 #include "index.h"
 
 
-// The modes' bits (0x6f3e20)
+// The modes' bits (0x70b710)
 enum {
     MODE_READ = 0x1,
     MODE_WRITE = 0x2,
@@ -40,7 +40,7 @@ enum {
     STATUS_FAILED = 4           // the file, zlib or memory failed
 };
 
-// The root (vtable 0x73d070): two slots, and the mode and status every
+// The root (vtable 0x75ab28): two slots, and the mode and status every
 // stream has
 class __declspec(novtable) StreamRoot {
 public:
@@ -61,7 +61,7 @@ public:
 // The base: a 0x200-byte buffer, and zlib's state when the mode has a level
 class __declspec(novtable) Stream : public StreamRoot {
 public:
-    // pure here (the C runtime's _purecall, 0x71f1df, in all three slots):
+    // pure here (the C runtime's _purecall, 0x736bdf, in all three slots):
     // the subclass's own reading and writing of a block, at an offset when
     // the mode has MODE_SEEK (else -1), its size in and out; and its flush.
     // Each returns a status. Not declared pure, so that a subclass can be
@@ -203,7 +203,7 @@ public:
         set_vftable(this, &vftable);
     }
     FileStream *construct_called();     // the constructor, out of line
-    // constructed and opened (0x6f4c80)
+    // constructed and opened (0x70c700)
     FileStream *construct_opened(const char *path, unsigned mode, int offset, int length);
 
     __forceinline void destruct()
@@ -379,7 +379,7 @@ public:
 
 // What a stream of objects knows an object by when it reads one: the number
 // it was written with (where it was in the writer's memory), and the object
-// read (0xc bytes; vtable 0x73d004). Written, the number is all it has.
+// read (0xc bytes; vtable 0x75aabc). Written, the number is all it has.
 class __declspec(novtable) ObjectKey {
 public:
     virtual unsigned class_bits();
@@ -471,7 +471,7 @@ public:
 };
 
 // A stream over another, which it gives back with itself (0x64 bytes; vtable
-// 0x73cfb0): 28 functions read and write objects through one on the stack,
+// 0x75aa68): 28 functions read and write objects through one on the stack,
 // each object once and by its number after that (src/objectstream.cpp)
 class __declspec(novtable) ObjectStream : public Stream {
 public:

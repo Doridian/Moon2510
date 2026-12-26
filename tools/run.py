@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """The original game, run under Wine on a hidden X display (docs/RUNNING.md).
 
-$MOON_GAME chooses which (tools/game.py): Lost Souls without it.
-
-  run.py setup                  the Wine prefix, build/run/ and the registry
+  run.py setup                  the Wine prefix, build/lostsouls/run/ and the registry
   run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--wide] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
@@ -48,7 +46,7 @@ $MOON_GAME chooses which (tools/game.py): Lost Souls without it.
                                 opengl and --trace, the GL calls and a picture
                                 of the frame after each of these world ticks
                                 (comma-separated), into DIR (tools/frames.py)
-  run.py shot [FILE]            a screenshot (default build/run/shot.png, or the
+  run.py shot [FILE]            a screenshot (default build/lostsouls/run/shot.png, or the
                                 instance's run directory)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
@@ -60,17 +58,16 @@ $MOON_GAME chooses which (tools/game.py): Lost Souls without it.
   run.py running                "yes" or "no": whether the game has been left
   run.py stop                   the game, the prefix's Wine processes and our Xvfb
 
-The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
+The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game-lostsouls. It
 holds nothing but this game, so stop's `wineserver -k` touches nothing else.
-build/run/ links the player's files from orig/; the game writes its own
-files (players, saves) to build/run/out/. Lost Souls has its own of each:
-that prefix's path with -lostsouls after it, and build/lostsouls/run/.
+build/lostsouls/run/ links the player's files from orig-lostsouls/; the game writes its own
+files (players, saves) to build/lostsouls/run/out/.
 Without --visible the game is silent: the prefix has no sound driver, or the
 one $E2150_AUDIO names (pulse, for a sound server of a test's own in
 $PULSE_SERVER).
 
 Several games run side by side as instances: with $E2150_RUN=NAME, every
-command works on its own run directory, build/run-NAME/, and its own prefix,
+command works on its own run directory, build/lostsouls/run-NAME/, and its own prefix,
 the default one's path with -NAME after it (made the first time, about a
 minute). In a git worktree the worktree's name comes before NAME, so that
 two checkouts' runs of one name don't meet; its prefixes (400 MB each) stay
@@ -90,7 +87,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import NamedTuple, TypedDict
+from typing import TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
@@ -103,30 +100,18 @@ if INSTANCE and not INSTANCE.replace("-", "").replace("_", "").isalnum():
 SUFFIX = f"-{INSTANCE}" if INSTANCE else ""
 # A git worktree's runs have prefixes of their own: its build/ is its own already
 WORKTREE = f"-{ROOT.name}" if (ROOT / ".git").is_file() else ""
-RUN = game.THIS.build / f"run{SUFFIX}"
+RUN = game.BUILD / f"run{SUFFIX}"
 STATE = RUN / "state.json"
 PREFIX = Path(str(Path(os.environ.get("E2150_WINEPREFIX")
                        or Path.home() / ".local" / "share" / "moon2510" / "wine-game"))
-              + ("" if game.NAME == "e2150" else f"-{game.NAME}") + WORKTREE + SUFFIX)
+              + "-lostsouls" + WORKTREE + SUFFIX)
 WIDTH, HEIGHT = 1024, 768
 DESKTOP = "E2150 - Wine Desktop"  # the title Wine gives /desktop=E2150's window
 
 
-class Install(NamedTuple):
-    """What a game needs to run, and its window."""
-    files: tuple[str, ...]      # what of orig it's run on
-    title: str                  # its main window's (CreateMainWindow, 0x40a790)
-    key: str                    # its key under Software (string resource 0x1f00)
-
-
-INSTALLS = {
-    "e2150": Install(("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video"),
-                     "Earth 2150", r"Software\Topware\Earth 2150\BaseGame"),
-    "lostsouls": Install(("LostSouls.exe", "IJL10.DLL", "Setup.exe", "WDFiles", "Music", "Video",
-                          "Interface", "Language"),
-                         "Lost Souls 2.1", r"Software\Reality Pump\LostSouls\BaseGame"),
-}
-FILES, TITLE, KEY = INSTALLS[game.NAME]
+FILES = ("LostSouls.exe", "IJL10.DLL", "Setup.exe", "WDFiles", "Music", "Video", "Interface", "Language")  # what it's run on
+TITLE = "Lost Souls 2.1"        # its main window's (CreateMainWindow, 0x40a8d0)
+KEY = r"Software\Reality Pump\LostSouls\BaseGame"      # its key (string resource 0x1f00)
 
 
 class State(TypedDict, total=False):
@@ -219,9 +204,9 @@ def need(*tools: str) -> None:
         raise SystemExit(f"run: missing {', '.join(missing)} (docs/RUNNING.md)")
 
 
-# The devices the game enumerates: RendererType (WinMain, 0x409920: 1 is
-# OpenGL, 0x5f4bf0; 2 Glide, 0x5e4490; 3 Direct3D) and the name 0x5fff70
-# looks for ("OpenGL Hardware": 0x5f3e20, on one monitor)
+# The devices the game enumerates: RendererType (WinMain, 0x409a90: 1 is
+# OpenGL, 0x5ffc90; 2 Glide, 0x5ef9f0; 3 Direct3D) and the name 0x60aea0
+# looks for ("OpenGL Hardware": 0x5fef40, on one monitor)
 RENDERERS = {"direct3d": (3, "display Direct3D HAL"), "opengl": (1, "OpenGL Hardware")}
 
 
@@ -252,7 +237,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
     where the output directory is the data's. SSE: the renderer lights the
     meshes with its SSE functions, else with the plain ones. SILENT: Wine without a sound
     driver, so that a run nobody sees isn't heard either."""
-    data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
+    data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x70e3d0)
     out = winpath(RUN / "out")
     if kept:
         data += ";" + out + "/>"
@@ -277,7 +262,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
           "FullScreen": dword(1)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Intro", {"ShowOnStart": dword(0)}),
         # the rest as Setup.exe saves them by default; without them a click's
-        # sound goes through 0x677800 and fails there
+        # sound goes through 0x68c0d0 and fails there
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics", {"GammaCorrection": dword(1)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Direct3D", {"UseTrueColorTextures": dword(int(true_colour))}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Textures", {"ManualAdjust": dword(0)}),
@@ -306,13 +291,13 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
     if not game.EXE.exists():
-        raise SystemExit(f"run: no {game.THIS.orig.name}/ (make import)")
+        raise SystemExit(f"run: no {game.ORIG.name}/ (make import)")
     (RUN / "out").mkdir(parents=True, exist_ok=True)
     for name in FILES:
         link = RUN / name
         if link.is_symlink() or link.exists():
             link.unlink()
-        link.symlink_to(game.THIS.orig / name)
+        link.symlink_to(game.ORIG / name)
     e = env(display)
     if not display:
         e.pop("DISPLAY", None)
@@ -393,7 +378,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     cmd_setup(display=display, renderer=args.renderer, size=args.size,
               kept=bool(args.record_dir), silent=not args.visible, sse=not args.no_sse,
               true_colour=args.true_colour)
-    program = game.THIS.exe
+    program = game.EXE.name
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
     if (args.orders or args.record) and not args.trace:
@@ -414,7 +399,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         if old := game.old_hook():
             raise SystemExit(f"run: {old}")
         for name in ("e2150hook.dll", "e2150load.exe"):
-            built = game.THIS.build / "hook" / name
+            built = game.BUILD / "hook" / name
             (RUN / name).unlink(missing_ok=True)
             shutil.copyfile(built, RUN / name)      # its own: a build would pull the DLL from under a game being played
         program = "e2150load.exe"
@@ -422,7 +407,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     log = open(RUN / "wine.log", "w")
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
-    # stdin: the OpenGL start calls scanf where it means sscanf (0x5f0530)
+    # stdin: the OpenGL start calls scanf where it means sscanf (0x5fb620)
     command = ["wine", "explorer", f"/desktop={DESKTOP.split()[0]},{args.size[0]}x{args.size[1]}",
                winpath(RUN / program)]
     e = env(display, args.music, args.debug, args.hooks_off, args.trace,
@@ -487,7 +472,7 @@ def prefix_process(names: tuple[str, ...]) -> tuple[int, dict[str, str]] | None:
 
 def game_display() -> str | None:
     """The display the game's process has."""
-    found = prefix_process((game.THIS.exe,))
+    found = prefix_process((game.EXE.name,))
     return found[1].get("DISPLAY") if found else None
 
 

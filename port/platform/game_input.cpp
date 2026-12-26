@@ -1,5 +1,5 @@
 // src/input.cpp for the port: the mouse and the keyboard, told to the
-// interface as the original tells them (0x6570d0), from the platform's
+// interface as the original tells them (0x667b70), from the platform's
 // events instead of DirectInput's.
 #include <algorithm>
 #include <vector>
@@ -72,7 +72,7 @@ extern "C" MousePosition g_pressed_positions[3];  // where it was pressed
 extern "C" DWORD g_pressed_times[3];        // and when
 extern "C" BYTE g_mouse_buttons;        // the buttons down, shift, control: MK_ and those above
 extern "C" MousePosition g_mouse_position;
-extern "C" int LSDAT_00a601e8;          // the console has the two variables
+extern "C" int DAT_00a601e8;          // the console has the two variables
 extern "C" int g_mouse_reversed;        // the mouse's buttons are the other way round
 extern "C" int g_wheel_counts;          // the wheel counts
 extern "C" const float g_mouse_scale;
@@ -119,14 +119,14 @@ static __forceinline int add_settings()
 
 extern "C" void add_input_settings()
 {
-    LSDAT_00a601e8 = add_settings();
+    DAT_00a601e8 = add_settings();
 }
 
 // --- the devices ---------------------------------------------------------------
 
 extern "C" int __stdcall take_input(int on);
 
-// The input, made with the program's other parts (0x409920): nothing of its own
+// The input, made with the program's other parts (0x409a90): nothing of its own
 struct ProgramInput {
     ProgramInput *construct();
     void destruct();

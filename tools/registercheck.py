@@ -35,14 +35,14 @@ if TYPE_CHECKING:
 
 NAME = "ScriptNatives_RegisterAll"
 OBJ = "scriptregister.obj"
-ALLOCATE = "FUN_006f32e0"
-SET_SIZE = "FUN_0063b4f0"       # the array's: its size is written, as the callers read it
+ALLOCATE = "FUN_0070aca0"
+SET_SIZE = "FUN_006b7aa0"       # the array's: its size is written, as the callers read it
 # The constructors that take a 0-terminated list: the caller pops, as many as it pushed
-LISTS = {"FUN_006cdba0": 2, "FUN_006d1010": 2, "FUN_006d13b0": 4}
+LISTS = {"FUN_006e41b0": 2, "FUN_006e7340": 2, "FUN_006e76a0": 4}
 # The other callees, thiscall, with the arguments they pop
-CALLEES = {"FUN_006d0250": 1, "FUN_006ed670": 2, "FUN_006ee9c0": 2, "LS_007050b0": 1,
-           "FUN_006ee630": 1, "FUN_006ee6e0": 1, "FUN_006ee790": 1, "LS_007051c0": 1,
-           "LS_007051d0": 0, "LS_007051e0": 0, "FUN_00462c20": 0, "FUN_006cde90": 0,
+CALLEES = {"FUN_006e6750": 1, "FUN_007050e0": 2, "FUN_007067d0": 2, "FUN_007050b0": 1,
+           "FUN_00706730": 1, "FUN_007065f0": 1, "FUN_00706690": 1, "FUN_007051c0": 1,
+           "FUN_007051d0": 0, "FUN_007051e0": 0, "FUN_00464400": 0, "FUN_00526200": 0,
            SET_SIZE: 3}
 STACK, HEAP, ELEMENTS, STOP = 0x10000000, 0x40000000, 0x50000000, 0x60000000
 BLOCK = 0x100                   # the room for each block given: more than any asks for
@@ -65,7 +65,7 @@ def run(entry: int, code: list[tuple[int, bytes]], orig: equivcheck.Original,
     from unicorn import x86_const as x
 
     uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
-    lo, hi = game.THIS.image
+    lo, hi = game.IMAGE
     uc.mem_map(lo, page(hi - lo + 0xFFF))
     for at, data in code:
         start, end = page(at), page(at + len(data) + 0xFFF)
@@ -141,7 +141,7 @@ def run(entry: int, code: list[tuple[int, bytes]], orig: equivcheck.Original,
         if not STACK <= at < STACK + 0x100000:
             events.append(("write", shown(at) if at >= HEAP else f"{at:08x}", size, shown(value & emu.M32)))
 
-    types = game.named("DAT_00a66cf8")
+    types = game.named("DAT_00a89d1c")
     assert types is not None
     uc.mem_write(types + 4, struct.pack("<I", ELEMENTS))
     uc.hook_add(unicorn.UC_HOOK_CODE, step)
@@ -167,7 +167,7 @@ def main() -> int:
     for name in (ALLOCATE, *LISTS, *CALLEES):
         at = named(name)
         if at is None:
-            raise SystemExit(f"registercheck: no address for {name} (config/{game.NAME}/pairs.tsv)")
+            raise SystemExit(f"registercheck: no address for {name}")
         addresses[at] = name
     lo, hi = orig.text
     code = [(entry, orig.read(entry, orig.exe.sizes[entry]))]
@@ -180,7 +180,7 @@ def main() -> int:
         theirs = run(entry, code, orig, addresses, fails)
         ours = run(loaded.entry, loaded.code, orig, addresses, fails)
         calls = sum(e[0] != "write" for e in theirs)
-        natives = sum(e[0] == "FUN_006d13b0" for e in theirs)
+        natives = sum(e[0] == "FUN_006e76a0" for e in theirs)
         for i, (a, b) in enumerate(zip(theirs, ours)):
             if a != b:
                 print(f"registercheck: with {which}, number {i} differs:\n  the original's {a}\n  ours           {b}")

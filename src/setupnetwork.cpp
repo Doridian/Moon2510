@@ -44,7 +44,7 @@ extern "C" int __stdcall start_network_game(GameStart *start, int host);   // th
 extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" int __cdecl _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
 extern "C" const WCHAR g_wide_integer_format[];  // a number as it's written
-extern "C" const WCHAR LSDAT_00770ee4[];    // how a line of another colour begins,
+extern "C" const WCHAR DAT_00770ee4[];    // how a line of another colour begins,
 extern "C" const WCHAR g_waiting_player_colour[];  // and one of that
 extern "C" const WCHAR g_nameless_script_title[];  // a place's name when its script has none
 extern "C" const char g_multiplayer_missing_files_key[];  // the texts' keys: a guest lacks nothing,
@@ -1023,7 +1023,7 @@ int GameSetup::show_host_places(Dialog *page, int now)
             shown.copy(&who->list->texts.elements[2]);
             const WCHAR *said = shown.buffer->text;         // the window has it still
             shown.release();
-            int plain = _wcsnicmp(said, LSDAT_00770ee4, 3) == 0;
+            int plain = _wcsnicmp(said, DAT_00770ee4, 3) == 0;
             who->list->remove_line(2);
             WideText its;
             g_session_players.elements[player].name.to_wide(&its);

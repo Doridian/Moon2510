@@ -1,8 +1,8 @@
 # Analysis: the Ghidra project, the map, names
 
 Everyone with the game builds the same Ghidra project from the same inputs:
-the executable (`orig/`, checked by sha1) and `config/`. Only `config/`
-is shared through git. The project (`ghidra/`) and the map (`build/map/`)
+the executable (`orig-lostsouls/`, checked by sha1) and `config/`. Only `config/`
+is shared through git. The project (`ghidra-lostsouls/`) and the map (`build/lostsouls/map/`)
 are ignored, and rebuilt by `make analyze`.
 
 ## Requirements
@@ -22,7 +22,7 @@ are ignored, and rebuilt by `make analyze`.
 
 `tools/analyze.py`:
 
-1. Imports `orig/Earth2150.exe` into `ghidra/e2150` and runs Ghidra's
+1. Imports `orig-lostsouls/LostSouls.exe` into `ghidra-lostsouls/lostsouls` and runs Ghidra's
    analysis headless, the first time or with `FRESH=1` (about 3 minutes).
 2. Makes a function at every pointer into `.text` that has none: tables
    in data, and addresses that instructions store or pass (the asm
@@ -34,7 +34,7 @@ are ignored, and rebuilt by `make analyze`.
 5. Labels each vtable in `config/classes.tsv` `<class>::vftable`
    ([CLASSES.md](CLASSES.md)).
 6. Writes the map (`tools/map.py`, also `make map` alone):
-   `build/map/functions.tsv` (address, size, region, name, where the
+   `build/lostsouls/map/functions.tsv` (address, size, region, name, where the
    name comes from, class, callers, callees), `vtables.tsv` (candidates:
    address, slots, the functions that store it, the slots' targets) and
    `summary.txt`.
@@ -84,13 +84,13 @@ holds and who sets and reads it. They say what has been read, not what's
 supposed. What isn't understood yet keeps its address name: a wrong name is
 worse than none. The address stays findable from the name. Renaming changes
 no compiled byte, so every object is compared before and after. They're in
-`config/lostsouls/names*.tsv`; docs/NAMING.md has the table, its tool
+`config/names*.tsv`; docs/NAMING.md has the table, its tool
 (`tools/names.py`) and the style.
 
 Two ways to add names of the developers':
 
 - **Edit `config/symbols.tsv`** and run `make analyze`.
-- **Name things in the Ghidra GUI** (open `ghidra/e2150.gpr`), close it,
+- **Name things in the Ghidra GUI** (open `ghidra-lostsouls/lostsouls.gpr`), close it,
   and run `make export-names`. Every new user-defined name is added with
   the evidence `TODO`, and renames are carried over. `make symbols-check`
   fails until each `TODO` is replaced with the evidence.

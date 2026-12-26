@@ -2,7 +2,7 @@
 """Fields that ours reads after a call where the original reads them before it, or the other way round.
 
   latecheck.py [NAME...]        the candidates by function; with names, the code beside each too
-  latecheck.py --status match   of another status than equiv's (config/lostsouls/hooks.tsv)
+  latecheck.py --status match   of another status than equiv's (config/hooks.tsv)
   latecheck.py --again          fields that both read before a call, and only one looks up again after it
 
 A value read on the other side of a call is another value when the call
@@ -26,7 +26,6 @@ the callee itself, or a method at the slot, stores at the offset, and not at
 the first few (SMALL), which every list and reference has.
 
 Virtual calls are looked up in the map objects' and the windows' classes.
-Lost Souls only, for its class table.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ import names  # noqa: E402
 import x86flow  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-CONFIG = ROOT / "config" / "lostsouls"
+CONFIG = ROOT / "config"
 FAMILIES = ("007463d4", "0075a2f8")     # the vtables of what's on the map (the root of units, buildings and shots) and of windows
 FRAME = (x86.X86_REG_ESP, x86.X86_REG_EBP)
 M32 = 0xFFFFFFFF

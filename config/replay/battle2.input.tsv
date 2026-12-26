@@ -1,7 +1,7 @@
 # The game `battle2` (tools/replay.py, tools/inputs.py): what `battle` leaves
 # out. The transporters that carry a vehicle, repair and capture, supply, what
 # a builder digs and builds, artefacts, artillery, earthquakes and shields, and
-# the aircraft only Lost Souls has. The vehicles are made by the console out of
+# the later aircraft. The vehicles are made by the console out of
 # battle2.ours.con and battle2.theirs.con. A tile is 62 pixels, 14 up; x runs
 # to the left.
 #

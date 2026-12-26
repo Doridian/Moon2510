@@ -322,7 +322,7 @@ extern "C" int __stdcall put_in_grid(MapObject *object, int x, int y)
 // A tick: the mission's script, then every object on the map that isn't
 // part of another, by cell; the weather, what's due, and the objects given
 // to the level, let go of when they're done. Bit 1 of the argument asks for
-// slot 303 first, with whether bit 2 is set
+// set_seen_by_player first, with whether bit 2 is set
 int Level::tick(unsigned bits)
 {
     mission_ticks++;

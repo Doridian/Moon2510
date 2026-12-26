@@ -7,7 +7,7 @@ number where the function takes an address, or with fewer arguments than it
 has. The first cuts the address: the original's had 32 bits.
 
   port.py slots [--cxx clang++]
-        build/<game>/port/slots.tsv: file, class, slot, address, what's
+        build/lostsouls/port/slots.tsv: file, class, slot, address, what's
         wrong, the declaration, the function. 1 if there are any.
 
 What counts: "count" (another number of arguments), "kind" (an address where

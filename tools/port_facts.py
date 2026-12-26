@@ -15,7 +15,7 @@ built where the game isn't.
                     and those that only a global points at
   port-fields.tsv   the functions that only give a field of their object back
 
-Each is of addresses, offsets and sizes, as config/lostsouls/classes.tsv and
+Each is of addresses, offsets and sizes, as config/classes.tsv and
 hooks.tsv are. Nothing in them is a value, a text or code of the game's:
 those the port reads from the player's executable as it starts
 (port/runtime/places.cpp). Before a row of another kind goes in, read
@@ -79,7 +79,7 @@ class Field(NamedTuple):
 
 
 class Class(NamedTuple):
-    """A row of config/<game>/classes.tsv."""
+    """A row of config/classes.tsv."""
     base: int | None
     slots: int
     new: int
@@ -143,8 +143,8 @@ class Places:
 
     def __init__(self) -> None:
         self.names = symbols.addresses()
-        self.code_end = game.THIS.text[1]
-        self.base, self.end = game.THIS.image
+        self.code_end = game.TEXT[1]
+        self.base, self.end = game.IMAGE
 
     def place(self, name: str) -> int | None:
         """The address of a plain name of src/'s."""
@@ -158,11 +158,11 @@ class Places:
         return found
 
     def is_code(self, address: int) -> bool:
-        return game.THIS.text[0] <= address < self.code_end
+        return game.TEXT[0] <= address < self.code_end
 
     def filled(self, address: int) -> int:
         """How many bytes of data the executable's file has from there on: the rest starts as zero."""
-        return next((end - address for start, end in game.THIS.filled if start <= address < end), 0)
+        return next((end - address for start, end in game.FILLED if start <= address < end), 0)
 
 
 # --- what the executable says --------------------------------------------------------
@@ -198,6 +198,14 @@ class Original(Places):
         while count < 512 and address + 4 * count != end and self.is_code(self.words(address + 4 * count, 1)[0]):
             count += 1
         return self.words(address, count)
+
+    def is_taken(self, address: int) -> bool:
+        """Whether the code takes an address, as what makes an object does its vtable's. A
+        class of ours can also be named by a slot within another's vtable: such an address is
+        only called through (call [address])."""
+        text = self.pe.sections[0].get_data()
+        return any(text[m.start() - 2:m.start()] != b"\xff\x15"
+                   for m in re.finditer(re.escape(struct.pack("<I", address)), text))
 
     def field_given(self, address: int) -> Field | None:
         """Of a function that only gives a field of its object back: which."""
@@ -238,9 +246,9 @@ def vtables_of_ours(original: Original) -> set[int]:
     text = _source()
     ours = [f"{name}::vftable" for name in re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", text, re.M)]
     ours += re.findall(r'^extern "C" const Vftable (\w+);', text, re.M)
-    ours += [f"{name}::vftable" for name in set(re.findall(r"\b(?:LS)?Class_[0-9a-f]{8}\b", text))]     # (a macro's)
+    ours += [f"{name}::vftable" for name in set(re.findall(r"\bClass_[0-9a-f]{8}\b", text))]     # (a macro's)
     found = {a for name in ours if (a := original.place(name)) is not None and a >= original.code_end}
-    return found - original.known.keys()
+    return {a for a in found - original.known.keys() if original.is_taken(a)}
 
 
 def pointed_functions(original: Original) -> list[int]:
@@ -319,7 +327,7 @@ def main() -> int:
         print("port-facts: no build/lostsouls/map/: make map")
         return 1
     bad = 0
-    if filled(original) != game.THIS.filled:
+    if filled(original) != game.FILLED:
         print("port-facts: tools/game.py's `filled` should be "
               + ", ".join(f"({a:#010x}, {b:#010x})" for a, b in filled(original)))
         bad += 1
