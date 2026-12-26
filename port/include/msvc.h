@@ -1,6 +1,6 @@
 // What VC6's dialect has and clang and gcc don't, for src/ built natively
-// (docs/PORT.md). Included before every file of src/ (-include), never by
-// the VC6 build. Ours, written from what src/ uses.
+// (docs/PORT.md). Included before every file of src/ (-include). Ours,
+// written from what src/ uses.
 #ifndef MOON_MSVC_H
 #define MOON_MSVC_H
 

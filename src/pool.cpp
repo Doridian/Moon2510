@@ -4,14 +4,13 @@
 #include <stdlib.h>
 #include "address.h"
 #include "pool.h"
-#ifdef PORT                             // for the classes' sizes
+// for the classes' sizes
 #include "command.h"
 #include "effects.h"
 #include "level.h"
 #include "objects.h"
 #include "region.h"
 #include "shot.h"
-#endif
 
 
 #define POOL(pool, size, Class, clear, construct_, destruct_, new_, delete_, deleting) \

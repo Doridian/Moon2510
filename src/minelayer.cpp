@@ -38,13 +38,9 @@ extern "C" const float g_sines[256];
 extern "C" int __stdcall mine_of_players_at(int x, int y, int layer, WORD players,
                                             CountedObject **found);
 // The tiles of a line between two points, added to a list or in its place
-#ifdef PORT                             // as src/points.cpp has it: one with a copying of its own
+// as src/points.cpp has it: one with a copying of its own
 extern "C" void __stdcall line_tiles(PositionArgument from, PositionArgument to, int a,
                                      PositionArray *points);
-#else
-extern "C" void __stdcall line_tiles(Position from, Position to, int a,
-                                     PositionArray *points);
-#endif
 
 // Random's step: 0 to 0x7fff
 static __forceinline int next_random()
@@ -325,15 +321,7 @@ static __forceinline int rounded(float value)
 {
     int result;
     int *place = &result;
-#ifdef PORT
     *place = moon_fistp(value);
-#else
-    __asm {
-        fld value
-        mov eax, place
-        fistp dword ptr [eax]
-    }
-#endif
     return result;
 }
 
@@ -971,12 +959,8 @@ int MineLayer::own_lay_by_chance(int x, int y, int z, int to_x, int to_y, int to
 // The line's points are given 0 as their layer, then its own
 static __forceinline void line(PositionArray *points, int x, int y, int z, int to_x, int to_y)
 {
-#ifdef PORT
     Position from(x, y, 0), to(to_x, to_y, 0);
     line_tiles(by_value(from), by_value(to), 1, points);
-#else
-    line_tiles(Position(x, y, 0), Position(to_x, to_y, 0), 1, points);
-#endif
     for (int i = 0; i < points->count; i++)
         points->elements[i].z = z;
 }

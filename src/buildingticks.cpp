@@ -1508,9 +1508,8 @@ int Building::tick_recycle_center()
         if (!leaving_vehicle) {
             state_ticks = mesh->frames(1);
             state = STATE_DOOR_CLOSES;
-#ifdef PORT                                 // the original goes on with no vehicle, and crashes
+            // the original goes on with no vehicle, and crashes
             break;
-#endif
         }
         if (mesh->frames(1) <= 1 && values()->effect_entry != -1)
             flash_door(0);

@@ -36,40 +36,6 @@ ProcessorCheck *ProcessorCheck::construct()
     DWORD first = 0;
     DWORD second = 0;
     DWORD third = 0;
-#ifndef PORT
-    __asm {
-        pusha
-        pushfd
-        pop eax
-        mov ebx, eax
-        xor eax, 200000h        // the flag that can only be changed where cpuid is
-        push eax
-        popfd
-        pushfd
-        pop eax
-        xor eax, ebx
-        jz done
-        xor eax, eax
-        cpuid
-        cmp eax, 1
-        jl done
-        mov first, ebx
-        mov second, edx
-        mov third, ecx
-        mov eax, 1
-        cpuid
-        mov features, edx
-        mov eax, 80000000h
-        cpuid
-        cmp eax, 80000001h
-        jl done
-        mov eax, 80000001h
-        cpuid
-        mov extended, edx
-    done:
-        popa
-    }
-#endif
     g_processor_vendor.first_letters = first;
     g_extended_processor_features = extended;
     g_processor_vendor.middle_letters = second;
@@ -93,17 +59,6 @@ ProcessorCheck *ProcessorCheck::construct()
 // SSE tried: without it, or without Windows' help for it, that fails
 void ProcessorCheck::try_sse()
 {
-#ifndef PORT
-    __try {
-        __asm {                         // movups xmm1, xmm0
-            _emit 0fh
-            _emit 10h
-            _emit 0c8h
-        }
-        g_has_sse = 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-#endif
 }
 
 extern "C" const char g_kernel32_dll_name[];  // Windows' library,

@@ -2,11 +2,7 @@
 // (src/scripttypes.h).
 #include "scripttypes.h"
 
-#ifdef PORT
 #define TYPES_AFTER(result) types
-#else
-#define TYPES_AFTER(result) (&result + 1)
-#endif
 
 // --- a function's description -------------------------------------------------
 

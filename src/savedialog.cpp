@@ -46,9 +46,8 @@ struct Passed_text : public ByteText {
         buffer = text.buffer;
         buffer->references++;
     }
-#ifdef PORT                             // as the one it's given to has it (src/saved.cpp)
+    // as the one it's given to has it (src/saved.cpp)
     Passed_text(const Passed_text &other) { copy(&other); }
-#endif
 };
 extern "C" int __stdcall saved_game_number(Passed_text file);
 

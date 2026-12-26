@@ -805,17 +805,6 @@ int IndexedFile::own_finish()
             directory.release();
             return 1;
         }
-#ifndef PORT                            // (the one there was before is still there)
-        ByteText directory;
-        directory.buffer = g_data_directory.buffer;
-        directory.buffer->references++;
-        ByteText path;
-        DeleteFileA(join_strings(&path, &directory, &written_name)->buffer->text);
-        path.release();
-        path.buffer = 0;
-        directory.release();
-        directory.buffer = 0;
-#endif
         return result;
     }
     return close();

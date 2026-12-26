@@ -24,9 +24,7 @@
 #include "race.h"
 #include "objectkind.h"
 #include "selectedtext.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int g_turn_flags;            // bits; 2: it's one of several machines
 extern "C" int g_frame_count;           // the tick
@@ -1062,9 +1060,7 @@ int GameInterface::cursor_over_object(MapObject *object)
             if (object != tip_building) {
                 if (tip_building) {
                     CLOSE_TIP(clear_called)
-#ifdef PORT
                 } else if (moon_is_between) {   // (the 20 calls are the counted frames')
-#endif
                 } else if (building_tip_shown >= 20) {
                     share_object(tip_building, object);
                     if (building_tip && building_tip->is_window_open())
@@ -2030,14 +2026,8 @@ void GameInterface::look_at_object(CountedObject *pressed, int anothers)
     if (object && (own = part, object->player_part() == own)) {
         TO_ITS_PLACE(object, current_view()->cameras[current_view()->camera_index])
     } else {
-#ifdef PORT
         if (!anothers || !object)
             return;
-#else
-        // the original asks no object at all here too
-        if (!anothers)
-            return;
-#endif
         Level *level = g_levels[object->player_part()->get_level_index()];
         if (!level || !current_view() || !bring_view_to(level, current_view(), 0))
             return;

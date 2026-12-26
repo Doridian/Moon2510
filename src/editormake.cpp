@@ -117,10 +117,8 @@ __forceinline void MapEditor::take_unit(const char *line, unsigned sort, int rac
         for (; race < 4; race++)
             if (!strlen(laid_entry_names[race]))
                 break;
-#ifdef PORT
         if (race >= 4)
             return;
-#endif
         strcpy(laid_entry_names[race], line);
     } else if (sort & SORT_ARTEFACT)
         add_name(artefacts, line);
