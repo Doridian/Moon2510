@@ -189,7 +189,7 @@ def take(review: Review, to: Path) -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(review.at / sound["files"][one["version"]], target)
             count += 1
-    print(f"{count} sounds copied to {to}")
+    print(f"{count} copied to {to}")
     return 0
 
 

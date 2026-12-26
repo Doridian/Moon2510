@@ -143,7 +143,7 @@ void find_own_sounds()
         return;
     own_sounds = new platform::OwnSounds("U:\\Sounds");
     if (own_sounds->count())
-        platform::log_line("%d sounds to take the place of the game's, in %s", own_sounds->count(),
+        platform::log_line("sounds in place of the game's: %d, in %s", own_sounds->count(),
                            platform::native_path("U:\\Sounds").c_str());
 }
 
