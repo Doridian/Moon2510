@@ -13,7 +13,8 @@ The tools take their turns by themselves:
   heavy.take("link", heavy.BUILD)                 until the program ends
 
 A turn is for so many of the machine's threads. Whoever came first is next, so a
-large one isn't passed by small ones for ever. What a program starts while it has a
+large one isn't passed by small ones for ever. The long jobs (LONG) have at most half of
+the room together, and one that waits for that holds nobody else up. What a program starts while it has a
 turn (a check that links first, a build's compilers) goes by that turn and never
 waits, so nothing waits for itself.
 
@@ -40,7 +41,8 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 GAME = 2                # threads that a game keeps busy
 BUILD = 4               # a build: many at once where much has changed, but mostly one, which links
-LINT = 8                # and the linters
+LINT = 12               # and the linters
+LONG = ("lint",)        # what takes minutes, by a turn's first word
 LOOK = 0.5              # seconds between two looks at the queue
 HELD = "MOON_TURN"      # the environment's: the turn that the programs above have
 
@@ -59,6 +61,9 @@ class Turn(NamedTuple):
 
     def since(self) -> float:
         return time.time() - int(self.path.name.split(".")[0]) / 1e9
+
+    def long(self) -> bool:
+        return self.what.split(" ")[0] in LONG
 
     def __str__(self) -> str:
         return f"{self.what} ({self.where}, {self.since():.0f} s)"
@@ -108,6 +113,12 @@ def turns(state: str) -> list[Turn]:
     return out
 
 
+def held_back(it: Turn, running: list[Turn], most: int) -> bool:
+    """Whether it waits for another long job, however much room there is."""
+    others = sum(t.threads for t in running if t.long())
+    return it.long() and others > 0 and others + it.threads > most // 2
+
+
 @contextlib.contextmanager
 def gate() -> Generator[None]:
     """One program at a time looks at the queue and changes it."""
@@ -146,18 +157,19 @@ def turn(what: str, threads: int = 1) -> Generator[None]:
         return
     name = f"{time.time_ns():020d}.{os.getpid()}.{next(_serial)}"
     waits, runs = (directory() / state / name for state in ("waits", "runs"))
+    me = Turn(runs, threads, " ".join(what.split()), ROOT.name)
     began, said = time.monotonic(), False
     with gate():
         lock = waits.open("w")
         fcntl.flock(lock, fcntl.LOCK_EX)
-        lock.write(f"{threads}\t{' '.join(what.split())}\t{ROOT.name}")
+        lock.write(f"{threads}\t{me.what}\t{me.where}")
         lock.flush()
     try:
         while True:
             with gate():
-                before = [t for t in turns("waits") if t.path.name < name]
                 running = turns("runs")
-                if not before and sum(t.threads for t in running) + threads <= most:
+                before = [t for t in turns("waits") if t.path.name < name and not held_back(t, running, most)]
+                if not before and not held_back(me, running, most) and sum(t.threads for t in running) + threads <= most:
                     waits.rename(runs)
                     break
             if not said:
@@ -167,7 +179,7 @@ def turn(what: str, threads: int = 1) -> Generator[None]:
             time.sleep(LOOK)
         if said:
             print(f"heavy: {what}: its turn, after {time.monotonic() - began:.0f} s", file=sys.stderr, flush=True)
-        with holding(Turn(runs, threads, what, ROOT.name)):
+        with holding(me):
             yield
     finally:
         waits.unlink(missing_ok=True)

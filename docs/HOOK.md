@@ -82,10 +82,12 @@ remember, only a line when there is a wait, which says what runs meanwhile.
 - `tools/heavy.py` shows what runs and what waits. `tools/heavy.py run --threads
   4 -- COMMAND` puts anything else in it.
 - A turn is for some of the machine's threads, seven eighths of which are given
-  out: 2 for a game, 4 for a build, 8 for the linters, `-j`'s for the others.
+  out: 2 for a game, 4 for a build, 12 for the linters, `-j`'s for the others.
   `MOON_QUEUE=N` for another number (on a machine of which only a part is
   yours), `MOON_QUEUE=off` for no waiting. CI has no queue.
-- First come, first served. What a tool with a turn starts goes by that turn.
+- First come, first served, but for the linters, which take minutes: together
+  they have at most half of the threads, and one that waits for another holds
+  nobody else up. What a tool with a turn starts goes by that turn.
 - A turn is a locked file in `~/.cache/moon2510/queue`: a program that dies
   gives it back.
 - A limit on a tool's time (`timeout 600 ...`) counts the waiting too.
