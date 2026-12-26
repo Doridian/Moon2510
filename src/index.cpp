@@ -1064,6 +1064,10 @@ extern "C" int __stdcall copy_indexed_file(const char *to, const char *from)
         char c;
         if (in.can_read())
             c = in.buffer[in.buffer_position++];
+#ifdef PORT
+        else
+            c = 0;                      // an empty file
+#endif
         while (in.good() && out.good()) {
             if (out.can_write()) {
                 out.buffer[out.buffer_position++] = c;
