@@ -64,6 +64,9 @@ struct TextureImage {
     HeldComObject direct3d_texture;        // and texture
     BYTE unknown_64[0x84 - 0x64];
     int is_small;                       // one of Glide's small ones, kept together
+#ifdef PORT
+    int larger;                         // the player's picture in its place, 0: none (port/render/larger.h)
+#endif
 };
 
 // The image of a texture: a side, of 16 a turn, and two numbers more

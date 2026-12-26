@@ -14,6 +14,7 @@
 #include <string.h>
 #include <vector>
 #include "device.h"
+#include "larger.h"
 #include "options.h"
 #include "../platform/clock.h"
 #include "../platform/error.h"
@@ -78,6 +79,7 @@ bool lost;                              // the card is gone: another is looked f
 struct Picture {
     uint32_t texture;                   // the device's, 0: this place is free
     bool smooth, repeats;
+    bool larger;                        // the player's own: always smooth, as it's drawn smaller than it is
 };
 std::vector<Picture> pictures;          // by TextureImage::gl_texture, less 1
 std::vector<uint32_t> free_pictures;
@@ -452,6 +454,10 @@ void __stdcall draw_rectangle(float left, float right, float top, float bottom, 
 {
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
+    if (state.textured) {
+        mean_part(taken_original.width, left, right, &u_left, &u_right);
+        mean_part(taken_original.height, top, bottom, &v_top, &v_bottom);
+    }
     top = g_half_screen_height * 2 - top;
     bottom = g_half_screen_height * 2 - bottom;
     if (device && device->quality().samples > 1) {
@@ -533,14 +539,15 @@ void __stdcall take_texture(const TextureImage *image)
 {
     state.textured = true;
     taken = image->gl_texture && image->gl_texture <= pictures.size() ? image->gl_texture : 0;
+    note_taken(image);
     if (Picture *picture = taken_picture())
-        picture->smooth = g_filter_textures != 0;
+        picture->smooth = g_filter_textures != 0 || picture->larger;
     state.blend = has_alpha(image) ? Blend::Alpha : Blend::None;
 }
 
-uint32_t name_picture(uint32_t texture)
+uint32_t name_picture(uint32_t texture, bool larger)
 {
-    Picture picture = {texture, g_filter_textures != 0, true};
+    Picture picture = {texture, g_filter_textures != 0 || larger, true, larger};
     if (free_pictures.empty()) {
         pictures.push_back(picture);
         return (uint32_t)pictures.size();
@@ -563,6 +570,15 @@ int __stdcall upload_texture(TextureImage *image)
         width >>= 1;
         height >>= 1;
         levels--;
+    }
+    // The player's picture in its place, always in full
+    static Larger larger;
+    if (image->larger && read_larger(image, &larger)) {
+        pixels = (const DWORD *)larger.pixels.data();
+        width = larger.width;
+        height = larger.height;
+        levels = larger.levels;
+        detail = 0x1000;
     }
     // The levels there are: one that isn't square ends at its shorter side's last pixel
     unsigned count = 1;
@@ -597,7 +613,7 @@ int __stdcall upload_texture(TextureImage *image)
             return 0;
     }
     // (while the card is lost it's a name for nothing, forgotten with the others)
-    image->gl_texture = name_picture(texture);
+    image->gl_texture = name_picture(texture, image->larger != 0);
     image->uploaded_detail = detail;
     return 1;
 }
@@ -635,7 +651,7 @@ int __stdcall put_film_frame(const TextureImage *image, const DWORD *pixels)
 void __stdcall set_texture_filter(int smooth, int)
 {
     if (Picture *picture = taken_picture())
-        picture->smooth = smooth != 0;
+        picture->smooth = smooth != 0 || picture->larger;
 }
 
 void __stdcall set_texture_repeat(int repeat)

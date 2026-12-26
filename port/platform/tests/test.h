@@ -29,5 +29,6 @@ void test_resources();
 void test_font();
 void test_gdi();
 void test_steam();
+void test_png();
 
 #endif

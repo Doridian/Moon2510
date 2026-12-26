@@ -4,6 +4,9 @@
 //
 // The replay check runs under Direct3D and calls none of it: tools/frames.py
 // plays it, and compares its frames with the original's.
+#ifdef PORT
+#include "../port/render/larger.h"
+#endif
 #include <windows.h>
 #include <math.h>
 #include <stdio.h>
@@ -243,6 +246,12 @@ extern "C" void __stdcall opengl_take_texture(const TextureImage *texture)
 {
     g_glEnable(GL_TEXTURE_2D);
     g_glBindTexture(GL_TEXTURE_2D, texture->gl_texture);
+#ifdef PORT
+    render::note_taken(texture);
+    if (texture->larger)
+        set_filter(GL_LINEAR, GL_LINEAR);
+    else
+#endif
     if (g_filter_textures)
         set_filter(GL_LINEAR, GL_LINEAR);
     else
@@ -281,6 +290,17 @@ extern "C" int __stdcall opengl_upload_texture(TextureImage *texture)
         height >>= 1;
         levels--;
     }
+#ifdef PORT
+    // The player's picture in its place, always in full
+    render::Larger larger;
+    if (texture->larger && render::read_larger(texture, &larger)) {
+        pixels = (const DWORD *)larger.pixels.data();
+        width = larger.width;
+        height = larger.height;
+        levels = larger.levels;
+        texture->detail_to_upload = 0x1000;
+    }
+#endif
     int components = 0;
     if (!(texture->image_flags & IMAGE_HAS_ALPHA))
         components = GL_RGB;
@@ -641,6 +661,10 @@ extern "C" void __stdcall opengl_draw_rectangle(float left, float right, float t
 {
     g_triangles_asked += 2;
     g_triangles_drawn += 2;
+#ifdef PORT
+    render::mean_part(render::taken_original.width, left, right, &u_left, &u_right);
+    render::mean_part(render::taken_original.height, top, bottom, &v_top, &v_bottom);
+#endif
     top = g_half_screen_height * 2 - top - ROWS_LOWER;
     bottom = g_half_screen_height * 2 - bottom - ROWS_LOWER;
     FOG(NO_FOG);
