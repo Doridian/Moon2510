@@ -29,6 +29,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import port_replay  # noqa: E402
 import replay  # noqa: E402
 
@@ -67,6 +68,7 @@ def play(args: argparse.Namespace) -> int:
              "MOON_COMPUTER_SEED": args.seed, "MOON_NET_MAP_FILE": args.map, "MOON_NET_KIND": args.kind,
              "MOON_NET_BOXES": args.boxes, "MOON_NET_DRAWN": "2000", "LP_NUM_THREADS": "1"}
     os.environ.update({name: value for name, value in given.items() if value})
+    heavy.take(f"computer players on {args.map or 'a map'}", heavy.GAME)
     native = port_replay.Native()
     native.path = Path(args.program or port_replay.PROGRAM).resolve()
     native.shot = args.shot

@@ -50,6 +50,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import objcache  # noqa: E402
 import port_layout  # noqa: E402
@@ -592,6 +593,7 @@ def main() -> int:
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
     args = parser.parse_args()
+    heavy.take(f"port.py {args.command}", heavy.BUILD)
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
 
 

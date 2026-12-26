@@ -61,6 +61,7 @@ from typing import Any
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 
 STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "lost", "ret")
@@ -673,6 +674,7 @@ def main() -> int:
     ap.add_argument("--kind", choices=STRONG + WEAK)
     ap.add_argument("-j", type=int, default=8)
     args = ap.parse_args()
+    heavy.take("tellcheck", args.j)
     if not fcompare.EXE.exists():
         raise SystemExit(f"tellcheck: {game.missing()}")
     wanted = chosen(args.names)

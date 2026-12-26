@@ -6,7 +6,7 @@
 
 unsigned moon_mends;
 
-static const char *const NAMES[] = {"held-research", "second-weapon", "shorter-way", "formation",
+static const char *const NAMES[] = {"held-research", "second-weapon", "formation",
                                     "builder-way", "hero-at-home", "first-target", "shadow-units"};
 static_assert(sizeof NAMES / sizeof *NAMES == MENDS, "a name for each");
 static const unsigned ALL = (1u << MENDS) - 1;

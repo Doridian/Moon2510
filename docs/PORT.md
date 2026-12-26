@@ -615,10 +615,9 @@ replays and `make net-check` go on comparing with the original.
 
 | Name | What's mended |
 |---|---|
-| `held-research` | what a mission holds back stays so when a script hands one player's research to another |
+| `held-research` | what a mission holds back stays so when a script hands one player's research to another. The game's missions only hand it to computer players |
 | `second-weapon` | attack orders, the cursor and the range shown count a second weapon that reaches further |
-| `shorter-way` | a vehicle sent a little less far than before stops there |
-| `formation` | platoons told to keep their places do |
+| `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
 | `builder-way` | the computer player plans no building where its builder can't come |
 | `hero-at-home` | it sees that a hero stands at its starting point, and sends no transporter for them ("capture the flag" games) |
 | `first-target` | a building it's told to attack comes before the kinds of building it's told to (no script of the game's gives it both) |
@@ -630,9 +629,15 @@ same; who has others is told so and doesn't get in (docs/NETPLAY.md, "The same g
 A saved game doesn't say which were on: it goes on with those of the program that
 loads it.
 
+One of the original's slips stays, as its mend gained nothing: a vehicle on its way that's sent to
+a place shortly before its old goal goes on by the old way until three map regions are left, and
+only then looks for the new one (`has_to_look`, `src/vehicleway.cpp`). In a trial five tanks all
+stopped where they should, and with the mend arrived no earlier.
+
 A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`,
-under `#ifdef PORT` with the original's way beside it, and a test that shows the fault
-without it and none with it.
+under `#ifdef PORT` with the original's way beside it, and in
+`config/replay/mends.script` a scene that shows the fault without it and none with it:
+`make mends-check` plays it both ways (`tools/mends_check.py`).
 
 ### Behind the two seams
 

@@ -128,6 +128,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import inputs  # noqa: E402
 import scriptmake  # noqa: E402
@@ -171,17 +172,17 @@ SETUP = {
 SETUP["save"] = SETUP["skirmish"]
 SETUP["savelc"] = SETUP["lc"]
 SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["battle2"] = SETUP["battle3"] = SETUP["natives"] = SETUP["skirmish"]
-SETUP["mouse"] = SETUP["weapons"] = SETUP["weather"] = SETUP["skirmish"]
+SETUP["mouse"] = SETUP["weapons"] = SETUP["weather"] = SETUP["mends"] = SETUP["skirmish"]
 SETUP["keys"] = "players=0:1,1:1 cells=0,0-40,40 objects=2625:7abb103d"
 SETUP["mission"] = SETUP["lc"]
 SETUP["ed"] = "players=1:1,2:2,3:3 cells=0,20-16,40 objects=904:e71524ae"
 SETUP["goals"] = SETUP["tutorial"]
 SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle", "battle2", "battle3", "natives", "keys",
-              "mouse", "weapons", "weather")       # the games on the skirmish's menus: no briefings
+              "mouse", "weapons", "weather", "mends")  # the games on the skirmish's menus: no briefings
 TUTORIALS = ("tutorial", "goals")
-GAMES = tuple(SETUP)
+GAMES = tuple(game for game in SETUP if game != "mends")       # (tools/mends_check.py's: the port's alone)
 LONGER = {"ui": 7300, "ui2": 5000, "battle": 5000, "battle2": 3900, "battle3": 4400, "mission": 2800, "goals": 200, "natives": 900, "keys": 1180, "ed": 3350,
-          "mouse": 660, "weapons": 900, "weather": 1400}   # ticks a check plays a game for, if more than TICKS: its input goes on
+          "mouse": 660, "weapons": 900, "weather": 1400, "mends": 500}  # ticks a check plays a game for, if more than TICKS: its input goes on
 AFTER = ("keys", "menus")       # played on after the end, by input: the statistics, the menus, the editor
 PLAYED = {"ui": 2, "ui2": 3, "battle": 2, "battle2": 2, "battle3": 2, "mission": 2}   # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 CAMPAIGN_KEYS = {"ed": "e", "ucs": "u"}       # the main menu's, of the other sides than the Lunar Corporation
@@ -673,6 +674,13 @@ def compare_shown(game: str, ours: Path, original: Path) -> int:
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
               calls: Path | None = None, save: Path | None = None) -> None:
+    """The game, when it's its turn (tools/heavy.py)."""
+    with heavy.turn(f"game {game}", heavy.GAME):
+        play_now(game, path, ticks, hooks_off, orders, record, calls, save)
+
+
+def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None,
+             record: Path | None, calls: Path | None, save: Path | None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = scratch("shot.png")
     path.unlink(missing_ok=True)
