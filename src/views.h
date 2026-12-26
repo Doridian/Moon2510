@@ -57,6 +57,8 @@ public:
 // matters in it, by the picture's number
 int moon_background_part(int part, const RECT &screen, int picture);    // port/runtime/background.cpp
 #define SHOWN_PART(part, where, picture) moon_background_part(part, *(where), (int)(size_t)(picture))
+// The game's name shown by itself, where the part of the picture that's shown is without it
+void moon_show_name(Window *window, const RECT &screen, int picture);
 // A menu's page, by its left edge in the resources, moved to the pole in that picture
 void moon_hang_on_pole(int left, RECT *place);
 
