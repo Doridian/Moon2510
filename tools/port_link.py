@@ -111,10 +111,10 @@ def for_macho(text: str) -> str:
     """A table for Apple's assembler: C's names with a _ before them, and its sections."""
     lines: list[str] = []
     for line in text.splitlines():
+        if line.startswith(".section .note"):   # about the stack
+            continue
         if m := re.match(r"\.section \.(\w+)\.", line):
             line = f".section {MACHO_SECTIONS[m[1]]}"
-        elif line.startswith(".section"):       # the note about the stack
-            continue
         elif ".asciz" in line:
             name, rest = line.split(".asciz", 1)
             line = NAMES_IN.sub(r"_\g<0>", name) + ".asciz" + rest

@@ -25,11 +25,13 @@ struct Face {
 };
 const Face FACES[] = {
     {"Arial", {"arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"}},
+    {"Arial", {"Arial.ttf", "Arial Bold.ttf", "Arial Italic.ttf", "Arial Bold Italic.ttf"}},    // a Mac's
     {"Arial", {"LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf",
                "LiberationSans-BoldItalic.ttf"}},
     // The console's
     {"FIXEDSYS", {"LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf",
                   "LiberationMono-Italic.ttf", "LiberationMono-BoldItalic.ttf"}},
+    {"FIXEDSYS", {"Courier New.ttf", "Courier New Bold.ttf", "Courier New Italic.ttf", "Courier New Bold Italic.ttf"}},
 };
 
 std::mutex lock;                        // FreeType's library, and all that's below

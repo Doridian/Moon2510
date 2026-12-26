@@ -138,17 +138,21 @@ std::string user_directory()
 // there or none is, else the first in order
 static std::string found_name(const std::string &directory, const std::string &name)
 {
+    bool there = false;
+#ifndef __APPLE__                       // (whose file system takes any case, and doesn't say which it is)
     struct stat info;
-    if (!lstat((directory + "/" + name).c_str(), &info))
-        return name;
+    there = !lstat((directory + "/" + name).c_str(), &info);
+#endif
     std::string found;
-    if (DIR *open = opendir(directory.c_str())) {
-        while (dirent *entry = readdir(open))
+    if (DIR *open = there ? nullptr : opendir(directory.c_str())) {
+        while (dirent *entry = readdir(open)) {
+            there = there || name == entry->d_name;
             if (!compare_names(entry->d_name, name) && (found.empty() || found > entry->d_name))
                 found = entry->d_name;
+        }
         closedir(open);
     }
-    return found.empty() ? name : found;
+    return there || found.empty() ? name : found;
 }
 
 static bool separates(char c) { return c == '\\' || c == '/'; }
