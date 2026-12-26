@@ -22,8 +22,8 @@ tick for tick with each other (docs/NETPLAY.md, "Playing it here").
                     orders by chance, which go through the turns. --cheat: program N
                     gives an order the others don't get, so the traces must differ:
                     whether this check can fail. The programs have to find it out
-                    themselves as well. --draw: every frame is drawn, not
-                    one in a second. --leave: program N leaves the game after so
+                    themselves as well. --draw: every frame is drawn, on the
+                    graphics card. --leave: program N leaves the game after so
                     many ticks; --cut: its connection breaks then. The others
                     have to go on, and stay the same, under a new host if it was
                     the first. --hub-goes: the hub goes with it, as one in the
@@ -59,8 +59,9 @@ own interface shows, nor the second random state, which is for the marks and
 looks of a program's own. An order that's refused, which no program of these
 should give, fails too, but with --garbage.
 
-The program is tools/port.py link --harness. It needs Xvfb and the
-OpenGL of Mesa.
+The program is tools/port.py link --harness. It needs Xvfb. Nothing is drawn
+(port/render/nothing.cpp) but with --draw and --shot, which need gamescope and
+a graphics card.
 """
 from __future__ import annotations
 
@@ -497,8 +498,7 @@ def directory_of(index: int) -> Path:
 
 PROGRAM: str | None = None                    # --program
 OWN_HUB = False                               # --hub
-RENDERER = "opengl"                           # what draws, and whether on the graphics card
-CARD: bool = False                                  # (tools/net_pages.py; as in port_replay.py)
+CARD: bool = False                                 # drawn, on the graphics card (as in port_replay.py), or not at all
 SIZE: str = "1024x768"                             # of the displays
 
 
@@ -526,17 +526,14 @@ class Program:
              "E2150_TRACE": str(self.trace), "E2150_HOOK_LOG": str(self.directory / "hook.log"),
              "E2150_SPEED": str(speed), "MOON_GO_ON": "1", **({} if draw else {"MOON_NET_DRAWN": "1000"}),
              "MOON_NET_INVITE": str(self.directory / "invite"), **extra}
-        if not CARD:
-            e |= {"LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "1"}
-        if RENDERER == "vulkan":
-            e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
+        e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"} if CARD else {"MOON_DRAW_NOTHING": "1"}
         own = "-hub" if OWN_HUB else ""
         path = Path(PROGRAM) if PROGRAM else which.BUILD / "port" / "g++" / f"moon2510-harness{own}"
         if not path.exists():
             raise Failed(f"no {path}: tools/port.py link --harness"
                          + (" --net hub" if OWN_HUB else ""))
         command = ["nice", "-n", "10", *under, str(path), "--install", str(which.ORIG), "--size", SIZE,
-                   "--window", "--renderer", RENDERER, "--name", f"player{index + 1}", *arguments]
+                   "--window", "--renderer", "vulkan", "--name", f"player{index + 1}", *arguments]
         if CARD:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
@@ -578,11 +575,7 @@ class Program:
 
     def picture(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        if CARD:
-            port_replay.window_picture(self.display, str(path))
-            return
-        subprocess.run(["import", "-window", "root", str(path)], env={**os.environ, "DISPLAY": self.display},
-                       check=False)
+        port_replay.window_picture(self.display, str(path))
 
     def stop(self) -> None:
         for process in (self.process, self.screen):
@@ -763,6 +756,8 @@ def kinds_arrive(programs: list[Program]) -> int:
 
 
 def play(args: argparse.Namespace) -> int:
+    global CARD
+    CARD = bool(args.draw or args.shot)
     OUT.mkdir(parents=True, exist_ok=True)
     programs: list[Program] = []
     wanted = args.ticks

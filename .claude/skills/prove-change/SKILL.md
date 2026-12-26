@@ -18,7 +18,7 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | `port/runtime/eco_*`, scripts | `make eco-c-test`, and the replays |
 | the build, `flake.nix`, CI | a build from nothing (`MOON_CACHE=off`), `make port-facts-check`; the AppImage if it's concerned |
 
-- **The replays, fast and in full.** While you work: `make port-replay FAST=1` (all the games in a minute or two; `GAME=skirmish,lc` for some). Before a merge: the same without `FAST=1`, which is the run that counts (docs/REPLAY.md, "Fast, and what counts"). Say which one ran.
+- **The replays, fast and in full.** While you work: `make port-replay FAST=1` (all the games in a minute or two; `GAME=skirmish,lc` for some). Before a merge: the same without `FAST=1`, which is the run that counts (docs/REPLAY.md, "Fast, and what counts"): it draws, and needs a graphics card with Vulkan; the fast one needs none, but for `goals` and `mouse`. Say which one ran.
 - **Independent checks run side by side**, heavy ones under `nice -n 10`. A long one is split (games, seeds) rather than left out.
 - **What needs nothing of the game** can run on another machine: the port's build, selftest, `hub-check`, `platform-check`, `turns-check`, `setup-check`, linters, fuzzing. See CLAUDE.md, "Heavy work".
 - **What needs the game's files or its traces** (the replays, `same-check`, `net-check`, `orders-check`) runs where they are, unless their owner has allowed them for another machine by name: then see "The native replays on another machine".
@@ -33,6 +33,7 @@ Only where the owner of the files has said that the game's files and the recorde
 - It needs the tree, `orig-lostsouls/` and the original's traces in `build/lostsouls/port/original/`: `GAME.original.trace`, `GAME.original.trace.speed` and, where there is one, `GAME.original.input.log`.
 - Once, before games run side by side: `nix develop -c python3 -I tools/port.py link --harness`. Then a game each: `E2150_RUN=r-skirmish python3 -I tools/port_replay.py --game skirmish`.
 - **`E2150_RUN` is another one for each game that runs at the same time**: it's their run directory. Six at a time did well on 14 threads. The hidden screen is made by the tool.
+- Without a graphics card there: `--fast`, and `goals` and `mouse` elsewhere.
 - `python3 -I`, not `.env/bin/python`, which isn't there; for make `PY="python3 -I"`.
 - What counts is the line "GAME: N ticks the original's", not only the exit code.
 - A difference: the same game from a worktree at the commit before, on the same machine, says whether it's new.

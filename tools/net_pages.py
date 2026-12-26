@@ -1,7 +1,6 @@
 """The menu's pages for playing over a network, used as players use them.
 
   net_pages.py [--place NAME] [--shots DIR] [--size WxH]
-               [--renderer opengl|vulkan] [--card]
 
 Two native programs (programs linked with --net hub: `tools/port.py link --harness
 --net hub`), each on a hidden display of its own, without
@@ -23,9 +22,8 @@ wrong, and joins:
   whether to, as somebody has joined: the guest is told, and both can begin again
 - the guest's program stands still, though connected: it's put out after the original's 45 seconds
 
---renderer and --card: what draws, and on the graphics card (as port_replay.py has
-them; Vulkan's pictures are only seen with --card).
---shots: a picture of each page. No invite is ever printed.
+--shots: a picture of each page, which needs a graphics card; without it nothing is
+drawn. No invite is ever printed.
 """
 from __future__ import annotations
 
@@ -399,11 +397,9 @@ def main() -> int:
     ap.add_argument("--place", default="pages")
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--size", default=netplay.SIZE)
-    ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
-    ap.add_argument("--card", action="store_true")
     args = ap.parse_args()
     netplay.PLACE, netplay.OWN_HUB, netplay.SIZE = args.place, True, args.size
-    netplay.RENDERER, netplay.CARD = args.renderer, args.card
+    netplay.CARD = args.shots is not None
     heavy.take("net_pages", 2 * heavy.GAME)
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     menus: list[Menu] = []
