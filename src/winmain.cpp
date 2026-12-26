@@ -48,9 +48,9 @@ extern "C" volatile __int64 g_next_tick_time;
 extern "C" unsigned g_turn_flags;       // TURNS_* (src/turnflags.h)
 
 // The C runtime's _beginthreadex
-extern "C" unsigned long begin_thread(void *security, unsigned stack,
-                                      unsigned (*start)(void *), void *argument,
-                                      unsigned flags, unsigned *id);
+extern "C" uintptr_t begin_thread(void *security, unsigned stack,
+                                  unsigned (*start)(void *), void *argument,
+                                  unsigned flags, unsigned *id);
 
 extern "C" int measure_clock_rate();    // sets g_clock_rate, the clock's ticks a millisecond
 extern "C" __int64 game_clock();

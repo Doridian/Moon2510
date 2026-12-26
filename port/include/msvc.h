@@ -20,6 +20,10 @@
 #include <wchar.h>
 #include <new>
 
+#ifdef _WIN32
+#include "windows_names.h"
+#endif
+
 // Before the name of a C function that a class's table has among its members: it takes
 // the object as they do. For tools/port.py, which reads it from the source
 #define OBJECT_FIRST
@@ -39,6 +43,12 @@
 
 // A name of the C library's that src/ has for its own
 #define random moon_random
+
+#ifdef _WIN32                           // whose C library has these three as well: ours all the same
+#define _memicmp moon_memicmp
+#define _snprintf moon_snprintf
+#define _vsnprintf moon_vsnprintf
+#endif
 
 // VC6's C runtime by its own names
 #define _stricmp strcasecmp

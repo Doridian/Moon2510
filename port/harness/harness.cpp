@@ -1,11 +1,12 @@
 // The replay harness (tools/port.py link --harness): it gives the orders and
 // writes the trace (play/), with its start, its log and its timer here. The
 // world tick's caller is sent to the probe by the linker's --wrap.
+#include <chrono>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include "../platform/clock.h"
+#include "../platform/system.h"
 #include "../render/options.h"
 #include "states.h"
 #include "windows_more.h"
@@ -57,7 +58,8 @@ void trace_write(const void *data, DWORD size)
 // Into the file E2150_HOOK_LOG names (hook.log, by tools/port_replay.py)
 static FILE *log_file()
 {
-    static FILE *log = getenv("E2150_HOOK_LOG") ? fopen(getenv("E2150_HOOK_LOG"), "wb") : 0;
+    static const char *const name = platform::os::environment("E2150_HOOK_LOG");
+    static FILE *log = name ? platform::os::open_stream(name, "wb") : 0;
     return log;
 }
 
@@ -96,19 +98,13 @@ BOOL KillTimer(HWND, UINT)
 
 extern "C" {
 
-void InitializeCriticalSection(CRITICAL_SECTION *section)
-{
-    pthread_mutexattr_t kind;
-    pthread_mutexattr_init(&kind);
-    pthread_mutexattr_settype(&kind, PTHREAD_MUTEX_RECURSIVE);
-    pthread_mutex_init(&section->mutex, &kind);
-}
-void EnterCriticalSection(CRITICAL_SECTION *section) { pthread_mutex_lock(&section->mutex); }
-void LeaveCriticalSection(CRITICAL_SECTION *section) { pthread_mutex_unlock(&section->mutex); }
+void InitializeCriticalSection(CRITICAL_SECTION *) {}      // (it's made with its variable)
+void EnterCriticalSection(CRITICAL_SECTION *section) { section->mutex.lock(); }
+void LeaveCriticalSection(CRITICAL_SECTION *section) { section->mutex.unlock(); }
 
 DWORD GetEnvironmentVariableA(const char *name, char *text, DWORD size)
 {
-    const char *value = getenv(name);
+    const char *value = platform::os::environment(name);
     if (!value)
         return 0;
     if (strlen(value) >= size)
@@ -121,9 +117,9 @@ DWORD GetEnvironmentVariableA(const char *name, char *text, DWORD size)
 
 static void install()
 {
-    const char *path = getenv("E2150_TRACE");
+    const char *path = platform::os::environment("E2150_TRACE");
     if (path) {
-        g_trace = fopen(path, "wb");
+        g_trace = platform::os::open_stream(path, "wb");
         if (!g_trace)
             say("can't write the trace\n");
         trace_install();
@@ -175,9 +171,8 @@ void pictures_before_frame();           // pictures.cpp
 
 static double milliseconds()
 {
-    timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
+    using namespace std::chrono;
+    return duration<double, std::milli>(steady_clock::now().time_since_epoch()).count();
 }
 
 // MOON_DRAWN=MS: a level's picture is drawn once in so many milliseconds only. For the

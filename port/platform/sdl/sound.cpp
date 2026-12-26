@@ -3,6 +3,7 @@
 // (two channels at 48000 a second, floats of 32 bits), to compare with what comes out.
 #include "../error.h"
 #include "../sound.h"
+#include "../system.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,8 +46,8 @@ bool open_sound(int rate, GiveSound give, void *argument)
     }
     give_sound = give;
     give_argument = argument;
-    const char *name = getenv("MOON_SOUND_COPY");
-    copy = name ? fopen(name, "ab") : nullptr;
+    const char *name = os::environment("MOON_SOUND_COPY");
+    copy = name ? os::open_stream(name, "ab") : nullptr;
     SDL_AudioSpec form = {SDL_AUDIO_F32, 2, rate};
     stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &form, give_more, nullptr);
     if (!stream || !SDL_ResumeAudioStreamDevice(stream)) {

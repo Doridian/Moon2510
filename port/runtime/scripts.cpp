@@ -1,9 +1,9 @@
 // The scripts run (src/script.h): their code by eco_machine.h, their natives
 // by the table that their registration fills (src/scriptregister.cpp).
 #include "../platform/error.h"
+#include "../platform/system.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <link.h>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -59,26 +59,7 @@ const void *known_address(int cell)
 bool is_counted(const void *object)
 {
     enum { SAME_SLOT = 4 };
-    struct Program {
-        uintptr_t start = 0, end = 0;
-        Program()
-        {
-            dl_iterate_phdr([](dl_phdr_info *file, size_t, void *program) {
-                for (int i = 0; i < file->dlpi_phnum; i++) {        // (the first file is the program itself)
-                    const auto &part = file->dlpi_phdr[i];
-                    Program *all = (Program *)program;
-                    if (part.p_type != PT_LOAD)
-                        continue;
-                    uintptr_t start = file->dlpi_addr + part.p_vaddr;
-                    if (!all->start)
-                        all->start = start;
-                    all->end = start + part.p_filesz;
-                }
-                return 1;
-            }, this);
-        }
-    };
-    static const Program program;
+    static const platform::os::MemoryRange program = platform::os::program_in_memory();
     typedef const void *Slot;
     const Slot *table = *(const Slot *const *)object;
     if ((uintptr_t)table % sizeof(Slot) || (uintptr_t)table < program.start

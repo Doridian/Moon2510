@@ -1,6 +1,6 @@
 // What the port asks of the operating system (docs/PLATFORM.md, "The system"):
 // all there is, with an implementation for each system in a directory of its own
-// (linux/). It only does what it's told. The rules, such as the three drives and
+// (linux/, windows/). It only does what it's told. The rules, such as the three drives and
 // that a file takes its place only when it's whole, are its callers'.
 //
 // Paths are UTF-8, with "/" between the names, those given back too.
@@ -54,6 +54,8 @@ bool exists(const std::string &path);
 bool can_write(const std::string &path);                // the player may, if it's there
 bool is_link(const std::string &path);
 bool is_absolute(const std::string &path);
+// A path that somebody else wrote, the player or another program, as they are here
+std::string as_path(const std::string &given);
 // Whether a directory has this very name, its case too; what a link leads to may be gone
 bool has_name(const std::string &directory, const std::string &name);
 // All the names in a directory but "." and "..", in no order. False: it can't be read
@@ -111,6 +113,18 @@ void keep_crash_handlers();
 void put_back_crash_handlers();
 
 // --- the program ------------------------------------------------------------------
+
+// main's arguments in UTF-8, which they needn't be as it gets them
+void take_arguments(int *count, char ***arguments);
+// A variable of the environment in UTF-8, or null: for paths and names. getenv does for the rest
+const char *environment(const char *name);
+void set_environment(const char *name, const char *value);      // null: it goes
+
+// Where the program itself lies in memory, its constants with it: all of it can be read
+struct MemoryRange {
+    uintptr_t start, end;
+};
+MemoryRange program_in_memory();
 
 bool is_terminal(FILE *stream);
 void no_standard_input();               // from here on it's empty

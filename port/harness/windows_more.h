@@ -3,14 +3,14 @@
 #ifndef MOON_WINDOWS_MORE_H
 #define MOON_WINDOWS_MORE_H
 
-#include <pthread.h>
+#include <mutex>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
 
 struct CRITICAL_SECTION {
-    pthread_mutex_t mutex;
+    std::recursive_mutex mutex;
 };
 
 extern "C" {

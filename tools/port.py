@@ -7,7 +7,7 @@
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list.
   port.py link [--cxx g++] [--again] [--window sdl|headless]
-               [--harness] [--sanitize address]
+               [--harness] [--sanitize address] [--target windows]
         the program, build/lostsouls/port/<cxx>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
@@ -17,7 +17,10 @@
         else SDL3 makes it. --harness: the replay harness's
         probes in it (docs/REPLAY.md), moon2510-harness: E2150_TRACE,
         E2150_ORDERS_IN and E2150_SPEED as port/harness/play/ has them. --sanitize: with the
-        compiler's checks, in a directory of its own.
+        compiler's checks, in a directory of its own. --target windows: for
+        Windows, moon2510.exe in the directory of its compiler, by
+        MinGW-w64's GCC from `nix develop .#windows` (docs/PORT.md, "For
+        Windows"); without a window, a picture and a network game yet.
   port.py slots
         the vtables' slots as src/ declares them against the functions there
         (tools/port_slots.py): slots.tsv.
@@ -56,6 +59,7 @@ import objcache  # noqa: E402
 import port_layout  # noqa: E402
 import shaders  # noqa: E402
 import vulkan_headers  # noqa: E402
+import windows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "port"
@@ -66,6 +70,12 @@ class Done(NamedTuple):
     source: Path
     good: bool
     output: str
+
+
+def asked_of(cxx: str) -> str:
+    """The compiler that's asked for the original's layout (sizes_of, types_probe): the
+    one for Windows hasn't got the headers for i386."""
+    return "g++" if windows.made_by(cxx) else cxx
 
 
 def flags(cxx: str, original: bool = False) -> list[str]:
@@ -81,7 +91,9 @@ def flags(cxx: str, original: bool = False) -> list[str]:
         found += ["-mfpmath=387", "-msse3"]
     else:                               # floats computed as doubles, on any processor
         found.append("-ffp-eval-method=double")
-    if not original:                    # what most distributions' compilers do unasked: the tables' linking counts on it
+    if windows.made_by(cxx):            # bit fields where they are on Linux
+        found.append("-mno-ms-bitfields")
+    elif not original:                  # what most distributions' compilers do unasked: the tables' linking counts on it
         found.append("-fPIE")
     for line in (PORT / "flags.txt").read_text().splitlines():
         if not line or line.startswith("#"):
@@ -94,16 +106,28 @@ def flags(cxx: str, original: bool = False) -> list[str]:
     return found
 
 
-def own_flags(source: Path) -> list[str]:
+def own_flags(source: Path, cxx: str = "g++") -> list[str]:
     """What a file outside src/ takes more: where FreeType's headers are, or
     Vulkan's, and for the played games' (port/harness/play/) the rest of Windows' that they use."""
+    found = [f"-isystem{there / 'include'}"] if windows.made_by(cxx) and (there := windows.libraries()) else []
     if source.parent == ROOT / "src":
-        return []
+        return found
     if source.parent.name == "vulkan":
-        return [f"-isystem{vulkan()}"]
-    asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
+        return [*found, f"-isystem{vulkan()}"]
     more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "play" else []
+    if found:
+        return [*found, f"{found[0]}/freetype2", *more]
+    asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
     return [*asked.stdout.split(), *more]
+
+
+def all_flags(cxx: str, source: Path) -> list[str]:
+    """What a file of the program is compiled with. Windows' side of the platform layer
+    is the only one with the system's own windows.h, so it hasn't got ours."""
+    found = [*flags(cxx), *own_flags(source, cxx)]
+    if source.parent == PORT / "platform" / "windows":
+        found = [f for f in found if f not in (f"-I{PORT / 'include'}", "-include", "msvc.h")]
+    return found
 
 
 @functools.cache
@@ -140,6 +164,9 @@ SIDES = {
     "sdl": (["sdl/*.cpp"], ["-lSDL3", "-ldl"]),
 }
 QUIET = ["headless/ask.cpp", "headless/sound.cpp"]
+# What of the harness only Linux has, and the file that says so on Windows
+LINUX_ONLY = ["port/harness/natives.cpp", "port/harness/pages.cpp"]
+MISSING = "port/harness/windows/missing.cpp"
 
 
 # The replay harness in the native build (link --harness): what stands around the
@@ -167,19 +194,29 @@ COMPUTER_TOLD = ["_ZN6PartAi4tickEi", "_ZN6PartAi14order_buildingEiiii",
 NETS = {"hub": "port/net/hublink.cpp", "none": "port/net/nolink.cpp", "test": "port/net/testlink.cpp"}
 
 
-def net_of(harness: bool, net: str) -> str:
-    return net or ("test" if harness else "hub")
+def net_of(harness: bool, net: str, system: str = "linux") -> str:
+    # (Windows has neither the hub's library nor the tests' socket yet)
+    return net or ("none" if system == "windows" else "test" if harness else "hub")
 
 
-def sources(side: str = "headless", harness: bool = False, net: str = "") -> list[Path]:
+def sources(side: str = "headless", harness: bool = False, net: str = "", system: str = "linux") -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{pattern}" for pattern in
                (["sdl/window.cpp", *QUIET] if harness and side == "sdl" else SIDES[side][0])]
-    more = [*(HARNESS if harness else []), "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net)]]
-    render = ["port/render/*.cpp", f"port/render/{'vulkan' if vulkan() else 'without'}/*.cpp"]
-    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", "port/platform/linux/*.cpp",
+    on_windows = system == "windows"
+    more = [*(HARNESS if harness else []), *([MISSING] if harness and on_windows else []),
+            "port/net/session.cpp", "port/net/pages.cpp", NETS[net_of(harness, net, system)]]
+    # (Vulkan's surface is only made for Linux' windows yet)
+    render = ["port/render/*.cpp", f"port/render/{'vulkan' if not on_windows and vulkan() else 'without'}/*.cpp"]
+    left_out = {ROOT / one for one in (LINUX_ONLY if on_windows else [])}
+    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", f"port/platform/{system}/*.cpp",
                                 *render, *of_side, *more)
-            for s in sorted(ROOT.glob(pattern))]
+            for s in sorted(ROOT.glob(pattern)) if s not in left_out]
+
+
+def system_of(cxx: str) -> str:
+    """The directory in port/platform/ of the system a compiler makes programs for."""
+    return "windows" if windows.made_by(cxx) else "linux"
 
 
 def object_of(out: Path, source: Path) -> Path:
@@ -240,13 +277,13 @@ def compile_all(cxx: str, side: str = "headless", harness: bool = False, net: st
 
     def one(source: Path) -> Done:
         header = told.get(source)
-        words = [cxx, *flags(cxx), *own_flags(source), *(["-include", str(header)] if header else []),
+        words = [cxx, *all_flags(cxx, source), *(["-include", str(header)] if header else []),
                  *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", MAPPED]
         got = objcache.compile_gnu(building(), words, source, object_of(out, source))
         return Done(source, got.good, got.log)
 
     with ThreadPoolExecutor(game.JOBS) as pool:
-        done = list(pool.map(one, sources(side, harness, net)))
+        done = list(pool.map(one, sources(side, harness, net, system_of(cxx))))
     print(f"port: {cxx}: {building().end()}")
     return done
 
@@ -272,10 +309,11 @@ def cmd_compile(args: argparse.Namespace) -> int:
 
 # --- what's missing to link --------------------------------------------------------
 
-def nm(obj: Path) -> list[tuple[str, str]]:
+def nm(obj: Path, cxx: str = "g++") -> list[tuple[str, str]]:
     """(kind, symbol) for an object's names."""
-    lines = subprocess.run(["nm", str(obj)], capture_output=True, text=True, check=True).stdout.splitlines()
-    return [(c[-2], c[-1]) for c in (line.split() for line in lines)]
+    lines = subprocess.run([windows.tool(cxx, "nm"), str(obj)], capture_output=True, text=True, check=True).stdout.splitlines()
+    # (without those of Windows' objects that are a section's or the compiler's own: .refptr.g_tiles)
+    return [(c[-2], c[-1]) for c in (line.split() for line in lines) if not c[-1].startswith(".")]
 
 
 def source_named(file: str) -> Path:
@@ -286,6 +324,7 @@ def source_named(file: str) -> Path:
 def sizes_of(cxx: str, source: Path, names: list[str]) -> dict[str, int]:
     """The size that each of the original's globals has there, as a file declares it: an
     array of that size defined beside it, for nm to tell."""
+    host = asked_of(cxx)
     out = objects(cxx, original=True)
     probe, obj = (object_of(out, source).with_suffix(f".sizes.{kind}") for kind in ("cpp", "o"))
     while names:
@@ -293,7 +332,7 @@ def sizes_of(cxx: str, source: Path, names: list[str]) -> dict[str, int]:
         text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
         building().headers.forget(probe)
-        got = objcache.compile_gnu(building(), [cxx, *flags(cxx, original=True), *own_flags(source), "-w", MAPPED], probe, obj)
+        got = objcache.compile_gnu(building(), [host, *flags(host, original=True), *own_flags(source), "-w", MAPPED], probe, obj)
         if got.good:
             break
         # one whose size isn't known there (an array's of no given length)
@@ -315,7 +354,8 @@ def types_probe(cxx: str, source: Path, names: list[str], original: bool) -> Pat
     probe.write_text(f'#include "{source}"\n' + "".join(f"__typeof__({n}) *type_of_{n};\n" for n in names))
     whole = "-fstandalone-debug" if "clang" in cxx else "-femit-class-debug-always"
     building().headers.forget(probe)
-    got = objcache.compile_gnu(building(), [cxx, *flags(cxx, original), *own_flags(source), "-w", "-g", whole, MAPPED], probe, obj)
+    asked = asked_of(cxx) if original else cxx
+    got = objcache.compile_gnu(building(), [asked, *flags(asked, original), *own_flags(source, asked), "-w", "-g", whole, MAPPED], probe, obj)
     if not got.good:
         print(got.log[:1000])
         return None
@@ -462,6 +502,9 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int],
 
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
+    if wrong := windows.cannot_build(args.window, args.net) if windows.made_by(args.cxx) else "":
+        print(f"port: {wrong}")
+        return 1
     import port_facts
     import port_link
     done = compile_all(args.cxx, args.window, args.harness, args.net)
@@ -486,7 +529,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     users: dict[str, list[str]] = {}
     source_of = {object_of(out, d.source): d.source for d in done}
     with ThreadPoolExecutor(game.JOBS) as pool:
-        listed = list(pool.map(nm, objs))
+        listed = list(pool.map(lambda obj: nm(obj, args.cxx), objs))
     for obj, its in zip(objs, listed, strict=True):
         for kind, name in its:
             if kind == "U":
@@ -495,6 +538,9 @@ def cmd_link(args: argparse.Namespace) -> int:
                     users.setdefault(name, []).append(str(source_of[obj].relative_to(ROOT).with_suffix("")))
             elif kind != "w":
                 defined.add(name)
+    if windows.made_by(args.cxx):
+        with ThreadPoolExecutor(game.JOBS) as pool:
+            objs = list(pool.map(functools.partial(windows.with_weak_tables, args.cxx), objs, listed))
     wanted: dict[str, list[str]] = {}
     for name in sorted(set(users) - defined, key=port_link.by_address):
         for user in users[name]:
@@ -508,21 +554,29 @@ def cmd_link(args: argparse.Namespace) -> int:
                 sizes[name] = max(size, sizes.get(name, 0))
     object_first = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"OBJECT_FIRST (\w+)\(", names.source(f))}
-    program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
-                     + ("-hub" if args.harness and args.net == "hub" else ""))
+    on_windows = windows.made_by(args.cxx)
+    if on_windows and (taken := windows.names_taken(args.cxx, defined)):
+        print(f"port: Windows has functions of these names, port/include/windows_names.h is where ours get others: {' '.join(taken)}")
+        return 1
+    program = out / ("moon2510" + ("-headless" if args.window == "headless" and not on_windows else "") + ("-harness" if args.harness else "")
+                     + ("-hub" if args.harness and args.net == "hub" else "") + (".exe" if on_windows else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN]] if args.harness else []
     if gone := [name for name in [*ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN] if args.harness and name not in defined]:
         print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
         return 1
+    if on_windows:
+        libraries = [*sanitizing(), "-static", f"-L{windows.libraries()}/lib", "-lfreetype", "-lz", *windows.SYSTEM_LIBRARIES,
+                     f"-Wl,--stack,{windows.STACK}"]
     # -rdynamic is for the names in a crash's log. The game's globals aren't given out with
     # them: g_resource_load is GLib's too, which SDL's window borders (libdecor, GTK) then called
     private = out / "private.ver"
     private.write_text("{ local: g_*; };\n")
+    if not on_windows:
+        libraries = [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]]
     try:
         linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), object_first,
                                   layouts_of(args.cxx, wanted, sizes))
-        linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
-                          *os.environ.get("MOON_LDFLAGS", "").split()], program)
+        linker.link(objs, [*libraries, *wrapped, *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except (port_link.LinkError, port_facts.FactsError) as e:
         print(f"port: {e}")
         return 1
@@ -537,7 +591,7 @@ def cmd_link(args: argparse.Namespace) -> int:
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():
         print(f"{len(texts):6d} {kind}")
-    if net_of(args.harness, args.net) == "hub":
+    if net_of(args.harness, args.net, system_of(args.cxx)) == "hub":
         import hub
         return 0 if hub.library(out) else 1
     return 0
@@ -596,10 +650,16 @@ def main() -> int:
         if name == "link":
             sub.add_argument("--again", action="store_true", help="as without it: only what changed is compiled")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
-            sub.add_argument("--window", choices=SIDES, default="sdl")
+            sub.add_argument("--window", choices=SIDES, default="", help="sdl, but for Windows, which has only headless yet")
             sub.add_argument("--harness", action="store_true")
             sub.add_argument("--net", choices=NETS, default="", help="what's behind port/net/link.h (NETS)")
+            sub.add_argument("--target", choices=("linux", "windows"), default="linux")
     args = parser.parse_args()
+    if args.command == "link" and args.target == "windows":
+        args.cxx = windows.CXX
+        args.window = args.window or "headless"
+    elif args.command == "link":
+        args.window = args.window or "sdl"
     heavy.take(f"port.py {args.command}", heavy.BUILD)
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
 

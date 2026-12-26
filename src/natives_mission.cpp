@@ -17,6 +17,9 @@
 #include "keys.h"
 #include "missionflags.h"
 
+// (declared before it's written: port/include/windows_names.h only renames it then)
+extern "C" void SetTimer(Mission *mission, int timer, int ticks);
+
 // The natives' names, for their error reports
 extern "C" const char g_get_world_num_name[];  // GetWorldNum
 extern "C" const char g_set_timer_name[];  // SetTimer

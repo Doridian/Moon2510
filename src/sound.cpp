@@ -17,7 +17,6 @@
 #include <msacm.h>
 #include <dsound.h>
 #include <math.h>
-#include <io.h>
 #include <stdlib.h>
 #include <string.h>
 #include "arrays.h"
@@ -279,8 +278,8 @@ extern "C" int g_game_state;            // src/gamestate.h: from GAME_NONE on no
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];  // the clouds: how thick it falls
 
 // The C runtime's _beginthreadex
-extern "C" unsigned long begin_thread(void *, unsigned, unsigned (*start)(void *),
-                                      void *argument, unsigned, unsigned *id);
+extern "C" uintptr_t begin_thread(void *, unsigned, unsigned (*start)(void *), void *argument,
+                                  unsigned, unsigned *id);
 extern "C" void mix_without_mmx();
 extern "C" int fill_mixed_buffer();
 extern "C" void mix_called(DWORD *out, unsigned count);
@@ -1236,13 +1235,13 @@ extern "C" int play_track_next(const char *file)
     if (g_track_volume) {
         ByteText path;
         find_file_path(&path, file);
-        _finddata_t found;
-        long search = _findfirst((char *)path.chars(), &found);
-        if (search == -1) {
+        WIN32_FIND_DATAA found;
+        HANDLE search = FindFirstFileA((char *)path.chars(), &found);
+        if (search == INVALID_HANDLE_VALUE) {
             path.release();
             return 0;
         }
-        _findclose(search);
+        FindClose(search);
         lock_channels();
         g_track_file.assign(file);
         g_track_to_stop = 1;

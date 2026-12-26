@@ -65,7 +65,7 @@ std::vector<std::string> steam_installs(const std::string &home, int app)
         add(&libraries, own);
         for (const Pair &pair : read_pairs(own + "/steamapps/libraryfolders.vdf"))
             if (names_library(pair))
-                add(&libraries, pair.value);
+                add(&libraries, os::as_path(pair.value));
     }
     for (const std::string &library : libraries) {
         std::string apps = library + "/steamapps/";
