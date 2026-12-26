@@ -94,6 +94,12 @@ bool read_wave(const std::vector<uint8_t> &file, Wave *wave, std::string *why)
     return false;
 }
 
+static bool wanted_at_all = true;
+
+void use_own_sounds(bool wanted) { wanted_at_all = wanted; }
+
+bool own_sounds_wanted() { return wanted_at_all; }
+
 // --- those there are ---------------------------------------------------------------------
 
 static std::string lower(std::string text)

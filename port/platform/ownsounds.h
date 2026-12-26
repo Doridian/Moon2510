@@ -29,6 +29,10 @@ struct Wave {
 // made one), a usual rate from 8000 to 192000. False: it isn't, and why
 bool read_wave(const std::vector<uint8_t> &file, Wave *wave, std::string *why);
 
+// Whether they're looked for as the game starts its sound: yes, unless it's said before
+void use_own_sounds(bool wanted);
+bool own_sounds_wanted();
+
 class OwnSounds {
 public:
     explicit OwnSounds(const char *directory);  // one of the game's paths (files.h)

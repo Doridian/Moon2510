@@ -10,7 +10,6 @@
 #include "clock.h"
 #include "error.h"
 #include "ownsounds.h"
-#include "settings.h"
 #include "sound.h"
 #include "track.h"
 #include <windows.h>
@@ -134,12 +133,7 @@ void give_samples(void *, float *samples, int frames) { mixer->mix(samples, fram
 // The player's own sounds looked for, unless they're switched off (--own-sounds, port/runtime/main.cpp)
 void find_own_sounds()
 {
-    char root[256];
-    LoadStringA(0, 0x1f00, root, sizeof root);
-    platform::Setting off;
-    if (own_sounds
-        || (platform::read_setting(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(), "NoOwnSounds", &off)
-            && off.number))
+    if (own_sounds || !platform::own_sounds_wanted())
         return;
     own_sounds = new platform::OwnSounds("U:\\Sounds");
     if (own_sounds->count())

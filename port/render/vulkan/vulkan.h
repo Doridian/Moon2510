@@ -53,7 +53,7 @@ struct Submission {
 class VulkanDevice : public Device {
 public:
     ~VulkanDevice() override;
-    bool open(std::string *why);
+    bool open(std::string *why, bool only_card);
 
     std::string name() override;
     bool checked() override { return checks; }
@@ -73,7 +73,7 @@ private:
     // start.cpp
     bool make_instance(std::string *why);
     bool make_surface(std::string *why);
-    bool choose_card(std::string *why);
+    bool choose_card(std::string *why, bool only_card);
     bool make_device();
     bool make_layouts();
     bool make_samplers();
