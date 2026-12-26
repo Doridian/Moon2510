@@ -9,7 +9,7 @@ on:
 
 jobs:
   selftest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04            # its g++ tells of the classes' tables (tools/port_facts.py form)
     steps:
       - uses: actions/checkout@v7
       - name: Nothing of the game in the repository, the tools parse
