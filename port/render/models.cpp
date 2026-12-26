@@ -14,6 +14,7 @@
 #undef min
 #undef max
 
+extern "C" int g_image_over_view;        // how deep the snow is
 extern "C" float g_mouse_screen_x;
 extern "C" float g_mouse_screen_y;
 // src/meshproject.cpp's
@@ -34,6 +35,8 @@ bool is_wanted()
 struct Kept {
     uint32_t model;                     // keep_model's, 0: the card has no room for it
     float least[3], most[3];            // the box about its corners
+    uint32_t snow;                      // the faces that snow lies on, made as the first falls; 0: none
+    bool snow_is_made;
 };
 std::unordered_map<const MeshNode *, Kept> kept;
 
@@ -65,42 +68,85 @@ void drop_gone()
         auto found = kept.find(node);
         if (found == kept.end())
             continue;
-        if (found->second.model)
-            drop_model(found->second.model);
+        for (uint32_t model : {found->second.model, found->second.snow})
+            if (model)
+                drop_model(model);
         kept.erase(found);
     }
 }
 
-Kept keep(const MeshNode *node)
+std::vector<ModelCorner> corners_of(const MeshNode *node)
 {
-    Kept made = {0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}};
     std::vector<ModelCorner> corners(node->vertices);
     for (unsigned i = 0; i < node->vertices; i++) {
         const FourVertices &four = node->elements[i >> 2];
         for (int axis = 0; axis < 3; axis++) {
-            float at = four.positions[axis][i & 3];
-            corners[i].place[axis] = at;
+            corners[i].place[axis] = four.positions[axis][i & 3];
             corners[i].normal[axis] = four.normals[axis][i & 3];
-            made.least[axis] = std::min(made.least[axis], at);
-            made.most[axis] = std::max(made.most[axis], at);
         }
         corners[i].in_texture[0] = four.u[i & 3];
         corners[i].in_texture[1] = four.texture_v[i & 3];
     }
+    return corners;
+}
+
+// Its faces that have the flag, on the card. False: they can't be; a model of 0: it has none
+bool keep_faces(const MeshNode *node, const std::vector<ModelCorner> &corners, int flag, uint32_t *model)
+{
     std::vector<uint32_t> indices;
+    *model = 0;
     for (int i = 0; i < node->faces.count; i++) {
         const MeshFace &face = node->faces.elements[i];
-        if (!(face.face_flags & FACE_DRAWN))
+        if (!(face.face_flags & flag))
             continue;
         for (int corner : {0, 2, 1}) {      // (a mesh's have their corners the other way round)
             if (face.vertices[corner] >= node->vertices)
-                return made;            // (such a one is left to the original's way)
+                return false;           // (such a one is left to the original's way)
             indices.push_back(face.vertices[corner]);
         }
     }
-    if (!indices.empty())
-        made.model = keep_model(corners.data(), (uint32_t)corners.size(), indices.data(), (uint32_t)indices.size());
+    if (indices.empty())
+        return true;
+    *model = keep_model(corners.data(), (uint32_t)corners.size(), indices.data(), (uint32_t)indices.size());
+    return *model != 0;
+}
+
+Kept keep(const MeshNode *node)
+{
+    Kept made = {0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, 0, false};
+    std::vector<ModelCorner> corners = corners_of(node);
+    for (const ModelCorner &corner : corners)
+        for (int axis = 0; axis < 3; axis++) {
+            made.least[axis] = std::min(made.least[axis], corner.place[axis]);
+            made.most[axis] = std::max(made.most[axis], corner.place[axis]);
+        }
+    keep_faces(node, corners, FACE_DRAWN, &made.model);
     return made;
+}
+
+// The faces that snow lies on, by themselves: their corners are the node's, so they come to
+// lie exactly on it, but the texture is laid on them from above
+bool keep_snow(const MeshNode *node, Kept *of_node)
+{
+    if (of_node->snow_is_made)
+        return true;
+    std::vector<ModelCorner> corners = corners_of(node);
+    for (ModelCorner &corner : corners)
+        for (int axis = 0; axis < 2; axis++)
+            corner.in_texture[axis] = corner.place[axis] * g_texture_scale;
+    of_node->snow_is_made = keep_faces(node, corners, FACE_LOOKS_UP, &of_node->snow);
+    return of_node->snow_is_made;
+}
+
+// Now, or with the kept faces if it's partly clear
+void draw_or_keep(uint32_t model, const ModelPlace &place, Texture *texture, int image)
+{
+    if (texture->texture_flags & TEXTURE_HAS_ALPHA) {
+        kept_models.push_back({model, place, texture, image, g_kept_face_count});
+        return;
+    }
+    texture->use(image, 0x1000);
+    draw_model(model, place);
 }
 
 // Whether all of a node is where the original's way would leave no face out
@@ -154,7 +200,7 @@ render::ObjectsDrawn::~ObjectsDrawn()
     draws_objects = false;              // (the scene stays for the kept ones, which are drawn in the same view)
 }
 
-bool render::draw_on_card(const MeshNode *node)
+bool render::draw_on_card(const MeshNode *node, Texture *snow)
 {
     if (!draws_objects || !node->vertices || !node->faces.count)
         return false;
@@ -169,16 +215,13 @@ bool render::draw_on_card(const MeshNode *node)
         return false;
     ModelPlace place;
     moon_model_place(node, &place);
-    if (!is_plain_to_see(found->second, place))
+    if (!is_plain_to_see(found->second, place) || (snow && !keep_snow(node, &found->second)))
         return false;
     g_triangles_asked += node->faces.count;
     g_triangles_drawn += node->faces.count;     // (which of them face away only the card knows)
-    if (flags & TEXTURE_HAS_ALPHA) {
-        kept_models.push_back({found->second.model, place, node->texture, g_texture_image_index, g_kept_face_count});
-        return true;
-    }
-    node->texture->use(g_texture_image_index, 0x1000);
-    draw_model(found->second.model, place);
+    draw_or_keep(found->second.model, place, node->texture, g_texture_image_index);
+    if (snow && found->second.snow)
+        draw_or_keep(found->second.snow, place, snow, g_image_over_view);
     return true;
 }
 

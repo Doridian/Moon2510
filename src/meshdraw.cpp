@@ -147,8 +147,7 @@ unsigned GeometryMesh::draw(MapObject *object)
             && !(node->texture->texture_flags
                  & (TEXTURE_HAS_ALPHA | TEXTURE_MOVES | TEXTURE_MOVES_BY_QUARTERS))
             && !node->texture->second_mask;
-        // (the snow has to lie exactly on the faces, so both are drawn the same way)
-        if (snowed || !render::draw_on_card(node)) {
+        if (!render::draw_on_card(node, snowed ? g_mesh_snow_texture : 0)) {
             if (g_project_vertices(node))
                 under_mouse |= g_mouse_on_faces(&node->faces);
             g_draw_faces(node->texture, &node->faces, FACE_DRAWN);

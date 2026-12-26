@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 class MeshNode;
+class Texture;
 
 namespace render {
 
@@ -31,7 +32,8 @@ public:
 // A node drawn by the card, where g_node_to_map says. False: nothing was done, and the
 // original's way has to do it: a node that lies on the picture's edge, or that the pointer
 // may be on. One that's partly clear waits for draw_kept_models, as its faces would
-bool draw_on_card(const MeshNode *node);
+// Snow: the texture that then lies on its faces that look up, or 0
+bool draw_on_card(const MeshNode *node, Texture *snow);
 
 // Those that wait, of before so many faces were kept (g_kept_face_count): they're drawn in one
 // order with the faces that the original's way keeps
