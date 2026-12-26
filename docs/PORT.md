@@ -125,18 +125,31 @@ says which).
   still" while its frames went on is another player's or the network.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
   `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
-  "Vulkan"): what's asked for is kept for the next time.
-  Without any the picture is the largest usual size that leaves the monitor
-  some room, or the monitor's own over the whole screen. The window can be
-  made any size: the picture keeps its own, and is drawn as large as fits.
+  "Vulkan"): what's asked for counts for that run and isn't saved. The game's
+  options have the same under "Video", in the main menu too, and save it
+  (`port/runtime/display.cpp`, `optionpages.cpp`): it's in force at once, and
+  another size, renderer or full screen goes back by itself after 15 seconds
+  unless the player keeps it. A value in the file that can't be is as if it
+  weren't there. The page works during a game, too: a game alone waits behind
+  it, a network game goes on. `tools/option_pages.py` clicks through the
+  options, by parts: in the menu, in a skirmish, a mission and a network game.
+  Without a size the picture is nine tenths of the monitor each way, in its
+  shape, or all of it over the whole screen; the monitor is the one the window
+  comes up on. The window can be made any size: the picture keeps its own, and
+  is drawn as large as fits. Without a frame rate it's the monitor's, in steps of 20
+  and at least 60, also when the window goes to another monitor. The pictures behind the menus are made for 4:3:
+  on a wider screen their lower part is cut off (`background.cpp`).
+- The keys page finds commands by a part of their name or by a key's name in
+  its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
+  that had another command says which one lost it.
 - Alt and return goes to the whole screen and back. The mouse is held while
   the window has the keyboard: control, alt and G lets it go until a button
   is pressed in the window, and alt and tab does too. It moves as far as the
   desktop's does (the original goes by the picture's width). Closing the
   window ends the game.
-- There are 60 frames a second: the original's 20, which it counts in many
+- There are 60 frames a second or more: the original's 20, which it counts in many
   places (panels that slide, marks that blink, water, rain, how fast the mouse
-  turns a view), and two between each two of them that only show the cameras
+  turns a view), and at 60 two between each two of them that only show the cameras
   and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
   without those.
 - Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
@@ -650,7 +663,10 @@ The program is built from `port/platform/*.cpp` and one of two directories
   window with `headless/`'s sound and message boxes.
 
 A player's first settings, which the original's own setup program leaves, are
-written at the first start (`port/runtime/main.cpp`): 1024 by 768, OpenGL.
+written at the first start (`port/runtime/main.cpp`); docs/PLATFORM.md says what
+became of each. What the player hasn't chosen isn't written but found at each start
+(`port/runtime/display.cpp`): Vulkan on a graphics card that has it, else OpenGL; the
+size by the monitor; and as many frames a second as the monitor shows.
 
 Over them come `game_input.cpp` and `game_sound.cpp`, which define the
 functions of the three files left out, and `windows_*.cpp`, the functions of
@@ -825,6 +841,20 @@ are: whoever has "Black" from before finds the other on the options' page
 Graphics. It's only in the picture: nothing that's played reads it.
 `MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
 
+**The landscapes' light.** Two slips of the original's are mended, only in the picture:
+
+- A landscape's light file is read to its end, so that its rain, snow and fog count
+  (docs/FORMATS.md, "The landscapes' light"). None of the game's own landscapes changes by
+  it, but those of mods can now have a fog of their own.
+- The ground under water gets the light that the things standing on it get
+  (`src/opengl.cpp`, `LIGHT`): with the depth the sun's light goes away from the sun's, and
+  the light everywhere from that. The original takes both off the light everywhere, so the
+  bed turns black too soon where the sun is low or behind a slope.
+
+`MOON_ORIGINAL_LOOK=1` leaves both as they were, to compare (`original_look`,
+`src/port.h`), and `MOON_ORIGINAL_PIXELS=1` does too, so `--frames` compares with the
+original as before.
+
 **Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
 texture's smaller levels and never looks at them, so what's drawn smaller than
 its texture is noisy. The port blends the two nearest levels (`set_filter` in
@@ -875,8 +905,7 @@ windows' places are compared (`tools/port_replay.py` sets it for them).
 
 ### Vulkan
 
-`--renderer vulkan` (kept for the next time, like the others; `--renderer
-opengl` goes back) draws with the port's own renderer, `port/render/`. It takes
+`--renderer vulkan`, or "Renderer" in the game's options, draws with the port's own renderer, `port/render/`. It takes
 Glide's place among the game's three: the setting `RendererType` is 2, and the
 three functions of Glide's that the game calls are ours. Without a Vulkan 1.3
 driver the log says why, and OpenGL draws.

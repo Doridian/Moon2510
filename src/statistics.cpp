@@ -104,7 +104,8 @@ int BackgroundWindow::make_background(const RECT *where, int picture, int other,
         }
     }
     ByteText file;
-    shown->make_image_by_byte_name(resource_name(&file, 0x1607, g_empty_text, picture), 0x90000032, 0xd8f3,
+    shown->make_image_by_byte_name(resource_name(&file, 0x1607, g_empty_text, picture), 0x90000032,
+                                   SHOWN_PART(0xd8f3, where),
                                    where,
                                    this, 0xffff);
     file.release();

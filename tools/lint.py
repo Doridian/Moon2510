@@ -14,9 +14,15 @@ are counted in config/lint-baseline.tsv, which may only shrink.
         renaming is no finding. --all: also the ones that the baseline has. --quick, for CI:
         without clang's analyzer for those of src/'s files that are as on main.
   lint.py baseline [PART...]  the baseline written again, as far as it
-        shrinks. --grow: also where it grows, which wants a reason in the commit;
-        --most: the larger number of both, for another compiler's findings
-        beside this one's (a newer g++ warns of other things)
+        shrinks. g++'s findings only shrink in files that differ from main:
+        CI's older g++ has some that a newer one doesn't. --grow: also where it
+        grows, which wants a reason in the commit; --most: the larger number of
+        both, for another compiler's findings beside this one's
+  lint.py share K/N [PART...] looks only at every Nth of the C++ files, from the
+        Kth on, and keeps what's found there (MOON_CACHE), for a check that
+        then takes no time: CI's jobs side by side. --quick as above
+  lint.py wide [COMMIT]       "wide" if what differs from main (or a commit) has
+        more C++ files looked at again than one job of CI's does soon, by the headers it touches
   lint.py shrunk COMMIT       the baseline against a commit's: fails if any
         check has more findings in all now (moving them to another file is fine)
 
@@ -36,6 +42,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -137,6 +144,9 @@ def headers() -> objcache.Headers:
     return objcache.Headers()
 
 
+LOOKED: list[Path] = []                 # at which a compiler looked anew
+
+
 def remembered(source: Path, command: Sequence[str], identity: str, run: Callable[[], list[Finding]]) -> list[Finding]:
     """run's findings for a source, or those from before if it's made of the same."""
     cache = objcache.shared()
@@ -146,23 +156,29 @@ def remembered(source: Path, command: Sequence[str], identity: str, run: Callabl
     forced = [b for a, b in zip(command, command[1:]) if a == "-include"]
     inputs = headers().inputs(source, looks, [*command, identity], forced)
     if cache is None or inputs.key is None:
+        LOOKED.append(source)
         return run()
     key = objcache.sha(b"moon2510 lint 1" + inputs.key.encode())
     if kept := cache.get(key):
         return [Finding(*row) for row in json.loads(kept.log)]
+    LOOKED.append(source)
     found = run()
     if headers().unchanged(inputs):
         cache.put(key, objcache.Kept(json.dumps(found), b""))
     return found
 
 
-def together(one: Callable[[Path], list[Finding]]) -> list[Finding]:
+Share = tuple[int, int]                 # which, of how many
+ALL: Share = (1, 1)
+
+
+def together(one: Callable[[Path], list[Finding]], share: Share) -> list[Finding]:
     """The files' findings; one in a header counts once, however many include it."""
     with ThreadPoolExecutor(game.JOBS) as pool:
-        return list(dict.fromkeys(f for found in pool.map(one, sources()) for f in found))
+        return list(dict.fromkeys(f for found in pool.map(one, sources()[share[0] - 1::share[1]]) for f in found))
 
 
-def tidy(quick: bool = False) -> list[Finding]:
+def tidy(quick: bool = False, share: Share = ALL) -> list[Finding]:
     """quick: the analyzer, which takes two thirds of the time, leaves out those of
     src/'s files that are as on main."""
     program = tool("clang-tidy")
@@ -182,10 +198,10 @@ def tidy(quick: bool = False) -> list[Finding]:
                 raise Failed(f"clang-tidy, {source.relative_to(ROOT)}: {done.stderr[-1000:]}")
             return found
         return remembered(source, command, configs, run)
-    return together(one)
+    return together(one, share)
 
 
-def gcc() -> list[Finding]:
+def gcc(share: Share = ALL) -> list[Finding]:
     def one(source: Path) -> list[Finding]:
         command = ["g++", *words("g++", source), "-S", "-o", "/dev/null", str(source)]
 
@@ -197,7 +213,7 @@ def gcc() -> list[Finding]:
                 raise Failed(f"g++, {source.relative_to(ROOT)}: {done.stderr[-1000:]}")
             return [f._replace(check="gcc" + f.check.removeprefix("warning")) for f in found]
         return remembered(source, command, "gcc", run)
-    return together(one)
+    return together(one, share)
 
 
 # --- the others --------------------------------------------------------------------
@@ -289,9 +305,9 @@ def moved(known: Counter[Key], counts: Counter[Key]) -> Counter[Key]:
     return out
 
 
-def changed_lines() -> dict[str, set[int]]:
+def changed_lines(since: str = "") -> dict[str, set[int]]:
     """{file: its lines that differ from main's}, to show those first."""
-    base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    base = since or subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
     said = subprocess.run(["git", "diff", "-U0", base or "HEAD"], cwd=ROOT, capture_output=True, text=True, errors="replace", check=False).stdout
     out: dict[str, set[int]] = {}
     file = ""
@@ -308,6 +324,8 @@ def cmd_check(parts: list[str], everything: bool, quick: bool) -> int:
     fewer: Counter[str] = Counter()
     touched = changed_lines()
     for part in parts:
+        start = time.monotonic()
+        LOOKED.clear()
         found = sorted(tidy(quick) if part == "tidy" else PARTS[part]())
         counts = Counter((f.check, f.file) for f in found)
         known = moved(baseline(), counts)
@@ -328,7 +346,9 @@ def cmd_check(parts: list[str], everything: bool, quick: bool) -> int:
         gone = sum(n - counts[key] for key, n in known.items() if part_of(*key) == part and n > counts[key])
         if gone and not (quick and part == "tidy"):
             fewer[part] = gone
-        print(f"lint: {part}: {f'{new} NEW, ' if new else ''}{len(found) - new} known")
+        print(f"lint: {part}: {f'{new} NEW, ' if new else ''}{len(found) - new} known"
+              + (f"; {len(LOOKED)} of {len(sources())} files looked at anew" if part in ("tidy", "gcc") else "")
+              + f", {time.monotonic() - start:.0f} s")
         bad += new
     if fewer and not bad:
         print(f"lint: {sum(fewer.values())} fewer than the baseline has ({', '.join(fewer)}): tools/lint.py baseline writes it again")
@@ -343,6 +363,7 @@ def cmd_baseline(parts: list[str], grow: bool, most: bool) -> int:
     known = baseline()
     out: Counter[Key] = Counter({key: n for key, n in known.items() if part_of(*key) not in parts})
     grown = 0
+    touched = changed_lines()
     for part in parts:
         counts = Counter((f.check, f.file) for f in PARTS[part]())
         old = Counter({key: n for key, n in moved(known, counts).items() if part_of(*key) == part})
@@ -351,12 +372,51 @@ def cmd_baseline(parts: list[str], grow: bool, most: bool) -> int:
         elif grow:
             out |= counts
         else:
+            if part == "gcc":           # (what this g++ doesn't say, CI's may)
+                counts |= Counter({key: n for key, n in old.items() if key[1] not in touched})
             out |= counts & old
             grown += sum((counts - old).values())
     BASELINE.write_text(HEAD + "".join(f"{check}\t{file}\t{n}\n" for (check, file), n in sorted(out.items()) if n > 0))
     print(f"lint: {sum(out.values())} findings in the baseline, {sum(known.values())} before"
           + (f"; {grown} new ones are not in it" if grown else ""))
     return grown > 0
+
+
+def cmd_share(share: str, parts: list[str], quick: bool) -> int:
+    """No verdict: a header's findings are only all there with every file's."""
+    which, of = map(int, share.split("/"))
+    if not 1 <= which <= of:
+        raise Failed(f"no such share: {share}")
+    if objcache.shared() is None:
+        raise Failed("share keeps what it finds, but nothing is kept (MOON_CACHE)")
+    if "tidy" in parts:
+        tidy(quick, (which, of))
+    if "gcc" in parts:
+        gcc((which, of))
+    print(f"lint: share {share}, {len(sources()[which - 1::of])} files; looked at anew: {len(LOOKED)}, for {' and '.join(p for p in parts if p in ('tidy', 'gcc'))}")
+    return 0
+
+
+WIDE = 60                               # files: some two minutes of one of GitHub's machines
+
+
+def cmd_wide(since: str) -> int:
+    """By names alone, so that it needs no compiler: every file that takes a header that
+    was touched, itself or by another; and all, if how they're looked at has changed."""
+    touched = set(changed_lines(since))
+    everything = re.compile(r"(?:.*/)?\.clang-tidy|tools/(?:lint|port|objcache)\.py|port/(?:flags\.txt|include/.*)|uv\.lock|\.github/workflows/ci\.yml")
+    if any(everything.fullmatch(f) for f in touched):
+        print("wide")
+        return 0
+    files = tracked("*.cpp", "*.h", "*.hpp")
+    takes = {f: {Path(name).name.lower() for name in re.findall(r'^\s*#\s*include\s+"([^"]+)"', f.read_text(errors="replace"), re.M)} for f in files}
+    names = {Path(f).name.lower() for f in touched if f.endswith((".h", ".hpp"))}
+    while more := {f.name.lower() for f, its in takes.items() if f.suffix != ".cpp" and its & names} - names:
+        names |= more
+    again = {f for f, its in takes.items() if f.suffix == ".cpp" and (its & names or str(f.relative_to(ROOT)) in touched)}
+    print("wide" if len(again) > WIDE else "narrow")
+    print(f"lint: {len(again)} files to look at again", file=sys.stderr)
+    return 0
 
 
 def cmd_shrunk(commit: str) -> int:
@@ -381,17 +441,22 @@ def cmd_shrunk(commit: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    parser.add_argument("words", nargs="*", metavar="WORD", help="check (default), baseline or shrunk, then parts")
+    parser.add_argument("words", nargs="*", metavar="WORD", help="check (default), baseline, share, wide or shrunk, then parts")
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--grow", action="store_true")
     parser.add_argument("--most", action="store_true")
     args = parser.parse_args()
-    command = args.words.pop(0) if args.words and args.words[0] in ("check", "baseline", "shrunk") else "check"
+    command = args.words.pop(0) if args.words and args.words[0] in ("check", "baseline", "share", "wide", "shrunk") else "check"
     if command == "shrunk":
         if len(args.words) != 1:
             parser.error("shrunk takes one commit")
         return cmd_shrunk(args.words[0])
+    if command == "wide":
+        return cmd_wide(args.words[0] if args.words else "")
+    share = args.words.pop(0) if command == "share" and args.words else ""
+    if command == "share" and not re.fullmatch(r"\d+/\d+", share):
+        parser.error("share takes which of how many: 1/4")
     if unknown := set(args.words) - set(PARTS):
         parser.error(f"no such part: {', '.join(sorted(unknown))}")
     parts = args.words or list(PARTS)
@@ -400,6 +465,8 @@ def main() -> int:
     if {"tidy", "gcc"} & set(parts):
         heavy.take("lint", heavy.LINT)
     try:
+        if share:
+            return cmd_share(share, parts, args.quick)
         return cmd_check(parts, args.all, args.quick) if command == "check" else cmd_baseline(parts, args.grow, args.most)
     except Failed as e:
         print(f"lint: {e}", file=sys.stderr)

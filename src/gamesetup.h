@@ -205,6 +205,9 @@ struct SessionPlayer {
     {
         name.buffer = 0;
         name.init();
+#ifdef PORT                                 // a guest has the host's players from here: not what the stack had
+        player_flags = 0;
+#endif
     }
     __forceinline ~SessionPlayer()
     {

@@ -9,6 +9,7 @@ ours sends (port/tests/attacks/, docs/NETPLAY.md, "What's checked").
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -56,7 +57,7 @@ def main() -> int:
     bad = 0
     for name in args.names:
         bad |= subprocess.run(["nice", "-n", "10", str(program), name, *(["--story"] if args.story else [])], check=False,
-                              env={"ASAN_OPTIONS": "detect_leaks=0", "UBSAN_OPTIONS": "halt_on_error=1"}).returncode
+                              env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0", "UBSAN_OPTIONS": "halt_on_error=1"}).returncode
     return bad
 
 
