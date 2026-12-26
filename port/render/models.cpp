@@ -41,7 +41,18 @@ std::mutex gone_lock;
 std::vector<const MeshNode *> gone;     // nodes that went since the last frame
 
 bool draws_objects;                     // and by the card, as far as it can
-ModelScene scene;
+ModelScene scene;                       // the last one's, which the models kept for later need too
+
+// A partly clear node, kept until all that's behind it is drawn
+struct KeptModel {
+    uint32_t model;
+    ModelPlace place;
+    Texture *texture;
+    int image;
+    int before_face;                    // it comes before this one of the kept faces
+};
+std::vector<KeptModel> kept_models;
+size_t kept_drawn;                      // how many of them have been
 
 void drop_gone()
 {
@@ -132,6 +143,7 @@ render::ObjectsDrawn::ObjectsDrawn()
     draws_objects = g_project_vertices == g_project_near_lights && g_shade_smoothly;
     if (!draws_objects)
         return;
+    drop_kept_models();                 // (there are none, unless a view's weren't drawn)
     moon_model_scene(&scene);
     draws_objects = scene.cell_count > 0;
     set_scene(&scene, moon_model_cells(), (uint32_t)scene.cell_count);
@@ -139,9 +151,7 @@ render::ObjectsDrawn::ObjectsDrawn()
 
 render::ObjectsDrawn::~ObjectsDrawn()
 {
-    if (draws_objects)
-        set_scene(nullptr, nullptr, 0);
-    draws_objects = false;
+    draws_objects = false;              // (the scene stays for the kept ones, which are drawn in the same view)
 }
 
 bool render::draw_on_card(const MeshNode *node)
@@ -149,7 +159,7 @@ bool render::draw_on_card(const MeshNode *node)
     if (!draws_objects || !node->vertices || !node->faces.count)
         return false;
     DWORD flags = node->texture->texture_flags;
-    if (flags & TEXTURE_HAS_ALPHA || (flags & TEXTURE_IS_UNLIT && !g_draws_unlit_faces))
+    if (flags & TEXTURE_IS_UNLIT && !g_draws_unlit_faces)
         return false;
     Timed timed(Part::ModelsOnCard);
     auto found = kept.find(node);
@@ -163,9 +173,31 @@ bool render::draw_on_card(const MeshNode *node)
         return false;
     g_triangles_asked += node->faces.count;
     g_triangles_drawn += node->faces.count;     // (which of them face away only the card knows)
+    if (flags & TEXTURE_HAS_ALPHA) {
+        kept_models.push_back({found->second.model, place, node->texture, g_texture_image_index, g_kept_face_count});
+        return true;
+    }
     node->texture->use(g_texture_image_index, 0x1000);
     draw_model(found->second.model, place);
     return true;
+}
+
+bool render::draw_kept_models(int before_face)
+{
+    if (kept_drawn == kept_models.size() || kept_models[kept_drawn].before_face > before_face)
+        return false;
+    for (; kept_drawn < kept_models.size() && kept_models[kept_drawn].before_face <= before_face; kept_drawn++) {
+        const KeptModel &next = kept_models[kept_drawn];
+        next.texture->use(next.image, 0x1000);
+        draw_model(next.model, next.place);
+    }
+    return true;
+}
+
+void render::drop_kept_models()
+{
+    kept_models.clear();
+    kept_drawn = 0;
 }
 
 void render::forget_node(const MeshNode *node)
@@ -179,4 +211,5 @@ void render::forget_node(const MeshNode *node)
 void render::forget_models()
 {
     kept.clear();
+    drop_kept_models();
 }

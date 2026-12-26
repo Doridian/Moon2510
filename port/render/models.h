@@ -29,9 +29,14 @@ public:
 };
 
 // A node drawn by the card, where g_node_to_map says. False: nothing was done, and the
-// original's way has to do it: a node that's partly clear, that lies on the picture's
-// edge, or that the pointer may be on
+// original's way has to do it: a node that lies on the picture's edge, or that the pointer
+// may be on. One that's partly clear waits for draw_kept_models, as its faces would
 bool draw_on_card(const MeshNode *node);
+
+// Those that wait, of before so many faces were kept (g_kept_face_count): they're drawn in one
+// order with the faces that the original's way keeps
+bool draw_kept_models(int before_face);  // false: there were none
+void drop_kept_models();                // all have been drawn
 
 void forget_node(const MeshNode *node); // it's about to go. On any thread
 
@@ -42,7 +47,7 @@ void forget_models();                   // the card has gone, and all of them wi
 // The renderer's: a model kept on the card (0: it can't be), and let go of
 uint32_t keep_model(const ModelCorner *corners, uint32_t corner_count, const uint32_t *indices, uint32_t index_count);
 void drop_model(uint32_t model);
-// What the models drawn from here on have in common. It's read until it's another, or 0
+// What the models drawn from here on have in common. It's read until it's another
 void set_scene(const ModelScene *scene, const ModelCell *cells, uint32_t cell_count);
 // One drawn with the texture and the states that are set (a place's scene and fog are filled in here)
 void draw_model(uint32_t model, const ModelPlace &place);

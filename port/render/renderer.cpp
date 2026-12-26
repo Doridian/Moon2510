@@ -549,6 +549,8 @@ void draw_kept_faces(int)
     Timed timed(Part::KeptFaces);
     const KeptLook *last = nullptr;
     for (int i = 0; i < g_kept_face_count; i++) {
+        if (draw_kept_models(i))
+            last = nullptr;             // (they've taken a texture of their own)
         const ScreenVertex *corners = &g_kept_vertices.elements[i * 3];
         if (corners[0].is_off_screen || corners[1].is_off_screen || corners[2].is_off_screen)
             continue;
@@ -563,6 +565,8 @@ void draw_kept_faces(int)
         put(&triangle[2], corners[1]);
         end_triangle(triangle);
     }
+    draw_kept_models(g_kept_face_count);
+    drop_kept_models();
 }
 
 // --- the textures' functions ---------------------------------------------------------------------------
