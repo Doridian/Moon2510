@@ -20,24 +20,9 @@
 #include <wchar.h>
 #include <new>
 
-// The original's calling conventions matter only where its machine code
-// calls ours, which nothing in the port does
-#undef __cdecl
-#undef __stdcall
-#undef __fastcall
-#undef __thiscall
-#define __cdecl
-#define __stdcall
-#define __fastcall
-#define __thiscall
-
-// VC6 takes it as a wish too: some of these call themselves
-#undef __forceinline
-#define __forceinline inline
-
-#define __declspec(what) MOON_DECLSPEC_##what
-#define MOON_DECLSPEC_novtable
-#define MOON_DECLSPEC_dllimport
+// Before the name of a C function that a class's table has among its members: it takes
+// the object as they do. For tools/port.py, which reads it from the source
+#define OBJECT_FIRST
 
 #define __int64 long long
 
