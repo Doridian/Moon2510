@@ -104,7 +104,11 @@ jobs:
       - name: Its share of the C++ files
         run: |
           UV_PROJECT_ENVIRONMENT=.env uv sync --locked --only-group dev
+          mkdir -p ~/.cache/moon2510
+          (cd ~/.cache/moon2510 && find . -type f) > ../before
           .env/bin/python -I tools/lint.py share "$SHARE/6" --quick
+          # Only what's new is handed on: the same file from two shares at once ends broken
+          (cd ~/.cache/moon2510 && xargs -r rm -f) < ../before
         env:
           SHARE: ${{ matrix.share }}
           MOON_JOBS: '4'
@@ -114,6 +118,7 @@ jobs:
           name: lint-${{ matrix.share }}
           path: ~/.cache/moon2510
           include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 1
 
   lint:
