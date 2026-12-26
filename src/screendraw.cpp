@@ -712,6 +712,7 @@ static __forceinline void keep_time(__int64 time)
 // port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
+void moon_views_drawn();                // port/runtime/: the views are, what's over them isn't
 #endif
 
 // A frame: each view, the current one last, the interface over them, and the cursor; the object
@@ -788,6 +789,9 @@ extern "C" void __stdcall draw_screen(int still)
             g_blend_off();
             use_view(current);
         }
+#ifdef PORT
+        moon_views_drawn();
+#endif
         for (int i = 0; i < g_textures_a_frame; i++) {
             Texture *texture = make_texture(64, 64, 1, 0, 0);
             texture->use(0, 0x1000);

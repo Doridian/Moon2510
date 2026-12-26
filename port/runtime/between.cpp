@@ -36,6 +36,12 @@ extern "C" int g_next_frame_index;
 
 int moon_frames = 20;
 int moon_frames_between;
+bool moon_is_between;
+
+void moon_views_drawn()
+{
+    moon_log_frame();
+}
 
 namespace {
 
@@ -67,7 +73,9 @@ static void draw_again()
     g_interface_mesh_angle -= 0x16;     // (it adds that before the first is drawn)
     moon_random_again(true);
     moon_point_ahead(true);
+    moon_is_between = true;
     draw_screen(1);
+    moon_is_between = false;
     moon_point_ahead(false);
     moon_random_again(false);
 }
