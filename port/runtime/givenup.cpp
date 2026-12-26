@@ -1,5 +1,5 @@
-// The player told of what couldn't be saved: the game itself only says that it
-// saves, and never that it failed.
+// The player told of what the game itself never says: that something couldn't
+// be saved, or that a script has a fault.
 #include <stdlib.h>
 #include "../platform/files.h"
 #include "../platform/windows_objects.h"
@@ -47,6 +47,8 @@ void moon_tell_given_up()
         };
         tell("\"" + name + "\" could not be saved." + LEFT[note.left] + SEE_LOG);
     }
+    while (const char *script = moon_take_stopped_script())     // (once for each, as it goes on)
+        tell("The script \"" + std::string(script) + "\" has an error. Parts of this game may not work." + SEE_LOG);
     if (game)
         tell(std::string("The game could not be saved.") + (kept ? " Your previous save has been kept." : "")
              + SEE_LOG);

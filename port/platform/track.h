@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <vector>
 #include "files.h"
+#include "rates.h"
 
 namespace platform {
 
@@ -37,7 +38,7 @@ private:
     int start[2];
 };
 
-// From one rate to another, in stereo: a windowed sinc
+// From one rate to another, in stereo (rates.h)
 class Resampler {
 public:
     Resampler(int from, int to);
@@ -45,9 +46,7 @@ public:
     void convert(const float *samples, int frames, std::vector<int16_t> *out);
 
 private:
-    int up, down;                       // the rates without what they share
-    int taps;                           // the samples each one is made of
-    std::vector<float> weights;         // for each of the up places between two
+    const RateWeights *weights;
     std::vector<float> kept;            // those that later ones need, stereo
     int64_t next;                       // the next one's place: in 1/up of a sample, in kept
 };

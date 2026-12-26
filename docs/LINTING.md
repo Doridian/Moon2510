@@ -49,15 +49,19 @@ What clang-tidy and g++ said of a file is kept with the objects
 (`~/.cache/moon2510`, tools/objcache.py) as long as nothing it's made of changes, for
 every worktree of the machine, so a run takes seconds but for the files that a branch
 changes, itself or by a header. Those wait for a turn (docs/PORT.md, "One queue"). With
-nothing kept it takes minutes of eight processors: clang's analyzer has most of it. `QUICK=1`, which CI uses, runs
-the analyzer over `port/` and those of `src/`'s files that differ from
-main; everything else runs over everything.
+nothing kept it takes minutes of eight processors.
+
+Nine tenths of clang-tidy's time are clang's analyzer's, which follows the ways through
+the code (some 4 s a file, 0.3 s without it). So `make lint`, and CI for a pull request,
+have it look only at the files that differ from main themselves; all the other
+checks run over everything. What a changed header does to other files the analyzer sees on
+main, where CI runs it over every file, as `make lint WHOLE=1` does.
 
 CI keeps what it found on main, so that a pull request only has those files looked at
 again that it changes, itself or by a header. If that's more than 60 of them (a header
 that everybody takes, or nothing kept yet), six jobs share them first
 (`tools/lint.py wide`, `share K/6`), and the job `lint` puts together what they
-found. The check itself is always the whole one.
+found. But for the analyzer, the check itself is always the whole one.
 
 ## What isn't looked at
 

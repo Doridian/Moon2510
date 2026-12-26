@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""tools/sound_review.py tried with a list and files made up here: what's decided is kept, and nobody else is answered."""
+import http.client
+import json
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sound_review  # noqa: E402
+
+FILES = {name: {"now": f"files/now/{name}.wav", "new": f"files/new/{name}.wav"} for name in ("one", "two", "three")}
+LIST = {"versions": [{"id": "now", "label": "As it is", "own": False}, {"id": "new", "label": "New"}],
+        "sounds": [{"id": f"Sht/{name}", "kind": "Shots", "faction": "", "about": "", "loop": False, "files": files}
+                   for name, files in FILES.items()]}
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory() as made:
+        at = Path(made) / "review"
+        for files in FILES.values():
+            for name in files.values():
+                (at / name).parent.mkdir(parents=True, exist_ok=True)
+                (at / name).write_bytes(name.encode())
+        (at / "list.json").write_text(json.dumps(LIST))
+        (Path(made) / "outside.wav").write_bytes(b"not to be had")
+        review = sound_review.Review(at)
+        handler = type("Here", (sound_review.Handler,), {"review": review})
+        server = sound_review.http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        port = server.server_address[1]
+        handler.hosts = (f"127.0.0.1:{port}",)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def ask(path: str, body: object = None, **headers: str) -> tuple[int, bytes]:
+            line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            data = None if body is None else json.dumps(body).encode()
+            line.request("POST" if data else "GET", path, data, {"Content-Type": "application/json", **headers})
+            answer = line.getresponse()
+            return answer.status, answer.read()
+
+        def decide(name: str, what: str, **more: str) -> int:
+            return ask("/decide", {"sound": f"Sht/{name}", "what": what, **more})[0]
+
+        status, page = ask("/")
+        assert status == 200 and b"<title>" in page
+        assert b"http://" not in page and b"https://" not in page, "the page names something elsewhere"
+        assert ask("/file/files/new/one.wav") == (200, b"files/new/one.wav")
+        assert ask("/file/../outside.wav")[0] == 404 and ask("/file/list.json")[0] == 404
+        assert ask("/list", Host="elsewhere.example")[0] == 403
+        assert ask("/decide", {"sound": "Sht/one", "what": "original"}, Origin="http://elsewhere.example")[0] == 403
+
+        assert decide("one", "take", version="new") == 200 and decide("two", "again", version="new", note=" less hiss ") == 200
+        assert decide("three", "take", version="now") == 200        # which is the original
+        assert decide("four", "original") == 400 and decide("one", "take", version="none") == 400 and decide("one", "burn") == 400
+        kept = json.loads((at / "decisions.json").read_text())
+        assert {name: one["what"] for name, one in kept.items()} == {"Sht/one": "take", "Sht/two": "again", "Sht/three": "original"}
+        assert kept["Sht/two"]["note"] == "less hiss"
+        assert sound_review.take(review, Path(made) / "Sounds") == 0
+        assert [f.name for f in (Path(made) / "Sounds").rglob("*.wav")] == ["one.wav"]
+        assert decide("one", "open") == 200 and "Sht/one" not in review.decisions()
+        server.shutdown()
+    print("sound_review: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

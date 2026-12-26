@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "../platform/clock.h"
 #include "states.h"
 #include "windows_more.h"
 #include "play/frames.h"
@@ -147,9 +148,12 @@ bool net_game_draws();
 void garbage_frame();                   // garbage.cpp
 void files_frame();                     // files.cpp
 extern "C" unsigned g_world_tick;
+extern "C" int g_view_layout;           // 4 and more: the menus
 void same_game_frame();                 // samegame.cpp
 void device_tick(unsigned tick);        // device.cpp
 void pages_frame();                     // pages.cpp
+void moon_try_natives(unsigned tick);   // natives.cpp
+void start_frame();                     // start.cpp
 
 // The interface, for a frame, on the main thread
 extern "C" void __real_tick_view_controls(int ticks);
@@ -162,10 +166,34 @@ extern "C" void __wrap_tick_view_controls(int ticks)
     files_frame();
     same_game_frame();
     pages_frame();
+    start_frame();
     __real_tick_view_controls(ticks);
 }
 
 void pictures_before_frame();           // pictures.cpp
+
+static double milliseconds()
+{
+    timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
+}
+
+// MOON_DRAWN=MS: a level's picture is drawn once in so many milliseconds only. For the
+// games that aren't played by input, whose traces have nothing of what the drawing finds
+// (what's under the mouse); without a graphics card it's what takes the time
+static bool is_drawn()
+{
+    static const char *const between = getenv("MOON_DRAWN");
+    static double drawn;
+    if (!between || g_view_layout >= 4)
+        return true;
+    double now = milliseconds();
+    if (now - drawn < atoi(between))
+        return false;
+    drawn = now;
+    return true;
+}
 
 // A frame drawn. In a recording played, only one a second is
 extern "C" void probe_draw(int still);
@@ -175,19 +203,12 @@ extern "C" void __wrap_draw_screen(int still)
     static __thread bool inside;        // the probe calls it by the same name
     if (inside)
         return __real_draw_screen(still);
-    if (!net_game_draws())
+    if (!net_game_draws() || !is_drawn())
         return;
     inside = true;
     pictures_before_frame();
     probe_draw(still);
     inside = false;
-}
-
-static double milliseconds()
-{
-    timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
 }
 
 // MOON_TIME_SUMS=1: the world summed after each tick, as a network game does it
@@ -225,6 +246,7 @@ extern "C" int __wrap_tick_world(unsigned flags)
         return __real_tick_world(flags);
     inside = true;
     device_tick(g_world_tick);
+    moon_try_natives(g_world_tick);
     static const bool is_timed = getenv("MOON_TIME_SUMS");
     double start = is_timed ? milliseconds() : 0;
     int result = probe_world_tick(flags);
@@ -236,10 +258,14 @@ extern "C" int __wrap_tick_world(unsigned flags)
 }
 
 // Before WinMain. E2150_SPEED: the game's time so many times as fast
+// (port/harness/play/), but not what it sleeps, which holds it to some 25 ticks a second;
+// MOON_CLOCK: the clock and the sleeps, too
 extern bool moon_mouse_counts;          // port/platform/game_input.cpp
 
 extern "C" void moon_harness_start()
 {
+    if (const char *times = getenv("MOON_CLOCK"))
+        platform::clock_speed(atoi(times));
     install();
     moon_mouse_counts = true;           // tools/replay.py's motions are the original's
     log_file();                         // there from the start: tools/replay.py reads it

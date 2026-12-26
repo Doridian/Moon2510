@@ -1,0 +1,43 @@
+name: packages
+description: >-
+  Ubuntu packages, kept between runs with the lists that they were chosen from: the servers can
+  take minutes, and give one job other versions than the next, for which the linters look at
+  everything anew
+inputs:
+  names:
+    description: What to install
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: For which image they're kept
+      id: image
+      shell: bash
+      run: echo "key=apt-$ImageOS-$ImageVersion-$(sha256sum <<< "$NAMES" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      env:
+        NAMES: ${{ inputs.names }}
+    - uses: actions/cache@v6
+      id: kept
+      with:
+        path: ~/packages
+        key: ${{ steps.image.outputs.key }}
+    - name: Install them
+      shell: bash
+      run: |
+        mkdir -p ~/packages/lists/partial ~/packages/archives/partial
+        kept=(-o Dir::State::lists="$HOME/packages/lists" -o Dir::Cache::archives="$HOME/packages/archives"
+              -o APT::Keep-Downloaded-Packages=true -o APT::Sandbox::User=root)
+        # shellcheck disable=SC2086
+        if [ "$KEPT" = true ]; then
+          if sudo apt-get install -qy --no-install-recommends --no-download "${kept[@]}" $NAMES; then exit 0; fi
+          echo "What was kept doesn't install: fetched again"
+        fi
+        kept+=(-o Acquire::http::Timeout=20 -o Acquire::Retries=3)
+        sudo apt-get update -q "${kept[@]}"
+        # shellcheck disable=SC2086
+        sudo apt-get install -qy --no-install-recommends "${kept[@]}" $NAMES
+        sudo rm -rf ~/packages/{lists,archives}/{lock,partial}
+        sudo chown -R "$(id -u)" ~/packages
+      env:
+        KEPT: ${{ steps.kept.outputs.cache-hit }}
+        NAMES: ${{ inputs.names }}

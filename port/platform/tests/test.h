@@ -23,6 +23,7 @@ void test_settings();
 void test_window();
 void test_mixer();
 void test_track();
+void test_ownsounds();
 void test_windows();
 void test_game_input();
 void test_resources();

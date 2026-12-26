@@ -40,8 +40,11 @@ void moon_watch_faults();
 // A line of how many there are, every few seconds (pace.cpp)
 void moon_tell_pace(int mouse_x, int mouse_y);
 void moon_tell_minimap();               // how long the minimap took since (minimap.cpp)
-// A save that failed, told where the player sees it (givenup.cpp)
+// A save that failed or a script that did, told where the player sees it (givenup.cpp)
 void moon_tell_given_up();
+// The next script that has stopped at a fault and that the player hasn't been told
+// of: its file's name, until the next call, or 0 (scripts.cpp)
+const char *moon_take_stopped_script();
 // The original's frame begins; and the same chances as in the original's last frame, for one that's drawn again (crt.cpp)
 void moon_random_frame();
 void moon_random_again(bool on);

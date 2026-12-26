@@ -4,14 +4,17 @@
   hub.py build                    the library beside the native program,
         build/lostsouls/port/g++/libmoon2510-net.so, and the hub as a
         program, build/hub/moon2510-hub. Without Go they're left out, and said to be.
-  hub.py check [--cxx g++]   the hub's own tests, with the race
+  hub.py check [--cxx g++] [--if-changed]   the hub's own tests, with the race
         detector, then port/net/tests/hublink.cpp: two programs in a session by
         link.h, and what the library does to the program it's in. On this machine's loopback only. Before them, where there's a
-        network, whether the modules have known holes (govulncheck).
+        network, whether the modules have known holes (govulncheck). --if-changed:
+        the hub's own tests, which wait in real time, not if they passed before with
+        the same sources, modules, Go and this file (~/.cache/moon2510/passed)
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -108,14 +111,34 @@ def compiled(command: list[str | Path]) -> None:
 WAITING = 12                            # tests at once: those that are allowed to mostly wait in real time
 
 
-def cmd_check(cxx: str) -> int:
+def passed_before() -> Path:
+    """The file that's there if the hub's tests have passed with all that they're made of as it is now."""
+    version = subprocess.run(["go", "version"], cwd=HUB, env=environment(), capture_output=True, check=True).stdout
+    all_of_it = hashlib.sha256()
+    for part in (version, Path(__file__).read_bytes(),
+                 *(b for f in sorted(HUB.rglob("*")) if f.is_file() for b in (str(f.relative_to(HUB)).encode(), f.read_bytes()))):
+        all_of_it.update(len(part).to_bytes(8, "little") + part)
+    return Path.home() / ".cache" / "moon2510" / "passed" / f"hub-{all_of_it.hexdigest()}"
+
+
+def own_tests(if_changed: bool) -> bool:
+    passed = passed_before()
+    if if_changed and passed.exists():
+        print("hub: its own tests passed before, and nothing that they're made of has changed since")
+        return True
+    if not go(["vet", "./..."]) or not go(["test", "-race", "-count=1", f"-parallel={WAITING}", "."]):
+        return False
+    passed.parent.mkdir(parents=True, exist_ok=True)
+    passed.touch()
+    return True
+
+
+def cmd_check(cxx: str, if_changed: bool) -> int:
     why = missing()
     if why:
         print(f"hub: not checked: {why}")
         return 0
-    if not known_holes():
-        return 1
-    if not go(["vet", "./..."]) or not go(["test", "-race", "-count=1", f"-parallel={WAITING}", "."]):
+    if not known_holes() or not own_tests(if_changed):
         return 1
     tests = port.PORT / "net" / "tests"
     out = port.ROOT / "build" / "hub" / Path(cxx).name
@@ -196,8 +219,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0] if __doc__ else None)
     parser.add_argument("command", choices=("build", "check"))
     parser.add_argument("--cxx", default="g++")
+    parser.add_argument("--if-changed", action="store_true", help="the hub's own tests not if they passed before with all the same")
     arguments = parser.parse_args()
-    return cmd_build() if arguments.command == "build" else cmd_check(arguments.cxx)
+    return cmd_build() if arguments.command == "build" else cmd_check(arguments.cxx, arguments.if_changed)
 
 
 if __name__ == "__main__":

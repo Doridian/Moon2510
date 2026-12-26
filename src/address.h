@@ -11,6 +11,8 @@
 
 extern "C" int word_of_address(const void *address);
 extern "C" void *address_of_word(int word);
+// The same, 0 for a wrong or an old one, and nothing said
+extern "C" const void *address_if_there(int word);
 // The block is given back: from the memory's release (deallocate), for every one
 extern "C" void forget_address(const void *address);
 

@@ -7,12 +7,35 @@ differently. The port's games are held beside traces that the original wrote.
 ```
 make port-replay                       # all the games by the port, against the original's traces
 make port-replay GAME=skirmish,lc      # some of them
+make port-replay FAST=1                # a first answer, in a minute or two: see below
 tools/trace.py diff A B                # where two traces differ, and in what
 ```
+
+They're played side by side, eight at a time (`J=N`), each when it's its turn
+(docs/PORT.md, "One queue"), in a run of its own. Two runs of the same game at a
+time need a name each: `E2150_RUN=NAME`, which their directories and traces get.
 
 The program is `tools/port.py link --harness`: the port with `port/harness/` in
 it, whose `play/` gives the orders and the input and writes the trace. How it's
 driven and what it has found is in docs/PORT.md, "The replay".
+
+## Fast, and what counts
+
+**What counts before a merge is the run without `FAST=1`.** It goes through the
+menus with the mouse and the keys, and draws as a player's game does. `FAST=1` (`tools/port_replay.py --fast`) is for a first answer while you work.
+Both compare the same ticks with the same trace, as strictly. What only the run that
+counts has:
+
+- the menus' pages used as a player does, but in `goals` and `mouse`, which are
+  started with the mouse either way: the campaign's page of the Eurasian Dynasty
+  and a briefing closed by a key are in no other;
+- all the frames of the games without input (`skirmish`, `save`, `lc`, `savelc`,
+  `tutorial`, `weather`), and what is drawn between two ticks where there's time: where drawing disturbs the game, or
+  finds something else under the mouse, the fast run may not see it. The games
+  with input draw a frame for each tick in both;
+- the pace that a player's game has: what goes wrong between threads.
+
+Neither looks at the pictures: that's `tools/port_replay.py --pictures`.
 
 ## The original's traces
 

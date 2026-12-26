@@ -2,7 +2,8 @@
 // a hand on the mouse. The host chooses the map by its line in the list and starts
 // once so many are ready; a guest's page needs nobody.
 //
-//   MOON_NET_START=N   the host starts when N players are ready, itself counted
+//   MOON_NET_START=N   the host starts when N players are ready, itself counted. 1: a
+//                      skirmish's page instead, once it's there
 //   MOON_NET_MAP=N     the map's line, from 0
 //   MOON_NET_MAP_FILE=NAME  or the map whose file's name has that in it;
 //   MOON_NET_MAP_LATE=1  that one is chosen only as the host starts, just before
@@ -71,6 +72,7 @@ extern "C" int g_next_order_numbers[16];
 extern "C" TurnOrdersArray g_orders_without_turn, g_turns;
 extern "C" int end_game_with_text(const WCHAR *text);            // the game ended, after a text if there's
                                                                  // one
+extern "C" Dialog *g_main_menu_dialog;
 extern "C" int g_view_layout;           // 4 and up: no level is shown
 
 static int number(const char *name, int none)
@@ -814,11 +816,22 @@ void net_game_frame()
     static const bool late = getenv("MOON_NET_MAP_LATE") != 0;
     static bool chosen, started;
     Dialog *page = g_game_setup.session_page;
-    if (!wanted || started || !page || (g_turn_flags & 0xf) != TURNS_NETWORK || !g_turns_mutex)
+    enum { START_ALONE = 0x109 };
+    const bool is_skirmish = wanted == 1;
+    if (is_skirmish)
+        page = g_view_layout >= 4 && g_main_menu_dialog && g_main_menu_dialog->control(START_ALONE)
+            && g_main_menu_dialog->control(KINDS_ID) ? g_main_menu_dialog : 0;
+    if (!wanted || started || !page || (!is_skirmish && ((g_turn_flags & 0xf) != TURNS_NETWORK || !g_turns_mutex)))
         return;
     if (!chosen) {
         chosen = true;
         choose_all(page, map, late ? 0 : map_file);
+        return;
+    }
+    if (is_skirmish) {
+        started = true;
+        say("the skirmish starts\n");
+        page->message(0, START_ALONE, 0);
         return;
     }
     // The start puts out whoever has no place, which happens when the map has fewer

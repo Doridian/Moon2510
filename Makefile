@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check mends-check lint lint-baseline
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads typecheck port port-facts port-facts-check port-check port-missing address-check port-slots port-types port-replay port-play appimage release-check platform-check imports names-check port-width hub hub-check net-check turns-check setup-check orders-check same-check lint lint-baseline mends-check
 
 all: check
 
@@ -159,10 +159,10 @@ port-facts-check:
 	$(PY) tools/port_facts.py check
 
 # the recorded games by the native build, against the original's traces (docs/REPLAY.md;
-# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
+# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; J=8: at a time; FAST=1: a first answer): docs/PORT.md, "The replay"
 port-replay:
 	$(PY) tools/port.py link --harness --again
-	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+	$(PY) tools/port_replay.py -j $(or $(J),8) $(if $(FAST),--fast) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
 
 # the vtables' slots as declared against the functions there; and names declared differently in two files
 port-slots:
@@ -211,9 +211,9 @@ typecheck:
 	.env/bin/ty check
 
 # the linters: clang-tidy, g++'s warnings, ruff, go vet and staticcheck, shellcheck (docs/LINTING.md). What config/lint-baseline.tsv
-# has is known, more fails; PART="python shell": only these; QUICK=1: as CI does; ALL=1: the known ones too
+# has is known, more fails; PART="python shell": only these; WHOLE=1: clang's analyzer over every file, as on main; ALL=1: the known ones too
 lint:
-	$(PY) tools/lint.py $(PART) $(if $(QUICK),--quick) $(if $(ALL),--all)
+	$(PY) tools/lint.py $(PART) $(if $(WHOLE),,--quick) $(if $(ALL),--all)
 
 # after mending some: the baseline, smaller
 lint-baseline:
@@ -234,8 +234,10 @@ selftest: guard names-check symbols-check objects-check
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
+	python3 -I tools/sound_review_test.py
 	python3 -I tools/objcache_test.py
 	python3 -I tools/lint_test.py
+	python3 -I tools/eco_machine_test.py
 	python3 -I tools/heavy_test.py
 	python3 -I tools/shaders.py check
 	python3 -I tools/port_facts.py form

@@ -2,12 +2,10 @@
 // (docs/PORT.md, "Mended faults"). Each has a name. They're off in the replay harness,
 // whose games have to be the original's. In src/, with the original's way beside it:
 //
-//     #ifdef PORT
-//         if (is_mended(MEND_...))
-//             ...
-//         else
-//     #endif
-//             ...
+//     if (is_mended(MEND_...))
+//         ...
+//     else
+//         ...
 //
 // All machines of a network game have to have the same ones on: samegame.cpp compares them.
 #ifndef MOON_FIXES_H
