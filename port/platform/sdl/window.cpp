@@ -420,10 +420,20 @@ WindowSize window_inside()
     return size;
 }
 
+static const SDL_DisplayMode *screen_mode()
+{
+    return SDL_GetDesktopDisplayMode(window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay());
+}
+
+float screen_rate()
+{
+    const SDL_DisplayMode *mode = screen_mode();
+    return mode ? mode->refresh_rate : 0;
+}
+
 WindowSize screen_size()
 {
-    SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay();
-    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(display);
+    const SDL_DisplayMode *mode = screen_mode();
     if (!mode)
         return {0, 0};
     return {(int)lroundf(mode->w * mode->pixel_density), (int)lroundf(mode->h * mode->pixel_density)};

@@ -34,6 +34,7 @@ void move_window(int, int) {}
 void fill_screen(bool) {}
 WindowSize window_size() { return inside; }
 WindowSize screen_size() { return {1024, 768}; }
+float screen_rate() { return 60; }
 bool window_focused() { return made; }
 void hold_mouse(bool) {}
 void show_cursor(bool) {}

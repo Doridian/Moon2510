@@ -78,14 +78,23 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
 {
     unsigned under_mouse = 0;
     MeshNode *node = &first_node;
+#ifdef PORT
+    MoonMotion motion(this);            // (the frames are shown on their way to these)
+#define SHOWN(all, animation, frame) motion.between(all, animation, frame)
+#else
+#define SHOWN(all, animation, frame) all.elements[frame]
+#endif
     if (first_node.translations.count) {
-        const MeshVector &moved = first_node.translations.elements[((BYTE *)&animation_places)[3 - 1]];
+        const MeshVector &moved = SHOWN(first_node.translations, 1, ((BYTE *)&animation_places)[3 - 1]);
         g_node_to_map.rows[3][0] += moved.numbers[0];
         g_node_to_map.rows[3][1] += moved.numbers[1];
         g_node_to_map.rows[3][2] += moved.numbers[2];
         g_node_to_map.rows[3][3] += 1.0f;
     }
     g_texture_clock = frame_of(this, first_node.animation);
+#ifdef PORT
+    motion.clock(first_node.animation, g_texture_clock);
+#endif
     do {
         for (int closed = node->node_flags & NODE_LEVELS_CLOSED; closed; closed--)
             pop_matrix();
@@ -108,7 +117,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                 }
                 if (node->translations.count) {
                     const MeshVector &moved =
-                        node->translations.elements[frame_of(this, node->animation)];
+                        SHOWN(node->translations, node->animation, frame_of(this, node->animation));
                     move_from_x(moved.numbers);
                 } else {
                     move_from_x(node->position);
@@ -117,10 +126,11 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     turn_part();
                 if (node->rotations.count)
                     g_node_to_map.multiply(
-                        &node->rotations.elements[frame_of(this, node->animation)]);
+                        &SHOWN(node->rotations, node->animation, frame_of(this, node->animation)));
             }
             if (node->scales.count) {
-                const MeshVector &scale = node->scales.elements[frame_of(this, node->animation)];
+                const MeshVector &scale =
+                    SHOWN(node->scales, node->animation, frame_of(this, node->animation));
                 double x = scale.numbers[0], y = scale.numbers[1], z = scale.numbers[2];
                 g_node_to_map.rows[0][0] *= x;
                 g_node_to_map.rows[0][1] *= x;
@@ -133,6 +143,9 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                 g_node_to_map.rows[2][2] *= z;
             }
             g_texture_clock = frame_of(this, node->animation);
+#ifdef PORT
+            motion.clock(node->animation, g_texture_clock);
+#endif
         }
 
         if (g_project_vertices(node))
@@ -182,6 +195,9 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
                     turn_to(part);
                     g_barrel_tilt = part->tilt;
                     g_view_turn = part->rotor_angle_drawn();
+#ifdef PORT
+                    g_view_turn = moon_rotor(part, g_view_turn);
+#endif
                     from_the_last();
                     mesh->animation_places = frames_of(part);
                     if (mesh->draw(0))
@@ -226,6 +242,7 @@ unsigned __stdcall GeometryMesh::draw(MapObject *object)
     for (int closed = closed_levels - 1; closed; closed--)
         pop_matrix();
     return under_mouse;
+#undef SHOWN
 }
 
 // --- the beams ------------------------------------------------------------------

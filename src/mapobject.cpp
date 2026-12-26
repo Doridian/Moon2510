@@ -15,6 +15,9 @@
 #include "objectkind.h"
 #include "objectflags.h"
 #include "unitvalues.h"
+#ifdef PORT
+#include "../port/runtime/smooth.h"
+#endif
 
 // The null object the game stores in a slot it clears: 0, in .rdata
 static void *const g_null_object_map = 0;
@@ -61,6 +64,9 @@ MapObject *MapObject::construct()
     parent = 0;
     entry_values = 0;
     lights_on = 0xff;
+#ifdef PORT
+    moon_object_made(this);
+#endif
     return this;
 }
 

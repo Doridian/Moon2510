@@ -37,24 +37,13 @@ void moon_run_starts();
 // it, and ends the program as it would have
 void moon_watch_faults();
 
-// Frames drawn between two of the original's (between.cpp): what's left of the
-// time until its next, in milliseconds
-int moon_draw_between(int left);
-extern int moon_frames;                 // how many a second there are to be with them
-extern int moon_frames_between;         // how many there have been
-extern bool moon_is_between;            // the one that's drawn is one of them
-// The views are drawn, what's over them isn't yet (src/screendraw.cpp)
-void moon_views_drawn();
-// Where things were drawn in it, for MOON_FRAME_LOG (framelog.cpp)
-void moon_log_frame();
 // A line of how many there are, every few seconds (pace.cpp)
 void moon_tell_pace(int mouse_x, int mouse_y);
 // A save that failed, told where the player sees it (givenup.cpp)
 void moon_tell_given_up();
-// The same chances as in the original's last frame, for one that's drawn again (crt.cpp)
+// The original's frame begins; and the same chances as in the original's last frame, for one that's drawn again (crt.cpp)
+void moon_random_frame();
 void moon_random_again(bool on);
-// The pointer where the mouse is by what hasn't been told yet, and back (game_input.cpp)
-void moon_point_ahead(bool on);
 
 // The FPU as Windows starts each thread with it: 53 bits, nearest. The
 // threads made after that have it from the one that makes them.

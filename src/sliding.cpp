@@ -4,6 +4,14 @@
 #include <windows.h>
 #include "controls.h"
 
+// Told of each step but the last jump away: the port draws what's between two
+#ifdef PORT
+#include "../port/runtime/smooth.h"
+#define SLID(x, y) moon_window_slid(this, x, y)
+#else
+#define SLID(x, y) ((void)0)
+#endif
+
 // Where a window stands in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
 
@@ -116,6 +124,7 @@ void Dialog::step_slide_beside(Window *beside, int at_once, int across, int down
         }
         if (x || y) {
             move_by(x, y);
+            SLID(x, y);
             return;
         }
         if (!(style & 0x10000000)) {
@@ -143,6 +152,7 @@ void Dialog::step_slide_beside(Window *beside, int at_once, int across, int down
         }
         slide_step(&x, &y, ((int)dialog_flags >> 24) - 2, across, down);
         move_by(x, y);
+        SLID(x, y);
         dialog_flags += (style & 0x10000000 ? 1 : -1) << 24;
         return;
     }
@@ -154,6 +164,7 @@ void Dialog::step_slide_beside(Window *beside, int at_once, int across, int down
         return;
     }
     move_by(x, y);
+    SLID(x, y);
 }
 
 // The windows' own procedure

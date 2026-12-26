@@ -1,6 +1,7 @@
 // What moved in each drawn frame, for whoever measures it: MOON_FRAME_LOG=FILE has a
 // line a frame and one for each vehicle and shot in sight, as they're drawn. In
 // 1/1000 s, pixels, and 1/256 of a tile or of a turn.
+#include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
 #include <windows.h>
@@ -11,6 +12,7 @@
 #include "../../src/objectkind.h"
 #include "../../src/pages.h"
 #include "runtime.h"
+#include "smooth.h"
 
 extern "C" Dialog *g_map_window;        // the map's panel
 extern "C" float g_mouse_screen_x;      // where the pointer is drawn
@@ -55,9 +57,10 @@ void moon_log_frame()
         tell_object(log, "unit", object);
         fprintf(log, " turret %d\n", turret ? turret->heading : 0);
     }
-    for (int i = 0; i < g_seen_effects.count; i++)
-        if ((g_seen_effects.elements[i]->class_bits() & OBJECT_SHOT) == OBJECT_SHOT) {
-            tell_object(log, "shot", g_seen_effects.elements[i]);
-            fputc('\n', log);
-        }
+    for (const DrawnObjectArray *seen : {&g_seen_objects, &g_seen_effects})
+        for (int i = 0; i < seen->count; i++)
+            if ((seen->elements[i]->class_bits() & OBJECT_SHOT) == OBJECT_SHOT) {
+                tell_object(log, "shot", seen->elements[i]);
+                fputc('\n', log);
+            }
 }

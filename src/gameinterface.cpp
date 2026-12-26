@@ -24,6 +24,9 @@
 #include "port.h"
 #include "gamestate.h"
 #include "playercontrol.h"
+#ifdef PORT
+#include "../port/runtime/smooth.h"
+#endif
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" ScreenState g_panels_shown;
@@ -1915,17 +1918,50 @@ static __forceinline KeptFloat at_edge(int &at, int size)
 
 static __forceinline KeptFloat size_of(KeptFloat value) { return value < 0.0f ? -value : value; }
 
+// What a key turns, tilts and zooms a view by in a frame; and what isn't done
+// in one that isn't counted
+#ifdef PORT
+bool moon_mission_window_ticks();       // src/missionwindow.cpp
+#define KEY_STEP (g_key_scroll_speed * moon_frame_share)
+#define IF_COUNTED(call) (!moon_is_between && call)
+
+static void keep_mouse_on_screen()
+{
+    g_mouse_position = max(0, min(g_mouse_position, g_screen_width * 8));
+    g_mouse_position_y = max(0, min(g_mouse_position_y, g_screen_height * 8));
+}
+#else
+#define KEY_STEP g_key_scroll_speed
+#define IF_COUNTED(call) call
+#endif
+
 // A frame gone by: the mouse and the commands' keys move, turn and zoom the
 // views' cameras. The mouse stays where it was while it turns one
 extern "C" void __stdcall tick_view_controls(int ticks)
 {
+#ifdef PORT
+    if (moon_is_between && moon_mission_window_ticks()) {
+        // (what turns the globe is taken off the mouse's way in the counted ones)
+        if (!(g_mouse_buttons & MK_RBUTTON))
+            tick_input(ticks);
+        keep_mouse_on_screen();
+        return;
+    }
+#endif
     tick_input(ticks);
     int wheel = g_mouse_wheel;
     BYTE buttons = g_mouse_buttons;
     int x = g_mouse_position / 8;
     int y = g_mouse_position_y / 8;
     g_view_cursor = 0x24;
-    if (tick_mission_window()) {
+    if (IF_COUNTED(tick_mission_window())) {
+#ifdef PORT
+        if (moon_is_smooth()) {
+            keep_mouse_on_screen();
+            tick_windows(ticks);
+            return;
+        }
+#endif
         int column = g_mouse_position / 8;
         int row = g_mouse_position_y / 8;
         if (column < 0)
@@ -1997,22 +2033,34 @@ extern "C" void __stdcall tick_view_controls(int ticks)
                 scroll_view(i, 0, 0);
         if (~g_panels_shown.bits >> 24 & 1) {
             if (is_command_key_down(0x8f))
-                change_view_distance(g_view_index, -g_key_scroll_speed);
+                change_view_distance(g_view_index, -KEY_STEP);
             else if (is_command_key_down(0x90))
-                change_view_distance(g_view_index, g_key_scroll_speed);
+                change_view_distance(g_view_index, KEY_STEP);
             else if (is_command_key_down(0x91))
-                tilt_view(g_view_index, -g_key_scroll_speed);
+                tilt_view(g_view_index, -KEY_STEP);
             else if (is_command_key_down(0x92))
-                tilt_view(g_view_index, g_key_scroll_speed);
+                tilt_view(g_view_index, KEY_STEP);
             else if (is_command_key_down(0x93))
-                turn_view(g_view_index, -g_key_scroll_speed);
+                turn_view(g_view_index, -KEY_STEP);
             else if (is_command_key_down(0x94))
-                turn_view(g_view_index, g_key_scroll_speed);
+                turn_view(g_view_index, KEY_STEP);
         }
     }
+#ifdef PORT
+    // Eighths of a pixel are kept: the more often the mouse is read, the more
+    // of its way they are
+    if (!moon_is_smooth() || y != g_mouse_position_y / 8)
+        g_mouse_position_y = y * 8;
+    if (!moon_is_smooth() || x != g_mouse_position / 8)
+        g_mouse_position = x * 8;
+    g_mouse_wheel = wheel;
+    if (moon_is_between)
+        return;                         // what follows goes by the counted frames
+#else
     g_mouse_position_y = y * 8;
     g_mouse_position = x * 8;
     g_mouse_wheel = wheel;
+#endif
     if ((unsigned)g_frame_count % g_message_ticks == 0)
         drop_oldest_message();
     if (g_menu_music_ticks && --g_menu_music_ticks == 0)

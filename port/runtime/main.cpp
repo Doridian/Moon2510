@@ -16,6 +16,7 @@
 #include <windows.h>
 #include "findgame.h"
 #include "runtime.h"
+#include "smooth.h"
 
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int show);
 
@@ -126,8 +127,9 @@ static const char usage[] =
     "                you choose in the window that asks for it\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
-    "  --frames      so many a second: 60, as it is without this; 20, as the\n"
-    "                original has. The game's speed is the same with any\n"
+    "  --frames      so many a second, 20 to 240: 20 are the original's. 0, as it is\n"
+    "                without this: as many as the monitor shows. The game's speed is\n"
+    "                the same with any\n"
     "  --renderer    what draws: opengl, the original's own, as it is without\n"
     "                this; or vulkan, where there's a driver for it\n"
     "  Only with vulkan, and off without these:\n"
@@ -148,7 +150,7 @@ struct Asked {
     const char *directory;
     std::string size;                   // "": as it was
     int whole;                          // -1: as it was
-    int frames;                         // 0: as it was
+    int frames;                         // -1: as it was; 0: as many as the monitor shows
     const char *host, *join, *name;     // a network game, or null
     std::string renderer;               // "": as it was
     std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
@@ -171,7 +173,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->directory = *++at;
         else if (!strcmp(*at, "--size") && at[1] && (!strcmp(at[1], "fit") || read_size(at[1], &size)))
             asked->size = *++at;
-        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= 20 && atoi(at[1]) <= 240)
+        else if (!strcmp(*at, "--frames") && at[1] && (atoi(at[1]) >= 20 || !strcmp(at[1], "0"))
+                 && atoi(at[1]) <= 240)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
             asked->renderer = *++at;
@@ -219,7 +222,7 @@ static void write_size(const Asked &asked)
     std::string own = std::string(root) + "\\Moon2510", game = std::string(root) + "\\Graphics\\Default";
     if (!asked.size.empty())
         write_text(Root::Player, own.c_str(), "Size", asked.size);
-    if (asked.frames)
+    if (asked.frames >= 0)
         write_number(Root::Player, own.c_str(), "Frames", asked.frames);
     if (asked.whole >= 0)
         write_number(Root::Player, own.c_str(), "FullScreen", asked.whole);
@@ -270,7 +273,7 @@ static void set_frames()
     platform::Setting value;
     bool there = platform::read_setting(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(),
                                         "Frames", &value);
-    moon_frames = there ? value.number : 60;
+    moon_frames = there ? value.number : 0;
 }
 
 // An invite is as good as a key, and anybody on the machine can read a program's
@@ -330,7 +333,7 @@ int main(int count, char **arguments)
         puts("Moon2510 " MOON_VERSION);
         return 0;
     }
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", {}};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, -1, 0, 0, 0, "", {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;

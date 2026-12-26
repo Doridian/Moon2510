@@ -23,6 +23,9 @@
 #include "state.h"
 #ifdef PORT
 #include "wide.h"
+#ifdef PORT
+#include "../port/runtime/smooth.h"
+#endif
 #endif
 
 extern "C" int __stdcall start_graphics_device(int device, HWND window);  // the backend started,
@@ -712,7 +715,6 @@ static __forceinline void keep_time(__int64 time)
 // port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
-void moon_views_drawn();                // port/runtime/: the views are, what's over them isn't
 #endif
 
 // A frame: each view, the current one last, the interface over them, and the cursor; the object

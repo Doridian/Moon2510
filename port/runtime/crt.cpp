@@ -2,6 +2,7 @@
 // otherwise, and its functions src/ calls by their address.
 #include <windows.h>
 #include "runtime.h"
+#include "smooth.h"
 #include "../../src/address.h"
 
 // --- memory, the exit -----------------------------------------------------------
@@ -98,6 +99,15 @@ extern "C" int moon_rand()
 {
     random_state = random_state * 0x343fd + 0x269ec3;
     return random_state >> 16 & 0x7fff;
+}
+
+int moon_weather_rand()
+{
+    static uint32_t state = 1;
+    if (!moon_is_smooth())
+        return moon_rand();             // the original's
+    state = state * 0x343fd + 0x269ec3;
+    return state >> 16 & 0x7fff;
 }
 
 // --- qsort ------------------------------------------------------------------------
