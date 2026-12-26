@@ -242,10 +242,18 @@ static bool put_in_force(const DisplaySettings &wanted)
     if (wanted.frames != now.frames)
         moon_limit_frames(wanted.frames);
     bool started = true;
+    // First, so that the desktop remembers the window's place before it has another size; and
+    // back from there, the window has its new size at once
+    if (wanted.whole_screen != now.whole_screen) {
+        if (!wanted.whole_screen)
+            platform::size_window(size.width, size.height);
+        platform::fill_screen(wanted.whole_screen);
+    }
+    platform::hold_window(true);
     if (resized || wanted.vulkan != now.vulkan || !g_renderer_backend)
         started = start_renderer_again(wanted);
-    else if (wanted.whole_screen != now.whole_screen)
-        platform::fill_screen(wanted.whole_screen);
+    platform::hold_window(false);
+    platform::fill_screen(wanted.whole_screen);     // (another renderer may have made another window)
     if (started && resized)
         make_interface_again(size);
     g_in_force = wanted;

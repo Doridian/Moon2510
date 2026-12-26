@@ -131,10 +131,17 @@ says which).
   (`port/runtime/display.cpp`, `optionpages.cpp`): it's in force at once, and
   another size, renderer or full screen goes back by itself after 15 seconds
   unless the player keeps it. A value in the file that can't be is as if it
-  weren't there. `tools/option_pages.py` clicks through the page.
-  Without any the picture is the largest usual size that leaves the monitor
-  some room, or the monitor's own over the whole screen. The window can be
-  made any size: the picture keeps its own, and is drawn as large as fits.
+  weren't there. The page works during a game, too: a game alone waits behind
+  it, a network game goes on. `tools/option_pages.py` clicks through the
+  options, by parts: in the menu, in a skirmish, a mission and a network game.
+  Without a size the picture is nine tenths of the monitor each way, in its
+  shape, or all of it over the whole screen; the monitor is the one the window
+  comes up on. The window can be made any size: the picture keeps its own, and
+  is drawn as large as fits. The pictures behind the menus are made for 4:3:
+  on a wider screen their lower part is cut off (`background.cpp`).
+- The keys page finds commands by a part of their name or by a key's name in
+  its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
+  that had another command says which one lost it.
 - Alt and return goes to the whole screen and back. The mouse is held while
   the window has the keyboard: control, alt and G lets it go until a button
   is pressed in the window, and alt and tab does too. It moves as far as the

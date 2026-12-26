@@ -20,12 +20,17 @@ static bool natively;                   // the window is for a renderer that dra
 static bool had_focus;                  // this window, once
 static WindowSize picture;              // the game's, whatever the window's size
 static bool full;                       // over the whole screen
+static bool window_held;                // none of that is to be changed now
+static Uint64 returned_at;              // back from there since, or 0
+static bool sized_later;                // the picture's size is to be the window's, soon after that
 static bool held;                       // the mouse is to be the window's own,
 static bool let_go;                     // the player has let it go
 static bool buttons[3];                 // as they were told
 static SDL_Scancode own;                // the window's own key that's down
 static float wheel_left;                // what's too little to tell yet, of the wheel
 static float motion_left[2];            // and of the motion
+
+static void size_after_return();
 
 static bool good(bool worked)
 {
@@ -273,6 +278,7 @@ void pump_events()
 {
     if (!window)
         return;
+    size_after_return();
     SDL_Event from;
     while (SDL_PollEvent(&from)) {
         Event event = {};
@@ -359,6 +365,8 @@ void close_window()
     SDL_DestroyWindow(window);
     window = nullptr;
     natively = full = held = let_go = false;
+    sized_later = false;
+    returned_at = 0;
     memset(buttons, 0, sizeof buttons);
     own = SDL_SCANCODE_UNKNOWN;
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -378,13 +386,26 @@ void show_window(bool shown)
     }
 }
 
+static bool under_wayland()
+{
+    const char *driver = SDL_GetCurrentVideoDriver();
+    return driver && !strcmp(driver, "wayland");
+}
+
 void size_window(int width, int height)
 {
     if (!window || width <= 0 || height <= 0)
         return;
     picture = {width, height};
+    if (window_held)
+        return;
     tell_limits();
     if (full)
+        return;
+    // Under Wayland the desktop puts a window back where it was: a larger one asked for
+    // meanwhile keeps its corner, and runs off the screen. One that's back there is moved
+    sized_later = returned_at && under_wayland() && SDL_GetTicks() < returned_at + 250;
+    if (sized_later)
         return;
     // the window counts in the desktop's units, which can be larger than pixels
     float density = SDL_GetWindowPixelDensity(window);
@@ -392,8 +413,8 @@ void size_window(int width, int height)
         density = 1;
     int wide = (int)lroundf(width / density), high = (int)lroundf(height / density), was_wide, was_high;
     SDL_GetWindowSize(window, &was_wide, &was_high);
-    good(SDL_SetWindowSize(window, wide, high));
     if (wide != was_wide || high != was_high) {     // from its middle, not over the screen's edge
+        good(SDL_SetWindowSize(window, wide, high));
         int middle = (int)SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(window));
         SDL_SetWindowPosition(window, middle, middle);  // (Wayland places it itself, and refuses)
     }
@@ -404,14 +425,28 @@ void size_window(int width, int height)
 // frame off the screen
 void move_window(int, int) {}
 
+void hold_window(bool now_held)
+{
+    window_held = now_held;
+    if (!now_held && window)
+        size_window(picture.width, picture.height);
+}
+
 void fill_screen(bool filled)
 {
-    if (!window || full == filled)
+    if (!window || full == filled || window_held)
         return;
     full = filled;
     tell_limits();
     good(SDL_SetWindowFullscreen(window, filled));
+    returned_at = filled ? 0 : SDL_GetTicks();
     if (!filled)                        // the picture's size may be another by now
+        size_window(picture.width, picture.height);
+}
+
+static void size_after_return()
+{
+    if (sized_later)
         size_window(picture.width, picture.height);
 }
 
@@ -443,12 +478,6 @@ static WindowSize size_of_display(SDL_DisplayID display)
 static bool knows_displays()
 {
     return SDL_WasInit(SDL_INIT_VIDEO) || start_video();
-}
-
-static bool under_wayland()
-{
-    const char *driver = SDL_GetCurrentVideoDriver();
-    return driver && !strcmp(driver, "wayland");
 }
 
 // The window's, or before there's one the one it's likely to come up on: desktops

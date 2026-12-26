@@ -69,6 +69,9 @@ void show_window(bool shown);
 void size_window(int width, int height);        // inside, in pixels
 void move_window(int x, int y);
 void fill_screen(bool filled);          // over the whole screen, without a frame
+void hold_window(bool held);            // held, the window stays as it is, and has the last size after
+                                        // that: a renderer's start sets several, and goes to the whole
+                                        // screen and back, and the desktop would lose the window's place
 bool fills_screen();                    // also after Alt+Enter, or by the desktop
 WindowSize window_size();               // the game's picture, in pixels
 WindowSize screen_size();               // the monitor's; without a window, the one with the pointer
