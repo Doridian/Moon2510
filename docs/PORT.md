@@ -852,7 +852,10 @@ several, in one of two sizes (128 or 256 points), and the renderer gets what
 changed in it every 11th tick: about twice a second at the usual speed. The port draws
 its own in every frame (`port/runtime/minimap.cpp`):
 
-- It's as large as its window has room for (about 430 points instead of 256 at 3840x2160), always shows the whole level, and has no bars to scroll it.
+- It's as large as its window has room for (about 430 points instead of 256 at
+  3840x2160), always shows the whole level, and has no bars to scroll it. The level's
+  border is on it: the view shows it too, it's uncovered like the rest, and some
+  levels have buildings there.
 - The ground is worked out for each point from the heights at the tiles' corners, so
   shores and slopes are smooth, and only again where a tile changed. All tiles are
   compared with what was drawn, so nothing has to say that it changed.

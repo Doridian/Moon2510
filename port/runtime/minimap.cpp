@@ -139,7 +139,7 @@ float within_one(float share) { return std::min(std::max(share, 0.0f), 1.0f); }
 // A row of the shades, between two of them
 Rgb shade(int row, float place)
 {
-    place = std::min(place, SHADES - 1.0f);
+    place = std::min<float>(place, SHADES - 1);
     int index = std::min((int)place, SHADES - 2);
     return mixed(rgb(g_map_shades[row][index]), rgb(g_map_shades[row][index + 1]), place - index);
 }
@@ -166,7 +166,7 @@ struct Between {
     Between(float u, float v)
         : x(std::clamp((int)floorf(u), shown.fit.left, shown.fit.right - 1)),
           y(std::clamp((int)floorf(v), shown.fit.top, shown.fit.bottom - 1)),
-          next_x(std::min(x + 1, TILES - 1)), next_y(std::min(y + 1, TILES - 1)),
+          next_x(std::min(x + 1, shown.fit.right - 1)), next_y(std::min(y + 1, shown.fit.bottom - 1)),
           across(within_one(u - x)), down(within_one(v - y))
     {
     }
@@ -232,10 +232,10 @@ void draw_ground(bool all)
     const Fit &fit = shown.fit;
     int from[TILES], to[TILES];
     bool changed = all;
-    for (int y = fit.top; y < std::min(fit.bottom + 1, TILES); y++) {
+    for (int y = fit.top; y < fit.bottom; y++) {
         from[y] = TILES;
         to[y] = -1;
-        for (int x = fit.left; x < std::min(fit.right + 1, TILES); x++) {
+        for (int x = fit.left; x < fit.right; x++) {
             Tile now = tile_now(x, y);
             if (now == tiles[y][x])
                 continue;
@@ -254,7 +254,7 @@ void draw_ground(bool all)
             // (a tile is in what's between it and those around it)
             int left = TILES, right = -1;
             const int y = (int)floorf(v);
-            for (int near = std::max(y - 1, fit.top); near <= std::min({y + 1, fit.bottom, TILES - 1}); near++) {
+            for (int near = std::max(y - 1, fit.top); near <= std::min(y + 1, fit.bottom - 1); near++) {
                 left = std::min(left, from[near]);
                 right = std::max(right, to[near]);
             }
@@ -300,7 +300,7 @@ void light_view()
                 DWORD &point = picture[row * side + column];
                 Rgb colour = rgb(point);
                 for (float &part : colour.parts)
-                    part = std::min(part * (1 + light), 255.0f);
+                    part = std::min<float>(part * (1 + light), 255);
                 point = packed(colour);
             }
         }
@@ -367,31 +367,22 @@ void draw_marks()
 
 // --- the whole of it -------------------------------------------------------------------
 
-// One way across the picture: the tiles without the border are as large as fits, in
-// the middle, and where that leaves room there's as much of the border as goes in
-void place(int edge, int far_edge, int border, float scale, int &first, int &end, float &at)
-{
-    first = edge + border;
-    end = far_edge - border;
-    at = (side - (end - first) * scale) / 2;
-    const int more = (int)ceilf(at / scale);
-    const int before = std::min(more, first - std::max(edge, 0));
-    first -= before;
-    at -= before * scale;
-    end = std::min({end + more, far_edge, TILES});
-}
-
+// The whole level as large as it fits, in the middle. With its border: nothing is
+// sent there, but it's uncovered like the rest, and the view shows it
 Fit fit_of(const Level *level)
 {
     const RECT &edges = level->edges;
-    const int border = level->border;
-    const int across = edges.right - edges.left - 2 * border, down = edges.bottom - edges.top - 2 * border;
     Fit fit;
+    fit.left = std::max<int>(edges.left, 0);
+    fit.top = std::max<int>(edges.top, 0);
+    fit.right = std::min<int>(edges.right, TILES);
+    fit.bottom = std::min<int>(edges.bottom, TILES);
+    const int across = fit.right - fit.left, down = fit.bottom - fit.top;
     if (across <= 0 || down <= 0 || side <= 0)
-        return fit;
+        return Fit();
     fit.scale = (float)side / std::max(across, down);
-    place(edges.left, edges.right, border, fit.scale, fit.left, fit.right, fit.at_x);
-    place(edges.top, edges.bottom, border, fit.scale, fit.top, fit.bottom, fit.at_y);
+    fit.at_x = (side - across * fit.scale) / 2;
+    fit.at_y = (side - down * fit.scale) / 2;
     return fit;
 }
 
