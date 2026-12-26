@@ -33,6 +33,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import names  # noqa: E402
 import symbols  # noqa: E402
 
 SLOTS = game.CONFIG / "port-slots.tsv"
@@ -226,19 +227,24 @@ class Original(Places):
         return [w for w in best if w]
 
 
+def _source() -> str:
+    """src/ with address names, whatever things are called there by now."""
+    return "\n".join(names.source(f) for f in sorted((game.ROOT / "src").iterdir()) if f.suffix in (".h", ".cpp"))
+
+
 def vtables_of_ours(original: Original) -> set[int]:
     """The vtables src/ names that classes.tsv doesn't have."""
-    text = "\n".join(f.read_text() for f in sorted((game.ROOT / "src").iterdir()) if f.suffix in (".h", ".cpp"))
-    names = [f"{name}::vftable" for name in re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", text, re.M)]
-    names += re.findall(r'^extern "C" const Vftable (\w+);', text, re.M)
-    names += [f"{name}::vftable" for name in set(re.findall(r"\b(?:LS)?Class_[0-9a-f]{8}\b", text))]     # (a macro's)
-    found = {a for name in names if (a := original.place(name)) is not None and a >= original.code_end}
+    text = _source()
+    ours = [f"{name}::vftable" for name in re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", text, re.M)]
+    ours += re.findall(r'^extern "C" const Vftable (\w+);', text, re.M)
+    ours += [f"{name}::vftable" for name in set(re.findall(r"\b(?:LS)?Class_[0-9a-f]{8}\b", text))]     # (a macro's)
+    found = {a for name in ours if (a := original.place(name)) is not None and a >= original.code_end}
     return found - original.known.keys()
 
 
 def pointed_functions(original: Original) -> list[int]:
     """The functions of ours whose address a global of src/'s starts with."""
-    text = "\n".join(f.read_text() for f in sorted((game.ROOT / "src").iterdir()) if f.suffix in (".h", ".cpp"))
+    text = _source()
     found: set[int] = set()
     for name in sorted(set(re.findall(r"^extern .*\((?:__\w+ )?\*(?:const )?(\w+)(?:\[\w*\])*\)\(", text, re.M))):
         at = original.place(name)
