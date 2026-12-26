@@ -32,8 +32,10 @@ void show_window(bool shown)
 void size_window(int width, int height) { inside = {width, height}; }
 void move_window(int, int) {}
 void fill_screen(bool) {}
+bool fills_screen() { return false; }
 WindowSize window_size() { return inside; }
 WindowSize screen_size() { return {1024, 768}; }
+WindowSize largest_screen_size() { return {0, 0}; }     // (none that anything has to fit on)
 bool window_focused() { return made; }
 void hold_mouse(bool) {}
 void show_cursor(bool) {}

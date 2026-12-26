@@ -69,8 +69,10 @@ void show_window(bool shown);
 void size_window(int width, int height);        // inside, in pixels
 void move_window(int x, int y);
 void fill_screen(bool filled);          // over the whole screen, without a frame
+bool fills_screen();                    // also after Alt+Enter, or by the desktop
 WindowSize window_size();               // the game's picture, in pixels
 WindowSize screen_size();               // the monitor's; without a window, the first one's
+WindowSize largest_screen_size();       // the largest monitor's; 0 by 0 without a display
 bool window_focused();
 // The mouse the window's own: hidden, kept in it, told by its motion only
 void hold_mouse(bool held);

@@ -3,6 +3,7 @@
 // at first: the picture is the original's then.
 //
 // They're kept in moon2510.ini, with the port's other settings
+// (port/runtime/display.cpp)
 #ifndef MOON_RENDER_OPTIONS_H
 #define MOON_RENDER_OPTIONS_H
 
@@ -14,8 +15,14 @@ struct Options {
     bool full_textures;                 // each texture in its full detail, not as the game asks by the distance
 };
 
-Options read_options();
-void write_options(const Options &options);
+Options read_options();                 // the file's: what can't be is as at first
+void write_options(const Options &now, const Options &before);  // those that aren't the same
+// In force from now on, also while the renderer runs: on its thread, between two
+// frames (renderer.cpp)
+void use_options(const Options &options);
+// How many samples a pixel the picture has, if that's fewer than it was to have: 1 for
+// none at all. 0: as many, or Vulkan doesn't draw
+int most_samples();
 // By a line's words, "anti-aliasing" "4": false if it's none of them
 bool set_option(Options *options, const char *name, const char *value);
 

@@ -316,15 +316,20 @@ static SDL_Window *make_window(const char *title, int width, int height)
     return made;
 }
 
-bool open_window(const char *title, int width, int height)
+static bool start_video()
 {
-    close_window();
     // Its own handlers would end the program behind the game's back
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     SDL_SetHint(SDL_HINT_APP_ID, "moon2510");
     // Held, the mouse moves as far as the desktop's does
     SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
-    if (!good(SDL_InitSubSystem(SDL_INIT_VIDEO)))
+    return good(SDL_InitSubSystem(SDL_INIT_VIDEO));
+}
+
+bool open_window(const char *title, int width, int height)
+{
+    close_window();
+    if (!start_video())
         return false;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
@@ -420,13 +425,42 @@ WindowSize window_inside()
     return size;
 }
 
-WindowSize screen_size()
+bool fills_screen() { return window && full; }
+
+static WindowSize size_of_display(SDL_DisplayID display)
 {
-    SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay();
     const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(display);
     if (!mode)
         return {0, 0};
     return {(int)lroundf(mode->w * mode->pixel_density), (int)lroundf(mode->h * mode->pixel_density)};
+}
+
+// The displays are asked for before there's a window, too: SDL knows them only once
+// it's started
+static bool knows_displays()
+{
+    return SDL_WasInit(SDL_INIT_VIDEO) || start_video();
+}
+
+WindowSize screen_size()
+{
+    if (!knows_displays())
+        return {0, 0};
+    return size_of_display(window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay());
+}
+
+WindowSize largest_screen_size()
+{
+    WindowSize largest = {0, 0};
+    int count = 0;
+    SDL_DisplayID *displays = knows_displays() ? SDL_GetDisplays(&count) : nullptr;
+    for (int i = 0; displays && i < count; i++) {
+        WindowSize size = size_of_display(displays[i]);
+        if ((int64_t)size.width * size.height > (int64_t)largest.width * largest.height)
+            largest = size;
+    }
+    SDL_free(displays);
+    return largest;
 }
 
 // Under Wayland a window is only there with its first picture, and gets the

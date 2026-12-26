@@ -7,13 +7,13 @@
 #include "../platform/window.h"
 #include "../net/link.h"
 #include "../net/session.h"
-#include "../render/options.h"
 #include <limits.h>
 #include <string>
 #include <unistd.h>
 #include <utility>
 #include <vector>
 #include <windows.h>
+#include "display.h"
 #include "findgame.h"
 #include "runtime.h"
 
@@ -134,7 +134,8 @@ static const char usage[] =
     "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
     "  --texture-filtering  sharper ground into the distance, 16 the most\n"
     "  --texture-detail     full: every texture at its largest at once\n"
-    "These are kept for the next time.\n"
+    "From --size on these are for this run only. The game's options have them, too,\n"
+    "under Video, and keep them.\n"
     "  --host        a network game made, listening at ADDRESS[:PORT], port 2510 if none is given\n"
     "  --join        one joined: a file with the invite its host has, or - for the standard input\n"
     "  --name        the player's name for it\n"
@@ -154,13 +155,6 @@ struct Asked {
     std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
 };
 
-static bool read_size(const char *text, platform::WindowSize *size)
-{
-    char more;
-    return sscanf(text, "%dx%d%c", &size->width, &size->height, &more) == 2
-        && size->width >= 640 && size->height >= 480 && size->width <= 16384 && size->height <= 16384;
-}
-
 // False: it's not one of ours. What's behind them is the game's own line
 static bool read_arguments(int *count, char ***arguments, Asked *asked)
 {
@@ -169,9 +163,9 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
     for (; *at && !strncmp(*at, "--", 2); at++) {
         if (!strcmp(*at, "--install") && at[1])
             asked->directory = *++at;
-        else if (!strcmp(*at, "--size") && at[1] && (!strcmp(at[1], "fit") || read_size(at[1], &size)))
+        else if (!strcmp(*at, "--size") && at[1] && moon_read_size(at[1], &size))
             asked->size = *++at;
-        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= 20 && atoi(at[1]) <= 240)
+        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= LEAST_FRAMES && atoi(at[1]) <= MOST_FRAMES)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
             asked->renderer = *++at;
@@ -197,80 +191,21 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
     return true;
 }
 
-// The largest usual size that leaves the desktop some room
-static platform::WindowSize fitting(platform::WindowSize screen)
+// What the file has, but for what's asked for: that counts for this run only
+static DisplaySettings display_asked_for(const Asked &asked)
 {
-    static const platform::WindowSize sizes[] = {
-        {2560, 1600}, {2560, 1440}, {1920, 1200}, {1920, 1080}, {1680, 1050}, {1440, 900},
-        {1280, 800}, {1024, 768},
-    };
-    for (const platform::WindowSize &size : sizes)
-        if (size.width * 10 <= screen.width * 9 && size.height * 20 <= screen.height * 17)
-            return size;
-    return {800, 600};
-}
-
-// The size the game starts with, where its setup would have left it
-static void write_size(const Asked &asked)
-{
-    using namespace platform;
-    char root[256];
-    LoadStringA(0, 0x1f00, root, sizeof root);
-    std::string own = std::string(root) + "\\Moon2510", game = std::string(root) + "\\Graphics\\Default";
+    DisplaySettings settings = moon_saved_display();
     if (!asked.size.empty())
-        write_text(Root::Player, own.c_str(), "Size", asked.size);
-    if (asked.frames)
-        write_number(Root::Player, own.c_str(), "Frames", asked.frames);
+        moon_read_size(asked.size.c_str(), &settings.size);
     if (asked.whole >= 0)
-        write_number(Root::Player, own.c_str(), "FullScreen", asked.whole);
-    Setting value;
-    bool whole = read_setting(Root::Player, own.c_str(), "FullScreen", &value) && value.number;
-    WindowSize size;
-    if (!read_setting(Root::Player, own.c_str(), "Size", &value) || !read_size(value.text.c_str(), &size)) {
-        WindowSize screen = screen_size();
-        if (!screen.width)
-            screen = {1280, 960};       // no display: the window will say so
-        size = whole ? screen : fitting(screen);
-    }
-    write_number(Root::Player, game.c_str(), "Width", size.width);
-    write_number(Root::Player, game.c_str(), "Height", size.height);
-    write_number(Root::Player, game.c_str(), "FullScreen", whole);
-}
-
-// Which of the original's renderers the game looks for: 1 is OpenGL's. In
-// Glide's place, 2, the port has its own (port/render/)
-static void write_renderer(const Asked &asked)
-{
-    using namespace platform;
-    char root[256];
-    LoadStringA(0, 0x1f00, root, sizeof root);
-    std::string own = std::string(root) + "\\Moon2510", game = std::string(root) + "\\Graphics\\Default";
+        settings.whole_screen = asked.whole != 0;
+    if (asked.frames)
+        settings.frames = asked.frames;
     if (!asked.renderer.empty())
-        write_text(Root::Player, own.c_str(), "Renderer", asked.renderer);
-    Setting value;
-    bool vulkan = read_setting(Root::Player, own.c_str(), "Renderer", &value) && value.text == "vulkan";
-    write_number(Root::Player, game.c_str(), "RendererType", vulkan ? 2 : 1);
-}
-
-static void write_picture_options(const Asked &asked)
-{
-    if (asked.options.empty())
-        return;
-    render::Options options = render::read_options();
+        settings.vulkan = asked.renderer == "vulkan";
     for (const auto &one : asked.options)
-        render::set_option(&options, one.first.c_str(), one.second.c_str());
-    render::write_options(options);
-}
-
-// How many frames there are with those between the original's
-static void set_frames()
-{
-    char root[256];
-    LoadStringA(0, 0x1f00, root, sizeof root);
-    platform::Setting value;
-    bool there = platform::read_setting(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(),
-                                        "Frames", &value);
-    moon_frames = there ? value.number : 60;
+        render::set_option(&settings.picture, one.first.c_str(), one.second.c_str());
+    return settings;
 }
 
 // An invite is as good as a key, and anybody on the machine can read a program's
@@ -359,14 +294,13 @@ int main(int count, char **arguments)
     platform::add_font_directory(user + "/fonts");
     write_machine_settings();
     write_first_settings();
-    write_size(asked);
-    write_renderer(asked);
+    DisplaySettings display = display_asked_for(asked);
+    moon_start_display(display);
     static char invite[LINK_INVITE_MOST + 2];
     if (asked.join && !read_invite(asked.join, invite, sizeof invite))
         return 2;
     if (asked.join)
         asked.join = invite;
-    write_picture_options(asked);
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))
@@ -380,7 +314,7 @@ int main(int count, char **arguments)
     if (moon_harness_start)
         moon_harness_start();
     else {
-        set_frames();
+        moon_limit_frames(display.frames);
         moon_go_on = true;
     }
     return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
