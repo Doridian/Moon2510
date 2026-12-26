@@ -5,6 +5,9 @@
 #include <string.h>
 #include "mission.h"
 #include "scene.h"
+#ifdef PORT
+#include "../port/runtime/smooth.h"
+#endif
 
 extern "C" Colour g_rain_low_colour;    // the rain's and the snow's colours
 extern "C" Colour g_rain_high_colour;   // (src/rainsnow.cpp)
@@ -72,7 +75,11 @@ extern "C" void set_day_light()
 {
     int time;
     if (g_clock_is_speedy)
+#ifdef PORT
+        time = (unsigned)(g_frame_number - moon_numbers_between) % DAY;
+#else
         time = (unsigned)g_frame_number % DAY;
+#endif
     else
         time = within_day((int)((g_world_tick & (DAY_TICKS - 1)) + g_day_light_tick_offset + PART / 2)) * DAY
             / DAY_TICKS;

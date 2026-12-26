@@ -110,10 +110,9 @@ static void find_sizes(const DisplaySettings &now)
         g_sizes.insert(g_sizes.begin(), WindowSize{0, 0});
 }
 
-// The frames between go by twentieths of a second (between.cpp)
 static void find_frame_limits(const DisplaySettings &now)
 {
-    g_frame_limits = {0, 20, 40, 60, 80, 100, 120, 140, 160, 200, 240};
+    g_frame_limits = {0, 20, 30, 60, 75, 90, 100, 120, 144, 165, 200, 240};
     g_frame_limits.push_back(now.frames);
     std::sort(g_frame_limits.begin(), g_frame_limits.end());
     g_frame_limits.erase(std::unique(g_frame_limits.begin(), g_frame_limits.end()), g_frame_limits.end());
