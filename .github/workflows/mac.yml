@@ -78,6 +78,13 @@ jobs:
         run: |
           export PKG_CONFIG_PATH=$PWD/build/mac/prefix/lib/pkgconfig CPATH=$PWD/build/mac/prefix/include
           python3 -I tools/platform_check.py --cxx clang++
+      - name: The renderer's device, by MoltenVK
+        if: '!cancelled()'
+        run: |
+          export PKG_CONFIG_PATH=$PWD/build/mac/prefix/lib/pkgconfig CPATH=$PWD/build/mac/prefix/include
+          mkdir -p build/platform/clang++
+          cp build/mac/moltenvk/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib build/platform/clang++/
+          python3 -I tools/vulkan_check.py --cxx clang++
       - name: The handles' and the setup messages' tests
         if: '!cancelled()'
         run: |
