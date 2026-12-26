@@ -20,6 +20,7 @@ extern "C" float g_mouse_screen_x;      // where the pointer is drawn
 extern "C" float g_mouse_screen_y;
 extern "C" int g_tile_under_mouse_x;    // the tile under it
 extern "C" int g_tile_under_mouse_y;
+extern "C" DrawnView g_current_view;    // the view that was drawn last
 extern "C" unsigned g_world_tick;
 
 static void tell_place(FILE *log, const char *name, const Dialog *panel)
@@ -45,8 +46,9 @@ void moon_log_frame()
     tell_place(log, "map", g_map_window);
     tell_place(log, "selection", g_selection_panel);
     tell_place(log, "production", g_production_panel);
-    if (g_camera_records.count) {
-        const CameraRecord &camera = g_camera_records.elements[0];
+    const int shown = g_current_view.camera_index;
+    if (shown >= 0 && shown < g_camera_records.count) {
+        const CameraRecord &camera = g_camera_records.elements[shown];
         fprintf(log, " camera %.4f %.4f %.4f %.4f", camera.look_at[0], camera.look_at[1], camera.distance, camera.angle);
     }
     fprintf(log, " tile %d %d\n", g_tile_under_mouse_x, g_tile_under_mouse_y);

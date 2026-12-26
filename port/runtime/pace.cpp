@@ -8,8 +8,11 @@
 #include "../../src/player.h"
 #include "../../src/state.h"
 #include "../../src/view.h"
+#include "../../src/terrain.h"
 #include "runtime.h"
 #include "smooth.h"
+
+extern "C" DrawnView g_current_view;    // the view that was drawn last
 
 // Asked for by MOON_PACE: every ten seconds (or as many as it says) how many
 // frames and ticks there were in each, the longest time between two of the
@@ -30,7 +33,8 @@ void moon_tell_pace(int mouse_x, int mouse_y)
     if (now - start < every)
         return;
     float seconds = (now - start) / 1000.0f;
-    const CameraRecord *camera = g_camera_records.count ? &g_camera_records.elements[0] : 0;
+    const int shown = g_current_view.camera_index;
+    const CameraRecord *camera = shown >= 0 && shown < g_camera_records.count ? &g_camera_records.elements[shown] : 0;
     platform::log_line("%.1f frames and %.1f between, %.2f ticks a second of %d, longest %u ms, camera %.2f %.2f"
                        " far %.2f angle %.3f %.3f, mouse %d %d, %d ticks waited %.1f ms",
                        frames / seconds, (moon_frames_between - between) / seconds,
