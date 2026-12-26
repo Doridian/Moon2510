@@ -111,7 +111,6 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
     frame: dict[int, Value] = {}
     compared: tuple[str, list[Value], int | None, int] | None = None    # how, what, the number, the width
     ins_imm: tuple[int, int] | None = None                              # where its number is, if it may be an address
-    pushed = 0
     instructions = list(md.disasm(code, base))
 
     def memory(ins: Any, op: Any) -> tuple[str, int | None]:

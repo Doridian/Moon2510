@@ -34,9 +34,8 @@ import multiprocessing
 import os
 import random
 import re
-import struct
 import sys
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
 from pathlib import Path
