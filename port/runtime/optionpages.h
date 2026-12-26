@@ -25,7 +25,7 @@ enum {
 };
 
 // A dialog's template by its number: the port's, or the one given
-const void *moon_option_template(int number, const void *original);
+const void *moon_option_template(int number, const void *original, unsigned size);
 
 // The page of keys (keysearch.cpp): made; its search forgotten; and a message of the
 // options' window that's about it: 1 if that's all

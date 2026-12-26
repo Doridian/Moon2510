@@ -137,6 +137,38 @@ OwnSounds::OwnSounds(const char *directory)
     for (const FileInfo &entry : entries)
         if (entry.directory)
             look_in(std::string(directory) + "\\" + entry.name, "", 1);
+
+    for (auto &[name, file] : files) {
+        add(name, "", &file, false);    // by its whole name, whatever that looks like
+        std::string sound = name;
+        size_t start = sound.rfind('\\') + 1, dot = sound.rfind('.');  // (npos + 1 is 0)
+        bool further = dot != std::string::npos && dot > start && dot + 1 < sound.size()
+                       && sound.find_first_not_of("0123456789", dot + 1) == std::string::npos;
+        if (further)
+            sound.resize(dot);
+        std::string object;
+        size_t at = sound.find('@', start);
+        if (at != std::string::npos) {
+            object = sound.substr(at + 1);
+            sound.resize(at);
+        }
+        if (further || !object.empty())
+            add(sound, object, &file, further);
+    }
+}
+
+void OwnSounds::add(const std::string &sound, const std::string &object, Found *file, bool further)
+{
+    std::vector<Turns> &all = sounds[sound];
+    auto place = all.begin();
+    while (place != all.end() && place->object != object && place->object.size() >= object.size())
+        ++place;
+    if (place == all.end() || place->object != object)
+        place = all.insert(place, Turns{object});
+    if (further)
+        place->further.push_back(file);
+    else
+        place->first = file;
 }
 
 static bool read_file(const std::string &path, std::vector<uint8_t> *data)
@@ -148,7 +180,18 @@ static bool read_file(const std::string &path, std::vector<uint8_t> *data)
     return file.read(data->data(), (int64_t)data->size()) == (int64_t)data->size();
 }
 
-std::shared_ptr<const Wave> OwnSounds::find(const char *name)
+// By chance, but not the last one again
+int OwnSounds::next_turn(const Turns &turns)
+{
+    uint32_t further = (uint32_t)turns.further.size();
+    chance = chance * 1664525 + 1013904223;
+    if (turns.last < 0)
+        return (int)((chance >> 16) % (further + 1));
+    int turn = (int)((chance >> 16) % further);
+    return turn < turns.last ? turn : turn + 1;
+}
+
+std::shared_ptr<const Wave> OwnSounds::choose(const char *name, const char *object)
 {
     if (files.empty())
         return nullptr;
@@ -156,10 +199,43 @@ std::shared_ptr<const Wave> OwnSounds::find(const char *name)
     if (is_wave(key))
         key.resize(key.size() - 4);
     std::lock_guard<std::mutex> held(lock);
-    auto there = files.find(key);
-    if (there == files.end() || there->second.wrong)
+    auto there = sounds.find(key);
+    if (there == sounds.end())
         return nullptr;
-    Found &one = there->second;
+    std::string whose = lower(object);
+    bool first_only = false;            // it's the first's turn, of those for these objects or for more
+    for (Turns &turns : there->second) {
+        if (whose.compare(0, turns.object.size(), turns.object))
+            continue;
+        while (!first_only && !turns.further.empty()) {
+            int turn = next_turn(turns);
+            if (turn > 0) {
+                auto file = turns.further.begin() + (turn - 1);
+                if (std::shared_ptr<const Wave> wave = wave_of(*file)) {
+                    turns.last = turn;
+                    return wave;
+                }
+                turns.further.erase(file);      // as if it weren't there
+                if (turns.last > turn)
+                    turns.last--;
+            } else {
+                turns.last = 0;
+                first_only = true;
+            }
+        }
+        if (turns.first)
+            if (std::shared_ptr<const Wave> wave = wave_of(turns.first))
+                return wave;
+    }
+    return nullptr;
+}
+
+// A file's samples, read if they aren't here; null if it can't be used. Under the lock
+std::shared_ptr<const Wave> OwnSounds::wave_of(Found *file)
+{
+    Found &one = *file;
+    if (one.wrong)
+        return nullptr;
     if (one.wave)
         return one.wave;
     std::vector<uint8_t> data;

@@ -55,9 +55,30 @@ static void make_display_page(Template &page)
         page.put(COMBO, DROPS, one.id, BOX, one.top, BOX_WIDTH, one.height, "");
 }
 
-const void *moon_option_template(int number, const void *original)
+static bool g_from_menu;                // the options are opened there, not in a game
+
+// The options' window where the menu's pages are and as they come in, not in the
+// screen's middle as in a game. Its template is one of the older kind, a DLGTEMPLATE
+static void make_menu_options(std::vector<WCHAR> &words, const void *original, unsigned size)
+{
+    enum { OLD_STYLE = 0, OLD_EXTENDED_STYLE = 2, OLD_LEFT = 5, OLD_TOP = 6 };
+    enum { IN_THE_MIDDLE = 0x800, FROM_ITS_SIDE = 0x2000 };
+    words.assign((const WCHAR *)original, (const WCHAR *)original + size / 2);
+    words[OLD_STYLE] &= ~IN_THE_MIDDLE;
+    words[OLD_EXTENDED_STYLE] |= FROM_ITS_SIDE;
+    words[OLD_LEFT] = (WCHAR)moon_menu_left;
+    words[OLD_TOP] = (WCHAR)moon_menu_top;
+}
+
+const void *moon_option_template(int number, const void *original, unsigned size)
 {
     static Template display, keys;
+    static std::vector<WCHAR> options;
+    if (number == OPTIONS_WINDOW && g_from_menu && original && size >= 2 * OF_REST) {
+        if (options.empty())
+            make_menu_options(options, original, size);
+        return options.data();
+    }
     if (number == DISPLAY_PAGE) {
         if (display.words.empty())
             make_display_page(display);
@@ -319,7 +340,9 @@ void moon_open_menu_window(int id)
         return;
     }
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
+    g_from_menu = true;
     window = window->construct_from_resource(MAKEINTRESOURCE(OPTIONS_WINDOW), 0);
+    g_from_menu = false;
     window->set_procedure(menu_options_message, 0, 1, 0);
     window->give_up();
 }

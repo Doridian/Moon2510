@@ -53,9 +53,12 @@ public:
     ImageControl *map_image;            // the image the map's drawn on, or 0
 };
 
-// How much of a picture behind a menu is shown: all that's drawn on, and less on a wide screen in the port
-int moon_background_part(int part, const RECT &screen);     // port/runtime/background.cpp
-#define SHOWN_PART(part, where) moon_background_part(part, *(where))
+// Which part of a picture behind a menu is shown: all that's drawn on, and on a wide screen what
+// matters in it, by the picture's number
+int moon_background_part(int part, const RECT &screen, int picture);    // port/runtime/background.cpp
+#define SHOWN_PART(part, where, picture) moon_background_part(part, *(where), (int)(size_t)(picture))
+// A menu's page, by its left edge in the resources, moved to the pole in that picture
+void moon_hang_on_pole(int left, RECT *place);
 
 // The background of a page of the main menu, or a full screen's picture: a
 // window with an image (0x68 bytes; kind 19)
