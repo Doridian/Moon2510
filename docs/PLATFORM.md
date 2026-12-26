@@ -408,7 +408,7 @@ has no use for it: what still matters is among the game's options ("Video",
 
 | On its pages | Value | In the port |
 | --- | --- | --- |
-| Renderer | `Graphics\Default\RendererType`, `Renderer` | on the page "Video": Vulkan or OpenGL. Direct3D, Glide and the software renderer aren't there |
+| Renderer | `Graphics\Default\RendererType`, `Renderer` | not needed: there's one, by Vulkan |
 | Video mode | `Width`, `Height` | on the page "Video" |
 | its colours | `BitDepth` | not needed: always 32 bits |
 | Full screen | `FullScreen` | on the page "Video" |

@@ -281,26 +281,4 @@ int GetDIBits(HDC, HBITMAP bitmap, UINT first, UINT lines, void *bits, BITMAPINF
     return done;
 }
 
-// --- the window's context: only its pixels' format and brightness are asked for ---------
-
-HDC GetDC(HWND)
-{
-    static Context window;
-    return (HDC)&window;
-}
-
-int ReleaseDC(HWND, HDC) { return 1; }
-BOOL SetPixelFormat(HDC, int, const PIXELFORMATDESCRIPTOR *) { return TRUE; }     // the window has one
-
-// Nobody can change a whole screen's colours any more. The brightness the
-// player has set is for the port's renderer to draw with
-BOOL SetDeviceGammaRamp(HDC, void *)
-{
-    static bool told;
-    if (!told)
-        log_line("the brightness setting has no effect on this system");
-    told = true;
-    return FALSE;
-}
-
 }

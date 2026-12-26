@@ -1,9 +1,9 @@
 # The renderer's interface
 
 What the game asks of whatever draws it: the seam where the port's renderer
-goes in. `src/renderer.h` declares it, `src/opengl.cpp` is the OpenGL
-backend's side of it (docs/GAME.md, "The renderer's interface and the
-OpenGL backend").
+goes in. `src/renderer.h` declares it, `port/render/renderer.cpp` fills it. The
+original's OpenGL backend, whose functions are named below, was the port's first
+(docs/GAME.md, "The renderer's interface and the original's OpenGL backend").
 
 It isn't a class. It's a table of global function pointers, 0x9fe170 to
 0x9fe33c, all `__stdcall`, with no object and no context argument. The start
@@ -162,7 +162,7 @@ filled by Glide only, and nothing calls them.
   0x62ac60 and 0x629390 (Glide). 0x609db0 takes it when `Graph.Katmai` is on
   and there's SSE, which the game looks for on Intel's processors only: on
   AMD's they never run (`frames.py --sse` makes them). OpenGL's two are in
-  `src/opengl.cpp`, and equal to the last bit (`make hand-check`): 0x62c690
+  `src/meshproject.cpp`, and equal to the last bit (`make hand-check`): 0x62c690
   does nodes of under 16 vertices in the FPU, and 0x627ca0 puts the others on
   the screen in SSE's single precision, then lights them in the FPU. SSE's
   additions, multiplications and divisions are IEEE's, the same on any
@@ -172,18 +172,17 @@ filled by Glide only, and nothing calls them.
   it draws with the plain ones for now.
 - Fog comes from Direct3D's side, not from OpenGL's.
 - 0x5fb620 calls `scanf` where it means `sscanf`: OpenGL's version is never
-  read, and the code for 1.0 (0x5fc270) never runs. The port shouldn't read
-  its standard input.
-- The baseline is OpenGL's frames (docs/REPLAY.md, "Pictures").
+  read, and the code for 1.0 (0x5fc270) never runs.
+- The baseline was OpenGL's frames (docs/REPLAY.md, "Pictures").
 - The port's own renderer fills the table in Glide's place
   (`port/render/renderer.cpp`; docs/PORT.md, "Vulkan"). It does what OpenGL's
-  functions do, with these of OpenGL's habits, which the game relies on: a
+  functions did, with these of OpenGL's habits, which the game relies on: a
   texture keeps whether it repeats, but gets its filter each time it's taken;
   an upload leaves no texture taken; and the frame's start clears the depth only
   while the depth is written.
 - The original's OpenGL reads the screen back with the two middle lines of an
-  even number exchanged (0x601ed0). The port's two renderers put that right.
+  even number exchanged (0x601ed0). The port's renderer puts that right.
 - The original leaves out triangles with a corner further right or down than
-  pixel 2000 (`INSIDE` in `src/opengl.cpp`). On a wide picture that's the
+  pixel 2000 (`inside` in `port/render/renderer.cpp`). On a wide picture that's the
   compass and the smoke there, so the port's limit grows with the picture
   above 1024 (`farthest_drawn`, `src/renderer.h`).

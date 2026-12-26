@@ -8,7 +8,7 @@
 // its start (where the files are) and nothing writes to disk.
 //
 // The file is an .ini that can be edited: [Graphics\Default], Width=1024,
-// Renderer="OpenGL". A text is all between the first quote and the last.
+// Size="1920x1080". A text is all between the first quote and the last.
 // Lines it doesn't know are kept where they are.
 #ifndef MOON_PLATFORM_SETTINGS_H
 #define MOON_PLATFORM_SETTINGS_H

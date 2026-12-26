@@ -64,7 +64,7 @@ bool VulkanDevice::make_swapchain(Size window)
     make.preTransform = can.currentTransform;
     make.compositeAlpha = can.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR
         ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
-    make.presentMode = VK_PRESENT_MODE_FIFO_KHR;        // with the screen, as OpenGL's swap interval of 1
+    make.presentMode = VK_PRESENT_MODE_FIFO_KHR;        // with the screen
     make.clipped = VK_TRUE;
     if (!good(vkCreateSwapchainKHR(device, &make, nullptr, &swapchain), "making pictures for the window"))
         return false;
@@ -95,7 +95,7 @@ bool VulkanDevice::make_swapchain(Size window)
     return true;
 }
 
-// As large as fits, in its own shape, in the middle (as platform/scaled.cpp does for OpenGL)
+// As large as fits, in its own shape, in the middle
 static VkViewport fitted(Size picture, VkExtent2D window)
 {
     long long width = window.width, height = window.height;

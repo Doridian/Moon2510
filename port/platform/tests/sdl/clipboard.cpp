@@ -38,19 +38,28 @@ static bool other_reads(const char *program, size_t size)
     return status == 0;
 }
 
+// The game's window has been there for long before anything is copied. Until SDL has read X's
+// first events it takes a change of the clipboard before its time for one after its own copy,
+// and lets go of that
+static void go_on(int milliseconds)
+{
+    for (int i = 0; i < milliseconds; i++) {
+        pump_events();
+        clock_sleep(1);
+    }
+}
+
 int test_clipboard(int count, char **arguments)
 {
     const char *what = arguments[1];
     size_t size = count > 2 ? std::stoul(arguments[2]) : 0;
     bool good = open_window("clipboard", 320, 240);
+    go_on(100);
     if (!strcmp(what, "read"))
         return good && clipboard_text() == text_of(size) ? 0 : 1;
     if (!strcmp(what, "copy")) {        // and gives it for two seconds
         good = good && set_clipboard_text(SHORT);
-        for (int i = 0; i < 2000; i++) {
-            pump_events();
-            clock_sleep(1);
-        }
+        go_on(2000);
         return good ? 0 : 1;
     }
     good = good && set_clipboard_text(SHORT) && clipboard_text() == SHORT && other_reads(arguments[0], 0);

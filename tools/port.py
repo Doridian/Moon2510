@@ -520,7 +520,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     try:
         linker = port_link.Linker(args.cxx, out, sizes, sorted(defined, key=port_link.by_address), object_first,
                                   layouts_of(args.cxx, wanted, sizes))
-        linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
+        linker.link(objs, [*sanitizing(), "-rdynamic", f"-Wl,--version-script={private}", "-lz", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
                           *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except (port_link.LinkError, port_facts.FactsError) as e:
         print(f"port: {e}")

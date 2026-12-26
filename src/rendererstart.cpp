@@ -78,7 +78,7 @@ extern "C" void find_monitors()
 
 // --- the renderer ---------------------------------------------------------------------------
 
-extern "C" int g_renderer_backend;      // the backend that's running: 1 OpenGL, 2 Glide, 3 Direct3D
+extern "C" int g_renderer_backend;      // the backend that's running: 2 the port's own, in Glide's place; 0 none
 extern "C" int g_has_whole_screen;      // whether it has the whole screen
 extern "C" int g_vertical_sync;         // Graph.VSync
 extern "C" int g_uses_sse;              // Graph.Katmai
@@ -96,12 +96,10 @@ extern "C" LightColour g_ambient_light;  // the light everywhere,
 extern "C" LightColour g_scene_ambient_light;  // and that one as the hour has it, kept while an object
                                                // changes it
 
-extern "C" void stop_opengl(int window);
+// The original had three renderers, OpenGL, Glide and Direct3D. The port has its own in Glide's
+// place (port/render/renderer.cpp)
 extern "C" void stop_glide(int window);
-extern "C" void stop_direct3d(int window);
-extern "C" int start_opengl_device(const GraphicsDevice *device, HWND window);
 extern "C" int start_glide_device(const GraphicsDevice *device, HWND window);
-extern "C" int start_direct3d_device(const GraphicsDevice *device, HWND window);
 
 extern "C" void forget_texture_uploads();
 
@@ -122,19 +120,9 @@ static inline void destruct_elements(KeptLook *elements, int count)
 // The backend stopped
 static inline void stop_backend(int window)
 {
-    switch (g_renderer_backend) {
-    case 1:
-        stop_opengl(window);
-        break;
-    case 2:
-        stop_glide(window);
-        break;
-    case 3:
-        stop_direct3d(window);
-        break;
-    default:
+    if (!g_renderer_backend)
         return;
-    }
+    stop_glide(window);
     g_renderer_backend = 0;
 }
 
@@ -183,22 +171,10 @@ extern "C" int start_graphics_device(int index, HWND window)
     array_set_size_step(&g_kept_vertices, 150000, -1, 1);
     array_set_size_step(&g_kept_looks, 50000, -1, 1);
 
-    int started;
-    switch (((GraphicsDevice *)g_graphics_devices.elements[index])->backend) {
-    case 1:
-        started = start_opengl_device((GraphicsDevice *)g_graphics_devices.elements[index], window);
-        break;
-    case 2:
-        started = start_glide_device((GraphicsDevice *)g_graphics_devices.elements[index], window);
-        break;
-    case 3:
-        started = start_direct3d_device((GraphicsDevice *)g_graphics_devices.elements[index], window);
-        break;
-    default:
-        return 0;
-    }
+    GraphicsDevice *device = (GraphicsDevice *)g_graphics_devices.elements[index];
+    int started = start_glide_device(device, window);
     if (started) {
-        g_renderer_backend = ((GraphicsDevice *)g_graphics_devices.elements[index])->backend;
+        g_renderer_backend = device->backend;
         SettingsKey graphics("Graphics");
         if (graphics.read_or("GammaCorrection", 1))
             set_gamma(1.0f, 1.0f, 1.0f);
@@ -300,169 +276,22 @@ extern "C" int device_in_settings()
     return -1;
 }
 
-// The same names again
-extern "C" const char *g_kind_device_setting_name;
-extern "C" const char *g_kind_width_setting_name;
-extern "C" const char *g_kind_height_setting_name;
-extern "C" const char *g_kind_depth_setting_name;
-extern "C" const char *g_renderer_type_setting_name;  // the kind of renderer
-
-// The kind of renderer the settings name, or -1
-extern "C" int renderer_kind_in_settings()
-{
-    SettingsKey graphics("Graphics");
-    SettingsKey chosen(graphics, "Default");
-    if (chosen.has(g_kind_device_setting_name) && chosen.has(g_kind_width_setting_name)
-        && chosen.has(g_kind_height_setting_name)
-        && chosen.has(g_kind_depth_setting_name) && chosen.has(g_renderer_type_setting_name))
-        return chosen.read_or(g_renderer_type_setting_name, -1);
-    return 1;                               // OpenGL, the only one there is
-}
-
 // --- the edges of the pictures --------------------------------------------------------------
 
-// The numbers a trial has: which of the offsets its place on the screen and
-// in the image have, three bits each. Only the first three offsets of each
-// are tried.
-static inline int trial(int number, int which)
-{
-    return number >> which * 3 & 7;
-}
-
-static inline int to_try(int number)
-{
-    return trial(number, 0) < 3 && trial(number, 1) < 3 && trial(number, 2) < 3
-        && trial(number, 3) < 3;
-}
-
-// What to add to a picture's edges for its pixels to be the screen's, found
-// out, unless the settings gave it: a picture is drawn with each of the
-// offsets there may be, filtered and not, and the screen read back. For each,
-// the offsets that gave what's nearest to the picture.
+// What to add to a picture's edges for its pixels to be the screen's, unless the settings
+// gave it. The original finds it out by drawing a picture with each of the offsets there may
+// be, and reading the screen back; its OpenGL's answer was half a pixel less, by how the
+// driver settled the edges on pixels' middles. The port draws as Direct3D does
+// (port/render/renderer.cpp), and this is Direct3D's answer, for either filter: the edges
+// where they are, and the image half of one of its 32 pixels further
 extern "C" void measure_picture_edges()
 {
     if (!g_picture_edges_unmeasured)
         return;
-    // Direct3D's answer, for either filter: the edges where they are, and the
-    // image half of one of its 32 pixels further. OpenGL's was half a pixel
-    // before both, by how the driver settled the edges on pixels' middles, and
-    // the picture tried can't show that it's wrong. The port draws as Direct3D
-    // does (src/opengl.cpp), and doesn't ask the driver
-    if (!original_pixels()) {
-        for (int linear = 0; linear < 2; linear++) {
-            g_picture_edge_offset[linear] = g_picture_far_edge_offset[linear] = 0.0f;
-            g_texture_edge_offset[linear] = g_texture_far_edge_offset[linear] = 1.0f / 64 + 1.0f / 65536;
-        }
-        g_set_texture_filter(1, 0);
-        g_picture_edges_unmeasured = 0;
-        return;
-    }
-    Colour black = {0.0f, 0.0f, 0.0f, 1.0f};
-    float in_image[8] = {1.0f / 64 + 1.0f / 65536, -1.0f / 64 + 1.0f / 65536, 0.0f, 1.0f / 64};
-    float on_screen[8] = {0.5f, -0.5f, 0.0f, 1.0f};
-    Texture *drawn = make_texture(32, 32, 1, 0, 0);
-    Texture *wanted = make_texture(32, 32, 1, 0, 0);
-    {
-        // Let go of in the order they were taken in
-        drawn->writers++;
-        DWORD *one = image(drawn, 0, 0, 0)->pixels;
-        wanted->writers++;
-        DWORD *other = image(wanted, 0, 0, 0)->pixels;
-        for (int y = 0; y < 32; y++)
-            for (int x = 0; x < 32; x++) {
-                DWORD color;
-                if (((y & 3) == 0 || (x & 3) == 0 || (x & 3) + (y & 3) > 3) && (y > 7 || x > 7))
-                    color = 0xff000000;
-                else
-                    color = 0xffffffff;
-                one[y * 32 + x] = color;
-                other[y * 32 + x] = color;
-            }
-        for (int row = 0; row < 32; row++) {
-            one[row * 32] = 0xffffffff;
-            other[row * 32] = 0xffffffff;
-        }
-        if (--drawn->writers == 0)
-            image(drawn, 0, 0, 0)->forget_upload();
-        if (--wanted->writers == 0)
-            image(wanted, 0, 0, 0)->forget_upload();
-    }
-    for (int frame = 0; frame < 2; frame++) {
-        int place = 0;
-        g_frame_number++;
-        if (!g_begin_frame(&black, 1)) {
-            wanted->release_reference();
-            drawn->release_reference();
-            return;
-        }
-        g_set_textured(0);
-        g_draw_rectangle(0, (float)g_device_width, 0, (float)g_device_height, 0, 0, 0, 0, 0xff000000,
-                         0.001f);
-        for (int linear = 0; linear <= 1; linear++) {
-            g_set_texture_filter(linear, 0);
-            for (int i = 0; i < 0xfff; i++)
-                if (to_try(i)) {
-                    float u = in_image[trial(i, 2)];
-                    float v = in_image[trial(i, 3)] + 1.0f;
-                    int x = place % 16 * 40 + 2;
-                    int y = place / 16 * 40 + 2;
-                    place++;
-                    drawn->use(0, 0x1000);
-                    g_draw_rectangle(x + on_screen[trial(i, 0)], x + (on_screen[trial(i, 1)] + 32.0f),
-                                     y + on_screen[trial(i, 0)], y + (on_screen[trial(i, 1)] + 32.0f),
-                                     u, v, u, v, 0xffffffff, 0.001f);
-                }
-        }
-        g_end_frame(0);
-        Sleep(1000);
-    }
-
-    DWORD *screen = (DWORD *)allocate_cleared(g_device_width * g_device_height * 4);
-    g_read_screen(0, 0, g_device_width - 1, g_device_height - 1, screen);
-    int place = 0;
     for (int linear = 0; linear < 2; linear++) {
-        unsigned __int64 least = 0xffffffffffffff;
-        int best = 0;
-        for (int i = 0; i < 0xfff; i++)
-            if (to_try(i)) {
-                int x = place % 16 * 40 + 2;
-                int y = place / 16 * 40 + 2;
-                place++;
-                unsigned __int64 sum = 0;
-                HeldPixels picture(wanted);
-                for (int column = 0; column < 32; column++)
-                    for (int row = 0; row < 32; row++) {
-                        DWORD got = screen[(y + row) * g_device_width + x + column];
-                        DWORD asked = picture.pixels[row * 32 + column];
-                        int red = (got & 0xf8) - (asked & 0xf8);
-                        int green = (got >> 8 & 0xf8) - (asked >> 8 & 0xf8);
-                        int blue = (got >> 16 & 0xf8) - (asked >> 16 & 0xf8);
-                        sum += (unsigned)(red * red + green * green + blue * blue);
-                    }
-                // Nothing of it beside its place
-                for (int edge = 0; edge < 32 && sum != (unsigned __int64)-1; edge++) {
-                    if (screen[(y + edge) * g_device_width + x - 1] & 0xf0f0f0)
-                        sum = (unsigned __int64)-1;
-                    if (screen[(y + edge) * g_device_width + x + 32] & 0xf0f0f0)
-                        sum = (unsigned __int64)-1;
-                    if (screen[(y - 1) * g_device_width + x + edge] & 0xf0f0f0)
-                        sum = (unsigned __int64)-1;
-                    if (screen[(y + 32) * g_device_width + x + edge] & 0xf0f0f0)
-                        sum = (unsigned __int64)-1;
-                }
-                if (sum < least) {
-                    least = sum;
-                    best = i;
-                }
-            }
-        g_picture_edge_offset[linear] = on_screen[trial(best, 0)];
-        g_picture_far_edge_offset[linear] = on_screen[trial(best, 1)];
-        g_texture_edge_offset[linear] = in_image[trial(best, 2)];
-        g_texture_far_edge_offset[linear] = in_image[trial(best, 3)];
+        g_picture_edge_offset[linear] = g_picture_far_edge_offset[linear] = 0.0f;
+        g_texture_edge_offset[linear] = g_texture_far_edge_offset[linear] = 1.0f / 64 + 1.0f / 65536;
     }
-    deallocate(screen);
     g_set_texture_filter(1, 0);
     g_picture_edges_unmeasured = 0;
-    wanted->release_reference();
-    drawn->release_reference();
 }

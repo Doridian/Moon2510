@@ -533,7 +533,7 @@ class Program:
             raise Failed(f"no {path}: tools/port.py link --harness"
                          + (" --net hub" if OWN_HUB else ""))
         command = ["nice", "-n", "10", *under, str(path), "--install", str(which.ORIG), "--size", SIZE,
-                   "--window", "--renderer", "vulkan", "--name", f"player{index + 1}", *arguments]
+                   "--window", "--name", f"player{index + 1}", *arguments]
         if CARD:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)

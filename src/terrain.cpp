@@ -1163,7 +1163,7 @@ extern "C" int prepare_seen_cells()
     deep_ambient.parts[0] -= g_sun_colour.parts[0];
     deep_ambient.parts[1] = (float)(green - g_sun_colour.parts[1]);
     deep_ambient.parts[2] -= g_sun_colour.parts[2];
-    // Each off its own, as the meshes under water are lit (LIGHT in src/opengl.cpp)
+    // Each off its own, as the meshes under water are lit (LIGHT in src/meshproject.cpp)
     if (!original_look()) {
         deep_ambient = g_underwater_ambient_colour;
         for (int i = 0; i < 3; i++) {

@@ -82,10 +82,7 @@ extern "C" const char g_light_flare_texture_name[];
 extern "C" const char g_beam_texture_name[];
 extern "C" const char g_mesh_colour_texture_name[];
 extern "C" const char g_default_mesh_name[];  // the mesh for those that aren't there
-extern "C" const char g_open_gl_show_info_name[];
 extern "C" const char g_dynamic_name[];  // a tree's first line
-extern "C" int g_opengl_command_added;  // whether the command below was added
-extern "C" void show_opengl_info_command();
 
 // The console's commands, destroyed by a call
 struct Registered : public ConsoleEntry {
@@ -235,12 +232,6 @@ extern "C" void construct_level_meshes()
 {
     g_level_meshes.construct();
     atexit(destruct_level_meshes);
-}
-
-extern "C" void add_opengl_info_command()
-{
-    g_opengl_command_added = Command().set_function(g_open_gl_show_info_name,
-                                                    show_opengl_info_command)->add();
 }
 
 // --- the textures the lights and the snow are drawn with ----------------------

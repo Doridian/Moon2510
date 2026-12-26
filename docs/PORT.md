@@ -6,15 +6,15 @@ tools at the end give its numbers again.
 
 ## In short
 
-- **`src/` compiles**: 302 of its 309 files. The 7 others are DirectX's own
+- **`src/` compiles**: 326 of its 333 files. The 7 others are DirectX's own
   side, the crash's report and the processor's features, and stay out for good
   (`port/blocked.tsv`).
 - **Built by gcc for x86-64 it plays the original's games tick for tick**: a
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
-- It's drawn by the original's OpenGL backend, on a window of SDL3's, with the
-  same calls and the same picture as the original's ("The pictures"), or by
-  Vulkan ("Vulkan"). What isn't written is a stub that says its name.
+- It's drawn by Vulkan, on a window of SDL3's ("Vulkan"), with the picture that the
+  original's OpenGL backend had there ("The pictures"). What isn't written is a stub that
+  says its name.
 - **It can be played** ("Playing it"), in a window or on the whole screen. Not
   yet: films and JPEG pictures.
 - **Games of several over a network** work, hosted and joined from the menu
@@ -82,9 +82,9 @@ changes.
 `port/blocked.tsv` is the list. `input.cpp`, `sound.cpp`, `trackreader.cpp`,
 `film.cpp` and `displaymode.cpp` are DirectInput, DirectSound, ACM, DirectShow
 and DirectDraw. They're replaced, not ported: docs/PLATFORM.md says at which
-functions. `crash.cpp` and `processor.cpp` have nothing to do here. `opengl.cpp`
-and `winmain.cpp` compile; the `wgl` and window calls they make are answered by
-the platform layer.
+functions. `crash.cpp` and `processor.cpp` have nothing to do here. The window calls that
+`winmain.cpp` makes are answered by the platform layer. The original's three renderers
+aren't in `src/`: the port has its own ("Vulkan").
 
 Nothing else is left out. The 26 files that cut an address
 to 32 bits were done in three ways: a slot or a function that took an object
@@ -94,8 +94,8 @@ original really keeps an address in a word there's a handle ("Addresses in
 
 ## Playing it
 
-A 64-bit Linux build, with gcc, the libraries SDL3, OpenGL, zlib and FreeType,
-and the player's own Lost Souls (`make import`):
+A 64-bit Linux build, with gcc, the libraries SDL3, zlib and FreeType, a graphics card with
+Vulkan 1.3, and the player's own Lost Souls (`make import`):
 
 ```
 make port-play          # builds it (make port) and starts it, in a window
@@ -103,7 +103,7 @@ make port-play          # builds it (make port) and starts it, in a window
 
 With Nix, NixOS included, `nix develop` first: `flake.nix` has the compiler and
 the libraries. Its nixpkgs is unstable
-because the system's OpenGL and Vulkan drivers are loaded into the program, and
+because the system's Vulkan drivers are loaded into the program, and
 need a glibc no older than their own: `nix flake update` if a newer system's
 don't load (`GLIBC_... not found`).
 
@@ -124,11 +124,11 @@ says which).
   stuttered (`port/runtime/pacelog.cpp`): "a frame took" is this machine, "the turns stood
   still" while its frames went on is another player's or the network.
 - `make port-play ARGS="--fullscreen"`, or `--size 2560x1600`, `--size fit`,
-  `--window`, `--frames 20`, `--renderer vulkan` (which has options of its own,
+  `--window`, `--frames 20`, `--anti-aliasing 8` (the picture's options are under
   "Vulkan"): what's asked for counts for that run and isn't saved. The game's
   options have the same under "Video", in the main menu too, and save it
   (`port/runtime/display.cpp`, `optionpages.cpp`): it's in force at once, and
-  another size, renderer or full screen goes back by itself after 15 seconds
+  another size or full screen goes back by itself after 15 seconds
   unless the player keeps it. A value in the file that can't be is as if it
   weren't there. The page works during a game, too: a game alone waits behind
   it, a network game goes on. `tools/option_pages.py` clicks through the
@@ -262,7 +262,7 @@ builds it as `make port` does, but its compiler runs in a container
 - **What's in it**: the program with SDL3 in it (built there from its source, as
   that system has none), `libmoon2510-net.so` beside it, Liberation Sans
   and Mono for whoever has no Arial, and the licences with where the source is
-  (`usr/share/doc/moon2510`). **What isn't**: OpenGL, Vulkan's loader,
+  (`usr/share/doc/moon2510`). **What isn't**: Vulkan's loader,
   libstdc++, FreeType and zlib. Every desktop has them, and drivers bring their
   own idea of some (AppImage's exclude list). X11's and Wayland's libraries,
   libdecor, ALSA's and PulseAudio's are opened by SDL as it runs, those that are
@@ -769,10 +769,8 @@ the same seed the same one.
 
 ### Behind the two seams
 
-- docs/RENDERER.md: the renderer's table of functions. The original's OpenGL
-  backend (`src/opengl.cpp`) is written and compiles. Running it on a
-  compatibility context gives the pictures that the port's own renderer is
-  compared with ("Vulkan").
+- docs/RENDERER.md: the renderer's table of functions, which the port's own renderer
+  fills ("Vulkan").
 - docs/PLATFORM.md (written on the branch `platform`): window, clock, input,
   sound, files, settings, text, clipboard, films. The port replaces whole
   functions of the game's there. It shouldn't imitate Windows, except for
@@ -792,7 +790,7 @@ neither SDL nor Windows in them:
 | `threads.h` | semaphores, signals (Windows' events), threads, waiting for any of several |
 | `files.h` | the game's paths: `G:` is the player's install, never written, `U:` the user's own directory; case ignored |
 | `settings.h` | the registry's keys and values, the player's in an .ini file |
-| `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard, the choice of a folder |
+| `window.h` | the one window, what's pressed in it, the window as the renderer takes it, the clipboard, the choice of a folder |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `rates.h` | one rate of samples made another |
 | `ownsounds.h` | WAV files read, and the player's own sounds found and chosen |
@@ -808,7 +806,7 @@ The program is built from `port/platform/*.cpp` and one of two directories
 - `sdl/`, with SDL3, which is the default. `make platform-check` tries it with
   SDL's drivers that show and play nothing, and the clipboard between two programs
   on a hidden display. The picture keeps its size and is
-  drawn as large as fits (`scaled.cpp`). A window of Wayland's only gets the
+  drawn as large as fits. A window of Wayland's only gets the
   keyboard once it has a picture, and the game only draws with the keyboard, so
   until it first has it `window_focused()` says it does. The harness has this
   window with `headless/`'s sound and message boxes.
@@ -816,8 +814,7 @@ The program is built from `port/platform/*.cpp` and one of two directories
 A player's first settings, which the original's own setup program leaves, are
 written at the first start (`port/runtime/main.cpp`); docs/PLATFORM.md says what
 became of each. What the player hasn't chosen isn't written but found at each start
-(`port/runtime/display.cpp`): Vulkan on a graphics card that has it, else OpenGL; the
-size by the monitor; and as many frames a second as the monitor shows.
+(`port/runtime/display.cpp`): the size by the monitor, and as many frames a second as the monitor shows.
 
 Over them come `game_input.cpp` and `game_sound.cpp`, which define the
 functions of the three files left out, and `windows_*.cpp`, the functions of
@@ -1020,7 +1017,8 @@ make port-replay GAME=skirmish ORIGINAL=DIR SHOT=scratch/end.png
 
 The original's traces are kept outside the repository and can't be made again
 (docs/REPLAY.md, "The original's traces"). They were played with its OpenGL
-renderer, whose arithmetic is the port's: what's under the mouse is the renderer's answer, and
+renderer, whose arithmetic the port still has (`src/meshproject.cpp`,
+`src/grounddraw.cpp`): what's under the mouse is the renderer's answer, and
 the original's Direct3D and OpenGL don't always give the same one. Both sides play at
 the same `--speed`, too: the pinned clock's step follows it, and seeds the shaking of the view.
 The speed of each trace is in a file beside it (`G.original.trace.speed`), and
@@ -1098,9 +1096,10 @@ tables already had (each was a difference or a crash in one of these games):
 
 ### The pictures
 
-The port's renderer by OpenGL drew five frames of the skirmish as the original's:
-all 6,400 to 6,900 calls of each, and every pixel (December 2026, docs/REPLAY.md,
-"Pictures"). Vulkan's was then compared with that one ("Vulkan").
+The port had the original's OpenGL renderer first, which drew five frames of the skirmish as
+the original's: all 6,400 to 6,900 calls of each, and every pixel (December 2026,
+docs/REPLAY.md, "Pictures"). Vulkan's was then compared with that one ("Vulkan"), and has
+been the only one since.
 
 **What's played isn't quite the original's picture.** The original lays its interface
 out for Direct3D, whose pixels' middles are at whole numbers. OpenGL's are half
@@ -1109,19 +1108,18 @@ reading it back, what to add to the edges (0x609ed0): nothing by Direct3D, half 
 by OpenGL. Each picture then begins a column too far left, with what's beside
 its part of the texture: lines through the menus' panels and the minimap, coloured
 edges on the options' buttons. The port draws where Direct3D does and
-measures nothing (`PIXEL_MIDDLE` in `src/opengl.cpp`), so that every driver gives the
+measures nothing (`PIXEL_MIDDLE` in `port/render/renderer.cpp`), so that every driver gives the
 same. The menus and the panel are then the original Direct3D's to a few levels
-of colour. `MOON_ORIGINAL_PIXELS=1` gives the original's OpenGL picture,
-to compare with it.
+of colour.
 
 **The fog is Direct3D's too.** The game works out each cell's fog whatever
 draws, but the original's OpenGL doesn't draw it and says so, and the game then
-makes the fog of war black, without any haze. The port draws it by
-OpenGL 1.4's `glFogCoordf` and says that it can, so a new player gets the
+makes the fog of war black, without any haze. The port draws it
+and says that it can, so a new player gets the
 game's own default, "Environmental". Options that a player saved stay what they
 are: whoever has "Black" from before finds the other on the options' page
 Graphics. It's only in the picture: nothing that's played reads it.
-`MOON_ORIGINAL_PIXELS=1` and an OpenGL without the function leave it out.
+With `MOON_ORIGINAL_PIXELS=1` it says that it can't, as in the recorded games.
 
 **The landscapes' light.** Two slips of the original's are mended, only in the picture:
 
@@ -1129,7 +1127,7 @@ Graphics. It's only in the picture: nothing that's played reads it.
   (docs/FORMATS.md, "The landscapes' light"). None of the game's own landscapes changes by
   it, but those of mods can now have a fog of their own.
 - The ground under water gets the light that the things standing on it get
-  (`src/opengl.cpp`, `LIGHT`): with the depth the sun's light goes away from the sun's, and
+  (`src/meshproject.cpp`, `LIGHT`): with the depth the sun's light goes away from the sun's, and
   the light everywhere from that. The original takes both off the light everywhere, so the
   bed turns black too soon where the sun is low or behind a slope.
 
@@ -1138,13 +1136,11 @@ Graphics. It's only in the picture: nothing that's played reads it.
 
 **Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
 texture's smaller levels and never looks at them, so what's drawn smaller than
-its texture is noisy. The port blends the two nearest levels (`set_filter` in
-`src/opengl.cpp`).
+its texture is noisy. The port blends the two nearest levels.
 
 **Explosions fade.** The game gives shock waves, smoke, craters and tracks an
 alpha that goes down to nothing. The original's OpenGL leaves it out and draws
-them in full until they're gone. The port draws it, as Direct3D does
-(`SEND_FADED` in `src/opengl.cpp`).
+them in full until they're gone. The port draws it, as Direct3D does.
 
 The colours of some lit triangles differed, until `rounded()`
 (`src/terrain.h`) went through memory: gcc keeps a `float` expression's extra
@@ -1186,10 +1182,12 @@ windows' places are compared (`tools/port_replay.py` sets it for them).
 
 ### Vulkan
 
-`--renderer vulkan`, or "Renderer" in the game's options, draws with the port's own renderer, `port/render/`. It takes
-Glide's place among the game's three: the setting `RendererType` is 2, and the
-three functions of Glide's that the game calls are ours. Without a Vulkan 1.3
-driver the log says why, and OpenGL draws.
+The port draws with its own renderer, `port/render/`. It has Glide's place among the
+original's three: the three functions of Glide's that the game calls are ours. It needs a
+driver with Vulkan 1.3. Without one the game says what's missing in a message and ends
+(`tell_no_vulkan`). A card is taken before Mesa's Vulkan in software (lavapipe), which draws
+too where there's nothing else, slowly. The choice between this and OpenGL, `--renderer` and
+the setting `Renderer`, went in December 2026; a settings file that still has it loads as any.
 
 | Part | What |
 | --- | --- |
@@ -1197,12 +1195,13 @@ driver the log says why, and OpenGL draws.
 | `options.cpp` | what a player may choose about the picture, in `moon2510.ini` and by name |
 | `device.h` | all that it needs of a graphics card, and all that WebGPU would have to fill in |
 | `vulkan/` | that by Vulkan, whose library is looked for as the program runs |
-| `without/` | that where Vulkan's headers can't be had: it says so, and OpenGL draws |
+| `without/` | that where Vulkan's headers can't be had: it says so, and such a program only plays the tests that draw nothing |
 | `shaders/` | two pairs, in GLSL, and `shaders.h`, which `tools/shaders.py` makes of them |
 
-- What isn't drawing is `src/opengl.cpp`'s own code for both: the transforms,
-  what's under the mouse, the terrain. A corner of the terrain's goes to
-  whichever draws (`moon_take_corner`).
+- What isn't drawing is the original's own code: the transforms, their light and
+  what's under the mouse in `src/meshproject.cpp`, the ground in `src/grounddraw.cpp`, whose
+  corners go to the renderer one by one (`moon_take_corner`). Its functions are the original's
+  OpenGL renderer's, and are named so (`opengl_`...), as their addresses are.
 - Triangles are drawn in the game's order. Those that come one after the other
   with the same texture and state are one draw; none is moved to join others.
 - All is drawn on a picture of the game's size, which is then laid on the
@@ -1219,12 +1218,12 @@ What the original doesn't have is off until it's asked for, and kept then:
 | --- | --- |
 | `--anti-aliasing 2`, `4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
 | `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
-| `--own-pictures on`, `off` | the redrawn pictures that come with the port, and the player's own, in place of the game's (below), by either renderer; on at first (`NoOwnPictures`) |
+| `--own-pictures on`, `off` | the redrawn pictures that come with the port, and the player's own, in place of the game's (below); on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
 
 - With several samples a pixel, rectangles are put on whole pixels
   (`put_on_borders`): they're the interface's, whose edges are on the middle of
-  a pixel for OpenGL, and would be half there. So the interface stays as it
+  a pixel, and would be half there. So the interface stays as it
   is without. Trees, fences and the like have no hard holes, their textures are
   blended, so nothing else is needed for them (no alpha to coverage).
 - A card that has fewer samples, or no room for them, takes what it can, and
@@ -1268,7 +1267,7 @@ and right edges should join, and its upper and lower ones.
   the sheet (`make_levels`), as interface pictures are drawn smaller than they are.
 - Transparent pixels take the colour of their neighbours, so edges have no
   fringe whatever a painting program left there. A picture can be transparent where
-  the original's is opaque (Vulkan only).
+  the original's is opaque.
 - It's always drawn smooth, and in its full detail.
 - A button that's longer than its look has its arrow again and again in the
   original, as the middle is repeated. With a picture of the player's it's there
@@ -1292,7 +1291,7 @@ the graphics card. `--pictures DIR --scene NAME,...` makes
 the pictures of `tools/frames.py`'s scenes, and `tools/frames.py pictures A B`
 says what differs between two such directories.
 
-Against OpenGL on the same card (NVIDIA, 1024x768, all ten scenes, 150
+Against the renderer by OpenGL on the same card (NVIDIA, 1024x768, all ten scenes, 150
 pictures, 25 December 2026): the traces are the same, the validation layers say
 nothing, and 0.007 to 0.017 % of a scene's pixels differ, by 1 of 255 (2 in some of
 the effects', and one pixel of all by 40). So little is the last bit of the
@@ -1309,7 +1308,7 @@ a little less sharp than before: the game uploads a texture from the level of
 detail on that it asks for just then, and had kept a finer one.
 
 In a player's saved battle at 1920x1200 the thread that draws works 2.3 ms
-a frame with Vulkan and 4.2 ms with OpenGL.
+a frame; with OpenGL it was 4.2 ms.
 
 ## The order
 
@@ -1324,7 +1323,7 @@ a frame with Vulkan and 4.2 ms with OpenGL.
 5. The scripts' runtime. First test: a level loaded and ticked, its hashes
    against the original's replays. *Done* for the skirmish ("The replay").
 6. The window, the input and the original's OpenGL backend. First pictures,
-   against the original's frames. *Begun*: the menus and a match are drawn.
+   against the original's frames. *Done*; that backend has gone since.
 7. 64 bits: the saves' blocks, the numbers. The same replays.
 8. Sound, films, the Vulkan renderer ("Vulkan"), settings, packages.
 

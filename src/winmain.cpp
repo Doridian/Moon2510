@@ -408,19 +408,6 @@ struct Type_0065e4c0 {
     Vftable *field_0;
 };
 
-// A driver of DirectDraw's, and one of the renderer's devices that Direct3D gives
-struct DirectDrawDriver {
-    BYTE unknown_00[0x10];
-    int is_first_monitor;               // whether it's the first monitor's
-};
-class LSDevice : public GraphicsDevice {
-public:
-    DirectDrawDriver *driver;           // the driver it's on
-};
-
-// GraphicsDevice::backend, and the settings' (src/rendererstart.cpp)
-enum { BACKEND_OPENGL = 1, BACKEND_GLIDE = 2, BACKEND_DIRECT3D = 3 };
-
 extern "C" void set_execution_state(unsigned state);            // Windows' SetThreadExecutionState
 extern "C" int load_jpeg_library(const char *library);           // the JPEG library loaded,
 extern "C" void free_jpeg_library();                        // and freed
@@ -432,15 +419,9 @@ extern "C" int restore_window_after_film();
 extern "C" ByteText *next_movie();                          // the name of the one to show in the
 extern "C" void set_movie(const char *name);                // game's place, or none; and set
 
-// The devices each renderer has
-extern "C" int start_direct3d();                            // Direct3D started,
-extern "C" void find_direct3d_devices();                    // its devices found,
-extern "C" void release_direct3d();                         // and its objects let go of
-extern "C" void find_glide_devices();                       // Glide's found
-extern "C" void find_opengl_devices(HWND window);            // and OpenGL's
+extern "C" void find_glide_devices();                       // the renderer's devices found
 
 // The renderer (src/rendererstart.cpp)
-extern "C" int renderer_kind_in_settings();                 // the one that's set: BACKEND_*
 extern "C" int device_in_settings();                        // the index of the device that's set
 extern "C" void find_monitors();                            // the monitors found
 extern "C" int start_renderer(int device, HWND window);
@@ -488,22 +469,6 @@ static inline void forget_object()
     g_object_under_mouse = 0;
 }
 
-// Whether a device draws on the first monitor, over the whole screen: the films
-// can then be shown there
-static inline int on_first(GraphicsDevice *device)
-{
-    if (!device->is_whole_screen)
-        return 0;
-    switch (device->backend) {
-    case BACKEND_OPENGL:
-        return !device->monitor
-            || g_monitors.elements[monitor_index(device->monitor)].monitor_flags & 1;
-    case BACKEND_DIRECT3D:
-        return ((LSDevice *)device)->driver->is_first_monitor != 0;
-    }
-    return 0;
-}
-
 // The settings' program started, with this one's path to come back to: no device is
 // what the settings say
 static inline void run_setup()
@@ -542,24 +507,6 @@ static inline void run_setup()
     }
     CreateProcessA(0, (char *)command.chars(), 0, 0, FALSE, 0, 0, 0, &start, &process);
     command.destroy();
-}
-
-// The devices found that the renderer has which is set
-static inline void find_devices()
-{
-    switch (renderer_kind_in_settings()) {
-    case BACKEND_OPENGL:
-        find_opengl_devices(g_hMainWindow);
-        break;
-    case BACKEND_GLIDE:
-        find_glide_devices();
-        break;
-    case BACKEND_DIRECT3D:
-        start_direct3d();
-        find_direct3d_devices();
-        release_direct3d();
-        break;
-    }
 }
 
 // The films before the first game
@@ -650,18 +597,14 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
         make_console_textures();
         {
             SettingsKey graphics(g_enumeration_key_name);
-            find_devices();
+            find_glide_devices();
             int device = device_in_settings();
             if (device == -1) {
                 run_setup();
                 again = -1;
                 break;
             }
-            GraphicsDevice *drawn = device < g_graphics_devices.count
-                ? (GraphicsDevice *)g_graphics_devices.elements[device] : 0;
-            int first = on_first(drawn);
-            if (!first)
-                show_in_window();
+            show_in_window();
             {
                 SettingsKey sound(g_sound_name);
                 int frequency = sound.read_or(g_frequency_name, 22050);
@@ -676,8 +619,6 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                         if (can_show_films()) {
                             show_intro_films();
                             restore_window_after_film();
-                            if (!first)
-                                release_direct3d();
                         }
                         intro = 0;
                     }
@@ -705,14 +646,12 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
                 drop_console_textures();
                 if (type)
                     shut_down_sound();
-                stop_renderer(!first);
+                stop_renderer(1);
                 again = 0;
                 const ByteText::Buffer *movie = next_movie()->buffer;
                 if (movie && movie->length && can_show_films()) {
                     show_movie(again);
                 }
-                if (first)
-                    release_direct3d();
                 ShowCursor(TRUE);
                 ShowCursor(TRUE);
             }

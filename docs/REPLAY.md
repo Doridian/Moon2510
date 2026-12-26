@@ -540,7 +540,7 @@ pause takes differs from run to run; the frames after it don't.
 Until December 2026 the harness recorded OpenGL's calls as well
 (`port/harness/play/frames.cpp`, in the tag `vc6-last`). Pinned, two runs of the
 original agreed in every call and every pixel of all the scenes' frames, and the
-port's renderer by OpenGL drew what the original's did.
+port's renderer by OpenGL, which it had until then, drew what the original's did.
 
 The renderer lights the meshes with SSE functions when there's SSE, whose last
 bits are others (docs/RENDERER.md).

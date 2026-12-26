@@ -1,11 +1,9 @@
-// The port's own renderer: the game's table of functions (src/renderer.h)
-// filled with ones that gather triangles and hand them to a graphics card
-// through device.h. The original's OpenGL one draws the same a vertex at a time
-// (src/opengl.cpp), and is what this one's picture is compared with: what each
-// function does here is what it does there (docs/RENDERER.md).
+// The renderer: the game's table of functions (src/renderer.h) filled with ones
+// that gather triangles and hand them to a graphics card through device.h. What
+// each does is what the original's OpenGL one did (docs/RENDERER.md).
 //
-// What the game asks for the mouse, its transforms and the terrain's arithmetic
-// have nothing of OpenGL in them, and are src/opengl.cpp's own.
+// The mesh under the mouse, the transforms and the ground's cells are worked out
+// by the original's own code, in src/meshproject.cpp and src/grounddraw.cpp.
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -21,7 +19,6 @@
 #include "../platform/threads.h"
 #include "../platform/window.h"
 #include "../../src/game.h"
-#include "../../src/openglprocs.h"
 #include "../../src/renderer.h"
 #include "../../src/globals.h"
 // (windows.h's, which the standard library's functions of those names don't survive)
@@ -34,11 +31,9 @@ extern "C" float g_depth_offset;
 extern "C" int show_full_screen();
 extern "C" int size_window_called(int width, int height);
 extern "C" int set_display_mode(int width, int height, int bits, int cooperation);
-extern "C" void find_opengl_devices(HWND window);            // OpenGL's devices found,
-extern "C" void stop_opengl(int window);                // and that stopped
 extern "C" int show_in_window();
-// src/opengl.cpp's that are taken as they are
-extern "C" void opengl_draw_faces(Texture *texture, const MeshFaceArray *faces, int mask);
+// src/meshproject.cpp's and src/grounddraw.cpp's
+extern "C" int keep_clear_faces(Texture *texture, const MeshFaceArray *faces, int mask);
 extern "C" int opengl_project_near_lights(const MeshNode *node);
 extern "C" int opengl_project_one_colour(const MeshNode *node, const Colour *color, float unused);
 extern "C" int opengl_project_sun_alone(const MeshNode *node);
@@ -68,7 +63,7 @@ namespace {
 
 using platform::log_line;
 
-std::unique_ptr<Device> device;         // 0: not Vulkan, or it's between two cards
+std::unique_ptr<Device> device;         // 0: not started, or it's between two cards
 Options options;                        // as the renderer started
 bool lost;                              // the card is gone: another is looked for as the next frame starts
 
@@ -162,7 +157,7 @@ void put(Vertex *corner, const ScreenVertex &from)
         from.colour.alpha(), from.texture_coordinates[0], from.texture_coordinates[1], from.fog);
 }
 
-// The terrain's come one by one (src/opengl.cpp)
+// The ground's come one by one (src/grounddraw.cpp)
 void take_corner(const float *place, const float *colour, int has_alpha, float fog, const float *in_texture)
 {
     static Vertex corners[3];
@@ -181,7 +176,7 @@ void take_corner(const float *place, const float *colour, int has_alpha, float f
 
 // The game's pixels have their middles at whole numbers, the card's half a
 // pixel further. A 128th less than half gives an edge on a middle to the pixel
-// right of it or below, as Direct3D does and src/opengl.cpp here
+// right of it or below, as Direct3D does
 const float PIXEL_MIDDLE = 63 / 128.0f;
 
 // What has gathered drawn
@@ -250,22 +245,22 @@ void forget_textures()
         g_texture_table.elements[i]->forget_uploads();
 }
 
-bool card_needed;                       // not one that's a program
 bool draws_nothing;                     // for a test (nothing.cpp)
+
+std::string why_not;                    // why no card could be opened, for the log and the player
 
 bool open_device()
 {
-    if (draws_nothing) {
+    if (draws_nothing || platform::native_window().system == platform::NativeWindow::Unseen) {
         device.reset(open_nothing());
-        log_line("nothing is drawn, as asked");
+        log_line("nothing is drawn%s", draws_nothing ? ", as asked" : ": there's no window");
         return true;
     }
-    std::string why;
-    device.reset(open_vulkan(&why, card_needed));
+    device.reset(open_vulkan(&why_not));
     if (device)
         log_line("Vulkan draws%s: %s", device->checked() ? ", checked" : "", device->name().c_str());
     else
-        log_line("no Vulkan: %s", why.c_str());
+        log_line("no Vulkan: %s", why_not.c_str());
     return device != nullptr;
 }
 
@@ -499,11 +494,8 @@ void draw_rectangle(float left, float right, float top, float bottom, float u_le
 
 void draw_faces(Texture *texture, const MeshFaceArray *faces, int mask)
 {
-    // Kept for the frame's end, or left out: nothing is drawn, which it does
-    if (texture->texture_flags & 0x80 || (!g_draws_unlit_faces && texture->texture_flags & 0x40)) {
-        opengl_draw_faces(texture, faces, mask);
+    if (keep_clear_faces(texture, faces, mask))
         return;
-    }
     g_triangles_asked += faces->count;
     texture->use(g_texture_image_index, 0x1000);
     const ScreenVertex *all = g_drawn_vertices.elements;
@@ -691,21 +683,9 @@ void set_fog(int on) { state.fogged = on != 0; }
 void set_fog_colour(const Colour *color) { memcpy(state.fog_colour, color->parts, sizeof state.fog_colour); }
 // (the original's OpenGL couldn't, which the options' page showed when the recorded games were played)
 int can_draw_fog() { return !original_pixels(); }
-void set_gamma(float, float, float) {}                  // (nor by OpenGL: g_can_set_gamma is 0)
+void set_gamma(float, float, float) {}                  // (never asked for: g_can_set_gamma is 0)
 
 // --- the start and the stop -----------------------------------------------------------------------------------
-
-// src/opengl.cpp's terrain starts and ends each triangle, which take_corner
-// needn't know; and its console command asks what draws
-void APIENTRY no_begin(GLenum) {}
-void APIENTRY no_end() {}
-
-const GLubyte *APIENTRY tell(GLenum what)
-{
-    static std::string name;
-    name = device ? device->name() : "";
-    return (const GLubyte *)(what == GL_RENDERER ? name.c_str() : what == GL_VERSION ? "Vulkan" : "");
-}
 
 void fill_table()
 {
@@ -743,7 +723,7 @@ void fill_table()
     g_can_draw_two_textures = can_draw_fog;
     g_set_gamma = set_gamma;
 
-    // src/opengl.cpp's own
+    // the original's own code
     g_set_depth_part = opengl_set_depth_part;
     g_project_near_lights = opengl_project_near_lights;
     g_project_near_lights_sse = opengl_project_near_lights_sse;
@@ -756,9 +736,6 @@ void fill_table()
     g_draw_ground_rectangle = opengl_draw_ground_rectangle;
     g_draw_lit_ground_rectangle = opengl_draw_lit_ground_rectangle;
     moon_take_corner = take_corner;
-    g_glBegin = no_begin;
-    g_glEnd = no_end;
-    g_glGetString = tell;
 }
 
 // What the game reads of the renderer, as OpenGL's start sets it
@@ -806,8 +783,6 @@ void render::use_options(const Options &wanted)
         lost = true;                    // started again with the next frame
 }
 
-void render::need_card(bool needed) { card_needed = needed; }
-
 void render::draw_nothing() { draws_nothing = true; }
 
 int render::most_samples()
@@ -818,19 +793,21 @@ int render::most_samples()
 
 using namespace render;
 
-// Vulkan has Glide's place among the game's renderers: the setting
-// Graphics\Default\RendererType is 2 for it, and these three are Glide's
+// It has Glide's place among the game's renderers, and these three are Glide's
 
-// Its devices found. Whether there's one shows only by opening it; without one
-// it's OpenGL's that are found
+// Without a card that can draw the player is told what's missing, and that's the end
+[[noreturn]] static void tell_no_vulkan()
+{
+    platform::fail(("Moon2510 needs a graphics card and a driver with Vulkan 1.3.\n\n"
+                    "On this computer, " + why_not + ".\n\n"
+                    "Installing or updating the driver of your graphics card may help.").c_str());
+}
+
+// Its device found. Whether there's one shows only by opening it
 extern "C" void find_glide_devices()
 {
-    if (!platform::draw_natively(true) || !open_device()) {
-        platform::draw_natively(false);
-        log_line("OpenGL draws instead");
-        find_opengl_devices(g_hMainWindow);
-        return;
-    }
+    if (!open_device())
+        tell_no_vulkan();
     GraphicsDevice *found = (GraphicsDevice *)allocate_cleared(sizeof(GraphicsDevice));
     found->construct();
     found->name.append("Vulkan");
@@ -845,7 +822,7 @@ extern "C" void find_glide_devices()
 extern "C" int start_glide_device(const GraphicsDevice *found, HWND window)
 {
     unsigned width = found->mode->width, height = found->mode->height;
-    if (!device && (!platform::draw_natively(true) || !open_device()))
+    if (!device && !open_device())
         return 0;
     if (found->is_whole_screen) {
         set_display_mode((int)width, (int)height, found->mode->pixel_bits, 8);

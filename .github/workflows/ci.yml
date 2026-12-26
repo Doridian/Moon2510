@@ -17,10 +17,6 @@ jobs:
     runs-on: ubuntu-26.04            # its g++ tells of the classes' tables (tools/port_facts.py form)
     steps:
       - uses: actions/checkout@v7
-      - name: OpenGL's headers, which some of src/'s take
-        uses: ./.github/actions/packages
-        with:
-          names: libgl-dev
       - name: Nothing of the game in the repository, the tools parse
         run: make selftest
 
@@ -62,7 +58,7 @@ jobs:
       - name: The libraries whose headers the port takes
         uses: ./.github/actions/packages
         with:
-          names: g++ libgl-dev zlib1g-dev
+          names: g++ zlib1g-dev
       - name: What other machines send, good and changed (docs/NETPLAY.md, "What's checked")
         run: python3 tools/setup_check.py
       # Which of these have passed, by all that they're made of

@@ -113,8 +113,8 @@ FUN_0040a7d0	set_first_shortest_frame_interval	function	0040a7d0	src/setup.cpp: 
 FUN_0040a800	set_first_longest_frame_interval	function	0040a800	src/setup.cpp: g_longest_frame_interval 200 ms before WinMain
 FUN_0040a830	set_first_tick_length	function	0040a830	src/setup.cpp: g_tick_length 50 ms before WinMain
 FUN_0040a9e0	show_in_window	function	0040a9e0	src/winmain.cpp: The window back in its place, with a frame
-FUN_0040aa50	size_window_called	function	0040aa50	src/opengl.cpp: the window that large inside
-FUN_0040aae0	show_full_screen	function	0040aae0	src/opengl.cpp: the window over the whole screen
+FUN_0040aa50	size_window_called	function	0040aa50	src/winmain.cpp: the window that large inside
+FUN_0040aae0	show_full_screen	function	0040aae0	src/winmain.cpp: the window over the whole screen
 FUN_0040ab20	show_main_window	function	0040ab20	ShowWindow, UpdateWindow and SetForegroundWindow on g_hMainWindow (winmain.cpp)
 FUN_0040ab60	run_frames	function	0040ab60	draws frames until WM_QUIT, then ends the ticks' thread (winmain.cpp)
 FUN_0040ad30	run_ticks	function	0040ad30	the ticks' thread's function (winmain.cpp)
@@ -127,7 +127,7 @@ FUN_0040b540	set_tick_rate	function	0040b540	sets how many ticks a second has
 FUN_0040b5a0	set_frame_rates	function	0040b5a0	window.cpp: the shortest and the longest interval between frames, from a rate each
 FUN_0040b620	set_frame_limit_off	function	0040b620	src/window.cpp: g_longest_frame_interval none, or with 0 as g_least_frame_rate has it
 FUN_0040b680	adjust_tick_length	function	0040b680	src/window.cpp: the ticks' interval made longer by thousandths, within thousandths of the rate's
-FUN_0040b7a0	move_window_called	function	0040b7a0	src/opengl.cpp: the window moved there
+FUN_0040b7a0	move_window_called	function	0040b7a0	src/window.cpp: the window moved there
 FUN_0040b7e0	ignore_mouse	function	0040b7e0	window.cpp: sets DAT_0077ad54, while which the mouse's messages are ignored
 FUN_0040b7f0	heed_mouse	function	0040b7f0	window.cpp: clears DAT_0077ad54, while which the mouse's messages are ignored
 FUN_0040b800	end_if_already_running	function	0040b800	makes a mutex as the program starts and exits if there is one of the name (winmain.cpp)
@@ -1898,7 +1898,7 @@ FUN_00556d10	add_skirmish_choice	function	00556d10	a skirmish's choice kept with
 FUN_00556e50	add_recent_save	function	00556e50	a saved game put first among the player's recent ones
 FUN_00556f90	add_seen_film	function	00556f90	a film's name kept as seen by the player
 FUN_005570a0	constructor_of_flying_transport	function	005570a0	the constructor of Class_00755a98, as kinds.cpp gives it
-FUN_00557310	cannot_draw_vertex_fog	function	00557310	src/opengl.cpp: OpenGL's answer to whether it can draw a vertex's fog: 0
+FUN_00557310	cannot_draw_vertex_fog	function	00557310	src/opengl.cpp, till December 2026: OpenGL's answer to whether it can draw a vertex's fog: 0
 FUN_00557860	constructor_of_building_transport	function	00557860	the constructor of BuildingTransport, as kinds.cpp gives it
 FUN_00559df0	constructor_of_money_transport	function	00559df0	the constructor of Class_00756728, as kinds.cpp gives it
 FUN_0055a900	constructor_of_transport	function	0055a900	the constructor of Transport, as kinds.cpp gives it
@@ -2118,13 +2118,13 @@ FUN_00594230	native_set_research_divisor	function	00594230	src/natives_mission.c
 FUN_005c0e50	native_select_unit	function	005c0e50	src/natives_unit.cpp: an object selected, alone or with the others
 FUN_005c1440	parse_colour	function	005c1440	reads red, green and blue from a text, and an alpha (1 if there's none); returns whether it was such a text
 FUN_005c1490	read_colour	function	005c1490	the colour of a command's text (scenecommands.cpp)
-FUN_005c1f50	start_direct3d_device	function	005c1f50	src/rendererstart.cpp calls it for a device whose backend is 3, Direct3D
-FUN_005c7270	stop_direct3d	function	005c7270	src/rendererstart.cpp calls it to stop backend 3, Direct3D
-FUN_005c9be0	are_lit_alike	function	005c9be0	src/opengl.cpp: Whether two of the cells in sight have the same light
-FUN_005c9c30	is_nearer_cell_at	function	005c9c30	src/opengl.cpp: whether a point is in a cell on the screen that's nearer than the one found before, whose depth it sets
-FUN_005ccb50	start_direct3d	function	005ccb50	Direct3D's objects made, before its devices are looked for; release_direct3d undoes it (winmain.cpp)
-FUN_005ccbd0	release_direct3d	function	005ccbd0	src/opengl.cpp: Direct3D's objects let go of
-FUN_005cd240	find_direct3d_devices	function	005cd240	called where the renderer set is 3, between start_direct3d and release_direct3d (winmain.cpp)
+FUN_005c1f50	start_direct3d_device	function	005c1f50	src/rendererstart.cpp, till December 2026 calls it for a device whose backend is 3, Direct3D
+FUN_005c7270	stop_direct3d	function	005c7270	src/rendererstart.cpp, till December 2026 calls it to stop backend 3, Direct3D
+FUN_005c9be0	are_lit_alike	function	005c9be0	src/grounddraw.cpp: Whether two of the cells in sight have the same light
+FUN_005c9c30	is_nearer_cell_at	function	005c9c30	src/grounddraw.cpp: whether a point is in a cell on the screen that's nearer than the one found before, whose depth it sets
+FUN_005ccb50	start_direct3d	function	005ccb50	Direct3D's objects made, before its devices are looked for; release_direct3d undoes it (winmain.cpp, till December 2026)
+FUN_005ccbd0	release_direct3d	function	005ccbd0	src/opengl.cpp, till December 2026: Direct3D's objects let go of
+FUN_005cd240	find_direct3d_devices	function	005cd240	called where the renderer set is 3, between start_direct3d and release_direct3d (winmain.cpp, till December 2026)
 FUN_005cd780	set_display_mode	function	005cd780	src/displaymode.cpp: the screen's width, height and bits set by DirectDraw
 FUN_005cdb10	can_show_films	function	005cdb10	src/winmain.cpp: a movie: whether they can be shown,
 FUN_005cdbb0	restore_window_after_film	function	005cdbb0	port/runtime/replaced.cpp: and the window back
@@ -2216,56 +2216,56 @@ FUN_005fa880	load_mesh	function	005fa880	a mesh by its name, held; from the tabl
 FUN_005faa90	read_mesh_line	function	005faa90	reads the next line of a mesh's text into g_mesh_line, 0 at its end
 FUN_005fb2c0	free_level_meshes	function	005fb2c0	src/scenecommands.cpp: the meshes nobody holds let go of (src/meshes.cpp)
 FUN_005fb430	destruct_words_called	function	005fb430	src/meshes.cpp: MFC's DestructElements for words: does nothing
-FUN_005fb440	add_opengl_info_command	function	005fb440	src/meshes.cpp: the command that shows OpenGL's texts given to the console
-FUN_005fb4b0	set_closest_pixel_format	function	005fb4b0	src/opengl.cpp: wglChoosePixelFormat's choice set on the window
-FUN_005fb620	start_opengl	function	005fb620	src/opengl.cpp: OpenGL loaded, its context made and the renderer's slots filled
-FUN_005fba50	stop_opengl	function	005fba50	src/opengl.cpp: the context and the slots let go of
-FUN_005fbb10	opengl_begin_frame	function	005fbb10	src/opengl.cpp: OpenGL's g_begin_frame
-FUN_005fbbc0	opengl_end_frame	function	005fbbc0	src/opengl.cpp: OpenGL's g_end_frame
-FUN_005fbbf0	opengl_draw_faces	function	005fbbf0	src/opengl.cpp: OpenGL's g_draw_faces
-FUN_005fbf70	opengl_set_textured	function	005fbf70	src/opengl.cpp: OpenGL's g_set_textured
-FUN_005fbfa0	opengl_take_texture	function	005fbfa0	src/opengl.cpp: OpenGL's g_take_texture
-FUN_005fc070	opengl_release_texture	function	005fc070	src/opengl.cpp: OpenGL's g_release_texture
-FUN_005fc0a0	opengl_upload_texture	function	005fc0a0	src/opengl.cpp: OpenGL's g_upload_texture
-FUN_005fc270	opengl_upload_unnamed_texture	function	005fc270	src/opengl.cpp: OpenGL 1.0's g_upload_texture, which has no texture names
-FUN_005fc3b0	opengl_draw_opaque_triangle	function	005fc3b0	src/opengl.cpp: OpenGL's g_draw_opaque_fogged_triangle, the one without fog
-FUN_005fc620	opengl_draw_fogged_triangle	function	005fc620	src/opengl.cpp: OpenGL's g_draw_fogged_triangle
-FUN_005fc890	opengl_draw_alpha_triangle	function	005fc890	src/opengl.cpp: OpenGL's g_draw_alpha_triangle
-FUN_005fcb50	opengl_draw_facing_fogged_triangle	function	005fcb50	src/opengl.cpp: OpenGL's g_draw_facing_fogged_triangle
-FUN_005fcdf0	opengl_draw_tinted_triangle	function	005fcdf0	src/opengl.cpp: OpenGL's g_draw_tinted_triangle
-FUN_005fd050	opengl_draw_coloured_triangle	function	005fd050	src/opengl.cpp: OpenGL's g_draw_coloured_triangle
-FUN_005fd2b0	opengl_draw_facing_tinted_triangle	function	005fd2b0	src/opengl.cpp: OpenGL's g_draw_facing_tinted_triangle
-FUN_005fd530	opengl_blend_off	function	005fd530	src/opengl.cpp: OpenGL's g_blend_off
-FUN_005fd540	opengl_blend_adding	function	005fd540	src/opengl.cpp: OpenGL's g_blend_adding
-FUN_005fd560	opengl_blend_alpha	function	005fd560	src/opengl.cpp: OpenGL's g_blend_alpha
-FUN_005fd5a0	opengl_write_depth	function	005fd5a0	src/opengl.cpp: OpenGL's g_write_depth
-FUN_005fd5c0	opengl_test_depth	function	005fd5c0	src/opengl.cpp: OpenGL's g_test_depth
-FUN_005fd5e0	opengl_set_texture_repeat	function	005fd5e0	src/opengl.cpp: OpenGL's g_set_texture_repeat
-FUN_005fd650	opengl_project_near_lights	function	005fd650	src/opengl.cpp: OpenGL's g_project_near_lights
-FUN_005fe1e0	opengl_project_one_colour	function	005fe1e0	src/opengl.cpp: OpenGL's g_project_one_colour
-FUN_005fe610	opengl_project_sun_alone	function	005fe610	src/opengl.cpp: OpenGL's g_project_sun_alone
-FUN_005fea50	opengl_mouse_on_faces	function	005fea50	src/opengl.cpp: OpenGL's g_mouse_on_faces
-FUN_005fec30	opengl_draw_kept_faces	function	005fec30	src/opengl.cpp: OpenGL's g_draw_kept_faces
-FUN_005fedf0	opengl_draw_rectangle	function	005fedf0	src/opengl.cpp: OpenGL's g_draw_rectangle
-FUN_005fef40	add_opengl_devices	function	005fef40	src/opengl.cpp: a library's devices, for each monitor, put into g_graphics_devices
-FUN_005ffc90	find_opengl_devices	function	005ffc90	src/opengl.cpp: add_opengl_devices of opengl32.dll, if the settings don't say no
-FUN_005ffdb0	start_opengl_device	function	005ffdb0	src/opengl.cpp: start_opengl for a device, in its mode and on its monitor
-FUN_005ffef0	opengl_map_texture_from_above	function	005ffef0	src/opengl.cpp: OpenGL's g_map_texture_from_above
-FUN_005fff90	opengl_set_texture_filter	function	005fff90	src/opengl.cpp: OpenGL's g_set_texture_filter
-FUN_00600010	opengl_dither	function	00600010	src/opengl.cpp: OpenGL's g_dither
-FUN_00600040	opengl_put_film_frame	function	00600040	src/opengl.cpp: OpenGL's g_put_film_frame
-FUN_006000e0	opengl_set_fog_colour	function	006000e0	src/opengl.cpp: OpenGL's g_set_fog_colour
-FUN_00600120	opengl_set_fog	function	00600120	src/opengl.cpp: OpenGL's g_set_fog
-FUN_00600130	opengl_draw_terrain	function	00600130	src/opengl.cpp: OpenGL's g_draw_terrain
-FUN_00601ed0	opengl_read_screen	function	00601ed0	src/opengl.cpp: OpenGL's g_read_screen
-FUN_00601fa0	show_opengl_info_command	function	00601fa0	src/opengl.cpp: what the console's OpenGL.ShowInfo calls
-FUN_00602020	opengl_set_depth_part	function	00602020	src/opengl.cpp: OpenGL's g_set_depth_part
-FUN_00602050	opengl_set_gamma	function	00602050	src/opengl.cpp: OpenGL's g_set_gamma
-FUN_006021b0	opengl_lay_texture_on_cells	function	006021b0	src/opengl.cpp: OpenGL's g_lay_texture_on_cells
-FUN_00602820	opengl_draw_ground_rectangle	function	00602820	src/opengl.cpp: OpenGL's g_draw_ground_rectangle
-FUN_00602ea0	opengl_draw_lit_ground_rectangle	function	00602ea0	src/opengl.cpp: OpenGL's g_draw_lit_ground_rectangle
-FUN_00603550	draw_cell_arrows	function	00603550	src/opengl.cpp: the arrows of g_arrows_texture for the ways out of a cell
-FUN_00603d40	draw_cell_mark	function	00603d40	src/opengl.cpp: an image of g_symbolic_texture on a cell's two triangles
+FUN_005fb440	add_opengl_info_command	function	005fb440	src/meshes.cpp, till December 2026: the command that shows OpenGL's texts given to the console
+FUN_005fb4b0	set_closest_pixel_format	function	005fb4b0	src/opengl.cpp, till December 2026: wglChoosePixelFormat's choice set on the window
+FUN_005fb620	start_opengl	function	005fb620	src/opengl.cpp, till December 2026: OpenGL loaded, its context made and the renderer's slots filled
+FUN_005fba50	stop_opengl	function	005fba50	src/opengl.cpp, till December 2026: the context and the slots let go of
+FUN_005fbb10	opengl_begin_frame	function	005fbb10	src/opengl.cpp, till December 2026: OpenGL's g_begin_frame
+FUN_005fbbc0	opengl_end_frame	function	005fbbc0	src/opengl.cpp, till December 2026: OpenGL's g_end_frame
+FUN_005fbbf0	opengl_draw_faces	function	005fbbf0	src/opengl.cpp, till December 2026: OpenGL's g_draw_faces
+FUN_005fbf70	opengl_set_textured	function	005fbf70	src/opengl.cpp, till December 2026: OpenGL's g_set_textured
+FUN_005fbfa0	opengl_take_texture	function	005fbfa0	src/opengl.cpp, till December 2026: OpenGL's g_take_texture
+FUN_005fc070	opengl_release_texture	function	005fc070	src/opengl.cpp, till December 2026: OpenGL's g_release_texture
+FUN_005fc0a0	opengl_upload_texture	function	005fc0a0	src/opengl.cpp, till December 2026: OpenGL's g_upload_texture
+FUN_005fc270	opengl_upload_unnamed_texture	function	005fc270	src/opengl.cpp, till December 2026: OpenGL 1.0's g_upload_texture, which has no texture names
+FUN_005fc3b0	opengl_draw_opaque_triangle	function	005fc3b0	src/opengl.cpp, till December 2026: OpenGL's g_draw_opaque_fogged_triangle, the one without fog
+FUN_005fc620	opengl_draw_fogged_triangle	function	005fc620	src/opengl.cpp, till December 2026: OpenGL's g_draw_fogged_triangle
+FUN_005fc890	opengl_draw_alpha_triangle	function	005fc890	src/opengl.cpp, till December 2026: OpenGL's g_draw_alpha_triangle
+FUN_005fcb50	opengl_draw_facing_fogged_triangle	function	005fcb50	src/opengl.cpp, till December 2026: OpenGL's g_draw_facing_fogged_triangle
+FUN_005fcdf0	opengl_draw_tinted_triangle	function	005fcdf0	src/opengl.cpp, till December 2026: OpenGL's g_draw_tinted_triangle
+FUN_005fd050	opengl_draw_coloured_triangle	function	005fd050	src/opengl.cpp, till December 2026: OpenGL's g_draw_coloured_triangle
+FUN_005fd2b0	opengl_draw_facing_tinted_triangle	function	005fd2b0	src/opengl.cpp, till December 2026: OpenGL's g_draw_facing_tinted_triangle
+FUN_005fd530	opengl_blend_off	function	005fd530	src/opengl.cpp, till December 2026: OpenGL's g_blend_off
+FUN_005fd540	opengl_blend_adding	function	005fd540	src/opengl.cpp, till December 2026: OpenGL's g_blend_adding
+FUN_005fd560	opengl_blend_alpha	function	005fd560	src/opengl.cpp, till December 2026: OpenGL's g_blend_alpha
+FUN_005fd5a0	opengl_write_depth	function	005fd5a0	src/opengl.cpp, till December 2026: OpenGL's g_write_depth
+FUN_005fd5c0	opengl_test_depth	function	005fd5c0	src/opengl.cpp, till December 2026: OpenGL's g_test_depth
+FUN_005fd5e0	opengl_set_texture_repeat	function	005fd5e0	src/opengl.cpp, till December 2026: OpenGL's g_set_texture_repeat
+FUN_005fd650	opengl_project_near_lights	function	005fd650	src/meshproject.cpp: OpenGL's g_project_near_lights
+FUN_005fe1e0	opengl_project_one_colour	function	005fe1e0	src/meshproject.cpp: OpenGL's g_project_one_colour
+FUN_005fe610	opengl_project_sun_alone	function	005fe610	src/meshproject.cpp: OpenGL's g_project_sun_alone
+FUN_005fea50	opengl_mouse_on_faces	function	005fea50	src/meshproject.cpp: OpenGL's g_mouse_on_faces
+FUN_005fec30	opengl_draw_kept_faces	function	005fec30	src/opengl.cpp, till December 2026: OpenGL's g_draw_kept_faces
+FUN_005fedf0	opengl_draw_rectangle	function	005fedf0	src/opengl.cpp, till December 2026: OpenGL's g_draw_rectangle
+FUN_005fef40	add_opengl_devices	function	005fef40	src/opengl.cpp, till December 2026: a library's devices, for each monitor, put into g_graphics_devices
+FUN_005ffc90	find_opengl_devices	function	005ffc90	src/opengl.cpp, till December 2026: add_opengl_devices of opengl32.dll, if the settings don't say no
+FUN_005ffdb0	start_opengl_device	function	005ffdb0	src/opengl.cpp, till December 2026: start_opengl for a device, in its mode and on its monitor
+FUN_005ffef0	opengl_map_texture_from_above	function	005ffef0	src/meshproject.cpp: OpenGL's g_map_texture_from_above
+FUN_005fff90	opengl_set_texture_filter	function	005fff90	src/opengl.cpp, till December 2026: OpenGL's g_set_texture_filter
+FUN_00600010	opengl_dither	function	00600010	src/opengl.cpp, till December 2026: OpenGL's g_dither
+FUN_00600040	opengl_put_film_frame	function	00600040	src/opengl.cpp, till December 2026: OpenGL's g_put_film_frame
+FUN_006000e0	opengl_set_fog_colour	function	006000e0	src/opengl.cpp, till December 2026: OpenGL's g_set_fog_colour
+FUN_00600120	opengl_set_fog	function	00600120	src/opengl.cpp, till December 2026: OpenGL's g_set_fog
+FUN_00600130	opengl_draw_terrain	function	00600130	src/grounddraw.cpp: OpenGL's g_draw_terrain
+FUN_00601ed0	opengl_read_screen	function	00601ed0	src/opengl.cpp, till December 2026: OpenGL's g_read_screen
+FUN_00601fa0	show_opengl_info_command	function	00601fa0	src/opengl.cpp, till December 2026: what the console's OpenGL.ShowInfo calls
+FUN_00602020	opengl_set_depth_part	function	00602020	src/meshproject.cpp: OpenGL's g_set_depth_part
+FUN_00602050	opengl_set_gamma	function	00602050	src/opengl.cpp, till December 2026: OpenGL's g_set_gamma
+FUN_006021b0	opengl_lay_texture_on_cells	function	006021b0	src/grounddraw.cpp: OpenGL's g_lay_texture_on_cells
+FUN_00602820	opengl_draw_ground_rectangle	function	00602820	src/grounddraw.cpp: OpenGL's g_draw_ground_rectangle
+FUN_00602ea0	opengl_draw_lit_ground_rectangle	function	00602ea0	src/grounddraw.cpp: OpenGL's g_draw_lit_ground_rectangle
+FUN_00603550	draw_cell_arrows	function	00603550	src/grounddraw.cpp: the arrows of g_arrows_texture for the ways out of a cell
+FUN_00603d40	draw_cell_mark	function	00603d40	src/grounddraw.cpp: an image of g_symbolic_texture on a cell's two triangles
 FUN_00604120	construct_kept_camera_records	function	00604120	src/drawstatics.cpp: the static g_kept_camera_records made empty, its end registered
 FUN_00604150	destruct_kept_camera_records	function	00604150	src/drawstatics.cpp: its atexit function
 FUN_006041f0	construct_camera_records	function	006041f0	src/drawstatics.cpp: the static g_camera_records made empty, its end registered
@@ -2344,7 +2344,7 @@ FUN_0060aa20	add_monitor	function	0060aa20	src/rendererstart.cpp: Each added to 
 FUN_0060ac50	monitor_index	function	0060ac50	src/renderer.h: The monitor's index in them, or -1
 FUN_0060ac80	find_monitors	function	0060ac80	src/rendererstart.cpp: g_monitors emptied and filled by EnumDisplayMonitors
 FUN_0060aea0	device_in_settings	function	0060aea0	src/rendererstart.cpp: the index in g_graphics_devices of the one the settings name, in their mode
-FUN_0060b490	renderer_kind_in_settings	function	0060b490	src/rendererstart.cpp: RendererType of the settings' key Default, or -1
+FUN_0060b490	renderer_kind_in_settings	function	0060b490	src/rendererstart.cpp, till December 2026: RendererType of the settings' key Default, or -1
 FUN_0060c1a0	compare_faces	function	0060c1a0	src/meshtext.h: Orders the faces by texture, for qsort
 FUN_0060c1c0	vertex_number_of	function	0060c1c0	src/meshtext.cpp: the node's vertex with these coordinates and normal, found or added
 FUN_0060c4f0	read_positions	function	0060c4f0	src/meshtext.h: A block of them, from its first line (the count) to its closing brace: 0 if it isn't as it should be. y is the other way round in the file.
@@ -2442,8 +2442,8 @@ FUN_00624530	make_images	function	00624530	src/renderer.h: So many images made, 
 FUN_00624860	read_texture_file	function	00624860	src/textureread.cpp: a .tex read into images, with its counts
 FUN_00625040	compare_held_images	function	00625040	src/texture.cpp: qsort's: the images drawn last first, so that the last is the first to go
 FUN_00625330	forget_held_image	function	00625330	src/texture.cpp: an image taken out of g_held_images
-FUN_00627ca0	opengl_project_large_node_sse	function	00627ca0	src/opengl.cpp: opengl_project_near_lights_sse for nodes of 16 vertices or more
-FUN_0062c690	opengl_project_near_lights_sse	function	0062c690	src/opengl.cpp: OpenGL's g_project_near_lights_sse
+FUN_00627ca0	opengl_project_large_node_sse	function	00627ca0	src/meshproject.cpp: opengl_project_near_lights_sse for nodes of 16 vertices or more
+FUN_0062c690	opengl_project_near_lights_sse	function	0062c690	src/meshproject.cpp: OpenGL's g_project_near_lights_sse
 FUN_0062ec10	add_show_briefing_command	function	0062ec10	src/briefing.cpp: adds the console's command that opens the briefing
 FUN_0062ec80	open_briefing	function	0062ec80	the console command and the natives of the briefing open it so
 FUN_0062ed10	forget_shown_briefing	function	0062ed10	src/briefing.cpp: g_shown_briefing_bits cleared, as a campaign is begun, ended or loaded

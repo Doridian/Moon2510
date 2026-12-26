@@ -6,17 +6,13 @@
 #include "../clock.h"
 #include "../error.h"
 #include "../events.h"
-#include "../scaled.h"
 #include <SDL3/SDL.h>
 #include <math.h>
-#include <stdlib.h>
 #include <string.h>
 
 namespace platform {
 
 static SDL_Window *window;
-static SDL_GLContext context;
-static bool natively;                   // the window is for a renderer that draws on it by itself
 static bool had_focus;                  // this window, once
 static WindowSize picture;              // the game's, whatever the window's size
 static bool full;                       // over the whole screen
@@ -297,28 +293,20 @@ static void tell_limits()
     good(SDL_SetWindowAspectRatio(window, shape, shape));
 }
 
-// Hidden, for OpenGL or for another that draws on it by itself: which can't be
-// changed later (under Wayland both would hang their pictures on it)
+// Hidden, and none of SDL's own drawing on it: the renderer draws on it by itself (under
+// Wayland both would hang their pictures on it)
 static SDL_Window *make_window(const char *title, int width, int height)
 {
     had_focus = false;
-    const SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (natively) {
-        SDL_PropertiesID asked = SDL_CreateProperties();
-        SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
-        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
-        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
-        SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)flags);
-        SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
-        SDL_Window *made = SDL_CreateWindowWithProperties(asked);
-        SDL_DestroyProperties(asked);
-        return made;
-    }
-    SDL_Window *made = SDL_CreateWindow(title, width, height, flags | SDL_WINDOW_OPENGL);
-    if (!made) {                        // no OpenGL there, perhaps
-        good(false);
-        made = SDL_CreateWindow(title, width, height, flags);
-    }
+    SDL_PropertiesID asked = SDL_CreateProperties();
+    SDL_SetStringProperty(asked, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
+    SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
+    SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
+    SDL_SetNumberProperty(asked, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER,
+                          (Sint64)(SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY));
+    SDL_SetBooleanProperty(asked, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
+    SDL_Window *made = SDL_CreateWindowWithProperties(asked);
+    SDL_DestroyProperties(asked);
     return made;
 }
 
@@ -337,15 +325,6 @@ bool open_window(const char *title, int width, int height)
     close_window();
     if (!start_video())
         return false;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
-    // The game asks for no smoothed edges; a driver may still give them, as Wine's does
-    const char *set = getenv("MOON_SAMPLES");
-    int samples = set ? atoi(set) : 0;
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples > 0);
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
     picture = {width, height};
     window = make_window(title, width, height);
     if (!good(window != nullptr)) {
@@ -361,10 +340,9 @@ void close_window()
 {
     if (!window)
         return;
-    end_context();
     SDL_DestroyWindow(window);
     window = nullptr;
-    natively = full = held = let_go = false;
+    full = held = let_go = false;
     sized_later = false;
     returned_at = 0;
     memset(buttons, 0, sizeof buttons);
@@ -587,74 +565,6 @@ NativeWindow native_window()
         return {NativeWindow::X11, SDL_GetPointerProperty(of, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr),
                 (uintptr_t)number};
     return {NativeWindow::Nothing, nullptr, 0};
-}
-
-bool draw_natively(bool on)
-{
-    if (!window || natively == on)
-        return window != nullptr;
-    end_context();
-    natively = on;
-    int width, height;
-    SDL_GetWindowSize(window, &width, &height);
-    bool shown = !(SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN);
-    SDL_Window *made = make_window(SDL_GetWindowTitle(window), width, height);
-    if (!good(made != nullptr)) {
-        natively = !on;
-        return false;
-    }
-    SDL_DestroyWindow(window);
-    window = made;
-    tell_limits();
-    SDL_StartTextInput(window);
-    if (full)
-        good(SDL_SetWindowFullscreen(window, true));
-    take_mouse();
-    show_window(shown);
-    return true;
-}
-
-bool make_context(int depth_bits, int stencil_bits)
-{
-    if (!window)
-        return false;
-    end_context();
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_bits);
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits);
-    context = SDL_GL_CreateContext(window);
-    if (!good(context != nullptr) || !good(SDL_GL_MakeCurrent(window, context)))
-        return false;
-    scaled_start(picture);
-    return true;
-}
-
-void end_context()
-{
-    if (context)
-        SDL_GL_DestroyContext(context);
-    context = nullptr;
-}
-
-void show_frame()
-{
-    if (!context)
-        return;
-    WindowSize inside = window_inside();
-    scaled_frame(picture, inside);
-    SDL_GL_SwapWindow(window);
-    scaled_next(picture, inside);
-}
-
-void swap_interval(int frames)
-{
-    if (context)
-        good(SDL_GL_SetSwapInterval(frames));
-}
-
-void *gl_function(const char *name)
-{
-    // (before there's a context too: the game asks for all as it starts)
-    return window && SDL_GL_LoadLibrary(nullptr) ? (void *)SDL_GL_GetProcAddress(name) : nullptr;
 }
 
 std::string clipboard_text()

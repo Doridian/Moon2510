@@ -296,7 +296,7 @@ Class_00758454	AnimatedImageArray	class	00758454	src/mesh.h: a texture's array b
 Class_00758464	Texture	class	00758464	a .tex's images and flags, counted, kept by name
 Class_00758478	MeshTable	class	00758478	src/meshes.cpp: The meshes by name (0x1c bytes)
 Class_00758488	Mesh	class	00758488	the meshes' base: header, slots, footprint; counted
-Class_007584b4	OpenGlDevice	class	007584b4	src/renderer.h: OpenGL's (vtable 0x7584b4, 0x30 bytes, made in 0x5fef40)
+Class_007584b4	OpenGlDevice	class	007584b4	src/renderer.h, till December 2026: OpenGL's (vtable 0x7584b4, 0x30 bytes, made in 0x5fef40)
 Class_007584bc	CameraRecordArray	class	007584bc	src/view.h: The cameras' records (vtable 0x7584bc; the array at g_camera_records, which 0x607cb0 resizes)
 Class_007584cc	DrawnViewArray	class	007584cc	src/terrain.h: Their array (vtable 0x7584cc)
 Class_00758500	MonitorArray	class	00758500	src/renderer.h: The monitors' array (vtable 0x758500)
@@ -553,18 +553,18 @@ Type_0057fc10	BuildingPair	class	0057fc10	a building and the one it's for (ai.h)
 Type_005920c0	OrderedBuilding	class	005920c0	src/ai.h: A building ordered (0x5878d0) or a thing asked for of one (0x57c9a0), until it's done: who builds it, held, or 0; where; its kind and number, as Building's field_2ec
 Type_00592350	OrderedProduct	class	00592350	a unit ordered of a building: the building held, its role, its production record's id
 Type_00592700	BuildingPlan	class	00592700	src/ai.h: What 0x57edc0 adds: something to build
-Type_005cd240	DirectDrawDriver	class	005cd240	a driver of DirectDraw's that a Direct3D device is on (winmain.cpp)
-Type_005cdce0	OpenGlProcedure	class	005cdce0	src/opengl.cpp: an element of g_OpenGLProcs
+Type_005cd240	DirectDrawDriver	class	005cd240	a driver of DirectDraw's that a Direct3D device is on (winmain.cpp, till December 2026)
+Type_005cdce0	OpenGlProcedure	class	005cdce0	src/opengl.cpp, till December 2026: an element of g_OpenGLProcs
 Type_005db2b0	SunDirection	class	005db2b0	the direction to the sun at an hour
 Type_005e22b0	ClearedRect	class	005e22b0	src/window.h: A place, which its constructor clears
 Type_005fbb10	Colour	class	005fbb10	red, green, blue and alpha, four floats
 Type_005fc3b0	ScreenPoint	class	005fc3b0	x and y in pixels and the depth
 Type_005fe610	ScreenVertex	class	005fe610	src/renderer.h: A vertex on the screen (0x40 bytes), as the slots that transform make them and the ones that draw faces take them
-Type_005fe610_matrix	AxisMatrix	class	005fe610	src/opengl.cpp: A matrix: a row is an axis' image, the last the translation
-Type_005fef40	PixelFormatsByDepth	class	005fef40	src/opengl.cpp: the formats of one kind for 16, 24 and 32 bits
+Type_005fe610_matrix	AxisMatrix	class	005fe610	src/projection.h: A matrix: a row is an axis' image, the last the translation
+Type_005fef40	PixelFormatsByDepth	class	005fef40	src/opengl.cpp, till December 2026: the formats of one kind for 16, 24 and 32 bits
 Type_005ffc90	SettingsKey	class	005ffc90	src/settings.h: A key of the settings, the player's and the machine's
-Type_006021b0_corner	ScreenCorner	class	006021b0	src/opengl.cpp: What each corner of the cells in sight has, beside src/terrain.h's
-Type_00603d40	CellVertex	class	00603d40	src/opengl.cpp: The first 0x28 bytes of a vertex
+Type_006021b0_corner	ScreenCorner	class	006021b0	src/grounddraw.cpp: What each corner of the cells in sight has, beside src/terrain.h's
+Type_00603d40	CellVertex	class	00603d40	src/grounddraw.cpp: The first 0x28 bytes of a vertex
 Type_006069d0	CameraRecord	class	006069d0	src/view.h: A camera's record (0xcc bytes; 0x6069d0 fills one: the level, where it looks)
 Type_0060ac50	ScreenMonitor	class	0060ac50	src/renderer.h: a monitor: its handle, its place, its name
 Type_0060ae70	HeldMeshTexture	class	0060ae70	src/mesh.h: A texture held: an element of the arrays of them (Class_00758434's)
@@ -676,7 +676,7 @@ Type_00761368	KeyName	class	00761368	src/command.cpp: a key's code and its name'
 Type_007646f8	StepEdge	class	007646f8	where in a tile, in 1/256ths, a step comes in or ends (vehiclenext.cpp)
 Type_007647c8	MovingFrames	class	007647c8	the frames of the animation of what a vehicle does (vehiclenext.cpp)
 Type_00764810	CurvePoint	class	00764810	src/vehiclemove.cpp: a point of the way through a turn: x, y and the angle there
-Type_0076ff2c	DisplaySize	class	0076ff2c	src/opengl.cpp: The modes a device is given: the width, the height, and whether it's the one it draws in at first
+Type_0076ff2c	DisplaySize	class	0076ff2c	src/opengl.cpp, till December 2026: The modes a device is given: the width, the height, and whether it's the one it draws in at first
 Type_007704c0	SlotKind	class	007704c0	src/meshtext.h: A kind of slot, by the two letters a Line has for it
 Type_00770c40	NumberedObject	class	00770c40	src/script.h: a word and a counted object
 Type_00770c80	ScriptHandler	class	00770c80	src/script.h: A handler slot (20 bytes; the .eco's handlers block)
@@ -797,7 +797,7 @@ DAT_0075ecd0	g_hardware_channels_name	global	0075ecd0	the text HardwareChannels
 DAT_0075ece4	g_sound_type_name	global	0075ece4	the text SoundType
 DAT_0075ecf0	g_frequency_name	global	0075ecf0	the text Frequency
 DAT_0075ecfc	g_sound_name	global	0075ecfc	the text Sound
-DAT_0075ed04	g_enumeration_key_name	global	0075ed04	src/opengl.cpp, src/winmain.cpp: the settings' key Graphics\Enumeration
+DAT_0075ed04	g_enumeration_key_name	global	0075ed04	src/winmain.cpp: the settings' key Graphics\Enumeration
 DAT_0075ed1c	g_ijl10_dll_name	global	0075ed1c	the text ijl10.dll
 DAT_0075ed28	g_window_class_name	global	0075ed28	src/winmain.cpp: the window's class
 DAT_0075ed2c	g_greatest_frame_rate	global	0075ed2c	src/window.cpp: frames a second
@@ -1348,19 +1348,19 @@ DAT_0076fec0	g_beam_texture_name	global	0076fec0	src/meshes.cpp: the texture loa
 DAT_0076fedc	g_mesh_colour_texture_name	global	0076fedc	src/meshes.cpp: the texture loaded into g_mesh_colour_texture
 DAT_0076fef4	g_default_mesh_name	global	0076fef4	src/meshes.cpp: the mesh taken for one that can't be loaded
 DAT_0076ff00	g_depth_scale	global	0076ff00	opengl.cpp: a depth is multiplied by it before the offset DAT_009fd744
-DAT_0076ff04	g_pixel_format	global	0076ff04	src/opengl.cpp: the format asked for
-DAT_0076ff2c	g_display_sizes	global	0076ff2c	src/opengl.cpp: extern "C" const Type_0076ff2c DAT_0076ff2c[4];; src/opengl.cpp: for (const Type_0076ff2c *size = DAT_0076ff2c; size < DAT_0076ff2c + 4; size++) {
+DAT_0076ff04	g_pixel_format	global	0076ff04	src/opengl.cpp, till December 2026: the format asked for
+DAT_0076ff2c	g_display_sizes	global	0076ff2c	src/opengl.cpp, till December 2026: extern "C" const Type_0076ff2c DAT_0076ff2c[4];; src/opengl.cpp, till December 2026: for (const Type_0076ff2c *size = DAT_0076ff2c; size < DAT_0076ff2c + 4; size++) {
 DAT_0076ff5c	g_open_gl_show_info_name	global	0076ff5c	the text OpenGL.ShowInfo
-DAT_0076ff6c	g_dotted_numbers_format	global	0076ff6c	src/opengl.cpp, src/versiontext.cpp: two numbers with a dot between
-DAT_0076ff74	g_opengl_software_name	global	0076ff74	src/opengl.cpp: the name of Windows' own device
-DAT_0076ff84	g_opengl_hardware_name	global	0076ff84	src/opengl.cpp: the name of the graphics driver's own device
-DAT_0076ff94	g_opengl_hardware_format	global	0076ff94	src/opengl.cpp: the same with a text before it
+DAT_0076ff6c	g_dotted_numbers_format	global	0076ff6c	src/versiontext.cpp: two numbers with a dot between
+DAT_0076ff74	g_opengl_software_name	global	0076ff74	src/opengl.cpp, till December 2026: the name of Windows' own device
+DAT_0076ff84	g_opengl_hardware_name	global	0076ff84	src/opengl.cpp, till December 2026: the name of the graphics driver's own device
+DAT_0076ff94	g_opengl_hardware_format	global	0076ff94	src/opengl.cpp, till December 2026: the same with a text before it
 DAT_0076ffa8	g_opengl32_dll_name	global	0076ffa8	the text opengl32.dll
 DAT_0076ffb8	g_open_gl_name	global	0076ffb8	the text OpenGL
-DAT_0076ffc0	g_gl_extensions_format	global	0076ffc0	src/opengl.cpp: how OpenGL.ShowInfo shows GL_EXTENSIONS
-DAT_0076ffd4	g_gl_version_format	global	0076ffd4	src/opengl.cpp: how OpenGL.ShowInfo shows GL_VERSION
-DAT_0076ffe8	g_gl_renderer_format	global	0076ffe8	src/opengl.cpp: how OpenGL.ShowInfo shows GL_RENDERER
-DAT_0076fffc	g_gl_vendor_format	global	0076fffc	src/opengl.cpp: how OpenGL.ShowInfo shows GL_VENDOR
+DAT_0076ffc0	g_gl_extensions_format	global	0076ffc0	src/opengl.cpp, till December 2026: how OpenGL.ShowInfo shows GL_EXTENSIONS
+DAT_0076ffd4	g_gl_version_format	global	0076ffd4	src/opengl.cpp, till December 2026: how OpenGL.ShowInfo shows GL_VERSION
+DAT_0076ffe8	g_gl_renderer_format	global	0076ffe8	src/opengl.cpp, till December 2026: how OpenGL.ShowInfo shows GL_RENDERER
+DAT_0076fffc	g_gl_vendor_format	global	0076fffc	src/opengl.cpp, till December 2026: how OpenGL.ShowInfo shows GL_VENDOR
 DAT_00770010	g_camera_push_force	global	00770010	src/camera.cpp: how much of a push is added to push_speed; the console's Graph.Force
 DAT_00770014	g_camera_push_friction	global	00770014	src/camera.cpp: how much of push_speed is lost each time; the console's Graph.Friction
 DAT_00770018	g_camera_height_force	global	00770018	src/camera.cpp: ground_height_speed's gain when the ground rises or falls; the console's Graph.ForceH
@@ -1383,10 +1383,10 @@ DAT_007701bc	g_draws_lights	global	007701bc	the console's Graph.Lights, 0 or 1
 DAT_007701c0	g_shade_smoothly	global	007701c0	src/renderer.h: Gouraud shading
 DAT_007701c4	g_filter_textures	global	007701c4	src/renderer.h: textures filtered
 DAT_007701c8	g_frames_a_second	global	007701c8	src/cameratimes.cpp: how many frames a second
-DAT_007701cc	g_draws_unlit_faces	global	007701cc	src/opengl.cpp, src/meshflags.h: whether faces with a texture that is TEXTURE_IS_UNLIT are drawn
+DAT_007701cc	g_draws_unlit_faces	global	007701cc	src/meshproject.cpp, src/meshflags.h: whether faces with a texture that is TEXTURE_IS_UNLIT are drawn
 DAT_007701d0	g_unlit_brightness	global	007701d0	how bright textures that take no light are drawn; every effect sets it 1
 DAT_007701d4	g_picture_edges_unmeasured	global	007701d4	src/rendererstart.cpp: 1 until the pictures' edge offsets are measured or taken from the settings
-DAT_007701d8	g_node_light_share	global	007701d8	src/opengl.cpp: 0.5: how much of the map's lights a node takes
+DAT_007701d8	g_node_light_share	global	007701d8	src/meshproject.cpp: 0.5: how much of the map's lights a node takes
 DAT_007701dc	g_vertical_sync	global	007701dc	src/rendererstart.cpp: set as the renderer starts; the console's Graph.VSync
 DAT_007703e0	g_image_memory_format	global	007703e0	src/cameratimes.cpp: how the memory of the images drawn is shown
 DAT_007703ec	g_triangle_count_format	global	007703ec	src/cameratimes.cpp: how the frame's triangles drawn and asked for are shown
@@ -1396,11 +1396,11 @@ DAT_00770454	g_width_setting_name	global	00770454	src/rendererstart.cpp: the nam
 DAT_00770458	g_height_setting_name	global	00770458	src/rendererstart.cpp: the name of the setting with the mode's height, Height
 DAT_0077045c	g_depth_setting_name	global	0077045c	src/rendererstart.cpp: the name of the setting with the mode's bits a pixel, BitDepth
 DAT_00770460	g_whole_screen_setting_name	global	00770460	src/rendererstart.cpp: the name of the setting for the whole screen, FullScreen
-DAT_00770464	g_kind_device_setting_name	global	00770464	src/rendererstart.cpp: Renderer again, as renderer_kind_in_settings looks for it
-DAT_00770468	g_kind_width_setting_name	global	00770468	src/rendererstart.cpp: Width again, as renderer_kind_in_settings looks for it
-DAT_0077046c	g_kind_height_setting_name	global	0077046c	src/rendererstart.cpp: Height again, as renderer_kind_in_settings looks for it
-DAT_00770470	g_kind_depth_setting_name	global	00770470	src/rendererstart.cpp: BitDepth again, as renderer_kind_in_settings looks for it
-DAT_00770474	g_renderer_type_setting_name	global	00770474	src/rendererstart.cpp: the name of the setting with the kind of renderer, RendererType
+DAT_00770464	g_kind_device_setting_name	global	00770464	src/rendererstart.cpp, till December 2026: Renderer again, as renderer_kind_in_settings looks for it
+DAT_00770468	g_kind_width_setting_name	global	00770468	src/rendererstart.cpp, till December 2026: Width again, as renderer_kind_in_settings looks for it
+DAT_0077046c	g_kind_height_setting_name	global	0077046c	src/rendererstart.cpp, till December 2026: Height again, as renderer_kind_in_settings looks for it
+DAT_00770470	g_kind_depth_setting_name	global	00770470	src/rendererstart.cpp, till December 2026: BitDepth again, as renderer_kind_in_settings looks for it
+DAT_00770474	g_renderer_type_setting_name	global	00770474	src/rendererstart.cpp, till December 2026: the name of the setting with the kind of renderer, RendererType
 DAT_007704c0	g_slot_kinds	global	007704c0	src/meshtext.h: extern "C" const Type_007704c0 DAT_007704c0[17];; src/meshtext.cpp: if (kind[0] != DAT_007704c0[j].field_0[0] || kind[1] != DAT_007704c0[j].field_0[1])
 DAT_00770614	g_shadow_intensity	global	00770614	the console's Graph.ShadowIntensity; how dark a building's shadow is (geometry.cpp)
 DAT_0077083c	g_draws_quake	global	0077083c	the console's Graph.Quake
@@ -1424,7 +1424,7 @@ DAT_00770880	g_drawn_left	global	00770880	the map tiles being drawn, from left t
 DAT_00770884	g_drawn_right	global	00770884	the map tiles being drawn: loops over x end with it
 DAT_00770888	g_drawn_top	global	00770888	the map tiles being drawn: loops over y begin with it
 DAT_0077088c	g_drawn_bottom	global	0077088c	the map tiles being drawn: loops over y end with it
-DAT_00770890	g_mip_map_factor	global	00770890	src/opengl.cpp: 15: what a cell's field_18 is divided by for its detail
+DAT_00770890	g_mip_map_factor	global	00770890	src/grounddraw.cpp: 15: what a cell's field_18 is divided by for its detail
 DAT_00770bd0	g_textures_on	global	00770bd0	src/texture.cpp: the console's Graph.Textures
 DAT_00770cb0	g_show_briefing_name	global	00770cb0	the text ShowBriefing
 DAT_00770cc0	g_dialog_goals_key	global	00770cc0	the text translateDialogGoals
@@ -2915,7 +2915,7 @@ DAT_008bda80	g_region_numbers	global	008bda80	region.h: by layer, kind of way, y
 DAT_008fda80	g_tiles	global	008fda80	each tile's bits by y, x: src/ takes the ground, a tunnel's ways and what's been put there out of it
 DAT_0093da80	g_terrain_file_name	global	0093da80	src/terraindat.cpp: the name the tile set's file has in itself or in the index
 DAT_0093da84	g_terrain_file_id	global	0093da84	src/saved.cpp: the id the terrain's file has in the index
-DAT_0093da98	g_cell_tiles	global	0093da98	src/opengl.cpp: The map's cells, by row and then column: 0x8000 the cell is cut from its other corner
+DAT_0093da98	g_cell_tiles	global	0093da98	src/grounddraw.cpp: The map's cells, by row and then column: 0x8000 the cell is cut from its other corner
 DAT_0097da98	g_heights_reached	global	0097da98	src/vehiclemove.cpp: By tile and layer, how high what's there reaches; by tile, the ground's own height
 DAT_0099da98	g_tunnel_heights	global	0099da98	src/editorput.cpp: the tunnels' heights: 0x200 more where there's none
 DAT_009bda98	g_ground_height	global	009bda98	by a tile's corner, y first
@@ -3060,16 +3060,16 @@ DAT_009fd6d8	g_beam_texture	global	009fd6d8	src/meshdraw.cpp: a beam as it is,
 DAT_009fd6dc	g_ended_mesh_statics	global	009fd6dc	src/meshes.cpp: a bit for each of the statics let go of
 DAT_009fd6e0	g_mesh_colour_texture	global	009fd6e0	src/meshdraw.cpp: and one for a colour
 DAT_009fd6e4	g_mesh_table	global	009fd6e4	the meshes by name (start.cpp:49)
-DAT_009fd704	g_last_pixel_format	global	009fd704	src/opengl.cpp: the last format wglDescribePixelFormat gave
-DAT_009fd72c	g_pixel_format_guard	global	009fd72c	src/opengl.cpp: bit 1: g_pixel_format has been filled (a static's guard)
-DAT_009fd730	g_opengl_command_added	global	009fd730	src/meshes.cpp: what adding the console's OpenGL command answered
-DAT_009fd738	g_inverse_half_screen_width	global	009fd738	src/opengl.cpp: 1 over half the width
-DAT_009fd73c	g_next_texture_name	global	009fd73c	src/opengl.cpp: the name a texture gets when glGenTextures gives 0, one more each time
-DAT_009fd740	g_opengl_version	global	009fd740	src/opengl.cpp: what's read of GL_VERSION, the major in the high word
+DAT_009fd704	g_last_pixel_format	global	009fd704	src/opengl.cpp, till December 2026: the last format wglDescribePixelFormat gave
+DAT_009fd72c	g_pixel_format_guard	global	009fd72c	src/opengl.cpp, till December 2026: bit 1: g_pixel_format has been filled (a static's guard)
+DAT_009fd730	g_opengl_command_added	global	009fd730	src/meshes.cpp, till December 2026: what adding the console's OpenGL command answered
+DAT_009fd738	g_inverse_half_screen_width	global	009fd738	src/opengl.cpp, till December 2026: 1 over half the width
+DAT_009fd73c	g_next_texture_name	global	009fd73c	src/opengl.cpp, till December 2026: the name a texture gets when glGenTextures gives 0, one more each time
+DAT_009fd740	g_opengl_version	global	009fd740	src/opengl.cpp, till December 2026: what's read of GL_VERSION, the major in the high word
 DAT_009fd744	g_depth_offset	global	009fd744	opengl.cpp: added to a depth after its scale
-DAT_009fd748	g_gl_context	global	009fd748	src/opengl.cpp: the context
-DAT_009fd74c	g_window_dc	global	009fd74c	src/opengl.cpp: the window's DC
-DAT_009fd750	g_opengl_window	global	009fd750	src/opengl.cpp: the window OpenGL is started in
+DAT_009fd748	g_gl_context	global	009fd748	src/opengl.cpp, till December 2026: the context
+DAT_009fd74c	g_window_dc	global	009fd74c	src/opengl.cpp, till December 2026: the window's DC
+DAT_009fd750	g_opengl_window	global	009fd750	src/opengl.cpp, till December 2026: the window OpenGL is started in
 DAT_009fd95c	g_ended_object_under_mouse_static	global	009fd95c	src/drawstatics.cpp: bit 0: destruct_object_under_mouse has run
 DAT_009fd960	g_camera_settings_added	global	009fd960	whether add_camera_settings has added them all
 DAT_009fd964	g_view_commands_added	global	009fd964	whether add_view_commands has added them all
@@ -3127,7 +3127,7 @@ DAT_009fe118	g_depth_near	global	009fe118	src/renderer.h: the depth range's near
 DAT_009fe11c	g_kept_vertices	global	009fe11c	the vertices of the faces kept for the end of the frame, 150,000 (renderer.h)
 DAT_009fe130	g_drawn_vertices	global	009fe130	the vertices of what's being drawn, 50,000 at first (rendererstart.cpp:183)
 DAT_009fe144	g_corners_in_row	global	009fe144	how many of the terrain's corners there are in a row (terrain.cpp:853)
-DAT_009fe148	g_near_cell_looks	global	009fe148	src/opengl.cpp: The cells near a node: how many a row, and the first one's place
+DAT_009fe148	g_near_cell_looks	global	009fe148	src/meshproject.cpp: The cells near a node: how many a row, and the first one's place
 DAT_009fe14c	g_shown_corners_bottom	global	009fe14c	src/terrain.cpp: g_drawn_bottom, for the renderer
 DAT_009fe150	g_shown_corners_top	global	009fe150	src/terrain.cpp: top
 DAT_009fe154	g_shown_corners_right	global	009fe154	src/terrain.cpp: g_drawn_right, for the renderer
@@ -3146,7 +3146,7 @@ DAT_009fe1a4	g_texture_clock	global	009fe1a4	src/meshdraw.cpp: the frame, which 
 DAT_009fe1a8	g_scene_ambient_light	global	009fe1a8	the ambient light of the hour, always kept beside g_ambient_light, which an object may change for itself and which is put back from it (scenemeshes.cpp:359, scenelight.cpp:96)
 DAT_009fe1b4	g_ambient_light	global	009fe1b4	the light everywhere, as an object takes it
 DAT_009fe1c0	g_underwater_ambient_colour	global	009fe1c0	opengl.cpp: under the water, the light where the sun doesn't reach
-DAT_009fe1cc	g_underwater_sun_colour	global	009fe1cc	src/opengl.cpp: Under the water: the sun's colour and the light where it doesn't reach
+DAT_009fe1cc	g_underwater_sun_colour	global	009fe1cc	src/meshproject.cpp: Under the water: the sun's colour and the light where it doesn't reach
 DAT_009fe1d8	g_sun_colour	global	009fe1d8	the sun's colour, between two of g_sun_light_colours (scenelight.cpp:97), set by Graph.Diffuse (frame.cpp:58) and multiplied by a vertex's share of the sun (opengl.cpp:1307). The light that is everywhere is g_ambient_light
 DAT_009fe1e4	g_projection_scale_y	global	009fe1e4	renderer.h, camera.cpp: half the width as what's up is multiplied by; negated where y counts down (all but OpenGL)
 DAT_009fe1e8	g_half_screen_width	global	009fe1e8	src/renderer.h: half the width
@@ -3198,7 +3198,7 @@ DAT_009fe2d8	g_mouse_on_faces	global	009fe2d8	src/renderer.h: Whether the mouse 
 DAT_009fe2dc	g_set_textured	global	009fe2dc	src/renderer.h: Textures: on or off (0: what's drawn next has none)
 DAT_009fe2e0	g_take_texture	global	009fe2e0	src/renderer.h: One taken for what's drawn next, with its filter, and its blending: off without alpha, else by alpha
 DAT_009fe2e4	g_upload_texture	global	009fe2e4	src/renderer.h: Uploaded, by its detail (0 if there's no room), and let go of
-DAT_009fe2e8	g_release_texture	global	009fe2e8	src/renderer.h: extern "C" void (__stdcall *DAT_009fe2e8)(TextureImage *texture);; src/opengl.cpp: DAT_009fe2e8 = 0;
+DAT_009fe2e8	g_release_texture	global	009fe2e8	src/renderer.h: extern "C" void (__stdcall *DAT_009fe2e8)(TextureImage *texture);; src/renderer.h: DAT_009fe2e8 = 0;
 DAT_009fe2ec	g_take_small_texture	global	009fe2ec	src/renderer.h: The three for textures whose +0x84 is set, which only Glide 3 has
 DAT_009fe2f0	g_upload_small_texture	global	009fe2f0	src/renderer.h: extern "C" int (__stdcall *DAT_009fe2f0)(TextureImage *texture);; src/texture.cpp: if (DAT_009fe2f0(this)) {
 DAT_009fe2f4	g_release_small_texture	global	009fe2f4	src/renderer.h: extern "C" void (__stdcall *DAT_009fe2f4)(TextureImage *texture);; src/texture.cpp: DAT_009fe2f4(texture);
@@ -3257,7 +3257,7 @@ DAT_00a4156c	g_cell_lights	global	00a4156c	the ground's light at each cell of th
 DAT_00a41580	g_water_colour	global	00a41580	src/terrain.h: Graph.WaterColor
 DAT_00a4158c	g_water_alpha	global	00a4158c	src/terrain.cpp: the alpha of the water's colour
 DAT_00a41590	g_terrain_commands_added	global	00a41590	whether add_terrain_commands has added them all
-DAT_00a41594	g_shown_corner_count	global	00a41594	src/opengl.cpp: the corners in sight, all the rows
+DAT_00a41594	g_shown_corner_count	global	00a41594	src/grounddraw.cpp: the corners in sight, all the rows
 DAT_00a41598	g_ground_light	global	00a41598	the colour the ground is drawn with
 DAT_00a415a8	g_cell_looks	global	00a415a8	the cells in sight, by row and column of the view
 DAT_00a415bc	g_drawn_row_length	global	00a415bc	how many corners a row of the drawn tiles' arrays has, a stride, not a row

@@ -6,7 +6,7 @@ sha256, into build/vulkan-headers/ (NOTICES.md).
   vulkan_headers.py    fetched if they aren't there; says where they are
 
 tools/port.py calls it before it compiles. Without them (no network, the first
-time) the port is built without Vulkan, and draws by OpenGL."""
+time) the port is built without Vulkan, and draws nothing: for tests only."""
 import hashlib
 import io
 import os

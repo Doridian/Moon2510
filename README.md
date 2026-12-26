@@ -14,7 +14,7 @@ repository, and none ever will be: the port reads the player's own install.
 | --- | --- |
 | Skirmishes, campaigns, saved games | work on Linux |
 | Multiplayer | works, tested on one computer so far: host from the menu, others join with an invite. Not for the internet yet: its security review isn't finished |
-| Renderers | the original's OpenGL one, and Vulkan with anti-aliasing and texture filtering |
+| Picture | drawn with Vulkan, in any size, with anti-aliasing and texture filtering |
 | Map editor | opens, hardly tested |
 | Films, and the credits | skipped |
 | Windows | planned, not built yet |
@@ -35,7 +35,8 @@ On Linux, with an install of Lost Souls and these:
 
 - gcc with the C library's headers for 32 bits (`gcc-multilib` or `lib32-glibc`; the
   build asks the compiler how the original, a 32-bit program, lays things out), and
-  the libraries SDL3, OpenGL, zlib and FreeType with their headers
+  the libraries SDL3, zlib and FreeType with their headers
+- a graphics card whose driver has Vulkan 1.3
 - Python 3.12 or later, and gdb (the build reads the types' layouts with it)
 - Go 1.26 or later, for multiplayer; without it everything else still builds
 
@@ -49,8 +50,8 @@ make import     # copies your Steam install and checks it (or GAME=/path/to/it)
 make port-play  # builds the game and starts it
 ```
 
-`make port-play ARGS="--renderer vulkan --anti-aliasing 8"` draws with smooth edges,
-`ARGS=--help` lists the rest. Vulkan draws where the graphics card has it, else OpenGL. Settings and saved games are in
+`make port-play ARGS="--anti-aliasing 8"` draws with smooth edges,
+`ARGS=--help` lists the rest. Settings and saved games are in
 `~/.local/share/moon2510-player`. More: [docs/PORT.md](docs/PORT.md).
 
 ## Working on it

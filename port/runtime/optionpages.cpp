@@ -37,17 +37,16 @@ static void make_display_page(Template &page)
     // A list that has no room below its box goes above it, under the boxes there: each is as high as its
     // lines and its frame. A pixel less, and it wants a scroll bar, which has no room in one of two lines
     static const struct { int id, top, height; const char *label; } choices[] = {
-        {TEXTURE_DETAIL, 191, BOX_AND_FRAME + 2 * LINE, "Texture detail"},
-        {TEXTURE_FILTERING, 168, BOX_AND_FRAME + 5 * LINE, "Texture filtering"},
-        {ANTI_ALIASING, 145, BOX_AND_FRAME + 4 * LINE, "Anti-aliasing"},
-        {RENDERER, 122, BOX_AND_FRAME + 2 * LINE, "translateDialogRenderer"},
+        {TEXTURE_DETAIL, 168, BOX_AND_FRAME + 2 * LINE, "Texture detail"},
+        {TEXTURE_FILTERING, 145, BOX_AND_FRAME + 5 * LINE, "Texture filtering"},
+        {ANTI_ALIASING, 122, BOX_AND_FRAME + 4 * LINE, "Anti-aliasing"},
         {FRAME_LIMIT, 68, LONG, "Frame rate limit"},
         {RESOLUTION, 24, LONG, "Resolution"},
     };
     page.start_page(WIDTH, 290);
     page.put(BUTTON, FRAME, -1, 7, 7, WIDTH - 14, 87, "translateDialogVideoMode");
-    page.put(BUTTON, FRAME, -1, 7, 105, WIDTH - 14, 141, "translateSetupGraphics");
-    page.put(LABEL, 0, DISPLAY_SAID, LEFT, 216, 398, 26, "");
+    page.put(BUTTON, FRAME, -1, 7, 105, WIDTH - 14, 118, "translateSetupGraphics");
+    page.put(LABEL, 0, DISPLAY_SAID, LEFT, 193, 398, 26, "");
     page.put(BUTTON, REACHED_BY_KEYS | CHECK_BOX, WHOLE_SCREEN, LEFT, 47, 398, 14, "translateDialogFullScreen");
     for (auto &one : choices)
         page.put(LABEL, 0, -1, LEFT, one.top + 2, BOX - LEFT - 8, 12, one.label);
@@ -180,24 +179,18 @@ static DisplaySettings chosen_on(Dialog *window)
     take(RESOLUTION, [&](int line) { chosen.size = g_sizes[line]; });
     chosen.whole_screen = ((Button *)window->control(WHOLE_SCREEN))->is_checked() != 0;
     take(FRAME_LIMIT, [&](int line) { chosen.frames = g_frame_limits[line]; });
-    take(RENDERER, [&](int line) { chosen.vulkan = line == 0; });
     take(ANTI_ALIASING, [&](int line) { chosen.picture.anti_aliasing = SAMPLES[line]; });
     take(TEXTURE_FILTERING, [&](int line) { chosen.picture.texture_filtering = FILTERING[line]; });
     take(TEXTURE_DETAIL, [&](int line) { chosen.picture.full_textures = line == 1; });
     return chosen;
 }
 
-// What only Vulkan has can't be chosen without it, and the page says why
-static void follow_renderer(Dialog *window)
+// The page says so if the card has less than what's chosen
+static void say_what_card_has(Dialog *window)
 {
-    DisplaySettings chosen = chosen_on(window);
-    for (int id : {ANTI_ALIASING, TEXTURE_FILTERING, TEXTURE_DETAIL})
-        box(window, id)->enable(chosen.vulkan);
     std::string said;
     int most = render::most_samples();
-    if (!chosen.vulkan)
-        said = "Anti-aliasing, texture filtering and texture detail are only available with Vulkan.";
-    else if (most && chosen.picture.anti_aliasing > most)
+    if (most && chosen_on(window).picture.anti_aliasing > most)
         said = most > 1 ? "Your graphics card supports " + std::to_string(most) + "x anti-aliasing at most."
                         : "Your graphics card does not support anti-aliasing.";
     SAYS_AS_MESSAGES(window, DISPLAY_SAID);
@@ -234,9 +227,6 @@ static void fill_display_page(Dialog *window)
         add_line(window, FRAME_LIMIT, ((frames ? "" : "Same as the display (") + std::to_string(moon_frame_limit(frames))
                                        + (frames ? " fps" : " fps)")).c_str());
     box(window, FRAME_LIMIT)->select_line(place_of(g_frame_limits, g_shown.frames));
-    add_line(window, RENDERER, "Vulkan");
-    add_line(window, RENDERER, "OpenGL");
-    box(window, RENDERER)->select_line(g_shown.vulkan ? 0 : 1);
     for (int samples : SAMPLES)
         add_line(window, ANTI_ALIASING, samples ? (std::to_string(samples) + "x").c_str() : "Off");
     box(window, ANTI_ALIASING)->select_line(place_of(SAMPLES, g_shown.picture.anti_aliasing));
@@ -247,7 +237,7 @@ static void fill_display_page(Dialog *window)
     add_line(window, TEXTURE_DETAIL, "translateGameMenuResourcesHigh");
     box(window, TEXTURE_DETAIL)->select_line(g_shown.picture.full_textures);
     show_automatic_size(window);
-    follow_renderer(window);
+    say_what_card_has(window);
 }
 
 static bool add_display_page(Dialog *window, int index)
@@ -284,8 +274,8 @@ static void display_message(Dialog *window, unsigned message, int id)
         take_display_page(window);
     else if (message == TOLD_CLOSED)
         give_display_page();
-    else if (message == TOLD_COMBO_CHOSEN && (id == RENDERER || id == ANTI_ALIASING))
-        follow_renderer(window);
+    else if (message == TOLD_COMBO_CHOSEN && id == ANTI_ALIASING)
+        say_what_card_has(window);
 }
 
 // --- the windows ---------------------------------------------------------------------------------
