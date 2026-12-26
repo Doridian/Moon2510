@@ -59,7 +59,9 @@ std::string track_file;                 // the next one's
 int64_t faded;                          // the clock as the track was last made quieter
 
 // A sound playing, held as long as it does. Made and let go of only by the
-// game's threads: the counts are its own
+// game's threads: the counts are its own. Its samples stay when it has played,
+// until nobody holds it: the original lets go of them and reads the file again
+// for the next time, which was a third of the game's thread among many units
 class PlayedSound : public platform::Source {
 public:
     explicit PlayedSound(Sound *sound) : sound(sound)
@@ -69,8 +71,7 @@ public:
     }
     ~PlayedSound() override
     {
-        if (--sound->playing_count == 0)
-            sound->free_samples();
+        sound->playing_count--;
         sound->release_reference();
     }
     const int16_t *samples(int from) override { return sound->samples + from; }
