@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "states.h"
 #include "windows_more.h"
 #include "../../hook/frames.h"
 #include "../../hook/input.h"
@@ -230,6 +231,7 @@ extern "C" int __wrap_tick_world(unsigned flags)
     int result = probe_world_tick(flags);
     if (is_timed)
         time_sums(milliseconds() - start);
+    moon_say_states();
     inside = false;
     return result;
 }
