@@ -243,11 +243,6 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
   compiler, imports, renderers, scripts, `.text`'s regions).
-<<<<<<< d6324197a870626ce5d2e1e2acee1e932230810c
-=======
-- docs/LOSTSOULS.md: Lost Souls' executable against the first game's, and
-  what the tools do for it so far.
 - docs/LINTING.md, docs/IMPROVING.md: the linters and their baseline; what in
   the code is worth improving, ranked.
->>>>>>> 6ce7237e3130884f5f13e7a6d56cda82b208a78b
 - docs/ROADMAP.md: phases 0-8, multiplayer.
