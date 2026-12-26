@@ -138,8 +138,9 @@ says which).
   comes up on. The window can be made any size: the picture keeps its own, and
   is drawn as large as fits. Without a frame rate it's the monitor's, also when
   the window goes to another one. The pictures behind the menus are made for 4:3:
-  on a wider screen their lower part is cut off, and the menus' pages move with
-  the pole in them that they hang on (`background.cpp`).
+  on a wider screen they're cut off above and below what matters in each, by a
+  table of their rows, and the menus' pages move with the pole in them that they
+  hang on (`background.cpp`).
 - The keys page finds commands by a part of their name or by a key's name in
   its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
   that had another command says which one lost it.
