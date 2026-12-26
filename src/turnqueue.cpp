@@ -178,7 +178,7 @@ SessionMachineArray *SessionMachineArray::deleting_destructor(unsigned flags)
 extern "C" unsigned __int64 g_host_last_heard;  // when the data was last set
 extern "C" HANDLE g_lines_mutex;        // held by who uses the others' lines
 extern "C" WideTextArray g_others_lines;
-extern "C" void __stdcall FUN_005e4480(int machine, int value);  // does nothing
+extern "C" void __stdcall FUN_004edea0(int machine, int value);  // does nothing
 
 // What a turn does, set by whether this machine decides
 extern "C" int (__stdcall *g_take_transport_message)(const Message *message, int size);  // DirectPlay's own messages
@@ -956,7 +956,7 @@ extern "C" int __stdcall take_transport_message_as_follower(const Message *messa
                         if (kind == 0x80) {
                             int value = 0;
                             stream.read(&value, sizeof value);
-                            FUN_005e4480(i, value);
+                            FUN_004edea0(i, value);
                         }
                         stream.destruct_called();
                         break;

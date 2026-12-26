@@ -759,7 +759,7 @@ extern "C" void make_noise_table()
         g_noise_order[i] = i;
         for (int j = 0; j < 2; j++)
             g_noise_directions[i][j] = (land_random() % 512 - 256) * (1.0f / 256);
-        // (Lost Souls multiplies by the reciprocal, the first game divided twice: other last bits)
+        // (by the reciprocal, as the original: two divisions give other last bits)
         float shorter = 1.0f / (float)sqrt(g_noise_directions[i][0] * g_noise_directions[i][0]
                                            + g_noise_directions[i][1] * g_noise_directions[i][1]);
         g_noise_directions[i][0] = shorter * g_noise_directions[i][0];

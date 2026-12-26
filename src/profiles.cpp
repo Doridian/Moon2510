@@ -40,8 +40,8 @@ extern "C" ByteTextArray g_last_skirmish_choices;  // a skirmish's lists of what
 extern "C" ByteTextArray g_recent_saves;    // latest first
 extern "C" ByteText g_skirmish_saved_text;  // and its text, id and two numbers
 extern "C" GUID g_skirmish_saved_id;
-extern "C" int LSDAT_007aaef0;
-extern "C" int LSDAT_007aaeec;
+extern "C" int DAT_007aaef0;
+extern "C" int DAT_007aaeec;
 extern "C" ProductionRecordArray g_race_production_records[3];  // the races' production records
 extern "C" ByteTextArrayInUse g_film_names;  // the videos seen
 extern "C" ScreenState g_panels_shown;       // the page shown, and the race it's for
@@ -691,8 +691,8 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
                 stream.read(&g_skirmish_saved_id, sizeof g_skirmish_saved_id);
                 if (stream.good()) {
                     read_string(&stream, &g_skirmish_saved_text);
-                    read(&stream, LSDAT_007aaef0);
-                    read(&stream, LSDAT_007aaeec);
+                    read(&stream, DAT_007aaef0);
+                    read(&stream, DAT_007aaeec);
                     load(&stream, &g_last_skirmish_choices);
                     load(&stream, &g_recent_saves);
                 } else {
@@ -702,8 +702,8 @@ extern "C" int __stdcall load_profile(const WCHAR *name, int kind)
                     none.init();
                     g_skirmish_saved_text.ref(&none);
                     none.release();
-                    LSDAT_007aaef0 = -1;
-                    LSDAT_007aaeec = -1;
+                    DAT_007aaef0 = -1;
+                    DAT_007aaeec = -1;
                     {
                         ByteTextArray list;
                         g_last_skirmish_choices.assign(list.construct_called());
@@ -838,8 +838,8 @@ extern "C" int write_player_file()
     if (g_profile_kind == KIND_SKIRMISH) {
         stream.write(&g_skirmish_saved_id, sizeof g_skirmish_saved_id);
         write_text(&stream, g_skirmish_saved_text.chars());
-        write(&stream, LSDAT_007aaef0);
-        write(&stream, LSDAT_007aaeec);
+        write(&stream, DAT_007aaef0);
+        write(&stream, DAT_007aaeec);
         write(&stream, &g_last_skirmish_choices);
         write(&stream, &g_recent_saves);
     }

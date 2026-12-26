@@ -2,13 +2,13 @@
 
 What the original's strings name has the developers' name
 (docs/ANALYSIS.md, "Naming things"). Everything else gets a descriptive one
-of ours, in `config/lostsouls/names*.tsv`, or keeps its address name
-(`FUN_0046ded0`, `Class_00730a1c::field_30`) until somebody has read it.
+of ours, in `config/names*.tsv`, or keeps its address name
+(`FUN_0046f700`, `Class_0074c2d0::field_30`) until somebody has read it.
 
 ## The table
 
 `names*.tsv` has a line for each name: the address name, ours, its kind,
-Lost Souls' address or the field's offset, and what in the code it rests on.
+the address or the field's offset, and what in the code it rests on.
 It is the one place that ties a name of ours to an address. It's in several
 files because the guard takes none over 512 KB: `names.tsv` (classes, globals),
 `names-functions.tsv`, and `names-members-1.tsv` to `-3` by whose member it is;
@@ -22,7 +22,7 @@ command line take either name (`make equivcheck FN=Player::part_in`).
 
 | | |
 | --- | --- |
-| `tools/names.py find X` | what's named so: a name, `0x46ded0` (either game's address), `FUN_0046ded0` |
+| `tools/names.py find X` | what's named so: a name, `0x46f700`, `FUN_0046f700` |
 | `tools/names.py take FILE` | lines `present name`, `new name`, `what it rests on`, with tabs between, into the table; it says which it refused and why |
 | `tools/names.py apply` | the table's names into `src/`, `hook/`, `port/` and `docs/` |
 | `tools/names.py apply --renames FILE` | the same, and better names for what has one, lines as for `take` |
@@ -48,7 +48,7 @@ Code that still says a renamed thing's address name doesn't compile, and
 over `names.tsv` and `tools/names*`, applies them to itself, and merges then:
 both sides have made the same change (`git merge -s ours`).
 
-In `src/`'s comments `field_4` and `0x423470` become names too, where the class
+In `src/`'s comments `field_4` and `0x4236f0` become names too, where the class
 or function around them says which is meant.
 
 Lines a longer name takes over 110 characters are wrapped at a comma or an
@@ -91,13 +91,13 @@ it, which native returns it.
 
 | address name | ours | why |
 | --- | --- | --- |
-| `Class_00730a1c` | `Player` | one for the whole game: number, colour, race, name |
-| `Class_00733b90` | `PlayerPart` | not `LevelPlayer`: it's a player's part in one level, as every comment says |
-| `Type_004127b0` | `Position` | three words, x, y and z; not `Vector`: nothing adds two |
-| `Class_00730aec::field_2a` | `heading` | the native `GetHeading` returns it |
-| `Class_0072c744::field_fc` | `building_kind` | not `type` (a command's), nor `kind`, which other classes use for other things |
-| `Class_00733b90::FUN_004c9110` | `pay` | it takes money and adds it up by reason; `sub_money` would hide the second |
-| `Class_00733b90::FUN_004c82b0` | `get_level` | returns the field `level` and nothing else |
-| `FUN_006f32e0` | `allocate_cleared` | malloc, then zeros; the table says that nothing checks the result |
-| `DAT_00767a50` | `g_world_tick` | counts the world's ticks, not the frames |
-| `Class_0072c744::field_19c` | (stays) | set and compared in eleven places, and nobody knows yet what for |
+| `Class_0074c2d0` | `Player` | one for the whole game: number, colour, race, name |
+| `Class_0074f870` | `PlayerPart` | not `LevelPlayer`: it's a player's part in one level, as every comment says |
+| `Type_004126d0` | `Position` | three words, x, y and z; not `Vector`: nothing adds two |
+| `Class_0074c3a0::field_2a` | `heading` | the native `GetHeading` returns it |
+| `Class_00747940::field_fc` | `building_kind` | not `type` (a command's), nor `kind`, which other classes use for other things |
+| `Class_0074f870::FUN_004c9810` | `pay` | it takes money and adds it up by reason; `sub_money` would hide the second |
+| `Class_0074f870::FUN_004c8bc0` | `get_level` | returns the field `level` and nothing else |
+| `FUN_0070aca0` | `allocate_cleared` | malloc, then zeros; the table says that nothing checks the result |
+| `DAT_00788bc4` | `g_world_tick` | counts the world's ticks, not the frames |
+| `Class_00747940::field_19c` | (stays) | set and compared in eleven places, and nobody knows yet what for |

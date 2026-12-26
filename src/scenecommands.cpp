@@ -28,11 +28,11 @@ extern "C" int g_shows_experience_bar;
 extern "C" int g_shows_temperature_bar;
 extern "C" int g_shows_damaged_selection;
 extern "C" int g_damaged_selection_ticks;
-extern "C" int DAT_007501ac;            // Graph.OldMap: nothing of ours reads it, nor the next three
+extern "C" int DAT_0076f0cc;            // Graph.OldMap: nothing of ours reads it, nor the next three
 extern "C" int g_textures_a_frame;
-extern "C" int DAT_009db8e8;            // Graph.Extra.Kajtek
-extern "C" int DAT_009db8ac;            // Stats.mem
-extern "C" int DAT_009db8a8;            // Stats.Auto
+extern "C" int DAT_009fcac0;            // Graph.Extra.Kajtek
+extern "C" int DAT_009fca84;            // Stats.mem
+extern "C" int DAT_009fca80;            // Stats.Auto
 extern "C" int g_marks_other_leaders;
 extern "C" int g_objects_drawn;
 extern "C" int g_bed_is_bright;
@@ -61,7 +61,7 @@ extern "C" int g_logo_ticks_left;       // how much longer the logo is shown
 extern "C" __int64 g_statistics_asked_time;  // when the statistics were asked for, 0 when they aren't
 extern "C" const char g_float_format[];  // the text of a whole number,
 extern "C" const char g_number_format[];  // of the volume,
-extern "C" const char LSDAT_0076961c[]; // and of four numbers
+extern "C" const char DAT_0076961c[]; // and of four numbers
 
 // --- the commands ------------------------------------------------------------------------
 
@@ -81,7 +81,7 @@ extern "C" int __stdcall graph_video_show_command(const char *file)
 extern "C" int __stdcall graph_video_set_rect_command(const char *text)
 {
     float place[4];
-    if (sscanf(text, LSDAT_0076961c, &place[0], &place[1], &place[2], &place[3]) != 4)
+    if (sscanf(text, DAT_0076961c, &place[0], &place[1], &place[2], &place[3]) != 4)
         return 0;
     g_film_player.shown_part[0] = place[0];
     g_film_player.shown_part[1] = place[1];
@@ -272,11 +272,11 @@ extern "C" void add_scene_commands()
             && Command().set_int_text_function("Graph.Video.SetRect", graph_video_set_rect_command)->add()
             && Command().set_int_text_function("Graph.Video.Play", graph_video_play_command)->add()
             && Command().set_int_text_function("Graph.Video.Seek", graph_video_seek_command)->add()
-            && Command().add_int("Graph.OldMap", DAT_007501ac)
+            && Command().add_int("Graph.OldMap", DAT_0076f0cc)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Extra.Reload", g_textures_a_frame)
             ->limits(0, 100)->add()
-            && Command().add_int("Graph.Extra.Kajtek", DAT_009db8e8)
+            && Command().add_int("Graph.Extra.Kajtek", DAT_009fcac0)
             ->limits(0, 1)->add()
             && Command().add_text_function("Graph.Fog.Color0", (ObjectHandler)parse_colour,
                                            g_fog_colours[0])->add()
@@ -311,8 +311,8 @@ extern "C" void add_scene_commands()
             && Command().add_int_function("Stats.Clear", switch_statistics)->add()
             && Command().add_int_function("Stats.On", switch_statistics)->add()
             && Command().add_int_function("Stats.Off", stats_off_command)->add()
-            && Command().add_int("Stats.mem", DAT_009db8ac)->add()
-            && Command().add_int("Stats.Auto", DAT_009db8a8)
+            && Command().add_int("Stats.mem", DAT_009fca84)->add()
+            && Command().add_int("Stats.Auto", DAT_009fca80)
             ->limits(0, 1)->add()
             && Command().add_int("Graph.Selection.Leader", g_marks_other_leaders)
             ->limits(0, 1)->add()

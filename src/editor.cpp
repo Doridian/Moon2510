@@ -57,10 +57,10 @@ extern "C" int __stdcall set_held_object_player(int number)
     return 1;
 }
 
-extern "C" int LSDAT_00a89a38;
+extern "C" int DAT_00a89a38;
 extern "C" void add_set_object_player_command()
 {
-    LSDAT_00a89a38 = Command().set_int_int_function("Editor.SetObjectPlayer", set_held_object_player)->add();
+    DAT_00a89a38 = Command().set_int_int_function("Editor.SetObjectPlayer", set_held_object_player)->add();
 }
 
 extern "C" int g_editor_singleplayer_command_added;
@@ -435,7 +435,7 @@ void MapEditor::change_brush_force(int change)
     shape_brush();
 }
 
-// The button of the terrain's kind +0x854 pressed or not
+// The button of the terrain's kind (kind_button) pressed or not
 #define PRESS(pressed)                                                          \
     ((Button *)pages[0]->control(kind_button + 0x4d8))->set_checked(pressed)
 
@@ -608,7 +608,7 @@ extern "C" void open_players_window()
 
 // --- the level's objects ----------------------------------------------------
 
-// The buildings of a player's part that have their +0x118 set, brought up
+// The buildings of a player's part that seek a source (seeks_source), brought up
 // to date
 void MapEditor::refresh_buildings(PlayerPart *part)
 {

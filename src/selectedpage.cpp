@@ -12,7 +12,7 @@
 #include "part.h"
 #include "player.h"
 #include "vehicle.h"
-#include "vehicle731b44.h"
+#include "harvester.h"
 #include "level.h"
 #include "terrain.h"
 #include "command.h"

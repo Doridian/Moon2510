@@ -134,7 +134,7 @@ public:
     int put_bridge_part(int x, int y, int facing, WORD height, BYTE kind);  // put at a tile
     void mark_bridge_tile(int what, int x, int y, int facing);
     void mark_broken_bridge_tile(int what, int x, int y, int facing);
-    int FUN_004c0040();                 // whether it's a bridge, a wall or another of the kinds
+    int FUN_004c09f0();                 // whether it's a bridge, a wall or another of the kinds
                                         // that join
     void own_seen_by_more(WORD layers);  // seen by more players: shown, if the one here's among them
     void write_as_text(ByteText *out);      // as the text the console makes it of

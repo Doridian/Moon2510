@@ -152,7 +152,7 @@ void ConstructionDialog::list_models_again(int keep)
     list_changeable_models(&g_models_shown);
     int i, count = g_models_shown.count;
     for (i = 0; i < count;) {
-        if (((Building *)g_models_shown.elements[i])->FUN_00434710())
+        if (((Building *)g_models_shown.elements[i])->FUN_00434a40())
             i++;
         else {
             List<ByDestructor>::remove_at(&g_models_shown, i);

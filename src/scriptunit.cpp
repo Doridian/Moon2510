@@ -2,7 +2,7 @@
 // they're asked for (src/unit.cpp) and the calls of their script
 // (src/script.cpp): made, read and written, the command their script
 // carries out, the script itself, and what the script natives ask of them
-// (the base's slots 82 to 95).
+// (the base's slots 86 to 99).
 #include <windows.h>
 #include <string.h>
 #include "address.h"
@@ -590,7 +590,7 @@ WideText *WideText::assign_called(const WCHAR *text)
     return this;
 }
 
-// The base's slots 82 to 95
+// The base's slots 86 to 99
 
 int PlayerPart::get_colour()
 {

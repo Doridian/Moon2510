@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Functions that make-believe callees can't take far (tools/equivcheck.py),
 run whole by ours and by the original's code instead, with the game's own
-functions under them, and compared (Lost Souls').
+functions under them, and compared.
 
     handcheck.py [NAME...] [--runs N]   coded: texts with the characters that mean something in them
                                         written otherwise, and back (src/coded.cpp)
@@ -50,36 +50,39 @@ from indexcheck import M32, Stuck  # noqa: E402
 if TYPE_CHECKING:
     from unicorn import Uc
 
-BYTES, WIDE = "FUN_00698820", "LS_006b0230"
-SAID = "FUN_006985e0"
-FILES = "Type_00700870::FUN_00700870"
-SYMBOLS, LINE = "FUN_006f3730", "FUN_006f3900"
-NUMBERS, ID, FILLED, JOINED, CUT = "FUN_006f2da0", "FUN_006fcc20", "FUN_006fead0", "LS_00716f50", \
-    "LSClass_00751158::LS_00718370"
-READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006cf5b0"
-GROUND, PAINT = "FUN_006abd00", "FUN_006acc90"
-SLOPES = "Class_0073cd9c::FUN_006c3d80"
-PAGES, BUTTONS = "Class_0073cd9c::FUN_006b6ca0", "Class_0073cd9c::FUN_006b8bf0"
-BEAMS = tuple(f"Class_0073acf0::FUN_005c{x}" for x in ("5b70", "7a70", "6160", "6e10", "8370"))
-SPRITES = {f"Class_0073acf0::FUN_005c{x}": where for where, those in (
-    ("treesprites", ("29c0", "31a0", "3870", "3c90", "52e0")), ("treedraw", ("4070", "48d0"))) for x in those}
+BYTES, WIDE = "FUN_006af720", "FUN_006b0230"
+SAID = "FUN_006af430"
+FILES = "Type_00718a60::FUN_00718a60"
+SYMBOLS, LINE = "FUN_0070b030", "FUN_0070b260"
+NUMBERS, ID, FILLED, JOINED, CUT = "FUN_0070a780", "FUN_00714320", "FUN_00716520", "FUN_00716f50", \
+    "Class_00751158::FUN_00718370"
+READ, BY_PATH, BY_ID = "Class_0075a99c::FUN_006e6a20", "FUN_006e55f0", "FUN_006e5b20"
+GROUND, PAINT = "FUN_006c2ee0", "FUN_006c3e30"
+SLOPES = "Class_0075a838::FUN_006dab40"
+PAGES, BUTTONS = "Class_0075a838::FUN_006cdd80", "Class_0075a838::FUN_006cfce0"
+BEAMS = ("Class_007582f0::FUN_005d1120", "Class_007582f0::FUN_005d2f00", "Class_007582f0::FUN_005d16f0",
+         "Class_007582f0::FUN_005d2330", "Class_007582f0::FUN_005d3730")
+SPRITES = {"Class_007582f0::FUN_005cdf50": "treesprites", "Class_007582f0::FUN_005ce730": "treesprites",
+           "Class_007582f0::FUN_005cedf0": "treesprites", "Class_007582f0::FUN_005cf220": "treesprites",
+           "Class_007582f0::FUN_005d0890": "treesprites", "Class_007582f0::FUN_005cf600": "treedraw",
+           "Class_007582f0::FUN_005cfe70": "treedraw"}
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
          "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"},
-         "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
-                                "groundtiles") | {"FUN_006abbd0": "editorland"},
-         "panel": {PAGES: "editorpages", BUTTONS: "editorbuttons", "Class_0073cd9c::FUN_006bb600": "editorbuttons"},
+         "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006c5d30", "FUN_006c8db0", "FUN_006d20e0", "FUN_006d2e00"),
+                                "groundtiles") | {"FUN_006c2db0": "editorland"},
+         "panel": {PAGES: "editorpages", BUTTONS: "editorbuttons", "Class_0075a838::FUN_006d26c0": "editorbuttons"},
          "slopes": {SLOPES: "editorslopes"},
-         "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
-         "cell": {"FUN_005be520": "opengl"},
-         "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage"),
+         "sse": dict.fromkeys(("FUN_0062c690", "FUN_00627ca0"), "opengl"),
+         "cell": {"FUN_005c9c30": "opengl"},
+         "video": dict.fromkeys(("FUN_0068e370", "FUN_0068e8c0", "FUN_0068f220"), "videopage"),
          "beams": dict.fromkeys(BEAMS, "treebeams"), "sprites": SPRITES,
-         "layout": {"Class_0073c8d0::LS_006745b0": "textlayout", "Class_0073c8d0::LS_00675800": "textlayout",
-                    "LSClass_0075a3c8::LS_0067c7d0": "textlayout", "LSClass_0075a3c8::LS_0067d110": "textlayout",
-                    "LSClass_0075a3c8::LS_0067d3a0": "textlayout", "FUN_00665b70": "text", "FUN_00665ed0": "text",
-                    "Type_0065de70::FUN_0065e970": "text"}}
-# Lost Souls' addresses
+         "layout": {"Class_0075a2f8::FUN_006745b0": "textlayout", "Class_0075a2f8::FUN_00675800": "textlayout",
+                    "Class_0075a3c8::FUN_0067c7d0": "textlayout", "Class_0075a3c8::FUN_0067d110": "textlayout",
+                    "Class_0075a3c8::FUN_0067d3a0": "textlayout", "FUN_006788a0": "text", "FUN_00678e70": "text",
+                    "Type_0066f400::FUN_00670980": "text"}}
+# addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
 NAME_BYTES, NAME_WIDE = 0x7AAF84, 0x7AAF90
@@ -928,7 +931,7 @@ class Machine(indexcheck.Machine):
                                        "", "//x", f'text {r.random():.3f} {said}', f'text 0.5 "{said}')))
             lines.append(r.choice(("}", "}", "}", "")))
         self.words = "\n".join(lines)
-        out: list[object] = [self.run("FUN_0067a810", 0, self.held(r.choice(names + ["Five"])))]
+        out: list[object] = [self.run("FUN_0068e370", 0, self.held(r.choice(names + ["Five"])))]
         count = self.dword(SUBTITLES + 8)
         texts = []
         for i in range(count):
@@ -949,7 +952,7 @@ class Machine(indexcheck.Machine):
         self.each = r.choice((3, 5, 7))
         for index in (M32, *range(min(count, 5))):
             try:
-                self.run("FUN_0067b780", 0, window, index)
+                self.run("FUN_0068f220", 0, window, index)
             except Stuck:               # a text without a letter: both divide by its 0 lines
                 out.append("divided")
                 self.error = None
@@ -1080,7 +1083,7 @@ class Machine(indexcheck.Machine):
         for image in (self.given(*[0] * 40), self.given(*[0] * 40)):
             self.run("an empty image", image)
             try:
-                out.append(self.run("Class_0073c8d0::LS_006745b0", window, image, 0))
+                out.append(self.run("Class_0075a2f8::FUN_006745b0", window, image, 0))
             except Stuck as e:          # by both, or it's a difference
                 self.stuck, self.error = str(e), None
                 return [*out, "stuck"]
@@ -1109,7 +1112,7 @@ class Machine(indexcheck.Machine):
                 if r.random() < 0.5:
                     corners[1], corners[2] = corners[2], corners[1]
                 corners = [corners[0], corners[1], corners[2], corners[3]]
-            out.append(self.run("FUN_005be520", 0, *bits(x, y), place, *bits(*(v for c in corners for v in c)),
+            out.append(self.run("FUN_005c9c30", 0, *bits(x, y), place, *bits(*(v for c in corners for v in c)),
                                 r.randint(0, 1)))
             out.append(self.dword(place))
         return out
@@ -1176,7 +1179,7 @@ class Machine(indexcheck.Machine):
         self.set(LEVELS_SEEN, self.give(bytes(0x84) + struct.pack("<I", count < 16 and r.random() < 0.2) + bytes(0x50)))
         for row in range(256):
             self.uc.mem_write(WATER + row * 512, struct.pack("<H", r.randint(0, 0x900)) * 256)
-        got = self.run("FUN_00621cd0", 0, node)
+        got = self.run("FUN_0062c690", 0, node)
         out: list[object] = [got]
         for i in range(count):
             v = struct.unpack("<16f", self.uc.mem_read(self.dword(VERTICES) + 0x40 * i, 64))

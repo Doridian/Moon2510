@@ -2,15 +2,15 @@
 """The game's language table, .lan (docs/FORMATS.md): parse, dump, check.
 
   lan.py info FILE.lan...         the header and the number of pairs
-  lan.py dump FILE.lan [-o FILE]  the pairs as JSON (default dump/lan/<name>.json)
+  lan.py dump FILE.lan [-o FILE]  the pairs as JSON (default dump/lostsouls/lan/<name>.json)
   lan.py check                    every .lan of the game's files parsed and written
                                   back byte for byte (make lan-check)
 
-The layout is the reader's, 0x6ee0e0: a magic, a version (1), a count, then
-that many pairs of strings, each read by 0x6ff0e0 (a length, then the
-bytes). The first of a pair is a key, the second its text; 0x6ee0e0 puts
-them in the game's table of strings by key. Lost Souls' reader (0x705b30)
-takes version 2 too, whose texts are UTF-16 (0x716a40: a length in
+The layout is the reader's, 0x705b30: a magic, a version, a count, then
+that many pairs of strings, each read by 0x717570 (a length, then the
+bytes). The first of a pair is a key, the second its text; 0x705b30 puts
+them in the game's table of strings by key. It takes version 2 too,
+whose texts are UTF-16 (0x716a40: a length in
 characters, then two bytes for each); any other version it reads as 1 and
 converts. The text is the game's: dumps stay in dump/.
 """
@@ -28,10 +28,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
 import wd  # noqa: E402
 
-MAGIC = 0x004E414C   # "LAN\0", 0x6ee0e0 compares it
+MAGIC = 0x004E414C   # "LAN\0", 0x705b30 compares it
 VERSION = 1
-WIDE = 2             # Lost Souls': the texts in UTF-16
-VERSIONS = {"e2150": (VERSION,), "lostsouls": (VERSION, WIDE)}[game.NAME]
+WIDE = 2             # the texts in UTF-16
+VERSIONS = (VERSION, WIDE)
 
 
 class FormatError(Exception):
@@ -93,7 +93,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else game.THIS.dump / "lan" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.DUMP / "lan" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     t = parse(f.read_bytes(), str(f))
     out.write_text(json.dumps([[k.decode("latin-1"), t.text(x)] for k, x in t.pairs],

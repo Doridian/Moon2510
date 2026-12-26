@@ -23,7 +23,7 @@ extern "C" void __stdcall CallCamera(Mission *mission)
 
 // A briefing added, by its text's key; the current view brought to the
 // mission's level unless it's there
-extern "C" void __stdcall AddBriefing_733(Mission *mission, const char *key)
+extern "C" void __stdcall AddBriefing_1071(Mission *mission, const char *key)
 {
     if (mission && key) {
         const WCHAR *text = kept_text(key);

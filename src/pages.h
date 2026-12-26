@@ -447,7 +447,7 @@ public:
     int is_own;                         // the object is the player's own
     int order_count;                    // how many orders it shows
     int current_order;                  // the one it carries out
-    DWORD orders_repeat;                // bit 3 of the object's +0x104: the orders repeat
+    DWORD orders_repeat;                // bit 3 of its command_flags: the orders repeat
     int had_orders_shown;               // and g_orders_shown
     SelectionCommandArray *commands;    // the commands it can be given (GameInterface::get_commands)
     int command_count;                  // how many have a button
@@ -539,7 +539,7 @@ public:
     int make_item_page(TabControl *tabs, int index, WideText *name,
                        WideText *name_short);          // made
     int make_arrows(const RECT *rect); // its arrows made, and the room counted
-    int own_mouse_moved(int x, int y, unsigned keys);  // slot 16: dragged with the right button
+    int own_mouse_moved(int x, int y, unsigned keys);  // slot 20: dragged with the right button
     void refresh_tips();                // its tips made again, or closed
     void show_next_tab();               // the next tab chosen
     void enable_back_called(int on);    // the arrow back enabled, or not
@@ -767,7 +767,7 @@ public:
     BuildingsPage *construct();         // the constructor
     BuildingsPage *own_deleting_destructor(unsigned flags);  // slot 0, the deleting destructor
     int make_buildings_page(TabControl *tabs, int index);  // made
-    int own_page_message(unsigned message, unsigned id, unsigned position);  // slot 38
+    int own_page_message(unsigned message, unsigned id, unsigned position);  // slot 50
     void refill();                      // filled again
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void press_selected();              // the ones selected shown pressed
@@ -799,7 +799,6 @@ public:
     void refill();                      // filled again
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void press_selected();              // the ones selected shown pressed
-    void forget_platoons();             // emptied for good (GameInterface::forget_level)
 
     // Its slots
     int own_class_bits();               // 34: its kind
@@ -819,9 +818,9 @@ public:
     VehiclesPage *construct();          // the constructor
     VehiclesPage *own_deleting_destructor(unsigned flags);  // slot 0, the deleting destructor
     int make_vehicles_page(TabControl *tabs, int index);  // made
-    int own_page_message(unsigned message, unsigned id, unsigned position);  // slot 38
-    void own_keep_tips_shown(int leaving, int entering);  // slot 39
-    int own_mouse_moved(int x, int y, unsigned keys);  // slot 16
+    int own_page_message(unsigned message, unsigned id, unsigned position);  // slot 50
+    void own_keep_tips_shown(int leaving, int entering);  // slot 51
+    int own_mouse_moved(int x, int y, unsigned keys);  // slot 20
     void refresh();                     // brought up to date (GameInterface::update_interface)
     void refill_sorts();                // the sorts' lists filled again
     void press_selected();              // the ones selected shown pressed
@@ -857,7 +856,7 @@ public:
 
     unsigned possible_sorts;            // the sorts it can show, a bit each
     unsigned present_sorts;             // those with a vehicle
-    int chosen_sort;                    // the sort chosen, or -1 (the game's +0x240)
+    int chosen_sort;                    // the sort chosen, or -1 (GameInterface::vehicles_sort)
     PageArray<int, NumberArray> listed_sorts;       // the sorts in the list, by line
     PageArray<int, NumberArray> shown_hit_points[14];  // the vehicles' hit points, by sort
     PageArray<int, NumberArray> shown_shields[14];  // and shields
@@ -968,8 +967,8 @@ public:
 
     SelectionPanel *construct(unsigned style, const RECT *where, Look *look);                // the constructor
     SelectionPanel *own_deleting_destructor(unsigned flags);  // slot 0, the deleting destructor
-    int own_class_bits();               // slot 34: its kind
-    int own_mouse_moved(int x, int y, unsigned keys);  // slot 16: the mouse moved, told to the
+    int own_class_bits();               // slot 45: its kind
+    int own_mouse_moved(int x, int y, unsigned keys);  // slot 20: the mouse moved, told to the
                                         // page shown
 
     TabControl *tabs;                   // the tabs, once it has asked for them
@@ -1021,8 +1020,8 @@ public:
     void close_page_tips();             // the pages' tips closed
     InnerDialog *record_under_mouse(int *id, int *index);  // the item the mouse is over, and its
                                         // page
-    int own_mouse_moved(int x, int y, unsigned keys);  // slot 16, as SelectionPanel's
-    int own_class_bits();               // slot 34: its kind
+    int own_mouse_moved(int x, int y, unsigned keys);  // slot 20, as SelectionPanel's
+    int own_class_bits();               // slot 45: its kind
 
     int shown_kind;                     // what it shows: 1 what an object can build, 2 what a
                                         // building makes; 0 nothing

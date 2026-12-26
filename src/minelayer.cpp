@@ -836,17 +836,6 @@ int MineLayer::can_lay_at(int x, int y, int z)
 
 // --- what the scripts ask -----------------------------------------------------
 
-WORD MineLayer::ammo_with_mines()
-{
-    return own_get_ammo() + ammunition;
-}
-
-WORD MineLayer::max_ammo_with_mines()
-{
-    DWORD *values = entry_values;
-    return own_max_ammo() + values[VALUE_MOST_MINES];
-}
-
 void MineLayer::add_ammunition(int id, int count)
 {
     ammunition += count;

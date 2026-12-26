@@ -92,7 +92,7 @@ void NativeFunction::destruct()
 {
     set_vftable(this, &NativeFunction::vftable);
     field_38.destroy();
-    set_vftable(&argument_types, &LSClass_00770c30::vftable);
+    set_vftable(&argument_types, &Class_00770c30::vftable);
     if (argument_types.elements) {
         HeldObject<ScriptType> *types = argument_types.elements;
         for (int count = argument_types.count; count; count--, types++)
@@ -111,7 +111,7 @@ NativeFunction *NativeFunction::own_deleting_destructor(unsigned flags)
 {
     set_vftable(this, &NativeFunction::vftable);
     field_38.destroy();
-    set_vftable(&argument_types, &LSClass_00770c30::vftable);
+    set_vftable(&argument_types, &Class_00770c30::vftable);
     if (argument_types.elements) {
         HeldObject<ScriptType> *types = argument_types.elements;
         for (int count = argument_types.count; count; count--, types++)
@@ -129,7 +129,7 @@ NativeFunction *NativeFunction::own_deleting_destructor(unsigned flags)
     return this;
 }
 
-NativeFunction *NativeFunction::LS_007051d0()
+NativeFunction *NativeFunction::FUN_007051d0()
 {
     field_30 = 1;
     return this;
