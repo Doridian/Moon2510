@@ -69,6 +69,27 @@ directory in `build/`. The cache keeps to 10 GB (`MOON_CACHE_GB`), the longest
 unused go first, and it can be deleted at any time. `MOON_JOBS` says how many
 files are compiled at once.
 
+## One queue
+
+Games, links, the hook's build, the linters and the checks that run many jobs
+(`-j`) wait for their turn in a queue that the machine has once, for every
+worktree and whoever started them. Side by side without it, they only slow each
+other down. The tools do it by themselves (`tools/heavy.py`): there's nothing to
+remember, only a line when there is a wait, which says what runs meanwhile.
+
+    heavy: game ui: waits for its turn, 2 before it; there run: port.py link (w-x, 12 s), ...
+
+- `tools/heavy.py` shows what runs and what waits. `tools/heavy.py run --threads
+  4 -- COMMAND` puts anything else in it.
+- A turn is for some of the machine's threads, seven eighths of which are given
+  out: 2 for a game, 4 for a build, 8 for the linters, `-j`'s for the others.
+  `MOON_QUEUE=N` for another number (on a machine of which only a part is
+  yours), `MOON_QUEUE=off` for no waiting. CI has no queue.
+- First come, first served. What a tool with a turn starts goes by that turn.
+- A turn is a locked file in `~/.cache/moon2510/queue`: a program that dies
+  gives it back.
+- A limit on a tool's time (`timeout 600 ...`) counts the waiting too.
+
 ## Binding to the original
 
 Our code calls the original's functions, reads its globals and calls

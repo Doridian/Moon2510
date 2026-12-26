@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import port  # noqa: E402
 import turns_check  # noqa: E402
 
@@ -50,6 +51,7 @@ def main() -> int:
     ap.add_argument("--plain", action="store_true", help="without the sanitizers, for how long things take")
     ap.add_argument("--story", action="store_true")
     args = ap.parse_args()
+    heavy.take("attack-check", 1)
     program = build(args.cxx, not args.plain)
     bad = 0
     for name in args.names:

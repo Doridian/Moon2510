@@ -44,6 +44,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import heavy  # noqa: E402
 import objcache  # noqa: E402
 import port  # noqa: E402
 
@@ -396,6 +397,8 @@ def main() -> int:
     parts = args.words or list(PARTS)
     if not shutil.which("g++"):
         parser.error("g++ is needed: clang-tidy takes its headers")
+    if {"tidy", "gcc"} & set(parts):
+        heavy.take("lint", heavy.LINT)
     try:
         return cmd_check(parts, args.all, args.quick) if command == "check" else cmd_baseline(parts, args.grow, args.most)
     except Failed as e:

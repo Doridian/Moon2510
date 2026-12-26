@@ -86,6 +86,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
+import heavy  # noqa: E402
 import port  # noqa: E402
 import port_replay  # noqa: E402
 import trace  # noqa: E402
@@ -982,6 +983,7 @@ def main() -> int:
     OWN_HUB = args.hub
     PLACE = args.place
     PROGRAM = args.program
+    heavy.take(f"network game of {args.players}", args.players * heavy.GAME)
     if args.files is not None:
         return files(args)
     return play(args)

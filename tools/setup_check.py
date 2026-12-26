@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import heavy  # noqa: E402
 import port  # noqa: E402
 from turns_check import SANITIZE  # noqa: E402
 
@@ -22,6 +23,7 @@ def main() -> int:
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--cxx", default="g++")
     args = ap.parse_args()
+    heavy.take("setup-check", 1)
     program = port.ROOT / "build" / "turns" / f"setup-{Path(args.cxx).name}"
     program.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["nice", "-n", "10", args.cxx, *port.flags(args.cxx), "-O1", "-g", *SANITIZE,

@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import objcache  # noqa: E402
 import symbols  # noqa: E402
@@ -738,6 +739,8 @@ def main() -> None:
     sub.add_parser("check")
     sub.add_parser("objects")
     args = ap.parse_args()
+    if args.cmd != "check":
+        heavy.take(f"hook.py {args.cmd}", heavy.BUILD)
     try:
         {"build": cmd_build, "check": cmd_check, "objects": cmd_objects}[args.cmd](args)
     except HookError as e:
