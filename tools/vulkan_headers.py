@@ -58,7 +58,7 @@ def download(url: str) -> bytes:
     # curl where there is one: it uses the system's certificates where Python's
     # may not find them (uv's Python on NixOS)
     if shutil.which("curl"):
-        got = subprocess.run(["curl", "-sSfL", "--max-time", "30", url], capture_output=True)
+        got = subprocess.run(["curl", "-sSfL", "--max-time", "30", "--retry", "4", "--retry-all-errors", url], capture_output=True)
         if got.returncode:
             raise OSError(got.stderr.decode(errors="replace").strip())
         return got.stdout
