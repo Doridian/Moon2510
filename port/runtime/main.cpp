@@ -5,12 +5,11 @@
 #include "../platform/font.h"
 #include "../platform/ownsounds.h"
 #include "../platform/settings.h"
+#include "../platform/system.h"
 #include "../platform/window.h"
 #include "../net/link.h"
 #include "../net/session.h"
-#include <limits.h>
 #include <string>
-#include <unistd.h>
 #include <utility>
 #include <vector>
 #include <windows.h>
@@ -54,12 +53,12 @@ void moon_run_starts()
 // and was said after this one is done before it)
 static bool running;
 
-static void end_at_once(int status, void *)
+static void end_at_once(int status)
 {
     if (!running)
         return;
     fflush(nullptr);
-    _exit(status);
+    platform::os::end_at_once(status);
 }
 
 // The arguments as WinMain gets them: one line
@@ -232,9 +231,9 @@ static bool read_invite(const char *given, char *invite, int size)
         snprintf(invite, size, "%s", given);
         return true;
     }
-    if (!strcmp(given, "-") && isatty(STDIN_FILENO))
+    if (!strcmp(given, "-") && platform::os::is_terminal(stdin))
         fputs("The invite: ", stderr);
-    FILE *file = strcmp(given, "-") ? fopen(given, "r") : stdin;
+    FILE *file = strcmp(given, "-") ? platform::os::open_stream(given, "r") : stdin;
     bool there = file && fgets(invite, size, file);
     if (file && file != stdin)
         fclose(file);
@@ -261,9 +260,7 @@ static std::string with_port(const std::string &address)
 // Arial is still taken before them (port/platform/font.cpp), and pictures
 static std::string shipped()
 {
-    char path[PATH_MAX];
-    ssize_t length = readlink("/proc/self/exe", path, sizeof path);
-    std::string program(path, length > 0 ? length : 0);
+    std::string program = platform::os::program_path();
     return program.substr(0, program.rfind('/') + 1) + "../share/moon2510";
 }
 
@@ -320,8 +317,7 @@ int main(int count, char **arguments)
     if (asked.join)
         asked.join = invite;
     // The game has no standard input: never the terminal's
-    if (!freopen("/dev/null", "r", stdin))
-        fclose(stdin);
+    platform::os::no_standard_input();
     static std::string listens;
     if (asked.host && !moon_harness_start)          // (the tests' connection has a socket's path there)
         asked.host = (listens = with_port(asked.host)).c_str();
@@ -330,7 +326,7 @@ int main(int count, char **arguments)
         return 2;
     moon_start_fpu();
     moon_run_starts();
-    on_exit(end_at_once, nullptr);
+    platform::os::call_at_exit(end_at_once);
     if (moon_harness_start)
         moon_harness_start();
     else {

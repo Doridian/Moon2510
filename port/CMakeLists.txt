@@ -66,6 +66,7 @@ if(MOON_HEADLESS)
     set(side headless)
 endif()
 file(GLOB layer CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/platform/*.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/platform/linux/*.cpp"
      "${CMAKE_CURRENT_SOURCE_DIR}/platform/${side}/*.cpp")
 add_library(platform OBJECT ${layer})
 target_compile_definitions(platform PRIVATE PORT)

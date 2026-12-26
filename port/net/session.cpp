@@ -23,6 +23,7 @@
 #include "../runtime/pacelog.h"
 #include "../runtime/runtime.h"
 #include "../runtime/samegame.h"
+#include "../platform/system.h"
 #include "../../src/network.h"
 #include "../../src/gamesetup.h"
 #include "../../src/mission.h"
@@ -38,8 +39,6 @@
 #include <stddef.h>
 #include <string>
 #include <thread>
-#include <time.h>
-#include <unistd.h>
 #include <vector>
 
 extern "C" {
@@ -411,8 +410,7 @@ void listen_to_link()
             continue;
         }
         lock.unlock();
-        struct timespec time = {0, 2000000};
-        nanosleep(&time, 0);
+        platform::os::sleep_milliseconds(2);
         lock.lock();
     }
 }
@@ -855,7 +853,7 @@ static int begin(bool host)
     g_turn_thread_id = id;
     // It makes what holds the turns, which the page takes at once
     while (!*(HANDLE volatile *)&g_lines_mutex)
-        nanosleep((const struct timespec[]){{0, 1000000}}, 0);
+        platform::os::sleep_milliseconds(1);
     g_listener = std::thread([] { listen_to_link(); });
     return 1;
 }
@@ -1038,7 +1036,7 @@ static void tell(const char *text, const char *logged)
 // nothing keeps it: a terminal, or a window of the game's
 static void show_invite(const char *invite)
 {
-    if (isatty(STDOUT_FILENO)) {
+    if (platform::os::is_terminal(stdout)) {
         printf("The invite for the others:\n%s\n", invite);
         fflush(stdout);
         return;

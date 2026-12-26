@@ -1,27 +1,13 @@
 #include "steam.h"
+#include "system.h"
 #include <algorithm>
 #include <ctype.h>
-#include <dirent.h>
 #include <limits.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/stat.h>
 
 namespace platform {
-
-// Steam's own directory, from the player's: the usual one, the links to it,
-// Debian's and Ubuntu's package, the Flatpak and the snap
-static const char *const STEAMS[] = {
-    ".local/share/Steam",
-    ".steam/steam",
-    ".steam/root",
-    ".steam/debian-installation",
-    ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-    ".var/app/com.valvesoftware.Steam/data/Steam",
-    "snap/steam/common/.local/share/Steam",
-};
 
 struct Pair {
     std::string key, value;
@@ -31,7 +17,7 @@ struct Pair {
 static std::vector<Pair> read_pairs(const std::string &path)
 {
     std::vector<Pair> pairs;
-    FILE *file = fopen(path.c_str(), "r");
+    FILE *file = os::open_stream(path, "r");
     if (!file)
         return pairs;
     char line[2 * PATH_MAX];
@@ -61,21 +47,13 @@ static bool names_library(const Pair &pair)
 {
     bool number = !pair.key.empty() && std::all_of(pair.key.begin(), pair.key.end(),
                                                    [](unsigned char c) { return isdigit(c); });
-    return (number || !strcasecmp(pair.key.c_str(), "path")) && pair.value[0] == '/';
+    return (number || !strcasecmp(pair.key.c_str(), "path")) && os::is_absolute(pair.value);
 }
 
-// The path without links, so that no place counts twice; empty: it isn't there
-static std::string real_path(const std::string &path)
-{
-    char *found = realpath(path.c_str(), nullptr);
-    std::string real = found ? found : "";
-    free(found);
-    return real;
-}
-
+// Without links, so that no place counts twice, and only if it's there
 static void add(std::vector<std::string> *places, const std::string &path)
 {
-    std::string real = real_path(path);
+    std::string real = os::real_path(path);
     if (!real.empty() && std::find(places->begin(), places->end(), real) == places->end())
         places->push_back(real);
 }
@@ -83,8 +61,7 @@ static void add(std::vector<std::string> *places, const std::string &path)
 std::vector<std::string> steam_installs(const std::string &home, int app)
 {
     std::vector<std::string> libraries, installs;
-    for (const char *steam : STEAMS) {
-        std::string own = home + "/" + steam;
+    for (const std::string &own : os::steam_directories(home)) {
         add(&libraries, own);
         for (const Pair &pair : read_pairs(own + "/steamapps/libraryfolders.vdf"))
             if (names_library(pair))
@@ -101,21 +78,20 @@ std::vector<std::string> steam_installs(const std::string &home, int app)
 
 std::string find_file(const std::string &directory, const std::string &name, int depth)
 {
-    DIR *open = opendir(directory.c_str());
-    if (!open)
+    std::vector<std::string> names, files, below;
+    if (!os::list_names(directory, &names))
         return std::string();
-    std::vector<std::string> files, below;
-    while (dirent *entry = readdir(open)) {
-        std::string path = directory + "/" + entry->d_name;
-        struct stat info;
-        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..") || stat(path.c_str(), &info))
+    std::string inside = directory + "/";
+    for (const std::string &one : names) {
+        std::string path = inside + one;
+        os::PathInfo info;
+        if (!os::path_info(path, &info))
             continue;
-        if (S_ISDIR(info.st_mode))
+        if (info.directory)
             below.push_back(path);
-        else if (S_ISREG(info.st_mode) && !strcasecmp(entry->d_name, name.c_str()))
+        else if (info.file && !strcasecmp(one.c_str(), name.c_str()))
             files.push_back(path);
     }
-    closedir(open);
     if (!files.empty())
         return *std::min_element(files.begin(), files.end());
     std::sort(below.begin(), below.end());

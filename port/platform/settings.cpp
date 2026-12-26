@@ -1,10 +1,10 @@
 #include "settings.h"
+#include "system.h"
 #include <mutex>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <unistd.h>
 
 namespace platform {
 
@@ -119,14 +119,14 @@ bool write_file()
     }
     // Whole or not at all: beside it, then in its place
     std::string beside = player_file + ".new";
-    FILE *file = fopen(beside.c_str(), "wb");
+    FILE *file = os::open_stream(beside, "wb");
     if (!file)
         return false;
     bool good = fwrite(text.data(), 1, text.size(), file) == text.size();
-    good = !fflush(file) && !fsync(fileno(file)) && good;
+    good = !fflush(file) && os::flush_file(fileno(file)) == os::Flushed::Done && good;
     good = !fclose(file) && good;
-    if (!good || rename(beside.c_str(), player_file.c_str())) {
-        remove(beside.c_str());
+    if (!good || !os::replace_file(beside, player_file)) {
+        os::remove_file(beside);
         return false;
     }
     return true;
@@ -182,9 +182,9 @@ bool settings_start(const std::string &file)
     Settings &player = of(Root::Player);
     player.sections.assign(1, Section());
     player_file = file;
-    FILE *open = fopen(file.c_str(), "rb");
+    FILE *open = os::open_stream(file, "rb");
     if (!open)
-        return access(file.c_str(), F_OK) != 0;
+        return !os::exists(file);
     std::string text;
     char block[4096];
     size_t got;
