@@ -38,6 +38,7 @@ from capstone import x86
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import hook  # noqa: E402
 import hooktable  # noqa: E402
@@ -3471,6 +3472,8 @@ def main() -> int:
         args.tree = args.tree.resolve()
         use_tree(args.tree)
     jobs = pick(args)
+    if len(jobs) > 1:           # (one is over in a moment)
+        heavy.take(f"equivcheck of {len(jobs)}", min(args.jobs, len(jobs)))
     if args.breaks:
         show_breaks(jobs, args.breaks, args.jobs, args.tree)
         return 0

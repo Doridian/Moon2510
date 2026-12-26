@@ -67,6 +67,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import constcheck  # noqa: E402
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import heavy  # noqa: E402
 import names as ours  # noqa: E402
 import tellcheck  # noqa: E402
 
@@ -786,6 +787,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true")
     ap.add_argument("-j", type=int, default=8)
     args = ap.parse_args()
+    heavy.take("floatcheck", args.j)
     if not fcompare.EXE.exists():
         raise SystemExit(f"floatcheck: {game.missing()}")
     wanted = tellcheck.chosen(args.names)

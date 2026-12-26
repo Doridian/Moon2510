@@ -128,6 +128,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game as which  # noqa: E402
+import heavy  # noqa: E402
 import names  # noqa: E402
 import inputs  # noqa: E402
 import scriptmake  # noqa: E402
@@ -673,6 +674,13 @@ def compare_shown(game: str, ours: Path, original: Path) -> int:
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
               calls: Path | None = None, save: Path | None = None) -> None:
+    """The game, when it's its turn (tools/heavy.py)."""
+    with heavy.turn(f"game {game}", heavy.GAME):
+        play_now(game, path, ticks, hooks_off, orders, record, calls, save)
+
+
+def play_now(game: str, path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None,
+             record: Path | None, calls: Path | None, save: Path | None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = scratch("shot.png")
     path.unlink(missing_ok=True)
