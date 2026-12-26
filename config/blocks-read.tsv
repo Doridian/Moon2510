@@ -324,7 +324,7 @@
 004a9650	Class_0074e1e0::FUN_004a9650	8997104d396e8d49	3bc,45f-4ad,f0>10e,109>10e,12d>14b,186>18f,1d7>1f5,1f0>1f5,292>2b4,2ab>2b4,3a0>3c5,402>42d|3d3,40b-452,eb>109,104>109,128>146,181>18a,1d2>1f0,1eb>1f0,28d>2af,2a6>2af,3b7>3d8,465>490	rb	the same
 004a9ec0	Class_0074e1e0::FUN_004a9ec0	5029d48ff71dddc7	2b,4e,1c>21|2b,54,1c>21	rb	the same
 004a9f20	Class_0074e1e0::FUN_004a9f20	2166fe44571817f8	228,3cc,3d8,3f8-433,453>47a,498>4a5|231,3c8,3d4,3dc,3f5-40f,42b>44e,46c>478	rb	the same
-004aa400	Class_0074e1e0::FUN_004aa400	ed6f13a00aa5e179	275-2a8,43d,706,ad3-ad6,109>124,14b>a35,14b>88e,14b>949,14b>9f4,14b>a14,14b>7ae,14b>78d,14b>5f2,21a>22b,2b8>300,2da>2de,454>4e0,494>4b3,4a7>4b3,619>658,b1a>b4d|362-397,544,749,b1b,fc>117,13e>a7d,13e>8d6,13e>991,13e>a3c,13e>a5c,13e>7f6,13e>7d5,13e>1b9,1e3>21e,2db>2db,302>313,3aa>3f9,3ce>3d2,55b>5d8,598>5ae,b5f>b99	rb	the same; 14b's ways to 5f2, 78d, 7ae, 88e, 949, 9f4, a14, a35 aren't there: the tool reads the second switch's table as the first's end
+004aa400	Class_0074e1e0::FUN_004aa400	b2329be659eeafcd	43d,ad3-ad6,109>124,25b>275,282>286,2da>2de,38c>3b5,494>4b3,4a7>4b3,619>658|4b9,544,b1b,fc>117,1e3>21e,2db>2db,348>362,36f>373,3ce>3d2,598>5ae	onlyls	the same, beside the original. The switch's default (ad3-ad6, b1b) has no state that leads to it: the first switch's value is 0, 2, 3, 5 or 7 and the second's 1 or 3 there
 004ab1b0	Class_0074e1e0::FUN_004ab1b0	0ccea900d8f86ea0	2bd,4ef,15d>177,19a>21d,19a>490,19a>38f,19a>408,19a>46a,19a>47e,19a>311,19a>2fe,19a>2b4|24e,4e1,16a>187,1aa>22b,1aa>482,1aa>37b,1aa>3f7,1aa>45c,1aa>470,1aa>2fa,1aa>2e7,1aa>241	rb	the same
 004ab810	Class_0074e1e0::FUN_004ab810	ff88cefb20c9fbec	138,2d3-2f0,323,420,490-49d,4ad-4cb,4f3-500,510-525,5a1-5c2,628,6c6-6e4,701-728,72f-74d,889,8b4-8d2,8f3-900,914-c4d,d88-d98,dc1-101a,10d4-10f0,11dd,11ed,1201,1209,1226-1412,1433-1438,1448-1464,14d5,1539,1595-15b4,15be-1605,16b9-16c2,1765-176e,18c2,192d-196d,1a13,1a5e,1b0a-1b28,1b6a-1c0e,1c63-1d79,1db6-1f2e,1f92-200e,203e-204b,2074-2081,20c2-20de,183>198,1a2>1b7,368>37d,387>39c,6a9>6b6,892>c5b,8db>909,c76>cc1,ce7>ceb,1148>17a7,11f3>11f6,146d>154d,1567>1579,156f>1579,1574>15b7,1579>15b7,157d>15b7,1616>1c1c,17a7>184e,17b3>184e,184e>1aa9,198c>19ab,1a19>1a36,1b49>1b56,1c24>1c2d,1c2d>1d8d,1c45>1d8d|132,2ef-30d,33d,3cf-3d5,3e8-3f5,405-420,4a2,576-595,5e2,690-69d,6ba-6d8,6e8-706,84a-c1a,c42-c61,dcf-ddf,e08-1084,1148-1164,1267,1278,1280,129d-147a,149b-14a0,14b0-14cc,153d,15f2-1611,161b-1660,171c-1725,17c6-17cf,192e,1995-19d6,1a81,1acd,1b73-1b91,1bd3-1c91,1ce6-1e16,1e56-2087,20bc-20d8,2101-210e,214c-21c5,21e0-21ed,2201,2240-225e,17d>192,19c>1b1,37a>38b,395>3a6,3ba>3fe,663>670,826>c66,c81>cec,d14>d18,11c0>1812,126a>126d,14d5>15aa,1586>15aa,15c7>15d6,15cc>15d6,15d1>1614,15d6>1614,1673>1c9f,1812>18b7,181e>18b7,18b7>1b13,19f7>1a1c,1a87>1aa4,1bb2>1bbf,1ca7>1cb0,1cb0>1e2d,1cc8>1e2d,20e1>429	audit2	the code is the one table3 read (hash a44cf33c52e74129), byte for byte and name for name, but for the return type 0x565810's declaration has now; nothing else to read
 004ad940	Class_0074e1e0::FUN_004ad940	630ae11ec0952623	250,2db,515,521,541-57c,5e1-5ee,12d>3cc,59c>5c3|264,2ed,518,524,52c,545-55f,5bc-5c8,121>3e8,57b>59e	rb	the same
@@ -416,7 +416,7 @@
 004d28d0	Class_0074f894::FUN_004d28d0	5afd4052b6c327ba	0-286|0-31d	audit3	the same, beside the original, whole: 004d2b70 is a call there and in line here; the check can't run it
 004d2d80	Class_00747ff8::FUN_004d2d80	0251d3be984bf7ef	5f-73,de>eb|62-76,e3>f5	rb	the same
 004d4410	Class_0074f9c8::FUN_004d4410	727a2ecdab831efb	5e,7e-d4,182|5e,7e-d8,188,1fc>210,21b>236	audit3	the same, beside the original
-004d46b0	Class_0074f9c8::FUN_004d46b0	64988b8c8370c2ba	91b-961,a40,a7a,d02,d3b,dec,e47-e52,f7a-fb3,1069,1221,1427,14b9,1618,21f>248,232>23f,2ed>30e,3e7>415,967>973,aff>b13,ef3>103a|8cf-910,a00,a3f,cb3,ce3,d8b,dc6,de0,ef2-f0b,fbf,1177,1350,13e0,154f,220>24b,233>240,2f1>312,3eb>419,913>91c,ac5>ad9,e79>f93	conv	the same; the tails after the frame's size joined in ours
+004d46b0	Class_0074f9c8::FUN_004d46b0	3313fb2375a5bedf	1069,cd4>ee6,f10>103a|fb6,c7c>e63,e8d>f8a	onlyls	the same, beside the original; the ways no run took agree when both are made to take them
 004d60e0	Class_0074f9c8::FUN_004d60e0	33641786bea3182a	16c-188,55>62,d3>13e,145>19b,201>211,20a>211|176-194,58>65,d8>143,145>1a7,221>231,22a>231	rb	the same
 004d6380	Class_0074f9c8::FUN_004d6380	23ac077e49236c11	24c,2c7,4e9,564,150>16d,1a9>322,36e>5f8,3ed>40a,446>5bf|231,2a6,4bf,534,13d>156,18f>300,35a>5c3,3c8>3e1,41d>589	rb	the same
 004d8560	Class_0074f9c8::FUN_004d8560	5bf084fef8c2b9e4	203,b9>f0,208>222,285>355,292>355,29e>355,2bb>2eb,2eb>305,355>38c|203-20c,b4>eb,212>22c,288>358,295>358,2a1>358,2be>2ee,2ee>308,358>38f	rb	the same
@@ -440,7 +440,7 @@
 004ec480	Class_0074fae0::FUN_004ec480	5c1e54fc174f5c09	-|16f,e5>184,155>184,175>184	rb	the same; the inlined search in the hash table read against the copies the original has inlined elsewhere
 004ec890	Class_0074fae0::FUN_004ec890	37103c056392ba2a	-|8e,26>a3,74>a3,94>a3	rb	the same; the inlined search in the hash table read against the copies the original has inlined elsewhere
 004ecc50	Class_0074fae0::FUN_004ecc50	53e66713ec382dc1	1a6,281,3b1,4e1,5ae-5eb,602-644,697-6b3,6d1-6ef,7ad-7b6,20e>237,560>59e,673>67d,700>761,751>75b,75b>751|198,26c,397,4c6,590-5d7,5f4-636,692-6ae,6c9-6eb,7a9-7b2,1fe>223,544>582,671>67b,67b>671,6fc>75d,74d>757,757>74d	audit3	the same, beside the original
-004ed960	Class_0074fc50::FUN_004ed960	b53ef50521d7cc7b	171,1e2-1fc,22a,25e,279,327,32f,3b0,3cb,417,432,46f,23f>267,34c>3d4,391>3b9,3d4>3ef,3db>3ef,3f8>420|171,1e2-1fc,22a,25e,27f,32d,335,3b6,3d7,414,435,47c,23f>267,352>3e0,397>3bf,3e0>43e,3e7>43e,3f5>41d,43e>485	audit3	the same, beside the original
+004ed960	Class_0074fc50::FUN_004ed960	aef1a8454c0ce2e9	327,391>3b9,3d4>3ef,3f8>420|330,39a>3c2,3e3>441,3f8>420,441>488	onlyls	the same, beside the original; ours leaves the text's pointer as it was where the original sets it to 0, and both set it before it's read again
 004ee800	Class_0074fd88::FUN_004ee800	dae259ae25b7187b	1ac-1b3,2f7-2fe,4de,58f,63f,6a9,773,78a,165>17c,2b2>2c7,648>663,66f>697,6fb>77c|1ae-1b5,2f9-300,4df,58f,645,6a3,772,794,167>17e,2b4>2c9,64e>6ac,663>68b,6f8>77b,77b>79d	loose3	the same
 004ef150	FUN_004ef150	97c2cbd52f5cc8cb	156,1c8-1de,e6>fe,10b>118,1ef>219|13f,1bc-1d2,cc>e4,f1>fe,1a3>1b8,1e3>20d	rb	the same
 004ef610	Class_0074fec0::FUN_004ef610	80d5da08d163599f	87,67>9d|87,67>9d	rb	the same
@@ -452,7 +452,7 @@
 004f1a00	Class_0074fff8::FUN_004f1a00	f65e7152f84d45aa	b3|b6	rb	the same
 004f1f00	Class_0074fff8::FUN_004f1f00	ae6d6ff4f02dd4af	22e,250,267,2ca-2ed,1d2>237,237>259,28f>2ff|225,247,269,2bd-2e0,1cd>22e,22e>250,250>272,29a>2f2	rb	the same
 004f26f0	Class_00750220::FUN_004f26f0	edadd5fe394ad23f	f3>f9|101>107	rb	the same
-004f2830	FUN_004f2830	167f81d06fbbd250	c2>cf|be>cb	rb	the same
+004f2830	FUN_004f2830	71dcc30b3d053ddc	-|-	onlyls	the same: every block was reached
 004f3250	Class_00750220::FUN_004f3250	f96c4d53028144c9	83,63>96|8b,6b>9e	rb	the same
 004f3500	Class_00750220::FUN_004f3500	a9d7ac3e897fe86d	10a,25c-263,50>5b,224>2cf|105,260-267,50>5b,224>239	rb	the same
 004f3800	Class_00750220::FUN_004f3800	5d1d78989d8dc1d4	160|163	rb	the same
@@ -648,7 +648,7 @@
 00560cc0	Class_00757f38::FUN_00560cc0	cb34cf65d7032f93	16b,22b>243,24e>266|16b,22d>245,250>268	rc	the same
 00560f40	Class_00757f38::FUN_00560f40	e3b5e29ead485462	117-122,20b,18b>194,29c>3ae,2c3>2c3,309>3ae,332>332,379>3ae,391>391,3f1>3f1,43b>465|f4-ff,1fb,168>187,295>3ab,2bb>2bb,301>3ab,32a>32a,370>3ab,38b>38b,3f1>3f1,441>46b	audit2	the same
 00561670	Class_00757f38::FUN_00561670	a392ec5164e2f8cf	fe,24c-25a,265|f6,243-251,25c,280	rc	the same
-00561980	Class_00757f38::ReadMisBody	111625795ff4b4bd	5bc-608,628-691,6af-717,8af-904,96b-ac0,ad3,af5-b11,1ae>20f|5ce-619,639-6a1,6bf-70d,8bd-912,97d-acf,ae2,b04-b20,cc>154,1b8>20b,27b>292,4af>74f,74f>b5b,b44>b5b,b4b>b52	audit3	the same, beside the original
+00561980	Class_00757f38::ReadMisBody	f27a303860977899	8af-904,96b-ac0,ad3,af5-b11,b3f,1ae>20f|76d,8bd-912,97d-acf,ae2,b04-b20,b52,cc>154,1b8>20b,27b>292,4af>74f,74f>b5b,b44>b5b	onlyls	the same, beside the original
 005625a0	Class_00757f38::WriteMisBody	78068ada65012291	2e6-2f1,740,7bc,8c3-911,985-994,9fd,a2f,305>65e,32d>65e,472>4e4,63c>657,687>6a2,712>71a,783>a25,7c2>803,7da>7fd,7fd>7da,93a>887,960>887,9ac>880,a0a>a25|2e3-2ee,6f4,76e,7e1,879-8dc,941-950,9ca-9e4,a12,302>627,32a>627,605>620,632>649,654>66f,6c9>6d1,735>7cb,774>7b9,78c>7b3,7b3>78c,7cb>a1b,8f6>842,91a>842,96a>83f,9e9>a04,a04>a1b	audit2	every hole read beside the original, and the water's loop again after its mend: it writes the row's first tile for each, as the original: the same
 005640a0	Class_00757f38::FUN_005640a0	9723408c5b311a70	20a|1f9	rc	the same
 00564420	FUN_00564420	4067821e3cca63f5	98-a9,141-159,240-24d,ea>f4,123>12d,19f>1f7,1e7>1f1|98-a9,144-15c,243-250,ea>f4,126>130,1a2>1fa,1ea>1f4	rc	the same
@@ -1079,7 +1079,7 @@
 006c8db0	FUN_006c8db0	4c5c7d1e70f09758	-|306>365,315>351	rd2, loose3	the same
 006c9620	Class_0075a838::FUN_006c9620	8e56fff828742172	293-2c5,2e6-318,43d|25a-28b,2ae-2df,3ee	editor3	the same
 006cc100	FUN_006cc100	e5a628f3553a2f79	ed,135-19f,97>f6,1a8>1cd|112,150-194,bc>11b,19d>1c1	loose2, editor3	the same; the original holds the path once more during each save; the same
-006cc710	Class_0075a838::FUN_006cc710	6a475c6c4f7e2a42	115,343,4c0-5ab,36>76,5d>76,13f>16b,335>33a,370>3d8|fd,322,4bb-5a2,30>5d,125>14e,284>298,30f>314,34f>3ea	editor3	the same
+006cc710	Class_0075a838::FUN_006cc710	f578716dee0e3830	15f,289,325-345,370-423,49d-5b4,602-648,36>76,5d>76,f1>121|145,25f,2fd-324,34f-411,49d-5c1,5fc-642,30>5d,d9>106,284>298	onlyls	the same: the whole function read beside the original, as no run of it ends
 006cd210	FUN_006cd210	584d845bf3c52c58	52,e6,ab>106|50,b4>102	rd2	the same
 006d20e0	FUN_006d20e0	bc859d897b7963d7	1a8,401,4df-4ee,5c6,2e3>573,268|170,3c4,493-4ab,579,222	loose2, loose3	the same
 006d2e00	FUN_006d2e00	71fedcfe4122050e	221,252,27b,4de,4f6,510,91>187,c6>165,236>2b5,258>2b5,28e>2b5,2be>381,381>399,3a8>48b,48b>625,4e4>535,4fc>535,516>535,53e>610,610>625,634>1eb|fe>1be,136>1a5,1c6>23b	audit2	read whole; both run over 450 made-up grids at sizes 0 to 5, a level's being 5: the same grid and the same redraw calls in the same order, every block of both run
