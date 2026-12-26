@@ -37,6 +37,9 @@ h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
 #versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; }
 .version { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); padding: 0; overflow: hidden; text-align: left; }
 .version[aria-pressed=true] { color: var(--text); outline: 2px solid var(--chosen); border-color: transparent; }
+.one { display: grid; gap: .4rem; }
+.one label { display: flex; gap: .5rem; align-items: center; padding: .1rem .2rem; cursor: pointer; width: max-content; }
+.one input { accent-color: var(--good); width: 1.1rem; height: 1.1rem; margin: 0; }
 .version .name { padding: .55rem .8rem; display: flex; justify-content: space-between; gap: .5rem; }
 .picture { position: relative; height: 190px; background: #0b0d0f; }
 .picture canvas { width: 100%; height: 100%; display: block; }
@@ -75,7 +78,7 @@ textarea { display: block; width: 100%; min-height: 6rem; resize: vertical; back
     </div>
     <div id="versions"></div>
     <div class="row" id="decide">
-        <button id="take" class="main">Take this one<kbd>Enter</kbd></button>
+        <button id="take" class="main">Take only this one<kbd>Enter</kbd></button>
         <button id="original">Keep the original<kbd>O</kbd></button>
         <button id="again">Do it again<kbd>A</kbd></button>
         <button id="open" disabled>Clear the choice<kbd>C</kbd></button>
@@ -86,7 +89,8 @@ textarea { display: block; width: 100%; min-height: 6rem; resize: vertical; back
         <textarea id="note" maxlength="10000" placeholder="For example: take 2 is the closest, but too bright"></textarea>
     </div>
     <p id="wrong" role="alert"></p>
-    <p class="help">Arrows left and right, or the numbers, change the version while it plays. Up and down change the sound.
+    <p class="help">Arrows left and right, or the numbers, change the version while it plays; T ticks it. Up and down change the sound.
+        Tick several versions to use them all: the game plays them in turn, by chance.
         A choice can be changed at any time, or cleared.
         Feedback is saved as you write, with or without a choice. Escape leaves the text field.
         All versions are played equally loud. The pictures show the high tones at the top; the game's own sounds end at 11 kHz.</p>
@@ -273,7 +277,8 @@ const FIRST = ["", "again", "take", "original"];
 function state_of(sound) {
     const one = decided(sound);
     if (!one) return "";
-    return one.what === "take" ? label(one.version) : one.what === "original" ? "Original" : "Again";
+    if (blind && sound === now && one.what !== "again") return "Taken";
+    return one.what === "take" ? (one.versions.length > 1 ? one.versions.length + " in turn" : label(one.versions[0])) : one.what === "original" ? "Original" : "Again";
 }
 
 // --- what's written about a sound: saved a moment after the last key, and before anything else is shown
@@ -359,11 +364,21 @@ function versions_of(sound) {
     return order.get(sound.id);
 }
 
+// The versions chosen for the sound that's shown
+function ticked() {
+    const one = decided(now);
+    if (one?.what === "take") return one.versions;
+    return one?.what === "original" ? shown.filter(id => data.versions.find(v => v.id === id).own === false) : [];
+}
+
 function say_decision() {
     const one = decided(now);
     $("open").disabled = !one;
-    $("said").textContent = !one ? "" : one.what === "take" ? "Taken: " + label(one.version)
-        : one.what === "original" ? "The original is kept." : "To be done again.";
+    $("said").textContent = !one ? "" : one.what === "take" ? (blind ? one.versions.length + " taken"
+        : (one.versions.length > 1 ? "In turn: " : "Taken: ") + one.versions.map(label).join(", "))
+        : one.what === "original" ? (blind ? "1 taken" : "The original is kept.") : "To be done again.";
+    const all = ticked();
+    document.querySelectorAll(".one input").forEach((box, i) => { box.checked = all.includes(shown[i]); });
 }
 
 async function choose(sound, keep_version) {
@@ -391,9 +406,16 @@ async function choose(sound, keep_version) {
         picture.className = "picture";
         box.append(name, picture);
         box.onclick = () => { hear(i); box.blur(); };
-        return box;
+        const one = document.createElement("div"), use = document.createElement("label"), tick = document.createElement("input");
+        one.className = "one";
+        tick.type = "checkbox";
+        tick.onchange = () => { tick.blur(); use_it(i, tick.checked); };
+        use.append(tick, "Use this one");
+        one.append(box, use);
+        return one;
     });
     $("versions").replaceChildren(...boxes);
+    say_decision();
     hear(version);
     try {
         const all = await load(sound);
@@ -438,18 +460,39 @@ function step(by) {
     if (next && next !== now) choose(next);
 }
 
-async function decide(what) {
-    save();
-    const sound = now, picked = shown[version], list = sorted(), at = list.indexOf(sound);
+// What was decided, saved: whether it was
+async function tell(sound, what, more) {
     let wrong = "";
     try {
         const answer = await fetch("/decide", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sound: sound.id, what, version: picked, note: what === "again" ? $("note").value : "", blind }) });
+            body: JSON.stringify({ sound: sound.id, what, blind, ...more }) });
         const said = await answer.json();
         if (said.decisions) data.decisions = said.decisions;
         wrong = said.error ?? "";
     } catch { wrong = "The program behind this page has ended. Nothing was saved."; }
-    if (wrong) { $("wrong").textContent = wrong; return; }
+    $("wrong").textContent = wrong;
+    return !wrong;
+}
+
+// One version more or less, and the page stays at the sound. One after the other, however fast they're ticked
+let telling = Promise.resolve();
+function use_it(i, wanted) {
+    const sound = now, id = shown[i];
+    if (!id) return;
+    telling = telling.then(async () => {
+        if (sound !== now) return;
+        const versions = ticked().filter(other => other !== id);
+        if (wanted ?? !ticked().includes(id)) versions.push(id);
+        await tell(sound, versions.length ? "take" : "open", { versions });
+        if (sound !== now) return;
+        say_decision(); fill_list();
+    });
+}
+
+async function decide(what) {
+    save();
+    const sound = now, picked = shown[version], list = sorted(), at = list.indexOf(sound);
+    if (!await tell(sound, what, { version: picked, note: what === "again" ? $("note").value : "" })) return;
     // In blind mode it's told now; else on to the next one that's open
     const next = [...list.slice(at + 1), ...list.slice(0, at)].find(s => !decided(s));
     if (what === "open" || blind || !next) {
@@ -498,10 +541,10 @@ document.addEventListener("keydown", event => {
         return;
     }
     if (event.ctrlKey || event.altKey || event.metaKey || event.target.tagName === "SELECT") return;
-    if (event.target.tagName === "BUTTON" && (event.key === "Enter" || event.key === " ")) return;     // reached by Tab
+    if (["BUTTON", "INPUT"].includes(event.target.tagName) && (event.key === "Enter" || event.key === " ")) return;     // reached by Tab
     const keys = { " ": toggle_play, Enter: buttons.take, ArrowLeft: () => hear(version - 1), ArrowRight: () => hear(version + 1),
                    ArrowUp: () => step(-1), ArrowDown: () => step(1), r: toggle_repeat, s: from_the_end, b: toggle_blind,
-                   o: buttons.original, a: buttons.again, f: () => $("note").focus(), c: () => { if (decided(now)) buttons.open(); } };
+                   o: buttons.original, a: buttons.again, f: () => $("note").focus(), t: () => use_it(version), c: () => { if (decided(now)) buttons.open(); } };
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (/^[1-9]$/.test(key)) hear(+key - 1);
     else if (keys[key] && !(event.repeat && !key.startsWith("Arrow"))) keys[key]();

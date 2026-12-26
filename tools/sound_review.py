@@ -7,13 +7,15 @@
                       DIR/feedback.json, so stop and go on whenever
   sound_review.py again [DIR]          what is to be done again, with the notes: a list for the next round
   sound_review.py take [DIR] --to DIR  the versions that were taken, copied to where the game
-                      finds them: Sounds in the player's directory
+                      finds them: Sounds in the player's directory. Several of one sound get the
+                      names that have the game play them in turn: name.wav, name.2.wav and so on
 
 DIR (default: scratch/sounds/review of the main checkout) has list.json and the files it names:
   {"versions": [{"id": "now", "label": "As it is", "own": false}, ...],
    "sounds": [{"id": "Sht/name", "kind": "Shots", "faction": "ED", "about": "...", "loop": false,
                "files": {"now": "files/now/Sht/name.wav", ...}}, ...]}
-A version with "own" false needs no file in the game: choosing it keeps the original.
+A version with "own" false needs no file in the game: choosing it keeps the original, and
+choosing it with others has it take its turn.
 
 The sounds are the game's or made from it: DIR stays out of the repository (tools/guard.py)."""
 from __future__ import annotations
@@ -57,7 +59,11 @@ class Review:
         return json.loads((self.at / "list.json").read_text())
 
     def decisions(self) -> dict[str, dict[str, Any]]:
-        return json.loads(self.kept.read_text()) if self.kept.exists() else {}
+        every = json.loads(self.kept.read_text()) if self.kept.exists() else {}
+        for one in every.values():      # (they had one version each once)
+            if "version" in one:
+                one["versions"] = [one.pop("version")]
+        return every
 
     def feedback(self) -> dict[str, dict[str, Any]]:
         return json.loads(self.written.read_text()) if self.written.exists() else {}
@@ -76,12 +82,13 @@ class Review:
         if sound is None:
             return "there is no such sound"
         what, version, note = asked.get("what"), asked.get("version"), asked.get("note", "")
+        versions = asked.get("versions", [version])
         if what not in ("take", "original", "again", "open") or not isinstance(note, str):
             return "that is no decision"
-        if what == "take" and version not in sound["files"]:
+        if what == "take" and not (isinstance(versions, list) and versions and all(v in sound["files"] for v in versions)):
             return "there is no such version"
         own = {v["id"] for v in listed["versions"] if v.get("own", True)}
-        if what == "take" and version not in own:
+        if what == "take" and own.isdisjoint(versions):
             what = "original"
         with self.lock:
             every = self.decisions()
@@ -91,7 +98,7 @@ class Review:
                 every[sound["id"]] = {"what": what, "note": note.strip(), "blind": bool(asked.get("blind")),
                                       "when": time.strftime("%Y-%m-%d %H:%M:%S")}
                 if what == "take":
-                    every[sound["id"]]["version"] = version
+                    every[sound["id"]]["versions"] = [v["id"] for v in listed["versions"] if v["id"] in versions]
                 if what == "again" and version in sound["files"]:
                     every[sound["id"]]["heard"] = version
             self.put(self.kept, every)
@@ -213,14 +220,25 @@ def again(review: Review) -> int:
 
 
 def take(review: Review, to: Path) -> int:
-    decided, count = review.decisions(), 0
-    for sound in review.listed()["sounds"]:
+    listed, decided, count = review.listed(), review.decisions(), 0
+    own = {v["id"] for v in listed["versions"] if v.get("own", True)}
+    for sound in listed["sounds"]:
         one = decided.get(sound["id"])
-        if one and one["what"] == "take":
-            target = to / f"{sound['id']}.wav"
+        if not one or one["what"] != "take":
+            continue
+        # Without a file of the plain name the game's own takes its turn
+        first = 1 if own.issuperset(one["versions"]) else 2
+        made = []
+        for number, version in enumerate((v for v in one["versions"] if v in own), first):
+            target = to / (f"{sound['id']}.wav" if number == 1 else f"{sound['id']}.{number}.wav")
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(review.at / sound["files"][one["version"]], target)
-            count += 1
+            shutil.copyfile(review.at / sound["files"][version], target)
+            made.append(target)
+        count += len(made)
+        at = to / sound["id"]
+        for other in sorted({at.with_name(at.name + ".wav"), *at.parent.glob(f"{at.name}.*.wav")} - set(made)):
+            if other.exists():
+                print(f"{other} isn't one of those taken, but the game plays it: delete it if it's from before")
     print(f"{count} copied to {to}")
     return 0
 
