@@ -1059,6 +1059,7 @@ struct SessionGame : public SessionSettings {
         choices = 0;
         choices_size = 0;
         session_state = 0;
+        computer_script_count = 0;
         memset(players_values, 0, sizeof players_values);
         memset(chosen_races, 0, sizeof chosen_races);
         file_ids.set_size(0, -1, 1);
