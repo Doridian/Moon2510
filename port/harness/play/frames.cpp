@@ -431,9 +431,11 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
         const DWORD *values = a;
         if (s && s->pointer)
             values = (const DWORD *)ADDRESS_GIVEN(a, s->pointer - 1);
+        if (!values)
+            values = a;                 // nothing given, which no call the game makes does
         if (g_inBatch && g_record == g_told && s) {
             char line[96];
-            for (DWORD k = 0; values && k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
+            for (DWORD k = 0; k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
                 wsprintfA(line, "%s%08x", k ? " " : "", values[k]);
                 say(line);
             }
@@ -448,7 +450,7 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
             g_batch.positions = g_batch.colors = g_batch.texcoords = FNV;
         } else if (g_inBatch && kind == VERTEX)
             batch_vertex((const float *)values);
-        else if (g_inBatch && (kind == COLOR || kind == TEXCOORD)) {
+        else if (s && g_inBatch && (kind == COLOR || kind == TEXCOORD)) {
             DWORD &hash = kind == COLOR ? g_batch.colors : g_batch.texcoords;
             hash = fnv(hash, values, (s->pointer ? s->pointed : s->words) * sizeof *values);
         } else if (g_inBatch && kind == END) {
