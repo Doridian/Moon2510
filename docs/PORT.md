@@ -741,7 +741,7 @@ replays and `make net-check` go on comparing with the original.
 | `held-research` | what a mission holds back stays so when a script hands one player's research to another. The game's missions only hand it to computer players |
 | `second-weapon` | the range that the panel shows, and how far a building's attack cursor reaches, count a weapon that sits on another and reaches further |
 | `formation` | a platoon told by its script to keep its places keeps those that its units have. No script of the game's asks for it: it's for mods |
-| `builder-way` | the computer player plans no building where its builder can't come |
+| `builder-way` | the computer player plans a building only where one of its builders can come, and sends that one. The original also sends its first builder where it has no way, or has built itself in, and then builds nothing more |
 | `hero-at-home` | it sees that a hero stands at its starting point, and sends no transporter for them ("capture the flag" games) |
 | `first-target` | a building it's told to attack comes before the kinds of building it's told to (no script of the game's gives it both) |
 
@@ -759,7 +759,10 @@ stopped where they should, and with the mend arrived no earlier.
 A new one: its name in `fixes.h` and `fixes.cpp`, then `is_mended(MEND_...)` in `src/`
 with the original's way beside it, and in
 `config/replay/mends.script` a scene that shows the fault without it and none with it:
-`make mends-check` plays it both ways (`tools/mends_check.py`).
+`make mends-check` plays it both ways (`tools/mends_check.py`). The computer player's show in
+whole games of its own, `tools/computers.py`: every place of a skirmish is the computer's, and
+the log says how each does, what it's sent to do and what fails. `--seed 2` is another game,
+the same seed the same one.
 
 ### Behind the two seams
 

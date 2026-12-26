@@ -1515,33 +1515,43 @@ static inline RECT inside(Level *level)
     return tiles;
 }
 
-// Whether the builder that would be sent, the first (find_free_builder), has a way to a tile
-// of the surface, by its own kind of movement. The regions it has none to are kept in
+// Whether one of its free builders has a way to a tile of the surface, by its own kind of
+// movement. That one becomes the first, which is the one that's sent (find_free_builder): the
+// others may have built themselves in. The regions that none has a way to are kept in
 // g_searched_regions, which is to be emptied before the first tile
-static bool builder_reaches(PartAi *ai, int x, int y)
+static bool find_builder_for(PartAi *ai, int x, int y)
 {
-    if (!ai->builders.count || !(ai->builders.elements[0]->flags & 2))
-        return false;
-    MapObject *builder = (MapObject *)ai->builders.elements[0];
-    Counted *from = region_of(builder);
-    int number = region_number_at(x, y, 0, movement_of(builder));
-    Counted *to = number ? g_sector_regions[y / 16][x / 16].elements[number - 1].region : 0;
-    if (!from || !to || g_searched_regions.lookup(to))
-        return false;
-    if (from == to || region_distance(from, to))
-        return true;
-    g_searched_regions.at(to) = 0;
+    Counted *without_way[2] = {0, 0};           // by the kind of movement
+    for (int i = 0; i < ai->builders.count; i++) {
+        ScriptedUnit *builder = (ScriptedUnit *)ai->builders.elements[i];
+        if (!(builder->flags & 2) || builder->command_in_hand.object || builder->command)
+            continue;
+        const unsigned kind = movement_of(builder);
+        const int number = region_number_at(x, y, 0, kind);
+        Counted *to = number ? g_sector_regions[y / 16][x / 16].elements[number - 1].region : 0;
+        Counted *from = region_of(builder);
+        if (!from || !to || g_searched_regions.lookup(to))
+            continue;
+        if (from == to || region_distance(from, to)) {
+            if (i > 0)
+                swap_held(ai->builders.elements[0], ai->builders.elements[i]);
+            return true;
+        }
+        without_way[kind & 1] = to;
+    }
+    for (int i = 0; i < 2; i++)
+        if (without_way[i])
+            g_searched_regions.at(without_way[i]) = 0;
     return false;
 }
 
 // Whether a builder may be sent to a tile that find_place wasn't asked about
-static inline int may_send_builder(PartAi *ai, int x, int y)
+static inline bool may_send_builder(PartAi *ai, int x, int y)
 {
-    if (is_mended(MEND_BUILDER_WAY)) {
-        g_searched_regions.remove_all();
-        return builder_reaches(ai, x, y);
-    }
-    return 1;
+    if (!is_mended(MEND_BUILDER_WAY))
+        return true;
+    g_searched_regions.remove_all();
+    return find_builder_for(ai, x, y);
 }
 
 int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
@@ -1568,14 +1578,13 @@ int PartAi::find_place(Building *object, int x, int y, int *out_x, int *out_y,
                 int comes = 0;
                 if (part->player->race == RACE_LC)
                     comes = 1;
-                if (asks_builder)
-                    comes = comes || builder_reaches(this, x, y);
-                else
-                for (int i = 0; i < builders.count; i++) {
+                else if (asks_builder)
+                    comes = find_builder_for(this, x, y);
+                // The original's slip: both regions are the tile's own, not the builder's, so
+                // any tile in a region will do
+                for (int i = 0; !asks_builder && i < builders.count; i++) {
                     if (!(builders.elements[i]->flags & 2))
                         continue;
-                    // The original's slip: both are the tile's own, not the builder's, so any
-                    // tile in a region will do
                     Counted *own = region_at(x, y, 0);
                     if (!own)
                         continue;
@@ -1701,10 +1710,10 @@ int PartAi::is_at_starting_point(MapObject *unit)
         x = high_byte(unit->position.x) - x;
         y = high_byte(unit->position.y) - y;
     } else {
-    // The original's slip: the unit's place, in 256ths of a tile, is made 256 times as large
-    // instead of as small, so no unit is ever there
-    x = unit->position.x * 256 - x;
-    y = unit->position.y * 256 - y;
+        // The original's slip: the unit's place, in 256ths of a tile, is made 256 times as
+        // large instead of as small, so no unit is ever there
+        x = unit->position.x * 256 - x;
+        y = unit->position.y * 256 - y;
     }
     if (x < 0)
         x = -x;

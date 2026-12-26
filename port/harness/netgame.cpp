@@ -661,8 +661,7 @@ bool net_game_draws()
 {
     static const DWORD between = number("MOON_NET_DRAWN", 0);
     static DWORD drawn;
-    static const bool alone = getenv("MOON_COMPUTERS") != 0;
-    if (!between || g_view_layout >= 4 || (!alone && !(g_turn_flags & TURNS_RUNNING)))
+    if (!between || g_view_layout >= 4 || !(g_turn_flags & TURNS_RUNNING))
         return true;
     DWORD now = GetTickCount();
     if (now - drawn < between)
@@ -761,49 +760,22 @@ static void choose_all(Dialog *page, int map, const char *map_file)
     choose_boxes(page);
 }
 
-// A skirmish's page, for the games of computer players ($MOON_COMPUTERS, port/harness/computers.cpp):
-// chosen in the same way, then started
-static Dialog *g_alone;
-
-extern "C" int __real_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param);
-extern "C" int __wrap_skirmish_setup_procedure(Dialog *page, unsigned message, unsigned id, int param)
+// A skirmish's page as $MOON_NET_MAP and the others have it, before it's started (start.cpp)
+void choose_skirmish(Dialog *page)
 {
-    enum { OPENED = 1, CLOSED = 2 };
-    int result = __real_skirmish_setup_procedure(page, message, id, param);
-    static const bool wanted = getenv("MOON_COMPUTERS") != 0;
-    if (wanted && message == OPENED)
-        g_alone = page;
-    else if (message == CLOSED)
-        g_alone = 0;
-    return result;
-}
-
-static void start_alone_in_time()
-{
-    static int frames;
-    if (!g_alone || ++frames < 30)      // (it opens by degrees)
-        return;
-    Dialog *page = g_alone;
-    if (frames == 30) {
-        for (int line = 0; line < g_game_setup.map_ids.count; line++) {
-            ByteText name;
-            name.init();
-            g_index.name_of_id(&name, &g_game_setup.map_ids.elements[line]);
-            say(("map " + std::to_string(line) + ": " + name.buffer->text + "\n").c_str());
-            name.release();
-        }
-        choose_all(page, number("MOON_NET_MAP", -1), getenv("MOON_NET_MAP_FILE"));
-    } else if (frames == 60) {
-        g_alone = 0;
-        say("the skirmish starts\n");
-        page->message(0, 0x109, 0);
+    for (int line = 0; line < g_game_setup.map_ids.count; line++) {
+        ByteText name;
+        name.init();
+        g_index.name_of_id(&name, &g_game_setup.map_ids.elements[line]);
+        say(("map " + std::to_string(line) + ": " + name.buffer->text + "\n").c_str());
+        name.release();
     }
+    choose_all(page, number("MOON_NET_MAP", -1), getenv("MOON_NET_MAP_FILE"));
 }
 
 // Each frame, on the main thread
 void net_game_frame()
 {
-    start_alone_in_time();
     watch_the_turns();
     look_at_effects();
     play_by_chance();

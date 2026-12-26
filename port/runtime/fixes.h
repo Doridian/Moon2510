@@ -16,7 +16,7 @@ enum Mend {
     MEND_SECOND_WEAPON,                 // the range is the further-reaching weapon's
     MEND_FORMATION,                     // platoons told to keep their places do
     // The computer player's (src/aiplan.cpp)
-    MEND_BUILDER_WAY,                   // it plans no building where its builder can't come
+    MEND_BUILDER_WAY,                   // it builds only where a builder can come, and sends that one
     MEND_HERO_AT_HOME,                  // it sees that a hero stands at its starting point
     MEND_FIRST_TARGET,                  // the first building it's to attack comes before the kinds of building
     MENDS

@@ -5,14 +5,16 @@ in one game.
 
   computers.py [--map FILE] [--kind N] [--boxes ID:LINE,...] [--script NAME] [--mends NAMES]
                [--of PLACE:NAMES;...] [--seed N] [--ticks N] [--speed N] [--place NAME] [--program PATH]
-               [--shot PNG] [--log FILE]
+               [--target KIND] [--log FILE]
                     one skirmish. Every place taken is the computer's, with SCRIPT (a name of
-                    Scripts/AIPlayers: by default Single\\singleHard). --map: part of the map's file name; --kind and --boxes: the
-                    page's choices, as tools/netplay.py has them; which there are is in the log, and
-                    the places are 0x52d and on (line 0 nobody, then the computer's scripts, then the
+                    Scripts/AIPlayers: by default Single\\singleHard). --map: part of the map's file
+                    name; --kind and --boxes: the page's choices, as tools/netplay.py has them; which
+                    there are is in the log, and the places are 0x52d and on (line 0 nobody, then the computer's scripts, then the
                     person), their races 0x53e and on (0 by chance, 1 UCS, 2 ED, 3 LC). --mends:
                     $MOON_MENDS, for all; --of: other ones for a place's computer player alone.
-                    --seed: another one, another game. --shot: a picture at the end. It ends when at
+                    --target: each is told to attack a building of its enemy's and a kind of building
+                    (src/buildingkind.h), and the log says where it goes.
+                    --seed: another one, another game; the same one, the same game. It ends when at
                     most one player has anything left, or after --ticks. Then how each did is printed;
                     --log keeps every line of port/harness/computers.cpp.
 
@@ -42,21 +44,6 @@ def last_of(text: str) -> dict[int, tuple[int, int, str]]:
     return {int(m[2]): (int(m[1]), int(m[3]), m[4]) for m in LINE.finditer(text)}
 
 
-def start(native: port_replay.Native, speed: int) -> None:
-    """The program at the skirmish's page, where the harness goes on by itself."""
-    native.start("start", "--trace", os.devnull, "--speed", str(speed))
-    shot = replay.scratch("shot.png")
-    for _ in range(90):
-        if replay.brightness(shot) > 0:
-            break
-        time.sleep(2)
-    else:
-        raise replay.ReplayError("no menu after three minutes")
-    time.sleep(replay.MENU_SETTLE)
-    replay.until_changed("Skirmish's key", replay.PANEL, lambda: native.run("key", "s"))
-    replay.new_player()
-
-
 def ended(text: str, ticks: int) -> bool:
     places = last_of(text)
     left = [place for place, (_, _, rest) in places.items() if "GONE" not in rest]
@@ -66,19 +53,18 @@ def ended(text: str, ticks: int) -> bool:
 def play(args: argparse.Namespace) -> int:
     given = {"MOON_COMPUTERS": args.script, "MOON_MENDS": args.mends, "MOON_COMPUTER_MENDS": args.of,
              "MOON_COMPUTER_SEED": args.seed, "MOON_NET_MAP_FILE": args.map, "MOON_NET_KIND": args.kind,
-             "MOON_NET_BOXES": args.boxes, "MOON_NET_DRAWN": "2000", "LP_NUM_THREADS": "1"}
+             "MOON_NET_BOXES": args.boxes, "MOON_COMPUTER_TARGET": args.target, "MOON_CLOCK": port_replay.CLOCK, "MOON_DRAWN": port_replay.DRAWN,
+             "MOON_BETWEEN": "0", "LP_NUM_THREADS": "1"}
     os.environ.update({name: value for name, value in given.items() if value})
     heavy.take(f"computer players on {args.map or 'a map'}", heavy.GAME)
     native = port_replay.Native()
     native.path = Path(args.program or port_replay.PROGRAM).resolve()
-    native.shot = args.shot
     replay._local.name = args.place
     replay.OUT.mkdir(parents=True, exist_ok=True)
-    setattr(replay, "run", lambda *a: native.picture(a[1]) if a[0] == "shot" else native.run(*a))
     log = replay.run_dir() / "hook.log"
     failed = 0
     try:
-        start(native, args.speed)
+        native.start("--trace", os.devnull, "--speed", str(args.speed), "--start", "skirmish")
         text, since = "", time.monotonic()
         while not ended(text, args.ticks):
             time.sleep(2)
@@ -112,9 +98,9 @@ def main() -> int:
     ap.add_argument("--seed")
     ap.add_argument("--ticks", type=int, default=20000)
     ap.add_argument("--speed", type=int, default=16)
+    ap.add_argument("--target")
     ap.add_argument("--place", default="computers")
     ap.add_argument("--program")
-    ap.add_argument("--shot")
     ap.add_argument("--log")
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that the program is stopped
