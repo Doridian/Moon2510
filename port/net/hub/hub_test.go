@@ -78,8 +78,13 @@ func (e Event) String() string {
 // expect waits for exactly these, in this order.
 func (p *tested) expect(events ...Event) {
 	p.t.Helper()
+	p.expectWithin(5*time.Second, events...)
+}
+
+func (p *tested) expectWithin(each time.Duration, events ...Event) {
+	p.t.Helper()
 	for n, want := range events {
-		got, good := p.next(5 * time.Second)
+		got, good := p.next(each)
 		if !good {
 			p.t.Fatalf("%s: event %d, %v, didn't come", p.name, n, want)
 		}
@@ -726,7 +731,8 @@ func TestGarbage(t *testing.T) {
 		t.Fatal("it had an effect")
 	}
 	c.Close()
-	a.expect(text(Gone, came, GoneLost, ""))
+	// (after so many datagrams the farewell, one packet, may be lost: then it's the silence that tells)
+	a.expectWithin(silenceMost+5*time.Second, text(Gone, came, GoneLost, ""))
 	// random frames of good kinds and sizes
 	for range 30 {
 		came++
