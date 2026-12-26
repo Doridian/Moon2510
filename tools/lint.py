@@ -11,8 +11,9 @@ are counted in config/lint-baseline.tsv, which may only shrink.
         shell    shellcheck over the scripts
         Fails when a file has more findings of a check than the baseline
         says; what it has for a file that's gone goes to files it doesn't know, so
-        renaming is no finding. --all: also the ones that the baseline has. --quick, for CI:
-        without clang's analyzer for those of src/'s files that are as on main.
+        renaming is no finding. --all: also the ones that the baseline has. --quick, as
+        make lint and CI's pull requests do: clang's analyzer only for files that
+        differ from main themselves. On main CI has it look at all of them
   lint.py baseline [PART...]  the baseline written again, as far as it
         shrinks. g++'s findings only shrink in files that differ from main:
         CI's older g++ has some that a newer one doesn't. --grow: also where it
@@ -194,8 +195,8 @@ def together(one: Callable[[Path, bool], list[Finding] | None], share: Share) ->
 
 
 def tidy(quick: bool = False, share: Share = ALL) -> list[Finding]:
-    """quick: the analyzer, which takes two thirds of the time, leaves out those of
-    src/'s files that are as on main."""
+    """quick: the analyzer, which takes nine tenths of the time, looks only at the
+    files that differ from main themselves, not by a header."""
     program = tool("clang-tidy")
     version = subprocess.run([program, "--version"], capture_output=True, text=True, check=True).stdout
     configs = version + "".join(f.read_text() for f in (ROOT / ".clang-tidy", port.PORT / ".clang-tidy"))
@@ -203,7 +204,7 @@ def tidy(quick: bool = False, share: Share = ALL) -> list[Finding]:
     touched = changed_lines() if quick else {}
 
     def one(source: Path, anew: bool) -> list[Finding] | None:
-        less = ["--checks=-clang-analyzer-*"] if quick and tree(source) == "src" and str(source.relative_to(ROOT)) not in touched else []
+        less = ["--checks=-clang-analyzer-*"] if quick and str(source.relative_to(ROOT)) not in touched else []
 
         headers_at = str(ROOT / tree(source))
 

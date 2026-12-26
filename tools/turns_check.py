@@ -16,6 +16,9 @@ several machines over a made-up network, natively (port/tests/turns/).
         `#ifdef PORT  // mend: NAME`), or the named: some game has to go wrong
         without it that goes right with it. A made one (port/tests/turns/
         made_games.h), or else of 100 random ones of each kind, up to N
+  turns_check.py --if-changed ...
+        either of the two above, unless it passed before with the same sources,
+        headers, compiler, games and this file (kept in ~/.cache/moon2510/passed)
   turns_check.py --original N
         plays N games without any mend beside the original in the emulator:
         the same orders and the same messages (needs the game, see
@@ -26,6 +29,7 @@ several machines over a made-up network, natively (port/tests/turns/).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import functools
 import os
 import re
@@ -37,6 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import exe  # noqa: E402
 import heavy  # noqa: E402
+import objcache  # noqa: E402
 import port  # noqa: E402
 
 TEST = port.PORT / "tests" / "turns"
@@ -83,6 +88,13 @@ def without(names: set[str], out: Path) -> list[Path]:
     return made
 
 
+def sources() -> list[Path]:
+    """What the test is made of, but for its headers."""
+    return [*(port.ROOT / "src" / f"{n}.cpp" for n in (*UNDER, *QUEUE)),
+            *(port.PORT / "runtime" / f"{n}.cpp" for n in ("arrays", "turncheck", "worldcheck", "turnsframe")),
+            *sorted(TEST.glob("*.cpp"))]
+
+
 def build(names: set[str], label: str, cxx: str, sanitize: bool, pool: ThreadPoolExecutor) -> Path:
     """The test without these mends."""
     out = port.ROOT / "build" / "turns" / f"{Path(cxx).name}{'' if sanitize else '-plain'}"
@@ -92,10 +104,7 @@ def build(names: set[str], label: str, cxx: str, sanitize: bool, pool: ThreadPoo
     own.mkdir(parents=True, exist_ok=True)
     flags = [*port.flags(cxx), "-O1", "-g", "-w", *(SANITIZE if sanitize else [])]
     headers = max(h.stat().st_mtime for d in (port.ROOT / "src", port.PORT / "include", port.PORT / "runtime", TEST) for h in d.glob("*.h"))
-    shared = [*(port.ROOT / "src" / f"{n}.cpp" for n in UNDER), port.PORT / "runtime" / "arrays.cpp",
-              port.PORT / "runtime" / "turncheck.cpp", port.PORT / "runtime" / "worldcheck.cpp",
-              port.PORT / "runtime" / "turnsframe.cpp",
-              *sorted(TEST.glob("*.cpp"))]
+    shared = [f for f in sources() if f.stem not in QUEUE or f.parent == TEST]
 
     def one(job: tuple[Path, Path]) -> Path:
         source, where = job
@@ -112,6 +121,24 @@ def build(names: set[str], label: str, cxx: str, sanitize: bool, pool: ThreadPoo
     subprocess.run([cxx, *(SANITIZE if sanitize else []), "-Wl,--gc-sections", *map(str, objects),
                     "-o", str(program)], check=True)
     return program
+
+
+def passed_before(args: argparse.Namespace, pool: ThreadPoolExecutor) -> Path:
+    """The file that's there if this check has passed with all that it's made of as it is now."""
+    def read(source: Path) -> bytes:
+        # (as the compiler reads it, its headers and the system's with it)
+        return subprocess.run([args.cxx, *port.flags(args.cxx), "-w", "-E", "-P", str(source)],
+                              capture_output=True, check=True).stdout
+
+    all_of_it = hashlib.sha256()
+    asked = [args.first, args.runs, args.mends, args.cxx, SANITIZE]
+    version = subprocess.run([args.cxx, "--version"], capture_output=True, check=True).stdout
+    for part in (repr(asked).encode(), version, Path(__file__).read_bytes(), Path(port.__file__).read_bytes(),
+                 # (what's taken out with a mend isn't in what the compiler reads)
+                 *((port.ROOT / "src" / f"{n}.cpp").read_bytes() for n in QUEUE),
+                 *(h.read_bytes() for h in sorted(TEST.glob("*.h"))), *pool.map(read, sources())):
+        all_of_it.update(len(part).to_bytes(8, "little") + part)
+    return Path.home() / ".cache" / "moon2510" / "passed" / f"turns-{all_of_it.hexdigest()}"
 
 
 def play(program: Path, first: int, count: int, kind: str, pool: ThreadPoolExecutor,
@@ -147,27 +174,33 @@ def show_mends(args: argparse.Namespace, pool: ThreadPoolExecutor) -> int:
     if stray := set(made_for) - set(mends()):
         print(f"turns: made games for no mend: {', '.join(sorted(stray))}")
         return 1
-    unshown = []
-    for name in args.mends or mends():
+
+    def without_it(name: str) -> tuple[bool, str]:
+        """Whether a game goes wrong without this mend, and what's said of it."""
         program = build({name}, f"without-{name}", args.cxx, True, pool)
         if name in made_for:
             wrong_one = [w for w in shown(program, 0, MADE_MOST, "made") if w.split(": ")[1] == name]
-            print(f"without {name}: its made game goes "
-                  + (f"wrong, and right with it: {wrong_one[0][:200]}" if wrong_one else "right"), flush=True)
-            if not wrong_one:
-                unshown.append(name)
-            continue
+            return bool(wrong_one), f"without {name}: its made game goes " + (
+                f"wrong, and right with it: {wrong_one[0][:200]}" if wrong_one else "right")
         played, count = 0, min(100, args.runs)
         wrong: dict[str, list[str]] = {}
         while played < args.runs and not any(wrong.values()):
             wrong = {kind: shown(program, args.first + played, count, kind) for kind in RANDOM_KINDS}
             played += count
             count = min(2 * count, args.runs - played)
-        print(f"without {name}: right with it and wrong without, of {played} games of each kind: "
-              + ", ".join(f"{len(w)} {kind or 'plain'}" for kind, w in wrong.items())
-              + "".join(f"\n    {kind or 'plain'} {w[0][:150]}" for kind, w in wrong.items() if w), flush=True)
-        if not any(wrong.values()):
-            unshown.append(name)
+        return any(wrong.values()), (
+            f"without {name}: right with it and wrong without, of {played} games of each kind: "
+            + ", ".join(f"{len(w)} {kind or 'plain'}" for kind, w in wrong.items())
+            + "".join(f"\n    {kind or 'plain'} {w[0][:150]}" for kind, w in wrong.items() if w))
+
+    unshown = []
+    names = args.mends or mends()
+    # (several at once; their games take turns in the one pool, so no more run than asked for)
+    with ThreadPoolExecutor(args.jobs) as several:
+        for name, (goes_wrong, said) in zip(names, several.map(without_it, names)):
+            print(said, flush=True)
+            if not goes_wrong:
+                unshown.append(name)
     if unshown:
         print(f"turns: nothing goes wrong without {', '.join(unshown)}")
     return bool(unshown)
@@ -223,17 +256,8 @@ def original_line(number: int) -> tuple[int, str, str]:
     return number, line, ended
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", type=int, default=1000)
-    ap.add_argument("--first", type=int, default=0, help="the first game's number")
-    ap.add_argument("-j", "--jobs", type=int, default=3)
-    ap.add_argument("--cxx", default="g++")
-    ap.add_argument("--mends", nargs="*", metavar="NAME")
-    ap.add_argument("--original", type=int, metavar="N")
-    ap.add_argument("--story", type=int, metavar="N")
-    ap.add_argument("--kind", choices=KINDS, default="", help="with --story")
-    args = ap.parse_args()
+def check(args: argparse.Namespace) -> int:
+    """What was asked for, looked at; 0 if it's all right."""
     heavy.take("turns-check", args.jobs)
     with ThreadPoolExecutor(args.jobs) as pool:
         if args.original:
@@ -255,6 +279,32 @@ def main() -> int:
             for line in wrong[:10]:
                 print("  " + line[:300])
         return bool(bad)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--runs", type=int, default=1000)
+    ap.add_argument("--first", type=int, default=0, help="the first game's number")
+    ap.add_argument("-j", "--jobs", type=int, default=3)
+    ap.add_argument("--cxx", default="g++")
+    ap.add_argument("--mends", nargs="*", metavar="NAME")
+    ap.add_argument("--if-changed", action="store_true", help="not if it passed before with all the same")
+    ap.add_argument("--original", type=int, metavar="N")
+    ap.add_argument("--story", type=int, metavar="N")
+    ap.add_argument("--kind", choices=KINDS, default="", help="with --story")
+    args = ap.parse_args()
+    if args.if_changed and args.original is None and args.story is None:
+        with ThreadPoolExecutor(args.jobs) as pool:
+            passed = passed_before(args, pool)
+        if passed.exists():
+            print("turns: passed before, and nothing that it's made of has changed since")
+            return 0
+        failed = check(args)
+        if not failed:
+            passed.parent.mkdir(parents=True, exist_ok=True)
+            objcache.write_whole(passed, b"")
+        return failed
+    return check(args)
 
 
 if __name__ == "__main__":
