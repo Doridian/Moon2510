@@ -37,6 +37,9 @@ var errOtherCertificate = errors.New("the hub's certificate isn't the invite's")
 // answer, so a game that loads or stands still isn't silent. (The tests wait less.)
 var silenceMost = 20 * time.Second
 
+// How often a connection asks for a sign of life while nothing comes
+const askEvery = time.Second
+
 func quicConfig() *quic.Config {
 	return &quic.Config{
 		HandshakeIdleTimeout:             5 * time.Second,
@@ -63,6 +66,33 @@ type webConnection struct {
 	heard   func() uint64
 	address netip.Addr
 	end     func()
+}
+
+// newWebConnection takes a connection that stands. Until it's over, it asks the other
+// side for a sign of life whenever nothing has come for askEvery. QUIC does that too,
+// but waits twice as long after each try: in a break of 14 seconds its next one can come
+// when both sides have given up (silenceMost).
+func newWebConnection(c webConnection, conn *quic.Conn) *webConnection {
+	c.heard = func() uint64 { return conn.ConnectionStats().PacketsReceived }
+	go func() {
+		every := time.NewTicker(askEvery)
+		defer every.Stop()
+		var before uint64
+		for {
+			select {
+			case <-c.session.Context().Done():
+				return
+			case <-every.C:
+			}
+			heard := c.heard()
+			// (without a receiver's number: nobody takes it for a message)
+			if heard == before && c.session.SendDatagram([]byte{0}) != nil {
+				return
+			}
+			before = heard
+		}
+	}()
+	return &c
 }
 
 func (c *webConnection) CloseWrite() error        { return c.Stream.Close() }
@@ -392,11 +422,7 @@ func dial(ctx context.Context, address string, hash certificateHash) (connection
 		end()
 		return nil, plain(err)
 	}
-	return &webConnection{Stream: stream, session: session, heard: heardBy(conn), end: end}, nil
-}
-
-func heardBy(conn *quic.Conn) func() uint64 {
-	return func() uint64 { return conn.ConnectionStats().PacketsReceived }
+	return newWebConnection(webConnection{Stream: stream, session: session, end: end}, conn), nil
 }
 
 // plain is an error of QUIC's in words for a player, where there are any.
@@ -536,6 +562,6 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	if from.IsLoopback() && !s.loopbackCounts {
 		from = netip.Addr{}
 	}
-	s.serve(&webConnection{Stream: stream, session: session, heard: heardBy(conn), address: from, end: end},
+	s.serve(newWebConnection(webConnection{Stream: stream, session: session, address: from, end: end}, conn),
 		false, func() { s.known(one) })
 }
