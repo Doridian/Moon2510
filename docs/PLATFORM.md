@@ -643,7 +643,8 @@ Linux; another system gets a directory of its own, and nothing else changes.
   one copy, for every system.
 - **Paths are UTF-8 with "/"**, given and taken.
 - Headers of a system's own (`unistd.h`, `dirent.h`, `dlfcn.h`, `signal.h`, `sys/`) are
-  included in its directory, the harness and the tests, and nowhere else in `port/`. One is left:
+  included in its directory, the harness, the tests and their connection
+  (`port/net/testlink.cpp`), and nowhere else in `port/`. One is left:
   `port/runtime/scripts.cpp` asks `link.h` where the program lies in memory.
 
 ## What's left to read
