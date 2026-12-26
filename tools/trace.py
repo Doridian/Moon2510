@@ -83,16 +83,16 @@ class Object(NamedTuple):
 
 
 class Tick(NamedTuple):
-    world: int          # DAT_00767a50, the world tick counter
-    other: int          # DAT_00767b3c, counted instead when the state is above 2
-    state: int          # DAT_00745420
-    random0: int        # DAT_00757134
-    random1: int        # DAT_00757138
-    random2: int        # DAT_0075713c
+    world: int          # DAT_00788bc4, the world tick counter
+    other: int          # DAT_00788cc0, counted instead when the state is above 2
+    state: int          # DAT_00763cf8
+    random0: int        # DAT_00775ea8
+    random1: int        # DAT_00775eac
+    random2: int        # DAT_00775eb4
     n_players: int
     n_objects: int      # the live objects in every level's cells
     object_hash: int    # FNV-1a over the players' and objects' records
-    races: bytes        # each player's race, by number (DAT_00767a6c); NO_PLAYER for none
+    races: bytes        # each player's race, by number (DAT_00788be0); NO_PLAYER for none
     cells: bytes        # the current level's cells: x0, y0, x1, y1
     body: bytes = b""   # the players' and objects' records, as written
 

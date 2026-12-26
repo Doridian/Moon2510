@@ -57,10 +57,10 @@ extern "C" int __stdcall set_held_object_player(int number)
     return 1;
 }
 
-extern "C" int LSDAT_00a89a38;
+extern "C" int DAT_00a89a38;
 extern "C" void add_set_object_player_command()
 {
-    LSDAT_00a89a38 = Command().set_int_int_function("Editor.SetObjectPlayer", set_held_object_player)->add();
+    DAT_00a89a38 = Command().set_int_int_function("Editor.SetObjectPlayer", set_held_object_player)->add();
 }
 
 extern "C" int g_editor_singleplayer_command_added;

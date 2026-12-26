@@ -136,7 +136,7 @@ extern "C" int __stdcall GetRace(PlayerPart *player)
 extern "C" const char g_set_name_name[];  // SetName
 extern "C" const char g_get_name_name[];  // GetName
 
-// The string table's copy of a text (DAT_00a66d2c: added if it isn't there)
+// The string table's copy of a text (DAT_00a89d4c: added if it isn't there)
 
 extern "C" void __stdcall SetName(PlayerPart *player, const char *name)
 {
@@ -360,7 +360,7 @@ PartAi *PlayerPart::get_ai()
 
 extern "C" const char g_get_money_sent_to_orbit_name[];  // GetMoneySentToOrbit
 
-extern "C" int __stdcall GetMoneySentToOrbit_440(PlayerPart *player)
+extern "C" int __stdcall GetMoneySentToOrbit_521(PlayerPart *player)
 {
     if (player)
         return player->player->money_sent_to_orbit;
@@ -391,7 +391,7 @@ extern "C" const char g_is_point_located_name[];  // IsPointLocated
 
 // Whether the point (in tiles, in layer 0 or 1) is in the level and not
 // marked with the player's bit
-extern "C" int __stdcall IsPointLocated_450(PlayerPart *player, int x, int y, int layer)
+extern "C" int __stdcall IsPointLocated_531(PlayerPart *player, int x, int y, int layer)
 {
     if (player && (layer == 0 || layer == 1)) {
         RECT *edges = &player->get_level()->edges;
@@ -407,7 +407,7 @@ extern "C" int __stdcall IsPointLocated_450(PlayerPart *player, int x, int y, in
 
 extern "C" const char g_get_script_unit_name[];  // GetScriptUnit
 
-extern "C" CountedObject *__stdcall GetScriptUnit_467(PlayerPart *player, int number)
+extern "C" CountedObject *__stdcall GetScriptUnit_548(PlayerPart *player, int number)
 {
     if (player) {
         Player *owner = player->player;
@@ -674,7 +674,7 @@ extern "C" void __stdcall native_set_can_give_money(PlayerPart *player, int on)
         player->player->can_give_money = on;
 }
 
-extern "C" int __stdcall GetMoneySentToOrbit_1003(PlayerPart *player)
+extern "C" int __stdcall GetMoneySentToOrbit_465(PlayerPart *player)
 {
     if (player)
         return player->player->sum_money_on_its_way();
@@ -843,7 +843,7 @@ extern "C" void __stdcall native_clear_buildings_to_attack(PlayerPart *player)
         player->get_ai()->buildings_to_attack.remove_all();
 }
 
-extern "C" void __stdcall GetScriptUnit_468(PlayerPart *player, int number, CountedObject *object)
+extern "C" void __stdcall GetScriptUnit_550(PlayerPart *player, int number, CountedObject *object)
 {
     if (player) {
         player->player->set_script_unit(number, object, 0);
@@ -857,14 +857,14 @@ extern "C" const char g_give_all_buildings_to_name[];  // GiveAllBuildingsTo
 extern "C" const char g_give_to_name[];  // GiveTo
 
 // These two overloads only report a missing player
-extern "C" void __stdcall GiveAllUnitsTo_465(PlayerPart *player, PlayerPart *other, int a,
+extern "C" void __stdcall GiveAllUnitsTo_546(PlayerPart *player, PlayerPart *other, int a,
                                              int b, int c)
 {
     if (!player || !other)
         ReportScriptError_X2(g_give_all_units_to_name, player, SHOWN_ADDRESS(other), a, b, c);
 }
 
-extern "C" void __stdcall GiveAllBuildingsTo_463(PlayerPart *player, PlayerPart *other,
+extern "C" void __stdcall GiveAllBuildingsTo_544(PlayerPart *player, PlayerPart *other,
                                                  int a, int b, int c)
 {
     if (!player || !other)
@@ -881,8 +881,8 @@ extern "C" void __stdcall GiveTo(PlayerPart *player, PlayerPart *other, CActive 
     ReportScriptError_XX(g_give_to_name, player, SHOWN_ADDRESS(other), SHOWN_ADDRESS(unit));
 }
 
-// As IsPointLocated_450, in layer 0
-extern "C" int __stdcall IsPointLocated_449(PlayerPart *player, int x, int y)
+// As IsPointLocated_531, in layer 0
+extern "C" int __stdcall IsPointLocated_530(PlayerPart *player, int x, int y)
 {
     if (player) {
         RECT *edges = &player->get_level()->edges;
@@ -908,7 +908,7 @@ static inline void give_to_groups(UnitListArray &groups, UnitCommand *command)
 extern "C" const char g_attack_name[];  // Attack
 
 // The AI's groups sent to a point (a move, type 7)
-extern "C" void __stdcall Attack_422(PlayerPart *player, int x, int y, int layer)
+extern "C" void __stdcall Attack_493(PlayerPart *player, int x, int y, int layer)
 {
     if (player) {
         RECT *edges = &player->get_level()->edges;
@@ -932,7 +932,7 @@ extern "C" void __stdcall Attack_422(PlayerPart *player, int x, int y, int layer
 }
 
 // The AI's groups sent to attack an object (type 8)
-extern "C" void __stdcall Attack_421(PlayerPart *player, CountedObject *target)
+extern "C" void __stdcall Attack_492(PlayerPart *player, CountedObject *target)
 {
     if (player && target) {
         PartAi *ai = player->get_ai();
@@ -952,8 +952,8 @@ extern "C" void __stdcall Attack_421(PlayerPart *player, CountedObject *target)
 
 extern "C" const char g_russian_attack_name[];  // RussianAttack
 
-// As Attack_422, to all six of the AI's arrays
-extern "C" void __stdcall RussianAttack_423(PlayerPart *player, int x, int y, int layer)
+// As Attack_493, to all six of the AI's arrays
+extern "C" void __stdcall RussianAttack_494(PlayerPart *player, int x, int y, int layer)
 {
     if (player) {
         RECT *edges = &player->get_level()->edges;
@@ -979,8 +979,8 @@ extern "C" void __stdcall RussianAttack_423(PlayerPart *player, int x, int y, in
     ReportScriptError_III(g_russian_attack_name, player, x, y, layer);
 }
 
-// As Attack_421, to all six
-extern "C" void __stdcall RussianAttack_420(PlayerPart *player, CountedObject *target)
+// As Attack_492, to all six
+extern "C" void __stdcall RussianAttack_491(PlayerPart *player, CountedObject *target)
 {
     if (player && target) {
         PartAi *ai = player->get_ai();
@@ -1103,7 +1103,7 @@ extern "C" void __stdcall native_add_building_to_attack(PlayerPart *player, Coun
 
 // --- Lost Souls' own --------------------------------------------------------
 
-// GetScriptUnit_468 with the player's part's last argument given
+// GetScriptUnit_550 with the player's part's last argument given
 extern "C" void __stdcall native_set_script_unit(PlayerPart *player, int number, CountedObject *object,
                                                  int may_be_off_map)
 {

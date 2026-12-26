@@ -836,7 +836,7 @@ int GroundMark::own_write(Stream *stream)
     return 1;
 }
 
-unsigned GroundMark::FUN_0045f590()
+unsigned GroundMark::FUN_00461280()
 {
     return entry_values[22] & 0xf;
 }

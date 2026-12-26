@@ -490,7 +490,7 @@ extern "C" int g_is_one_level_file;
 extern "C" int g_all_due_next_tick;
 
 extern "C" void forget_object_under_mouse();
-extern "C" void FUN_004a7da0();
+extern "C" void FUN_00479fc0_twin();
 extern "C" int __stdcall write_campaign(Stream *stream);        // the scripts written, and
 extern "C" int __stdcall write_map_view(Stream *stream);        // others of the game's
 extern "C" int __stdcall write_views(Stream *stream);
@@ -519,7 +519,7 @@ extern "C" int __stdcall save_game_called(const char *file, const WCHAR *title, 
     if (!title || !file)
         return 0;
     forget_object_under_mouse();
-    FUN_004a7da0();
+    FUN_00479fc0_twin();
     ObjectStream stream;
     stream.construct_on(open(file, MODE_WRITE | 0x6000));
     if (!stream.good()) {
@@ -623,7 +623,7 @@ static __forceinline int cells_high(RECT level)
 }
 
 // The shares made of the parts' weights, and none for a terrain that's there
-// already (FUN_0055bf50 does the same with its own weights)
+// already (FUN_0055efb0 does the same with its own weights)
 extern "C" void __stdcall share_progress(const GUID *terrain, int levels,
                                          const SavedRectangleArray *edges, int players)
 {
@@ -744,7 +744,7 @@ extern "C" void __stdcall share_level_progress(const GUID *terrain, const RECT *
 static __forceinline void title_progress(const WCHAR *title)
 {
     Dialog *window = g_progress_window;
-    if (window && !DAT_00767b38) {
+    if (window && !DAT_00788cb0) {
         window->set_text(0x56b, title);
         window = g_progress_window;
     }
@@ -881,7 +881,7 @@ extern "C" void __cdecl format_language_text(WideText *out, const char *key, ...
 extern "C" const char g_number_format[];  // "%d"
 extern "C" const char g_saved_game_path_format[];  // a saved game's path: the directory, its number and the
                                         // extension
-extern "C" const WCHAR LSDAT_00763e24[];   // between the level's name and the time
+extern "C" const WCHAR DAT_00763e24[];   // between the level's name and the time
 extern "C" const char g_save_load_min_sec_format_key[];  // the time's keys: minutes and seconds,
 extern "C" const char g_save_load_hour_min_sec_format_key[];  // and hours before them
 
@@ -946,7 +946,7 @@ extern "C" void __stdcall make_timed_game_title(WideText *out)
             format_language_text(&text, g_save_load_min_sec_format_key, time / 1200 % 60, time / 20 % 60);
         WideText joined;
         WideText named;
-        out->ref(join_wide_texts(&joined, join_wide_text_and_characters(&named, out, LSDAT_00763e24), &text));
+        out->ref(join_wide_texts(&joined, join_wide_text_and_characters(&named, out, DAT_00763e24), &text));
         drop(joined);
         named.release();
         text.release();

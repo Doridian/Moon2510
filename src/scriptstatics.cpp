@@ -36,7 +36,7 @@ extern "C" void construct_loaded_scripts()
 
 static __forceinline void destroy(NativeTable *table)
 {
-    set_vftable(table, &LSClass_0075a9e4::vftable);
+    set_vftable(table, &Class_0075a9e4::vftable);
     if (table->elements) {
         deallocate(table->elements);
         table->elements = 0;
@@ -59,7 +59,7 @@ extern "C" void destruct_natives()
 }
 extern "C" void construct_natives()
 {
-    set_vftable(&g_natives, &LSClass_0075a9e4::vftable);
+    set_vftable(&g_natives, &Class_0075a9e4::vftable);
     g_natives.elements = 0;
     g_natives.grow_by = 0;
     g_natives.room = 0;
@@ -69,7 +69,7 @@ extern "C" void construct_natives()
 
 // --- the types --------------------------------------------------------------
 
-typedef HeldObjects<ScriptType, LSClass_00770c30> Types;
+typedef HeldObjects<ScriptType, Class_00770c30> Types;
 
 template <class Array>
 static __forceinline void destroy_held_array(Array *array, const Vftable *table)
@@ -83,9 +83,9 @@ static __forceinline void destroy_held_array(Array *array, const Vftable *table)
     set_vftable(array, &ArrayRoot::vftable);
 }
 
-LSClass_0075aa00 *LSClass_0075aa00::deleting_destructor(unsigned flags)
+Class_0075aa00 *Class_0075aa00::deleting_destructor(unsigned flags)
 {
-    destroy_held_array((HeldObjects<ScriptType, LSClass_0075aa00> *)this, &vftable);
+    destroy_held_array((HeldObjects<ScriptType, Class_0075aa00> *)this, &vftable);
     if (flags & 1)
         deallocate(this);
     return this;
@@ -100,10 +100,10 @@ LSClass_0075aa00 *LSClass_0075aa00::deleting_destructor(unsigned flags)
             deallocate(this);                                                   \
     }
 
-typedef HeldObjects<ScriptType, LSClass_00770c30> HeldTypes;
-ARRAY_DELETED(LSClass_00770c10, LSClass_00770c10, own_deleting)
-ARRAY_DELETED(LSClass_00770c20, LSClass_00770c20, own_deleting)
-ARRAY_DELETED(LSClass_00770c30, HeldTypes, deleting_destructor)
+typedef HeldObjects<ScriptType, Class_00770c30> HeldTypes;
+ARRAY_DELETED(Class_00770c10, Class_00770c10, own_deleting)
+ARRAY_DELETED(Class_00770c20, Class_00770c20, own_deleting)
+ARRAY_DELETED(Class_00770c30, HeldTypes, deleting_destructor)
 
 // A type that's kept, 0 at first
 #define TYPE_KEPT(type, bit, made, destroyed)                                   \
@@ -130,11 +130,11 @@ extern "C" void destruct_script_types()
     if (g_ended_script_types & 8)
         return;
     g_ended_script_types |= 8;
-    destroy_held_array(&g_script_types, &LSClass_00770c30::vftable);
+    destroy_held_array(&g_script_types, &Class_00770c30::vftable);
 }
 extern "C" void construct_script_types()
 {
-    set_vftable(&g_script_types, &LSClass_00770c30::vftable);
+    set_vftable(&g_script_types, &Class_00770c30::vftable);
     g_script_types.elements = 0;
     g_script_types.grow_by = 0;
     g_script_types.room = 0;

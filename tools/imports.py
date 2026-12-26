@@ -27,7 +27,7 @@ import names  # noqa: E402
 
 OUT = game.MAP / "imports.tsv"
 # a function's body begun: its last name, its arguments, an initialiser's or const
-BODY = re.compile(r"^(?![ \t#/}])[^;{}#]*?\b((?:\w+::)?~?\w+_[0-9a-f]{8}(?:_s\d+)?)\("
+BODY = re.compile(r"^(?![ \t#/}])[^;{}#]*?\b((?:\w+::)?~?\w+_[0-9a-f]{8}(?:_s\d+)?(?:_twin\d*)?)\("
                   r"[^;{}]*?\)[^;{}()]*(?::[^;{}]*)?\{", re.M)
 
 

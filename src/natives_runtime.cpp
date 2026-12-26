@@ -22,16 +22,16 @@ extern "C" void __stdcall ScriptHelper_Release(CountedObject *object)
 // The helper for the types that need none, which ignores its value; it's
 // also the default of 37 of the units' slots (src/unit.h), which have the
 // same code
-extern "C" void __stdcall FUN_00547ac0(int)
+extern "C" void __stdcall FUN_006ccd70(int)
 {
 }
 
 // Their argument handed to print_console as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
-// string with "%s" (00754e48), an integer with "%d" (Lost Souls' 0075eacc)
+// string with "%s" (00774050), an integer with "%d" (Lost Souls' 0075eacc)
 extern "C" void __cdecl print_console(const char *format, ...);
 extern "C" const char g_string_format[];
-extern "C" const char LSDAT_0075eacc[];
+extern "C" const char DAT_0075eacc[];
 
 extern "C" void __stdcall PrintString(const char *text)
 {
@@ -40,7 +40,7 @@ extern "C" void __stdcall PrintString(const char *text)
 
 extern "C" void __stdcall PrintNumber(int value)
 {
-    print_console(LSDAT_0075eacc, value);
+    print_console(DAT_0075eacc, value);
 }
 
 // A script's variable that holds an object: a word

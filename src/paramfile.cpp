@@ -630,7 +630,7 @@ NameRuleArray *NameRuleArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-void SizeRuleArray::FUN_004bd970(int size, int grow, int release)
+void SizeRuleArray::FUN_0057a080(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
 }

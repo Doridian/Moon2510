@@ -169,7 +169,7 @@ public:
     }
 
     // Let go of, another's text shared, a text copied in, the characters
-    void FUN_0051a310();
+    void FUN_00439bf0();
     ByteText *assign_called(const ByteText *other);
 
     Buffer *buffer;

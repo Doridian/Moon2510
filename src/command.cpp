@@ -435,7 +435,7 @@ void UnitCommandArray::destruct_array()
         deallocate(elements);
         elements = 0;
     }
-    FUN_00431d00();
+    FUN_00432270();
 }
 
 int UnitCommandArray::insert_in_order(const CommandType *element)

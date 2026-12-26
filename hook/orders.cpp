@@ -37,7 +37,7 @@ extern "C" unsigned g_world_tick;    // the world tick counter
 extern "C" void __stdcall start_chosen_mission(int mission);  // MISSION_ORDER's
 
 // __thiscall, called as __fastcall: the object in ECX, nothing in EDX
-extern "C" void __fastcall FUN_004c9fb0(void *controller, int, UnitCommand *command, Selection **units);
+extern "C" void __fastcall FUN_004caa10(void *controller, int, UnitCommand *command, Selection **units);
 
 const DWORD QUEUE = 32;             // orders given in one tick
 const DWORD UNITS = 64;             // units an order is for
@@ -68,11 +68,11 @@ static void copy(void *to, const void *from, DWORD size)
         *d++ = *f++;
 }
 
-// 0x49178e: the interface's call of PlayerPart::order_command in a single-player game.
+// 0x49344e: the interface's call of PlayerPart::order_command in a single-player game.
 extern "C" void __fastcall probe_order(void *controller, int, UnitCommand *command, Selection **units)
 {
     if (g_out == INVALID_HANDLE_VALUE || !command || !units || !*units) {
-        FUN_004c9fb0(controller, 0, command, units);
+        FUN_004caa10(controller, 0, command, units);
         return;
     }
     const Selection *s = *units;

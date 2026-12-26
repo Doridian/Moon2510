@@ -106,7 +106,7 @@ struct Vftable {
 const Vftable NumberArrayBase::vftable = {};
 const Vftable ArrayRoot::vftable = {};
 const Vftable WideTextArrayBase::vftable = {};
-const Vftable LSClass_0075ac44::vftable = {};
+const Vftable Class_0075ac44::vftable = {};
 
 // --- the machine that's at work ---------------------------------------------------
 
@@ -395,7 +395,7 @@ int __stdcall end_game_with_text(const WCHAR *text) { if (text) shows(); return 
 int __stdcall show_lasting_text(const WCHAR *, int) { shows(); return 1; }
 int __stdcall end_session(int) { return 1; }
 int __stdcall tell_lobby_of_game(int) { return 1; }
-void __stdcall FUN_005e4480(int, int) {}
+void __stdcall FUN_004edea0(int, int) {}
 void __cdecl format_language_text(WideText *, const char *, ...) {}
 int __stdcall tell_transfer_progress(int, DWORD, int) { return 1; }
 

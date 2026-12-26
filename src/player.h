@@ -40,8 +40,8 @@ public:
     virtual int read(Stream *stream);                   // read from a stream
     virtual int write(Stream *stream);                  // written to one
     virtual Player *deleting_destructor(unsigned flags);   // the deleting destructor
-    virtual void FUN_006ffb70();
-    virtual void FUN_006ffb80();
+    virtual void FUN_00715b20();
+    virtual void FUN_00715b30();
     // sets the number, the colour, the race and the name, and makes the parts
     // in each level (PlayerPart)
     virtual int set_up(int bits, int colour, int race, int how_controlled, int shown,
@@ -105,8 +105,8 @@ public:
     int is_transport_at(Building *building);        // whether the transport is
                                         // at it (Building::is_transport_here_or_coming's)
     int ticks_until_transport(Building *building);  // Building::seconds_to_transport's: ticks
-    CountedObject *get_script_unit(int number);  // GetScriptUnit_467's
-    void set_script_unit(int number, CountedObject *object, int may_be_off_map);  // GetScriptUnit_468's
+    CountedObject *get_script_unit(int number);  // GetScriptUnit_548's
+    void set_script_unit(int number, CountedObject *object, int may_be_off_map);  // GetScriptUnit_550's
     void add_order_without_command(CActive *vehicle);  // an order for a vehicle, without a command
     // A unit put into its special tab (AddUnitToSpecialTab's), at a place or
     // at the end (-1), or taken out
@@ -114,7 +114,7 @@ public:
     void buy_sight_of(int player, PlayerPart *part);        // another player's sight had for
                                         // a minute, for 5000 of the part's money
     void tick_lent_views();             // that sight's ticks
-    int sum_money_on_its_way();         // GetMoneySentToOrbit_1003's
+    int sum_money_on_its_way();         // GetMoneySentToOrbit_465's
     ResearchAi *get_research_ai();      // what plays a computer's research
     void take_over_research(Player *other);     // native_take_over_research's
 
@@ -244,14 +244,14 @@ public:
     PlayerResearch *research;           // its research and production (src/research.h), made by
                                         // the constructor
     ResearchAi *research_ai;            // made by the constructor, counted
-    int is_before_first_tick;           // PlayerResearch::FUN_005294e0 is called at the next tick
+    int is_before_first_tick;           // PlayerResearch::FUN_00479fc0 is called at the next tick
     int has_units_limit_set;            // EnableMilitaryUnitsLimit's
     int units_limit;                    // SetMilitaryUnitsLimit's
     int units_limit_used;               // how much of the limit is used (units_limit_left)
     WORD alliances_offered;             // the players it has offered an alliance, by bit
     WORD alliances_received;            // the players who have offered it one, by bit,
     NumberArray alliance_offer_numbers;  // and by number (Player::set_alliance_offer)
-    int money_sent_to_orbit;            // GetMoneySentToOrbit_440's
+    int money_sent_to_orbit;            // GetMoneySentToOrbit_521's
     int orbit_send_count;               // how many times money was sent there,
     int orbit_send_count_told;          // as it was when Player::money_brought_to_orbit last spoke of it,
     int orbit_messages_told;            // and how many of its 5 messages were said
@@ -306,7 +306,7 @@ public:
     int next_event_position;            // which of the three is next
     int script_data[20];                // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
-    CountedObject *script_units[20];    // the scripts' units (GetScriptUnit_467 and
+    CountedObject *script_units[20];    // the scripts' units (GetScriptUnit_548 and
                                         // _468), held
     int script_unit_may_be_off_map[20];  // and whether each may lack bit 1
     int can_give_units;                 // native_set_can_give_units sets it
@@ -327,7 +327,7 @@ public:
     virtual int write(Stream *stream);                  // written (src/levelsave.cpp)
     void destruct();                    // the destructor
     virtual Level *own_deleting_destructor(unsigned flags);  // the deleting destructor
-    virtual void FUN_006ffb70();
+    virtual void FUN_00715b20();
     virtual void empty_grid();
 
     static const Vftable vftable;
@@ -338,7 +338,7 @@ public:
 
     BYTE unknown_04[4];
     RECT edges;                         // its edges, in tiles: a RECT, as
-                                        // IsPointLocated_450 hands it to PtInRect
+                                        // IsPointLocated_531 hands it to PtInRect
     ByteText name_key;                  // its name: the .lnd's, a language key
     WideText title;                     // its title
     Mission *mission;                   // its mission (Mission::construct, given the level),
@@ -494,7 +494,7 @@ public:
     virtual int write(Stream *stream);                  // written to one
     virtual PlayerPart *deleting_destructor(unsigned flags);  // the deleting destructor
     virtual void set_message_time();
-    virtual void FUN_006ffb80();
+    virtual void FUN_00715b30();
     virtual int carry_out_waiting_orders(int a);
     virtual void release_all();
     virtual void leave_level(Level *level);

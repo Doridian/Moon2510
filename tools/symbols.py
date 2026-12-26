@@ -66,15 +66,8 @@ def load(errors: list[str] | None = None, path: Path | None = None) -> list[Symb
 
 
 def addresses(kind: str = "") -> dict[str, int]:
-    """{name: address} of the names (of one kind): symbols.tsv's, and the
-    first game's where the pairs say what they are."""
-    out: dict[str, int] = {}
-    for s in load(path=game.FIRST / "symbols.tsv"):
-        at = game.here(s.address)
-        if at is not None and kind in ("", s.kind):
-            out[s.name] = at
-    out.update({s.name: s.address for s in load() if kind in ("", s.kind)})
-    return out
+    """{name: address} of symbols.tsv's names (of one kind)."""
+    return {s.name: s.address for s in load() if kind in ("", s.kind)}
 
 
 def load_regions(errors: list[str] | None = None) -> list[Region]:

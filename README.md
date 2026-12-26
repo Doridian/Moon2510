@@ -65,7 +65,7 @@ people and for AI agents.
 | `config/` | our names for functions, classes and data, with evidence |
 | `hook/` | a DLL that puts our functions into the original program, to compare them |
 | `tools/` | analysis, comparing, replays, the game's file formats |
-| `docs/` | [the port](docs/PORT.md), [multiplayer](docs/NETPLAY.md), [file formats](docs/FORMATS.md), [decompiling](docs/DECOMPILING.md), [Lost Souls](docs/LOSTSOULS.md), [the plan](docs/ROADMAP.md) |
+| `docs/` | [the port](docs/PORT.md), [multiplayer](docs/NETPLAY.md), [file formats](docs/FORMATS.md), [decompiling](docs/DECOMPILING.md), [the plan](docs/ROADMAP.md) |
 
 The work began on *Escape from the Blue Planet*, the first game; the tag
 `e2150-baseline` has that state.

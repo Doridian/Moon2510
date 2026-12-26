@@ -34,16 +34,16 @@ import names
 import port_facts
 import port_layout
 
-FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
+FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?FUN_[0-9a-f]{8}(?:_s\d+)?(?:_twin\d*)?$")
 STARTS_LEFT_OUT = game.ROOT / "port" / "starts-left-out.tsv"
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
 
 # Pairs (one global, another kept apart from it that it reaches into) that do no harm
 OVERLAPS_READ = {
     # of the ids only the last is read, and it lies behind all three
-    ("LSDAT_00776274", "DAT_00757544"),
-    ("LSDAT_00776274", "LSDAT_00776328"),
-    ("LSDAT_00776274", "DAT_0075759c"),
+    ("DAT_00776274", "DAT_00776324"),
+    ("DAT_00776274", "DAT_00776328"),
+    ("DAT_00776274", "DAT_0077632c"),
 }
 
 
@@ -219,7 +219,7 @@ class Linker:
                 self.vtables[symbol] = 0
                 self.note("vtables without an address here", short)
             elif address is None:
-                if re.search(r"(^|::)(LS)?DAT_[0-9a-f]{8}$", short):
+                if re.search(r"(^|::)DAT_[0-9a-f]{8}$", short):
                     self.globals[symbol] = 0
                     self.unplaced.add(symbol)
                     self.note("globals without an address here", short)

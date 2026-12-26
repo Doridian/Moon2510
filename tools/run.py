@@ -205,9 +205,9 @@ def need(*tools: str) -> None:
         raise SystemExit(f"run: missing {', '.join(missing)} (docs/RUNNING.md)")
 
 
-# The devices the game enumerates: RendererType (WinMain, 0x409920: 1 is
-# OpenGL, 0x5f4bf0; 2 Glide, 0x5e4490; 3 Direct3D) and the name 0x5fff70
-# looks for ("OpenGL Hardware": 0x5f3e20, on one monitor)
+# The devices the game enumerates: RendererType (WinMain, 0x409a90: 1 is
+# OpenGL, 0x5ffc90; 2 Glide, 0x5ef9f0; 3 Direct3D) and the name 0x60aea0
+# looks for ("OpenGL Hardware": 0x5fef40, on one monitor)
 RENDERERS = {"direct3d": (3, "display Direct3D HAL"), "opengl": (1, "OpenGL Hardware")}
 
 
@@ -238,7 +238,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
     where the output directory is the data's. SSE: the renderer lights the
     meshes with its SSE functions, else with the plain ones. SILENT: Wine without a sound
     driver, so that a run nobody sees isn't heard either."""
-    data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
+    data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x70e3d0)
     out = winpath(RUN / "out")
     if kept:
         data += ";" + out + "/>"
@@ -263,7 +263,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
           "FullScreen": dword(1)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Intro", {"ShowOnStart": dword(0)}),
         # the rest as Setup.exe saves them by default; without them a click's
-        # sound goes through 0x677800 and fails there
+        # sound goes through 0x68c0d0 and fails there
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics", {"GammaCorrection": dword(1)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Direct3D", {"UseTrueColorTextures": dword(int(true_colour))}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Textures", {"ManualAdjust": dword(0)}),
@@ -408,7 +408,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     log = open(RUN / "wine.log", "w")
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
-    # stdin: the OpenGL start calls scanf where it means sscanf (0x5f0530)
+    # stdin: the OpenGL start calls scanf where it means sscanf (0x5fb620)
     command = ["wine", "explorer", f"/desktop={DESKTOP.split()[0]},{args.size[0]}x{args.size[1]}",
                winpath(RUN / program)]
     e = env(display, args.music, args.debug, args.hooks_off, args.trace,

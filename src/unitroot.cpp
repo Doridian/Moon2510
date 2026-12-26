@@ -1431,7 +1431,7 @@ extern "C" int __stdcall leave_ways_in_area(const RECT *area, int layer)
                 PlacedObject *old = object;
                 start(object, ((MapObject *)cell->elements[i])->vehicle());
                 let_go(old);
-                if (!object->FUN_0049bd90_s324())
+                if (!object->FUN_00557310_s324())
                     continue;
                 Position position(object->position.x, object->position.y,
                                   object->position.z);

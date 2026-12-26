@@ -553,7 +553,7 @@ int Player::tick(int a)
 {
     if (is_before_first_tick) {
         is_before_first_tick = 0;
-        research->FUN_005294e0();
+        research->FUN_00479fc0();
     }
     for (int level = 0; level < 4; level++)
         if (parts[level]) {

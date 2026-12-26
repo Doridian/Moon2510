@@ -658,7 +658,7 @@ int Weapon::own_read(Stream *stream)
         ShotArray *made = (ShotArray *)allocate_cleared(sizeof(ShotArray));
         ShotArray *array = made ? made->construct() : 0;
         this->shots = array;
-        array->FUN_004159c0(stream);
+        array->FUN_004d2650(stream);
     }
     read_object(stream, weapon_target);
     read_value(stream, had_target);

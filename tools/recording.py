@@ -58,7 +58,7 @@ SPEED = 200                     # a recording played: as fast as the machine can
 STALLED = 120                  # seconds without a tick: it won't go on
 NEAR = 20                       # ticks before and after --detail's
 
-CAMPAIGN = 0                    # DAT_00745420 in a campaign, 1 in a skirmish
+CAMPAIGN = 0                    # DAT_00763cf8 in a campaign, 1 in a skirmish
 
 MAGIC, VERSION = b"E2RC", 1
 FILE_HEADER = struct.Struct("<4sI")
@@ -67,7 +67,7 @@ START, END, ORDER, DESIGN, GLOBAL, CONSOLE = range(1, 7)
 STARTED = struct.Struct("<IIiii")       # StartedGame
 ORDERED = struct.Struct("<HH20sHH")     # OrderedUnits
 DESIGNED = struct.Struct("<i6i16s8i")   # Design
-GLOBALS = ("the mission chosen on the globe", "0x9d0914", "0x9d08d8", "the mission's end")
+GLOBALS = ("the mission chosen on the globe", "0x9f1af0", "0x9f1ab4", "the mission's end")
 
 
 class Event(NamedTuple):

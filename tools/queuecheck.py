@@ -33,12 +33,12 @@ from indexcheck import M32, STOP, Stuck  # noqa: E402
 if TYPE_CHECKING:
     from unicorn import Uc
 
-QUEUE = ["FUN_0069a0d0", "FUN_0069a900", "FUN_0069b030", "FUN_0069b280", "FUN_0069b450", "FUN_00699b70",
-         "FUN_0069b640", "FUN_0069be20", "FUN_0069c8b0", "FUN_0069cff0", "FUN_0069d320", "FUN_0069d590",
-         "FUN_0069d7e0", "FUN_0069dca0", "FUN_0069e210", "FUN_0069e7f0"]
-TURNS = ["FUN_00697de0", "FUN_00699610", "FUN_00699880", "FUN_00699970", "FUN_00699a20", "FUN_0069ec00",
-         "FUN_0069ed10", "FUN_0069edd0"]
-THREAD = ["FUN_00697fd0", "FUN_00698330"]       # that receives, and what sends
+QUEUE = ["FUN_006b1bf0", "FUN_006b23e0", "FUN_006b2af0", "FUN_006b2d30", "FUN_006b2f00", "FUN_006b14e0",
+         "FUN_006b30e0", "FUN_006b38c0", "FUN_006b4290", "FUN_006b4980", "FUN_006b4c90", "FUN_006b4f10",
+         "FUN_006b5160", "FUN_006b5600", "FUN_006b5b50", "FUN_006b6120"]
+TURNS = ["FUN_006aec40", "FUN_006b0f80", "FUN_006b11f0", "FUN_006b12e0", "FUN_006b1390", "FUN_006b6510",
+         "FUN_006b6610", "FUN_006b66d0"]
+THREAD = ["FUN_006aee30", "FUN_006af190"]       # that receives, and what sends
 
 # Lost Souls' addresses
 RECEIVE = 0x6AEE30              # the thread
@@ -132,7 +132,7 @@ class Player(indexcheck.Machine):
             self.set(at, value)
         if decides:
             self.set(0xA6187C, *[1] * 16)
-        level = equivcheck.game.named("DAT_00767a68")
+        level = equivcheck.game.named("DAT_00788bd8")
         assert level is not None
         self.set(level, self.static(0x1000))
         self.set(CALLBACKS, *reversed(DECIDES if decides else FOLLOWS))
@@ -153,8 +153,8 @@ class Player(indexcheck.Machine):
         self.event(WAKE, False)
         length = KHZ * 1000 // self.dword(TICKS_A_SECOND)
         self.set(TICK_LENGTH, length, 0)
-        self.call("FUN_0069edd0", 0, length, 0)
-        self.call("FUN_00697de0", 0, 2)
+        self.call("FUN_006b66d0", 0, length, 0)
+        self.call("FUN_006aec40", 0, 2)
 
     # --- what's answered ---
 
@@ -266,7 +266,7 @@ class Player(indexcheck.Machine):
         """The others' lines taken, as the console does each frame."""
         if not self.console:
             self.console = self.static(0x18)
-        self.call("FUN_0069ec00", 0, self.console)
+        self.call("FUN_006b6510", 0, self.console)
         n = self.dword(self.console + 8)
         self.trace.append(("lines", [self.line(self.dword(self.console + 4) + 4 * i) for i in range(n)]))
 
@@ -346,7 +346,7 @@ class Player(indexcheck.Machine):
         if not self.signalled[self.dword(GO_ON)]:
             self.next_tick = self.net.now + 1
             return
-        self.call("FUN_00699a20", 0, 0)
+        self.call("FUN_006b1390", 0, 0)
         length = self.dword(TICK_LENGTH) | self.dword(TICK_LENGTH + 4) << 32
         self.next_tick = max(self.next_tick, self.net.now - 100) + max(1.0, length / KHZ)
 
@@ -454,11 +454,11 @@ class Network:
         if what == "order":
             r = random.Random(value)
             data = bytes(r.randrange(256) for _ in range(r.choice((1, 4, 12, 30, 200))))
-            who.call("FUN_00699610", 0, who.give(data), len(data))
+            who.call("FUN_006b0f80", 0, who.give(data), len(data))
         elif what == "pause":
-            who.call("FUN_00699880", 0, value)
+            who.call("FUN_006b11f0", 0, value)
         elif what == "length":
-            who.call("FUN_0069ed10", 0, value)
+            who.call("FUN_006b6610", 0, value)
         elif what == "leave":
             self.dropped(who.id, None)
         elif what == "stall":
@@ -474,7 +474,7 @@ class Network:
             whose = (1, *(p.id for p in self.players))[value % (self.count + 1)]
             self.deliver(who, 0, struct.pack("<III", 0x102, 1, whose), True)
         elif what == "text":
-            who.call("FUN_00699970", 0, who.wide(f"text {value & 0xFFF}"))
+            who.call("FUN_006b12e0", 0, who.wide(f"text {value & 0xFFF}"))
         elif what == "lines":
             who.lines()
         elif what == "joined":

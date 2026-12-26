@@ -2,7 +2,7 @@
 #include "scriptnatives.h"
 #include "scripttypes.h"
 
-void LSClass_00770c10::set_size(int size, int grow, int release)
+void Class_00770c10::set_size(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
@@ -35,7 +35,7 @@ static __forceinline T *allocate(T *)
 // arguments up to the 0; the same with its field_30 set; an event, and a
 // state function: no name, what it gives and its arguments
 #define NATIVE(arguments) ->add_native(NEW(native, construct_native arguments))
-#define MARKED(arguments) ->add_native(NEW(native, construct_native arguments)->LS_007051d0())
+#define MARKED(arguments) ->add_native(NEW(native, construct_native arguments)->FUN_007051d0())
 #define EVENT(arguments) ->add_event(NEW(function, construct_event arguments))
 #define STATE(arguments) ->add_state(NEW(function, construct_state_function arguments))
 
@@ -158,14 +158,14 @@ extern "C" void ScriptNatives_RegisterAll()
 
     // any: natives 0 to 13
     any
-        NATIVE((FUN_00547ac0, ALONE, "", integer, string, 0))
+        NATIVE((FUN_006ccd70, ALONE, "", integer, string, 0))
         NATIVE((PrintString, ALONE, "", integer, string, 0))
-        NATIVE((FUN_00547ac0, ALONE, "", integer, integer, 0))
+        NATIVE((FUN_006ccd70, ALONE, "", integer, integer, 0))
         NATIVE((PrintNumber, ALONE, "", integer, integer, 0))
-        NATIVE((FUN_004a7da0, ALONE, "", integer, 0))
+        NATIVE((FUN_00479fc0_twin, ALONE, "", integer, 0))
         NATIVE((ScriptHelper_SerializeInt, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((FUN_00630160, ALONE, "", integer, integers, integer, 0))
-        NATIVE((FUN_00667c90, ALONE, "", nothing, integer, integers, integer, 0))
+        NATIVE((FUN_00479f90, ALONE, "", integer, integers, integer, 0))
+        NATIVE((FUN_00479fd0, ALONE, "", nothing, integer, integers, integer, 0))
         NATIVE((Random, ALONE, "", integer, integer, 0))
         NATIVE((GetPositionX_4, ALONE, "", integer, unit, 0))
         NATIVE((GetPositionY_3, ALONE, "", integer, unit, 0))
@@ -388,19 +388,19 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_move_one_step_towards, WITH_OWNER, "", nothing, integer, integer, integer, 0))
         NATIVE((native_move_steps_towards, WITH_OWNER, "", nothing, integer, integer, integer, integer, 0))
         NATIVE((MoveToObject, WITH_OWNER, "", nothing, unit, 0))
-        NATIVE((StopMoving_63, WITH_OWNER, "", nothing, 0))
+        NATIVE((StopMoving_77, WITH_OWNER, "", nothing, 0))
         NATIVE((Land, WITH_OWNER, "", nothing, 0))
         NATIVE((native_turn_to_angle, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((native_enter_supply_building, WITH_OWNER, "", nothing, 0))
-        MARKED((IsMoving_59, WITH_OWNER, "", integer, 0))
+        MARKED((IsMoving_73, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_entering_building, WITH_OWNER, "", integer, 0))
         MARKED((native_does_exist, WITH_OWNER, "", integer, 0))
         MARKED((native_is_disabled, WITH_OWNER, "", integer, 0))
-        MARKED((GetHP_55, WITH_OWNER, "", integer, 0))
-        MARKED((GetMaxHP_54, WITH_OWNER, "", integer, 0))
-        MARKED((GetPositionX_53, WITH_OWNER, "", integer, 0))
-        MARKED((GetPositionY_52, WITH_OWNER, "", integer, 0))
-        MARKED((GetPositionZ_51, WITH_OWNER, "", integer, 0))
+        MARKED((GetHP_69, WITH_OWNER, "", integer, 0))
+        MARKED((GetMaxHP_68, WITH_OWNER, "", integer, 0))
+        MARKED((GetPositionX_67, WITH_OWNER, "", integer, 0))
+        MARKED((GetPositionY_66, WITH_OWNER, "", integer, 0))
+        MARKED((GetPositionZ_65, WITH_OWNER, "", integer, 0))
         NATIVE((native_next_tile_x, WITH_OWNER, "", integer, 0))
         NATIVE((native_next_tile_y, WITH_OWNER, "", integer, 0))
         NATIVE((native_next_tile_layer, WITH_OWNER, "", integer, 0))
@@ -469,7 +469,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_weapon_count, WITH_OWNER, "", integer, 0))
         NATIVE((native_firing_kind_of_weapon, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_range_of_weapon, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((FUN_004b6450, WITH_OWNER, "", integer, integer, 0))
+        NATIVE((FUN_004b7290, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_fire_weapon_at_object, WITH_OWNER, "", nothing, integer, unit, integer, 0))
         NATIVE((native_fire_weapon_at_tile, WITH_OWNER, "", nothing, integer, integer, integer, integer,
                 integer,
@@ -479,14 +479,14 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_set_weapon_seeks_targets, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((native_clear_weapon_target, WITH_OWNER, "", nothing, integer, 0))
         MARKED((native_weapon_waits_for_ammunition, WITH_OWNER, "", integer, integer, 0))
-        MARKED((FUN_004b69c0, WITH_OWNER, "", integer, integer, 0))
+        MARKED((FUN_004b7800, WITH_OWNER, "", integer, integer, 0))
         MARKED((native_can_weapon_hit_ground, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_weapon_direction_to_object, WITH_OWNER, "", integer, integer, unit, 0))
         NATIVE((native_weapon_direction_to_tile, WITH_OWNER, "", integer, integer, integer, integer, integer,
                 0))
         NATIVE((native_weapon_turns_all_round, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_lacks_ammunition, WITH_OWNER, "", integer, 0))
-        NATIVE((GetAmmo_111, WITH_OWNER, "", integer, 0));
+        NATIVE((GetAmmo_132, WITH_OWNER, "", integer, 0));
     NUMBERED(scripted);
 
     // kind_9: natives 153 to 155
@@ -750,7 +750,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_list_weapon_count, WITH_OWNER, "", integer, integer, 0))
         NATIVE((native_firing_kind_of_weapon_of, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((native_range_of_weapon_of, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((FUN_004c5e10, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((FUN_004c6660, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((native_fire_weapon_at_object_of, WITH_OWNER, "", nothing, integer, integer, unit, integer, 0))
         NATIVE((native_list_fire_weapon_at_tile, WITH_OWNER, "", nothing, integer, integer, integer, integer,
                 integer,
@@ -764,17 +764,17 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_list_ask_for_supply, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((native_change_light_mode_of, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((native_list_weapon_waits_for_ammunition, WITH_OWNER, "", integer, integer, 0))
-        NATIVE((LS_004c69c0, WITH_OWNER, "", integer, integer, integer, 0))
-        NATIVE((LS_004c6a00, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((FUN_004c69c0, WITH_OWNER, "", integer, integer, integer, 0))
+        NATIVE((FUN_004c6a00, WITH_OWNER, "", integer, integer, integer, 0))
         NATIVE((native_take_unit, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((native_let_go_of_unit, WITH_OWNER, "", nothing, unit, 0))
         NATIVE((native_send_to_places, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        NATIVE((IsMoving_306, WITH_OWNER, "", integer, 0))
-        NATIVE((StopMoving_305, WITH_OWNER, "", nothing, 0))
-        NATIVE((FUN_004c62b0, WITH_OWNER, "", nothing, integer, integer, 0))
-        NATIVE((GetPositionX_303, WITH_OWNER, "", integer, 0))
-        NATIVE((GetPositionY_302, WITH_OWNER, "", integer, 0))
-        NATIVE((GetPositionZ_301, WITH_OWNER, "", integer, 0))
+        NATIVE((IsMoving_350, WITH_OWNER, "", integer, 0))
+        NATIVE((StopMoving_349, WITH_OWNER, "", nothing, 0))
+        NATIVE((FUN_00479fe0, WITH_OWNER, "", nothing, integer, integer, 0))
+        NATIVE((GetPositionX_347, WITH_OWNER, "", integer, 0))
+        NATIVE((GetPositionY_346, WITH_OWNER, "", integer, 0))
+        NATIVE((GetPositionZ_345, WITH_OWNER, "", integer, 0))
         NATIVE((native_is_any_unit_waiting, WITH_OWNER, "", integer, 0))
         NATIVE((native_list_last_shooter, WITH_OWNER, "", unit, integer, 0))
         NATIVE((native_list_forget_last_shooter, WITH_OWNER, "", nothing, integer, 0))
@@ -830,7 +830,7 @@ extern "C" void ScriptNatives_RegisterAll()
     // campaign: natives 421 to 457
     campaign
         ->set_base(game)
-        NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, campaign, 0))
+        NATIVE((FUN_006ccd70, WITH_OWNER, "", nothing, campaign, 0))
         EVENT(("", integer, 0))
         STATE(("", nothing, integer, 0))
         STATE(("", nothing, integer, integer, 0))
@@ -903,8 +903,8 @@ extern "C" void ScriptNatives_RegisterAll()
     player
         ->set_base(any)
         EVENT(("", integer, 0))
-        NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, player, 0))
-        NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, player, 0))
+        NATIVE((FUN_006ccd70, WITH_OWNER, "", nothing, player, 0))
+        NATIVE((FUN_006ccd70, WITH_OWNER, "", nothing, player, 0))
         NATIVE((ScriptHelper_SerializePlayer, WITH_OWNER, "", nothing, player, 0))
         MARKED((AddMoney, WITH_OWNER, "", nothing, integer, 0))
         MARKED((SetMoney, WITH_OWNER, "", nothing, integer, 0))
@@ -914,28 +914,28 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((SetAlly, WITH_OWNER, "", nothing, player, 0))
         MARKED((SetScriptData, WITH_OWNER, "", nothing, integer, integer, 0))
         MARKED((GetScriptData, WITH_OWNER, "", integer, integer, 0))
-        MARKED((GetScriptUnit_468, WITH_OWNER, "", nothing, integer, commanded, 0))
+        MARKED((GetScriptUnit_550, WITH_OWNER, "", nothing, integer, commanded, 0))
         MARKED((native_set_script_unit, WITH_OWNER, "", nothing, integer, commanded, integer, 0))
-        MARKED((GetScriptUnit_467, WITH_OWNER, "", commanded, integer, 0))
-        MARKED((GiveAllUnitsTo_466, WITH_OWNER, "", nothing, player, 0))
-        MARKED((GiveAllUnitsTo_465, WITH_OWNER, "", nothing, player, integer, integer, integer, 0))
-        MARKED((GiveAllBuildingsTo_464, WITH_OWNER, "", nothing, player, 0))
-        MARKED((GiveAllBuildingsTo_463, WITH_OWNER, "", nothing, player, integer, integer, integer,
+        MARKED((GetScriptUnit_548, WITH_OWNER, "", commanded, integer, 0))
+        MARKED((GiveAllUnitsTo_547, WITH_OWNER, "", nothing, player, 0))
+        MARKED((GiveAllUnitsTo_546, WITH_OWNER, "", nothing, player, integer, integer, integer, 0))
+        MARKED((GiveAllBuildingsTo_545, WITH_OWNER, "", nothing, player, 0))
+        MARKED((GiveAllBuildingsTo_544, WITH_OWNER, "", nothing, player, integer, integer, integer,
             0))
         MARKED((GiveTo, WITH_OWNER, "", nothing, player, commanded, 0))
-        MARKED((GetNumberOfUnits_461, WITH_OWNER, "", integer, 0))
-        MARKED((GetNumberOfUnits_460, WITH_OWNER, "", integer, integer, 0))
-        MARKED((GetNumberOfUnits_459, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        MARKED((GetNumberOfBuildings_458, WITH_OWNER, "", integer, 0))
-        MARKED((GetNumberOfBuildings_457, WITH_OWNER, "", integer, integer, 0))
-        MARKED((GetNumberOfBuildings_456, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        MARKED((GetNumberOfUnits_542, WITH_OWNER, "", integer, 0))
+        MARKED((GetNumberOfUnits_541, WITH_OWNER, "", integer, integer, 0))
+        MARKED((GetNumberOfUnits_540, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        MARKED((GetNumberOfBuildings_539, WITH_OWNER, "", integer, 0))
+        MARKED((GetNumberOfBuildings_538, WITH_OWNER, "", integer, integer, 0))
+        MARKED((GetNumberOfBuildings_537, WITH_OWNER, "", integer, integer, integer, integer, 0))
         MARKED((AIEnable, WITH_OWNER, "", nothing, integer, 0))
         MARKED((AIEnableFeatures, WITH_OWNER, "", nothing, integer, integer, 0))
         MARKED((AIEnableFeatures2, WITH_OWNER, "", nothing, integer, integer, 0))
         MARKED((GetStartingPointX, WITH_OWNER, "", integer, 0))
         MARKED((GetStartingPointY, WITH_OWNER, "", integer, 0))
-        MARKED((IsPointLocated_450, WITH_OWNER, "", integer, integer, integer, integer, 0))
-        MARKED((IsPointLocated_449, WITH_OWNER, "", integer, integer, integer, 0))
+        MARKED((IsPointLocated_531, WITH_OWNER, "", integer, integer, integer, integer, 0))
+        MARKED((IsPointLocated_530, WITH_OWNER, "", integer, integer, integer, 0))
         MARKED((Defeat, WITH_OWNER, "", nothing, 0))
         MARKED((Victory, WITH_OWNER, "", nothing, 0))
         MARKED((native_put_player_camera, WITH_OWNER, "", nothing, integer, integer, integer, integer,
@@ -948,7 +948,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((GetName, WITH_OWNER, "", string, 0))
         MARKED((GetMoneyCollectedByNow, WITH_OWNER, "", integer, 0))
         MARKED((GetMoneySentToBase, WITH_OWNER, "", integer, 0))
-        MARKED((GetMoneySentToOrbit_440, WITH_OWNER, "", integer, 0))
+        MARKED((GetMoneySentToOrbit_521, WITH_OWNER, "", integer, 0))
         MARKED((EnableSendingToBase, WITH_OWNER, "", nothing, integer, 0))
         MARKED((EnableMilitaryUnitsLimit, WITH_OWNER, "", nothing, integer, 0))
         MARKED((SetMilitaryUnitsLimit, WITH_OWNER, "", nothing, integer, 0))
@@ -976,10 +976,10 @@ extern "C" void ScriptNatives_RegisterAll()
             string, string, string, string, 0))
         MARKED((GetRace, WITH_OWNER, "", integer, 0))
         MARKED((CreateDefaultUnit, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        MARKED((RussianAttack_423, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        MARKED((Attack_422, WITH_OWNER, "", nothing, integer, integer, integer, 0))
-        MARKED((Attack_421, WITH_OWNER, "", nothing, commanded, 0))
-        MARKED((RussianAttack_420, WITH_OWNER, "", nothing, commanded, 0))
+        MARKED((RussianAttack_494, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        MARKED((Attack_493, WITH_OWNER, "", nothing, integer, integer, integer, 0))
+        MARKED((Attack_492, WITH_OWNER, "", nothing, commanded, 0))
+        MARKED((RussianAttack_491, WITH_OWNER, "", nothing, commanded, 0))
         MARKED((ChooseEnemy, WITH_OWNER, "", nothing, player, 0))
         MARKED((native_set_attack_group_units, WITH_OWNER, "", nothing, integer, 0))
         MARKED((native_set_air_attack_group_units, WITH_OWNER, "", nothing, integer, 0))
@@ -1005,7 +1005,7 @@ extern "C" void ScriptNatives_RegisterAll()
         MARKED((IsEnemy, WITH_OWNER, "", integer, player, 0))
         MARKED((IsAlly, WITH_OWNER, "", integer, player, 0))
         MARKED((IsNeutral, WITH_OWNER, "", integer, player, 0))
-        MARKED((GetMoneySentToOrbit_1003, WITH_OWNER, "", integer, 0))
+        MARKED((GetMoneySentToOrbit_465, WITH_OWNER, "", integer, 0))
         MARKED((native_chosen_enemy_part, WITH_OWNER, "", player, 0))
         MARKED((native_make_unit, WITH_OWNER, "", commanded, integer, integer, integer, string, string,
             string, string, string, string, 0))
@@ -1021,7 +1021,7 @@ extern "C" void ScriptNatives_RegisterAll()
     // mission: natives 562 to 1116
     mission
         ->set_base(game)
-        NATIVE((FUN_00547ac0, WITH_OWNER, "", nothing, mission, 0))
+        NATIVE((FUN_006ccd70, WITH_OWNER, "", nothing, mission, 0))
         EVENT(("", integer, 0))
         EVENT(("", integer, 0))
         EVENT(("", integer, integer, 0))
@@ -1072,14 +1072,14 @@ extern "C" void ScriptNatives_RegisterAll()
                 integer,
             integer, 0))
         NATIVE((HideArea, WITH_OWNER, "", nothing, integer, integer, integer, integer, integer, 0))
-        NATIVE((GetUnit_879, WITH_OWNER, "", commanded, integer, integer, 0))
-        NATIVE((GetUnit_878, WITH_OWNER, "", commanded, integer, integer, integer, 0))
+        NATIVE((GetUnit_1094, WITH_OWNER, "", commanded, integer, integer, 0))
+        NATIVE((GetUnit_1093, WITH_OWNER, "", commanded, integer, integer, integer, 0))
         NATIVE((GetLeft, WITH_OWNER, "", integer, 0))
         NATIVE((GetRight, WITH_OWNER, "", integer, 0))
         NATIVE((GetTop, WITH_OWNER, "", integer, 0))
         NATIVE((GetBottom, WITH_OWNER, "", integer, 0))
-        NATIVE((EnableEndMissionButton_873, WITH_OWNER, "", nothing, integer, 0))
-        NATIVE((EnableEndMissionButton_872, WITH_OWNER, "", nothing, integer, integer, 0))
+        NATIVE((EnableEndMissionButton_1088, WITH_OWNER, "", nothing, integer, 0))
+        NATIVE((EnableEndMissionButton_1087, WITH_OWNER, "", nothing, integer, integer, 0))
         NATIVE((EnableMissionGoalsButton, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((IsGoalEnabled, WITH_OWNER, "", integer, integer, 0))
         NATIVE((CallCamera, WITH_OWNER, "", nothing, 0))
@@ -1096,984 +1096,984 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((native_select_unit, ALONE, "", nothing, commanded, integer, 0))
         NATIVE((native_set_price_divisor, ALONE, "", nothing, integer, 0))
         NATIVE((native_set_research_divisor, ALONE, "", nothing, integer, 0))
-        NATIVE((RegisterGoal_862, WITH_OWNER, "", nothing, integer, string, 0))
-        NATIVE((AddBriefing_733, WITH_OWNER, "", nothing, string, 0))
+        NATIVE((RegisterGoal_1072, WITH_OWNER, "", nothing, integer, string, 0))
+        NATIVE((AddBriefing_1071, WITH_OWNER, "", nothing, string, 0))
         NATIVE((SetConsoleText, WITH_OWNER, "", nothing, string, 0))
         NATIVE((SetConsoleTextCol, WITH_OWNER, "", nothing, integer, string, 0))
         NATIVE((EnableUnitSounds, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((EnableBuildingSounds, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((GetTerrainType, WITH_OWNER, "", integer, 0))
-        NATIVE((RegisterGoal_859, WITH_OWNER, "", nothing, integer, string, integer, 0))
-        NATIVE((RegisterGoal_858, WITH_OWNER, "", nothing, integer, string, string, 0))
-        NATIVE((RegisterGoal_857, WITH_OWNER, "", nothing, integer, string, integer, integer, 0))
-        NATIVE((RegisterGoal_856, WITH_OWNER, "", nothing, integer, string, integer, string, 0))
-        NATIVE((RegisterGoal_855, WITH_OWNER, "", nothing, integer, string, string, integer, 0))
-        NATIVE((RegisterGoal_854, WITH_OWNER, "", nothing, integer, string, string, string, 0))
-        NATIVE((RegisterGoal_853, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1065, WITH_OWNER, "", nothing, integer, string, integer, 0))
+        NATIVE((RegisterGoal_1064, WITH_OWNER, "", nothing, integer, string, string, 0))
+        NATIVE((RegisterGoal_1063, WITH_OWNER, "", nothing, integer, string, integer, integer, 0))
+        NATIVE((RegisterGoal_1062, WITH_OWNER, "", nothing, integer, string, integer, string, 0))
+        NATIVE((RegisterGoal_1061, WITH_OWNER, "", nothing, integer, string, string, integer, 0))
+        NATIVE((RegisterGoal_1060, WITH_OWNER, "", nothing, integer, string, string, string, 0))
+        NATIVE((RegisterGoal_1059, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, 0))
-        NATIVE((RegisterGoal_852, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1058, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, 0))
-        NATIVE((RegisterGoal_851, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1057, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, 0))
-        NATIVE((RegisterGoal_850, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1056, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             0))
-        NATIVE((RegisterGoal_849, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1055, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, 0))
-        NATIVE((RegisterGoal_848, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1054, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             0))
-        NATIVE((RegisterGoal_847, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1053, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             0))
-        NATIVE((RegisterGoal_846, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1052, WITH_OWNER, "", nothing, integer, string, string, string, string,
             0))
-        NATIVE((RegisterGoal_845, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1051, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, 0))
-        NATIVE((RegisterGoal_844, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1050, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, 0))
-        NATIVE((RegisterGoal_843, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1049, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, 0))
-        NATIVE((RegisterGoal_842, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1048, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, 0))
-        NATIVE((RegisterGoal_841, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1047, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, 0))
-        NATIVE((RegisterGoal_840, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1046, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, 0))
-        NATIVE((RegisterGoal_839, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1045, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, 0))
-        NATIVE((RegisterGoal_838, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1044, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, 0))
-        NATIVE((RegisterGoal_837, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1043, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, 0))
-        NATIVE((RegisterGoal_836, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1042, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, 0))
-        NATIVE((RegisterGoal_835, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1041, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, 0))
-        NATIVE((RegisterGoal_834, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1040, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, 0))
-        NATIVE((RegisterGoal_833, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1039, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, 0))
-        NATIVE((RegisterGoal_832, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1038, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, 0))
-        NATIVE((RegisterGoal_831, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1037, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, 0))
-        NATIVE((RegisterGoal_830, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1036, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, 0))
-        NATIVE((RegisterGoal_829, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1035, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_828, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1034, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_827, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1033, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_826, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1032, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_825, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1031, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, integer, 0))
-        NATIVE((RegisterGoal_824, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1030, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, string, 0))
-        NATIVE((RegisterGoal_823, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1029, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, integer, 0))
-        NATIVE((RegisterGoal_822, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1028, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, string, 0))
-        NATIVE((RegisterGoal_821, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1027, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_820, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1026, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_819, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1025, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_818, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_1024, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_817, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1023, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, integer, 0))
-        NATIVE((RegisterGoal_816, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1022, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, string, 0))
-        NATIVE((RegisterGoal_815, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1021, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, integer, 0))
-        NATIVE((RegisterGoal_814, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_1020, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, string, 0))
-        NATIVE((RegisterGoal_813, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1019, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_812, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1018, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_811, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1017, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_810, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_1016, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_809, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1015, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, integer, 0))
-        NATIVE((RegisterGoal_808, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1014, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, string, 0))
-        NATIVE((RegisterGoal_807, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1013, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, integer, 0))
-        NATIVE((RegisterGoal_806, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_1012, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, string, 0))
-        NATIVE((RegisterGoal_805, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1011, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, integer, 0))
-        NATIVE((RegisterGoal_804, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1010, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, string, 0))
-        NATIVE((RegisterGoal_803, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1009, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, integer, 0))
-        NATIVE((RegisterGoal_802, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_1008, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, string, 0))
-        NATIVE((RegisterGoal_801, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1007, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, integer, 0))
-        NATIVE((RegisterGoal_800, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1006, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, string, 0))
-        NATIVE((RegisterGoal_799, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1005, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, integer, 0))
-        NATIVE((RegisterGoal_798, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_1004, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, string, 0))
-        NATIVE((RegisterGoal_797, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1003, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, integer, integer, 0))
-        NATIVE((RegisterGoal_796, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1002, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, integer, string, 0))
-        NATIVE((RegisterGoal_795, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1001, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, string, integer, 0))
-        NATIVE((RegisterGoal_794, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_1000, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, string, string, 0))
-        NATIVE((RegisterGoal_793, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_999, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, integer, integer, 0))
-        NATIVE((RegisterGoal_792, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_998, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, integer, string, 0))
-        NATIVE((RegisterGoal_791, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_997, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, string, integer, 0))
-        NATIVE((RegisterGoal_790, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_996, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, string, string, 0))
-        NATIVE((RegisterGoal_789, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_995, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, integer, integer, 0))
-        NATIVE((RegisterGoal_788, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_994, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, integer, string, 0))
-        NATIVE((RegisterGoal_787, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_993, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, string, integer, 0))
-        NATIVE((RegisterGoal_786, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_992, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, string, string, 0))
-        NATIVE((RegisterGoal_785, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_991, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, integer, integer, 0))
-        NATIVE((RegisterGoal_784, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_990, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, integer, string, 0))
-        NATIVE((RegisterGoal_783, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_989, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, string, integer, 0))
-        NATIVE((RegisterGoal_782, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((RegisterGoal_988, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, string, string, 0))
-        NATIVE((RegisterGoal_781, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_987, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, integer, integer, 0))
-        NATIVE((RegisterGoal_780, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_986, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, integer, string, 0))
-        NATIVE((RegisterGoal_779, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_985, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, string, integer, 0))
-        NATIVE((RegisterGoal_778, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_984, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, string, string, 0))
-        NATIVE((RegisterGoal_777, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_983, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, integer, integer, 0))
-        NATIVE((RegisterGoal_776, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_982, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, integer, string, 0))
-        NATIVE((RegisterGoal_775, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_981, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, string, integer, 0))
-        NATIVE((RegisterGoal_774, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((RegisterGoal_980, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, string, string, 0))
-        NATIVE((RegisterGoal_773, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_979, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_772, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_978, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_771, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_977, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_770, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_976, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_769, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_975, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, integer, integer, 0))
-        NATIVE((RegisterGoal_768, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_974, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, integer, string, 0))
-        NATIVE((RegisterGoal_767, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_973, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, string, integer, 0))
-        NATIVE((RegisterGoal_766, WITH_OWNER, "", nothing, integer, string, integer, string, string,
+        NATIVE((RegisterGoal_972, WITH_OWNER, "", nothing, integer, string, integer, string, string,
             string, string, string, 0))
-        NATIVE((RegisterGoal_765, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_971, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, integer, integer, 0))
-        NATIVE((RegisterGoal_764, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_970, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, integer, string, 0))
-        NATIVE((RegisterGoal_763, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_969, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, string, integer, 0))
-        NATIVE((RegisterGoal_762, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_968, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, string, string, 0))
-        NATIVE((RegisterGoal_761, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_967, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, integer, integer, 0))
-        NATIVE((RegisterGoal_760, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_966, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, integer, string, 0))
-        NATIVE((RegisterGoal_759, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_965, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, string, integer, 0))
-        NATIVE((RegisterGoal_758, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((RegisterGoal_964, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, string, string, 0))
-        NATIVE((RegisterGoal_757, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_963, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_756, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_962, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_755, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_961, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_754, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_960, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_753, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_959, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, integer, integer, 0))
-        NATIVE((RegisterGoal_752, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_958, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, integer, string, 0))
-        NATIVE((RegisterGoal_751, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_957, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, string, integer, 0))
-        NATIVE((RegisterGoal_750, WITH_OWNER, "", nothing, integer, string, string, integer, string,
+        NATIVE((RegisterGoal_956, WITH_OWNER, "", nothing, integer, string, string, integer, string,
             string, string, string, 0))
-        NATIVE((RegisterGoal_749, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_955, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_748, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_954, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_747, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_953, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_746, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_952, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_745, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_951, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, integer, integer, 0))
-        NATIVE((RegisterGoal_744, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_950, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, integer, string, 0))
-        NATIVE((RegisterGoal_743, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_949, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, string, integer, 0))
-        NATIVE((RegisterGoal_742, WITH_OWNER, "", nothing, integer, string, string, string, integer,
+        NATIVE((RegisterGoal_948, WITH_OWNER, "", nothing, integer, string, string, string, integer,
             string, string, string, 0))
-        NATIVE((RegisterGoal_741, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_947, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, integer, integer, 0))
-        NATIVE((RegisterGoal_740, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_946, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, integer, string, 0))
-        NATIVE((RegisterGoal_739, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_945, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, string, integer, 0))
-        NATIVE((RegisterGoal_738, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_944, WITH_OWNER, "", nothing, integer, string, string, string, string,
             integer, string, string, 0))
-        NATIVE((RegisterGoal_737, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_943, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, integer, integer, 0))
-        NATIVE((RegisterGoal_736, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_942, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, integer, string, 0))
-        NATIVE((RegisterGoal_735, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_941, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, string, integer, 0))
-        NATIVE((RegisterGoal_734, WITH_OWNER, "", nothing, integer, string, string, string, string,
+        NATIVE((RegisterGoal_940, WITH_OWNER, "", nothing, integer, string, string, string, string,
             string, string, string, 0))
-        NATIVE((AddBriefing_732, WITH_OWNER, "", nothing, string, integer, 0))
-        NATIVE((AddBriefing_731, WITH_OWNER, "", nothing, string, string, 0))
-        NATIVE((AddBriefing_730, WITH_OWNER, "", nothing, string, integer, integer, 0))
-        NATIVE((AddBriefing_729, WITH_OWNER, "", nothing, string, integer, string, 0))
-        NATIVE((AddBriefing_728, WITH_OWNER, "", nothing, string, string, integer, 0))
-        NATIVE((AddBriefing_727, WITH_OWNER, "", nothing, string, string, string, 0))
-        NATIVE((AddBriefing_726, WITH_OWNER, "", nothing, string, integer, integer, integer, 0))
-        NATIVE((AddBriefing_725, WITH_OWNER, "", nothing, string, integer, integer, string, 0))
-        NATIVE((AddBriefing_724, WITH_OWNER, "", nothing, string, integer, string, integer, 0))
-        NATIVE((AddBriefing_723, WITH_OWNER, "", nothing, string, integer, string, string, 0))
-        NATIVE((AddBriefing_722, WITH_OWNER, "", nothing, string, string, integer, integer, 0))
-        NATIVE((AddBriefing_721, WITH_OWNER, "", nothing, string, string, integer, string, 0))
-        NATIVE((AddBriefing_720, WITH_OWNER, "", nothing, string, string, string, integer, 0))
-        NATIVE((AddBriefing_719, WITH_OWNER, "", nothing, string, string, string, string, 0))
-        NATIVE((AddBriefing_718, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_939, WITH_OWNER, "", nothing, string, integer, 0))
+        NATIVE((AddBriefing_938, WITH_OWNER, "", nothing, string, string, 0))
+        NATIVE((AddBriefing_937, WITH_OWNER, "", nothing, string, integer, integer, 0))
+        NATIVE((AddBriefing_936, WITH_OWNER, "", nothing, string, integer, string, 0))
+        NATIVE((AddBriefing_935, WITH_OWNER, "", nothing, string, string, integer, 0))
+        NATIVE((AddBriefing_934, WITH_OWNER, "", nothing, string, string, string, 0))
+        NATIVE((AddBriefing_933, WITH_OWNER, "", nothing, string, integer, integer, integer, 0))
+        NATIVE((AddBriefing_932, WITH_OWNER, "", nothing, string, integer, integer, string, 0))
+        NATIVE((AddBriefing_931, WITH_OWNER, "", nothing, string, integer, string, integer, 0))
+        NATIVE((AddBriefing_930, WITH_OWNER, "", nothing, string, integer, string, string, 0))
+        NATIVE((AddBriefing_929, WITH_OWNER, "", nothing, string, string, integer, integer, 0))
+        NATIVE((AddBriefing_928, WITH_OWNER, "", nothing, string, string, integer, string, 0))
+        NATIVE((AddBriefing_927, WITH_OWNER, "", nothing, string, string, string, integer, 0))
+        NATIVE((AddBriefing_926, WITH_OWNER, "", nothing, string, string, string, string, 0))
+        NATIVE((AddBriefing_925, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, 0))
-        NATIVE((AddBriefing_717, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_924, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             0))
-        NATIVE((AddBriefing_716, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_923, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             0))
-        NATIVE((AddBriefing_715, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_922, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             0))
-        NATIVE((AddBriefing_714, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_921, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             0))
-        NATIVE((AddBriefing_713, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_920, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             0))
-        NATIVE((AddBriefing_712, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_919, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             0))
-        NATIVE((AddBriefing_711, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_918, WITH_OWNER, "", nothing, string, integer, string, string, string,
             0))
-        NATIVE((AddBriefing_710, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_917, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             0))
-        NATIVE((AddBriefing_709, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_916, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             0))
-        NATIVE((AddBriefing_708, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_915, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             0))
-        NATIVE((AddBriefing_707, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_914, WITH_OWNER, "", nothing, string, string, integer, string, string,
             0))
-        NATIVE((AddBriefing_706, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_913, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             0))
-        NATIVE((AddBriefing_705, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_912, WITH_OWNER, "", nothing, string, string, string, integer, string,
             0))
-        NATIVE((AddBriefing_704, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_911, WITH_OWNER, "", nothing, string, string, string, string, integer,
             0))
-        NATIVE((AddBriefing_703, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_910, WITH_OWNER, "", nothing, string, string, string, string, string,
             0))
-        NATIVE((AddBriefing_702, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_909, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_701, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_908, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_700, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_907, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             integer, 0))
-        NATIVE((AddBriefing_699, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_906, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             string, 0))
-        NATIVE((AddBriefing_698, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_905, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             integer, 0))
-        NATIVE((AddBriefing_697, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_904, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             string, 0))
-        NATIVE((AddBriefing_696, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_903, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             integer, 0))
-        NATIVE((AddBriefing_695, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_902, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             string, 0))
-        NATIVE((AddBriefing_694, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_901, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             integer, 0))
-        NATIVE((AddBriefing_693, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_900, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             string, 0))
-        NATIVE((AddBriefing_692, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_899, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             integer, 0))
-        NATIVE((AddBriefing_691, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_898, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             string, 0))
-        NATIVE((AddBriefing_690, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_897, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             integer, 0))
-        NATIVE((AddBriefing_689, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_896, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             string, 0))
-        NATIVE((AddBriefing_688, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_895, WITH_OWNER, "", nothing, string, integer, string, string, string,
             integer, 0))
-        NATIVE((AddBriefing_687, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_894, WITH_OWNER, "", nothing, string, integer, string, string, string,
             string, 0))
-        NATIVE((AddBriefing_686, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_893, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             integer, 0))
-        NATIVE((AddBriefing_685, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_892, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             string, 0))
-        NATIVE((AddBriefing_684, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_891, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             integer, 0))
-        NATIVE((AddBriefing_683, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_890, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             string, 0))
-        NATIVE((AddBriefing_682, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_889, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             integer, 0))
-        NATIVE((AddBriefing_681, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_888, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             string, 0))
-        NATIVE((AddBriefing_680, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_887, WITH_OWNER, "", nothing, string, string, integer, string, string,
             integer, 0))
-        NATIVE((AddBriefing_679, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_886, WITH_OWNER, "", nothing, string, string, integer, string, string,
             string, 0))
-        NATIVE((AddBriefing_678, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_885, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             integer, 0))
-        NATIVE((AddBriefing_677, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_884, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             string, 0))
-        NATIVE((AddBriefing_676, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_883, WITH_OWNER, "", nothing, string, string, string, integer, string,
             integer, 0))
-        NATIVE((AddBriefing_675, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_882, WITH_OWNER, "", nothing, string, string, string, integer, string,
             string, 0))
-        NATIVE((AddBriefing_674, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_881, WITH_OWNER, "", nothing, string, string, string, string, integer,
             integer, 0))
-        NATIVE((AddBriefing_673, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_880, WITH_OWNER, "", nothing, string, string, string, string, integer,
             string, 0))
-        NATIVE((AddBriefing_672, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_879, WITH_OWNER, "", nothing, string, string, string, string, string,
             integer, 0))
-        NATIVE((AddBriefing_671, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_878, WITH_OWNER, "", nothing, string, string, string, string, string,
             string, 0))
-        NATIVE((AddBriefing_670, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_877, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((AddBriefing_669, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_876, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, string, 0))
-        NATIVE((AddBriefing_668, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_875, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, string, integer, 0))
-        NATIVE((AddBriefing_667, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((AddBriefing_874, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, string, string, 0))
-        NATIVE((AddBriefing_666, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_873, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_665, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_872, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             integer, string, 0))
-        NATIVE((AddBriefing_664, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_871, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             string, integer, 0))
-        NATIVE((AddBriefing_663, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
+        NATIVE((AddBriefing_870, WITH_OWNER, "", nothing, string, integer, integer, integer, string,
             string, string, 0))
-        NATIVE((AddBriefing_662, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_869, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_661, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_868, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_660, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_867, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_659, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
+        NATIVE((AddBriefing_866, WITH_OWNER, "", nothing, string, integer, integer, string, integer,
             string, string, 0))
-        NATIVE((AddBriefing_658, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_865, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_657, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_864, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             integer, string, 0))
-        NATIVE((AddBriefing_656, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_863, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             string, integer, 0))
-        NATIVE((AddBriefing_655, WITH_OWNER, "", nothing, string, integer, integer, string, string,
+        NATIVE((AddBriefing_862, WITH_OWNER, "", nothing, string, integer, integer, string, string,
             string, string, 0))
-        NATIVE((AddBriefing_654, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_861, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_653, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_860, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_652, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_859, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_651, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
+        NATIVE((AddBriefing_858, WITH_OWNER, "", nothing, string, integer, string, integer, integer,
             string, string, 0))
-        NATIVE((AddBriefing_650, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_857, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_649, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_856, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             integer, string, 0))
-        NATIVE((AddBriefing_648, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_855, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             string, integer, 0))
-        NATIVE((AddBriefing_647, WITH_OWNER, "", nothing, string, integer, string, integer, string,
+        NATIVE((AddBriefing_854, WITH_OWNER, "", nothing, string, integer, string, integer, string,
             string, string, 0))
-        NATIVE((AddBriefing_646, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_853, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_645, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_852, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_644, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_851, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_643, WITH_OWNER, "", nothing, string, integer, string, string, integer,
+        NATIVE((AddBriefing_850, WITH_OWNER, "", nothing, string, integer, string, string, integer,
             string, string, 0))
-        NATIVE((AddBriefing_642, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_849, WITH_OWNER, "", nothing, string, integer, string, string, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_641, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_848, WITH_OWNER, "", nothing, string, integer, string, string, string,
             integer, string, 0))
-        NATIVE((AddBriefing_640, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_847, WITH_OWNER, "", nothing, string, integer, string, string, string,
             string, integer, 0))
-        NATIVE((AddBriefing_639, WITH_OWNER, "", nothing, string, integer, string, string, string,
+        NATIVE((AddBriefing_846, WITH_OWNER, "", nothing, string, integer, string, string, string,
             string, string, 0))
-        NATIVE((AddBriefing_638, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_845, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_637, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_844, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_636, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_843, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_635, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
+        NATIVE((AddBriefing_842, WITH_OWNER, "", nothing, string, string, integer, integer, integer,
             string, string, 0))
-        NATIVE((AddBriefing_634, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_841, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_633, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_840, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             integer, string, 0))
-        NATIVE((AddBriefing_632, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_839, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             string, integer, 0))
-        NATIVE((AddBriefing_631, WITH_OWNER, "", nothing, string, string, integer, integer, string,
+        NATIVE((AddBriefing_838, WITH_OWNER, "", nothing, string, string, integer, integer, string,
             string, string, 0))
-        NATIVE((AddBriefing_630, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_837, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_629, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_836, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_628, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_835, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_627, WITH_OWNER, "", nothing, string, string, integer, string, integer,
+        NATIVE((AddBriefing_834, WITH_OWNER, "", nothing, string, string, integer, string, integer,
             string, string, 0))
-        NATIVE((AddBriefing_626, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_833, WITH_OWNER, "", nothing, string, string, integer, string, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_625, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_832, WITH_OWNER, "", nothing, string, string, integer, string, string,
             integer, string, 0))
-        NATIVE((AddBriefing_624, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_831, WITH_OWNER, "", nothing, string, string, integer, string, string,
             string, integer, 0))
-        NATIVE((AddBriefing_623, WITH_OWNER, "", nothing, string, string, integer, string, string,
+        NATIVE((AddBriefing_830, WITH_OWNER, "", nothing, string, string, integer, string, string,
             string, string, 0))
-        NATIVE((AddBriefing_622, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_829, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_621, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_828, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_620, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_827, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_619, WITH_OWNER, "", nothing, string, string, string, integer, integer,
+        NATIVE((AddBriefing_826, WITH_OWNER, "", nothing, string, string, string, integer, integer,
             string, string, 0))
-        NATIVE((AddBriefing_618, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_825, WITH_OWNER, "", nothing, string, string, string, integer, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_617, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_824, WITH_OWNER, "", nothing, string, string, string, integer, string,
             integer, string, 0))
-        NATIVE((AddBriefing_616, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_823, WITH_OWNER, "", nothing, string, string, string, integer, string,
             string, integer, 0))
-        NATIVE((AddBriefing_615, WITH_OWNER, "", nothing, string, string, string, integer, string,
+        NATIVE((AddBriefing_822, WITH_OWNER, "", nothing, string, string, string, integer, string,
             string, string, 0))
-        NATIVE((AddBriefing_614, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_821, WITH_OWNER, "", nothing, string, string, string, string, integer,
             integer, integer, 0))
-        NATIVE((AddBriefing_613, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_820, WITH_OWNER, "", nothing, string, string, string, string, integer,
             integer, string, 0))
-        NATIVE((AddBriefing_612, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_819, WITH_OWNER, "", nothing, string, string, string, string, integer,
             string, integer, 0))
-        NATIVE((AddBriefing_611, WITH_OWNER, "", nothing, string, string, string, string, integer,
+        NATIVE((AddBriefing_818, WITH_OWNER, "", nothing, string, string, string, string, integer,
             string, string, 0))
-        NATIVE((AddBriefing_610, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_817, WITH_OWNER, "", nothing, string, string, string, string, string,
             integer, integer, 0))
-        NATIVE((AddBriefing_609, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_816, WITH_OWNER, "", nothing, string, string, string, string, string,
             integer, string, 0))
-        NATIVE((AddBriefing_608, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_815, WITH_OWNER, "", nothing, string, string, string, string, string,
             string, integer, 0))
-        NATIVE((AddBriefing_607, WITH_OWNER, "", nothing, string, string, string, string, string,
+        NATIVE((AddBriefing_814, WITH_OWNER, "", nothing, string, string, string, string, string,
             string, string, 0))
-        NATIVE((SetConsoleText2_606, WITH_OWNER, "", nothing, string, integer, 0))
-        NATIVE((SetConsoleText2_605, WITH_OWNER, "", nothing, string, string, 0))
-        NATIVE((SetConsoleText2_604, WITH_OWNER, "", nothing, string, integer, integer, 0))
-        NATIVE((SetConsoleText2_603, WITH_OWNER, "", nothing, string, integer, string, 0))
-        NATIVE((SetConsoleText2_602, WITH_OWNER, "", nothing, string, string, integer, 0))
-        NATIVE((SetConsoleText2_601, WITH_OWNER, "", nothing, string, string, string, 0))
-        NATIVE((SetConsoleText2_600, WITH_OWNER, "", nothing, string, integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_599, WITH_OWNER, "", nothing, string, integer, integer, string, 0))
-        NATIVE((SetConsoleText2_598, WITH_OWNER, "", nothing, string, integer, string, integer, 0))
-        NATIVE((SetConsoleText2_597, WITH_OWNER, "", nothing, string, integer, string, string, 0))
-        NATIVE((SetConsoleText2_596, WITH_OWNER, "", nothing, string, string, integer, integer, 0))
-        NATIVE((SetConsoleText2_595, WITH_OWNER, "", nothing, string, string, integer, string, 0))
-        NATIVE((SetConsoleText2_594, WITH_OWNER, "", nothing, string, string, string, integer, 0))
-        NATIVE((SetConsoleText2_593, WITH_OWNER, "", nothing, string, string, string, string, 0))
-        NATIVE((SetConsoleText2_592, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_813, WITH_OWNER, "", nothing, string, integer, 0))
+        NATIVE((SetConsoleText2_812, WITH_OWNER, "", nothing, string, string, 0))
+        NATIVE((SetConsoleText2_811, WITH_OWNER, "", nothing, string, integer, integer, 0))
+        NATIVE((SetConsoleText2_810, WITH_OWNER, "", nothing, string, integer, string, 0))
+        NATIVE((SetConsoleText2_809, WITH_OWNER, "", nothing, string, string, integer, 0))
+        NATIVE((SetConsoleText2_808, WITH_OWNER, "", nothing, string, string, string, 0))
+        NATIVE((SetConsoleText2_807, WITH_OWNER, "", nothing, string, integer, integer, integer, 0))
+        NATIVE((SetConsoleText2_806, WITH_OWNER, "", nothing, string, integer, integer, string, 0))
+        NATIVE((SetConsoleText2_805, WITH_OWNER, "", nothing, string, integer, string, integer, 0))
+        NATIVE((SetConsoleText2_804, WITH_OWNER, "", nothing, string, integer, string, string, 0))
+        NATIVE((SetConsoleText2_803, WITH_OWNER, "", nothing, string, string, integer, integer, 0))
+        NATIVE((SetConsoleText2_802, WITH_OWNER, "", nothing, string, string, integer, string, 0))
+        NATIVE((SetConsoleText2_801, WITH_OWNER, "", nothing, string, string, string, integer, 0))
+        NATIVE((SetConsoleText2_800, WITH_OWNER, "", nothing, string, string, string, string, 0))
+        NATIVE((SetConsoleText2_799, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, 0))
-        NATIVE((SetConsoleText2_591, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_798, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, 0))
-        NATIVE((SetConsoleText2_590, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_797, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, 0))
-        NATIVE((SetConsoleText2_589, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_796, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, 0))
-        NATIVE((SetConsoleText2_588, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_795, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, 0))
-        NATIVE((SetConsoleText2_587, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_794, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, 0))
-        NATIVE((SetConsoleText2_586, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_793, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, 0))
-        NATIVE((SetConsoleText2_585, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_792, WITH_OWNER, "", nothing, string, integer, string, string,
             string, 0))
-        NATIVE((SetConsoleText2_584, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_791, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, 0))
-        NATIVE((SetConsoleText2_583, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_790, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, 0))
-        NATIVE((SetConsoleText2_582, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_789, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, 0))
-        NATIVE((SetConsoleText2_581, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_788, WITH_OWNER, "", nothing, string, string, integer, string,
             string, 0))
-        NATIVE((SetConsoleText2_580, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_787, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, 0))
-        NATIVE((SetConsoleText2_579, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_786, WITH_OWNER, "", nothing, string, string, string, integer,
             string, 0))
-        NATIVE((SetConsoleText2_578, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_785, WITH_OWNER, "", nothing, string, string, string, string,
             integer, 0))
-        NATIVE((SetConsoleText2_577, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_784, WITH_OWNER, "", nothing, string, string, string, string,
             string, 0))
-        NATIVE((SetConsoleText2_576, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_783, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_575, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_782, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, string, 0))
-        NATIVE((SetConsoleText2_574, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_781, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, integer, 0))
-        NATIVE((SetConsoleText2_573, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_780, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, string, 0))
-        NATIVE((SetConsoleText2_572, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_779, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_571, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_778, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, string, 0))
-        NATIVE((SetConsoleText2_570, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_777, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, integer, 0))
-        NATIVE((SetConsoleText2_569, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_776, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, string, 0))
-        NATIVE((SetConsoleText2_568, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_775, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_567, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_774, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, string, 0))
-        NATIVE((SetConsoleText2_566, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_773, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, integer, 0))
-        NATIVE((SetConsoleText2_565, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_772, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, string, 0))
-        NATIVE((SetConsoleText2_564, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_771, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_563, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_770, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, string, 0))
-        NATIVE((SetConsoleText2_562, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_769, WITH_OWNER, "", nothing, string, integer, string, string,
             string, integer, 0))
-        NATIVE((SetConsoleText2_561, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_768, WITH_OWNER, "", nothing, string, integer, string, string,
             string, string, 0))
-        NATIVE((SetConsoleText2_560, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_767, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_559, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_766, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, string, 0))
-        NATIVE((SetConsoleText2_558, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_765, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, integer, 0))
-        NATIVE((SetConsoleText2_557, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_764, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, string, 0))
-        NATIVE((SetConsoleText2_556, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_763, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_555, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_762, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, string, 0))
-        NATIVE((SetConsoleText2_554, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_761, WITH_OWNER, "", nothing, string, string, integer, string,
             string, integer, 0))
-        NATIVE((SetConsoleText2_553, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_760, WITH_OWNER, "", nothing, string, string, integer, string,
             string, string, 0))
-        NATIVE((SetConsoleText2_552, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_759, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_551, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_758, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, string, 0))
-        NATIVE((SetConsoleText2_550, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_757, WITH_OWNER, "", nothing, string, string, string, integer,
             string, integer, 0))
-        NATIVE((SetConsoleText2_549, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_756, WITH_OWNER, "", nothing, string, string, string, integer,
             string, string, 0))
-        NATIVE((SetConsoleText2_548, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_755, WITH_OWNER, "", nothing, string, string, string, string,
             integer, integer, 0))
-        NATIVE((SetConsoleText2_547, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_754, WITH_OWNER, "", nothing, string, string, string, string,
             integer, string, 0))
-        NATIVE((SetConsoleText2_546, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_753, WITH_OWNER, "", nothing, string, string, string, string,
             string, integer, 0))
-        NATIVE((SetConsoleText2_545, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_752, WITH_OWNER, "", nothing, string, string, string, string,
             string, string, 0))
-        NATIVE((SetConsoleText2_544, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_751, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_543, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_750, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_542, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_749, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_541, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_748, WITH_OWNER, "", nothing, string, integer, integer, integer,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_540, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_747, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_539, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_746, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_538, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_745, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_537, WITH_OWNER, "", nothing, string, integer, integer, integer,
+        NATIVE((SetConsoleText2_744, WITH_OWNER, "", nothing, string, integer, integer, integer,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_536, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_743, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_535, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_742, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_534, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_741, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_533, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_740, WITH_OWNER, "", nothing, string, integer, integer, string,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_532, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_739, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_531, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_738, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_530, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_737, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_529, WITH_OWNER, "", nothing, string, integer, integer, string,
+        NATIVE((SetConsoleText2_736, WITH_OWNER, "", nothing, string, integer, integer, string,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_528, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_735, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_527, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_734, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_526, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_733, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_525, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_732, WITH_OWNER, "", nothing, string, integer, string, integer,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_524, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_731, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_523, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_730, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_522, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_729, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_521, WITH_OWNER, "", nothing, string, integer, string, integer,
+        NATIVE((SetConsoleText2_728, WITH_OWNER, "", nothing, string, integer, string, integer,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_520, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_727, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_519, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_726, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_518, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_725, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_517, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_724, WITH_OWNER, "", nothing, string, integer, string, string,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_516, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_723, WITH_OWNER, "", nothing, string, integer, string, string,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_515, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_722, WITH_OWNER, "", nothing, string, integer, string, string,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_514, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_721, WITH_OWNER, "", nothing, string, integer, string, string,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_513, WITH_OWNER, "", nothing, string, integer, string, string,
+        NATIVE((SetConsoleText2_720, WITH_OWNER, "", nothing, string, integer, string, string,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_512, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_719, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_511, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_718, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_510, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_717, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_509, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_716, WITH_OWNER, "", nothing, string, string, integer, integer,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_508, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_715, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_507, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_714, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_506, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_713, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_505, WITH_OWNER, "", nothing, string, string, integer, integer,
+        NATIVE((SetConsoleText2_712, WITH_OWNER, "", nothing, string, string, integer, integer,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_504, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_711, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_503, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_710, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_502, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_709, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_501, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_708, WITH_OWNER, "", nothing, string, string, integer, string,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_500, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_707, WITH_OWNER, "", nothing, string, string, integer, string,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_499, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_706, WITH_OWNER, "", nothing, string, string, integer, string,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_498, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_705, WITH_OWNER, "", nothing, string, string, integer, string,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_497, WITH_OWNER, "", nothing, string, string, integer, string,
+        NATIVE((SetConsoleText2_704, WITH_OWNER, "", nothing, string, string, integer, string,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_496, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_703, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_495, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_702, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_494, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_701, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_493, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_700, WITH_OWNER, "", nothing, string, string, string, integer,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_492, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_699, WITH_OWNER, "", nothing, string, string, string, integer,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_491, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_698, WITH_OWNER, "", nothing, string, string, string, integer,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_490, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_697, WITH_OWNER, "", nothing, string, string, string, integer,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_489, WITH_OWNER, "", nothing, string, string, string, integer,
+        NATIVE((SetConsoleText2_696, WITH_OWNER, "", nothing, string, string, string, integer,
             string, string, string, 0))
-        NATIVE((SetConsoleText2_488, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_695, WITH_OWNER, "", nothing, string, string, string, string,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleText2_487, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_694, WITH_OWNER, "", nothing, string, string, string, string,
             integer, integer, string, 0))
-        NATIVE((SetConsoleText2_486, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_693, WITH_OWNER, "", nothing, string, string, string, string,
             integer, string, integer, 0))
-        NATIVE((SetConsoleText2_485, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_692, WITH_OWNER, "", nothing, string, string, string, string,
             integer, string, string, 0))
-        NATIVE((SetConsoleText2_484, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_691, WITH_OWNER, "", nothing, string, string, string, string,
             string, integer, integer, 0))
-        NATIVE((SetConsoleText2_483, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_690, WITH_OWNER, "", nothing, string, string, string, string,
             string, integer, string, 0))
-        NATIVE((SetConsoleText2_482, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_689, WITH_OWNER, "", nothing, string, string, string, string,
             string, string, integer, 0))
-        NATIVE((SetConsoleText2_481, WITH_OWNER, "", nothing, string, string, string, string,
+        NATIVE((SetConsoleText2_688, WITH_OWNER, "", nothing, string, string, string, string,
             string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1134, WITH_OWNER, "", nothing, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1133, WITH_OWNER, "", nothing, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1132, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_687, WITH_OWNER, "", nothing, integer, string, integer, 0))
+        NATIVE((SetConsoleTextCol2_686, WITH_OWNER, "", nothing, integer, string, string, 0))
+        NATIVE((SetConsoleTextCol2_685, WITH_OWNER, "", nothing, integer, string, integer, integer,
             0))
-        NATIVE((SetConsoleTextCol2_1131, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_684, WITH_OWNER, "", nothing, integer, string, integer, string,
             0))
-        NATIVE((SetConsoleTextCol2_1130, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_683, WITH_OWNER, "", nothing, integer, string, string, integer,
             0))
-        NATIVE((SetConsoleTextCol2_1129, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_682, WITH_OWNER, "", nothing, integer, string, string, string,
             0))
-        NATIVE((SetConsoleTextCol2_1128, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_681, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, 0))
-        NATIVE((SetConsoleTextCol2_1127, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_680, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, 0))
-        NATIVE((SetConsoleTextCol2_1126, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_679, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, 0))
-        NATIVE((SetConsoleTextCol2_1125, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_678, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, 0))
-        NATIVE((SetConsoleTextCol2_1124, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_677, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, 0))
-        NATIVE((SetConsoleTextCol2_1123, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_676, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, 0))
-        NATIVE((SetConsoleTextCol2_1122, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_675, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, 0))
-        NATIVE((SetConsoleTextCol2_1121, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_674, WITH_OWNER, "", nothing, integer, string, string, string,
             string, 0))
-        NATIVE((SetConsoleTextCol2_1120, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_673, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1119, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_672, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1118, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_671, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1117, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_670, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, 0))
-        NATIVE((SetConsoleTextCol2_1116, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_669, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1115, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_668, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1114, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_667, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1113, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_666, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, 0))
-        NATIVE((SetConsoleTextCol2_1112, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_665, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1111, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_664, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1110, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_663, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1109, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_662, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, 0))
-        NATIVE((SetConsoleTextCol2_1108, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_661, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1107, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_660, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1106, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_659, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1105, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_658, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, 0))
-        NATIVE((SetConsoleTextCol2_1104, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_657, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1103, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_656, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1102, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_655, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1101, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_654, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1100, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_653, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1099, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_652, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1098, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_651, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1097, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_650, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1096, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_649, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1095, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_648, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1094, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_647, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1093, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_646, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1092, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_645, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1091, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_644, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1090, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_643, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1089, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_642, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1088, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_641, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1087, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_640, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1086, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_639, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1085, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_638, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1084, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_637, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1083, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_636, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1082, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_635, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1081, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_634, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1080, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_633, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1079, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_632, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1078, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_631, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1077, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_630, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1076, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_629, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1075, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_628, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1074, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_627, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1073, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_626, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1072, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_625, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1071, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_624, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1070, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_623, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1069, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_622, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1068, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_621, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1067, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_620, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1066, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_619, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1065, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_618, WITH_OWNER, "", nothing, integer, string, integer, integer,
             integer, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1064, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_617, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1063, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_616, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1062, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_615, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1061, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_614, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1060, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_613, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1059, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_612, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1058, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_611, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1057, WITH_OWNER, "", nothing, integer, string, integer, integer,
+        NATIVE((SetConsoleTextCol2_610, WITH_OWNER, "", nothing, integer, string, integer, integer,
             string, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1056, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_609, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1055, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_608, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1054, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_607, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1053, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_606, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1052, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_605, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1051, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_604, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1050, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_603, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1049, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_602, WITH_OWNER, "", nothing, integer, string, integer, string,
             integer, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1048, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_601, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1047, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_600, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1046, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_599, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1045, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_598, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1044, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_597, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1043, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_596, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1042, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_595, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1041, WITH_OWNER, "", nothing, integer, string, integer, string,
+        NATIVE((SetConsoleTextCol2_594, WITH_OWNER, "", nothing, integer, string, integer, string,
             string, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1040, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_593, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1039, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_592, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1038, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_591, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1037, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_590, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1036, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_589, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1035, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_588, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1034, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_587, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1033, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_586, WITH_OWNER, "", nothing, integer, string, string, integer,
             integer, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1032, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_585, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1031, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_584, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1030, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_583, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1029, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_582, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1028, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_581, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1027, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_580, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1026, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_579, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1025, WITH_OWNER, "", nothing, integer, string, string, integer,
+        NATIVE((SetConsoleTextCol2_578, WITH_OWNER, "", nothing, integer, string, string, integer,
             string, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1024, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_577, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1023, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_576, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1022, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_575, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1021, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_574, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1020, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_573, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1019, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_572, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1018, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_571, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1017, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_570, WITH_OWNER, "", nothing, integer, string, string, string,
             integer, string, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1016, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_569, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1015, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_568, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1014, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_567, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1013, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_566, WITH_OWNER, "", nothing, integer, string, string, string,
             string, integer, string, string, 0))
-        NATIVE((SetConsoleTextCol2_1012, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_565, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, integer, integer, 0))
-        NATIVE((SetConsoleTextCol2_1011, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_564, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, integer, string, 0))
-        NATIVE((SetConsoleTextCol2_1010, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_563, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, string, integer, 0))
-        NATIVE((SetConsoleTextCol2_1009, WITH_OWNER, "", nothing, integer, string, string, string,
+        NATIVE((SetConsoleTextCol2_562, WITH_OWNER, "", nothing, integer, string, string, string,
             string, string, string, string, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))
         STATE(("", integer, integer, integer, integer, integer, 0))

@@ -676,14 +676,14 @@ static __forceinline MapObject *make_of(unsigned id, PlayerPart *part)
     release(kept);
     kept = made;
     if (part && !made->set_player_part(part)) {
-        FUN_00497010((CountedObject **)&kept);
+        FUN_004048d0((CountedObject **)&kept);
         return 0;
     }
     made->set_up(-1);
     made->after_set_up();
     kept->references++;
     made = kept;
-    FUN_00497010((CountedObject **)&kept);
+    FUN_004048d0((CountedObject **)&kept);
     return made;
 }
 

@@ -18,7 +18,7 @@ This tool reads both, from the addresses config/symbols.tsv names:
                                   by no other native, and the only name
                                   they report), not yet in symbols.tsv; a
                                   function that isn't a native and reports
-                                  the name too (0x5783a0 does
+                                  the name too (0x57a3c0 does
                                   AIEnableFeatures' work from a string of
                                   three numbers) is cited in the evidence.
                                   Natives that report the same name are

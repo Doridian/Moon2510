@@ -13,18 +13,18 @@
                                  derived header fields recomputed, and written
                                  back byte for byte (make msh-check)
 
-Every mesh starts with the header 0x5efb40 reads: a magic, version 1, four
+Every mesh starts with the header 0x5fac40 reads: a magic, version 1, four
 words and fixed blocks: the points other objects attach at, the lights, the
 footprint and the slots. The header's first word says which class reads the
-rest. 0: a geometry mesh (0x6080a0): a word, then a chain of nodes
-(0x607910), each with its vertices, a texture's name, its faces, its
-animation's keys and a link to the next. 1: a tree (0x5c9470,
-Class_0073acf0): an effect's fields, two strings, then child meshes, each a
+rest. 0: a geometry mesh (0x612e40): a word, then a chain of nodes
+(0x6126d0), each with its vertices, a texture's name, its faces, its
+animation's keys and a link to the next. 1: a tree (0x5d4800,
+Class_007582f0): an effect's fields, two strings, then child meshes, each a
 whole mesh again with its own header.
 
 What each field holds comes from the code that reads and draws them and
 from the game's reader of the meshes' text source, which fills the same
-fields (0x603300; docs/FORMATS.md). Exported meshes are the game's: they
+fields (0x60e1f0; docs/FORMATS.md). Exported meshes are the game's: they
 stay in dump/.
 """
 import argparse
@@ -40,30 +40,30 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
 import wd  # noqa: E402
 
-MAGIC = 0x4853454D   # "MESH", 0x5efb40 compares it
+MAGIC = 0x4853454D   # "MESH", 0x5fac40 compares it
 VERSION = 1
-# what 0x5efb40 reads after the magic and version: four words, then blocks
+# what 0x5fac40 reads after the magic and version: four words, then blocks
 # of these sizes (the object has four bytes between the 0x10 at +0x1ac and the
 # 0x20 at +0x1c0 that the file doesn't fill)
 HEADER_BLOCKS = (16, 0x30, 0xC0, 0x70, 0x20, 0x10, 0x10, 0x20, 0x188, 8)
 HEADER = 8 + sum(HEADER_BLOCKS)
-TREE_FIXED = 0x9C    # 0x5c9470's fields from +0x370 to +0x40c
-VERTEX_BLOCK = 0xA0  # four vertices, ten fields of four lanes (0x607910)
+TREE_FIXED = 0x9C    # 0x5d4800's fields from +0x370 to +0x40c
+VERTEX_BLOCK = 0xA0  # four vertices, ten fields of four lanes (0x6126d0)
 ARRAYS = (8, 12, 12, 64)   # the element sizes of a node's four arrays
 ARRAY_NAMES = ("faces", "scales", "translations", "rotations")
 GEOMETRY, TREE = 0, 1
 UNSET = -0x8000      # a slot's coordinates when the mesh has no such slot
-FIXED = 256          # the slots' and extents' units: 1/256 (0x73ac98, 0x736190)
+FIXED = 256          # the slots' and extents' units: 1/256 (0x758290, 0x752548)
 
 # The node's flags (+0x28): the low byte is how many levels the node closes
-# before it (the transforms 0x604410 pops); the rest are bits
+# before it (the transforms 0x60f100 pops); the rest are bits
 NODE_CHILD = 0x800          # opens a level: its own transform under the last
 NODE_VIEWER_FACED = 0x100   # turned to face the viewer
 NODE_BARREL = 0x200         # turned by the barrel's angle
 NODE_ROTOR = 0x400          # turned about z by the rotor's angle
 NODE_ATTACH = 0xF000        # 0x1000 << i: the object's attachment i hangs here, at slot 5 + i
 
-# The header's fields, by their offset in the object (0x5efb40): name, offset,
+# The header's fields, by their offset in the object (0x5fac40): name, offset,
 # struct format. The file holds them from +0xc on, less the gap at +0x1bc.
 HEADER_FIELDS: tuple[tuple[str, int, str], ...] = (
     ("kind", 0x0C, "<I"),          # 0 geometry, 1 tree
@@ -83,11 +83,11 @@ HEADER_FIELDS: tuple[tuple[str, int, str], ...] = (
 SPOT_FIELDS = ("x", "y", "z", "r", "g", "b", "reach", "heading", "tan_half_cone",
                "spread", "slope", "value")
 OMNI_FIELDS = ("x", "y", "z", "r", "g", "b", "value")
-# The slots' two-letter codes, as the text source names them (0x602090, the
-# table at 0x751538): the code, its first slot and how many. SC fills the
+# The slots' two-letter codes, as the text source names them (0x60cf70, the
+# table at 0x7704c0): the code, its first slot and how many. SC fills the
 # same slots as BC, and both their floats in "points"; MI's mark the node
 # they're given in (NODE_ATTACH). Slots 13 to 16 are the spot lights' and
-# 17 to 20 the omni lights' (0x602340).
+# 17 to 20 the omni lights' (0x60d230).
 SLOTS: tuple[tuple[str, int, int], ...] = (
     ("BC", 1, 4), ("MI", 5, 4), ("SS", 9, 4), ("spot", 13, 4), ("omni", 17, 4),
     ("TR", 21, 4), ("HT", 25, 4), ("SM", 29, 4), ("WT", 33, 4), ("CH", 37, 2),
@@ -95,7 +95,7 @@ SLOTS: tuple[tuple[str, int, int], ...] = (
     ("PR", 47, 1), ("MV", 48, 1), ("LN", 49, 1),
 )
 
-# A tree's fields (0x5c9470, from +0x370; the names from 0x5c8710's keywords)
+# A tree's fields (0x5d4800, from +0x370; the names from 0x5d3ab0's keywords)
 TREE_FIELDS: tuple[tuple[str, int, str], ...] = (
     ("effect", 0x370, "<I"),       # TREE_EFFECTS
     ("light_type", 0x374, "<I"),   # 0 Const, 1 Pyramid, 2 Trapezium, 3 Random
@@ -161,11 +161,11 @@ class Vertex:
 
 @dataclass
 class Node:
-    """A geometry node (0x607910; Class_0073af84, 0x94 bytes)."""
+    """A geometry node (0x6126d0; Class_00758574, 0x94 bytes)."""
     vertices: int               # +0x14: the vertex count
     blocks: bytes               # +0x4: the vertices, VERTEX_BLOCK bytes per four
     flags: int                  # +0x28: levels closed (low byte) and NODE_* bits
-    texture: bytes              # +0x2c: its name, to 0x5ece90
+    texture: bytes              # +0x2c: its name, to 0x5f8090
     arrays: list[bytes]         # +0x30, +0x44, +0x58, +0x6c: ARRAY_NAMES
     animation: int              # +0x80: which of the four animations its keys follow
     position: bytes             # +0x84: 3 floats, its place when it has no translations
@@ -233,7 +233,7 @@ class Mesh:
     nodes: list[Node] = field(default_factory=list)     # a geometry mesh's chain
     fixed: bytes = b""          # a tree's fields (TREE_FIELDS)
     name: bytes = b""           # a tree's first string (+0x410)
-    resource: bytes = b""       # its second, a texture to 0x5ece90 (+0x414)
+    resource: bytes = b""       # its second, a texture to 0x5f8090 (+0x414)
     children: list["Mesh"] = field(default_factory=list)
 
     @property
@@ -310,7 +310,7 @@ def pack(m: Mesh) -> bytes:
     return bytes(out)
 
 
-# The footprint's cell for each facing (0x607220's four cases): cell
+# The footprint's cell for each facing (0x611fe0's four cases): cell
 # x + 4y of the mask moves to this one
 FACING_CELL = (
     lambda y, x: y + (3 - x) * 4,
@@ -321,7 +321,7 @@ FACING_CELL = (
 
 
 def derived_facings(footprint: int) -> list[int]:
-    """The low 16 bits of each facing's mask, as 0x607220 turns the footprint."""
+    """The low 16 bits of each facing's mask, as 0x611fe0 turns the footprint."""
     out = []
     for turn in FACING_CELL:
         mask = 0
@@ -333,7 +333,7 @@ def derived_facings(footprint: int) -> list[int]:
 
 
 def derived_extent(m: Mesh) -> list[int] | None:
-    """+0x368 as 0x6070e0 computes it: the top level's vertices' extremes."""
+    """+0x368 as 0x611ea0 computes it: the top level's vertices' extremes."""
     xs: list[float] = []
     ys: list[float] = []
     depth = 0
@@ -433,7 +433,7 @@ def cmd_info(args: argparse.Namespace) -> None:
             print(line)
 
 
-# Row vectors, as the game's matrices (0x5ee050 multiplies P * C: P first):
+# Row vectors, as the game's matrices (0x5f91b0 multiplies P * C: P first):
 # a matrix is 16 floats, rows the x, y and z axes' images and the translation
 Matrix = list[float]
 IDENTITY: Matrix = [1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0]
@@ -444,7 +444,7 @@ def mul(p: Matrix, c: Matrix) -> Matrix:
 
 
 def node_matrices(m: Mesh, frame: int) -> list[Matrix]:
-    """Each node's transform at a frame of its animation, as 0x604410 builds
+    """Each node's transform at a frame of its animation, as 0x60f100 builds
     them: a node with NODE_CHILD pushes the current one and puts its own
     under it (translation, the rotor's and the key's rotation, the scale);
     the low byte of the next node's flags pops levels. The barrel and the
@@ -489,7 +489,7 @@ def obj_text(m: Mesh, frame: int, mtl: str) -> tuple[str, str]:
             w = [p[0] * c[j] + p[1] * c[4 + j] + p[2] * c[8 + j] + c[12 + j] for j in range(3)]
             nm = [v.normal[0] * c[j] + v.normal[1] * c[4 + j] + v.normal[2] * c[8 + j] for j in range(3)]
             ln = math.sqrt(sum(x * x for x in nm)) or 1.0
-            # the source's frame: the game's y is the source's negated (0x603300),
+            # the source's frame: the game's y is the source's negated (0x60e1f0),
             # which makes the game's clockwise faces counter-clockwise, as OBJ has them
             lines.append("v {:.6g} {:.6g} {:.6g}".format(w[0], -w[1], w[2]))
             lines.append("vn {:.6g} {:.6g} {:.6g}".format(nm[0] / ln, -nm[1] / ln, nm[2] / ln))
@@ -521,7 +521,7 @@ def cmd_obj(args: argparse.Namespace) -> None:
 
 def check_derived(m: Mesh, what: str) -> None:
     """The header fields the game derives from others when it reads the text
-    source (0x607220, 0x6070e0) agree with what the file holds."""
+    source (0x611fe0, 0x611ea0) agree with what the file holds."""
     if m.kind != GEOMETRY:
         return
     facings = m.field("facings")

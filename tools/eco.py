@@ -87,7 +87,7 @@ def slot_label(k: str | None, i: int) -> str:
 
 @dataclass
 class Handler:
-    """One 20-byte slot of the handler table. Only `code` is relocated (0x6cfc00)."""
+    """One 20-byte slot of the handler table. Only `code` is relocated (0x6e6160)."""
     code: int          # offset into the code, 0 for an empty slot
     value: int         # offset of its descriptor in the strings block, or 0
     rest: tuple[int, ...] = (0, 0, 0)  # always 0 in the install
@@ -125,7 +125,7 @@ class Script:
 
 
 def parse(data: bytes, what: str = "script") -> Script:
-    """The blocks in the order 0x6d0520 reads them."""
+    """The blocks in the order 0x6e6a20 reads them."""
     pos = 0
 
     def u32() -> int:

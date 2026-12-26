@@ -23,7 +23,7 @@ once.
 
 | Global | |
 | --- | --- |
-| `g_half_screen_width`, `DAT_009dd040` | half the width |
+| `g_half_screen_width`, `DAT_009fe1f0` | half the width |
 | `g_projection_scale_y` | the same; negated by Direct3D and Glide |
 | `g_half_screen_height` | half the height |
 | `g_colour_scale` | a colour's largest value: 1, or 255 under Glide |

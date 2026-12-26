@@ -83,11 +83,9 @@ GUESS = "what a virtual call takes off the stack, guessed again"
 
 
 HEAD = """\
-# Lost Souls' functions that src/ replaces: the first game's table (config/hooks.tsv),
-# for what has been moved to Lost Souls and checked against its code. A file of src/
-# goes in whole (tools/hook.py, sources). Written by tools/hooktable.py.
-# Columns: address	name	status	note. The names keep the first game's addresses;
-# pairs.tsv, pairs-data.tsv and pairs-hand.tsv give Lost Souls' for each.
+# The game's functions that src/ replaces, each checked against its code. A file of
+# src/ goes in whole (tools/hook.py, sources). Written by tools/hooktable.py.
+# Columns: address	name	status	note
 # An equiv's note: how its code differs, then what shows that it does the same.
 # Without the first it differs only in registers, what's kept on the stack and the
 # order: its other instructions are the original's.
@@ -475,7 +473,7 @@ def cmd_write(args: argparse.Namespace) -> int:
     # what has no address: a name src/ doesn't define, or a function of its own
     # that the original must have somewhere
     missing = {n for n in undefined if n != "__fltused" and hook.resolve(n, imports, named) is None}
-    missing |= {s for p, s in symbol.items() if re.search(r"(FUN|LS)_[0-9a-f]{8}$", p)
+    missing |= {s for p, s in symbol.items() if re.search(r"FUN_[0-9a-f]{8}$", p)
                 and hook.resolve(s, imports, named) is None}
     stuck = hook.without_address(objs, missing)
     exe = fcompare.Exe()

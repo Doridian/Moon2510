@@ -569,7 +569,7 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
         if sym.sec > 0 and not obj.sections[sym.sec - 1].code:
             mine_too.add(text(obj.sections[sym.sec - 1].data[sym.value + add:][:200]))
         named = fcompare.plain(sym.name)
-        m = re.fullmatch(r"((?:LS)?(?:Class|Type)_[0-9a-f]{8})::\1", named)
+        m = re.fullmatch(r"((?:Class|Type)_[0-9a-f]{8})::\1", named)
         one = game.named(named) if m else None
         places = {one} if one is not None else exe.addresses(sym.name)
         if places:

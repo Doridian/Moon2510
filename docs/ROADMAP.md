@@ -111,18 +111,18 @@ What everything else stands on, in an order that lets us see and test it:
 - [x] **The archives (`.wd`)**: the loader decompiled, and `tools/wd.py`
       to list and extract them to `dump/` (ignored), plus a writer that
       rebuilds them byte for byte. Mods and tests need it.
-      - [x] The format, from the reader (0x6f8570) and the opener
-            (0x6f59d0): docs/FORMATS.md.
+      - [x] The format, from the reader (0x70ff60) and the opener
+            (0x70d460): docs/FORMATS.md.
       - [x] `tools/wd.py`: list, extract, build. `make wd-check` rebuilds
             all 21 archives byte for byte with the game's zlib 1.1.3.
       - [x] The override rule between archives settled: the newer copy
             wins (docs/FORMATS.md, "Which copy wins"; `wd.py resolve`,
             `wd.py overrides`).
-      - [x] The stream classes decompiled, with the opener (0x6f59d0)
-            and the close that adds a written file to the index (0x6f5bf0):
+      - [x] The stream classes decompiled, with the opener (0x70d460)
+            and the close that adds a written file to the index (0x70d6e0):
             docs/HOOK.md, "The streams".
-      - [x] The index (0x6f6940), its search, its lookup (0x6f7530)
-            and the archive reader (0x6f8570, which builds it):
+      - [x] The index (0x70e3d0), its search, its lookup (0x70f120)
+            and the archive reader (0x70ff60, which builds it):
             docs/HOOK.md, "The index".
 - [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
       levels, parameters (the units' and research's tables), language

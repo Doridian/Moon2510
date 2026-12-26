@@ -4,7 +4,7 @@
   names.py check          the table (config/lostsouls/names*.tsv) well-formed, its
                           names free and in the style of their kind (CI)
   names.py find X..       what's named so: a name, an address of either game's
-                          (0x46ded0), an address name (FUN_0046ded0) or a part
+                          (0x46f700), an address name (FUN_0046f700) or a part
                           of one of those, with where src/ has it
   names.py take FILE..    lines "present name, new name, what it rests on" into
                           the table; those that can't be are listed, with why
@@ -58,8 +58,8 @@ CONFIG = game.CONFIG
 FILES = {
     "names.tsv": "classes, structs and globals",
     "names-functions.tsv": "functions outside classes, and those of several (*::)",
-    "names-members-1.tsv": "members of the classes (Class_) with the first game's vtable below 0x734000",
-    "names-members-2.tsv": "members of the classes (Class_) with the first game's vtable from 0x734000 on",
+    "names-members-1.tsv": "members of the classes (Class_) with a vtable below 0x751000",
+    "names-members-2.tsv": "members of the classes (Class_) with a vtable from 0x751000 on",
     "names-members-3.tsv": "members of all other types",
 }
 TABLES = tuple(CONFIG / name for name in FILES)
@@ -114,7 +114,7 @@ class Row(NamedTuple):
         if self.owner == "*":
             return "names-functions.tsv"
         if m := re.match(r"Class_([0-9a-f]{8})", self.owner):
-            return "names-members-1.tsv" if m[1] < "00734000" else "names-members-2.tsv"
+            return "names-members-1.tsv" if m[1] < "00751000" else "names-members-2.tsv"
         return "names-members-3.tsv"
 
 
@@ -123,11 +123,10 @@ HEADER = """\
 # developers' are in symbols.tsv and classes.tsv, with their evidence. The table is
 # in several files, names*.tsv; this one has the {what}.
 # Columns: address name	name	kind	where	what in the code it rests on
-# address name: what the tables and tools go by, with the first game's address (FUN_,
-# DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); a member's has its
-# class before it, "Class::", or "*::" where it's one function in many classes. where: Lost
-# Souls' address, or a field's offset. Sorted; written by tools/names.py take, read by all
-# through names.py.
+# address name: what the tables and tools go by, with the address (FUN_, DAT_, Class_, Type_);
+# a member's has its class before it, "Class::", or "*::" where it's one function in many
+# classes. where: the address, or a field's offset. Sorted; written by tools/names.py take,
+# read by all through names.py.
 """
 
 
@@ -400,7 +399,7 @@ def problems(rows: list[Row]) -> list[str]:
     seen: dict[str, Row] = {}
     outside: dict[str, Row] = {}
     inside: dict[tuple[str, str], Row] = {}
-    classes = {r.name for r in rows if r.kind == "class"}
+    classes = {r.name for r in rows if r.kind == "class" and r.old != r.name}
     previous: Row | None = None
     for r in rows:
         at = f"{r.file}:{r.line}: {r.old}"
@@ -417,7 +416,7 @@ def problems(rows: list[Row]) -> list[str]:
             if not re.fullmatch(r"\+[0-9a-f]+(\.\d+)?|-", r.where):
                 out.append(f"{at}: {r.where!r} isn't an offset")
         else:
-            if not ADDRESS.fullmatch(r.token):
+            if not ADDRESS.fullmatch(r.token) and not (r.token == r.name and r.where == "-"):     # ours alone
                 out.append(f"{at}: not an address name")
             if not re.fullmatch(r"[0-9a-f]{8}|-", r.where):
                 out.append(f"{at}: {r.where!r} isn't an address")
@@ -1064,13 +1063,13 @@ def renaming(known: Names, code: Code, refs: set[Ref], others: dict[tuple[str, s
 
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
 CODE_ADDRESS = re.compile(r"(?<![\w.+])0x([4-9a][0-9a-f]{5})(?![\w.])")
-# an address that's told, not gone to: what's made or destroyed there, a range, the other game's
+# an address that's told, not gone to: what's made or destroyed there, a range
 TOLD = re.compile(r"(?:vtables?|constructors?|destructors?|slots?|Lost Souls'(?: own)?|\bto|through|size|bits?|---)[\s(,:]*$")
 
 
 class Comments:
     """What a comment says of the code by an address: field_4 without its
-    class, 0x423470."""
+    class, 0x4236f0."""
 
     def __init__(self, known: Names, code: Code, refs: set[Ref]) -> None:
         self.known, self.code = known, code
@@ -1079,11 +1078,11 @@ class Comments:
         for r in refs:
             if r.kind in ("field", "method") and r.owner != "-" and MEMBER.fullmatch(r.name):
                 self.refs[r.file].append(r)
-        first: dict[int, list[Row]] = defaultdict(list)     # by the first game's address, which src/ gives
-        there: dict[int, set[str]] = defaultdict(set)       # by Lost Souls'
+        first: dict[int, list[Row]] = defaultdict(list)     # by the address in its name
+        there: dict[int, set[str]] = defaultdict(set)       # by the table's
         for r in known.rows:
             # a Type_ has the address of one of its functions
-            if r.kind != "field" and not r.token.startswith("Type_") and (m := re.search(r"_00([0-9a-f]{6})(?:_s\d+)?$", r.token)):
+            if r.kind != "field" and not r.token.startswith("Type_") and (m := re.search(r"_00([0-9a-f]{6})(?:_s\d+)?(?:_twin\d*)?$", r.token)):
                 first[int(m[1], 16)].append(r)
             if re.fullmatch(r"[0-9a-f]{8}", r.where):
                 there[int(r.where, 16)].add(r.token)
@@ -1461,10 +1460,10 @@ def find(what: str) -> list[str]:
         files = [str(p.relative_to(ROOT)) for p in sources()
                  if re.search(rf"^(?!extern\b|\s).*\b{re.escape(name)}(?:\(|\b[^;(]*\{{?$)", _text(str(p.relative_to(ROOT))),
                               re.M)][:4] if r.kind != "field" else []
-        out.append(f"{name}  ({r.kind}, {r.old}, {r.where} in Lost Souls){' in ' + ', '.join(files) if files else ''}: "
+        out.append(f"{name}  ({r.kind}, {r.old}, {r.where}){' in ' + ', '.join(files) if files else ''}: "
                    f"{r.basis}")
     if not hits and at:     # no name of ours: what src/ calls it
-        spelled = {m for p in sources() for m in re.findall(r"\b[A-Za-z]\w*?_[0-9a-f]{8}(?:_s\d+)?\b", _text(str(p.relative_to(ROOT))))}
+        spelled = {m for p in sources() for m in re.findall(r"\b[A-Za-z]\w*?_[0-9a-f]{8}(?:_s\d+)?(?:_twin\d*)?\b", _text(str(p.relative_to(ROOT))))}
         address = int(at, 16)
         out = [f"{m}: no name of ours yet" for m in sorted(spelled) if m.endswith(at) or game.named(m) == address]
         import symbols

@@ -130,7 +130,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-// What the game reads once and keeps for each file with fonts, by its name:
+// What the game reads once and keeps for each file with fonts, by its name::
 // an array of its fonts, and one of their textures. MFC's CMap
 // by a text
 template <class T, class V>

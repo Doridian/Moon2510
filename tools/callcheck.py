@@ -444,7 +444,7 @@ class Ours:
         """The address that a symbol of ours has in the original."""
         exe = the_exe()
         named = fcompare.plain(name)
-        m = re.fullmatch(r"((?:LS)?(?:Class|Type)_[0-9a-f]{8})::\1", named)
+        m = re.fullmatch(r"((?:Class|Type)_[0-9a-f]{8})::\1", named)
         one = game.named(named) if m else None
         places = {one} if one is not None else exe.addresses(name)
         if places:

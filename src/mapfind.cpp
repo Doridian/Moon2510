@@ -147,7 +147,7 @@ extern "C" void __stdcall first_object_on(int x, int y, int layer, CountedObject
             old = object;
             start(object, ((MapObject *)cell->elements[i])->vehicle());
             let_go(old);
-            if (!object->FUN_0049bd90_s324())
+            if (!object->FUN_00557310_s324())
                 continue;
             if (object->is_one_tile) {
                 if (!is_at(object, x, y, layer))

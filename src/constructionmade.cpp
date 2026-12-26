@@ -894,7 +894,7 @@ static __forceinline void empty_calling(A &list)
     if (list.count > 0) {
         CountedObject **gone = list.elements;
         for (int count = list.count; count; count--, gone++)
-            FUN_00497010(gone);
+            FUN_004048d0(gone);
         list.count = 0;
     }
 }

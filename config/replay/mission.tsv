@@ -1,7 +1,0 @@
-# The mission game's orders (tools/replay.py check; docs/HOOK.md, "Orders"): the
-# Lunar Corporation's campaign, from its base, goes to its mission 0 at tick
-# 6445, as the globe's dialog would send it (type 0xffff, the harness's own:
-# the mission's number in the params' first word). Its level loads at the next
-# tick, beside the base's, and the trace holds both.
-# Columns: tick	type	params (0x14 bytes, hex)	target	units
-6445	0xffff	0000000000000000000000000000000000000000	-	

@@ -483,7 +483,7 @@ extern "C" void __stdcall MoveToObject(MapObject *unit, CountedObject *object)
         unit->MoveToObject(object);
 }
 
-extern "C" void __stdcall StopMoving_63(MapObject *unit)
+extern "C" void __stdcall StopMoving_77(MapObject *unit)
 {
     if (unit)
         unit->StopMoving();
@@ -507,7 +507,7 @@ extern "C" void __stdcall native_enter_supply_building(MapObject *unit)
         unit->enter_supply_building();
 }
 
-extern "C" int __stdcall IsMoving_59(MapObject *unit)
+extern "C" int __stdcall IsMoving_73(MapObject *unit)
 {
     if (!unit)
         return 0;
@@ -521,14 +521,14 @@ extern "C" int __stdcall native_is_entering_building(MapObject *unit)
     return unit->is_entering_building();
 }
 
-extern "C" int __stdcall GetHP_55(MapObject *unit)
+extern "C" int __stdcall GetHP_69(MapObject *unit)
 {
     if (unit)
         return unit->GetHP();
     return 0;
 }
 
-extern "C" int __stdcall GetMaxHP_54(MapObject *unit)
+extern "C" int __stdcall GetMaxHP_68(MapObject *unit)
 {
     if (unit)
         return unit->max_hp();
@@ -606,7 +606,7 @@ extern "C" int __stdcall native_range_of_weapon(MapObject *unit, int weapon)
 // A weapon's range with what the unit's rank adds, four times: in quarters of a
 // tile, as the scripts have distances. What sets it from native_range_of_weapon
 // isn't known
-extern "C" int __stdcall FUN_004b6450(MapObject *unit, int weapon)
+extern "C" int __stdcall FUN_004b7290(MapObject *unit, int weapon)
 {
     if (unit)
         return unit->range_with_rank_of_weapon(weapon);
@@ -664,10 +664,10 @@ extern "C" int __stdcall native_weapon_waits_for_ammunition(MapObject *unit, int
 
 // A bit of a weapon's flags (2), from a bit of its entry's values; what it's for
 // isn't known
-extern "C" int __stdcall FUN_004b69c0(MapObject *unit, int weapon)
+extern "C" int __stdcall FUN_004b7800(MapObject *unit, int weapon)
 {
     if (unit)
-        return unit->FUN_005463a0_s130(weapon);
+        return unit->FUN_00478fe0_s130(weapon);
     return 0;
 }
 
@@ -768,7 +768,7 @@ extern "C" int __stdcall native_lacks_ammunition(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall GetAmmo_111(MapObject *unit)
+extern "C" int __stdcall GetAmmo_132(MapObject *unit)
 {
     if (unit)
         return unit->GetAmmo();
@@ -1481,21 +1481,21 @@ extern "C" int __stdcall native_is_disabled(MapObject *unit)
     return 0;
 }
 
-extern "C" int __stdcall GetPositionX_53(MapObject *unit)
+extern "C" int __stdcall GetPositionX_67(MapObject *unit)
 {
     if (!unit)
         return 0;
     return high_byte(unit->position.x);
 }
 
-extern "C" int __stdcall GetPositionY_52(MapObject *unit)
+extern "C" int __stdcall GetPositionY_66(MapObject *unit)
 {
     if (!unit)
         return 0;
     return high_byte(unit->position.y);
 }
 
-extern "C" int __stdcall GetPositionZ_51(MapObject *unit)
+extern "C" int __stdcall GetPositionZ_65(MapObject *unit)
 {
     if (!unit)
         return 0;
@@ -1685,21 +1685,21 @@ extern "C" int __stdcall native_list_weapon_direction_to_object(UnitList *unit, 
 
 // The first unit's position words (src/unit.h); without one, the list's
 // own first_x, first_y and first_layer, read even without the object
-extern "C" int __stdcall GetPositionZ_301(UnitList *unit)
+extern "C" int __stdcall GetPositionZ_345(UnitList *unit)
 {
     if (unit && unit->units.count)
         return unit->units.elements[0].listed_unit->position.z >> 13;
     return unit->first_layer;
 }
 
-extern "C" int __stdcall GetPositionY_302(UnitList *unit)
+extern "C" int __stdcall GetPositionY_346(UnitList *unit)
 {
     if (unit && unit->units.count)
         return high_byte(unit->units.elements[0].listed_unit->position.y);
     return unit->first_y;
 }
 
-extern "C" int __stdcall GetPositionX_303(UnitList *unit)
+extern "C" int __stdcall GetPositionX_347(UnitList *unit)
 {
     if (unit && unit->units.count)
         return high_byte(unit->units.elements[0].listed_unit->position.x);
@@ -1707,17 +1707,17 @@ extern "C" int __stdcall GetPositionX_303(UnitList *unit)
 }
 
 // Does nothing
-extern "C" void __stdcall FUN_004c62b0(UnitList *, int, int)
+extern "C" void __stdcall FUN_00479fe0(UnitList *, int, int)
 {
 }
 
-extern "C" void __stdcall StopMoving_305(UnitList *unit)
+extern "C" void __stdcall StopMoving_349(UnitList *unit)
 {
     if (unit && unit->units.count)
         unit->StopMoving();
 }
 
-extern "C" int __stdcall IsMoving_306(UnitList *unit)
+extern "C" int __stdcall IsMoving_350(UnitList *unit)
 {
     if (unit && unit->units.count)
         return unit->IsMoving();
@@ -2131,7 +2131,7 @@ extern "C" CActive *__stdcall native_find_nearest_enemy_of_kinds(MapObject *unit
 
 LIST_SLOT_NATIVE(native_firing_kind_of_weapon_of, firing_kind_of_weapon)
 LIST_SLOT_NATIVE(native_range_of_weapon_of, range_of_weapon)
-LIST_SLOT_NATIVE(FUN_004c5e10, range_with_rank_of_weapon)
+LIST_SLOT_NATIVE(FUN_004c6660, range_with_rank_of_weapon)
 
 // The word PlayerPart::get_player_bit gives for the object's player's part
 extern "C" int __stdcall native_player_bit_of(CountedObject *object)
@@ -2154,12 +2154,12 @@ extern "C" void __stdcall Repaint(CountedObject *object, PlayerPart *player)
 }
 
 // Natives the game leaves empty: 0 for anything (also slots of the units')
-extern "C" int __stdcall FUN_00630160(int a, int b)
+extern "C" int __stdcall FUN_00479f90(int a, int b)
 {
     return 0;
 }
 
-extern "C" int __stdcall FUN_00667c90(int a, int b, int c)
+extern "C" int __stdcall FUN_00479fd0(int a, int b, int c)
 {
     return 0;
 }
@@ -2363,14 +2363,14 @@ extern "C" int __stdcall native_list_weapon_waits_for_ammunition(UnitList *unit,
 }
 
 // The two unknown bits of a weapon's flags, for one unit of a list
-extern "C" int __stdcall LS_004c69c0(UnitList *unit, int index, int weapon)
+extern "C" int __stdcall FUN_004c69c0(UnitList *unit, int index, int weapon)
 {
     if (unit && index < unit->units.count && index >= 0)
-        return unit->units.elements[index].listed_unit->FUN_005463a0_s130(weapon);
+        return unit->units.elements[index].listed_unit->FUN_00478fe0_s130(weapon);
     return 0;
 }
 
-extern "C" int __stdcall LS_004c6a00(UnitList *unit, int index, int weapon)
+extern "C" int __stdcall FUN_004c6a00(UnitList *unit, int index, int weapon)
 {
     if (unit && index < unit->units.count && index >= 0)
         return unit->units.elements[index].listed_unit->can_weapon_hit_ground(weapon);

@@ -238,7 +238,7 @@ def vtables_of_ours(original: Original) -> set[int]:
     text = _source()
     ours = [f"{name}::vftable" for name in re.findall(r"^(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", text, re.M)]
     ours += re.findall(r'^extern "C" const Vftable (\w+);', text, re.M)
-    ours += [f"{name}::vftable" for name in set(re.findall(r"\b(?:LS)?Class_[0-9a-f]{8}\b", text))]     # (a macro's)
+    ours += [f"{name}::vftable" for name in set(re.findall(r"\bClass_[0-9a-f]{8}\b", text))]     # (a macro's)
     found = {a for name in ours if (a := original.place(name)) is not None and a >= original.code_end}
     return found - original.known.keys()
 

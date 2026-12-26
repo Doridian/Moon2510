@@ -11,7 +11,7 @@
 extern "C" const char g_set_console_text2_name[];  // SetConsoleText2
 extern "C" const char g_set_console_text_col2_name[];  // SetConsoleTextCol2
 
-extern "C" void __stdcall SetConsoleText2_481(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_688(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4,
                                               const WCHAR *value5, const WCHAR *value6)
@@ -29,7 +29,7 @@ extern "C" void __stdcall SetConsoleText2_481(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_482(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_689(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4,
                                               const WCHAR *value5, int value6)
@@ -49,7 +49,7 @@ extern "C" void __stdcall SetConsoleText2_482(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_483(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_690(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4, int value5,
                                               const WCHAR *value6)
@@ -69,7 +69,7 @@ extern "C" void __stdcall SetConsoleText2_483(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_484(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_691(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4, int value5,
                                               int value6)
@@ -91,7 +91,7 @@ extern "C" void __stdcall SetConsoleText2_484(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_485(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_692(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4, const WCHAR *value5,
                                               const WCHAR *value6)
@@ -111,7 +111,7 @@ extern "C" void __stdcall SetConsoleText2_485(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_486(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_693(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4, const WCHAR *value5,
                                               int value6)
@@ -133,7 +133,7 @@ extern "C" void __stdcall SetConsoleText2_486(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_487(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_694(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4, int value5,
                                               const WCHAR *value6)
@@ -155,7 +155,7 @@ extern "C" void __stdcall SetConsoleText2_487(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_488(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_695(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4, int value5,
                                               int value6)
@@ -180,7 +180,7 @@ extern "C" void __stdcall SetConsoleText2_488(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_489(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_696(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4, const WCHAR *value5,
                                               const WCHAR *value6)
@@ -200,7 +200,7 @@ extern "C" void __stdcall SetConsoleText2_489(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_490(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_697(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -221,7 +221,7 @@ extern "C" void __stdcall SetConsoleText2_490(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_491(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_698(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -242,7 +242,7 @@ extern "C" void __stdcall SetConsoleText2_491(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_492(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_699(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4, int value5, int value6)
 {
@@ -266,7 +266,7 @@ extern "C" void __stdcall SetConsoleText2_492(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_493(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_700(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4, const WCHAR *value5, const WCHAR *value6)
 {
@@ -287,7 +287,7 @@ extern "C" void __stdcall SetConsoleText2_493(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_494(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_701(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4, const WCHAR *value5, int value6)
 {
@@ -311,7 +311,7 @@ extern "C" void __stdcall SetConsoleText2_494(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_495(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_702(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4, int value5, const WCHAR *value6)
 {
@@ -335,7 +335,7 @@ extern "C" void __stdcall SetConsoleText2_495(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_496(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_703(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4, int value5, int value6)
 {
@@ -361,7 +361,7 @@ extern "C" void __stdcall SetConsoleText2_496(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_497(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_704(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4, const WCHAR *value5,
                                               const WCHAR *value6)
@@ -381,7 +381,7 @@ extern "C" void __stdcall SetConsoleText2_497(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_498(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_705(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -402,7 +402,7 @@ extern "C" void __stdcall SetConsoleText2_498(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_499(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_706(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -423,7 +423,7 @@ extern "C" void __stdcall SetConsoleText2_499(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_500(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_707(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4, int value5, int value6)
 {
@@ -447,7 +447,7 @@ extern "C" void __stdcall SetConsoleText2_500(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_501(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_708(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4, const WCHAR *value5, const WCHAR *value6)
 {
@@ -468,7 +468,7 @@ extern "C" void __stdcall SetConsoleText2_501(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_502(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_709(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4, const WCHAR *value5, int value6)
 {
@@ -492,7 +492,7 @@ extern "C" void __stdcall SetConsoleText2_502(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_503(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_710(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4, int value5, const WCHAR *value6)
 {
@@ -516,7 +516,7 @@ extern "C" void __stdcall SetConsoleText2_503(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_504(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_711(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4, int value5, int value6)
 {
@@ -542,7 +542,7 @@ extern "C" void __stdcall SetConsoleText2_504(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_505(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_712(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4, const WCHAR *value5,
                                               const WCHAR *value6)
@@ -564,7 +564,7 @@ extern "C" void __stdcall SetConsoleText2_505(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_506(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_713(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -588,7 +588,7 @@ extern "C" void __stdcall SetConsoleText2_506(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_507(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_714(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -612,7 +612,7 @@ extern "C" void __stdcall SetConsoleText2_507(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_508(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_715(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4, int value5, int value6)
 {
@@ -638,7 +638,7 @@ extern "C" void __stdcall SetConsoleText2_508(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_509(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_716(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4, const WCHAR *value5, const WCHAR *value6)
 {
@@ -662,7 +662,7 @@ extern "C" void __stdcall SetConsoleText2_509(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_510(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_717(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4, const WCHAR *value5, int value6)
 {
@@ -688,7 +688,7 @@ extern "C" void __stdcall SetConsoleText2_510(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_511(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_718(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4, int value5, const WCHAR *value6)
 {
@@ -714,7 +714,7 @@ extern "C" void __stdcall SetConsoleText2_511(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_512(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_719(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4, int value5, int value6)
 {
@@ -742,7 +742,7 @@ extern "C" void __stdcall SetConsoleText2_512(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_513(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_720(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4, const WCHAR *value5,
                                               const WCHAR *value6)
@@ -762,7 +762,7 @@ extern "C" void __stdcall SetConsoleText2_513(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_514(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_721(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4, const WCHAR *value5, int value6)
 {
@@ -783,7 +783,7 @@ extern "C" void __stdcall SetConsoleText2_514(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_515(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_722(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4, int value5, const WCHAR *value6)
 {
@@ -804,7 +804,7 @@ extern "C" void __stdcall SetConsoleText2_515(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_516(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_723(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4, int value5, int value6)
 {
@@ -828,7 +828,7 @@ extern "C" void __stdcall SetConsoleText2_516(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_517(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_724(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -849,7 +849,7 @@ extern "C" void __stdcall SetConsoleText2_517(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_518(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_725(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4,
                                               const WCHAR *value5, int value6)
 {
@@ -873,7 +873,7 @@ extern "C" void __stdcall SetConsoleText2_518(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_519(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_726(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4,
                                               int value5, const WCHAR *value6)
 {
@@ -897,7 +897,7 @@ extern "C" void __stdcall SetConsoleText2_519(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_520(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_727(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4,
                                               int value5, int value6)
 {
@@ -923,7 +923,7 @@ extern "C" void __stdcall SetConsoleText2_520(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_521(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_728(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -944,7 +944,7 @@ extern "C" void __stdcall SetConsoleText2_521(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_522(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_729(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4,
                                               const WCHAR *value5, int value6)
 {
@@ -968,7 +968,7 @@ extern "C" void __stdcall SetConsoleText2_522(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_523(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_730(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4,
                                               int value5, const WCHAR *value6)
 {
@@ -992,7 +992,7 @@ extern "C" void __stdcall SetConsoleText2_523(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_524(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_731(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4,
                                               int value5, int value6)
 {
@@ -1018,7 +1018,7 @@ extern "C" void __stdcall SetConsoleText2_524(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_525(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_732(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -1042,7 +1042,7 @@ extern "C" void __stdcall SetConsoleText2_525(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_526(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_733(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4,
                                               const WCHAR *value5, int value6)
 {
@@ -1068,7 +1068,7 @@ extern "C" void __stdcall SetConsoleText2_526(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_527(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_734(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4,
                                               int value5, const WCHAR *value6)
 {
@@ -1094,7 +1094,7 @@ extern "C" void __stdcall SetConsoleText2_527(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_528(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_735(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4,
                                               int value5, int value6)
 {
@@ -1122,7 +1122,7 @@ extern "C" void __stdcall SetConsoleText2_528(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_529(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_736(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -1143,7 +1143,7 @@ extern "C" void __stdcall SetConsoleText2_529(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_530(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_737(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4,
                                               const WCHAR *value5, int value6)
 {
@@ -1167,7 +1167,7 @@ extern "C" void __stdcall SetConsoleText2_530(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_531(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_738(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4,
                                               int value5, const WCHAR *value6)
 {
@@ -1191,7 +1191,7 @@ extern "C" void __stdcall SetConsoleText2_531(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_532(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_739(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4,
                                               int value5, int value6)
 {
@@ -1217,7 +1217,7 @@ extern "C" void __stdcall SetConsoleText2_532(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_533(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_740(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -1241,7 +1241,7 @@ extern "C" void __stdcall SetConsoleText2_533(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_534(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_741(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4,
                                               const WCHAR *value5, int value6)
 {
@@ -1267,7 +1267,7 @@ extern "C" void __stdcall SetConsoleText2_534(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_535(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_742(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4,
                                               int value5, const WCHAR *value6)
 {
@@ -1293,7 +1293,7 @@ extern "C" void __stdcall SetConsoleText2_535(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_536(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_743(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4,
                                               int value5, int value6)
 {
@@ -1321,7 +1321,7 @@ extern "C" void __stdcall SetConsoleText2_536(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_537(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_744(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -1345,7 +1345,7 @@ extern "C" void __stdcall SetConsoleText2_537(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_538(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_745(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4,
                                               const WCHAR *value5, int value6)
 {
@@ -1371,7 +1371,7 @@ extern "C" void __stdcall SetConsoleText2_538(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_539(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_746(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4,
                                               int value5, const WCHAR *value6)
 {
@@ -1397,7 +1397,7 @@ extern "C" void __stdcall SetConsoleText2_539(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_540(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_747(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4,
                                               int value5, int value6)
 {
@@ -1425,7 +1425,7 @@ extern "C" void __stdcall SetConsoleText2_540(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_541(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_748(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4,
                                               const WCHAR *value5, const WCHAR *value6)
 {
@@ -1451,7 +1451,7 @@ extern "C" void __stdcall SetConsoleText2_541(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_542(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_749(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4,
                                               const WCHAR *value5, int value6)
 {
@@ -1479,7 +1479,7 @@ extern "C" void __stdcall SetConsoleText2_542(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_543(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_750(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4, int value5,
                                               const WCHAR *value6)
 {
@@ -1507,7 +1507,7 @@ extern "C" void __stdcall SetConsoleText2_543(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_544(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_751(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4, int value5,
                                               int value6)
 {
@@ -1537,7 +1537,7 @@ extern "C" void __stdcall SetConsoleText2_544(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_545(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_752(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4,
                                               const WCHAR *value5)
@@ -1555,7 +1555,7 @@ extern "C" void __stdcall SetConsoleText2_545(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_546(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_753(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4, int value5)
 {
@@ -1574,7 +1574,7 @@ extern "C" void __stdcall SetConsoleText2_546(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_547(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_754(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4, const WCHAR *value5)
 {
@@ -1593,7 +1593,7 @@ extern "C" void __stdcall SetConsoleText2_547(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_548(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_755(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4, int value5)
 {
@@ -1614,7 +1614,7 @@ extern "C" void __stdcall SetConsoleText2_548(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_549(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_756(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4, const WCHAR *value5)
 {
@@ -1633,7 +1633,7 @@ extern "C" void __stdcall SetConsoleText2_549(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_550(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_757(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4, int value5)
 {
@@ -1654,7 +1654,7 @@ extern "C" void __stdcall SetConsoleText2_550(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_551(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_758(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4, const WCHAR *value5)
 {
@@ -1675,7 +1675,7 @@ extern "C" void __stdcall SetConsoleText2_551(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_552(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_759(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4, int value5)
 {
@@ -1698,7 +1698,7 @@ extern "C" void __stdcall SetConsoleText2_552(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_553(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_760(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4, const WCHAR *value5)
 {
@@ -1717,7 +1717,7 @@ extern "C" void __stdcall SetConsoleText2_553(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_554(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_761(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4, int value5)
 {
@@ -1738,7 +1738,7 @@ extern "C" void __stdcall SetConsoleText2_554(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_555(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_762(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4, const WCHAR *value5)
 {
@@ -1759,7 +1759,7 @@ extern "C" void __stdcall SetConsoleText2_555(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_556(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_763(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4, int value5)
 {
@@ -1782,7 +1782,7 @@ extern "C" void __stdcall SetConsoleText2_556(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_557(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_764(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4, const WCHAR *value5)
 {
@@ -1803,7 +1803,7 @@ extern "C" void __stdcall SetConsoleText2_557(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_558(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_765(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4, int value5)
 {
@@ -1826,7 +1826,7 @@ extern "C" void __stdcall SetConsoleText2_558(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_559(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_766(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4, const WCHAR *value5)
 {
@@ -1849,7 +1849,7 @@ extern "C" void __stdcall SetConsoleText2_559(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_560(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_767(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4, int value5)
 {
@@ -1875,7 +1875,7 @@ extern "C" void __stdcall SetConsoleText2_560(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_561(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_768(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4, const WCHAR *value5)
 {
@@ -1894,7 +1894,7 @@ extern "C" void __stdcall SetConsoleText2_561(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_562(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_769(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4, int value5)
 {
@@ -1915,7 +1915,7 @@ extern "C" void __stdcall SetConsoleText2_562(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_563(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_770(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4,
                                               const WCHAR *value5)
 {
@@ -1936,7 +1936,7 @@ extern "C" void __stdcall SetConsoleText2_563(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_564(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_771(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4,
                                               int value5)
 {
@@ -1959,7 +1959,7 @@ extern "C" void __stdcall SetConsoleText2_564(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_565(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_772(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4,
                                               const WCHAR *value5)
 {
@@ -1980,7 +1980,7 @@ extern "C" void __stdcall SetConsoleText2_565(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_566(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_773(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4,
                                               int value5)
 {
@@ -2003,7 +2003,7 @@ extern "C" void __stdcall SetConsoleText2_566(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_567(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_774(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4,
                                               const WCHAR *value5)
 {
@@ -2026,7 +2026,7 @@ extern "C" void __stdcall SetConsoleText2_567(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_568(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_775(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4,
                                               int value5)
 {
@@ -2052,7 +2052,7 @@ extern "C" void __stdcall SetConsoleText2_568(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_569(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_776(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4,
                                               const WCHAR *value5)
 {
@@ -2073,7 +2073,7 @@ extern "C" void __stdcall SetConsoleText2_569(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_570(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_777(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4,
                                               int value5)
 {
@@ -2096,7 +2096,7 @@ extern "C" void __stdcall SetConsoleText2_570(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_571(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_778(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4,
                                               const WCHAR *value5)
 {
@@ -2119,7 +2119,7 @@ extern "C" void __stdcall SetConsoleText2_571(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_572(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_779(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4,
                                               int value5)
 {
@@ -2145,7 +2145,7 @@ extern "C" void __stdcall SetConsoleText2_572(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_573(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_780(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4,
                                               const WCHAR *value5)
 {
@@ -2168,7 +2168,7 @@ extern "C" void __stdcall SetConsoleText2_573(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_574(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_781(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4,
                                               int value5)
 {
@@ -2194,7 +2194,7 @@ extern "C" void __stdcall SetConsoleText2_574(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_575(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_782(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4,
                                               const WCHAR *value5)
 {
@@ -2220,7 +2220,7 @@ extern "C" void __stdcall SetConsoleText2_575(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_576(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_783(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4, int value5)
 {
     if (key) {
@@ -2247,7 +2247,7 @@ extern "C" void __stdcall SetConsoleText2_576(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_577(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_784(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, const WCHAR *value4)
 {
@@ -2264,7 +2264,7 @@ extern "C" void __stdcall SetConsoleText2_577(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_578(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_785(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3, int value4)
 {
@@ -2283,7 +2283,7 @@ extern "C" void __stdcall SetConsoleText2_578(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_579(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_786(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               const WCHAR *value4)
 {
@@ -2302,7 +2302,7 @@ extern "C" void __stdcall SetConsoleText2_579(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_580(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_787(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3,
                                               int value4)
 {
@@ -2323,7 +2323,7 @@ extern "C" void __stdcall SetConsoleText2_580(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_581(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_788(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               const WCHAR *value4)
 {
@@ -2342,7 +2342,7 @@ extern "C" void __stdcall SetConsoleText2_581(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_582(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_789(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3,
                                               int value4)
 {
@@ -2363,7 +2363,7 @@ extern "C" void __stdcall SetConsoleText2_582(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_583(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_790(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               const WCHAR *value4)
 {
@@ -2384,7 +2384,7 @@ extern "C" void __stdcall SetConsoleText2_583(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_584(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_791(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3,
                                               int value4)
 {
@@ -2407,7 +2407,7 @@ extern "C" void __stdcall SetConsoleText2_584(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_585(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_792(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3,
                                               const WCHAR *value4)
 {
@@ -2426,7 +2426,7 @@ extern "C" void __stdcall SetConsoleText2_585(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_586(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_793(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -2446,7 +2446,7 @@ extern "C" void __stdcall SetConsoleText2_586(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_587(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_794(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -2466,7 +2466,7 @@ extern "C" void __stdcall SetConsoleText2_587(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_588(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_795(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3, int value4)
 {
     if (key) {
@@ -2488,7 +2488,7 @@ extern "C" void __stdcall SetConsoleText2_588(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_589(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_796(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, const WCHAR *value4)
 {
     if (key) {
@@ -2508,7 +2508,7 @@ extern "C" void __stdcall SetConsoleText2_589(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_590(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_797(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3, int value4)
 {
     if (key) {
@@ -2530,7 +2530,7 @@ extern "C" void __stdcall SetConsoleText2_590(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_591(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_798(Mission *mission, const char *key, int value1,
                                               int value2, int value3, const WCHAR *value4)
 {
     if (key) {
@@ -2552,7 +2552,7 @@ extern "C" void __stdcall SetConsoleText2_591(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_592(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_799(Mission *mission, const char *key, int value1,
                                               int value2, int value3, int value4)
 {
     if (key) {
@@ -2576,7 +2576,7 @@ extern "C" void __stdcall SetConsoleText2_592(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_593(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_800(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2,
                                               const WCHAR *value3)
 {
@@ -2593,7 +2593,7 @@ extern "C" void __stdcall SetConsoleText2_593(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_594(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_801(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2, int value3)
 {
     if (key) {
@@ -2611,7 +2611,7 @@ extern "C" void __stdcall SetConsoleText2_594(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_595(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_802(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, const WCHAR *value3)
 {
     if (key) {
@@ -2629,7 +2629,7 @@ extern "C" void __stdcall SetConsoleText2_595(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_596(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_803(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2, int value3)
 {
     if (key) {
@@ -2649,7 +2649,7 @@ extern "C" void __stdcall SetConsoleText2_596(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_597(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_804(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, const WCHAR *value3)
 {
     if (key) {
@@ -2667,7 +2667,7 @@ extern "C" void __stdcall SetConsoleText2_597(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_598(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_805(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2, int value3)
 {
     if (key) {
@@ -2687,7 +2687,7 @@ extern "C" void __stdcall SetConsoleText2_598(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_599(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_806(Mission *mission, const char *key, int value1,
                                               int value2, const WCHAR *value3)
 {
     if (key) {
@@ -2707,7 +2707,7 @@ extern "C" void __stdcall SetConsoleText2_599(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_600(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_807(Mission *mission, const char *key, int value1,
                                               int value2, int value3)
 {
     if (key) {
@@ -2729,7 +2729,7 @@ extern "C" void __stdcall SetConsoleText2_600(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_601(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_808(Mission *mission, const char *key,
                                               const WCHAR *value1, const WCHAR *value2)
 {
     if (key) {
@@ -2745,7 +2745,7 @@ extern "C" void __stdcall SetConsoleText2_601(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_602(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_809(Mission *mission, const char *key,
                                               const WCHAR *value1, int value2)
 {
     if (key) {
@@ -2763,7 +2763,7 @@ extern "C" void __stdcall SetConsoleText2_602(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_603(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_810(Mission *mission, const char *key, int value1,
                                               const WCHAR *value2)
 {
     if (key) {
@@ -2781,7 +2781,7 @@ extern "C" void __stdcall SetConsoleText2_603(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_604(Mission *mission, const char *key, int value1,
+extern "C" void __stdcall SetConsoleText2_811(Mission *mission, const char *key, int value1,
                                               int value2)
 {
     if (key) {
@@ -2801,7 +2801,7 @@ extern "C" void __stdcall SetConsoleText2_604(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_605(Mission *mission, const char *key,
+extern "C" void __stdcall SetConsoleText2_812(Mission *mission, const char *key,
                                               const WCHAR *value1)
 {
     if (key) {
@@ -2817,7 +2817,7 @@ extern "C" void __stdcall SetConsoleText2_605(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleText2_606(Mission *mission, const char *key, int value1)
+extern "C" void __stdcall SetConsoleText2_813(Mission *mission, const char *key, int value1)
 {
     if (key) {
         WCHAR value1_text[12];
@@ -2834,7 +2834,7 @@ extern "C" void __stdcall SetConsoleText2_606(Mission *mission, const char *key,
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1009(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_562(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -2852,7 +2852,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1009(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1010(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_563(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5, int value6)
@@ -2872,7 +2872,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1010(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1011(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_564(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5, const WCHAR *value6)
@@ -2892,7 +2892,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1011(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1012(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_565(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5, int value6)
@@ -2914,7 +2914,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1012(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1013(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_566(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -2934,7 +2934,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1013(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1014(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_567(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5, int value6)
@@ -2956,7 +2956,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1014(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1015(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_568(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4, int value5,
                                                   const WCHAR *value6)
@@ -2978,7 +2978,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1015(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1016(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_569(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4, int value5,
                                                   int value6)
@@ -3003,7 +3003,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1016(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1017(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_570(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -3023,7 +3023,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1017(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1018(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_571(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4,
                                                   const WCHAR *value5, int value6)
@@ -3045,7 +3045,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1018(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1019(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_572(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4, int value5,
                                                   const WCHAR *value6)
@@ -3067,7 +3067,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1019(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1020(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_573(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4, int value5,
                                                   int value6)
@@ -3092,7 +3092,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1020(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1021(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_574(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -3114,7 +3114,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1021(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1022(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_575(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4, const WCHAR *value5,
                                                   int value6)
@@ -3139,7 +3139,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1022(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1023(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_576(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4, int value5,
                                                   const WCHAR *value6)
@@ -3164,7 +3164,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1023(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1024(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_577(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4, int value5, int value6)
 {
@@ -3190,7 +3190,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1024(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1025(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_578(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -3210,7 +3210,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1025(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1026(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_579(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5, int value6)
@@ -3232,7 +3232,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1026(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1027(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_580(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5, const WCHAR *value6)
@@ -3254,7 +3254,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1027(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1028(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_581(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5, int value6)
@@ -3279,7 +3279,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1028(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1029(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_582(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -3301,7 +3301,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1029(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1030(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_583(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5, int value6)
@@ -3326,7 +3326,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1030(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1031(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_584(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4, int value5,
                                                   const WCHAR *value6)
@@ -3351,7 +3351,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1031(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1032(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_585(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4, int value5,
                                                   int value6)
@@ -3378,7 +3378,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1032(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1033(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_586(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -3400,7 +3400,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1033(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1034(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_587(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   int value6)
@@ -3425,7 +3425,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1034(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1035(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_588(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4, int value5,
                                                   const WCHAR *value6)
@@ -3450,7 +3450,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1035(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1036(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_589(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4, int value5, int value6)
 {
@@ -3476,7 +3476,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1036(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1037(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_590(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -3501,7 +3501,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1037(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1038(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_591(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4, const WCHAR *value5, int value6)
 {
@@ -3527,7 +3527,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1038(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1039(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_592(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4, int value5, const WCHAR *value6)
 {
@@ -3553,7 +3553,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1039(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1040(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_593(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4, int value5, int value6)
 {
@@ -3581,7 +3581,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1040(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1041(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_594(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -3601,7 +3601,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1041(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1042(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_595(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5, int value6)
@@ -3623,7 +3623,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1042(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1043(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_596(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5, const WCHAR *value6)
@@ -3645,7 +3645,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1043(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1044(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_597(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5, int value6)
@@ -3670,7 +3670,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1044(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1045(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_598(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5, const WCHAR *value6)
@@ -3692,7 +3692,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1045(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1046(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_599(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5, int value6)
@@ -3717,7 +3717,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1046(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1047(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_600(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4, int value5,
                                                   const WCHAR *value6)
@@ -3742,7 +3742,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1047(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1048(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_601(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4, int value5,
                                                   int value6)
@@ -3769,7 +3769,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1048(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1049(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_602(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -3791,7 +3791,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1049(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1050(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_603(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   int value6)
@@ -3816,7 +3816,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1050(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1051(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_604(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4, int value5,
                                                   const WCHAR *value6)
@@ -3841,7 +3841,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1051(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1052(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_605(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4, int value5, int value6)
 {
@@ -3867,7 +3867,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1052(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1053(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_606(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -3892,7 +3892,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1053(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1054(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_607(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4, const WCHAR *value5, int value6)
 {
@@ -3918,7 +3918,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1054(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1055(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_608(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4, int value5, const WCHAR *value6)
 {
@@ -3944,7 +3944,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1055(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1056(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_609(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4, int value5, int value6)
 {
@@ -3972,7 +3972,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1056(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1057(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_610(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -3994,7 +3994,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1057(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1058(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_611(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   int value6)
@@ -4019,7 +4019,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1058(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1059(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_612(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4, int value5,
                                                   const WCHAR *value6)
@@ -4044,7 +4044,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1059(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1060(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_613(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4, int value5, int value6)
 {
@@ -4070,7 +4070,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1060(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1061(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_614(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -4095,7 +4095,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1061(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1062(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_615(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4, const WCHAR *value5, int value6)
 {
@@ -4121,7 +4121,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1062(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1063(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_616(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4, int value5, const WCHAR *value6)
 {
@@ -4147,7 +4147,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1063(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1064(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_617(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4, int value5, int value6)
 {
@@ -4175,7 +4175,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1064(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1065(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_618(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   const WCHAR *value6)
@@ -4200,7 +4200,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1065(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1066(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_619(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5,
                                                   int value6)
@@ -4227,7 +4227,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1066(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1067(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_620(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4, int value5,
                                                   const WCHAR *value6)
@@ -4254,7 +4254,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1067(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1068(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_621(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4, int value5, int value6)
 {
@@ -4282,7 +4282,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1068(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1069(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_622(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4,
                                                   const WCHAR *value5, const WCHAR *value6)
 {
@@ -4308,7 +4308,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1069(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1070(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_623(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4,
                                                   const WCHAR *value5, int value6)
 {
@@ -4336,7 +4336,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1070(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1071(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_624(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4,
                                                   int value5, const WCHAR *value6)
 {
@@ -4364,7 +4364,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1071(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1072(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_625(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4,
                                                   int value5, int value6)
 {
@@ -4394,7 +4394,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1072(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1073(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_626(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5)
@@ -4412,7 +4412,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1073(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1074(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_627(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5)
@@ -4432,7 +4432,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1074(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1075(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_628(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5)
@@ -4452,7 +4452,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1075(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1076(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_629(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4, int value5)
 {
@@ -4473,7 +4473,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1076(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1077(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_630(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4,
                                                   const WCHAR *value5)
@@ -4493,7 +4493,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1077(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1078(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_631(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4, int value5)
 {
@@ -4514,7 +4514,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1078(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1079(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_632(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4, const WCHAR *value5)
 {
@@ -4535,7 +4535,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1079(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1080(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_633(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4, int value5)
 {
@@ -4558,7 +4558,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1080(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1081(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_634(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5)
@@ -4578,7 +4578,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1081(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1082(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_635(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5)
@@ -4600,7 +4600,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1082(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1083(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_636(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5)
@@ -4622,7 +4622,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1083(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1084(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_637(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4, int value5)
 {
@@ -4645,7 +4645,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1084(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1085(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_638(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5)
 {
@@ -4666,7 +4666,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1085(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1086(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_639(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4, int value5)
 {
@@ -4689,7 +4689,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1086(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1087(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_640(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4, const WCHAR *value5)
 {
@@ -4712,7 +4712,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1087(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1088(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_641(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4, int value5)
 {
@@ -4738,7 +4738,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1088(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1089(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_642(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   const WCHAR *value5)
@@ -4758,7 +4758,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1089(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1090(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_643(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4,
                                                   int value5)
@@ -4780,7 +4780,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1090(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1091(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_644(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4,
                                                   const WCHAR *value5)
@@ -4802,7 +4802,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1091(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1092(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_645(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4, int value5)
 {
@@ -4825,7 +4825,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1092(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1093(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_646(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5)
 {
@@ -4846,7 +4846,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1093(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1094(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_647(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4, int value5)
 {
@@ -4869,7 +4869,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1094(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1095(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_648(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4, const WCHAR *value5)
 {
@@ -4892,7 +4892,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1095(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1096(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_649(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4, int value5)
 {
@@ -4918,7 +4918,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1096(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1097(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_650(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4, const WCHAR *value5)
 {
@@ -4939,7 +4939,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1097(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1098(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_651(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4, int value5)
 {
@@ -4962,7 +4962,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1098(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1099(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_652(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4, const WCHAR *value5)
 {
@@ -4985,7 +4985,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1099(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1100(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_653(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4, int value5)
 {
@@ -5011,7 +5011,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1100(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1101(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_654(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4, const WCHAR *value5)
 {
@@ -5034,7 +5034,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1101(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1102(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_655(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4, int value5)
 {
@@ -5060,7 +5060,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1102(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1103(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_656(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4,
                                                   const WCHAR *value5)
 {
@@ -5086,7 +5086,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1103(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1104(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_657(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4,
                                                   int value5)
 {
@@ -5114,7 +5114,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1104(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1105(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_658(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4)
 {
@@ -5131,7 +5131,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1105(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1106(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_659(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4)
 {
@@ -5150,7 +5150,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1106(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1107(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_660(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, const WCHAR *value4)
 {
@@ -5169,7 +5169,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1107(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1108(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_661(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3, int value4)
 {
@@ -5190,7 +5190,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1108(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1109(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_662(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, const WCHAR *value4)
 {
@@ -5209,7 +5209,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1109(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1110(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_663(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3, int value4)
 {
@@ -5230,7 +5230,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1110(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1111(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_664(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   const WCHAR *value4)
 {
@@ -5251,7 +5251,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1111(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1112(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_665(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3,
                                                   int value4)
 {
@@ -5274,7 +5274,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1112(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1113(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_666(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, const WCHAR *value4)
 {
@@ -5293,7 +5293,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1113(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1114(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_667(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3, int value4)
 {
@@ -5314,7 +5314,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1114(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1115(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_668(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   const WCHAR *value4)
 {
@@ -5335,7 +5335,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1115(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1116(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_669(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3,
                                                   int value4)
 {
@@ -5358,7 +5358,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1116(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1117(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_670(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   const WCHAR *value4)
 {
@@ -5379,7 +5379,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1117(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1118(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_671(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3,
                                                   int value4)
 {
@@ -5402,7 +5402,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1118(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1119(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_672(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3,
                                                   const WCHAR *value4)
 {
@@ -5425,7 +5425,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1119(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1120(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_673(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3, int value4)
 {
     if (key) {
@@ -5449,7 +5449,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1120(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1121(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_674(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   const WCHAR *value3)
 {
@@ -5466,7 +5466,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1121(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1122(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_675(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2,
                                                   int value3)
 {
@@ -5485,7 +5485,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1122(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1123(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_676(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2,
                                                   const WCHAR *value3)
 {
@@ -5504,7 +5504,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1123(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1124(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_677(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2, int value3)
 {
     if (key) {
@@ -5524,7 +5524,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1124(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1125(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_678(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2,
                                                   const WCHAR *value3)
 {
@@ -5543,7 +5543,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1125(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1126(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_679(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2, int value3)
 {
     if (key) {
@@ -5563,7 +5563,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1126(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1127(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_680(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, const WCHAR *value3)
 {
     if (key) {
@@ -5583,7 +5583,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1127(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1128(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_681(Mission *mission, int colour, const char *key,
                                                   int value1, int value2, int value3)
 {
     if (key) {
@@ -5605,7 +5605,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1128(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1129(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_682(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, const WCHAR *value2)
 {
     if (key) {
@@ -5621,7 +5621,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1129(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1130(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_683(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1, int value2)
 {
     if (key) {
@@ -5639,7 +5639,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1130(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1131(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_684(Mission *mission, int colour, const char *key,
                                                   int value1, const WCHAR *value2)
 {
     if (key) {
@@ -5657,7 +5657,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1131(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1132(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_685(Mission *mission, int colour, const char *key,
                                                   int value1, int value2)
 {
     if (key) {
@@ -5677,7 +5677,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1132(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1133(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_686(Mission *mission, int colour, const char *key,
                                                   const WCHAR *value1)
 {
     if (key) {
@@ -5693,7 +5693,7 @@ extern "C" void __stdcall SetConsoleTextCol2_1133(Mission *mission, int colour, 
     }
 }
 
-extern "C" void __stdcall SetConsoleTextCol2_1134(Mission *mission, int colour, const char *key,
+extern "C" void __stdcall SetConsoleTextCol2_687(Mission *mission, int colour, const char *key,
                                                   int value1)
 {
     if (key) {

@@ -80,7 +80,7 @@ void MapEditor::remove_building(Building *building)
     if (gone->count > 0) {
         CountedObject **slot = (CountedObject **)gone->elements;
         for (int count = gone->count; count; count--, slot++)
-            FUN_00497010(slot);
+            FUN_004048d0(slot);
         gone->count = 0;
     }
     gone->set_size(building->carried.count, -1, 1);

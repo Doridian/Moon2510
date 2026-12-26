@@ -286,13 +286,13 @@ extern "C" void __stdcall show_area(Level *level, WORD players, int x, int y, in
 }
 
 // An element of a list by its index, out of line
-struct Type_004d2630 {
-    CountedObject **LS_004d2630(const int *index);
+struct Type_004d3380 {
+    CountedObject **FUN_004d2630(const int *index);
 
     CellArray *field_0;
 };
 
-CountedObject **Type_004d2630::LS_004d2630(const int *index)
+CountedObject **Type_004d3380::FUN_004d2630(const int *index)
 {
     return (CountedObject **)&field_0->elements[*index];
 }

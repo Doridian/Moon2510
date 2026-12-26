@@ -6,7 +6,7 @@
   tex.py check                         every .tex of the game's files parsed and written
                                        back byte for byte (make tex-check)
 
-The layout is 0x619e40's and 0x61a2b0's. The pixel byte order (R, G, B, A)
+The layout is 0x624860's and 0x624cb0's. The pixel byte order (R, G, B, A)
 is read from the textures themselves, not yet from the code that uploads
 them (docs/FORMATS.md). Exported images are the game's: they stay in dump/.
 """
@@ -26,9 +26,9 @@ import wd  # noqa: E402
 
 MAGIC = 0x00584554   # "TEX\0"
 VERSION = 1
-# file flags: counts whose product is the number of images (0x619e40)
+# file flags: counts whose product is the number of images (0x624860)
 COUNTS = (0x80000000, 0x40000000, 0x10000000)
-# image flags (0x61a2b0)
+# image flags (0x624cb0)
 IMAGE = 0x02         # required
 MIPS = 0x04          # a mip level count
 WIDTH = 0x01000000
@@ -37,7 +37,7 @@ EXTRA = (0x10000, 0x20000, 0x40000, 0x80000)  # four optional u32s, meaning not 
 # pixel formats
 GREY8 = 0x8          # one byte per pixel (none in the install)
 RGBA8888 = 0x8888    # four bytes per pixel
-PACKED = 0x20000888  # a sized blob, decoded by 0x61ae50 (none in the install)
+PACKED = 0x20000888  # a sized blob, decoded by 0x625810 (none in the install)
 
 
 class FormatError(Exception):
@@ -55,7 +55,7 @@ class Image:
     data: bytes = b""
 
     def pixels(self) -> int:
-        """Pixels in all mip levels: each level a quarter of the one before (0x61a2b0)."""
+        """Pixels in all mip levels: each level a quarter of the one before (0x624cb0)."""
         n = total = self.width * self.height
         for _ in range(self.mips - 1):
             n >>= 2

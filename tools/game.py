@@ -2,13 +2,10 @@
 (ghidra-lostsouls/, build/lostsouls/, dump/lostsouls/) and what we know of them
 (config/lostsouls/). The tools take the paths from here.
 
-Address names in src/ still carry the first game's addresses, with Lost Souls'
-in those with LS before them: here() gives Lost Souls' for one, from
-config/lostsouls/pairs*.tsv.
+A name with an address in it (FUN_0046ded0) says where the thing is.
 """
 from __future__ import annotations
 
-import functools
 import os
 import re
 from pathlib import Path
@@ -21,7 +18,6 @@ PROJECT = "lostsouls"                   # and its name
 BUILD = ROOT / "build" / "lostsouls"    # what's derived
 DUMP = ROOT / "dump" / "lostsouls"      # and what's extracted
 CONFIG = ROOT / "config" / "lostsouls"  # the shared names, regions, classes, hooks
-FIRST = ROOT / "config"                 # the first game's, until the names carry Lost Souls' addresses
 EXE = ORIG / "LostSouls.exe"
 MAP = BUILD / "map"
 TEXT = 0x00401000, 0x0074577A           # .text
@@ -31,60 +27,15 @@ FILLED = (0x00746000, 0x0077B000), (0x00A90000, 0x00A91000)      # its data, but
 JOBS = int(os.environ.get("MOON_JOBS", "16"))   # how much the port's build does at once
 
 
-def pair_lists() -> list[dict[int, int]]:
-    """Each list of pairs there is, the one that counts first."""
-    out: list[dict[int, int]] = []
-    for path in (CONFIG / "pairs-hand.tsv", CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
-        one: dict[int, int] = {}
-        if path.exists():
-            for line in path.read_text().splitlines():
-                at = [c for c in line.split("\t") if re.fullmatch(r"[0-9a-f]{8}", c)]
-                if len(at) > 1 and not line.startswith("#"):
-                    one.setdefault(int(at[0], 16), int(at[1], 16))
-        out.append(one)
-    return out
-
-
-def pairs_differ() -> list[str]:
-    """The addresses that two lists pair with different ones: one is wrong,
-    and what's bound by it calls another function than the game does."""
-    hand, *others = pair_lists()
-    return [f"{a:08x} is {hand[a]:08x} in pairs-hand.tsv, {one[a]:08x} in pairs.tsv or pairs-data.tsv"
-            for one in others for a in sorted(hand.keys() & one.keys()) if hand[a] != one[a]]
-
-
-@functools.cache
-def pairs() -> dict[int, int]:
-    """The first game's address -> this one's: the first two addresses in
-    each line of config/lostsouls/pairs.tsv and pairs-data.tsv, if they exist;
-    pairs-hand.tsv, found by reading, before both."""
-    out: dict[int, int] = {}
-    for one in reversed(pair_lists()):
-        out.update(one)
-    return out
-
-
-def here(address: int) -> int | None:
-    """Where the thing at an address of the first game's is in this one, or
-    None if nothing says."""
-    return pairs().get(address)
-
-
 def named(name: str) -> int | None:
-    """The address in a plain name of src/'s, in the game the tools work on:
-    FUN_x, DAT_x, Class_x::FUN_y, Class_x::vftable, FUN_x_s12 (one function in
-    several of a class's slots) carry the first game's, LS_x, LSDAT_x and
-    LSClass_x Lost Souls' own. A name of ours (config/lostsouls/names*.tsv) is
-    what it stands for. None if there's none in it, or no pair."""
+    """The address in a plain name of src/'s: FUN_x, DAT_x, Class_x::FUN_y,
+    Class_x::vftable, FUN_x_s12 (one function in several of a class's slots),
+    FUN_x_twin (another of ours that the linker made one with FUN_x). A name of
+    ours (config/lostsouls/names*.tsv) is what it stands for. None if there's
+    none in it."""
     import names
-    name = names.old(name)
-    m = re.search(r"(\w*)_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", name)
-    if m is None:
-        return None
-    a = int(m.group(2), 16)
-    if re.fullmatch(r"(?:thunk_)?LS(?:FUN|DAT|Class|Type)?", m.group(1)):
-        return a
-    return here(a)
+    m = re.search(r"_([0-9a-fA-F]{8})(?:_s\d+)?(?:_twin\d*)?(?:::vftable)?$", names.old(name))
+    return int(m.group(1), 16) if m else None
 
 
 def old_hook() -> str:

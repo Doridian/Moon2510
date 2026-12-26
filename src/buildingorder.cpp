@@ -14,7 +14,7 @@
 #include "objectkind.h"
 
 // The slot's own, for what no class of units knows: 0
-extern "C" int __stdcall FUN_005463a0(UnitCommand *command);
+extern "C" int __stdcall FUN_00478fe0(UnitCommand *command);
 
 static __forceinline int has_kind(CountedObject *object, unsigned kind)
 {
@@ -526,6 +526,6 @@ int Building::own_give_command(UnitCommand *command)
         set_changed();
         return 1;
     default:
-        return ::FUN_005463a0(command);
+        return ::FUN_00478fe0(command);
     }
 }

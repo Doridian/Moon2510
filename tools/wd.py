@@ -43,12 +43,12 @@ import zlib_check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The header starts with these three bytes, then its flags byte (read at 0x6f8570).
+# The header starts with these three bytes, then its flags byte (read at 0x70ff60).
 TAG = b"\xff\xa1\xd0"
-# The header's 0x10 value an archive must carry ("WD", 0, 2), compared at 0x6f8570.
+# The header's 0x10 value an archive must carry ("WD", 0, 2), compared at 0x70ff60.
 MAGIC = 0x02004457
 # Flags, of the header and of each directory entry. 0x02 and 0x04 occur in
-# entries but neither the reader (0x6f8570) nor the opener (0x6f59d0) reads them.
+# entries but neither the reader (0x70ff60) nor the opener (0x70d460) reads them.
 COMPRESSED = 0x01  # zlib: the opener adds 0x6000 (inflate) to the stream's mode
 NAME = 0x08        # a u8-length string
 VALUE = 0x10       # a u32
@@ -467,7 +467,7 @@ def _filetime(path: Path) -> int:
 
 def _search(root: Path) -> Iterator[Path]:
     """The files under root in the order the game's search finds them for the
-    pattern `>` (0x6f7e70, 0x6f8120): in each directory first every
+    pattern `>` (0x70f960, 0x70fbb0): in each directory first every
     subdirectory, recursively, then the directory's own files, each in
     FindFirstFileA's order (NTFS's: by name, case ignored)."""
     names = sorted(os.listdir(root), key=str.upper)
@@ -480,7 +480,7 @@ def _search(root: Path) -> Iterator[Path]:
 
 
 class Index:
-    """The rule 0x6f8570 applies to each name it adds, kept by name with case
+    """The rule 0x70ff60 applies to each name it adds, kept by name with case
     ignored (the index hashes and compares names that way)."""
 
     def __init__(self) -> None:

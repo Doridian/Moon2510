@@ -870,7 +870,7 @@ HEAP = range(0x00200000, 0x10000000)     # where the game's objects are allocate
 
 def inflated(path: Path) -> bytes:
     """A saved game's contents: the header's zlib stream, then the game's
-    (0x6f5d30, 0x4655d0; docs/FORMATS.md)."""
+    (0x70d810, 0x466ed0; docs/FORMATS.md)."""
     data = path.read_bytes()
     parts: list[bytes] = []
     while data:
@@ -901,7 +901,7 @@ def differing(a: bytes, b: bytes) -> tuple[int, set[int]]:
 def never_set(a: bytes, b: bytes) -> set[int]:
     """Where two saved games hold what the original never sets: a rain's or a
     snow's fields for storms and meteors (+0x28 to +0x30 of src/level.h's
-    Class_0073a9f0), which its makers (0x56e270, 0x56e3f0) copy from their
+    Class_00757fe8), which its makers (0x5702c0, 0x570430) copy from their
     stack as it was. Found in both by the kind, the strength, and the sums
     that they make of the effect's times."""
     def effect(data: bytes, at: int) -> bool:

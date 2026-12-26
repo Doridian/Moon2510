@@ -84,7 +84,7 @@ struct Dropped {};
 static __forceinline void drop_objects(CountedObject **elements, int count, Dropped *)
 {
     for (; count; count--, elements++)
-        FUN_00497010(elements);
+        FUN_004048d0(elements);
 }
 
 // The command found from its objects' array, which is how the original's
@@ -507,7 +507,7 @@ void GameInterface::command_received(const BYTE *bytes, int size, int player)
                 UnitCommand *copy = room ? room->construct_copy(command) : 0;
                 hold(copy->target_object, message_objects.array->elements[i]);
                 part->order_command(copy, &none);
-                FUN_00497010((CountedObject **)&copy);
+                FUN_004048d0((CountedObject **)&copy);
             }
             if (none.array)
                 delete_object_array(&none.array);

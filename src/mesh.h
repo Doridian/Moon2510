@@ -35,14 +35,14 @@ public:
 
 // What a texture has besides, never filled in: elements with a block and
 // images of their own
-struct Type_0061b330 {
+struct Type_005f8c50 {
     void destruct();                    // the destructor
 
     BYTE *field_0;
 };
 struct AnimatedImages {
     BYTE unknown_00[0xc];
-    Type_0061b330 field_c;
+    Type_005f8c50 field_c;
     TextureImageArray field_10;
 };
 class __declspec(novtable) AnimatedImageArray {
@@ -553,8 +553,8 @@ public:
 class FourVerticesArray {
 public:
     virtual unsigned class_bits();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int FUN_00404450(int a);
+    virtual int FUN_00404450_s2(int a);
     virtual FourVerticesArray *deleting_destructor(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

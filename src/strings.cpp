@@ -485,7 +485,7 @@ extern "C" ByteText *__stdcall join_byte_texts(ByteText *out, const ByteText *fi
 
 // --- the hash ---------------------------------------------------------------
 
-// A key's hash in the game's table of strings by key (DAT_00a66d2c: the
+// A key's hash in the game's table of strings by key (DAT_00a89d4c: the
 // language table's texts, load_language_table, and the strings kept_text keeps), case
 // blind: each character, lowercased, added to 33 times the hash so far.
 // __stdcall: the original returns with ret 4.

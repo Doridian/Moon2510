@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Where the map objects' code reads their parameters (make par-reads).
 
-A map object (Class_00730aec, 0074c3a0 in Lost Souls, and every class on it, config/classes.tsv)
+A map object (Class_0074c3a0, 0074c3a0 in Lost Souls, and every class on it, config/classes.tsv)
 keeps its parameter entry's values at +0x10 (docs/FORMATS.md, "What the
 values are"): value n is the word at +0x10's 4*n. This tool decompiles every
 function in those classes' vtables and finds each read of a value through

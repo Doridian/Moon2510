@@ -312,7 +312,7 @@ From `tools/port.py missing`:
 | the original's data | 2730 | generated |
 
 The lists go to `build/lostsouls/port/`. The unwritten ones include the
-drawing's (0x5b5b60 to 0x5f0340 in the first game), DirectPlay's side and the
+drawing's (0x5c1440 to 0x5fb430), DirectPlay's side and the
 films', so not all of them need writing.
 
 ## Decisions
@@ -483,7 +483,7 @@ the word is the address, so no code changes. In the port
 it's a handle from `port/runtime/addresses.cpp`:
 
 - one address has one handle, the same until its block is given back. The
-  game's memory release (0x71e2bc) calls `forget_address` for every block;
+  game's memory release (0x735d24) calls `forget_address` for every block;
   nearly all have no handle, which is known without the lock;
 - 20 bits are the place in the table and 11 count how often it was taken, so
   an old handle isn't mistaken for the block that came after. A place rests

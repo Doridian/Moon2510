@@ -1,3 +1,0 @@
-# Functions of config/hooks.tsv that go into it all or none (tools/hook.py checks it).
-# Columns: addresses	why
-00547ba0 00547c50 00547d50 00547e30 00561f70	00547ba0 and 00547d50 hand out the address of 00561f70, which 00547c50 and 00547e30 compare it with: ours isn't the original's

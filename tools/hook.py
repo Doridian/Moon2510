@@ -69,15 +69,7 @@ class HookError(Exception):
 
 def load_table() -> list[tuple[int, str, str]]:
     """(address, name, status) from hooks.tsv."""
-    if differ := game.pairs_differ():
-        raise HookError("the pairs differ: " + "; ".join(differ))
     return read_table(TABLE)
-
-
-def placed() -> list[tuple[int, str, str]]:
-    """The first game's table, at the addresses the pairs give its functions."""
-    rows = [(game.here(a), n, s) for a, n, s in read_table(game.FIRST / "hooks.tsv")]
-    return sorted((a, n, s) for a, n, s in rows if a is not None)
 
 
 def read_table(table: Path) -> list[tuple[int, str, str]]:
@@ -391,8 +383,7 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     if plain in named:
         return named[plain]
     # FUN_/DAT_ names (one in several of a class's slots has the slot after it),
-    # and Class_<vtable>::vftable: the class's vtable itself; LS_, LSDAT_, LSClass_
-    # the same by Lost Souls' addresses
+    # and Class_<vtable>::vftable: the class's vtable itself
     a = game.named(plain)
     return a if a is not None and fcompare.IMAGE[0] <= a < fcompare.IMAGE[1] else None
 

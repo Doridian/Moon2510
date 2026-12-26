@@ -1,6 +1,6 @@
 // The vehicles: Vehicle, and the minelayer. The others that derive from
 // Vehicle have headers of their own: builder.h, carrier.h, repair.h,
-// transporter.h and vehicle731b44.h (the harvester). A vehicle has a
+// transporter.h and harvester.h (the harvester). A vehicle has a
 // destination and an angle to end at, a route to it and the step it's in, and
 // what its script asks it for is an action from 2 to 12 (UnitAction, src/unit.h).
 //
@@ -118,7 +118,7 @@ extern "C" unsigned __int64 __stdcall find_route(int x, int y, int layer, int to
                                                  RegionArray *regions);
 
 // A vehicle. (Its virtual functions are as tools/vtable.py writes them,
-// 00732688 0073619c.)
+// 0074e1e0 00752558.)
 class Vehicle : public ScriptedUnit {
 public:
     virtual void put_down_at(Position *position, BYTE *facing, PlayerPart *part);

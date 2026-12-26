@@ -13,7 +13,7 @@ extern "C" int g_is_one_level_file;
 extern "C" int g_statistics_race;       // the interface's player's race
 extern "C" int g_statistics_lost;       // take_mission_records's lost
 extern "C" int g_all_due_next_tick;
-extern "C" int DAT_00767b38;
+extern "C" int DAT_00788cb0;
 
 extern "C" void __stdcall clear_player_from_level(int player);  // a player's things destroyed
 
@@ -32,7 +32,7 @@ extern "C" int __cdecl clear_game_state()
     g_statistics_race = 0;
     g_statistics_lost = 0;
     g_all_due_next_tick = 0;
-    DAT_00767b38 = 0;
+    DAT_00788cb0 = 0;
     return 1;
 }
 

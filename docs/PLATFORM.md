@@ -5,8 +5,7 @@ cuts it, so that phase 4 (docs/ROADMAP.md) can put SDL3 behind it. The
 drawing has its own page, docs/RENDERER.md; DirectPlay and Winsock are cut
 off as a whole (docs/SUBSYSTEMS.md, "The DirectPlay seam").
 
-Addresses are Lost Souls'. Names are `src/`'s, so a `FUN_` carries the first
-game's address and an `LS_` this one's. The calls come from
+Names are `src/`'s. The calls come from
 
 ```
 make imports                # every import, its users counted, their files

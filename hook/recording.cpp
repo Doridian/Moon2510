@@ -10,7 +10,7 @@
 //   PlayerPart::order_record_changed). The part's tick empties it (PlayerPart::carry_out_waiting_orders), so what's in it before a
 //   tick is what was put in since the last;
 // - the campaign's numbers that the globe and the mission's end leave for its
-//   next tick (start_chosen_mission, 0x572310);
+//   next tick (start_chosen_mission, 0x574290);
 // - the lines typed into the console.
 //
 // A recording starts from a saved game, the only start that's whole: loading
@@ -125,14 +125,14 @@ static int load(const char *file, int a)
     return loaded;
 }
 
-// 0x462e29, 0x465939, 0x52224b: the calls of load_game_called
+// 0x464699, 0x467229, 0x5238e4: the calls of load_game_called
 extern "C" int __stdcall probe_load(const char *file, int a)
 {
     g_reload = false;
     return load(file, a);
 }
 
-// 0x524473, 0x65597e: a campaign's start; 0x63bc7f, 0x63d05b: a game's
+// 0x525c1f, 0x665e15: a campaign's start; 0x64b3e8, 0x64c74f: a game's
 extern "C" int __stdcall probe_campaign(const char *name)
 {
     end_recording();
@@ -238,7 +238,7 @@ static void record()
         }
 }
 
-// 0x6562e3: the console's window giving it a line
+// 0x666726: the console's window giving it a line
 extern "C" int __fastcall probe_console(Console *console, int, const char *line)
 {
     if (g_on && g_out != INVALID_HANDLE_VALUE)
@@ -372,7 +372,7 @@ static void play()
     }
 }
 
-// 0x40aa06: the main thread drawing a frame
+// 0x40abf1: the main thread drawing a frame
 extern "C" void __stdcall probe_draw(int a)
 {
     static DWORD drawn;

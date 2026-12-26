@@ -9,7 +9,7 @@
 extern "C" const signed char g_way_steps_x[8];  // the ways' steps in x,
 extern "C" const signed char g_way_steps_y[8];  // and in y
 
-extern "C" const Vftable DAT_0072b394;          // CObject's: a destructor's last
+extern "C" const Vftable DAT_007463d4;          // CObject's: a destructor's last
 
 // The grounds of each kind of region, a bit for each: words one after the
 // other in the original. The third are more of the first kind's.
@@ -38,7 +38,7 @@ MapRegion *MapRegion::own_deleting_destructor(unsigned flags)
         deallocate(neighbour_ways.elements);
         neighbour_ways.elements = 0;
     }
-    set_vftable(&neighbour_ways, &DAT_0072b394);
+    set_vftable(&neighbour_ways, &DAT_007463d4);
     set_vftable(&neighbours, &RegionArray::vftable);
     if (neighbours.elements) {
         HeldRegion *element = neighbours.elements;
@@ -48,7 +48,7 @@ MapRegion *MapRegion::own_deleting_destructor(unsigned flags)
         deallocate(neighbours.elements);
         neighbours.elements = 0;
     }
-    set_vftable(&neighbours, &DAT_0072b394);
+    set_vftable(&neighbours, &DAT_007463d4);
     destruct();
     if (flags & 1)
         free_map_region(this);

@@ -15,17 +15,17 @@ describe, export, check.
   lnd.py check                   every .lnd and tile set of the game's files
                                  parsed and written back byte for byte, each
                                  .lnd's tile set found, and Tunnels.atd read
-                                 as 0x60d380 reads it, every line used
+                                 as 0x618010 reads it, every line used
                                  (make lnd-check)
 
-A .lnd is the reader's, 0x55bf50 (called by 0x468060 and 0x468bf0 once
+A .lnd is the reader's, 0x55efb0 (called by 0x469850 and 0x46a400 once
 they have the magic, the width and the height): the border, the level's
 name, its tile set (a name, or the tile set's id from version 4 on), then
 five grids of width x height points, row by row: the heights (u16), the
 tunnels (u8), the terrain (u8), the resources (u8), the map's base height
-(a word), the water (u16). The writer is 0x55c8c0. A tile set is
-0x562030's: a byte, up to 513 u16 tile keys ended by 0xffff, a texture's
-name and 8 map colours. Tunnels.atd is text, 0x60d380's.
+(a word), the water (u16). The writer is 0x55f890. A tile set is
+0x564b90's: a byte, up to 513 u16 tile keys ended by 0xffff, a texture's
+name and 8 map colours. Tunnels.atd is text, 0x618010's.
 
 The magic (`LD`, 0, version) is in the file at version 3. At version 4
 it isn't: the archive's entry holds it as its value, and the game takes
@@ -48,19 +48,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game  # noqa: E402
 import wd  # noqa: E402
 
-LND3 = 0x0300444C   # "LD", 0, 3: in the file (0x468060, 0x468bf0, 0x55d5b0)
+LND3 = 0x0300444C   # "LD", 0, 3: in the file (0x469850, 0x46a400, 0x560500)
 LND4 = 0x0400444C   # "LD", 0, 4: the archive entry's value; the tile set is an id
-TD4 = 0x04004454    # "TD", 0, 4: in the file, a name follows (0x562030)
+TD4 = 0x04004454    # "TD", 0, 4: in the file, a name follows (0x564b90)
 TD5 = 0x05004454    # "TD", 0, 5: the entry's value; its name is the entry's
-MAX_SIDE = 0x100    # 0x55bf50: sides from 1 to 256, multiples of 16
-TILES = 0x201       # 0x562030 reads at most this many entries; fewer end with END
+MAX_SIDE = 0x100    # 0x55efb0: sides from 1 to 256, multiples of 16
+TILES = 0x201       # 0x564b90 reads at most this many entries; fewer end with END
 END = 0xFFFF
-NO_TUNNEL = 0x40    # tunnels grid: below it a tunnel's kind (0x560c60); 0x55c5d0's default
-FORBIDDEN = 0x41    # tunnels grid: drawn when Graph.Tunnels.Forbidden is on (0x60d7a0), refused by 0x443ce0
-HEIGHT = 0x1FFF     # the water grid's height bits (0x56ec80, 0x612f30); the heights' range too
+NO_TUNNEL = 0x40    # tunnels grid: below it a tunnel's kind (0x5638a0); 0x55f5a0's default
+FORBIDDEN = 0x41    # tunnels grid: drawn when Graph.Tunnels.Forbidden is on (0x618430), refused by 0x445d00
+HEIGHT = 0x1FFF     # the water grid's height bits (0x570ca0, 0x61daa0); the heights' range too
 # The terrain grid's low 3 bits, by the editor's texture buttons: control
-# 0x4d8 + n selects kind n (0x6c16e0, 0x6a7890) and the brush writes it
-# (0x6b51c0); the table at 0x753bc0 pairs each control with its language key,
+# 0x4d8 + n selects kind n (0x6d8540, 0x6beaf0) and the brush writes it
+# (0x6cc2f0); a table pairs each control with its language key,
 # translateEditorTexture<name>.
 TERRAIN_KINDS = ("Soil2", "Rock1", "Rock2", "Soil1", "Grass1", "Sand1", "Sand2", "Grass2")
 
@@ -90,7 +90,7 @@ class Reader:
         return int.from_bytes(self.take(4), "little")
 
     def string(self) -> bytes:
-        """0x6ff0e0's: a u32 length, then that many bytes, no terminator."""
+        """0x717570's: a u32 length, then that many bytes, no terminator."""
         return self.take(self.u32())
 
     def done(self) -> None:
@@ -104,7 +104,7 @@ def put_string(out: bytearray, s: bytes) -> None:
 
 def magic_of(data: bytes, value: int | None, low: int, high: int) -> tuple[int, bool]:
     """The magic and whether it's in the file: an entry's value counts when
-    its high half isn't zero, as 0x468060 has it; otherwise the first word."""
+    its high half isn't zero, as 0x469850 has it; otherwise the first word."""
     if value is not None and value >> 16:
         return value, False
     if value is None and data[:4] != struct.pack("<I", low):
@@ -118,23 +118,23 @@ class Land:
     in_file: bool               # the magic is the file's first word (version 3)
     width: int
     height: int
-    border: int                 # +0x30: 0x55bf50 wants 0 <= it < width/2, height/2
+    border: int                 # +0x30: 0x55efb0 wants 0 <= it < width/2, height/2
     name: bytes                 # +0x18: a language key in the install
     tiles: bytes                # version 3: the tile set's name (string resource 0x1104, %s.dat)
     tiles_id: bytes             # version 4: the tile set's id in the index (16 bytes)
-    # The grids hold a value per point, the cells' corners (0x6abd00 takes a
+    # The grids hold a value per point, the cells' corners (0x6c2ee0 takes a
     # cell's four), in rows of 256 in memory.
-    heights: bytes = b""        # u16, into 0x99c8b8 (and 0x95c8b8): what an object put on
-                                # the surface gets as its position's height (0x4397c0, 0x498030)
-    tunnels: bytes = b""        # u8, into 0x7b00a0: below 0x40 a tunnel and its kind in
-                                # Tunnels.atd (0x560c60, 0x60d7a0); 0x40 none; 0x41 forbidden
-    terrain: bytes = b""        # u8, into 0x8780a0: bits 0-2 the kind (TERRAIN_KINDS), which
-                                # pick the tiles (0x562620); bit 3 enters the tile key too
-    resources: bytes = b""      # u8, into 0x9bc8b8: what's there to mine (0x4993f0); their
-                                # sum is the .mis header's resources (0x55eb20)
-    map_height: int = 0         # +0x28: the height the map's height colours count from (0x56a730)
-    water: bytes = b""          # u16, into 0x8180a0: bits 0-12 the water's (or lava's, by the
-                                # .mis) height, drawn where it's above the ground (0x612f30)
+    heights: bytes = b""        # u16, into 0x9bda98 (and 0x97da98): what an object put on
+                                # the surface gets as its position's height (0x43c200, 0x499600)
+    tunnels: bytes = b""        # u8, into 0x7d1280: below 0x40 a tunnel and its kind in
+                                # Tunnels.atd (0x5638a0, 0x618430); 0x40 none; 0x41 forbidden
+    terrain: bytes = b""        # u8, into 0x899280: bits 0-2 the kind (TERRAIN_KINDS), which
+                                # pick the tiles (0x565130); bit 3 enters the tile key too
+    resources: bytes = b""      # u8, into 0x9dda98: what's there to mine (0x49a860); their
+                                # sum is the .mis header's resources (0x561980)
+    map_height: int = 0         # +0x28: the height the map's height colours count from (0x56ce70)
+    water: bytes = b""          # u16, into 0x839280: bits 0-12 the water's (or lava's, by the
+                                # .mis) height, drawn where it's above the ground (0x61daa0)
 
     @property
     def version(self) -> int:
@@ -164,15 +164,15 @@ class Land:
 def parse_lnd(data: bytes, value: int | None = None, what: str = ".lnd") -> Land:
     magic, in_file = magic_of(data, value, LND3, LND4)
     if magic not in (LND3, LND4):
-        raise FormatError(f"{what}: magic {magic:#x}, not a .lnd's (0x468060 wants {LND3:#x} or {LND4:#x})")
+        raise FormatError(f"{what}: magic {magic:#x}, not a .lnd's (0x469850 wants {LND3:#x} or {LND4:#x})")
     r = Reader(data, what)
     if in_file:
         r.u32()
     w, h, border = r.u32(), r.u32(), r.u32()
     if not (0 < w <= MAX_SIDE and 0 < h <= MAX_SIDE and w % 16 == 0 and h % 16 == 0):
-        raise FormatError(f"{what}: {w} x {h}, which 0x55bf50 refuses")
+        raise FormatError(f"{what}: {w} x {h}, which 0x55efb0 refuses")
     if not 0 <= border < min(w, h) // 2:
-        raise FormatError(f"{what}: border {border}, which 0x55bf50 refuses")
+        raise FormatError(f"{what}: border {border}, which 0x55efb0 refuses")
     name = r.string()
     tiles, tiles_id = (b"", r.take(16)) if magic >> 24 == 4 else (r.string(), b"")
     n = w * h
@@ -189,12 +189,12 @@ class TileSet:
     magic: int
     in_file: bool               # version 4: the magic and the name are in the file
     name: bytes                 # version 4's string; version 5 takes the entry's name
-    first: int                  # 0x78b098: picks a pair of words at 0x73a8d0, between which
-                                # 0x568340 moves with the world tick's low 14 bits
-    keys: list[int] = field(default_factory=list)   # tile n's key (tile_key); 0x562030 hashes them
+    first: int                  # 0x7ac27c: picks a pair of words at 0x757ec8, between which
+                                # 0x56ab90 moves with the world tick's low 14 bits
+    keys: list[int] = field(default_factory=list)   # tile n's key (tile_key); 0x564b90 hashes them
     texture: bytes = b""        # a name for string resource 0x1103 (%s.tex): image n is tile n
-    colours: bytes = b""        # 8 x 4 bytes, into 0x78b074: the map's colour of each terrain
-                                # kind (0x56a730), the bytes summed one by one, the last 0xff
+    colours: bytes = b""        # 8 x 4 bytes, into 0x7ac258: the map's colour of each terrain
+                                # kind (0x56ce70), the bytes summed one by one, the last 0xff
 
     def pack(self) -> bytes:
         out = bytearray()
@@ -212,7 +212,7 @@ class TileSet:
 def parse_dat(data: bytes, value: int | None = None, what: str = "tile set") -> TileSet:
     magic, in_file = magic_of(data, value, TD4, TD5)
     if magic not in (TD4, TD5):
-        raise FormatError(f"{what}: magic {magic:#x}, not a tile set's (0x562030 wants {TD4:#x} or {TD5:#x})")
+        raise FormatError(f"{what}: magic {magic:#x}, not a tile set's (0x564b90 wants {TD4:#x} or {TD5:#x})")
     r = Reader(data, what)
     name = b""
     if in_file:
@@ -243,9 +243,9 @@ def guid(b: bytes) -> str:
 
 
 def tile_key(corners: tuple[int, int, int, int], flag: bool) -> int:
-    """0x562620's key for a cell: its corners' terrain kinds, (x, y) first
+    """0x565130's key for a cell: its corners' terrain kinds, (x, y) first
     and then round by (x+1, y), (x+1, y+1), (x, y+1), 3 bits each from bit 9
-    down, and 0x1000 for the flag (the first corner's bit 3, as 0x6abd00
+    down, and 0x1000 for the flag (the first corner's bit 3, as 0x6c2ee0
     passes it)."""
     k = 0
     for c in corners:
@@ -254,7 +254,7 @@ def tile_key(corners: tuple[int, int, int, int], flag: bool) -> int:
 
 
 def canonical(key: int) -> tuple[int, int]:
-    """0x562790: the key turned to its least form among the four turns of
+    """0x5652a0: the key turned to its least form among the four turns of
     its corners and the four of their mirror image, and how: bits 0-1 the
     turn, bit 2 the mirror."""
     def turns(v: int) -> Iterator[int]:
@@ -273,7 +273,7 @@ def canonical(key: int) -> tuple[int, int]:
 
 
 class Tiles:
-    """0x562030's hash of a tile set: each key's least form to the tiles that
+    """0x564b90's hash of a tile set: each key's least form to the tiles that
     have it, each with how its own key was turned (its bits 9-11)."""
     def __init__(self, t: TileSet) -> None:
         self.by_key: dict[int, list[int]] = {}
@@ -282,7 +282,7 @@ class Tiles:
             self.by_key.setdefault(k, []).append(how << 9 | n)
 
     def candidates(self, key: int) -> list[int]:
-        """0x562620: the tiles for a cell's key, each as the tile's number
+        """0x565130: the tiles for a cell's key, each as the tile's number
         (bits 0-8), the quarter turns to draw it with (bits 9-10) and the
         mirror (bit 11)."""
         k, how = canonical(key)
@@ -363,7 +363,7 @@ def cmd_png(args: argparse.Namespace) -> None:
 def map_picture(land: Land, t: TileSet) -> bytes:
     """RGB rows, a pixel per point: the tile set's colour for the terrain kind,
     or blue where the water's above the ground (the game's water colour is a
-    table filled at run time, 0x78b068), shaded by the height. 0x56a730 sums
+    table filled at run time, 0x7ac24c), shaded by the height. 0x56ce70 sums
     the colours' bytes one by one; R, G, B is their order here as the data
     looks, not from the code."""
     h, w = land.u16s(land.heights), land.u16s(land.water)
@@ -381,8 +381,8 @@ def map_picture(land: Land, t: TileSet) -> bytes:
 
 def tile_picture(land: Land, t: TileSet, images: list[bytes], side: int = 8) -> tuple[int, int, bytes]:
     """RGB rows: each cell's tile, turned and mirrored, shrunk to side x side.
-    0x6abd00 (the editor's) picks one of the candidates at random, keeping
-    the one the cell has (0x91c8b8, which isn't in the file); here the
+    0x6c2ee0 (the editor's) picks one of the candidates at random, keeping
+    the one the cell has (0x93da98, which isn't in the file); here the
     cell's place picks. Which way a turn goes is the picture's guess: the
     tiles' edges meet that way."""
     tiles = Tiles(t)
@@ -405,7 +405,7 @@ def tile_picture(land: Land, t: TileSet, images: list[bytes], side: int = 8) -> 
             i = y * W + x
             corners = (c[i], c[i + 1], c[i + W + 1], c[i + W])
             cand = tiles.candidates(tile_key(corners, bool(c[i] & 8)))
-            if not cand and c[i] & 8:      # 0x6abd00 tries again without the flag
+            if not cand and c[i] & 8:      # 0x6c2ee0 tries again without the flag
                 cand = tiles.candidates(tile_key(corners, False))
             cand = [e for e in cand if (e & 0x1FF) < len(images)]
             if not cand:
@@ -457,7 +457,7 @@ def cmd_preview(args: argparse.Namespace) -> None:
 @dataclass
 class Tunnel:
     """A `Tunnel n` block of Tunnels.atd: the kind n the tunnels grid gives
-    (below 0x40, 0x60d7a0 indexes 0x9dd1a0 by it, 0xc0 bytes each)."""
+    (below 0x40, 0x618430 indexes 0x9fe348 by it, 0xc0 bytes each)."""
     kind: int
     points: dict[int, tuple[float, ...]] = field(default_factory=dict)  # `Point i, five numbers`
     light1: tuple[float, ...] | None = None     # `Light1 five numbers`, at +0x94 (+0x90: it's there)
@@ -465,12 +465,12 @@ class Tunnel:
 
 
 ATD = b"terrains\\tunnels.atd"
-ATD_KINDS = 64          # 0x9dd1a0 to 0x9e01a0, 0xc0 bytes each
-ATD_POINTS = 6          # 0x60d380 fills points 0 to 5 (of room for 8, 0x18 bytes each)
+ATD_KINDS = 64          # 0x9fe348 to 0xa01348, 0xc0 bytes each
+ATD_POINTS = 6          # 0x618010 fills points 0 to 5 (of room for 8, 0x18 bytes each)
 
 
 def parse_atd(data: bytes, what: str = "Tunnels.atd") -> list[Tunnel]:
-    """0x60d380's reading. 0x60d2f0 gives it the lines one by one, the
+    """0x618010's reading. 0x617f80 gives it the lines one by one, the
     leading blanks and trailing control characters off, skipping those that
     start with `//`. First `Tunnels` and `{`; then up to `}`, each line that
     starts with `Tunnel` opens a block (its number by atoi), `{` must follow,
@@ -519,7 +519,7 @@ def check_atd(data: bytes, what: str) -> int:
     for t in tunnels:
         for i, v in t.points.items():
             if not 0 <= i < ATD_POINTS or len(v) != 5:
-                raise SystemExit(f"lnd-check: {what}: Tunnel {t.kind}'s point {i} isn't one of 0x60d380's")
+                raise SystemExit(f"lnd-check: {what}: Tunnel {t.kind}'s point {i} isn't one of 0x618010's")
         for v in (t.light1, t.light2):
             if v is not None and len(v) != 5:
                 raise SystemExit(f"lnd-check: {what}: Tunnel {t.kind}'s light hasn't five numbers")
@@ -527,7 +527,7 @@ def check_atd(data: bytes, what: str) -> int:
     for ln in data.split(b"\n"):
         ln = ln.strip(b" \t\r")
         if ln and not ln.startswith(b"//") and not ln.startswith(keywords):
-            raise SystemExit(f"lnd-check: {what}: a line 0x60d380 passes over")
+            raise SystemExit(f"lnd-check: {what}: a line 0x618010 passes over")
     used = sum(len(t.points) + (t.light1 is not None) + (t.light2 is not None) + 3 for t in tunnels) + 3
     lines = sum(1 for ln in data.split(b"\n") if ln.strip(b" \t\r") and not ln.strip(b" \t").startswith(b"//"))
     if used != lines:
@@ -543,7 +543,7 @@ def cmd_check(args: argparse.Namespace) -> None:
         if t.pack() != data:
             raise SystemExit(f"lnd-check: {arc}:{e.path.decode('latin-1')} doesn't write back byte for byte")
         if any(k >> 13 for k in t.keys) or len(t.keys) > 0x200:
-            raise SystemExit(f"lnd-check: {arc}:{e.path.decode('latin-1')}: a key beyond 0x562620's 13 bits, "
+            raise SystemExit(f"lnd-check: {arc}:{e.path.decode('latin-1')}: a key beyond 0x565130's 13 bits, "
                              "or more tiles than 9 bits number")
         if e.id:
             sets[e.id] = e.path.lower()
