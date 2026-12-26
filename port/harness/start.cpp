@@ -109,7 +109,7 @@ void start_frame()
     static DWORD flags;
     static int still;
     Dialog *page = g_main_menu_dialog ? g_main_menu_dialog : g_main_menu_window;
-    int number = g_panels_shown.bits >> 8 & 0xff;
+    int number = (int)(g_panels_shown.bits >> 8 & 0xff);
     if (!page || number == done || !(page->dialog_flags & DIALOG_OPEN))
         return;
     still = page->dialog_flags == flags ? still + 1 : 0;
