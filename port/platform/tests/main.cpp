@@ -25,6 +25,7 @@ static int remove_one(const char *path, const struct stat *, int, struct FTW *)
 // main DIRECTORY: where the tests make a directory of their own
 int main(int count, char **arguments)
 {
+    setvbuf(stdout, nullptr, _IOLBF, 0);        // (what's been said is seen if a test stands still)
     std::string made = std::string(count > 1 ? arguments[1] : ".") + "/platform-XXXXXX";
     if (!mkdtemp(&made[0])) {
         perror(made.c_str());

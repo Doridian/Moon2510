@@ -249,7 +249,13 @@ static void write_renderer(const Asked &asked)
     if (!asked.renderer.empty())
         write_text(Root::Player, own.c_str(), "Renderer", asked.renderer);
     Setting value;
-    bool vulkan = read_setting(Root::Player, own.c_str(), "Renderer", &value) && value.text == "vulkan";
+#ifdef __APPLE__                        // (whose OpenGL has been standing still since 2018)
+    bool vulkan = true;
+#else
+    bool vulkan = false;
+#endif
+    if (read_setting(Root::Player, own.c_str(), "Renderer", &value))
+        vulkan = value.text == "vulkan";
     write_number(Root::Player, game.c_str(), "RendererType", vulkan ? 2 : 1);
 }
 

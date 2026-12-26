@@ -74,11 +74,16 @@ jobs:
           compression-level: 0
           retention-days: 30
       - name: The platform layer's tests
+        timeout-minutes: 8
         if: '!cancelled()'
         run: |
           export PKG_CONFIG_PATH=$PWD/build/mac/prefix/lib/pkgconfig CPATH=$PWD/build/mac/prefix/include
-          python3 -I tools/platform_check.py --cxx clang++
+          python3 -I tools/platform_check.py --cxx clang++ &
+          for i in $(seq 1 60); do sleep 5; kill -0 $! 2>/dev/null || break; done
+          if kill -0 $! 2>/dev/null; then sample tests 2 -mayDie | head -150; kill $!; exit 1; fi
+          wait $!
       - name: The renderer's device, by MoltenVK
+        timeout-minutes: 5
         if: '!cancelled()'
         run: |
           export PKG_CONFIG_PATH=$PWD/build/mac/prefix/lib/pkgconfig CPATH=$PWD/build/mac/prefix/include
