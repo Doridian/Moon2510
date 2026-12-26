@@ -19,8 +19,8 @@ Always: `make selftest typecheck lint`. Then by what changed:
 | the build, `flake.nix`, CI | a build from nothing (`MOON_CACHE=off`), `make port-facts-check`; the AppImage if it's concerned |
 
 - **Independent checks run side by side**, heavy ones under `nice -n 10`. A long one is split (games, seeds) rather than left out.
-- **What needs nothing of the game** can run on another machine: the port's build, selftest, `hub-check`, `platform-check`, `turns-check`, `setup-check`, `same-check`, `queuecheck`, linters, fuzzing. See CLAUDE.md, "Heavy work".
-- **What needs VC6 or Wine** runs where they are: `compare`, `equivcheck`, `late-check`, `frames-check`, the replays through the hook DLL. So does what needs the game's files or its traces, unless their owner has allowed them for another machine by name: then see "The native replays on another machine".
+- **What needs nothing of the game** can run on another machine: the port's build, selftest, `hub-check`, `platform-check`, `turns-check`, `setup-check`, `queuecheck`, linters, fuzzing. See CLAUDE.md, "Heavy work".
+- **What needs VC6 or Wine** runs where they are: `compare`, `equivcheck`, `late-check`, `frames-check`, the replays through the hook DLL. So does what needs the game's files or its traces (the native replays, `same-check`, `net-check`), unless their owner has allowed them for another machine by name: then see "The native replays on another machine".
 - **A difference is explained, not tolerated.** Find its cause before anything is loosened. Try the check on the version before: it may have been there.
 - Make sure the check can fail: with the mend taken out, it has to.
 - **Report** what ran with its numbers (ticks, games), and what didn't run or wasn't reached, by name.
