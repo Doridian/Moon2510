@@ -159,10 +159,10 @@ port-facts-check:
 	$(PY) tools/port_facts.py check
 
 # the recorded games by the native build, against the original's traces (docs/REPLAY.md;
-# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
+# or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG; J=8: at a time; FAST=1: a first answer): docs/PORT.md, "The replay"
 port-replay:
 	$(PY) tools/port.py link --harness --again
-	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+	$(PY) tools/port_replay.py -j $(or $(J),8) $(if $(FAST),--fast) $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
 
 # the vtables' slots as declared against the functions there; and names declared differently in two files
 port-slots:

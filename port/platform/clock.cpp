@@ -14,11 +14,21 @@ Waiting &waiting()
     return all;
 }
 
+static int g_times = 1;                 // clock_speed's
+
+void clock_speed(int times)
+{
+    if (times > 0)
+        g_times = times;
+}
+
+int clock_times() { return g_times; }
+
 static int64_t real_now()
 {
     using namespace std::chrono;
     static const steady_clock::time_point start = steady_clock::now();
-    return duration_cast<nanoseconds>(steady_clock::now() - start).count() / (1000000000 / CLOCK_RATE);
+    return duration_cast<nanoseconds>(steady_clock::now() - start).count() / (1000000000 / CLOCK_RATE) * g_times;
 }
 
 int64_t clock_locked(const Waiting &all)
