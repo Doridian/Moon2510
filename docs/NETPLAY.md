@@ -557,8 +557,8 @@ vehicles attack each other, and the other has to find and destroy the last.
 `tools/net_pages.py` clicks through the menu's pages with two programs: every wrong
 invite, a good one, long ones, one changed by single keys, a guest that leaves before its
 page's first tick, a player put out, the new invite, the host that leaves, a guest that
-stands still for 45 seconds. `--shots DIR` takes pictures; `--card --renderer vulkan` has
-Vulkan draw them. There every session listens on 127.0.0.1, also with other computers
+stands still for 45 seconds. `--shots DIR` takes pictures, for which
+it needs a graphics card. There every session listens on 127.0.0.1, also with other computers
 allowed on the page.
 
 **Whether it can fail** is a check of its own: `--cheat N` has program N give its

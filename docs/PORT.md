@@ -990,7 +990,7 @@ make port-replay GAME=skirmish ORIGINAL=DIR SHOT=scratch/end.png
 
 The original's traces are kept outside the repository and can't be made again
 (docs/REPLAY.md, "The original's traces"). They were played with its OpenGL
-renderer, which is the port's: what's under the mouse is the renderer's answer, and
+renderer, whose arithmetic is the port's: what's under the mouse is the renderer's answer, and
 the original's Direct3D and OpenGL don't always give the same one. Both sides play at
 the same `--speed`, too: the pinned clock's step follows it, and seeds the shaking of the view.
 The speed of each trace is in a file beside it (`G.original.trace.speed`), and
@@ -1009,10 +1009,11 @@ the menus by itself (`MOON_START`, `port/harness/start.cpp`): each page is told
 what a click on its button tells it, so that a game is set up by the same code.
 That takes a second, where the mouse takes about one minute. `goals` and `mouse` are
 started with the mouse all the same. Where only the traces are asked for, the
-program's clock and what it sleeps run 16 times as fast (`MOON_CLOCK`), and a
-game without input draws a picture a second (`MOON_DRAWN`) and none between two
-(`MOON_BETWEEN=0`). With pictures, a graphics card, Vulkan, options or a build of
-its own (`--program`) it draws as always.
+program draws nothing (`MOON_DRAW_NOTHING`, `port/render/nothing.cpp`), its clock
+and what it sleeps run 16 times as fast (`MOON_CLOCK`), and a
+game without input has a frame a second (`MOON_DRAWN`) and none between two
+(`MOON_BETWEEN=0`). With pictures, `--card`, options or a build of
+its own (`--program`) it draws as always, on the graphics card.
 
 A game is played as far as the original's trace goes, and its windows'.
 
@@ -1067,18 +1068,11 @@ tables already had (each was a difference or a crash in one of these games):
 
 ### The pictures
 
-`tools/port_replay.py --game skirmish --speed 4 --ticks 1800 --frames TICKS DIR`
-records frames (`port/harness/play/frames.cpp`), as the original's were with the same
-code, and `tools/frames.py diff` compares the two: every OpenGL
-call with its arguments, the vertices, colours and textures, and the picture.
-Five frames of the skirmish are the original's: all 6,400 to 6,900 records of
-each, and every pixel. The window has 8 samples a pixel for that
-(`MOON_SAMPLES=8`): Wine gives the original such a format, though the game
-asks for none. Without it 0.4% of the pixels differ, most in two rows where
-the terrain's pieces meet. A player's window has none unless `MOON_SAMPLES`
-says so.
+The port's renderer by OpenGL drew five frames of the skirmish as the original's:
+all 6,400 to 6,900 calls of each, and every pixel (December 2026, docs/REPLAY.md,
+"Pictures"). Vulkan's was then compared with that one ("Vulkan").
 
-**What's played isn't quite that picture.** The original lays its interface
+**What's played isn't quite the original's picture.** The original lays its interface
 out for Direct3D, whose pixels' middles are at whole numbers. OpenGL's are half
 a pixel further, and at its start the original measures, by drawing a picture and
 reading it back, what to add to the edges (0x609ed0): nothing by Direct3D, half a pixel less
@@ -1088,7 +1082,7 @@ edges on the options' buttons. The port draws where Direct3D does and
 measures nothing (`PIXEL_MIDDLE` in `src/opengl.cpp`), so that every driver gives the
 same. The menus and the panel are then the original Direct3D's to a few levels
 of colour. `MOON_ORIGINAL_PIXELS=1` gives the original's OpenGL picture,
-to compare with it; `--frames` sets it.
+to compare with it.
 
 **The fog is Direct3D's too.** The game works out each cell's fog whatever
 draws, but the original's OpenGL doesn't draw it and says so, and the game then
@@ -1110,8 +1104,7 @@ Graphics. It's only in the picture: nothing that's played reads it.
   bed turns black too soon where the sun is low or behind a slope.
 
 `MOON_ORIGINAL_LOOK=1` leaves both as they were, to compare (`original_look`,
-`src/port.h`), and `MOON_ORIGINAL_PIXELS=1` does too, so `--frames` compares with the
-original as before.
+`src/port.h`), and `MOON_ORIGINAL_PIXELS=1` does too.
 
 **Textures get smaller as Direct3D's do.** The original's OpenGL uploads each
 texture's smaller levels and never looks at them, so what's drawn smaller than
@@ -1259,10 +1252,9 @@ log, `vulkan check: ...`. `MOON_LOSE_DEVICE=N` loses the card with the Nth frame
 `MOON_VULKAN_MEMORY=N` leaves N MB for textures, and
 `MOON_VULKAN_LIBRARY=FILE` looks for another library.
 
-`tools/port_replay.py --renderer vulkan` plays its games so, always with
-those layers, and fails on whatever they say. `--card` is needed for the
-picture to be shown at all: in a gamescope without a screen, on the graphics
-card, where OpenGL's can be made too. `--pictures DIR --scene NAME,...` makes
+`tools/port_replay.py --card` has its games drawn, always with
+those layers, and fails on whatever they say: in a gamescope without a screen, on
+the graphics card. `--pictures DIR --scene NAME,...` makes
 the pictures of `tools/frames.py`'s scenes, and `tools/frames.py pictures A B`
 says what differs between two such directories.
 

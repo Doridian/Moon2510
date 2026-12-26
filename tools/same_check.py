@@ -250,7 +250,7 @@ def main() -> int:
     ap.add_argument("--shots", type=Path)
     ap.add_argument("--place", default="same")
     args = ap.parse_args()
-    netplay.PLACE = args.place
+    netplay.PLACE, netplay.CARD = args.place, args.shots is not None
     netplay.OUT.mkdir(parents=True, exist_ok=True)
     heavy.take("same-check", 2 * heavy.GAME)
     files, bad = Files(), 0

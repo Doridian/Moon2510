@@ -4,7 +4,7 @@
 #include <windows.h>
 #include "trace.h"
 #include "orders.h"
-#include "frames.h"
+#include "pins.h"
 #include "input.h"
 #include "recording.h"
 #include "world.h"
@@ -324,9 +324,9 @@ extern "C" int probe_world_tick(unsigned flags)
     if (!orders_before_tick())
         return 0;
     recording_before_tick();
-    frames_before_tick();
+    pins_before_tick();
     int result = tick_world(flags);
-    frames_after_tick();
+    pins_after_tick();
     TickRecord r;
     r.worldTicks = g_world_tick;
     r.otherTicks = g_menu_ticks;
