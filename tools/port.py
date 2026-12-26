@@ -146,7 +146,7 @@ QUIET = ["headless/ask.cpp", "headless/sound.cpp"]
 # game, and play/, which gives orders and input and writes traces. What the linker
 # sends to a probe
 HARNESS = ["port/harness/*.cpp", "port/harness/play/*.cpp"]
-PROBED = ["FUN_0046ae20", "FUN_00668880", "FUN_005e2760", "FUN_00684270", "FUN_0070aa60", "GetProcAddress"]
+PROBED = ["FUN_0046ae20", "FUN_00668880", "FUN_005e2760", "FUN_00684270", "FUN_0070aa60"]
 # Commands that units get, which port/harness/proper.cpp sees (MOON_CHECK_ORDERS)
 UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
                for owner in ("ScriptedUnit", "Building", "UnitList", "Transport")]

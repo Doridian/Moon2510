@@ -251,9 +251,15 @@ void forget_textures()
 }
 
 bool card_needed;                       // not one that's a program
+bool draws_nothing;                     // for a test (nothing.cpp)
 
 bool open_device()
 {
+    if (draws_nothing) {
+        device.reset(open_nothing());
+        log_line("nothing is drawn, as asked");
+        return true;
+    }
     std::string why;
     device.reset(open_vulkan(&why, card_needed));
     if (device)
@@ -683,7 +689,8 @@ void test_depth(int on) { state.tests_depth = on != 0; }
 void dither(int) {}                     // (of 8 bits a colour nothing is to be made more)
 void set_fog(int on) { state.fogged = on != 0; }
 void set_fog_colour(const Colour *color) { memcpy(state.fog_colour, color->parts, sizeof state.fog_colour); }
-int can_draw_fog() { return 1; }
+// (the original's OpenGL couldn't, which the options' page showed when the recorded games were played)
+int can_draw_fog() { return !original_pixels(); }
 void set_gamma(float, float, float) {}                  // (nor by OpenGL: g_can_set_gamma is 0)
 
 // --- the start and the stop -----------------------------------------------------------------------------------
@@ -800,6 +807,8 @@ void render::use_options(const Options &wanted)
 }
 
 void render::need_card(bool needed) { card_needed = needed; }
+
+void render::draw_nothing() { draws_nothing = true; }
 
 int render::most_samples()
 {

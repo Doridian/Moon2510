@@ -173,7 +173,7 @@ but a slow frame then delays the ticks, which it already does.
 **The same**: ticks one by one, in the order above, with the orders given
 between the same two of them. When a tick comes, and how many frames lie
 between, is free, and the replays pin the clock to be rid of it
-(docs/REPLAY.md, "Frames").
+(docs/REPLAY.md, "Pictures").
 
 ## The input
 

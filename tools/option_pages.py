@@ -17,8 +17,8 @@ has is asked of the harness (port/harness/pages.cpp). The parts:
 - network: two programs in a network game, of which one changes its display: whether the other
   is held up, and whether their worlds stay the same
 
---card: on the graphics card in gamescope, which Vulkan needs; without it only
-OpenGL is tried.
+--card: drawn, on the graphics card in gamescope, which --shots does by itself;
+without it nothing is (port/render/nothing.cpp), and the rest is tried.
 """
 from __future__ import annotations
 
@@ -63,16 +63,13 @@ class Alone:
             raise Bad(f"no {path}: tools/port.py link --harness")
         self.display = "" if card else self.start_screen()
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
-             "MOON_GO_ON": "1", "MOON_PAGES": str(pipe), "MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1",
-             "E2150_HOOK_LOG": str(user.parent / "hook.log")}
+             "MOON_GO_ON": "1", "MOON_PAGES": str(pipe), "DISABLE_GAMESCOPE_WSI": "1",
+             **({"MOON_VULKAN_CHECK": "1"} if card else {"MOON_DRAW_NOTHING": "1"}), "E2150_HOOK_LOG": str(user.parent / "hook.log")}
         command = ["nice", "-n", "10", str(path), "--install", str(which.ORIG), *arguments]
         if card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
             command = [*port_replay.on_the_card(*size.split("x")), *command]
-        else:
-            # (and no Vulkan: a card's driver may draw on Xvfb, too)
-            e |= {"VK_DRIVER_FILES": os.devnull, "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "2"}
         with open(self.log, "ab") as log:
             self.process = subprocess.Popen(command, env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                             start_new_session=True)
@@ -101,10 +98,7 @@ class Alone:
 
     def picture(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        if self.card:
-            port_replay.window_picture(self.display, str(path))
-            return
-        subprocess.run(["import", "-window", "root", str(path)], env={**os.environ, "DISPLAY": self.display}, check=False)
+        port_replay.window_picture(self.display, str(path))
 
     def stop(self) -> None:
         # (each by its own number alone: gamescope's display goes with it, and the program with that)
@@ -233,11 +227,6 @@ def part_menu(player: Player) -> None:
     player.shot("menu")
     began = player.display()
     said(f"{player.size}: begins as {began}")
-    if not began.endswith("vulkan" if player.card else "opengl"):
-        raise Bad("a new player has Vulkan on a graphics card, and OpenGL without one")
-    if player.card:                     # the other one, for this run: there's something to change then
-        player.stop()
-        player.start("--renderer", "opengl")
     player.open()
     if not player.chosen(FRAME_LIMIT).startswith("Same as the display ("):
         raise Bad(f"a new player has the frame rate {player.chosen(FRAME_LIMIT)}")
@@ -246,18 +235,15 @@ def part_menu(player: Player) -> None:
     time.sleep(0.5)
     player.shot("sizes")
     player.click(RESOLUTION, "box")
-    if player.card:
-        player.choose_text(RENDERER, "Vulkan")
-        player.choose_text(ANTI_ALIASING, "4x")
-        player.choose_text(TEXTURE_FILTERING, "16x")
-        player.choose(TEXTURE_DETAIL, 1)
+    player.choose_text(ANTI_ALIASING, "4x")
+    player.choose_text(TEXTURE_FILTERING, "16x")
+    player.choose(TEXTURE_DETAIL, 1)
     player.choose_text(FRAME_LIMIT, "120")
     player.choose_text(RESOLUTION, "800 x 600")
     player.click(WHOLE_SCREEN, "box")
     player.shot("chosen")
     player.click(OK, "box")
-    wanted = "vulkan" if player.card else "opengl"
-    player.changed("the new display", lambda now: now.startswith("800x600 ") and now.endswith(f"whole {wanted}"))
+    player.changed("the new display", lambda now: now.startswith("800x600 ") and " whole" in now)
     player.wait("the question", lambda: question(player), 10)
     player.shot("question")
     if "Size" in player.settings():
@@ -266,17 +252,15 @@ def part_menu(player: Player) -> None:
     time.sleep(1)
     player.shot("kept")
     now = player.picture()
-    expected = {"Size": '"800x600"', "FullScreen": "1", "Frames": "120"}
-    if player.card:
-        expected |= {"Renderer": '"vulkan"', "AntiAliasing": "4", "TextureFiltering": "16", "TextureDetail": "1"}
+    expected = {"Size": '"800x600"', "FullScreen": "1", "Frames": "120",
+                "AntiAliasing": "4", "TextureFiltering": "16", "TextureDetail": "1"}
     expect(player, "the settings file", player.settings(), expected)
     player.stop()
     player.start()
     expect(player, "after a new start", player.picture(), now)
     player.open()
-    shown = [player.chosen(c) for c in (RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, RENDERER, ANTI_ALIASING, TEXTURE_FILTERING)]
-    expect(player, "the page after a new start", shown, ["800 x 600", "1", "120 fps",
-           *(["Vulkan", "4x", "16x"] if player.card else ["OpenGL", "Off", "Normal"])])
+    shown = [player.chosen(c) for c in (RESOLUTION, WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING)]
+    expect(player, "the page after a new start", shown, ["800 x 600", "1", "120 fps", "4x", "16x"])
     player.shot("after-start")
     # Nothing changed: nothing happens
     player.click(OK, "box")
@@ -383,8 +367,8 @@ def part_nonsense(player: Player) -> None:
         player.start()
         expect(player, f"with {lines}", player.display(), usual)
         player.open()
-        shown = [player.chosen(c) for c in (WHOLE_SCREEN, FRAME_LIMIT, RENDERER, ANTI_ALIASING, TEXTURE_FILTERING)]
-        expect(player, f"the page with {lines}", shown, ["0", limit, "Vulkan" if player.card else "OpenGL", "Off", "Normal"])
+        shown = [player.chosen(c) for c in (WHOLE_SCREEN, FRAME_LIMIT, ANTI_ALIASING, TEXTURE_FILTERING)]
+        expect(player, f"the page with {lines}", shown, ["0", limit, "Off", "Normal"])
         player.stop()
     ini.write_text(good)
     said(f"{player.size}: settings that can't be are as if they weren't there")
@@ -463,10 +447,8 @@ def in_game(player: Player, name: str) -> None:
     began = player.display()
     player.shot(f"{name}")
     video = 6
-    steps: list[tuple[int, str]] = [(FRAME_LIMIT, "120")]
-    if player.card:
-        steps += [(RENDERER, "Vulkan"), (ANTI_ALIASING, "4x"), (TEXTURE_FILTERING, "16x"), (TEXTURE_DETAIL, "High"),
-                  (ANTI_ALIASING, "8x"), (ANTI_ALIASING, "Off"), (RENDERER, "OpenGL"), (RENDERER, "Vulkan")]
+    steps = [(FRAME_LIMIT, "120"), (ANTI_ALIASING, "4x"), (TEXTURE_FILTERING, "16x"), (TEXTURE_DETAIL, "High"),
+             (ANTI_ALIASING, "8x"), (ANTI_ALIASING, "Off")]
     for control, text in steps:
         open_tab(player, video, RESOLUTION)
         player.shot(f"{name}-video")
@@ -616,11 +598,9 @@ def in_network(player: Player, watch: Watch) -> None:
     player.speed = 0.0
     video = player.ask_tabs() - 1
     change("another frame rate", FRAME_LIMIT, "120", None)
-    if player.card:
-        change("Vulkan", RENDERER, "Vulkan", YES)
-        change("anti-aliasing", ANTI_ALIASING, "8x", None)
-        change("filtering", TEXTURE_FILTERING, "16x", None)
-        change("texture detail", TEXTURE_DETAIL, "High", None)
+    change("anti-aliasing", ANTI_ALIASING, "8x", None)
+    change("filtering", TEXTURE_FILTERING, "16x", None)
+    change("texture detail", TEXTURE_DETAIL, "High", None)
     other = "800 x 600" if player.size != "800x600" else "640 x 480"
     change("another size, back by itself", RESOLUTION, other, 0)
     change("another size, kept", RESOLUTION, other, YES)
@@ -772,7 +752,7 @@ def main() -> int:
     args = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))   # (timeout's: what it started ends with it)
     for size in args.size.split(","):
-        player = Player(size, args.card, args.shots)
+        player = Player(size, args.card or args.shots is not None, args.shots)
         try:
             for part in args.only.split(","):
                 PARTS[part](player)

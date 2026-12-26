@@ -1363,7 +1363,7 @@ on random inputs, and all results are the same bit for bit. VC6 adds the
 terms of one long sum in an order of its own; where that changed the last
 bit, the sum is written as a statement for each term.
 
-The game computes at 53 bits (see "Frames"), so where the original rounds a
+The game computes at 53 bits (docs/REPLAY.md, "Pictures"), so where the original rounds a
 value to a float in memory matters: a point can be off by 0.02 of a
 coordinate where its terms cancel. The cells in sight (0x614a90, 0x614fd0) and
 the points on the screen (0x61d750, 0x61fb10) say it in the source. What the
@@ -1690,7 +1690,7 @@ A last bit shows: while the farthest depth 0x614a90 keeps was off by one, the
 mission's ground had other vertices, and about 1200 pixels differed by 1 or 2
 of 255.
 
-Not called in any of those games, nor in the scenes since ("Frames" above):
+Not called in any of those games, nor in the scenes since (docs/REPLAY.md, "Pictures"):
 0x5fba50 (the stop), 0x5fc270, 0x5fc890, 0x600010, 0x600040, 0x601fa0, 0x602020
 and 0x602050. Six of them match, and the two equivalents (0x5fc270, 0x602050),
 as 0x5fe1e0, 0x602ea0 and 0x603550, which the scenes call, were run

@@ -22,5 +22,6 @@ $P stop --name mine
 - The player's directory is new each time. For somebody's settings or saved games give a copy's source with `--player DIR`.
 - Always `stop`. Never start the game on the display of the person at the machine unless they asked for it.
 - Pictures show the game: they stay out of the repository, issues and pull requests.
+- It's drawn by the graphics card, in a gamescope of its own that no screen shows (`DISABLE_GAMESCOPE_WSI` is set).
 - Wayland, a window manager, real sound and the display's true frame rate aren't covered: say so.
 - A game that has to be the same to the tick is proven by a replay, not by looking: skill `prove-change`.

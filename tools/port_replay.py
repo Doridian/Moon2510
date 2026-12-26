@@ -3,14 +3,13 @@
 "The replay"), against the original's own traces.
 
   port_replay.py --pictures DIR [--scene NAME,...] [--program PATH]
-                 [--renderer opengl|vulkan] [--card] [--size WxH] [--options=TEXT]
+                 [--size WxH] [--options=TEXT]
                     the frames of tools/frames.py's scenes ("base": the
-                    skirmish's own) as pictures, DIR/SCENE/TICK.bmp, by either
-                    renderer, each scene's trace beside them; frames.py pictures compares two such directories
+                    skirmish's own) as pictures, DIR/SCENE/TICK.bmp, each
+                    scene's trace beside them; frames.py pictures compares two such directories
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
                  [--program PATH] [--compare] [--shot PNG]
-                 [--frames TICK,... DIR] [--recording DIR] [--play-original]
-                 [--renderer opengl|vulkan] [--card] [--size WxH] [--options=TEXT]
+                 [--recording DIR] [--card] [--size WxH] [--options=TEXT]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -24,20 +23,16 @@
                     is in G.original.trace.speed; without that it isn't played. --shot: the screen at the end.
                     --program: another build than port.py's usual (link
                     --sanitize)
-                    --frames: the frames of these ticks into DIR, TICK.gl and
-                    TICK.bmp, pinned and with the camera as tools/frames.py
-                    has them, whose diff compares them
                     -j N: so many games at a time, each in a run of its own
                     --fast: for a first answer; what counts before a merge is the run
                     without it. The program goes through the menus by itself
                     (port/harness/start.cpp), by the same pages, but in BY_MOUSE's games;
-                    and where nothing but the traces is asked for, its clock runs CLOCK times
-                    as fast, and a game without input draws a picture a second
-                    --renderer: what draws (docs/PORT.md, "Vulkan"). Vulkan is
-                    always checked by its validation layers, and what they say
-                    fails the game. --card: on the graphics card, OpenGL too,
-                    in a gamescope that no screen shows; without it OpenGL is
-                    Mesa's, and Vulkan's pictures are shown nowhere
+                    and where nothing but the traces is asked for, nothing is drawn
+                    (port/render/nothing.cpp), which needs no graphics card, its clock
+                    runs CLOCK times as fast, and a game without input has a frame a second
+                    --card: drawn all the same. What's drawn is by the graphics
+                    card, in a gamescope that no screen shows, always checked by
+                    Vulkan's validation layers, and what they say fails the game
                     --options: the picture's, as the program takes them,
                     --options='--anti-aliasing 4'
                     --own-pictures: this directory's PNG files as the player's
@@ -50,8 +45,8 @@
 
 The program is tools/port.py link --harness: ours, with the harness's
 trace and orders in it (port/harness/). Its settings, its players and its saved games are
-in build/lostsouls/run-native/ ($E2150_RUN: another name, which its traces get too, G.NAME.trace), new each time. It needs Xvfb, xdotool and
-ImageMagick, and Mesa's OpenGL, which draws without a card.
+in build/lostsouls/run-native/ ($E2150_RUN: another name, which its traces get too, G.NAME.trace), new each time. It needs Xvfb, and where
+something is drawn gamescope, xdotool, ImageMagick and a graphics card with Vulkan.
 """
 from __future__ import annotations
 
@@ -123,13 +118,12 @@ class Native:
     display = ""
     path = PROGRAM
     shot: str | None = None
-    frames: tuple[str, str] | None = None
     recorded: Path | None = None
-    renderer = "opengl"
     own_pictures: Path | None = None    # to be the player's Pictures
     own_sounds: Path | None = None      # to be the player's Sounds
     options: list[str] = []             # the picture's, as the program takes them
-    card = False
+    asks_card = False                   # --card
+    card = False                        # whether this game is drawn, on the graphics card
     size = "1024x768"
     pictures: tuple[str, str, Path] | None = None     # the ticks, the camera, and where to
 
@@ -145,6 +139,8 @@ class Native:
     def start(self, *args: str) -> None:
         self.stop()
         given = dict(zip(args, args[1:]))
+        # the menus gone through with the mouse are looked at
+        self.card = self.is_seen() or not ("--start" in given or self.recorded)
         directory = replay.run_dir()
         # the lines for the game's console, which replay.input_args has put there
         lines = {f.name: f.read_bytes() for f in directory.glob("*.con")} if "--input" in given else {}
@@ -168,18 +164,15 @@ class Native:
         e = {**os.environ, "DISPLAY": self.display, "WAYLAND_DISPLAY": "", "SDL_VIDEO_DRIVER": "x11", "MOON_USER": str(user),
              "E2150_TRACE": given["--trace"], "E2150_HOOK_LOG": str(directory / "hook.log"),
              "E2150_SPEED": given.get("--speed", "1"), "MOON_GO_ON": "1"}
-        if not self.card:
-            e |= {"LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa"}
-        if self.renderer == "vulkan":
-            # (gamescope's layer adds an extension to the program's device without
-            # what that needs, which the validation layers would hold against us)
-            e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"}
+        # (gamescope's layer adds an extension to the program's device without
+        # what that needs, which the validation layers would hold against us)
+        e |= {"MOON_VULKAN_CHECK": "1", "DISABLE_GAMESCOPE_WSI": "1"} if self.card else {"MOON_DRAW_NOTHING": "1"}
         if start := given.get("--start"):
             e["MOON_START"] = start
-            if self.only_plays():
+            if not self.card:
                 e["MOON_CLOCK"] = CLOCK
                 if "--input" not in given:
-                    e |= {"MOON_DRAWN": DRAWN, "MOON_BETWEEN": "0"}      # and no pictures between two frames
+                    e |= {"MOON_DRAWN": DRAWN, "MOON_BETWEEN": "0"}      # and none between two frames
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
@@ -191,14 +184,8 @@ class Native:
                   "MOON_ORIGINAL_MINIMAP": "1"}
             if not self.pictures:
                 # What the windows show is hashed: without what the port adds there, its version in the
-                # main menu and the fog that its renderers have, on the options' page
+                # main menu and the fog that its renderer has, on the options' page
                 e["MOON_ORIGINAL_PIXELS"] = "1"
-        if self.frames:
-            (user / "frames").mkdir()
-            e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": "U:\\frames",
-                  "E2150_FRAMES_PIN": "clock,pace", "E2150_CAMERA": frames.CAMERA,
-                  "MOON_ORIGINAL_PIXELS": "1",  # not the port's own (src/opengl.cpp)
-                  "MOON_SAMPLES": os.environ.get("MOON_SAMPLES", "8")}     # what Wine gives the original
         if self.pictures:
             ticks, camera, to = self.pictures
             to.mkdir(parents=True, exist_ok=True)
@@ -210,7 +197,7 @@ class Native:
             shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
             e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
         command = ["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(self.path), "--install", str(which.ORIG),
-                   "--size", self.size, "--window", "--renderer", self.renderer, *self.options]
+                   "--size", self.size, "--window", "--renderer", "vulkan", *self.options]
         if self.card:
             for screen in ("DISPLAY", "WAYLAND_DISPLAY"):       # it has none of ours
                 e.pop(screen)
@@ -221,11 +208,11 @@ class Native:
         if self.card:
             self.display = self.display_made()
 
-    def only_plays(self) -> bool:
-        """Whether nobody asks for what's drawn: the ticks can go as fast as they
-        like then. A build of its own (--program) may be there to find faults in the drawing."""
-        return not (self.frames or self.pictures or self.own_pictures or self.shot or self.card or self.options
-                    or self.renderer != "opengl" or self.path != PROGRAM.resolve())
+    def is_seen(self) -> bool:
+        """Whether somebody asks for what's drawn; else the ticks can go as fast as they
+        like. A build of its own (--program) may be there to find faults in the drawing."""
+        return bool(self.asks_card or self.pictures or self.own_pictures or self.shot or self.options
+                    or self.path != PROGRAM.resolve())
 
     def start_screen(self) -> None:
         r, w = os.pipe()
@@ -309,11 +296,6 @@ class Native:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
                     os.killpg(ours, signal.SIGKILL) if ours else process.kill()
-        if self.frames and self.program:
-            to = Path(self.frames[1])
-            to.mkdir(parents=True, exist_ok=True)
-            for f in (replay.run_dir() / "out" / "frames").iterdir():
-                shutil.copyfile(f, to / f.name)
         self.program = self.screen = None
 
 
@@ -327,9 +309,9 @@ def unwritten() -> None:
 
 
 def drawn_wrong(native: Native) -> int:
-    """Whether the renderer that was asked for didn't draw, or drew what the
-    validation layers have something to say of; and says so."""
-    if native.renderer != "vulkan":
+    """Whether a game that was to be drawn wasn't, or the validation layers have
+    something to say of how; and says so."""
+    if not native.card:
         return 0
     text = (replay.run_dir() / "log.txt").read_text(errors="replace").splitlines()
     said = [line for line in text if "vulkan check: " in line]
@@ -338,7 +320,7 @@ def drawn_wrong(native: Native) -> int:
     checked = any("Vulkan draws, checked" in line for line in text)
     if not checked:
         print("port_replay: Vulkan didn't draw, or not checked: " + " / ".join(
-            line for line in text if "ulkan" in line or "OpenGL" in line))
+            line for line in text if "ulkan" in line))
     print(f"port_replay: the validation layers said {len(said)} things")
     return int(bool(said) or not checked)
 
@@ -548,9 +530,7 @@ def main() -> int:
     ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
-    ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
     ap.add_argument("--recording", type=Path)
-    ap.add_argument("--renderer", choices=("opengl", "vulkan"), default="opengl")
     ap.add_argument("--options", default="", metavar="TEXT",
                     help="the picture's options as the program takes them, --options='--anti-aliasing 4'")
     ap.add_argument("--own-pictures", type=Path, metavar="DIR")
@@ -566,12 +546,11 @@ def main() -> int:
         return side_by_side(games, args.jobs)
     native = Native()
     native.shot = args.shot
-    native.renderer, native.card, native.size = args.renderer, args.card, args.size
+    native.asks_card, native.size = args.card, args.size
     native.options = args.options.split()
     native.own_pictures = args.own_pictures
     native.own_sounds = args.own_sounds
     native.path = (args.program or PROGRAM).resolve()
-    native.frames = tuple(args.frames) if args.frames else None
     if args.fast:
         replay.START_ITSELF[:] = [g for g in replay.GAMES if g not in BY_MOUSE]
     OUT.mkdir(parents=True, exist_ok=True)
