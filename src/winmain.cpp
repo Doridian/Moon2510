@@ -20,6 +20,9 @@
 #include "screen.h"
 #include "turns.h"
 #include "playing.h"
+#ifdef PORT
+#include "../port/runtime/smooth.h"
+#endif
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM, LPARAM);
 
@@ -176,10 +179,7 @@ static __forceinline int end_ticks()
 }
 
 #ifdef PORT
-void moon_random_frame();               // port/runtime/: a frame starts,
-int moon_draw_between(int left);        // and more of them before the next
-void moon_show_later(bool later);       // port/platform/: what's drawn is shown
-void moon_show();                       // only by this
+void moon_show();                       // port/platform/: what's drawn is shown
 void moon_tell_given_up();              // a save that failed
 void moon_net_frame();                  // port/net/: a network game's connection
 void moon_turns_frame();                // port/runtime/: what its thread leaves to be shown
@@ -209,13 +209,16 @@ extern "C" void run_frames()
         moon_net_frame();
         moon_turns_frame();
         moon_display_frame();
+        moon_frame_begins();
 #endif
         move_pushed_cameras();
 #ifdef PORT
-        moon_random_frame();
-        moon_show_later(true);
+        moon_frame_placed();
 #endif
         draw_screen(0);
+#ifdef PORT
+        moon_frame_over();
+#endif
         if (is_set(g_tick_thread_end) || !is_set(g_not_paused_event))
             play_frame_sounds(0);
         __int64 next = g_next_tick_time;

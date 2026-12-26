@@ -136,8 +136,8 @@ says which).
   Without a size the picture is nine tenths of the monitor each way, in its
   shape, or all of it over the whole screen; the monitor is the one the window
   comes up on. The window can be made any size: the picture keeps its own, and
-  is drawn as large as fits. Without a frame rate it's the monitor's, in steps of 20
-  and at least 60, also when the window goes to another monitor. The pictures behind the menus are made for 4:3:
+  is drawn as large as fits. Without a frame rate it's the monitor's, also when
+  the window goes to another one. The pictures behind the menus are made for 4:3:
   on a wider screen their lower part is cut off (`background.cpp`).
 - The keys page finds commands by a part of their name or by a key's name in
   its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
@@ -147,11 +147,9 @@ says which).
   is pressed in the window, and alt and tab does too. It moves as far as the
   desktop's does (the original goes by the picture's width). Closing the
   window ends the game.
-- There are 60 frames a second or more: the original's 20, which it counts in many
-  places (panels that slide, marks that blink, water, rain, how fast the mouse
-  turns a view), and at 60 two between each two of them that only show the cameras
-  and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
-  without those.
+- There are as many frames a second as the monitor shows. `--frames N` is another
+  number, 20 to 240, 0 the monitor's again; 20 are the original's own frames. How
+  it's done is below ("The frames between").
 - Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
   to it). Without a device the game is silent.
 - What isn't there yet is said, and the game goes on: films are skipped, and a function that
@@ -162,7 +160,50 @@ says which).
   the terminal (SIGQUIT) writes where each thread is, and ends it.
 - For tests: `MOON_PACE=10` says the frames and ticks a second every ten
   seconds, `MOON_BETWEEN=2` draws as many frames between whatever the clock
-  says, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
+  says, `MOON_FRAME_LOG=FILE` writes where the windows, the pointer, the camera,
+  vehicles and shots were drawn in each frame, `MOON_SOUND_COPY=FILE` keeps what the mixer gave the device.
+
+## The frames between
+
+The original draws at most 20 frames a second, one for each tick at the game's usual
+speed, and counts them: panels slide by a step in each, marks blink, a key turns a
+view by so much, and the mouse is read once. Those 20 are still there, each at its
+time (`port/runtime/between.cpp`; `run_frames` in `src/winmain.cpp`). Between them the
+port draws the others, and all of them, the counted ones too, show things on their way:
+
+| What | Where it's drawn |
+|---|---|
+| the mouse, the keys, turning and scrolling a view | read in each frame; a key's or an edge's share of 1/20 s (`moon_frame_share`) |
+| units, what's on them, shots, effects, smoke, beams | between their places and angles at the last two ticks (`smooth_objects.cpp`) |
+| the parts of a mesh, tracks, rotors | between their last two animation frames (`smooth_meshes.cpp`) |
+| cameras that a script moves, or that follow a unit | with the ticks too |
+| windows and panels that slide | on their way to the next step, and those go by a clock of their own (`smooth_windows.cpp`) |
+| the credits | between their last two steps |
+| rain and snow | fall on in each frame, with chances of their own |
+
+- **The world isn't touched.** What drawing needs elsewhere is put there with the ticks
+  standing still, and is back before they go on (`moon_views_drawn`,
+  `moon_frame_over`). The game's random numbers go on by the counted frames only.
+- **It's up to a tick late**: 1/20 s at the usual speed, less at a faster one. What's
+  under the pointer is found by drawing, so it's what's seen there. A window that
+  slides takes clicks where its last step has put it.
+- **Windows slide a little faster than the original's**: `SLIDE_SPEED` in
+  `smooth_windows.cpp`, 1.15, is for all of them. The steps are the original's, from the
+  theme's looks (kind 3 in `Interface\dialogs*.dat`): 10 for ordinary windows, 5 or 10
+  for the game's panels, depending on the theme. The first is there in the frame of the click.
+- **What jumps isn't shown as a way**: an object that's new, has another mesh, changed
+  between the surface and the tunnels, wasn't seen for four ticks or went farther than
+  any does in a tick; a camera that's put somewhere; an animation that starts anew. An
+  object's memory is often the next one's, so `MapObject::construct` tells of each.
+- **The ticks don't wait**: a frame that a tick would have to wait for lets it go first,
+  and ticks that are behind go before any extra frame.
+  `MOON_PACE` says how many waited all the same, and how long.
+- With 20 frames a second and in the replay harness there's none of this: the pictures
+  are the original's. `MOON_BETWEEN=N` draws N between each two there, for the replays to
+  show that they change nothing.
+- **What stays at 20 a second or less**: pictures that are few by themselves (the water has
+  5 a second, animated buttons, the cursor), the shaking of the view, the globe before a
+  mission, and what flashes or blinks.
 
 ## The AppImage
 
@@ -647,6 +688,7 @@ neither SDL nor Windows in them:
 | `window.h` | the one window, what's pressed in it, OpenGL's context or the window as another renderer takes it, the clipboard, the choice of a folder |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `error.h` | message boxes, the log |
+| `png.h` | PNG files read, for the player's own pictures |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 
 The program is built from `port/platform/*.cpp` and one of two directories
@@ -978,6 +1020,7 @@ What the original doesn't have is off until it's asked for, and kept then:
 | --- | --- |
 | `--anti-aliasing 4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
 | `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
+| `--own-pictures on`, `off` | the player's own pictures in place of the game's (below), by either renderer; on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
 
 - With several samples a pixel, rectangles are put on whole pixels
@@ -987,6 +1030,52 @@ What the original doesn't have is off until it's asked for, and kept then:
   blended, so nothing else is needed for them (no alpha to coverage).
 - A card that has fewer samples, or no room for them, takes what it can, and
   the log says so.
+
+### Pictures of the player's own
+
+A PNG file in the directory `Pictures` of the player's directory takes the
+place of one image of a texture, as large as it likes. Its name is the
+texture's path without its ending, and the image's number:
+
+    Pictures/Interface/dial32UCSs_009.png      for Interface\dial32UCSs.tex, its image 9
+
+A texture of one image does without the number too. Case is ignored. The same
+can be in a directory further down (`Pictures/Anything/Interface/...`), so that
+collections lie side by side: what's in none comes first, then the first of
+them by name. Links to directories aren't followed. `tools/tex.py info` says
+which images a texture has.
+
+What the game lays side by side needn't be the same again every 64 pixels:
+`dial64UCSs_003_32x4.png` is one picture for 32 of the image across and 4 down.
+A part that's as wide as its image runs on over all the 32, one that's as high over
+all the 4, wherever the game repeats it: grounds, frames' sides, bars, long
+buttons. Across, which of them comes first goes by the place on the screen, so that
+it stays put and windows beside each other don't begin alike; down, they begin
+at the window's top, so a ground can have an upper edge. Parts smaller than
+the image are taken from the first one, at the upper left. The picture's left
+and right edges should join, and its upper and lower ones.
+
+- Only what the renderer uploads is another (`port/render/larger.cpp`). The
+  game's image keeps its size, pixels and texture coordinates, so nothing that's
+  played can differ, and the file needn't be the same for all in a network game.
+- The picture must have the original's proportions: a sheet of 2 by 2 cursors
+  is one of 2 by 2, only larger. A power of two times the original's size is
+  best: it's then halved down to that size without mixing what is beside each other in
+  the sheet (`make_levels`), as interface pictures are drawn smaller than they are.
+- Transparent pixels take the colour of their neighbours, so edges have no
+  fringe whatever a painting program left there. An image without alpha in the
+  original is opaque in its place too.
+- It's always drawn smooth, and in its full detail.
+- A button that's longer than its look has its arrow again and again in the
+  original, as the middle is repeated. With a picture of the player's it's there
+  once, in the middle (`put_one_arrow`, src/windowframe.cpp).
+- What can't be used is said once in `moon2510.log` with the reason (another
+  shape, interlaced, damaged, over 8192 pixels), and the original's is drawn. So
+  it is where the game has drawn on an image since it was read.
+
+`port/platform/png.cpp` reads the files; its tests are in `make platform-check`.
+`tools/port_replay.py --own-pictures DIR` plays with such a directory. Pictures
+made from the game's own aren't ours to pass on: none are in the repository.
 
 For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
 check of what's done at the same time; each thing they say is a line of the

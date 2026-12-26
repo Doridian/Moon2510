@@ -316,27 +316,6 @@ static int moved(int by)
     return (int)(by * g_wheel_zoom_speed * (moon_mouse_counts ? g_mouse_scale : 8));
 }
 
-extern "C" int g_screen_width;
-extern "C" int g_screen_height;
-
-void moon_point_ahead(bool on)
-{
-    static MousePosition before;
-    if (!on) {
-        g_mouse_position = before;
-        return;
-    }
-    before = g_mouse_position;
-    // (while the right or the middle button turns a view it stays where it is)
-    if (!active || !made || g_mouse_buttons & (MK_RBUTTON | MK_MBUTTON))
-        return;
-    int x, y;
-    platform::unread_motion(&x, &y);
-    int far_x = g_mouse_position.x + moved(x), far_y = g_mouse_position.y + moved(y);
-    g_mouse_position.x = std::min(std::max(far_x, 0), g_screen_width * 8);
-    g_mouse_position.y = std::min(std::max(far_y, 0), g_screen_height * 8);
-}
-
 // One of them told (port/harness/input.cpp gives its own)
 void tell_event(const Event &event)
 {

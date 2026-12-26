@@ -63,6 +63,9 @@ static __forceinline int footprint_seen(PlacedObject *object, int x, int y)
 static __forceinline void gather(PlacedObject *object)
 {
     Mesh *mesh = object->mesh;
+#ifdef PORT
+    moon_place(object);                 // where the frame shows it, until all's drawn
+#endif
     mesh->add_spot_lights(object);
     mesh->add_omni_lights(object);
     if (!object->is_one_tile) {
@@ -260,6 +263,9 @@ static __forceinline unsigned draw_part(MapObject *part, const float *place)
 static __forceinline void set_looks(PlacedObject *object, Texture *texture)
 {
     g_view_turn = object->rotor_angle_drawn();
+#ifdef PORT
+    g_view_turn = moon_rotor(object, g_view_turn);
+#endif
     unsigned harm = object->max_hp();
     if (harm)
         harm = ((harm - object->GetHP()) << 4) / (harm + 1);
