@@ -114,7 +114,7 @@ class Session:
 
     def add(self, files: dict[str, bytes], extra: dict[str, str]) -> netplay.Program:
         i = len(self.programs)
-        there = len(self.hub.members)       # (some may have left)
+        there = self.hub.given              # (one that isn't the same may leave before it's looked for)
         netplay.trace_of(i).unlink(missing_ok=True)
         extra = {"MOON_NET_LINES": "1", "E2150_TRACE": os.devnull, **extra}
         program = netplay.Program(i, 1,
@@ -122,7 +122,7 @@ class Session:
                                   extra, [], True, files)
         self.programs.append(program)
         # One after the other, so that each has its number
-        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.hub.everybody(there + 1), 60)
+        netplay.wait(self.programs, f"program {i} at the hub", lambda: self.hub.ready() and self.hub.given > there, 60)
         return program
 
     def log(self, i: int) -> str:
