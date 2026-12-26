@@ -10,8 +10,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound_review  # noqa: E402
 
-FILES = {name: {"now": f"files/now/{name}.wav", "new": f"files/new/{name}.wav"} for name in ("one", "two", "three")}
-LIST = {"versions": [{"id": "now", "label": "As it is", "own": False}, {"id": "new", "label": "New"}],
+FILES = {name: {of: f"files/{of}/{name}.wav" for of in ("now", "new", "other")} for name in ("one", "two", "three")}
+LIST = {"versions": [{"id": "now", "label": "As it is", "own": False}, {"id": "new", "label": "New"}, {"id": "other", "label": "Other"}],
         "sounds": [{"id": f"Sht/{name}", "kind": "Shots", "faction": "", "about": "", "loop": False, "files": files}
                    for name, files in FILES.items()]}
 
@@ -39,7 +39,7 @@ def main() -> int:
             answer = line.getresponse()
             return answer.status, answer.read()
 
-        def decide(name: str, what: str, **more: str) -> int:
+        def decide(name: str, what: str, **more: object) -> int:
             return ask("/decide", {"sound": f"Sht/{name}", "what": what, **more})[0]
 
         status, page = ask("/")
@@ -68,6 +68,18 @@ def main() -> int:
         assert set(review.decisions()) == {"Sht/one", "Sht/two", "Sht/three"}, "feedback changed a decision"
         assert sound_review.take(review, Path(made) / "Sounds") == 0
         assert [f.name for f in (Path(made) / "Sounds").rglob("*.wav")] == ["one.wav"]
+        # Several: in the list's order, and with the original none has the plain name
+        assert decide("one", "take", versions=["other", "new"]) == 200 and decide("two", "take", versions=["new", "now", "other"]) == 200
+        assert decide("three", "take", versions=[]) == 400 and decide("three", "take", versions=["new", "none"]) == 400
+        assert review.decisions()["Sht/two"]["versions"] == ["now", "new", "other"]
+        assert sound_review.take(review, Path(made) / "Several") == 0
+        assert {f.name: f.read_text().split("/")[1] for f in (Path(made) / "Several").rglob("*.wav")} == {
+            "one.wav": "new", "one.2.wav": "other", "two.2.wav": "new", "two.3.wav": "other"}
+        # and as they were written before there could be several
+        old = json.loads((at / "decisions.json").read_text())
+        old["Sht/one"] = {"what": "take", "version": "other"}
+        (at / "decisions.json").write_text(json.dumps(old))
+        assert review.decisions()["Sht/one"]["versions"] == ["other"]
         assert decide("one", "open") == 200 and "Sht/one" not in review.decisions()
         server.shutdown()
     print("sound_review: ok")
