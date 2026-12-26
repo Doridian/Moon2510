@@ -133,8 +133,8 @@ void moon_try_natives(unsigned tick)
                 for (int one : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGTERM})
                     if (only < 0)
                         signal(one, SIG_DFL);
-                if (only < 0)
-                    freopen("/dev/null", "w", stderr);
+                if (only < 0 && !freopen("/dev/null", "w", stderr))
+                    _exit(1);
                 alarm(20);
                 for (int run = shared->run + 1; run < (int)runs; run++) {
                     g_chance = (unsigned)(native * 7919 + run * 104729 + 1);

@@ -154,6 +154,11 @@ UNITS_GIVEN = [f"_ZN{len(owner)}{owner}16own_give_commandEP11UnitCommand"
 # Methods that port/harness/netgame.cpp wraps: where a player's orders and designs arrive
 ARRIVALS = ["_ZN10PlayerPart13order_commandEP11UnitCommandP8ListSlot", "_ZN10PlayerPart18order_record_addedEPK16ProductionRecord",
             "_ZN10PlayerPart20order_record_changedEPK16ProductionRecord", "_Z18moon_order_is_goodPKhii"]
+# What a computer player is told, and its tick (port/harness/computers.cpp)
+COMPUTER_TOLD = ["_ZN6PartAi4tickEi", "_ZN6PartAi14order_buildingEiiii",
+                 "_ZN6PartAi12order_failedEjjiiiP13CountedObject", "_ZN6PartAi14building_addedEP8Building",
+                 "_ZN6PartAi16building_removedEP8Building", "_ZN6PartAi16assign_made_unitEP7CActiveP13CountedObject",
+                 "_ZN6PartAi15vehicle_removedEP7CActive"]
 
 
 # What stands behind port/net/link.h (link --net): the hub's library, which the
@@ -504,8 +509,8 @@ def cmd_link(args: argparse.Namespace) -> int:
                 for name in re.findall(r"OBJECT_FIRST (\w+)\(", names.source(f))}
     program = out / ("moon2510" + ("-headless" if args.window == "headless" else "") + ("-harness" if args.harness else "")
                      + ("-hub" if args.harness and args.net == "hub" else ""))
-    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *UNITS_GIVEN]] if args.harness else []
-    if gone := [name for name in [*ARRIVALS, *UNITS_GIVEN] if args.harness and name not in defined]:
+    wrapped = [f"-Wl,--wrap={name}" for name in [*map(names.shown, PROBED), *ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN]] if args.harness else []
+    if gone := [name for name in [*ARRIVALS, *COMPUTER_TOLD, *UNITS_GIVEN] if args.harness and name not in defined]:
         print(f"port: the harness wraps methods with other names by now: {' '.join(gone)}")
         return 1
     # -rdynamic is for the names in a crash's log. The game's globals aren't given out with

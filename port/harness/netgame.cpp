@@ -742,6 +742,37 @@ static void choose_map(Dialog *page, int line, const char *wanted)
     page->message(0x11, MAPS_ID, line);
 }
 
+// The kind, the map and the boxes that $MOON_NET_KIND and the others name
+static void choose_all(Dialog *page, int map, const char *map_file)
+{
+    static const int kind = number("MOON_NET_KIND", -1);
+    ComboBox *kinds = (ComboBox *)page->control(KINDS_ID);
+    for (int i = 0; kind >= 0 && i < kinds->list->texts.count; i++) {
+        std::string line = platform::utf8_of(kinds->list->texts.elements[i].chars());
+        say(("kind of game " + std::to_string(i) + ": " + line + "\n").c_str());
+    }
+    if (kind >= 0) {
+        kinds->select_line(kind);
+        page->message(5, KINDS_ID, kind);
+        say_choices(page);
+    }
+    choose_map(page, map, map_file);
+    choose_boxes(page);
+}
+
+// A skirmish's page as $MOON_NET_MAP and the others have it, before it's started (start.cpp)
+void choose_skirmish(Dialog *page)
+{
+    for (int line = 0; line < g_game_setup.map_ids.count; line++) {
+        ByteText name;
+        name.init();
+        g_index.name_of_id(&name, &g_game_setup.map_ids.elements[line]);
+        say(("map " + std::to_string(line) + ": " + name.buffer->text + "\n").c_str());
+        name.release();
+    }
+    choose_all(page, number("MOON_NET_MAP", -1), getenv("MOON_NET_MAP_FILE"));
+}
+
 // Each frame, on the main thread
 void net_game_frame()
 {
@@ -766,19 +797,7 @@ void net_game_frame()
         return;
     if (!chosen) {
         chosen = true;
-        static const int kind = number("MOON_NET_KIND", -1);
-        ComboBox *kinds = (ComboBox *)page->control(KINDS_ID);
-        for (int i = 0; kind >= 0 && i < kinds->list->texts.count; i++) {
-            std::string line = platform::utf8_of(kinds->list->texts.elements[i].chars());
-            say(("kind of game " + std::to_string(i) + ": " + line + "\n").c_str());
-        }
-        if (kind >= 0) {
-            kinds->select_line(kind);
-            page->message(5, KINDS_ID, kind);
-            say_choices(page);
-        }
-        choose_map(page, map, late ? 0 : map_file);
-        choose_boxes(page);
+        choose_all(page, map, late ? 0 : map_file);
         return;
     }
     if (is_skirmish) {
