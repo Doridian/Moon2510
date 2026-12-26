@@ -68,7 +68,11 @@ class Container:
         self.image = run("podman", "build", "-q", "-t", IMAGE, PARTS).strip()
         run("go", "mod", "download", cwd=hub.HUB, env=hub.environment())    # the container has no network
         jobs = os.environ.get("MOON_JOBS")
+        if jobs and int(jobs) >= (os.cpu_count() or 1):
+            jobs = None                         # (GitHub's podman may have no say over processors)
         places = [ROOT, *(Path(p) for p in run("go", "env", "GOROOT", "GOMODCACHE").split())]
+        for place in places:                    # (Go's modules have none before the first)
+            place.mkdir(parents=True, exist_ok=True)
         self.name = run("podman", "run", "-d", "--rm", "--network", "none", *(["--cpus", jobs] if jobs else []),
                         "-v", f"{ROOT}:{ROOT}", *(a for p in places[1:] for a in ("-v", f"{p}:{p}:ro")), IMAGE).strip()
         return self
@@ -99,11 +103,11 @@ def build(container: Container, again: bool, *more: str) -> Path:
     env = {**os.environ, "MOON_BUILD": "-appimage", "PATH": f"{compilers}:{os.environ['PATH']}",
            "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc",
            "MOON_COMPILER": container.image}     # (tools/objcache.py)
-    done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++", "--bits", "64",
+    done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++",
                            *(["--again"] if again else []), *more], env=env, check=False)
     if done.returncode:
         raise SystemExit("appimage: the program wasn't built")
-    out = port.OUT / "g++-64-appimage"
+    out = port.OUT / "g++-appimage"
     if not (out / hub.NAME).exists():
         raise SystemExit("appimage: without Go there's no network game in it: not made")
     if not port.vulkan():

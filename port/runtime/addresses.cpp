@@ -3,8 +3,6 @@
 // so that an old one is known for what it is.
 #include "../../src/address.h"
 
-#ifdef ADDRESS_HANDLES
-
 #include <atomic>
 #include <mutex>
 #include <stdio.h>
@@ -124,5 +122,3 @@ extern "C" void forget_address(const void *address)
     t.by_address.erase(found);
     count_of(address)--;
 }
-
-#endif

@@ -78,7 +78,7 @@ def read(files: list[Path]) -> tuple[Seen, bool]:
     program = build()
     resources = subprocess.run(["clang++", "-print-resource-dir"], capture_output=True, text=True, check=True).stdout.strip()
     # (with its evaluation as doubles clang shows no operation on floats)
-    flags = [*(f for f in port.flags("clang++", 64) if not f.startswith("-ffp-eval")), "-w", f"-resource-dir={resources}"]
+    flags = [*(f for f in port.flags("clang++") if not f.startswith("-ffp-eval")), "-w", f"-resource-dir={resources}"]
     with ThreadPoolExecutor(8) as pool:
         runs = list(pool.map(lambda f: subprocess.run([str(program), str(f), *flags], capture_output=True, text=True), files))
     seen: Seen = set()
@@ -105,7 +105,7 @@ def read(files: list[Path]) -> tuple[Seen, bool]:
 
 
 def sources() -> list[Path]:
-    out = port.blocked(64)
+    out = port.blocked()
     return [f for f in sorted((ROOT / "src").glob("*.cpp")) if f.name not in out]
 
 

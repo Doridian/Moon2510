@@ -10,7 +10,7 @@ end give them again.
 - **`src/` compiles**: 302 of its 309 files. The 7 others are DirectX's own
   side, the crash's report and the processor's features, and stay out for good
   (`port/blocked.tsv`).
-- **Built by gcc for i386 it plays the original's games tick for tick**: a
+- **Built by gcc for x86-64 it plays the original's games tick for tick**: a
   skirmish, a campaign's mission, the tutorial, saved games written and
   loaded, and 98 minutes that a person played ("The replay").
 - It's drawn by the original's OpenGL backend, on a window of SDL3's, with the
@@ -20,21 +20,19 @@ end give them again.
   yet: films and JPEG pictures.
 - **Games of several over a network** work, hosted and joined from the menu
   (docs/NETPLAY.md, "The port's connection").
-- **Built by gcc for x86-64** it plays all of them tick for tick too ("64 bits").
-- What's wrong in the 32-bit build is the port's, what's wrong only in the
-  other is 64 bits'.
+- It's built for 64 bits only. Until December 2026 there was a 32-bit build beside
+  it, which told the port's mistakes from those of 64 bits.
 
 ## The build
 
-`port/CMakeLists.txt` makes an object library of `src/`, for x86-64, or for
-i386 with `-DMOON_32BIT=ON`. **It hasn't been run yet**: the machine it was
-written on has no CMake. What was run is `tools/port.py compile`, which takes
-the same flags from the same file:
+`port/CMakeLists.txt` makes an object library of `src/`, for x86-64. **Nothing
+has been built with it yet**, only configured (`-DMOON_HEADLESS=ON`). What was run is
+`tools/port.py compile`, which takes the same flags from the same file:
 
 | File | What it is |
 | --- | --- |
 | `port/flags.txt` | the compiler's flags, each with its reason |
-| `port/blocked.tsv` | the files left out, for which width, and why |
+| `port/blocked.tsv` | the files left out, and why |
 | `port/include/msvc.h` | VC6's dialect and its C runtime's names, included before every file |
 | `port/include/*.h` | `windows.h` and the others, declaring only what `src/` uses |
 | `src/port.h` | the few things `src/` has to say differently for the port |
@@ -89,7 +87,7 @@ functions. `crash.cpp` and `processor.cpp` have nothing to do here. `opengl.cpp`
 and `winmain.cpp` compile; the `wgl` and window calls they make are answered by
 the platform layer.
 
-Nothing else is left out, at either width. The 26 files that cut an address
+Nothing else is left out. The 26 files that cut an address
 to 32 bits were done in three ways: a slot or a function that took an object
 as an `int` now takes the object, menus' items are a `size_t`, and where the
 original really keeps an address in a word there's a handle ("Addresses in
@@ -101,19 +99,18 @@ A 64-bit Linux build, with gcc, the libraries SDL3, OpenGL, zlib and FreeType,
 and the player's own Lost Souls (`make import`):
 
 ```
-make port-play          # builds it (make port) and starts it, in a window; BITS=32 for the other width
+make port-play          # builds it (make port) and starts it, in a window
 ```
 
 With Nix, NixOS included, `nix develop` first: `flake.nix` has the compiler and
-the libraries of both widths. The linker's lines "skipping
-incompatible" are it passing over the other width's. Its nixpkgs is unstable
+the libraries. Its nixpkgs is unstable
 because the system's OpenGL and Vulkan drivers are loaded into the program, and
 need a glibc no older than their own: `nix flake update` if a newer system's
 don't load (`GLIBC_... not found`).
 
-Players at 32 and at 64 bits can play together, if both built the same sources.
+Players can play together if both built the same sources.
 
-The program is `build/lostsouls/port/g++-64/moon2510`; `--install DIR`
+The program is `build/lostsouls/port/g++/moon2510`; `--install DIR`
 names the install (`orig-lostsouls` with `make port-play`). Its window is SDL3's:
 Wayland's own or X11's, as the desktop is (`SDL_VIDEO_DRIVER=x11` or `wayland`
 says which).
@@ -205,10 +202,10 @@ all but the choosing, over directories made up there.
 ## Linking
 
 `make port` (`tools/port.py link`) makes
-`build/lostsouls/port/g++-64/moon2510`:
+`build/lostsouls/port/g++/moon2510`:
 
 ```
-MOON_USER=DIRECTORY build/lostsouls/port/g++-64/moon2510 --install orig-lostsouls
+MOON_USER=DIRECTORY build/lostsouls/port/g++/moon2510 --install orig-lostsouls
 ```
 
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
@@ -216,28 +213,58 @@ undefined, writes that as assembly (`tools/port_link.py`) and links again
 until nothing is. Only what changed is compiled, and what another worktree has
 compiled already is taken from there (docs/HOOK.md, "What is compiled again").
 The objects name their sources from the repository's root (`./src/unit.cpp`), so
-start gdb there, or tell it `set substitute-path . DIRECTORY`. The tables are derived from the player's executable, so they
-stay in `build/`:
+start gdb there, or tell it `set substitute-path . DIRECTORY`.
+
+**It doesn't need the game**: a machine that never had it builds the same
+program. Python, gdb (it reads the types' layouts), gcc with the C library's
+headers for 32 bits, Go and the libraries' headers do.
+
+The 32 bits are the original's: every address of its data counts 4 bytes a
+pointer. So the compiler is asked for the size of each global, and for the place of
+each part of it, once for i386 (`-m32`, tools/port.py's `flags(original=True)`) and once
+for the port. Nothing that runs is made from the first.
 
 | File in `tables/` | What |
 | --- | --- |
 | `vtables.s` | the original's tables with our functions, under both our name for them (`X::vftable`) and the compiler's |
-| `data.s` | the globals, all zero: 2793 names, 69 of them inside another |
-| `load.s` | what to copy from the player's executable (names, addresses, sizes, no contents), and which words are addresses of what |
+| `data.s` | the globals, all zero, with the size `src/` declares; some lie inside another |
+| `load.s` | what to copy into them from the player's executable (names, addresses, sizes, no contents), which words are addresses, and what's ours at which address |
 | `startup.s` | the functions the C runtime calls before `WinMain`, in its order |
 | `stubs.s` | the rest: each says its name and who called it, and stops |
 | `notes.txt`, `stubs.txt` | what had to be assumed, and the stubs |
 
-`port/runtime/` is the other half: it checks the executable's sha1, copies
-the data, runs the start-up functions and calls `WinMain`. It also has VC6's
+What the link has to know of the original comes from three places:
+
+- **`src/` and `config/`**: which function and which global has which address
+  (the names, `pairs*.tsv`), the globals' sizes and which of their words are
+  addresses (the types).
+- **The player's executable, as the program starts**
+  (`port/runtime/places.cpp`): every value and every text, and what an address
+  in them is of. One of a global, a vtable or a function of ours becomes that;
+  one of a text that no name is for stays in the file's copy; one of a variable
+  that's zero and that nothing in `src/` names gets a word of its own.
+- **`config/lostsouls/port-*.tsv`**, for what neither can say
+  (`tools/port_facts.py`): addresses, offsets and sizes only, as in
+  `classes.tsv`. `make port-facts` writes them where the game is, `make
+  port-facts-check` compares, and `make selftest` sees that they're whole.
+
+| Table | Rows | Why not from `src/` |
+| --- | --- | --- |
+| `port-slots.tsv` | 3245 | a derived class's function doesn't override its base's as far as C++ knows ("Vtables"). Real overrides will end it |
+| `port-starts.tsv` | 500 | the order is the original's linker's; the last is a function that only a global's first value points at |
+| `port-fields.tsv` | 51 | which functions only give a field back: in the port each class needs its own ("Vtables") |
+
+`game.py` has where the file's data ends (`filled`): past it all is zero.
+
+`port/runtime/` is the other half: it checks the executable's sha1, fills the
+globals, runs the start-up functions and calls `WinMain`. It also has VC6's
 `rand`, `qsort` and 16-bit texts, the resources, and `replaced.cpp`: what the
 port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
-`unwritten.cpp` stands in for functions `src/` hasn't got yet.
-
-Of the start-up functions, those nobody wrote mostly store constants, share an
-empty text or call a constructor of ours. The generator reads that out of the
-machine code and does the same. One is left out, and the program says so:
-0x5e57e0, which registers Glide's console commands.
+`unwritten.cpp` stands in for functions `src/` hasn't got yet, start-up functions
+among them. 60 of the original's 499 aren't there at all: they only store zeros or
+make what nothing in `src/` uses, and one registers Glide's console commands.
+`port/starts-left-out.tsv` lists them with what they make, and the link ends with an
+error if `src/` comes to use some of that, or if one is neither ours nor listed.
 
 The game has no JPEG pictures to read. A `.tex` can hold them (format
 0x20000888, `TextureImage::read_jpeg`, by Intel's library), but none of
@@ -259,9 +286,22 @@ Written wrong, these fail without a word:
 - the executable's sections are larger in memory than in the file. What's
   past the file's end is zero, not an error.
 
+### Built on GitHub
+
+`.github/workflows/build.yml` makes the AppImage (`make appimage`) on each push to
+`main` and by hand, and keeps it with the run for 30 days. A tag `v*` makes a release
+with it and its sha256. GitHub never has the game, not as a secret or in a cache
+either: what the build knows of it is what the repository has.
+
+So nothing there can compare what's made with the game. That's done here, where the
+game is: `make release-check` before a tag is pushed builds the AppImage from the
+commit alone, in a clean copy without the game, looks for the game's bytes and texts
+in it (`tools/game_in.py`), and checks `port-*.tsv` against the executable. `make
+release-check FILE=x.AppImage` does it to one that GitHub built.
+
 ## What's missing to link
 
-From `tools/port.py missing`, over the 32-bit objects:
+From `tools/port.py missing`:
 
 | | Names | |
 | --- | --- | --- |
@@ -304,7 +344,7 @@ with one would run the base's function.
    body the linker kept for several (119 such functions in 359 slots). There
    the generator has to make a function for the slot's own class: the layouts
    differ at 64 bits. It refuses a mismatch.
-   `port.py slots --bits 64` lists what doesn't fit. A shared body is compared
+   `port.py slots` lists what doesn't fit. A shared body is compared
    by the fields the original's code looks at: the same places in both classes
    at 64 bits, and the same behind an address (`alike`, tools/port_slots.py).
    That settles 274 of 279; a function that only gives a field is made anew for
@@ -419,8 +459,8 @@ these: room on the stack of the class's own size, objects of which only the
 vtable is used, unions whose parts are read as they were written, and results
 nobody reads.
 
-`port.py link --bits 64 --sanitize address` builds the program with gcc's
-checker, and `port_replay.py --bits 64 --program` plays with it. Two things of
+`port.py link --sanitize address` builds the program with gcc's
+checker, and `port_replay.py --program` plays with it. Two things of
 the original's are let through: a `strcpy` of a text onto itself
 (`src/gamesetup.cpp`; `suppressions=` with `interceptor_name:strcpy`), and a
 key's character given to `MultiByteToWideChar` without an end, which ours
@@ -439,8 +479,8 @@ Three things keep an address in a word that has to stay 32 bits:
 
 `src/address.h` has the one pair of conversions, `ADDRESS_WORD` and
 `WORD_ADDRESS`, and `ADDRESS_FIELD` for a field that is such a word. For VC6
-and in a 32-bit build the word is the address, so no code changes. In a 64-bit
-build it's a handle from `port/runtime/addresses.cpp`:
+the word is the address, so no code changes. In the port
+it's a handle from `port/runtime/addresses.cpp`:
 
 - one address has one handle, the same until its block is given back. The
   game's memory release (0x71e2bc) calls `forget_address` for every block;
@@ -462,7 +502,7 @@ kept in a variable. A save refers to an object by its address as a number and
 only matches those numbers with each other as it's read, so a handle there
 reads the same, in the original too.
 
-`make address-check` tests the table without the game, at 64 and 32 bits.
+`make address-check` tests the table without the game.
 
 ### Numbers
 
@@ -471,12 +511,11 @@ The original computes on the x87 at 53 bits: a `float` expression keeps
 same source gives other last bits, and a tick that differs in one bit is a
 different game (docs/PLATFORM.md, "Numbers").
 
-- The 32-bit build uses the x87 (`-mno-sse`), with the control word set to
-  0x027f in each thread: Linux starts at 64 bits. It's the reference.
-- The x86-64 build by gcc uses the x87 too, for `src/`:
-  `-mfpmath=387 -fexcess-precision=standard`. The first alone isn't enough: a
-  `float` expression made a whole number went through a `float` in memory, for
-  SSE's conversion. With SSE the skirmish, the saved game and the tutorial were
+- The build by gcc uses the x87 for `src/` (`-mfpmath=387 -msse3`), with the control
+  word set to 0x027f in each thread: Linux starts at 64 bits. The first flag alone
+  isn't enough: a `float` expression made a whole number went through a `float` in
+  memory, for SSE's conversion. SSE3 has an instruction of the x87's own for it
+  (`fisttp`). With SSE the skirmish, the saved game and the tutorial were
   the original's all the same, and the campaign's mission wasn't: a point on a
   vehicle, `(int)(sine * a + cosine * b)`, came out a hair under a whole number
   on the x87 and on it in `float`s (`position_of_slot`).
@@ -488,10 +527,10 @@ different game (docs/PLATFORM.md, "Numbers").
 - A `float` made a 32-bit `int` that has no such value: the original's `_ftol`
   makes 64 bits and takes the lower half, which is 0 for a NaN, an infinity and
   what's beyond 64 bits too. A plain `(int)` gives 0x80000000 there, by both
-  compilers at both widths. Where a game can bring one (0 / 0 in a bar without a
+  compilers. Where a game can bring one (0 / 0 in a bar without a
   range, the sun's height at sunrise) `src/` says `(int)(__int64)`: VC6's code is
-  the same, and the port gets the lower half (tried with g++ and clang++, 32 and
-  64 bits, `-O0` and `-O2`). The rounding `fistp` is the other way round: it
+  the same, and the port gets the lower half (tried with g++ and clang++,
+  `-O0` and `-O2`). The rounding `fistp` is the other way round: it
   gives 0x80000000, and `lrintf`, whose `long` has 64 bits on Linux, didn't:
   `moon_fistp()`. `port.py link --sanitize float-cast-overflow` finds them.
 - `port_width.py --kind float` lists the 825 places where it matters: 56
@@ -500,7 +539,7 @@ different game (docs/PLATFORM.md, "Numbers").
   Nearly all are the drawing's and the interface's. gcc has no such switch for
   SSE.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
-  32-bit reference uses those, and x86-64 can too.
+  port calls the C library's, and no game played has shown a difference.
 
 ### Where a global ends
 
@@ -600,7 +639,7 @@ neither SDL nor Windows in them:
 The program is built from `port/platform/*.cpp` and one of two directories
 (`tools/port.py link --window`):
 
-- `headless/`, at any width, without a library: no window, events only by
+- `headless/`, without a library: no window, events only by
   `push_event`, and as many samples made each frame as the clock has gone on.
 - `sdl/`, with SDL3, which is the default. `make platform-check` tries it with
   SDL's drivers that show and play nothing, and the clipboard between two programs
@@ -637,7 +676,7 @@ whose reads end where the file does: the tests give it an executable made up
 there, cut short everywhere and with each byte changed.
 
 `make platform-check` builds the layer with its tests (`port/platform/tests/`)
-at 64 and 32 bits and runs them, without the game. `game_sound.cpp` needs
+and runs them, without the game. `game_sound.cpp` needs
 the game to link, so it's only compiled so far.
 
 ### The text
@@ -717,13 +756,11 @@ skirmish is one of the effects among the trees (`draw_smoke`), only drawn.
 | battle3 | 4402 | the same |
 | mission | 2810 | the same |
 
-The first five are the same with `--bits 64`, and so is the recording below.
-
 `tools/port_replay.py --recording DIR` plays a person's game
 (tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
 ticks and 1,095 events, is the same to its end, in 7 minutes.
 
-That's the 32-bit build by g++. What it took, besides what `src/` and the
+That's the build by g++. What it took, besides what `src/` and the
 tables already had (each was a difference or a crash in one of these games):
 
 - **Objects' room** by the original's sizes (`src/kinds.cpp`, `src/pool.cpp`).
@@ -732,7 +769,7 @@ tables already had (each was a difference or a crash in one of these games):
 - **A list's link in a save** was a `bool`, one byte for four (`SAVED_LINK`).
 - **A static member in a slot** got the object as its first argument. The
   generator reads which are static from the source, and gives them their
-  arguments without it. At 64 bits it was a crash far from its cause: each
+  arguments without it. It was a crash far from its cause: each
   line of a building page's tip (slot 44 of `BuildPage`) counted itself
   up in the page's vtable, taken for its text, and the page's destructor was
   then called five bytes in, as the windows closed for a load.
@@ -875,7 +912,7 @@ drivers' own arithmetic with floats. It takes two things to come so near: a
 corner's place is rounded after its multiplication and after its addition, as
 OpenGL's matrix does it, not once for both; and the picture's first row is
 the lowest, as in OpenGL's windows, which decides between two rows when an
-edge is on the middle of one. Both widths draw the very same. Against Mesa's
+edge is on the middle of one. Against Mesa's
 OpenGL, which computes in software, a fifth to a third of the skirmish's pixels
 differ, nearly all by 1: compare on the same card.
 
@@ -884,17 +921,18 @@ a little less sharp than before: the game uploads a texture from the level of
 detail on that it asks for just then, and had kept a finer one.
 
 In a player's saved battle at 1920x1200 the thread that draws works 2.3 ms
-a frame with Vulkan and 4.2 ms with OpenGL (64 bits; 2.9 and 5.5 ms at 32 bits).
+a frame with Vulkan and 4.2 ms with OpenGL.
 
 ## The order
 
-1. `make` the CMake build where there's a CMake, and put both widths in CI.
+1. `make` the CMake build where there's a CMake. The program is built in CI by
+   `tools/port.py` ("Built on GitHub").
 2. The generators: data definitions with their aliases and the loader's list,
    then vtables with the type check. *Done.*
 3. The unwritten functions that no seam replaces, and the names without a
    Lost Souls address.
-4. `port/runtime`: the C runtime's part, files, clock, threads. First run: the
-   32-bit build without window or sound, loading the archives and the
+4. `port/runtime`: the C runtime's part, files, clock, threads. First run:
+   without window or sound, loading the archives and the
    parameters. *Done.*
 5. The scripts' runtime. First test: a level loaded and ticked, its hashes
    against the original's replays. *Done* for the skirmish ("The replay").
@@ -923,8 +961,8 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
    built into the packages, which would distribute the game's scripts.
    Recommended: (b) for what's shipped, sharing `eco_c.py`'s decoding and
    tested against (a), which developers use. (c) breaks "nothing of the game".
-2. **How long the 32-bit build lives.** Recommended: until 64 bits pass the
-   replays, then only in CI as the numbers' reference.
+2. **How long the 32-bit build lives.** *Decided*: gone in December 2026, as 64
+   bits pass the replays.
 3. **The numbers on x86-64.** gcc's x87 for the ticks, which rules out clang
    and arm64, or `double` intermediates from the start, which is slow work.
    Recommended: the first until the replays pass, then the second.
@@ -935,13 +973,15 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 ## The tools
 
 ```
-make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
+make port-check      # every file of src/ compiled, against port/blocked.tsv (CXX=g++)
 make port-play       # the native game built and started ("Playing it")
 make appimage        # the port as one file for others ("The AppImage")
+make release-check   # that one built without the game, then compared with it ("Built on GitHub")
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
-make port            # the program for x86-64 (BITS=32: i386)
+make port            # the program
 make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
+make port-facts-check  # config/lostsouls/port-*.tsv against the executable; port-facts writes them
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far

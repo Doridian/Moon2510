@@ -2,8 +2,7 @@
 """The check of what other machines send refuses no order that the game itself
 gives (port/runtime/ordercheck.cpp, docs/NETPLAY.md, "What's checked").
 
-  orders_check.py [--game G,...] [--recording DIR]... [--bits 32|64]
-                  [--program PATH]
+  orders_check.py [--game G,...] [--recording DIR]... [--program PATH]
         Games are played by port_replay.py (default: those with orders in
         them), and recordings of a person's (tools/recording.py). Each order
         of the interface, and each command that a unit gets from a computer
@@ -57,11 +56,11 @@ def given_types() -> dict[int, str]:
     return found
 
 
-def play(arguments: list[str], bits: int, name: str) -> list[str]:
+def play(arguments: list[str], name: str) -> list[str]:
     environment = {**os.environ, "MOON_CHECK_ORDERS": "1", "E2150_RUN": name}
-    subprocess.run([sys.executable, str(ROOT / "tools" / "port_replay.py"), "--bits", str(bits), *arguments],
+    subprocess.run([sys.executable, str(ROOT / "tools" / "port_replay.py"), *arguments],
                    env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    log = which.THIS.build / f"run-{name if bits == 32 else f'{name}{bits}'}" / "hook.log"
+    log = which.THIS.build / f"run-{name}" / "hook.log"
     return [line for line in log.read_text(errors="replace").splitlines() if line.startswith("order ")] \
         if log.exists() else []
 
@@ -70,7 +69,6 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=GAMES)
     ap.add_argument("--recording", action="append", default=[])
-    ap.add_argument("--bits", type=int, choices=(32, 64), default=64)
     ap.add_argument("--program")
     args = ap.parse_args()
     more = ["--program", args.program] if args.program else []
@@ -80,7 +78,7 @@ def main() -> int:
     seen: dict[str, set[int]] = {"interface": set(), "unit": set(), "made": set()}
     unknown: set[int] = set()
     for name, arguments in runs:
-        lines = play(arguments, args.bits, f"orders-{name}")
+        lines = play(arguments, f"orders-{name}")
         refused = [line for line in lines if line.startswith("order REFUSED")]
         for line in lines:
             if found := re.match(r"order (?:good|REFUSED): (\w+), type (0x\w+)", line):

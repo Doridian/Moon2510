@@ -479,7 +479,7 @@ def helper() -> Path:
 
 def readings() -> list[tuple[list[str], list[str]]]:
     """(files, flags) of the two programs src/ is part of: VC6's, with its own
-    headers, and the port's, with 32 bits and with 64."""
+    headers, and the port's."""
     import port
     if not (vc6() / "include").exists():
         raise NamesError(f"VC6's headers aren't in {vc6()} (tools/get_vc6.sh)")
@@ -492,7 +492,7 @@ def readings() -> list[tuple[list[str], list[str]]]:
     native += [str(p.relative_to(ROOT)) for p in sorted((ROOT / "port").rglob("*.cpp"))]
     freetype = port.own_flags(ROOT / "port" / "platform" / "x.cpp")
     return [(ours, original + resource),
-            *((native, port.flags("clang++", bits) + freetype + resource) for bits in (32, 64))]
+            (native, port.flags("clang++") + freetype + resource)]
 
 
 def sources() -> list[Path]:

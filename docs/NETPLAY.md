@@ -283,10 +283,9 @@ hosting or joining says that it isn't in this build.
 **The library is opened by the first `link_host` or `link_join`**, by its path
 beside the program and no other, and has to have the number of this version
 (`moon_net_version`). It isn't linked in, because Go starts with the program it's
-in: six more threads, handlers of its own for five signals and, at 32 bits, 600 MB
-of address space, in every game played alone. Once open it can't be closed. Go also
-sets the x87's control word (0x27f) of a thread that first calls it on i386;
-`hublink.cpp` puts that, MXCSR and the blocked signals back after each call, and the
+in: six more threads and handlers of its own for five signals, in every game played
+alone. Once open it can't be closed. `hublink.cpp` puts the x87's control word, MXCSR
+and the blocked signals back after each call, and the
 program's signal handlers after Go's start, so that a fault still ends in
 `moon2510.log`. SIGURG stays Go's: its threads interrupt each other by it, and one
 may, seldom, cut short a wait of the game's thread that has just been in the library.
@@ -415,7 +414,7 @@ network), then runs the hub's tests, with Go's race detector (a network that los
 5 and 20 of a hundred packets and swaps others, a client that goes silently, the host's
 going, another certificate and key, garbage from clients and from a hub, floods, a
 full session, and `attack_test.go`, what a review of the hub found: guests that don't
-read, forged and half handshakes, old invites), then two programs of 32 and 64 bits in all four pairings by link.h:
+read, forged and half handshakes, old invites), then two programs by link.h:
 control words, signals and handlers looked at before and after every call, faults
 that must reach the program's own report.
 
@@ -502,11 +501,11 @@ tick for tick as they're written:
 
 ```
 export MOON_GAME=lostsouls
-tools/port.py link --bits 32 --harness     # and --bits 64
-tools/port.py link --bits 32 --harness --net hub    # the same over the port's own hub
+tools/port.py link --harness
+tools/port.py link --harness --net hub                  # the same over the port's own hub
 make hub                                                # and that as a program of its own
 make net-check                                          # what's to hold, some minutes
-tools/netplay.py --players 2 --bits 32,64 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
+tools/netplay.py --players 2 --orders --loss 5 --delay 40 --jitter 60 --ticks 20000 \
     --map 6 --boxes 0x45e:3,0x461:0,0x52f:3,0x530:3
 ```
 
@@ -763,7 +762,7 @@ its own (port/runtime/samegame.cpp):
 
 | what | of | when it differs |
 |---|---|---|
-| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so 32 and 64 bits, Windows and Linux count as the same | the guest leaves |
+| the program | its sources: `src/`, `port/` without tests and harness (tools/port.py), so Windows and Linux count as the same | the guest leaves |
 | the parameters | the `.par` files loaded | the guest leaves |
 | the units' scripts | all in the index | the guest leaves |
 | the models | every `.msh`: a shot starts where its model's muzzle is | the guest leaves |
@@ -800,8 +799,8 @@ players are told once whose game it is. The tick is in the log. Both machines' l
 get both sums of each level and the last 64 orders. The game goes on: nobody is
 put out for it.
 
-A sum takes 0.07 ms at 64 bits and 0.1 ms at 32 in a battle of 2,900 objects,
-whose ticks take 6 and 9 ms (`MOON_TIME_SUMS=1` tells it for any game of the
+A sum takes 0.07 ms in a battle of 2,900 objects,
+whose ticks take 6 ms (`MOON_TIME_SUMS=1` tells it for any game of the
 harness). With one in every 8 turns that's less than two thousandths of the time.
 `tools/netplay.py --cheat N` shows that it's found out: worlds that part at tick
 6169 are told at 6175.

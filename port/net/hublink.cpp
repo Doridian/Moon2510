@@ -4,8 +4,8 @@
 // stays: until then nothing of Go's is in the program, whose threads, signal handlers
 // and address space are as without it, and without the file only these two fail.
 //
-// Each call into it leaves the caller's thread as it was: Go sets the x87's control
-// word on i386, and the game's numbers come from it.
+// Each call into it leaves the caller's thread as it was: the control
+// words of the x87 and SSE too, by which the game's numbers are what they are.
 #include "link.h"
 #include <atomic>
 #include <dlfcn.h>
@@ -55,7 +55,7 @@ static thread_local char wrong[256];
 // and which signals it has blocked
 class AsItWas {
     sigset_t blocked;
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__x86_64__)
     unsigned short x87;
     unsigned sse;
 #endif
@@ -63,13 +63,13 @@ public:
     AsItWas()
     {
         pthread_sigmask(SIG_SETMASK, 0, &blocked);
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__x86_64__)
         __asm__ __volatile__("fnstcw %0\n\tstmxcsr %1" : "=m"(x87), "=m"(sse));
 #endif
     }
     ~AsItWas()
     {
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__x86_64__)
         __asm__ __volatile__("fldcw %0\n\tldmxcsr %1" : : "m"(x87), "m"(sse));
 #endif
         pthread_sigmask(SIG_SETMASK, &blocked, 0);

@@ -8,9 +8,7 @@
 
 extern "C" void deallocate(void *block)
 {
-#ifdef ADDRESS_HANDLES
     forget_address(block);
-#endif
     free(block);
 }
 

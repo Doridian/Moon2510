@@ -1,6 +1,5 @@
 # What the native port is built with (docs/PORT.md, "Playing it"), for Nix:
-# `nix develop`, then make as anywhere else. Both widths from one shell: the
-# linker passes over the libraries that aren't of the width it links
+# `nix develop`, then make as anywhere else
 {
   description = "Moon2510's build environment";
 
@@ -11,14 +10,15 @@
   outputs = { nixpkgs, ... }:
     let
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      both = choose: choose pkgs ++ choose pkgs.pkgsi686Linux;
-      linked = both (p: [ p.freetype p.libGL p.sdl3 p.zlib ]);
+      linked = [ pkgs.freetype pkgs.libGL pkgs.sdl3 pkgs.zlib ];
       # Looked for as the program runs, and done without where they aren't
-      opened = both (p: [ p.vulkan-loader ]);
+      opened = [ pkgs.vulkan-loader ];
     in
     {
+      # (multiStdenv: the compiler is asked how the original's 32 bits lay things
+      # out, and make eco-c-test runs the scripts' own code, which is i386's)
       devShells.x86_64-linux.default = (pkgs.mkShell.override { stdenv = pkgs.multiStdenv; }) {
-        packages = [ pkgs.go pkgs.pkg-config ];
+        packages = [ pkgs.gdb pkgs.go pkgs.pkg-config ];
         buildInputs = linked;
         # The flags are port/flags.txt's, with none of Nix's own
         hardeningDisable = [ "all" ];
