@@ -110,16 +110,11 @@ public:
     int write(Stream *stream);                  // written to one; 1
 };
 
-// A position handed over by value: the copy constructor, which VC6 calls where
-// it's pushed, is Position's out of line one, which tools/hook.py gives it by
-// this class's name
+// A position handed over by value: the original's copy constructor, which
+// runs where it's pushed, is Position's out of line one
 struct PositionArgument {
-#ifdef PORT
     PositionArgument(const PositionArgument &other)
         : x(other.x), y(other.y), z(other.z) {}
-#else
-    PositionArgument(const PositionArgument &other);
-#endif
     const Position *position() const { return (const Position *)this; }
 
     WORD x;

@@ -1,4 +1,4 @@
-// The script natives for the mission (docs/HOOK.md, "The script natives"):
+// The script natives for the mission (docs/GAME.md, "The script natives"):
 // what a level's script gets as its own object, Mission.
 // The native SetTimer is the game's name; Windows' SetTimer, which this
 // file doesn't call, is declared under another while windows.h is read

@@ -297,12 +297,7 @@ void MapEditor::menu_command(int id)
                 text.release();
                 break;
             }
-#ifdef PORT
             save_map(g_editor_file_name.buffer->text);
-#else
-            g_current_level->SaveLnd(g_editor_file_name.buffer->text, &g_no_guid, 0);
-            SaveMisAndLnd(g_editor_file_name.buffer->text, &g_no_guid, 0);
-#endif
             break;
         }
         open_dialog(0x3c9d, save_dialog);

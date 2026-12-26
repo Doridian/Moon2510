@@ -342,10 +342,9 @@ void MapEditor::change_heights(RECT tiles, int keys)
     case SHAPE_CONTRAST: {
         int count;
         int sum = sum_of_points(brush, count);
-#ifdef PORT                                 // a brush with no point in the level
+        // a brush with no point in the level
         if (!count)
             return;
-#endif
         int mean = sum / count;
         if (keys & LEFT_BUTTON)
             draw_apart(brush, mean, 1);

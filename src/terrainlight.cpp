@@ -115,10 +115,8 @@ extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const c
                     float red, green, blue, alpha;
                     // Not in the call itself, which compilers warn of
                     const char *format = "%f,%f,%f";
-#ifdef PORT
                     if (!original_look())
                         format = "%f,%f,%f,%f";
-#endif
                     if (sscanf(line + strlen(one) + 1, format, &red, &green, &blue, &alpha) != 4)
                         break;
                     table[part][0] = red;

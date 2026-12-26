@@ -9,10 +9,8 @@
 #include "turnlink.h"
 #include "setsize.h"
 #include "index.h"
-#ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
-#endif
 
 extern "C" SessionMachineArray g_session_players;  // the machines
 extern "C" DWORD g_own_player;              // this one
@@ -24,9 +22,7 @@ extern "C" const char g_temporary_prefix[];  // the temporary files' names begin
 
 #include "turnparts.h"
 
-#ifdef PORT
 enum { PARTS_MOST = 0x4000 };       // that a file may have: 128 MB
-#endif
 // A part of a file as it's sent
 struct FilePart {
     int size;                       // the size, this counted
@@ -54,10 +50,9 @@ FileSending *FileSending::own_deleting_destructor(unsigned flags)
     if (file)
         file->deleting_destructor(1);
     file = 0;
-#ifdef PORT                                 // the original leaves what didn't come whole in the temporary directory
+    // the original leaves what didn't come whole in the temporary directory
     if (temporary_path.buffer->length)
         DeleteFileA(temporary_path.buffer->text);
-#endif
     temporary_path.destroy();
     path.destroy();
     destruct();
@@ -118,10 +113,9 @@ extern "C" int __stdcall send_open_file(FileStream *file, int player);
 // A file, by its id, sent to a player, by its index: the transfer's number
 extern "C" int __stdcall send_file_to_player(const GUID *id, int player)
 {
-#ifdef PORT                                 // whoever asks
+    // whoever asks
     if (!moon_sends_files)
         return -1;
-#endif
     ByteText name;
     ByteText path;
     int made = 0;                   // which of the two there are
@@ -169,10 +163,9 @@ extern "C" int __stdcall begin_transfer(int number)
     for (i = 0; i < g_transfers.count; i++)
         if (g_transfers.elements[i]->number == number && g_transfers.elements[i]->message_on_way == 0)
             break;
-#ifdef PORT                                 // a number that somebody made up: the original goes past the end
+    // a number that somebody made up: the original goes past the end
     if (i == g_transfers.count)
         return 0;
-#endif
     g_transfers.elements[i]->parts_done = 0;
     while (FileSending *file = next_transfer_to_send()) {
         if (send_next_file_part(file) <= 0) {
@@ -228,10 +221,8 @@ extern "C" FileSending *__stdcall next_transfer_to_send()
 // A file from another player awaited under a transfer's number, by a name or 0
 extern "C" int __stdcall await_file(int number, int machine, const char *name)
 {
-#ifdef PORT
     if (!moon_sends_files)
         return 0;
-#endif
     char directory[MAX_PATH];
     char path[MAX_PATH];
     GetTempPathA(MAX_PATH, directory);
@@ -239,10 +230,9 @@ extern "C" int __stdcall await_file(int number, int machine, const char *name)
     FileSending *transfer = new_transfer();
     if (!name)
         name = g_empty_text;
-#ifdef PORT                                 // the name comes from the host: a new one of this machine's instead
+    // the name comes from the host: a new one of this machine's instead
     if (!moon_path_stays_inside(name))
         name = g_empty_text;
-#endif
     transfer->path.assign(name);
     transfer->temporary_path.assign(path);
     FileStream *file = (FileStream *)allocate_cleared(sizeof(FileStream));
@@ -299,13 +289,12 @@ extern "C" int __stdcall send_next_file_part(FileSending *file)
 // given to the index. 0 if it isn't good
 extern "C" int __stdcall take_file_part(FileSending *file, const BYTE *part, int size)
 {
-#ifdef PORT                                 // the original takes any part, and as much as there comes
+    // the original takes any part, and as much as there comes
     const int *counts = (const int *)part;      // the parts before this one, and with it, or -1
     // (a stream's buffer more than a part's most, as send_next_file_part makes them)
     if (size < 8 || size - 8 > g_file_part_size + 0x400 || counts[0] != file->parts_done || counts[0] < 0
         || counts[0] >= PARTS_MOST || counts[1] != -1 && counts[1] != counts[0] + 1)
         return 0;
-#endif
     size -= 8;
     BYTE *bytes = (BYTE *)part + 8;
     BufferStream memory;

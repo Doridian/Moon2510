@@ -6,12 +6,10 @@
 #ifndef E2150_WINDOWMESSAGES_H
 #define E2150_WINDOWMESSAGES_H
 
-#ifdef PORT
 // Windows' messages that port/include/windows.h hasn't got
 #define WM_INITDIALOG 0x0110
 #define WM_COMMAND 0x0111
 #define EN_MAXTEXT 0x0501
-#endif
 
 enum {
     TOLD_USED = 0,                      // a control was: a button pressed, for one (BN_CLICKED)

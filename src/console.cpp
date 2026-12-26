@@ -162,14 +162,10 @@ ConsoleEntry *__cdecl ConsoleEntry::add_text_function(const char *name, int (__s
     va_list arguments;
     construct();
     va_start(arguments, function);
-#ifdef PORT
     va_list first;
     va_copy(first, arguments);
     target_object = va_arg(first, void *);
     va_end(first);
-#else
-    target_object = *(void **)arguments;
-#endif
     if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) {
         SET_COMMAND(KIND_TEXT, KIND_INT << 4 | COMMAND_FUNCTION | KIND_TEXT, run_int, function)
     }
@@ -203,12 +199,11 @@ ConsoleLimit::ConsoleLimit(int value)
 {
     this->value.as_int = value;
 }
-#ifdef PORT                             // (the original has one for both)
+// (the original has one for both)
 ConsoleLimit::ConsoleLimit(float value)
 {
     this->value.as_float = value;
 }
-#endif
 
 int ConsoleEntry::add()
 {
@@ -385,10 +380,9 @@ int ConsoleEntry::tell_result(const ConsoleValue *result, const ConsoleValue *ar
     }
     _snprintf(format, sizeof format, function ? g_function_result_format : g_variable_value_format,
               name.buffer->text, g_variable_formats[argument_kind], g_variable_formats[result_kind]);
-#ifdef PORT                             // (a text's address is no int at 64 bits; no command gives a float for one)
+    // (a text's address is no int at 64 bits; no command gives a float for one)
     if (argument_kind == KIND_TEXT)
         return g_console.write(format, argument->as_text, result->as_int);
-#endif
     if (argument_kind == KIND_FLOAT) {
         if (result_kind == KIND_FLOAT)
             return g_console.write(format, argument->as_float, result->as_float);
@@ -508,10 +502,8 @@ static __forceinline int ends_name(char c)
 {
     // The original compares with a constant of two characters here, a slash
     // and a t: never true
-#ifdef PORT
     if (c == '\t')
         return 1;
-#endif
     return c == ' ' || c == '/t' || c == '\n' || c == '(' || c == '=' || c == '\0';
 }
 

@@ -4,12 +4,8 @@
 #include "controls.h"
 
 // Told of each step but the last jump away: the port draws what's between two
-#ifdef PORT
 #include "../port/runtime/smooth.h"
 #define SLID(x, y) moon_window_slid(this, x, y)
-#else
-#define SLID(x, y) ((void)0)
-#endif
 
 // Where a window stands in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
@@ -173,10 +169,8 @@ extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned messa
     case WM_CHAR:
         break;
     case WM_TIMER:
-#ifdef PORT
         if (moon_is_smooth())
             break;                      // the port slides them by the clock
-#endif
         window->step_slide_beside(0, 0, 0, 0);
         break;
     }

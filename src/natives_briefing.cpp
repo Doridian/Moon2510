@@ -1,4 +1,4 @@
-// The AddBriefing overloads that format their text (docs/HOOK.md, "The
+// The AddBriefing overloads that format their text (docs/GAME.md, "The
 // views"): the format and up to six more arguments, UTF-16 strings as they are and
 // integers in decimal (int_to_text), to translate; then the text added to the
 // mission's briefings, as AddBriefing_1071 adds one. Written by a script from

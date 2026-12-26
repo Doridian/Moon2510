@@ -12,9 +12,7 @@
 #include "names.h"
 #include "state.h"
 #include "game.h"
-#ifdef PORT
 #include "../port/runtime/worldsum.h"
-#endif
 
 // The clock (src/clock.cpp) and its rate in kHz, 0 until it's measured
 extern "C" int g_clock_rate;
@@ -218,9 +216,7 @@ extern "C" int __stdcall tick_turns(int)
     if (--g_ticks_left_in_turn <= 0) {
         g_make_turn();
         g_carry_out_turn();
-#ifdef PORT
         moon_turn_carried_out(g_turn_flags & TURNS_FOLLOWS ? g_turn_number : g_next_turn);
-#endif
         g_ticks_left_in_turn = g_ticks_a_turn;
         if (!(g_turn_flags & TURNS_FOLLOWS))
             g_ticks_to_next_message = 0;

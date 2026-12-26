@@ -1,5 +1,5 @@
 // The script natives on the views: the camera, the briefings
-// (docs/HOOK.md, "The views").
+// (docs/GAME.md, "The views").
 #include <windows.h>
 #include "mission.h"
 #include "view.h"
