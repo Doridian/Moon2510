@@ -180,12 +180,12 @@ float Mixer::sample_at(const Channel &channel, int index)
     return sample;
 }
 
-// A sound's samples that the next `count` of its new ones are made of
-const float *Mixer::samples_for(const Channel &channel, int count)
+// A sound's samples that so many of its next new ones are made of
+const float *Mixer::samples_for(const Channel &channel, int frames)
 {
     const RateWeights &weights = *channel.weights;
     int first = channel.position - weights.before;
-    int needed = (int)((channel.place + (int64_t)(count - 1) * weights.down) / weights.up) + weights.taps;
+    int needed = (int)((channel.place + (int64_t)(frames - 1) * weights.down) / weights.up) + weights.taps;
     if (old.size() < (size_t)needed)
         old.resize((size_t)needed);
     // Those that lie within it at once, the ones around its ends one by one
@@ -220,7 +220,8 @@ static float weighted(const float *samples, const float *weights, int taps)
 // What a loudness of 127 makes of a sample, as the original reckons it
 static float factor_of(int loudness)
 {
-    return (float)((loudness < 0 ? -loudness : loudness) * 255 / 2) / 65536;
+    int factor = (loudness < 0 ? -loudness : loudness) * 255 / 2;       // (a whole number there)
+    return (float)factor / 65536;
 }
 
 // So many of a channel's samples added, none of them past its end

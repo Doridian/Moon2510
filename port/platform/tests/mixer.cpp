@@ -57,7 +57,11 @@ struct Track : Source {
 };
 
 // What 127 makes of a sample of 16 bits, as the original's mixer reckons it
-double loud(int value, int of = 127) { return (double)value * (of * 255 / 2) / 65536 / 32768; }
+double loud(int value, int of = 127)
+{
+    int factor = of * 255 / 2;
+    return (double)value * factor / 65536 / 32768;
+}
 
 bool is(float sample, double wanted) { return fabs(sample - wanted) < 1e-6; }
 
@@ -116,7 +120,7 @@ void test_rates()
     CHECK(off_by(tone(22050, 2205, 20, 0), true, 2205, true, OUTPUT_RATE) <= 0.002);
     // And it's as long as before: a second's sound ends within a sample of a second
     Mixer mixer;
-    std::vector<float> second(OUTPUT_RATE * 2);
+    std::vector<float> second((size_t)OUTPUT_RATE * 2);
     mixer.play(tone(22050, 440, 22050), 0, 127, 127, false);
     mixer.mix(second.data(), OUTPUT_RATE - 1);
     CHECK(mixer.playing() == 1);

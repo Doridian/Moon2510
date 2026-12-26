@@ -76,6 +76,9 @@ void write(const std::string &path, const std::vector<uint8_t> &data)
     for (size_t at = path.find('/', test_directory.size() + 1); at != std::string::npos; at = path.find('/', at + 1))
         mkdir(path.substr(0, at).c_str(), 0777);
     FILE *file = fopen(path.c_str(), "wb");
+    CHECK(file);
+    if (!file)
+        return;
     fwrite(data.data(), 1, data.size(), file);
     fclose(file);
 }

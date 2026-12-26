@@ -112,7 +112,7 @@ private:
 
     static void advance(Channel &channel, int frames);
     static float sample_at(const Channel &channel, int index);
-    const float *samples_for(const Channel &channel, int count);
+    const float *samples_for(const Channel &channel, int frames);
     void add(const Channel &channel, float *sums, int frames);
 
     Channel channels[CHANNELS];
