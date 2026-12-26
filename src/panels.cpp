@@ -171,7 +171,7 @@ static inline void show_image(ImageControl *image, const RECT *rect, int number)
 {
     ByteText path;
     image->make_image_by_byte_name(resource_name(&path, 0x1607, g_empty_text, (const char *)(size_t)number),
-                                   0x90000032, SHOWN_PART(0xd8f3, rect), rect, g_main_menu_window, 0xffff);
+                                   0x90000032, SHOWN_PART(0xd8f3, rect, number), rect, g_main_menu_window, 0xffff);
     path.release();
 }
 
