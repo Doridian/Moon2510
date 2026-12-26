@@ -174,7 +174,10 @@ float Mixer::sample_at(const Channel &channel, int index)
         index = end - 1 - (from - 1 - index) % round;
     else if (channel.repeated && channel.heard && round > 0 && index >= end)
         index = from + (index - end) % round;
-    return index < 0 || index >= channel.source->length() ? 0 : *channel.source->samples(index);
+    float sample = 0;
+    if (index >= 0 && index < channel.source->length())
+        channel.source->read(index, 1, &sample);
+    return sample;
 }
 
 // A sound's samples that the next `count` of its new ones are made of
@@ -190,12 +193,8 @@ const float *Mixer::samples_for(const Channel &channel, int count)
     int end = std::max(std::min(channel.end(), first + needed), start);
     for (int index = first; index < start; index++)
         old[(size_t)(index - first)] = sample_at(channel, index);
-    if (start < end) {
-        const int16_t *samples = channel.source->samples(start);
-        float *to = &old[(size_t)(start - first)];
-        for (int i = 0; i < end - start; i++)
-            to[i] = samples[i];
-    }
+    if (start < end)
+        channel.source->read(start, end - start, &old[(size_t)(start - first)]);
     for (int index = end; index < first + needed; index++)
         old[(size_t)(index - first)] = sample_at(channel, index);
     return old.data();
@@ -218,20 +217,22 @@ static float weighted(const float *samples, const float *weights, int taps)
     return sum;
 }
 
-// What a loudness of 127 makes of a sample of 16 bits, as the original reckons it
+// What a loudness of 127 makes of a sample, as the original reckons it
 static float factor_of(int loudness)
 {
-    return (float)((loudness < 0 ? -loudness : loudness) * 255 / 2) / 65536 / 32768;
+    return (float)((loudness < 0 ? -loudness : loudness) * 255 / 2) / 65536;
 }
 
 // So many of a channel's samples added, none of them past its end
 void Mixer::add(const Channel &channel, float *sums, int frames)
 {
     if (channel.source->is_track()) {   // which is left and right already
-        float factor = (float)loudness_of_track / 65536 / 32768;
-        const int16_t *from = channel.source->samples(channel.position);
+        float factor = (float)loudness_of_track / 65536;
+        if (old.size() < (size_t)frames * 2)
+            old.resize((size_t)frames * 2);
+        channel.source->read(channel.position, frames, old.data());
         for (int at = 0; at < frames * 2; at++)
-            sums[at] += from[at] * factor;
+            sums[at] += old[(size_t)at] * factor;
         return;
     }
     float left = factor_of(channel.left), right = factor_of(channel.right);

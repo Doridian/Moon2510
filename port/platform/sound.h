@@ -29,11 +29,12 @@ void hear_sound(GiveSound heard, void *argument);       // headless only
 
 // --- the mixer --------------------------------------------------------------------
 
-// What a channel plays: samples of 16 bits, one channel or, a track, two
+// What a channel plays: samples of one channel or, a track, two
 class Source {
 public:
     virtual ~Source() = default;
-    virtual const int16_t *samples(int from) = 0;       // from this one on
+    // So many from this one on, 1.0 the loudest of 16 bits
+    virtual void read(int from, int count, float *samples) = 0;
     virtual int length() = 0;           // how many: in this piece of it, for a track
     virtual int rate() = 0;             // how many a second. A track's is the mixer's
     virtual int tail() { return 0; }    // how many of its last aren't played when it goes on
@@ -44,6 +45,13 @@ public:
     virtual bool go_on(int *position) = 0;
     virtual const void *identity() = 0; // what it's a playing of
 };
+
+// Samples of 16 bits, as the game's files have them
+inline void from_16_bits(const int16_t *samples, int count, float *to)
+{
+    for (int i = 0; i < count; i++)
+        to[i] = (float)samples[i] / 32768;
+}
 
 const int CHANNELS = 32;
 

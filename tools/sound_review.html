@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sounds</title>
+<style>
+:root {
+    color-scheme: dark;
+    --ground: #14171a; --raised: #1c2125; --line: #333a40; --text: #e4e7e9; --soft: #9aa4ab;
+    --chosen: #e0a458; --good: #7fb88a; --again: #d98a6a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: grid; grid-template-columns: 19rem 1fr; background: var(--ground); color: var(--text);
+       font: 15px/1.45 system-ui, sans-serif; }
+button, select, textarea, input { font: inherit; color: inherit; }
+button { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .4rem .8rem; cursor: pointer; }
+button:hover { border-color: var(--soft); }
+button[aria-pressed=true] { border-color: var(--chosen); color: var(--chosen); }
+:focus-visible { outline: 2px solid var(--chosen); outline-offset: 2px; }
+kbd { font: .8em ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 .35em; color: var(--soft); margin-left: .35em; }
+nav { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+nav header { padding: 1rem; border-bottom: 1px solid var(--line); display: grid; gap: .5rem; }
+nav select { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .3rem; width: 100%; }
+#list { overflow-y: auto; margin: 0; padding: .4rem 0; list-style: none; }
+#list .group { padding: .7rem 1rem .2rem; color: var(--soft); font-size: .85em; }
+#list button { display: flex; width: 100%; gap: .5rem; justify-content: space-between; border: 0; border-radius: 0; background: none; text-align: left; padding: .3rem 1rem; }
+#list button:hover { background: var(--raised); }
+#list button[aria-current=true] { background: var(--raised); box-shadow: inset 3px 0 var(--chosen); }
+.state { color: var(--soft); font-size: .85em; white-space: nowrap; }
+.state.take, .state.original { color: var(--good); } .state.again { color: var(--again); }
+main { overflow-y: auto; padding: 1.4rem 1.8rem 2rem; }
+h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+#about { color: var(--soft); margin: .2rem 0 1.2rem; min-height: 1.4em; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .9rem 0; }
+#versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; }
+.version { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); padding: 0; overflow: hidden; text-align: left; }
+.version[aria-pressed=true] { color: var(--text); outline: 2px solid var(--chosen); border-color: transparent; }
+.version .name { padding: .55rem .8rem; display: flex; justify-content: space-between; gap: .5rem; }
+.picture { position: relative; height: 190px; background: #0b0d0f; }
+.picture canvas { width: 100%; height: 100%; display: block; }
+.picture .at { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; opacity: .8; display: none; }
+.picture .hz { position: absolute; left: 0; right: 0; border-top: 1px dashed #ffffff40; font-size: .72em; color: #ffffffa0; padding-left: .3rem; line-height: 1.2; }
+.picture .hidden { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); }
+#decide button.main { border-color: var(--chosen); }
+#said, .help { color: var(--soft); } .help { max-width: 60rem; font-size: .88em; }
+button:disabled { opacity: .45; cursor: default; }
+#noted { display: none; gap: .6rem; align-items: start; }
+#noted.open { display: flex; }
+textarea { flex: 1; max-width: 40rem; min-height: 4rem; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: .5rem; }
+#wrong { color: var(--again); min-height: 1.4em; }
+@media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 14rem 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<nav>
+    <header>
+        <div id="count"></div>
+        <select id="kind" aria-label="Kind"></select>
+        <select id="faction" aria-label="Faction"></select>
+    </header>
+    <ul id="list"></ul>
+</nav>
+<main>
+    <h1 id="name"></h1>
+    <p id="about"></p>
+    <div class="row">
+        <button id="play">Play<kbd>Space</kbd></button>
+        <button id="repeat" aria-pressed="false">Repeat<kbd>R</kbd></button>
+        <button id="seam">From just before the end<kbd>S</kbd></button>
+        <button id="blind" aria-pressed="false">Hide the names<kbd>B</kbd></button>
+        <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.4"></label>
+    </div>
+    <div id="versions"></div>
+    <div class="row" id="decide">
+        <button id="take" class="main">Take this one<kbd>Enter</kbd></button>
+        <button id="original">Keep the original<kbd>O</kbd></button>
+        <button id="again">Do it again<kbd>A</kbd></button>
+        <button id="open">Decide later<kbd>L</kbd></button>
+        <span id="said"></span>
+    </div>
+    <div class="row" id="noted">
+        <textarea id="note" placeholder="What should be different?" aria-label="Note"></textarea>
+        <button id="keep">Save<kbd>Ctrl+Enter</kbd></button>
+    </div>
+    <p id="wrong" role="alert"></p>
+    <p class="help">Arrows left and right, or the numbers, change the version while it plays. Up and down change the sound.
+        All versions are played equally loud. The pictures show the high tones at the top; the game's own sounds end at 11 kHz.</p>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const RATE = 48000, TOP = 24000;
+let data, now, shown = [], version = 0, blind = false, repeat = false;
+let following = null;                   // after a blind decision: where it goes on
+let context, master, playing = null, started = 0, loaded = new Map(), order = new Map(), loading = 0;
+
+// --- the sounds' files ---------------------------------------------------------------
+
+// How loud a sound is to the ear: its power after the filters of ITU-R BS.1770, at 48000 a second
+function loudness(samples) {
+    const stages = [[1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
+                    [1, -2, 1, -1.99004745483398, 0.99007225036621]];
+    let line = samples;
+    for (const [b0, b1, b2, a1, a2] of stages) {
+        const out = new Float32Array(line.length);
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (let i = 0; i < line.length; i++) {
+            const x = line[i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+            out[i] = y; x2 = x1; x1 = x; y2 = y1; y1 = y;
+        }
+        line = out;
+    }
+    let sum = 0;
+    for (const x of line) sum += x * x;
+    return Math.sqrt(sum / line.length) + 1e-9;
+}
+
+async function load(sound) {
+    if (loaded.has(sound.id)) return loaded.get(sound.id);
+    const made = (async () => {
+        const all = {};
+        await Promise.all(data.versions.filter(v => sound.files[v.id]).map(async v => {
+            const answer = await fetch("/file/" + sound.files[v.id].split("/").map(encodeURIComponent).join("/"));
+            if (!answer.ok) throw new Error("The file of \u201c" + v.label + "\u201d could not be read.");
+            all[v.id] = { buffer: await context.decodeAudioData(await answer.arrayBuffer()) };
+        }));
+        // All as loud as the first; and if one of them had to be too loud for that, all quieter
+        const list = Object.values(all);
+        const first = loudness(all[data.versions.find(v => all[v.id]).id].buffer.getChannelData(0));
+        for (const one of list) {
+            const samples = one.buffer.getChannelData(0);
+            let peak = 0;
+            for (const x of samples) peak = Math.max(peak, Math.abs(x));
+            one.gain = first / loudness(samples);
+            one.peak = peak * one.gain;
+        }
+        const most = Math.max(1, ...list.map(one => one.peak));
+        for (const one of list) one.gain /= most;
+        return all;
+    })();
+    loaded.set(sound.id, made);
+    made.catch(() => loaded.delete(sound.id));
+    // (a few at a time are kept)
+    if (loaded.size > 12) loaded.delete(loaded.keys().next().value);
+    return made;
+}
+
+// --- the pictures --------------------------------------------------------------------
+
+function transform(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+    }
+    for (let size = 2; size <= n; size *= 2) {
+        const angle = -2 * Math.PI / size;
+        for (let start = 0; start < n; start += size)
+            for (let k = 0; k < size / 2; k++) {
+                const c = Math.cos(angle * k), s = Math.sin(angle * k), a = start + k, b = a + size / 2;
+                const x = re[b] * c - im[b] * s, y = re[b] * s + im[b] * c;
+                re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+            }
+    }
+}
+
+// From nothing (dark) by blue-green to the loudest (light): 0 is the picture's loudest, -90 dB dark
+function colour(level) {
+    const stops = [[11, 13, 15], [20, 50, 74], [30, 110, 120], [120, 180, 130], [250, 240, 190]];
+    const at = Math.min(Math.max(level, 0), 0.9999) * (stops.length - 1), i = Math.floor(at), part = at - i;
+    return stops[i].map((x, k) => x + (stops[i + 1][k] - x) * part);
+}
+
+function draw(canvas, one, seconds) {
+    const width = 360, height = 190, size = 1024;
+    canvas.width = width; canvas.height = height;
+    const pen = canvas.getContext("2d"), image = pen.createImageData(width, height);
+    const samples = one.buffer.getChannelData(0), re = new Float64Array(size), im = new Float64Array(size);
+    for (let x = 0; x < width; x++) {
+        const middle = Math.round((x + 0.5) / width * seconds * RATE);
+        for (let i = 0; i < size; i++) {
+            const at = middle + i - size / 2;
+            re[i] = (at >= 0 && at < samples.length ? samples[at] : 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / size)) * one.gain;
+            im[i] = 0;
+        }
+        transform(re, im);
+        for (let y = 0; y < height; y++) {
+            const bin = Math.floor((height - 1 - y) / height * size / 2);
+            const power = (re[bin] ** 2 + im[bin] ** 2) / (size / 4) ** 2;
+            const [r, g, b] = middle > samples.length ? [11, 13, 15] : colour((10 * Math.log10(power + 1e-12) + 100) / 80);
+            image.data.set([r, g, b, 255], (y * width + x) * 4);
+        }
+    }
+    pen.putImageData(image, 0, 0);
+}
+
+// --- played ----------------------------------------------------------------------------
+
+function stop() {
+    if (!playing) return;
+    for (const one of Object.values(playing.voices)) { one.gain.gain.setTargetAtTime(0, context.currentTime, 0.004); one.source.stop(context.currentTime + 0.03); }
+    playing = null;
+    $("play").firstChild.textContent = "Play";
+    for (const at of document.querySelectorAll(".at")) at.style.display = "none";
+}
+
+// All versions run at once, side by side, and only one is let through: so another can be heard at any moment
+async function play(from) {
+    stop();
+    const sound = now, mine = ++loading;
+    await context.resume();
+    const all = await load(sound);
+    if (sound !== now || mine !== loading) return;
+    const again = sound.loop || repeat, pause = sound.loop ? 0 : 0.5;
+    const longest = Math.max(...Object.values(all).map(one => one.buffer.length));
+    const start = context.currentTime + 0.03, voices = {};
+    for (const id in all) {
+        let buffer = all[id].buffer;
+        if (again && pause) {           // one that isn't repeated in the game: a silence between, the same for all
+            buffer = context.createBuffer(1, longest + pause * RATE, RATE);
+            buffer.copyToChannel(all[id].buffer.getChannelData(0), 0);
+        }
+        const source = new AudioBufferSourceNode(context, { buffer, loop: again }), gain = new GainNode(context, { gain: 0 });
+        source.connect(gain).connect(master);
+        source.start(start, Math.min(from, buffer.duration - 0.001));
+        voices[id] = { source, gain, level: all[id].gain };
+    }
+    playing = { voices, start: start - from, again, length: again ? (sound.loop ? 0 : longest / RATE + pause) : longest / RATE, all };
+    $("play").firstChild.textContent = "Stop";
+    let_through(true);
+    const mark = playing;
+    if (!again) Object.values(voices).reduce((a, b) => a.source.buffer.length >= b.source.buffer.length ? a : b).source.onended = () => { if (playing === mark) stop(); };
+}
+
+function let_through(at_once) {
+    if (!playing) return;
+    const heard = shown[version];
+    for (const id in playing.voices) {
+        const one = playing.voices[id], to = id === heard ? one.level : 0;
+        if (at_once) one.gain.gain.setValueAtTime(to, 0);
+        else one.gain.gain.setTargetAtTime(to, context.currentTime, 0.004);
+    }
+}
+
+function show_place() {
+    if (playing) {
+        const all = playing.all, seconds = Math.max(...Object.values(all).map(one => one.buffer.duration));
+        document.querySelectorAll(".version").forEach((box, i) => {
+            const length = playing.length || all[shown[i]].buffer.duration;
+            let at = context.currentTime - playing.start;
+            if (playing.again) at %= length;
+            const line = box.querySelector(".at");
+            line.style.display = at >= 0 && at <= seconds ? "block" : "none";
+            line.style.left = at / seconds * 100 + "%";
+        });
+    }
+    requestAnimationFrame(show_place);
+}
+
+// --- the page ------------------------------------------------------------------------------
+
+const label = id => data.versions.find(v => v.id === id).label;
+const decided = sound => data.decisions[sound.id];
+const FIRST = ["", "again", "take", "original"];
+
+function state_of(sound) {
+    const one = decided(sound);
+    if (!one) return "";
+    return one.what === "take" ? label(one.version) : one.what === "original" ? "Original" : "Again";
+}
+
+// Those still open first, then by kind, faction and name
+function sorted() {
+    const kind = $("kind").value, faction = $("faction").value;
+    return data.sounds.filter(s => (!kind || s.kind === kind) && (!faction || s.faction === faction)).sort((a, b) =>
+        !!decided(a) - !!decided(b) || a.kind.localeCompare(b.kind) || a.faction.localeCompare(b.faction) || a.id.localeCompare(b.id));
+}
+
+function fill_list() {
+    const list = $("list"), done = data.sounds.filter(decided).length;
+    list.replaceChildren();
+    $("count").textContent = done + " of " + data.sounds.length + " decided";
+    let group = null;
+    for (const sound of sorted()) {
+        const title = (decided(sound) ? "Decided: " : "") + sound.kind + (sound.faction ? ", " + sound.faction : "");
+        if (title !== group) {
+            const line = document.createElement("li");
+            line.className = "group"; line.textContent = group = title;
+            list.append(line);
+        }
+        const line = document.createElement("li"), button = document.createElement("button"), state = document.createElement("span");
+        button.append(sound.id.split("/").pop());
+        state.className = "state " + (decided(sound)?.what ?? ""); state.textContent = state_of(sound);
+        button.append(state);
+        button.setAttribute("aria-current", sound === now);
+        button.onclick = () => { choose(sound); button.blur(); };
+        line.append(button);
+        list.append(line);
+    }
+    list.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest" });
+}
+
+// The versions in the order they're listed, or for a sound listened to blindly, in one by chance that stays
+function versions_of(sound) {
+    const there = data.versions.map(v => v.id).filter(id => sound.files[id]);
+    if (!blind) return there;
+    if (!order.has(sound.id)) {
+        const mixed = [...there];
+        for (let i = mixed.length - 1; i > 0; i--) {
+            const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+            [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+        }
+        order.set(sound.id, mixed);
+    }
+    return order.get(sound.id);
+}
+
+function say_decision() {
+    const one = decided(now);
+    $("said").textContent = !one ? "" : one.what === "take" ? "Taken: " + label(one.version)
+        : one.what === "original" ? "The original is kept." : "To be done again" + (one.note ? ": " + one.note : ".");
+}
+
+async function choose(sound, keep_version) {
+    const heard = shown[version], was_playing = playing && now !== sound;
+    stop();
+    now = sound;
+    following = null;
+    shown = versions_of(sound);
+    version = keep_version ? Math.max(shown.indexOf(heard), 0) : 0;
+    $("name").textContent = sound.id.split("/").pop();
+    $("about").textContent = [sound.about, sound.loop ? "Repeated in the game." : ""].filter(Boolean).join(" ");
+    $("noted").classList.remove("open");
+    $("note").value = decided(sound)?.note ?? "";
+    $("wrong").textContent = "";
+    $("repeat").disabled = sound.loop;          // it's repeated anyway
+    say_decision();
+    fill_list();
+    const boxes = shown.map((id, i) => {
+        const box = document.createElement("button"), name = document.createElement("span"), picture = document.createElement("div");
+        box.className = "version";
+        name.className = "name";
+        name.append(blind ? "Version " + "ABCDEFGHI"[i] : label(id));
+        const key = document.createElement("kbd"); key.textContent = i + 1; name.append(key);
+        picture.className = "picture";
+        box.append(name, picture);
+        box.onclick = () => { hear(i); box.blur(); };
+        return box;
+    });
+    $("versions").replaceChildren(...boxes);
+    hear(version);
+    try {
+        const all = await load(sound);
+        if (sound !== now || shown.length !== boxes.length) return;
+        const seconds = Math.max(...Object.values(all).map(one => one.buffer.duration));
+        $("about").textContent += " " + seconds.toFixed(2) + " s";
+        boxes.forEach((box, i) => {
+            const picture = box.querySelector(".picture");
+            if (blind) {                // it would tell which is which
+                const hidden = document.createElement("div");
+                hidden.className = "hidden"; hidden.textContent = "Picture hidden";
+                picture.append(hidden);
+            } else {
+                const canvas = document.createElement("canvas");
+                picture.append(canvas);
+                draw(canvas, all[shown[i]], seconds);
+                for (const hz of [5, 11, 16]) {
+                    const line = document.createElement("div");
+                    line.className = "hz"; line.style.top = (1 - hz * 1000 / TOP) * 100 + "%"; line.textContent = hz + " kHz";
+                    picture.append(line);
+                }
+            }
+            const at = document.createElement("div"); at.className = "at"; picture.append(at);
+        });
+        if (was_playing && sound === now) play(0);
+    } catch (error) {
+        if (sound === now) $("wrong").textContent = error.message;
+    }
+}
+
+function hear(i) {
+    if (i < 0 || i >= shown.length) return;
+    version = i;
+    document.querySelectorAll(".version").forEach((box, k) => box.setAttribute("aria-pressed", k === i));
+    let_through(false);
+}
+
+function step(by) {
+    if (by > 0 && following) { choose(following); return; }
+    const list = sorted(), at = list.indexOf(now);
+    const next = list[Math.min(Math.max(at + by, 0), list.length - 1)];
+    if (next && next !== now) choose(next);
+}
+
+async function decide(what, note) {
+    const sound = now, picked = shown[version], list = sorted(), at = list.indexOf(sound);
+    let wrong = "";
+    try {
+        const answer = await fetch("/decide", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sound: sound.id, what, version: picked, note: note ?? "", blind }) });
+        const said = await answer.json();
+        if (said.decisions) data.decisions = said.decisions;
+        wrong = said.error ?? "";
+    } catch { wrong = "The program behind this page has ended. Nothing was saved."; }
+    if (wrong) { $("wrong").textContent = wrong; return; }
+    $("noted").classList.remove("open");
+    // In blind mode it's told now; else on to the next one that's open
+    const next = [...list.slice(at + 1), ...list.slice(0, at)].find(s => !decided(s));
+    if (what === "open" || blind || !next) {
+        say_decision(); fill_list();
+        if (blind && what !== "open") {
+            $("said").textContent = "It was: " + label(picked) + "." + (next ? " Arrow down goes on." : "");
+            order.delete(sound.id);
+            following = next;
+        }
+    } else {
+        choose(next);
+    }
+}
+
+function ask_note() {
+    $("noted").classList.add("open");
+    $("note").focus();
+}
+
+function toggle_repeat() {
+    if (now.loop) return;
+    repeat = !repeat;
+    $("repeat").setAttribute("aria-pressed", repeat);
+    if (playing) play(0);
+}
+
+function toggle_blind() {
+    blind = !blind;
+    $("blind").setAttribute("aria-pressed", blind);
+    choose(now, !blind);
+}
+
+async function from_the_end() {
+    const all = await load(now);
+    play(Math.max(Math.min(...Object.values(all).map(one => one.buffer.duration)) - 0.8, 0));
+}
+
+const toggle_play = () => playing ? stop() : play(0);
+const buttons = { play: toggle_play, repeat: toggle_repeat, seam: from_the_end, blind: toggle_blind, take: () => decide("take"),
+                  original: () => decide("original"), again: ask_note, open: () => decide("open"), keep: () => decide("again", $("note").value) };
+for (const id in buttons) $(id).onclick = event => { buttons[id](); if (id !== "again") event.currentTarget.blur(); };
+$("volume").oninput = () => master.gain.setTargetAtTime($("volume").value ** 2, context.currentTime, 0.01);
+$("kind").onchange = $("faction").onchange = event => { event.target.blur(); fill_list(); const list = sorted(); if (!list.includes(now) && list[0]) choose(list[0]); };
+
+document.addEventListener("keydown", event => {
+    if (event.target === $("note")) {
+        if (event.key === "Enter" && event.ctrlKey) { event.preventDefault(); buttons.keep(); }
+        if (event.key === "Escape") { $("noted").classList.remove("open"); $("note").blur(); }
+        return;
+    }
+    if (event.ctrlKey || event.altKey || event.metaKey || event.target.tagName === "SELECT") return;
+    if (event.target.tagName === "BUTTON" && (event.key === "Enter" || event.key === " ")) return;     // reached by Tab
+    const keys = { " ": toggle_play, Enter: buttons.take, ArrowLeft: () => hear(version - 1), ArrowRight: () => hear(version + 1),
+                   ArrowUp: () => step(-1), ArrowDown: () => step(1), r: toggle_repeat, s: from_the_end, b: toggle_blind,
+                   o: buttons.original, a: ask_note, l: buttons.open };
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (/^[1-9]$/.test(key)) hear(+key - 1);
+    else if (keys[key] && !(event.repeat && !key.startsWith("Arrow"))) keys[key]();
+    else return;
+    event.preventDefault();
+});
+
+(async () => {
+    context = new AudioContext({ sampleRate: RATE });
+    master = new GainNode(context, { gain: $("volume").value ** 2 });
+    master.connect(context.destination);
+    data = await (await fetch("/list")).json();
+    for (const [id, all] of [["kind", "All kinds"], ["faction", "All factions"]]) {
+        const found = [...new Set(data.sounds.map(s => s[id]).filter(Boolean))].sort();
+        $(id).append(new Option(all, ""), ...found.map(x => new Option(x, x)));
+    }
+    choose(sorted()[0]);
+    show_place();
+})();
+</script>
+</body>
+</html>

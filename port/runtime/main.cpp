@@ -121,6 +121,7 @@ static const char usage[] =
     "moon2510 [--install DIR] [--size WxH|fit] [--window|--fullscreen] [--frames N]\n"
     "         [--renderer opengl|vulkan] [--anti-aliasing off|4|8]\n"
     "         [--texture-filtering standard|2|4|8|16] [--texture-detail standard|full]\n"
+    "         [--own-sounds on|off]\n"
     "  --install     where Lost Souls is (it's only read); else $MOON_INSTALL, or this\n"
     "                directory, the program's own, where Steam has it, or what\n"
     "                you choose in the window that asks for it\n"
@@ -130,6 +131,8 @@ static const char usage[] =
     "                original has. The game's speed is the same with any\n"
     "  --renderer    what draws: opengl, the original's own, as it is without\n"
     "                this; or vulkan, where there's a driver for it\n"
+    "  --own-sounds  off: the sounds you put into the directory Sounds in place\n"
+    "                of the game's aren't used\n"
     "  Only with vulkan, and off without these:\n"
     "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
     "  --texture-filtering  sharper ground into the distance, 16 the most\n"
@@ -151,6 +154,7 @@ struct Asked {
     int frames;                         // 0: as it was
     const char *host, *join, *name;     // a network game, or null
     std::string renderer;               // "": as it was
+    std::string own_sounds;             // the same
     std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
 };
 
@@ -175,6 +179,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
             asked->renderer = *++at;
+        else if (!strcmp(*at, "--own-sounds") && at[1] && (!strcmp(at[1], "on") || !strcmp(at[1], "off")))
+            asked->own_sounds = *++at;
         else if (render::Options tried = {}; at[1] && render::set_option(&tried, *at + 2, at[1])) {
             asked->options.push_back({*at + 2, at[1]});
             at++;
@@ -250,6 +256,15 @@ static void write_renderer(const Asked &asked)
     Setting value;
     bool vulkan = read_setting(Root::Player, own.c_str(), "Renderer", &value) && value.text == "vulkan";
     write_number(Root::Player, game.c_str(), "RendererType", vulkan ? 2 : 1);
+}
+
+static void write_sound_options(const Asked &asked)
+{
+    char root[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    if (!asked.own_sounds.empty())
+        platform::write_number(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(), "NoOwnSounds",
+                               asked.own_sounds == "off");
 }
 
 static void write_picture_options(const Asked &asked)
@@ -330,7 +345,7 @@ int main(int count, char **arguments)
         puts("Moon2510 " MOON_VERSION);
         return 0;
     }
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", {}};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", "", {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;
@@ -367,6 +382,7 @@ int main(int count, char **arguments)
     if (asked.join)
         asked.join = invite;
     write_picture_options(asked);
+    write_sound_options(asked);
     // The game has no standard input, and reads it as the renderer starts
     // (src/opengl.cpp's scanf): never the terminal's
     if (!freopen("/dev/null", "r", stdin))

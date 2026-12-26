@@ -3,11 +3,14 @@
 // is kept function by function; how its 32 channels reach DirectSound isn't:
 // the device asks the mixer for samples, and no thread of the game's plays.
 #include <math.h>
+#include <memory>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
 #include "clock.h"
 #include "error.h"
+#include "ownsounds.h"
+#include "settings.h"
 #include "sound.h"
 #include "track.h"
 #include <windows.h>
@@ -56,15 +59,18 @@ platform::Mixer *mixer;
 Sound *wind_sound;
 Sound *rain_sound;
 std::string track_file;                 // the next one's
+platform::OwnSounds *own_sounds;        // the player's in place of the game's
 int64_t faded;                          // the clock as the track was last made quieter
 
 // A sound playing, held as long as it does. Made and let go of only by the
 // game's threads: the counts are its own. Its samples stay when it has played,
 // until nobody holds it: the original lets go of them and reads the file again
-// for the next time, which was a third of the game's thread among many units
+// for the next time, which was a third of the game's thread among many units.
+// If the player has another in its place, it's that one's samples that are heard
 class PlayedSound : public platform::Source {
 public:
-    explicit PlayedSound(Sound *sound) : sound(sound)
+    explicit PlayedSound(Sound *sound)
+        : sound(sound), own(own_sounds ? own_sounds->find(sound->file_name.chars()) : nullptr)
     {
         sound->references++;
         sound->playing_count++;
@@ -74,27 +80,40 @@ public:
         sound->playing_count--;
         sound->release_reference();
     }
-    const int16_t *samples(int from) override { return sound->samples + from; }
-    int length() override { return sound->sample_count; }
-    int rate() override { return g_sample_rate; }
-    int again_from() override { return sound->loop_start; }
-    int tail() override { return sound->loop_margin; }
+    void read(int from, int count, float *samples) override
+    {
+        if (own)
+            memcpy(samples, &own->samples[(size_t)from], (size_t)count * sizeof *samples);
+        else
+            platform::from_16_bits(sound->samples + from, count, samples);
+    }
+    int length() override { return own ? (int)own->samples.size() : sound->sample_count; }
+    int rate() override { return own ? own->rate : g_sample_rate; }
+    int again_from() override { return place(sound->loop_start); }
+    int tail() override { return place(sound->loop_margin); }
     bool go_on(int *position) override
     {
-        *position = sound->loop_start;
+        *position = again_from();
         return true;
     }
     const void *identity() override { return sound; }
 
 private:
+    // A place in the game's sound, in the one that's heard: at the same time
+    int place(int sample) { return own ? (int)((int64_t)sample * own->rate / g_sample_rate) : sample; }
+
     Sound *sound;
+    std::shared_ptr<const platform::Wave> own;  // or null
 };
 
 // A track, read as it's played
 class PlayedTrack : public platform::Source {
 public:
     bool open(const char *path) { return reader.open(path, platform::OUTPUT_RATE) && reader.read(&piece); }
-    const int16_t *samples(int from) override { return &piece[from * 2]; }
+    void read(int from, int count, float *samples) override
+    {
+        platform::from_16_bits(&piece[from * 2], count * 2, samples);
+    }
     int length() override { return (int)piece.size() / 2; }
     int rate() override { return platform::OUTPUT_RATE; }
     bool is_track() override { return true; }
@@ -111,6 +130,22 @@ private:
 };
 
 void give_samples(void *, float *samples, int frames) { mixer->mix(samples, frames); }
+
+// The player's own sounds looked for, unless they're switched off (--own-sounds, port/runtime/main.cpp)
+void find_own_sounds()
+{
+    char root[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    platform::Setting off;
+    if (own_sounds
+        || (platform::read_setting(platform::Root::Player, (std::string(root) + "\\Moon2510").c_str(), "NoOwnSounds", &off)
+            && off.number))
+        return;
+    own_sounds = new platform::OwnSounds("U:\\Sounds");
+    if (own_sounds->count())
+        platform::log_line("%d sounds to take the place of the game's, in %s", own_sounds->count(),
+                           platform::native_path("U:\\Sounds").c_str());
+}
 
 }
 
@@ -392,6 +427,7 @@ extern "C" int __stdcall start_sound(int speed, int, unsigned, unsigned ours)
         return 0;
     }
     g_has_sound = 1;
+    find_own_sounds();
     rain_sound = load_sound("special\\rain.wav");
     wind_sound = load_sound("special\\wind.wav");
     return 1;

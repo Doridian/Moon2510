@@ -15,7 +15,7 @@ struct Tone : Source {
     Tone(const void *name, int count, int value, int back = -1, int last = 0)
         : name(name), data(count, (int16_t)value), back(back), last(last) { alive++; }
     ~Tone() override { alive--; }
-    const int16_t *samples(int from) override { return &data[from]; }
+    void read(int from, int count, float *samples) override { from_16_bits(&data[from], count, samples); }
     int length() override { return (int)data.size(); }
     int rate() override { return speed; }
     int again_from() override { return back; }
@@ -37,7 +37,7 @@ struct Tone : Source {
 struct Track : Source {
     Track() { alive++; go_on(nullptr); }
     ~Track() override { alive--; }
-    const int16_t *samples(int from) override { return &data[from * 2]; }
+    void read(int from, int count, float *samples) override { from_16_bits(&data[from * 2], count * 2, samples); }
     int length() override { return (int)data.size() / 2; }
     int rate() override { return OUTPUT_RATE; }
     bool is_track() override { return true; }
