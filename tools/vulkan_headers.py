@@ -8,16 +8,19 @@ sha256, into build/vulkan-headers/ (NOTICES.md).
 tools/port.py calls it before it compiles. Without them (no network, the first
 time) the port is built without Vulkan, and draws by OpenGL."""
 import hashlib
+import io
+import os
 import shutil
 import subprocess
 import sys
-import urllib.error
+import tarfile
 import urllib.request
 from pathlib import Path
 
 RELEASE = "vulkan-sdk-1.3.296.0"
 COMMIT = "29f979ee5aa58b7b005f805ea8df7a855c39ff37"
-FROM = f"https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/{COMMIT}"
+# (one archive: raw.githubusercontent.com often refuses CI, file by file)
+FROM = f"https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/{COMMIT}"
 TO = Path(__file__).resolve().parent.parent / "build" / "vulkan-headers" / RELEASE
 
 # What the port includes, and what that includes
@@ -58,7 +61,7 @@ def download(url: str) -> bytes:
     # curl where there is one: it uses the system's certificates where Python's
     # may not find them (uv's Python on NixOS)
     if shutil.which("curl"):
-        got = subprocess.run(["curl", "-sSfL", "--max-time", "30", url], capture_output=True)
+        got = subprocess.run(["curl", "-sSfL", "--max-time", "30", "--retry", "4", "--retry-all-errors", url], capture_output=True)
         if got.returncode:
             raise OSError(got.stderr.decode(errors="replace").strip())
         return got.stdout
@@ -66,26 +69,32 @@ def download(url: str) -> bytes:
         return answer.read()
 
 
-def fetch(name: str, wanted: str) -> None:
-    """One file where it isn't yet, checked before it gets its name."""
+def is_there(name: str, wanted: str) -> bool:
     file = TO / name
-    if file.exists() and hashlib.sha256(file.read_bytes()).hexdigest() == wanted:
-        return
-    data = download(f"{FROM}/{name}")
-    if hashlib.sha256(data).hexdigest() != wanted:
-        raise SystemExit(f"vulkan_headers: {name} isn't the file it should be (sha256)")
-    file.parent.mkdir(parents=True, exist_ok=True)
-    part = file.with_name(file.name + ".part")
-    part.write_bytes(data)
-    part.replace(file)
+    return file.exists() and hashlib.sha256(file.read_bytes()).hexdigest() == wanted
+
+
+def fetch() -> None:
+    """The files out of the release's archive, each checked before it gets its name."""
+    with tarfile.open(fileobj=io.BytesIO(download(FROM))) as archive:
+        for name, wanted in FILES.items():
+            member = archive.extractfile(f"Vulkan-Headers-{COMMIT}/{name}")
+            data = member.read() if member else b""
+            if hashlib.sha256(data).hexdigest() != wanted:
+                raise SystemExit(f"vulkan_headers: {name} isn't the file it should be (sha256)")
+            file = TO / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            part = file.with_name(f"{file.name}.{os.getpid()}.part")
+            part.write_bytes(data)
+            part.replace(file)
 
 
 def include() -> Path | None:
     """The directory to include from, with the headers in it; None: they can't be had."""
     try:
-        for name, wanted in FILES.items():
-            fetch(name, wanted)
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        if not all(is_there(name, wanted) for name, wanted in FILES.items()):
+            fetch()
+    except (OSError, KeyError, tarfile.TarError) as error:
         print(f"vulkan_headers: not fetched ({error}): the port is built without Vulkan")
         return None
     return TO / "include"

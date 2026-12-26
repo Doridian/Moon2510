@@ -407,6 +407,10 @@ extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y)
     // (the original's: 64 too, the next row's first cell)
     for (y = top; y <= bottom; y++)
         for (x = left; x <= right; x++) {
+#ifdef PORT                                 // and 64 rows down, past the last cell
+            if ((unsigned)(y * GRID_WIDTH + x) >= (unsigned)(GRID_WIDTH * GRID_WIDTH))
+                break;
+#endif
             CellArray **cell = &g_cells[y * GRID_WIDTH + x];
             i = -1;
             while (List<Inline>::next_live(*cell, i)) {
