@@ -7,13 +7,14 @@
 #include "../platform/window.h"
 #include "../render/options.h"
 
-enum { LEAST_FRAMES = 20, USUAL_FRAMES = 60, MOST_FRAMES = 240 };
+enum { LEAST_FRAMES = 20, MOST_FRAMES = 240 };
 
 struct DisplaySettings {
     platform::WindowSize size;          // the picture's; 0 by 0: by the monitor's
     bool whole_screen;
-    int frames;                         // so many a second at most
-    bool vulkan;                        // it draws, not OpenGL
+    int frames;                         // so many a second at most; 0: by the monitor's
+    bool vulkan;                        // it draws, not OpenGL,
+    bool only_with_card;                // but only on a graphics card: nobody has chosen it
     render::Options picture;
 };
 
@@ -33,6 +34,8 @@ DisplaySettings moon_display();
 // Between the original's frames, for the display to have so many a second. Not
 // done by moon_start_display: the harness has the original's frames only
 void moon_limit_frames(int frames);
+// How many a second those are, by the monitor too
+int moon_frame_limit(int frames);
 // Chosen in the game: in force before the next frame, and saved. Another size,
 // renderer, or window or whole screen only once the player says so: else they go back
 void moon_choose_display(const DisplaySettings &settings);

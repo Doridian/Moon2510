@@ -112,7 +112,7 @@ static void find_sizes(const DisplaySettings &now)
 // The frames between go by twentieths of a second (between.cpp)
 static void find_frame_limits(const DisplaySettings &now)
 {
-    g_frame_limits = {20, 40, 60, 80, 100, 120, 140, 160, 200, 240};
+    g_frame_limits = {0, 20, 40, 60, 80, 100, 120, 140, 160, 200, 240};
     g_frame_limits.push_back(now.frames);
     std::sort(g_frame_limits.begin(), g_frame_limits.end());
     g_frame_limits.erase(std::unique(g_frame_limits.begin(), g_frame_limits.end()), g_frame_limits.end());
@@ -202,7 +202,8 @@ static void fill_display_page(Dialog *window)
     box(window, RESOLUTION)->select_line(line);
     ((Button *)window->control(WHOLE_SCREEN))->set_checked(g_shown.whole_screen);
     for (int frames : g_frame_limits)
-        add_line(window, FRAME_LIMIT, (std::to_string(frames) + " fps").c_str());
+        add_line(window, FRAME_LIMIT, ((frames ? "" : "Automatic (") + std::to_string(moon_frame_limit(frames))
+                                       + (frames ? " fps" : " fps)")).c_str());
     box(window, FRAME_LIMIT)->select_line(place_of(g_frame_limits, g_shown.frames));
     add_line(window, RENDERER, "Vulkan");
     add_line(window, RENDERER, "OpenGL");

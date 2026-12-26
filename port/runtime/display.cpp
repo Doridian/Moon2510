@@ -4,6 +4,7 @@
 // The original only reads its size and its renderer as it starts, from what its
 // setup left among the settings (Graphics\Default). The port writes that from
 // its own settings (Moon2510), and starts the renderer again for a change.
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
@@ -45,7 +46,7 @@ using platform::Root;
 using platform::Setting;
 using platform::WindowSize;
 
-static DisplaySettings g_in_force = {{0, 0}, false, USUAL_FRAMES, false, {}};
+static DisplaySettings g_in_force = {{0, 0}, false, 0, false, false, {}};
 
 static bool same_size(WindowSize a, WindowSize b) { return a.width == b.width && a.height == b.height; }
 
@@ -113,7 +114,7 @@ static std::string key_of(const char *part)
 
 DisplaySettings moon_saved_display()
 {
-    DisplaySettings saved = {{0, 0}, false, USUAL_FRAMES, false, render::read_options()};
+    DisplaySettings saved = {{0, 0}, false, 0, true, true, render::read_options()};
     std::string own = key_of("Moon2510");
     Setting value;
     auto there = [&](const char *name, bool text) {
@@ -126,10 +127,12 @@ DisplaySettings moon_saved_display()
         saved.size = size;
     if (there("FullScreen", false))
         saved.whole_screen = value.number == 1;
-    if (there("Frames", false) && value.number >= LEAST_FRAMES && value.number <= MOST_FRAMES)
+    if (there("Frames", false) && (value.number >= LEAST_FRAMES || !value.number) && value.number <= MOST_FRAMES)
         saved.frames = (int)value.number;
-    if (there("Renderer", true))
+    if (there("Renderer", true) && (value.text == "vulkan" || value.text == "opengl")) {
         saved.vulkan = value.text == "vulkan";
+        saved.only_with_card = false;
+    }
     return saved;
 }
 
@@ -164,6 +167,7 @@ void moon_start_display(const DisplaySettings &settings)
 {
     g_in_force = settings;
     render::use_options(settings.picture);
+    render::need_card(settings.only_with_card);
     tell_original(settings);
 }
 
@@ -178,8 +182,34 @@ DisplaySettings moon_display()
     return now;
 }
 
+// The frames between go by twentieths of a second (between.cpp): of the monitor's rate as many
+// of those as it has, but not fewer than 60 a second
+int moon_frame_limit(int frames)
+{
+    if (frames)
+        return frames;
+    int shown = (int)lround(platform::screen_rate()) / 20 * 20;
+    return std::min(std::max(shown, 60), (int)MOST_FRAMES);
+}
+
+static bool g_by_monitor;               // the limit goes with the monitor that the window is on
+
 // The one place that says how many frames there are
-void moon_limit_frames(int frames) { moon_frames = frames; }
+void moon_limit_frames(int frames)
+{
+    g_by_monitor = !frames;
+    moon_frames = moon_frame_limit(frames);
+}
+
+static void follow_rate()
+{
+    static uint32_t asked;
+    uint32_t now = platform::clock_milliseconds();
+    if (!g_by_monitor || now - asked < 1000)
+        return;
+    asked = now;
+    moon_frames = moon_frame_limit(0);
+}
 
 // --- a change while the game runs ------------------------------------------------------------
 
@@ -204,6 +234,8 @@ static bool start_renderer_again(const DisplaySettings &wanted)
 {
     Light light = light_now();
     bool other = wanted.vulkan != (g_renderer_backend == 2);
+    if (other)
+        render::need_card(false);       // the player has chosen
     tell_original(wanted);
     if (other || !g_graphics_devices.count) {
         stop_graphics_device(0);
@@ -259,7 +291,7 @@ static bool put_in_force(const DisplaySettings &wanted)
     g_in_force = wanted;
     platform::log_line("the display: %dx%d%s, %s, at most %d frames a second%s", size.width, size.height,
                        wanted.whole_screen ? " over the whole screen" : "", wanted.vulkan ? "Vulkan" : "OpenGL",
-                       wanted.frames, started ? "" : ": it can't be started");
+                       moon_frame_limit(wanted.frames), started ? "" : ": it can't be started");
     return started;
 }
 
@@ -369,6 +401,7 @@ void moon_display_frame()
 {
     if (g_game_state >= GAME_NONE)
         follow_monitor();
+    follow_rate();
     if (g_asks) {
         look_at_answer();
         return;

@@ -514,6 +514,12 @@ std::vector<WindowSize> screen_sizes()
     return sizes;
 }
 
+float screen_rate()
+{
+    const SDL_DisplayMode *mode = knows_displays() ? SDL_GetDesktopDisplayMode(display_of_window()) : nullptr;
+    return mode ? mode->refresh_rate : 0;
+}
+
 // (it has the keyboard only once it's there)
 bool window_placed() { return window && SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS; }
 

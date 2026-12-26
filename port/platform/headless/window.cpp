@@ -33,6 +33,7 @@ void size_window(int width, int height) { inside = {width, height}; }
 void move_window(int, int) {}
 void fill_screen(bool) {}
 void hold_window(bool) {}
+float screen_rate() { return 60; }
 bool fills_screen() { return false; }
 WindowSize window_size() { return inside; }
 WindowSize screen_size() { return {1024, 768}; }

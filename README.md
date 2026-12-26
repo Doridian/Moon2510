@@ -49,8 +49,8 @@ make import     # copies your Steam install and checks it (or GAME=/path/to/it)
 make port-play  # builds the game and starts it
 ```
 
-`make port-play ARGS="--renderer vulkan --anti-aliasing 8"` draws with Vulkan,
-`ARGS=--help` lists the rest. Settings and saved games are in
+`make port-play ARGS="--renderer vulkan --anti-aliasing 8"` draws with smooth edges,
+`ARGS=--help` lists the rest. Vulkan draws where the graphics card has it, else OpenGL. Settings and saved games are in
 `~/.local/share/moon2510-player`. More: [docs/PORT.md](docs/PORT.md).
 
 ## Working on it

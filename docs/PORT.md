@@ -137,7 +137,8 @@ says which).
   Without a size the picture is nine tenths of the monitor each way, in its
   shape, or all of it over the whole screen; the monitor is the one the window
   comes up on. The window can be made any size: the picture keeps its own, and
-  is drawn as large as fits. The pictures behind the menus are made for 4:3:
+  is drawn as large as fits. Without a frame rate it's the monitor's, in steps of 20
+  and at least 60, also when the window goes to another monitor. The pictures behind the menus are made for 4:3:
   on a wider screen their lower part is cut off (`background.cpp`).
 - The keys page finds commands by a part of their name or by a key's name in
   its field, and by a key itself after "Press a key" (`keysearch.cpp`). A key
@@ -147,9 +148,9 @@ says which).
   is pressed in the window, and alt and tab does too. It moves as far as the
   desktop's does (the original goes by the picture's width). Closing the
   window ends the game.
-- There are 60 frames a second: the original's 20, which it counts in many
+- There are 60 frames a second or more: the original's 20, which it counts in many
   places (panels that slide, marks that blink, water, rain, how fast the mouse
-  turns a view), and two between each two of them that only show the cameras
+  turns a view), and at 60 two between each two of them that only show the cameras
   and the pointer further on (`port/runtime/between.cpp`). `--frames 20` is
   without those.
 - Sound goes to the default device, by SDL3 (`SDL_AUDIO_DRIVER` names another way
@@ -662,7 +663,10 @@ The program is built from `port/platform/*.cpp` and one of two directories
   window with `headless/`'s sound and message boxes.
 
 A player's first settings, which the original's own setup program leaves, are
-written at the first start (`port/runtime/main.cpp`): 1024 by 768, OpenGL.
+written at the first start (`port/runtime/main.cpp`); docs/PLATFORM.md says what
+became of each. What the player hasn't chosen isn't written but found at each start
+(`port/runtime/display.cpp`): Vulkan on a graphics card that has it, else OpenGL; the
+size by the monitor; and as many frames a second as the monitor shows.
 
 Over them come `game_input.cpp` and `game_sound.cpp`, which define the
 functions of the three files left out, and `windows_*.cpp`, the functions of

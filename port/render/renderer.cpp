@@ -247,10 +247,12 @@ void forget_textures()
         g_texture_table.elements[i]->forget_uploads();
 }
 
+bool card_needed;                       // not one that's a program
+
 bool open_device()
 {
     std::string why;
-    device.reset(open_vulkan(&why));
+    device.reset(open_vulkan(&why, card_needed));
     if (device)
         log_line("Vulkan draws%s: %s", device->checked() ? ", checked" : "", device->name().c_str());
     else
@@ -774,6 +776,8 @@ void render::use_options(const Options &wanted)
     if (!make_picture((int)g_device_width, (int)g_device_height))
         lost = true;                    // started again with the next frame
 }
+
+void render::need_card(bool needed) { card_needed = needed; }
 
 int render::most_samples()
 {

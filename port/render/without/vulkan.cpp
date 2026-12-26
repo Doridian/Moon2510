@@ -4,7 +4,7 @@
 
 namespace render {
 
-Device *open_vulkan(std::string *why)
+Device *open_vulkan(std::string *why, bool)
 {
     *why = "this program was built without it";
     return nullptr;

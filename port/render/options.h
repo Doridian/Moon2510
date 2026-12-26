@@ -20,6 +20,8 @@ void write_options(const Options &now, const Options &before);  // those that ar
 // In force from now on, also while the renderer runs: on its thread, between two
 // frames (renderer.cpp)
 void use_options(const Options &options);
+// Vulkan only on a graphics card, not one that a program plays: OpenGL draws then
+void need_card(bool needed);
 // How many samples a pixel the picture has, if that's fewer than it was to have: 1 for
 // none at all. 0: as many, or Vulkan doesn't draw
 int most_samples();

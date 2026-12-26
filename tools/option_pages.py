@@ -71,7 +71,8 @@ class Alone:
                 e.pop(screen)
             command = [*port_replay.on_the_card(*size.split("x")), *command]
         else:
-            e |= {"LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "2"}
+            # (and no Vulkan: a card's driver may draw on Xvfb, too)
+            e |= {"VK_DRIVER_FILES": os.devnull, "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "LP_NUM_THREADS": "2"}
         with open(self.log, "ab") as log:
             self.process = subprocess.Popen(command, env=e, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                             start_new_session=True)
@@ -232,7 +233,14 @@ def part_menu(player: Player) -> None:
     player.shot("menu")
     began = player.display()
     said(f"{player.size}: begins as {began}")
+    if not began.endswith("vulkan" if player.card else "opengl"):
+        raise Bad("a new player has Vulkan on a graphics card, and OpenGL without one")
+    if player.card:                     # the other one, for this run: there's something to change then
+        player.stop()
+        player.start("--renderer", "opengl")
     player.open()
+    if not player.chosen(FRAME_LIMIT).startswith("Automatic ("):
+        raise Bad(f"a new player has the frame rate {player.chosen(FRAME_LIMIT)}")
     player.shot("display")
     player.click(RESOLUTION, "box")
     time.sleep(0.5)
@@ -344,7 +352,7 @@ def part_line(player: Player) -> None:
 NONSENSE = {
     "Size": ['"1x1"', '"99999x99999"', '"7680x4320"', '"wide"', "7", '""'],
     "FullScreen": ["7", '"yes"', '""'],
-    "Frames": ["0", "100000", '"fast"'],
+    "Frames": ["7", "100000", '"fast"'],
     "Renderer": ['"glide"', "3", '""'],
     "AntiAliasing": ["3", "4000000000", '"much"'],
     "TextureFiltering": ["5", "17", '"all"'],
@@ -366,6 +374,8 @@ def part_nonsense(player: Player) -> None:
     ini.write_text(good)
     player.start()
     usual = player.display()
+    player.open()
+    limit = player.chosen(FRAME_LIMIT)  # by the monitor, whatever that has
     player.stop()
     for turn in range(max(map(len, NONSENSE.values()))):
         lines = [f"{name}={values[turn % len(values)]}\n" for name, values in NONSENSE.items()]
@@ -374,7 +384,7 @@ def part_nonsense(player: Player) -> None:
         expect(player, f"with {lines}", player.display(), usual)
         player.open()
         shown = [player.chosen(c) for c in (WHOLE_SCREEN, FRAME_LIMIT, RENDERER, ANTI_ALIASING, TEXTURE_FILTERING)]
-        expect(player, f"the page with {lines}", shown, ["0", "60 fps", "OpenGL", "Off", "Normal"])
+        expect(player, f"the page with {lines}", shown, ["0", limit, "Vulkan" if player.card else "OpenGL", "Off", "Normal"])
         player.stop()
     ini.write_text(good)
     said(f"{player.size}: settings that can't be are as if they weren't there")

@@ -140,10 +140,11 @@ static const char usage[] =
     "                you choose in the window that asks for it\n"
     "  --size        the picture's size; fit: by the monitor's, as it is without this\n"
     "  --fullscreen  over the whole monitor; --window: in a window, as at first\n"
-    "  --frames      so many a second: 60, as it is without this; 20, as the\n"
-    "                original has. The game's speed is the same with any\n"
-    "  --renderer    what draws: opengl, the original's own, as it is without\n"
-    "                this; or vulkan, where there's a driver for it\n"
+    "  --frames      so many a second, 20 to 240: 20 are the original's. 0, as it is\n"
+    "                without this: as many as the monitor shows. The game's speed is\n"
+    "                the same with any\n"
+    "  --renderer    what draws: vulkan, as it is without this where the graphics\n"
+    "                card has it; or opengl, the original's own\n"
     "  Only with vulkan, and off without these:\n"
     "  --anti-aliasing      smooth edges, by so many samples a pixel\n"
     "  --texture-filtering  sharper ground into the distance, 16 the most\n"
@@ -163,7 +164,7 @@ struct Asked {
     const char *directory;
     std::string size;                   // "": as it was
     int whole;                          // -1: as it was
-    int frames;                         // 0: as it was
+    int frames;                         // -1: as it was; 0: as many as the monitor shows
     const char *host, *join, *name;     // a network game, or null
     std::string renderer;               // "": as it was
     std::vector<std::pair<std::string, std::string>> options;   // the picture's, port/render/options.h
@@ -179,7 +180,8 @@ static bool read_arguments(int *count, char ***arguments, Asked *asked)
             asked->directory = *++at;
         else if (!strcmp(*at, "--size") && at[1] && moon_read_size(at[1], &size))
             asked->size = *++at;
-        else if (!strcmp(*at, "--frames") && at[1] && atoi(at[1]) >= LEAST_FRAMES && atoi(at[1]) <= MOST_FRAMES)
+        else if (!strcmp(*at, "--frames") && at[1] && (atoi(at[1]) >= LEAST_FRAMES || !strcmp(at[1], "0"))
+                 && atoi(at[1]) <= MOST_FRAMES)
             asked->frames = atoi(*++at);
         else if (!strcmp(*at, "--renderer") && at[1] && (!strcmp(at[1], "opengl") || !strcmp(at[1], "vulkan")))
             asked->renderer = *++at;
@@ -213,10 +215,12 @@ static DisplaySettings display_asked_for(const Asked &asked)
         moon_read_size(asked.size.c_str(), &settings.size);
     if (asked.whole >= 0)
         settings.whole_screen = asked.whole != 0;
-    if (asked.frames)
+    if (asked.frames >= 0)
         settings.frames = asked.frames;
-    if (!asked.renderer.empty())
+    if (!asked.renderer.empty()) {
         settings.vulkan = asked.renderer == "vulkan";
+        settings.only_with_card = false;
+    }
     for (const auto &one : asked.options)
         render::set_option(&settings.picture, one.first.c_str(), one.second.c_str());
     return settings;
@@ -279,7 +283,7 @@ int main(int count, char **arguments)
         puts("Moon2510 " MOON_VERSION);
         return 0;
     }
-    Asked asked = {getenv("MOON_INSTALL"), "", -1, 0, 0, 0, 0, "", {}};
+    Asked asked = {getenv("MOON_INSTALL"), "", -1, -1, 0, 0, 0, "", {}};
     if (!read_arguments(&count, &arguments, &asked)) {
         fputs(usage, stderr);
         return 2;

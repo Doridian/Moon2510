@@ -77,6 +77,7 @@ WindowSize window_size();               // the game's picture, in pixels
 WindowSize screen_size();               // the monitor's; without a window, the one with the pointer
                                         // where that's known, else the first
 std::vector<WindowSize> screen_sizes(); // those it can be set to, some of them maybe twice
+float screen_rate();                    // how many frames a second that shows, 0: not known
 bool window_placed();                   // the desktop has put it on a monitor: screen_size() is that one's
 WindowSize largest_screen_size();       // the largest monitor's; 0 by 0 without a display
 bool window_focused();
