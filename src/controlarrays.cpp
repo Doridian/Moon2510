@@ -6,7 +6,7 @@
 #include "script.h"
 #include "array.h"
 
-static __forceinline void destruct_elements(Texture **elements, int count)
+static inline void destruct_elements(Texture **elements, int count)
 {
     for (; count; count--, elements++)
         if (*elements)

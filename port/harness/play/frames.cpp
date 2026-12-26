@@ -41,7 +41,7 @@ extern "C" DWORD g_longest_frame_interval;  // the longest the tick thread goes 
 extern "C" DWORD DAT_0077acec;          // frame, 64 bits; 0: a frame for every tick (run_ticks)
 extern "C" DWORD g_frame_count;         // the frames drawn since the program started (run_frames)
 extern "C" unsigned __int64 game_clock();       // the game's clock (src/clock.cpp)
-extern "C" void __stdcall native_put_camera(int x, int y, int z, int a, int b, int c, int level);
+extern "C" void native_put_camera(int x, int y, int z, int a, int b, int c, int level);
 
 // What the calls take: DWORDs of arguments, and for a pointer among them,
 // which argument it is and how many DWORDs it points at (hashed). And each
@@ -93,12 +93,12 @@ static const Signature SIGNATURES[] = {
 // What a call means to the recorder, beyond its record
 enum Kind { OTHER, BEGIN, END, VERTEX, COLOR, TEXCOORD, BIND, IMAGE, DELETED, SWAP };
 
-typedef void (__stdcall *GetIntegerv)(DWORD, int *);
-typedef void (__stdcall *GetFloatv)(DWORD, float *);
-typedef BYTE (__stdcall *IsEnabled)(DWORD);
-typedef void (__stdcall *GetTexEnviv)(DWORD, DWORD, int *);
-typedef const char *(__stdcall *GetString)(DWORD);
-typedef void (__stdcall *ReadPixels)(int, int, int, int, DWORD, DWORD, void *);
+typedef void (*GetIntegerv)(DWORD, int *);
+typedef void (*GetFloatv)(DWORD, float *);
+typedef BYTE (*IsEnabled)(DWORD);
+typedef void (*GetTexEnviv)(DWORD, DWORD, int *);
+typedef const char *(*GetString)(DWORD);
+typedef void (*ReadPixels)(int, int, int, int, DWORD, DWORD, void *);
 
 const DWORD STUB_SIZE = 10;             // push index; jmp gl_entry
 // Where the pinned frame counter starts: past any the menus reach
@@ -110,7 +110,7 @@ const int MAX_FRAMES = 64;
 static void *g_real[GL_PROCS];
 static BYTE g_kind[GL_PROCS];
 static const Signature *g_signature[GL_PROCS];
-static HANDLE (__stdcall *g_currentContext)();  // the real wglGetCurrentContext
+static HANDLE (*g_currentContext)();            // the real wglGetCurrentContext
 static BYTE *g_stubs;
 static FARPROC (WINAPI *g_getProcAddress)(HMODULE, LPCSTR);
 
@@ -402,7 +402,7 @@ static DWORD image_hash(const DWORD *a)
 
 // Each GL call of the game's comes here first, with its index and its
 // arguments; returns the real one, which gl_entry goes on to
-static void *__cdecl gl_call(DWORD index, const DWORD *a)
+static void *gl_call(DWORD index, const DWORD *a)
 {
     BYTE kind = g_kind[index];
     // The tick thread deletes textures too, where no context is current: GL
@@ -576,7 +576,7 @@ static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
             if (g_OpenGLProcs[i].name == name) {
                 g_real[i] = (void *)p;
                 if (lstrcmpA(name, "wglGetCurrentContext") == 0)
-                    g_currentContext = (HANDLE (__stdcall *)())(void *)p;
+                    g_currentContext = (HANDLE (*)())(void *)p;
                 return (FARPROC)(g_stubs + (size_t)STUB_SIZE * i);
             }
     return p;
@@ -597,7 +597,7 @@ extern "C" unsigned __int64 __wrap_game_clock() { return pinned_clock(); }
 // The game's clock while the frames are pinned: the performance counter
 // until the first world tick, then a time that moves only with the ticks,
 // from the same start in every run
-static unsigned __int64 __cdecl pinned_clock()
+static unsigned __int64 pinned_clock()
 {
     // A frame for every tick, but while the game is paused (its event
     // g_not_paused_event reset), no tick comes: the main loop, which reads the clock

@@ -12,8 +12,8 @@ extern "C" float g_animbutton_y;
 extern "C" float g_animbutton_z;
 extern "C" float g_animbutton_beta;
 extern "C" float g_animbutton_alpha;
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
-                                   int most, int a);
+extern "C" int wrap_text(WideText *text, int width, Look *look,
+                         int most, int a);
 
 // Whether its tips are on: it's the page shown, and the statistics aren't
 // open, or don't matter to it
@@ -40,7 +40,7 @@ extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
     A_LINE(third_texts, item, has_third_text, has_third_tip_line, get_third_tip_line)
 
 // A tip made with new_tip() first: its text and its button are looked up after that
-static __forceinline void open_tip(ControlTip *tip, const WCHAR *text, MeshButton *button, int on)
+static inline void open_tip(ControlTip *tip, const WCHAR *text, MeshButton *button, int on)
 {
     tip->make_for_control(text, button, 0, 0, 0);
     if (!on)
@@ -49,7 +49,7 @@ static __forceinline void open_tip(ControlTip *tip, const WCHAR *text, MeshButto
 
 // --- its arrows and its room ------------------------------------------------
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
@@ -484,13 +484,13 @@ STATIC_TEXT(g_added_item_own_text, destruct_added_item_own_text)
 STATIC_TEXT(g_added_item_name_text, destruct_added_item_name_text)
 extern "C" BYTE g_add_item_statics;
 
-static __forceinline ProgressBar *new_bar()
+static inline ProgressBar *new_bar()
 {
     ProgressBar *bar = (ProgressBar *)allocate_cleared(sizeof *bar);
     return bar ? bar->construct() : 0;
 }
 
-static __forceinline void add_string(Strings &texts, const WideText *text)
+static inline void add_string(Strings &texts, const WideText *text)
 {
     const WCHAR *chars = text->buffer->text;
     int index = texts.count;
@@ -508,8 +508,8 @@ static __forceinline void add_string(Strings &texts, const WideText *text)
     }
 
 // The second bar of an item added
-static __forceinline void add_second_bar(ItemPage *page, int value_2, const RECT &inside,
-                                         MeshButton *button)
+static inline void add_second_bar(ItemPage *page, int value_2, const RECT &inside,
+                                  MeshButton *button)
 {
     RECT place;
     ProgressBar *bar = new_bar();
@@ -540,8 +540,8 @@ static __forceinline void add_second_bar(ItemPage *page, int value_2, const RECT
 }
 
 // How far it is, as a bar
-static __forceinline void add_first_bar(ItemPage *page, int value, const RECT &inside,
-                                        MeshButton *button)
+static inline void add_first_bar(ItemPage *page, int value, const RECT &inside,
+                                 MeshButton *button)
 {
     RECT place;
     ProgressBar *bar = new_bar();
@@ -565,8 +565,8 @@ static __forceinline void add_first_bar(ItemPage *page, int value, const RECT &i
 }
 
 // A text at the lower right
-static __forceinline void add_right_text(ItemPage *page, WideText *third, const RECT &inside,
-                                         const SIZE &size, MeshButton *button)
+static inline void add_right_text(ItemPage *page, WideText *third, const RECT &inside,
+                                  const SIZE &size, MeshButton *button)
 {
     RECT line;
     line.left = inside.left;
@@ -584,8 +584,8 @@ static __forceinline void add_right_text(ItemPage *page, WideText *third, const 
 }
 
 // A text at the lower left
-static __forceinline void add_left_text(ItemPage *page, WideText *second, const RECT &inside,
-                                        const SIZE &size, MeshButton *button)
+static inline void add_left_text(ItemPage *page, WideText *second, const RECT &inside,
+                                 const SIZE &size, MeshButton *button)
 {
     RECT line;
     line.left = inside.left;
@@ -602,8 +602,8 @@ static __forceinline void add_left_text(ItemPage *page, WideText *second, const 
 }
 
 // Its name, or the text its page gives it instead
-static __forceinline void add_name(ItemPage *page, WideText *name, WideText *tip,
-                                   const RECT &inside, const SIZE &size, MeshButton *button)
+static inline void add_name(ItemPage *page, WideText *name, WideText *tip,
+                            const RECT &inside, const SIZE &size, MeshButton *button)
 {
     RECT line;
     if (page->has_own_tips() && tip->buffer->length) {
@@ -788,8 +788,8 @@ STATIC_TEXT(g_made_item_name_text, destruct_made_item_name_text)
 extern "C" BYTE g_make_item_controls_statics;
 
 // The second bar, beside the first at the top or above it at the bottom
-static __forceinline void make_second_bar(ItemPage *page, int item, const RECT &inside,
-                                          MeshButton *button)
+static inline void make_second_bar(ItemPage *page, int item, const RECT &inside,
+                                   MeshButton *button)
 {
     RECT place;
     ProgressBar *bar = new_bar();
@@ -821,8 +821,8 @@ static __forceinline void make_second_bar(ItemPage *page, int item, const RECT &
 }
 
 // How far it is, as a bar
-static __forceinline void make_first_bar(ItemPage *page, int item, const RECT &inside,
-                                         MeshButton *button)
+static inline void make_first_bar(ItemPage *page, int item, const RECT &inside,
+                                  MeshButton *button)
 {
     RECT place;
     ProgressBar *bar = new_bar();
@@ -847,8 +847,8 @@ static __forceinline void make_first_bar(ItemPage *page, int item, const RECT &i
 }
 
 // A text at the lower right
-static __forceinline void make_right_text(ItemPage *page, int item, const RECT &inside,
-                                          const SIZE &size, MeshButton *button)
+static inline void make_right_text(ItemPage *page, int item, const RECT &inside,
+                                   const SIZE &size, MeshButton *button)
 {
     RECT line;
     line.left = inside.left;
@@ -866,8 +866,8 @@ static __forceinline void make_right_text(ItemPage *page, int item, const RECT &
 }
 
 // A text at the lower left
-static __forceinline void make_left_text(ItemPage *page, int item, const RECT &inside,
-                                         const SIZE &size, MeshButton *button)
+static inline void make_left_text(ItemPage *page, int item, const RECT &inside,
+                                  const SIZE &size, MeshButton *button)
 {
     RECT line;
     line.left = inside.left;
@@ -884,8 +884,8 @@ static __forceinline void make_left_text(ItemPage *page, int item, const RECT &i
 }
 
 // Its name, or the text its page gives it instead
-static __forceinline void make_name(ItemPage *page, int item, const RECT &inside, const SIZE &size,
-                                    MeshButton *button)
+static inline void make_name(ItemPage *page, int item, const RECT &inside, const SIZE &size,
+                             MeshButton *button)
 {
     RECT line;
     if (page->has_own_tips() && item < page->own_tip_texts.count

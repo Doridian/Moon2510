@@ -20,18 +20,18 @@ extern "C" BYTE g_tiles_with_mines[256][256];
 extern "C" int g_second_random_state;
 
 // Whether a cell has a mark (src/objects.cpp)
-extern "C" int __stdcall has_ground_mark(const Position *position);
+extern "C" int has_ground_mark(const Position *position);
 
 // Sines and cosines, by 256ths of a turn
 extern "C" const float g_cosines[256];
 extern "C" const float g_sines[256];
 
-static __forceinline BYTE &cell(const Position &position)
+static inline BYTE &cell(const Position &position)
 {
     return g_tiles_with_mines[high_byte(position.y)][high_byte(position.x)];
 }
 
-static __forceinline void mark(MapObject *object)
+static inline void mark(MapObject *object)
 {
     DWORD flags = object->entry_values[22];
     if (flags & 0x10)
@@ -40,7 +40,7 @@ static __forceinline void mark(MapObject *object)
         cell(object->position) |= 4;
 }
 
-static __forceinline void unmark(MapObject *object)
+static inline void unmark(MapObject *object)
 {
     DWORD flags = object->entry_values[22];
     if (flags & 0x10)
@@ -51,7 +51,7 @@ static __forceinline void unmark(MapObject *object)
 
 // An entry, or by chance another of its group if its flags have bit 4, which
 // is returned: a cell has one of those at most
-static __forceinline int choose(int &entry)
+static inline int choose(int &entry)
 {
     ParameterGroup *group = &g_parameters.groups.elements[entry >> 16];
     int once = group->entries[entry & 0xffff].values[22].word & 0x10;
@@ -63,7 +63,7 @@ static __forceinline int choose(int &entry)
 }
 
 // A mark made where another object is, seen by the same players
-static __forceinline void leave(GroundMark *from, int entry)
+static inline void leave(GroundMark *from, int entry)
 {
     GroundMark *made = (GroundMark *)allocate_ground_mark(sizeof(GroundMark));
     if (made) {
@@ -81,7 +81,7 @@ static __forceinline void leave(GroundMark *from, int entry)
 }
 
 // Its time up: the next mark in its place, if there's one, and it's gone
-__forceinline int GroundMark::end()
+inline int GroundMark::end()
 {
     unmark(this);
     int entry = entry_values[0x2c / 4];

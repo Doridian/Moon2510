@@ -36,15 +36,15 @@
 #include "../../../src/widgets.h"
 #include "../../../src/window.h"
 
-extern "C" int __stdcall load_game_called(const char *file, int a);     // a saved game loaded
-extern "C" BYTE __stdcall check_saved_game(const char *file, ByteText *missing);     // whether it can
-extern "C" int __stdcall start_campaign_by_name(const char *name);      // a campaign started
+extern "C" int load_game_called(const char *file, int a);               // a saved game loaded
+extern "C" BYTE check_saved_game(const char *file, ByteText *missing);               // whether it can
+extern "C" int start_campaign_by_name(const char *name);                // a campaign started
 class GameStart;
-extern "C" int __stdcall start_game(const GameStart *settings);         // a game started
-extern "C" void __stdcall draw_screen(int a);                           // a frame drawn
-extern "C" int __stdcall create_profile(const char *name, int a);       // a player's settings written,
-extern "C" int __stdcall load_profile(const char *name, int a);         // and read
-extern "C" void __stdcall pause_game(int paused);
+extern "C" int start_game(const GameStart *settings);                   // a game started
+extern "C" void draw_screen(int a);                                     // a frame drawn
+extern "C" int create_profile(const char *name, int a);                 // a player's settings written,
+extern "C" int load_profile(const char *name, int a);                   // and read
+extern "C" void pause_game(int paused);
 extern "C" int g_random_state;          // the random generators' states
 extern "C" int g_second_random_state;
 extern "C" int g_land_random_state;
@@ -126,14 +126,14 @@ static int load(const char *file, int a)
 }
 
 // 0x464699, 0x467229, 0x5238e4: the calls of load_game_called
-extern "C" int __stdcall probe_load(const char *file, int a)
+extern "C" int probe_load(const char *file, int a)
 {
     g_reload = false;
     return load(file, a);
 }
 
 // 0x525c1f, 0x665e15: a campaign's start; 0x64b3e8, 0x64c74f: a game's
-extern "C" int __stdcall probe_campaign(const char *name)
+extern "C" int probe_campaign(const char *name)
 {
     end_recording();
     int started = start_campaign_by_name(name);
@@ -141,7 +141,7 @@ extern "C" int __stdcall probe_campaign(const char *name)
     return started;
 }
 
-extern "C" int __stdcall probe_game(const GameStart *settings)
+extern "C" int probe_game(const GameStart *settings)
 {
     end_recording();
     int started = start_game(settings);
@@ -239,7 +239,7 @@ static void record()
 }
 
 // 0x666726: the console's window giving it a line
-extern "C" int __fastcall probe_console(Console *console, int, const char *line)
+extern "C" int probe_console(Console *console, int, const char *line)
 {
     if (g_on && g_out != INVALID_HANDLE_VALUE)
         write(EVENT_CONSOLE, 0, 0, line, lstrlenA(line) + 1);
@@ -249,7 +249,7 @@ extern "C" int __fastcall probe_console(Console *console, int, const char *line)
 // A movie opened. The films are AVIs, and Wine's quartz reads
 // through a null pointer as it looks for what decodes one (11.23): not opened
 // at all they're passed over, as when there's no DirectShow.
-extern "C" int __fastcall probe_film(MoviePlayer *player, int, const char *file)
+extern "C" int probe_film(MoviePlayer *player, int, const char *file)
 {
     DWORD head[3] = { 0, 0, 0 };
     DWORD n;
@@ -373,7 +373,7 @@ static void play()
 }
 
 // 0x40abf1: the main thread drawing a frame
-extern "C" void __stdcall probe_draw(int a)
+extern "C" void probe_draw(int a)
 {
     static DWORD drawn;
     if (g_in && g_on) {

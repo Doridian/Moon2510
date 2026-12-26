@@ -1,5 +1,5 @@
 // The world summed (worldsum.h): what the replay harness traces of it
-// (hook/trace.cpp), by which the port's games are held against the original's.
+// (port/harness/play/trace.cpp), by which the port's games are held against the original's.
 // Only what all machines have alike: nothing that a player's own interface or
 // picture changes, no address, and not the second random numbers, which are for
 // the looks of things.
@@ -22,8 +22,8 @@ extern "C" int g_turn_flags;
 extern "C" int g_random_state;
 extern "C" int g_land_random_state;
 extern "C" SessionMachineArray g_session_players;
-extern "C" void __cdecl format_wide(WideText *out, const WCHAR *format, ...);
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
+extern "C" void format_wide(WideText *out, const WCHAR *format, ...);
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *shown, WORD players);
 
 namespace {
 

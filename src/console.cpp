@@ -61,8 +61,8 @@ static inline ConsoleValue *limits(int kind)
 }
 
 // The functions as they're kept: run calls each with an argument
-typedef void (__stdcall *KEPT_run)(ConsoleValue argument);
-typedef int (__stdcall *KEPT_run_int)(ConsoleValue argument);
+typedef void (*KEPT_run)(ConsoleValue argument);
+typedef int (*KEPT_run_int)(ConsoleValue argument);
 
 // The rest of a constructor once the name is formatted: the kinds, the
 // limits of the argument's, where it goes
@@ -104,72 +104,68 @@ typedef int (__stdcall *KEPT_run_int)(ConsoleValue argument);
     }                                               \
     return this;
 
-ConsoleEntry *__cdecl ConsoleEntry::add_int(const char *name, int &variable, ...)
+ConsoleEntry *ConsoleEntry::add_int(const char *name, int &variable, ...)
 {
     SET_VARIABLE(KIND_INT)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_variable(const char *name, unsigned &variable, ...)
+ConsoleEntry *ConsoleEntry::set_variable(const char *name, unsigned &variable, ...)
 {
     SET_VARIABLE(KIND_UNSIGNED)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::add_float(const char *name, float &variable, ...)
+ConsoleEntry *ConsoleEntry::add_float(const char *name, float &variable, ...)
 {
     SET_VARIABLE(KIND_FLOAT)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_function(const char *name, void (__stdcall *function)(), ...)
+ConsoleEntry *ConsoleEntry::set_function(const char *name, void (*function)(), ...)
 {
     SET_FUNCTION(KIND_NONE, KIND_NONE << 4, run)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_int_function(const char *name, void (__stdcall *function)(int), ...)
+ConsoleEntry *ConsoleEntry::set_int_function(const char *name, void (*function)(int), ...)
 {
     SET_FUNCTION(KIND_INT, KIND_NONE << 4, run)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_unsigned_function(const char *name,
-                                                          void (__stdcall *function)(unsigned), ...)
+ConsoleEntry *ConsoleEntry::set_unsigned_function(const char *name,
+                                                  void (*function)(unsigned), ...)
 {
     SET_FUNCTION(KIND_UNSIGNED, KIND_NONE << 4, run)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_text_function(const char *name, void (__stdcall *function)(const char *), ...)
+ConsoleEntry *ConsoleEntry::set_text_function(const char *name, void (*function)(const char *), ...)
 {
     SET_FUNCTION(KIND_TEXT, KIND_NONE << 4, run)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::add_int_function(const char *name, int (__stdcall *function)(), ...)
+ConsoleEntry *ConsoleEntry::add_int_function(const char *name, int (*function)(), ...)
 {
     SET_FUNCTION(KIND_NONE, KIND_INT << 4, run_int)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_int_int_function(const char *name, int (__stdcall *function)(int),
-                                                         ...)
+ConsoleEntry *ConsoleEntry::set_int_int_function(const char *name, int (*function)(int),
+                                                 ...)
 {
     SET_FUNCTION(KIND_INT, KIND_INT << 4, run_int)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::set_int_text_function(const char *name, int (__stdcall *function)(const char *), ...)
+ConsoleEntry *ConsoleEntry::set_int_text_function(const char *name, int (*function)(const char *), ...)
 {
     SET_FUNCTION(KIND_TEXT, KIND_INT << 4, run_int)
 }
 
-ConsoleEntry *__cdecl ConsoleEntry::add_text_function(const char *name, int (__stdcall *function)(ConsoleValue), ...)
+ConsoleEntry *ConsoleEntry::add_text_function(const char *name, int (*function)(ConsoleValue), ...)
 {
     char name_buffer[0x104];
     va_list arguments;
     construct();
     va_start(arguments, function);
-#ifdef PORT
     va_list first;
     va_copy(first, arguments);
     target_object = va_arg(first, void *);
     va_end(first);
-#else
-    target_object = *(void **)arguments;
-#endif
     if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) {
         SET_COMMAND(KIND_TEXT, KIND_INT << 4 | COMMAND_FUNCTION | KIND_TEXT, run_int, function)
     }
@@ -203,12 +199,11 @@ ConsoleLimit::ConsoleLimit(int value)
 {
     this->value.as_int = value;
 }
-#ifdef PORT                             // (the original has one for both)
+// (the original has one for both)
 ConsoleLimit::ConsoleLimit(float value)
 {
     this->value.as_float = value;
 }
-#endif
 
 int ConsoleEntry::add()
 {
@@ -385,10 +380,9 @@ int ConsoleEntry::tell_result(const ConsoleValue *result, const ConsoleValue *ar
     }
     _snprintf(format, sizeof format, function ? g_function_result_format : g_variable_value_format,
               name.buffer->text, g_variable_formats[argument_kind], g_variable_formats[result_kind]);
-#ifdef PORT                             // (a text's address is no int at 64 bits; no command gives a float for one)
+    // (a text's address is no int at 64 bits; no command gives a float for one)
     if (argument_kind == KIND_TEXT)
         return g_console.write(format, argument->as_text, result->as_int);
-#endif
     if (argument_kind == KIND_FLOAT) {
         if (result_kind == KIND_FLOAT)
             return g_console.write(format, argument->as_float, result->as_float);
@@ -456,7 +450,7 @@ void ConsoleEntry::tell_use()
 // --- the console ------------------------------------------------------------
 
 // WaitingLineArray::comes_after: whether the item's time isn't earlier
-extern "C" int __stdcall comes_after_waiting_line(WaitingLine *const *element, const WaitingLine *item)
+extern "C" int comes_after_waiting_line(WaitingLine *const *element, const WaitingLine *item)
 {
     return (*element)->due_time <= item->due_time;
 }
@@ -493,7 +487,7 @@ void Console::destruct_called()
     destruct();
 }
 
-int Console::start(void (__stdcall *write)(const WCHAR *text), const char *line)
+int Console::start(void (*write)(const WCHAR *text), const char *line)
 {
     if (!write)
         return 0;
@@ -504,14 +498,12 @@ int Console::start(void (__stdcall *write)(const WCHAR *text), const char *line)
 }
 
 // Whether a line can have the character after a command's name
-static __forceinline int ends_name(char c)
+static inline int ends_name(char c)
 {
     // The original compares with a constant of two characters here, a slash
     // and a t: never true
-#ifdef PORT
     if (c == '\t')
         return 1;
-#endif
     return c == ' ' || c == '/t' || c == '\n' || c == '(' || c == '=' || c == '\0';
 }
 
@@ -675,7 +667,7 @@ int Console::run_due_lines(int time)
     return any;
 }
 
-int __cdecl Console::write(const char *format, ...)
+int Console::write(const char *format, ...)
 {
     if (!write_function)
         return 0;
@@ -745,7 +737,7 @@ Console *Console::deleting_destructor(unsigned flags)
 
 // --- its own commands -------------------------------------------------------
 
-extern "C" void __stdcall show_commands_command(const char *pattern)
+extern "C" void show_commands_command(const char *pattern)
 {
     int i;
     if (pattern && *pattern) {
@@ -764,7 +756,7 @@ extern "C" void __stdcall show_commands_command(const char *pattern)
     }
 }
 
-extern "C" int __stdcall differs_from_pattern(const char *pattern, const char *text)
+extern "C" int differs_from_pattern(const char *pattern, const char *text)
 {
     int at = 0, start = 0;              // where they've been compared up to
     for (;;) {
@@ -821,7 +813,7 @@ extern "C" int __stdcall differs_from_pattern(const char *pattern, const char *t
     }
 }
 
-extern "C" int __stdcall show_waiting_lines_command(const char *times)
+extern "C" int show_waiting_lines_command(const char *times)
 {
     int range[2];
     range[0] = 0;
@@ -837,7 +829,7 @@ extern "C" int __stdcall show_waiting_lines_command(const char *times)
     return 1;
 }
 
-extern "C" int __stdcall drop_waiting_lines_command(const char *times)
+extern "C" int drop_waiting_lines_command(const char *times)
 {
     int range[2];
     range[0] = 0;
@@ -852,7 +844,7 @@ extern "C" int __stdcall drop_waiting_lines_command(const char *times)
     return 1;
 }
 
-extern "C" const char *__stdcall read_numbers_called(const char *text, int count, int *numbers)
+extern "C" const char *read_numbers_called(const char *text, int count, int *numbers)
 {
     int i = 0, at = 0;
     for (; i != count; i++) {
@@ -885,7 +877,7 @@ extern "C" const char g_console_delete_name[];
 extern "C" int g_own_commands_added;    // whether they were all added
 
 // One made to be added, "" standing for a missing argument
-static __forceinline int add_own(ConsoleEntry *command)
+static inline int add_own(ConsoleEntry *command)
 {
     command->default_argument.as_text = g_empty_text;
     command->entry_flags |= COMMAND_DEFAULT;
@@ -900,7 +892,7 @@ static __forceinline int add_own(ConsoleEntry *command)
 
 // The help, the list of the lines waiting and the command that drops them, each if
 // the one before was added; called as the program starts
-extern "C" void __stdcall add_console_commands()
+extern "C" void add_console_commands()
 {
     ConsoleEntry help;
     int added = add_own(help.set_text_function(g_console_help_name, show_commands_command));

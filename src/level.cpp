@@ -17,7 +17,7 @@ extern "C" DWORD g_terrain_type;
 extern "C" int g_light_of_tile_sets[8][2];
 
 // Makes what's in one of the level's waiting_effects (the last argument -1)
-extern "C" int __stdcall make_delayed_object(int id, int b, int c, int d, int e, int f, int g);
+extern "C" int make_delayed_object(int id, int b, int c, int d, int e, int f, int g);
 
 void Level::player_added(Player *player)
 {
@@ -41,7 +41,7 @@ void Level::forget_players_parts()
 
 // The position put on the ground, at the height between the four corners of
 // its tile; the tunnels' floor is at 0x800. The height, without the layer's bits
-extern "C" int __stdcall put_on_ground(Position *position)
+extern "C" int put_on_ground(Position *position)
 {
     int x = position->x, y = position->y;
     WORD z = position->z;
@@ -67,7 +67,7 @@ extern "C" int __stdcall put_on_ground(Position *position)
 }
 
 // And on the water
-extern "C" int __stdcall put_on_water(Position *position)
+extern "C" int put_on_water(Position *position)
 {
     unsigned x = position->x, y = position->y;
     unsigned tile_x = x >> 8, tile_y = y >> 8;
@@ -85,7 +85,7 @@ extern "C" int __stdcall put_on_water(Position *position)
 }
 
 // Objects destroyed, the last first
-extern "C" void __stdcall destroy_objects(CountedObject **objects, int count)
+extern "C" void destroy_objects(CountedObject **objects, int count)
 {
     while (--count >= 0) {
         if (objects[count])
@@ -304,7 +304,7 @@ void Level::add_waiting_object(CountedObject *object)
 
 // An object added to a grid cell's array: the cell given, or by its
 // position
-extern "C" int __stdcall put_in_grid(MapObject *object, int x, int y)
+extern "C" int put_in_grid(MapObject *object, int x, int y)
 {
     if (x == -1 || y == -1) {
         x = object->position.x >> 10;
@@ -369,7 +369,7 @@ int Level::tick(unsigned bits)
 
 // One of a cell's objects let go of, and the cell's array once it's empty
 // (ListSlot::let_go_at, inline)
-static __forceinline void remove_from_cell(CellArray **cell, int index)
+static inline void remove_from_cell(CellArray **cell, int index)
 {
     List<ByDeleting>::remove_at(*cell, index);
     if ((*cell)->count == 0 && *cell) {
@@ -380,7 +380,7 @@ static __forceinline void remove_from_cell(CellArray **cell, int index)
 
 // An object taken out of its cell, or if it isn't in that one, of one of
 // those up to two cells away: whether it was in any
-extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y)
+extern "C" int take_from_grid(MapObject *object, int x, int y)
 {
     if (x == -1 || y == -1) {
         x = object->position.x >> 10;
@@ -407,10 +407,9 @@ extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y)
     // (the original's: 64 too, the next row's first cell)
     for (y = top; y <= bottom; y++)
         for (x = left; x <= right; x++) {
-#ifdef PORT                                 // and 64 rows down, past the last cell
+            // and 64 rows down, past the last cell
             if ((unsigned)(y * GRID_WIDTH + x) >= (unsigned)(GRID_WIDTH * GRID_WIDTH))
                 break;
-#endif
             CellArray **cell = &g_cells[y * GRID_WIDTH + x];
             i = -1;
             while (List<Inline>::next_live(*cell, i)) {

@@ -9,11 +9,9 @@
 #include "player.h"
 #include "script.h"
 #include "terrain.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
 #undef rand
 #define rand moon_weather_rand          // (its own: it falls in frames that aren't counted too)
-#endif
 
 WeatherFlake *WeatherFlake::construct()
 {
@@ -21,10 +19,10 @@ WeatherFlake *WeatherFlake::construct()
 }
 
 // What the compiler makes an array of objects with
-extern "C" void __stdcall call_for_elements(void *elements, unsigned size, int count,
-                                            WeatherFlake *(WeatherFlake::*construct)());
+extern "C" void call_for_elements(void *elements, unsigned size, int count,
+                                  WeatherFlake *(WeatherFlake::*construct)());
 
-static __forceinline void construct_elements(WeatherCell *elements, int count)
+static inline void construct_elements(WeatherCell *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
@@ -125,7 +123,7 @@ extern "C" void keep_flakes_in_sight()
 
 // A colour as the renderer takes it: none over its largest value, and the
 // alpha as much of 1
-static __forceinline void take_color(Colour &color)
+static inline void take_color(Colour &color)
 {
     color.parts[0] *= g_colour_scale;
     color.parts[1] *= g_colour_scale;
@@ -133,7 +131,7 @@ static __forceinline void take_color(Colour &color)
     color.parts[3] = color.parts[3] * g_colour_scale * (1 / 255.0f);
 }
 
-static __forceinline void limit_color(Colour &color)
+static inline void limit_color(Colour &color)
 {
     if (color.parts[0] > 1.0f)
         color.parts[0] = 1.0f;
@@ -144,19 +142,19 @@ static __forceinline void limit_color(Colour &color)
 }
 
 // Where along a cell a flake is
-static __forceinline float part_of_cell()
+static inline float part_of_cell()
 {
     return rand() % 64 * (1 / 64.0f);
 }
 
 // How many a cell has, by the clouds over it
-static __forceinline int thick(unsigned x, unsigned y)
+static inline int thick(unsigned x, unsigned y)
 {
     return g_cell_darkness[(int)y >> 2][(int)x >> 2] * 15 / 255;
 }
 
 // One more, anywhere from the ground up to the camera
-static __forceinline void add_flake(WeatherCell *flakes, unsigned x, unsigned y, int highest)
+static inline void add_flake(WeatherCell *flakes, unsigned x, unsigned y, int highest)
 {
     float z = rand() % highest * 0.001f;
     float at_y = part_of_cell() + ((unsigned)g_drawn_top + y);
@@ -168,7 +166,7 @@ static __forceinline void add_flake(WeatherCell *flakes, unsigned x, unsigned y,
 }
 
 // Whether it's still in the air, over the cells in sight
-static __forceinline int in_air(float x, float y, double z)
+static inline int in_air(float x, float y, double z)
 {
     int column = (int)x, row = (int)y;
     float height = rounded(z * 256.0f);
@@ -180,7 +178,7 @@ static __forceinline int in_air(float x, float y, double z)
 
 // One that has fallen: the last of the cell put in its place, or it starts
 // anew
-static __forceinline void fallen(WeatherCell *flakes, WeatherFlake *flake, unsigned most)
+static inline void fallen(WeatherCell *flakes, WeatherFlake *flake, unsigned most)
 {
     if (flakes->flake_count > most) {
         *flake = flakes->flakes[flakes->flake_count - 1];
@@ -206,13 +204,13 @@ static __forceinline void fallen(WeatherCell *flakes, WeatherFlake *flake, unsig
     ((double)g_map_to_camera.rows[1][0] * (y) + (double)g_map_to_camera.rows[0][0] * (x) \
      + g_map_to_camera.rows[3][0])
 
-static __forceinline int on_screen(float x, float y, float depth)
+static inline int on_screen(float x, float y, float depth)
 {
     return depth > 0.0f && depth < 1.0f && x >= 0.0f && x < g_screen_width_float && y >= 0.0f
         && y < g_screen_height_float;
 }
 
-static __forceinline void put(ScreenPoint &point, float x, float y, float depth)
+static inline void put(ScreenPoint &point, float x, float y, float depth)
 {
     point.parts[0] = x;
     point.parts[1] = y;
@@ -231,9 +229,7 @@ extern "C" void draw_falling_rain()
     g_set_textured(0);
     g_blend_alpha();
     double often = (double)g_frames_a_second * 0.05f;
-#ifdef PORT
     often = moon_weather_often(often);
-#endif
     double step = 1.0f / often;
     float wind_x = rounded(g_current_level->weather_move_x * step * 0.025f);
     float wind_y = rounded(g_current_level->weather_move_y * step * 0.025f);
@@ -306,9 +302,7 @@ extern "C" void draw_falling_snow()
     g_set_textured(0);
     g_blend_alpha();
     double often = (double)g_frames_a_second * 0.05f;
-#ifdef PORT
     often = moon_weather_often(often);
-#endif
     double step = 1.0f / often;
     float wind_x = rounded(g_current_level->weather_move_x * step * 0.025f);
     float wind_y = rounded(g_current_level->weather_move_y * step * 0.025f);

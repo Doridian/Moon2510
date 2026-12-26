@@ -16,23 +16,23 @@ extern "C" ByteText g_player_name_bytes;  // the player's name, of bytes
 extern "C" WideText g_player_name;            // and of UTF-16
 extern "C" HINSTANCE g_instance;        // the texts' module
 extern "C" const char g_id_format[];    // how an id is written
-extern "C" int __stdcall read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
+extern "C" int read_map_header(const GUID *id, FullMissionHeader *header, unsigned version);
 
 // --- the records and their arrays ---------------------------------------------
 
-static __forceinline void destruct_elements(PlayerFiles *elements, int count)
+static inline void destruct_elements(PlayerFiles *elements, int count)
 {
     for (; count; count--, elements++)
         elements->~PlayerFiles();
 }
 
-static __forceinline void destruct_elements(SessionPlayer *elements, int count)
+static inline void destruct_elements(SessionPlayer *elements, int count)
 {
     for (; count; count--, elements++)
         elements->~SessionPlayer();
 }
 
-static __forceinline void destruct_elements(SessionEntry *elements, int count)
+static inline void destruct_elements(SessionEntry *elements, int count)
 {
     for (; count; count--, elements++)
         elements->~SessionEntry();
@@ -71,7 +71,7 @@ FileTransferArray *FileTransferArray::deleting_destructor(unsigned flags)
     return this;
 }
 
-static __forceinline void destruct_transfers(PlayerFilesArray *array)
+static inline void destruct_transfers(PlayerFilesArray *array)
 {
     set_vftable(array, &PlayerFilesArray::vftable);
     if (array->elements) {
@@ -140,7 +140,7 @@ HeldScript *HeldScript::deleting_destructor(unsigned flags)
 
 // --- the maps' headers ----------------------------------------------------------
 
-static __forceinline void destruct_header(FullMissionHeader &header)
+static inline void destruct_header(FullMissionHeader &header)
 {
     header.tile_set_file.release();
     header.tile_set_file.buffer = 0;
@@ -183,7 +183,7 @@ FullMissionHeader &MapHeaderEntry::assign(const FullMissionHeader &other)
     return header;
 }
 
-__forceinline void MapHeaderTable::destruct_entries()
+inline void MapHeaderTable::destruct_entries()
 {
     if (buckets)
         for (unsigned i = 0; i < bucket_count; i++)
@@ -232,7 +232,7 @@ MapHeaderTable::Entry *MapHeaderTable::new_entry()
 
 // --- the setup --------------------------------------------------------------------
 
-static __forceinline void construct_ids(IdArray *ids)
+static inline void construct_ids(IdArray *ids)
 {
     set_vftable(ids, &HeldArrayBase::vftable);
     ids->elements = 0;
@@ -313,7 +313,7 @@ void GameSetup::destruct()
     map_headers.destruct();
 }
 
-static __forceinline ComboBox *box(Dialog *page, int id)
+static inline ComboBox *box(Dialog *page, int id)
 {
     return (ComboBox *)page->control(id);
 }
@@ -398,7 +398,7 @@ BYTE GameSetup::start_alone(Dialog *page)
 
 // The place's race, 1 to 3: the one chosen, or one of those a line of the
 // box leaves to chance
-static __forceinline int race(ComboList *list)
+static inline int race(ComboList *list)
 {
     if (list->control_flags & 0x300000)
         return 1;
@@ -422,7 +422,7 @@ static __forceinline int race(ComboList *list)
 }
 
 // A computer player's script, loaded once
-static __forceinline LoadedScript *script_of(HeldScript *scripts, const GUID *ids, int index)
+static inline LoadedScript *script_of(HeldScript *scripts, const GUID *ids, int index)
 {
     if (!scripts[index].script) {
         ByteText path;
@@ -581,7 +581,7 @@ struct GuidArray : public IdArray {
 };
 
 // A line without the spaces around it
-static __forceinline void trim(char *line)
+static inline void trim(char *line)
 {
     int i;
     for (i = (int)strlen(line) - 1; i >= 0 && (line[i] == ' ' || line[i] == '\t' || line[i] == '\n');

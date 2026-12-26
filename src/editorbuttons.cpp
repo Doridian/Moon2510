@@ -23,7 +23,7 @@ extern "C" const Named_button DAT_00772d48[64];
 
 // How many lines of so many go in a space, with a point at least between them
 // and at both ends
-static __forceinline int lines_in(int space, int size)
+static inline int lines_in(int space, int size)
 {
     int lines = space / size;
     if (lines > 1 && space - lines * size < lines + 1)
@@ -33,7 +33,7 @@ static __forceinline int lines_in(int space, int size)
 
 // The larger side of the rows and columns for so many: lines is one less if
 // asked for, where the last would be mostly empty and the side stays the same
-static __forceinline int across(int count, int &lines, int fewer)
+static inline int across(int count, int &lines, int fewer)
 {
     float number = (float)count;
     float share = number / lines;
@@ -136,7 +136,7 @@ done:
 }
 
 // A button with a number for its text, in the next place of its row
-static __forceinline Button *add_numbered(WideText &text, int number, int id, unsigned kind,
+static inline Button *add_numbered(WideText &text, int number, int id, unsigned kind,
                                                  RECT &place, int step, Window *window)
 {
     Button *button = new_button();

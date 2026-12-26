@@ -15,16 +15,12 @@
 #include "turnflags.h"
 #include "controlflags.h"
 #include "windowmessages.h"
-#ifdef PORT
 #include "../port/runtime/received.h"
 #include "../port/runtime/samegame.h"
-#endif
 
-#ifdef PORT
-extern "C" int __stdcall end_session(int a);    // the session left (port/net/session.cpp)
+extern "C" int end_session(int a);              // the session left (port/net/session.cpp)
 void moon_left_because(const char *why);
 void moon_host_has_left();              // the page for sessions says so (port/net/pages.cpp)
-#endif
 extern "C" int g_turn_flags;            // bits: 0-3 what the machine is, 4 the host, 5 a guest
 extern "C" PlayersArray g_session_players;  // the session's players
 extern "C" int g_times_state_told;      // how often the host told the others of the state
@@ -38,11 +34,11 @@ extern "C" GUID g_program_id;           // the host's program's id
 extern "C" int g_ticks_a_second;        // the ticks a second,
 extern "C" int g_ticks_between_messages;  // and what the commands 0xad
 extern "C" int g_ticks_a_turn;          // and 0xac set
-extern "C" void __stdcall set_ticks_a_turn(int ticks);  // the latter's
-extern "C" void __stdcall set_tick_rate(int rate);
-extern "C" int __stdcall start_network_game(GameStart *start, int host);   // the game started
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
-extern "C" int __cdecl _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
+extern "C" void set_ticks_a_turn(int ticks);            // the latter's
+extern "C" void set_tick_rate(int rate);
+extern "C" int start_network_game(GameStart *start, int host);             // the game started
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" int _wcsnicmp(const WCHAR *a, const WCHAR *b, size_t count);
 extern "C" const WCHAR g_wide_integer_format[];  // a number as it's written
 extern "C" const WCHAR DAT_00770ee4[];    // how a line of another colour begins,
 extern "C" const WCHAR g_waiting_player_colour[];  // and one of that
@@ -62,7 +58,7 @@ extern "C" const char g_file_number_format[];  // what a file's name gets if the
 extern "C" GUID g_session_id;           // the session's id,
 extern "C" ByteText g_session_player_name;  // its name
 extern "C" ByteText g_session_room_name;  // and the room's
-extern "C" ByteText *__stdcall coded_text(ByteText *out, const char *text, int what);
+extern "C" ByteText *coded_text(ByteText *out, const char *text, int what);
                                         // a text as the matchmaker's lines have it
 extern "C" int g_frame_count;           // the time
 extern "C" SessionsArray g_sessions;    // the sessions found
@@ -87,9 +83,9 @@ SessionsArray *SessionsArray::deleting_destructor(unsigned flags)
 }
 
 extern "C" const char g_chat_sound_name[];  // the sound of a line come
-extern "C" void __stdcall find_sent_file_ids(IdArray *ids);     // the ids of the game's files
-extern "C" void __stdcall take_other_lines(WideTextArray *out);  // the lines come from others
-extern "C" int __stdcall add_chat_line(ListControl *list, const WCHAR *text, int colour);
+extern "C" void find_sent_file_ids(IdArray *ids);               // the ids of the game's files
+extern "C" void take_other_lines(WideTextArray *out);            // the lines come from others
+extern "C" int add_chat_line(ListControl *list, const WCHAR *text, int colour);
 
 
 enum {
@@ -128,7 +124,7 @@ enum {
     SAY_FILES = 5                       // its files are asked for
 };
 
-static __forceinline unsigned __int64 now()
+static inline unsigned __int64 now()
 {
     SYSTEMTIME system;
     union {
@@ -140,12 +136,12 @@ static __forceinline unsigned __int64 now()
     return time.value;
 }
 
-static __forceinline ComboBox *box(Dialog *page, int id)
+static inline ComboBox *box(Dialog *page, int id)
 {
     return (ComboBox *)page->control(id);
 }
 
-static __forceinline void construct_ids(IdArray *ids)
+static inline void construct_ids(IdArray *ids)
 {
     set_vftable(ids, &IdArray::vftable);
     ids->elements = 0;
@@ -155,7 +151,7 @@ static __forceinline void construct_ids(IdArray *ids)
 }
 
 // Whose the transfers' number is: the machine it comes to
-static __forceinline int taker(const FileTransfer *transfer)
+static inline int taker(const FileTransfer *transfer)
 {
     return transfer->transfer_flags & 0x100 ? g_own_player : transfer->other_player;
 }
@@ -291,7 +287,7 @@ BYTE GameSetup::host_tick(Dialog *page)
 }
 
 // The transfers of a kind given up, and the bits that say one is sent
-static __forceinline void give_up(GameSetup *setup, DWORD kinds)
+static inline void give_up(GameSetup *setup, DWORD kinds)
 {
     FileTransferArray &transfers = setup->transfers;
     for (int i = transfers.count - 1; i >= 0; i--) {
@@ -308,14 +304,12 @@ static __forceinline void give_up(GameSetup *setup, DWORD kinds)
         setup->flags = setup->flags & ~8 | 0x10;
 }
 
-#ifdef PORT
 // Who was ready was so for another game: the original's host can start before they've looked at this one
 static void ask_again_who_is_ready()
 {
     for (int i = 1; i < g_session_players.count; i++)
         g_session_players.elements[i].player_flags &= ~2;
 }
-#endif
 
 BYTE GameSetup::host_map_changed(Dialog *page, int line)
 {
@@ -330,9 +324,7 @@ BYTE GameSetup::host_map_changed(Dialog *page, int line)
     }
     choose_map(page, line);
     give_up(this, 6);
-#ifdef PORT
     ask_again_who_is_ready();
-#endif
     memset(place_numbers, 0, sizeof place_numbers);
     for (i = 0; i < g_session_players.count && place_owners[i] != -1; i++) {
         place_owners[i] = 0x100;
@@ -347,9 +339,7 @@ BYTE GameSetup::host_script_changed(Dialog *page, int line)
 {
     choose_kind(page, line);
     give_up(this, 1);
-#ifdef PORT
     ask_again_who_is_ready();
-#endif
     return 1;
 }
 
@@ -567,7 +557,7 @@ int GameSetup::send_to_others(int message, Dialog *page, const void *data)
 
 // What the connection says of a transfer (called back by it): the host's
 // page or a guest's is told
-extern "C" int __stdcall tell_transfer_progress(int transfer, int player, int over)
+extern "C" int tell_transfer_progress(int transfer, int player, int over)
 {
     switch (g_turn_flags & 0xf) {
     case 4:
@@ -590,7 +580,7 @@ enum {
 };
 
 // A file's id is the index's name for it
-static __forceinline void remove_file(const GUID *id)
+static inline void remove_file(const GUID *id)
 {
     ByteText path;
     delete_file_called(g_index.name_of_id(&path, id)->buffer->text);
@@ -598,7 +588,7 @@ static __forceinline void remove_file(const GUID *id)
 }
 
 // The title the index has for a file, or 0. The index holds it too
-static __forceinline const char *title_of(const GUID *id)
+static inline const char *title_of(const GUID *id)
 {
     ByteText path;
     const char *file = g_index.name_of_id(&path, id)->buffer->text;
@@ -617,8 +607,8 @@ static __forceinline const char *title_of(const GUID *id)
 }
 
 // A file as it's shown: its title in the player's language, or its name
-static __forceinline void show_name(WideText *out, ByteText *key, const GUID *id,
-                                    const ByteText *path)
+static inline void show_name(WideText *out, ByteText *key, const GUID *id,
+                             const ByteText *path)
 {
     key->assign(title_of(id));
     if (key->buffer->length == 0) {
@@ -828,7 +818,7 @@ void GameSetup::show_file_coming(Dialog *page)
 }
 
 // A control's text that doesn't fit gets a tip that shows all of it
-extern "C" void __stdcall add_tip_for_cut_text(TextControl *control, const WideText *text)
+extern "C" void add_tip_for_cut_text(TextControl *control, const WideText *text)
 {
     RECT rect = { 0, 0, 0, 0 };
     if (control->tip)
@@ -889,11 +879,8 @@ void GameSetup::show_places(Dialog *page, int missing)
     int show = ready(page) ? 0 : 5;
     int open = races_open();
     if ((missing & 7) || !game_script) {
-#ifdef PORT                                 // all of them, not the first 15 bytes
+        // all of them, not the first 15 bytes
         memset(place_owners, -1, sizeof place_owners);
-#else
-        memset(place_owners, -1, PLACES);   // (of its 60 bytes)
-#endif
         for (i = 0; i < PLACES; i++) {
             box(page, RACES_ID + i)->set_shown(0);
             box(page, PLAYERS_ID + i)->set_shown(0);
@@ -943,7 +930,7 @@ void GameSetup::show_places(Dialog *page, int missing)
 
 // The first line but the two of a place's box: the player's own name. The line
 // is put in out of line, or not (called)
-static __forceinline void show_own(ComboBox *who, int called)
+static inline void show_own(ComboBox *who, int called)
 {
     ByteText bytes;
     ByteText made;
@@ -1066,7 +1053,7 @@ void ListControl::insert_called(int index, const WCHAR *text, int colour)
 
 // What's sent, as a record on the stack
 struct SessionGame : public SessionSettings {
-    __forceinline SessionGame()
+    inline SessionGame()
     {
         construct_ids(&file_ids);
         choices = 0;
@@ -1076,7 +1063,7 @@ struct SessionGame : public SessionSettings {
         memset(chosen_races, 0, sizeof chosen_races);
         file_ids.set_size(0, -1, 1);
     }
-    __forceinline ~SessionGame()
+    inline ~SessionGame()
     {
         if (choices) {
             deallocate(choices);
@@ -1088,26 +1075,26 @@ struct SessionGame : public SessionSettings {
 };
 
 // A stream over bytes in memory: read from them, or written to bytes of its own
-struct __declspec(novtable) MemoryStream : public ObjectStream {
-    __forceinline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
+struct MemoryStream : public ObjectStream {
+    inline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
     {
         BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
         if (memory)
             memory = memory->construct_opened(bytes, size, mode, -1, 0);
         construct_on(memory);
     }
-    __forceinline ~MemoryStream() { destruct_called(); }
+    inline ~MemoryStream() { destruct_called(); }
 };
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };
 
 // A name, empty at first and let go of at the end
 struct EmptyName : public ByteText {
-    __forceinline EmptyName() { copy(&g_shared_empty_text); }
-    __forceinline ~EmptyName() { release(); }
+    inline EmptyName() { copy(&g_shared_empty_text); }
+    inline ~EmptyName() { release(); }
 };
 
-static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *text)
+static inline void add_text(WideTextArrayInUse *texts, const WideText *text)
 {
     WideText held;
     held.copy(text);
@@ -1117,19 +1104,19 @@ static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *te
     held.release();
 }
 
-static __forceinline void add_id(IdArray *ids, const GUID &id)
+static inline void add_id(IdArray *ids, const GUID &id)
 {
     int index = ids->count;
     ids->set_size(index + 1, -1, 1);
     ids->elements[index] = id;
 }
 
-static __forceinline void write_number(ObjectStream *stream, int value)
+static inline void write_number(ObjectStream *stream, int value)
 {
     stream->write(&value, 4);
 }
 
-static __forceinline void write_text(ObjectStream *stream, const char *text)
+static inline void write_text(ObjectStream *stream, const char *text)
 {
     int length = text ? strlen(text) : 0;
     write_number(stream, length);
@@ -1138,7 +1125,7 @@ static __forceinline void write_text(ObjectStream *stream, const char *text)
 }
 
 // A file's name, without its directory and what follows a point
-static __forceinline void write_name(ObjectStream *stream, ByteText *name, const GUID *id)
+static inline void write_name(ObjectStream *stream, ByteText *name, const GUID *id)
 {
     ByteText path;
     g_index.name_of_id(&path, id);
@@ -1153,7 +1140,7 @@ static __forceinline void write_name(ObjectStream *stream, ByteText *name, const
     write_text(stream, name->buffer->text);
 }
 
-__forceinline int GameSetup::receive()
+inline int GameSetup::receive()
 {
     int size;
     while ((size = next_setup_message(message_buffer, message_size)) != 0) {
@@ -1165,15 +1152,14 @@ __forceinline int GameSetup::receive()
         message_size = size;
         message_buffer = (BYTE *)allocate_cleared(size);
     }
-#ifdef PORT                                 // (as if the session were lost)
+    // (as if the session were lost)
     if (size && !moon_host_state_is_good(message_buffer, size, flags & 1 ? -1 : computer_scripts.count))
         return 0;
-#endif
     return size;
 }
 
 // Where a player is among them, or how many there are
-static __forceinline int player_index(int player)
+static inline int player_index(int player)
 {
     int i = 0;
     while (i < g_session_players.count && g_session_players.elements[i].number != player)
@@ -1218,10 +1204,9 @@ void GameSetup::fill_session_game(SessionSettings *game, Dialog *page)
     for (i = 0; i < computer_scripts.count; i++)
         add_id(&game->file_ids, computer_scripts.elements[i]);
     // And the files the players have that the host has now too
-#ifdef PORT                                 // (nobody gets them, so nobody lacks them)
+    // (nobody gets them, so nobody lacks them)
     if (!moon_sends_files)
         return;
-#endif
     for (i = 0; i < player_files.count; i++) {
         if (!player_files.elements[i].has_all_files)
             continue;
@@ -1246,7 +1231,7 @@ enum {
 };
 
 // What's said of each transfer: a file that comes, one that's to be sent or stopped
-static __forceinline void say_transfers(GameSetup *setup, MemoryStream &stream, ByteText &name)
+static inline void say_transfers(GameSetup *setup, MemoryStream &stream, ByteText &name)
 {
     int i;
     for (i = 0; i < setup->transfers.count; i++) {
@@ -1285,7 +1270,7 @@ static __forceinline void say_transfers(GameSetup *setup, MemoryStream &stream, 
 }
 
 // The transfers with those that left given up
-static __forceinline void give_up_transfers(GameSetup *setup)
+static inline void give_up_transfers(GameSetup *setup)
 {
     int i;
     for (i = setup->transfers.count - 1; i >= 0; i--) {
@@ -1298,7 +1283,7 @@ static __forceinline void give_up_transfers(GameSetup *setup)
 }
 
 // The files of those that left dropped
-static __forceinline void drop_files_of_gone(GameSetup *setup)
+static inline void drop_files_of_gone(GameSetup *setup)
 {
     int i;
     for (i = setup->player_files.count - 1; i >= 0; i--) {
@@ -1314,7 +1299,7 @@ static __forceinline void drop_files_of_gone(GameSetup *setup)
 }
 
 // Those not heard of for 45 seconds
-static __forceinline void drop_silent(GameSetup *setup)
+static inline void drop_silent(GameSetup *setup)
 {
     int i, j;
     for (i = 1; i < g_session_players.count; i++) {
@@ -1332,7 +1317,7 @@ static __forceinline void drop_silent(GameSetup *setup)
 }
 
 // Each player is in one place, and none but those there are
-static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD what)
+static inline void match_places(GameSetup *setup, Dialog *page, DWORD what)
 {
     int i, j;
     for (i = 0; i < g_session_players.count; i++) {
@@ -1379,7 +1364,7 @@ static __forceinline void match_places(GameSetup *setup, Dialog *page, DWORD wha
 
 // The places as the others are told them: a player's by where its name comes in the list
 // that follows, what else there is by its number
-static __forceinline void number_places(GameSetup *setup, SessionGame &game)
+static inline void number_places(GameSetup *setup, SessionGame &game)
 {
     int i, j;
     int order[GameSetup::PLACES + 1];
@@ -1416,7 +1401,7 @@ static __forceinline void number_places(GameSetup *setup, SessionGame &game)
 }
 
 // The players' numbers and names, by the places
-static __forceinline void write_names(GameSetup *setup, MemoryStream &stream)
+static inline void write_names(GameSetup *setup, MemoryStream &stream)
 {
     int i, j;
     for (i = 0; i < g_session_players.count; i++) {
@@ -1466,10 +1451,8 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
     name.copy(&g_shared_empty_text);
     say_transfers(this, stream, name);
     for (i = 0; i < g_session_players.count; i++) {
-#ifdef PORT
         if (!moon_sends_files)
             g_session_players.elements[i].player_flags |= 1;    // as if it had told
-#endif
         if (!(g_session_players.elements[i].player_flags & 1)) {
             write_number(&stream, g_session_players.elements[i].number);
             write_number(&stream, SAY_FILES);
@@ -1493,7 +1476,7 @@ int GameSetup::send_state(Dialog *page, DWORD what, int more)
 // --- what the host reads --------------------------------------------------------
 
 // A player marked as ready or not: it lacks nothing, nor does the host of what it has
-static __forceinline void mark_ready(GameSetup *setup, int i, int missing)
+static inline void mark_ready(GameSetup *setup, int i, int missing)
 {
     int player = g_session_players.elements[i].number;
     int ready = missing == 0;
@@ -1526,10 +1509,8 @@ int GameSetup::read_host_messages(Dialog *page)
         if (!g_session_players.elements[i].data_changed)
             continue;
         size = next_setup_message_of(i, message, sizeof message);
-#ifdef PORT
         if (size && !moon_guest_message_is_good(message, size, g_session_players.elements[i].number))
             size = 0;
-#endif
         if (!size) {
             changed = 1;
             g_session_players.elements[i].data_changed = 0;
@@ -1554,12 +1535,10 @@ int GameSetup::read_host_messages(Dialog *page)
             DWORD bits;
             stream.read(&id, sizeof id);
             stream.read(&bits, 4);
-#ifdef PORT
             if (!moon_sends_files) {
                 moon_refused("player %d asks for a file: none is sent", sender);
                 break;
             }
-#endif
             if (!(flags & 0x100) && memcmp(&id, &g_no_guid, sizeof id)) {
                 send_file(page, sender, i, &id, bits);
                 changed = 1;
@@ -1578,12 +1557,10 @@ int GameSetup::read_host_messages(Dialog *page)
         case SETUP_NUMBER_10: {
             int transfer;
             stream.read(&transfer, 4);
-#ifdef PORT
             if (!moon_sends_files) {
                 moon_refused("player %d sends a file: none is taken", sender);
                 break;
             }
-#endif
             file_coming(sender, transfer);
             changed = 1;
             break;
@@ -1667,11 +1644,10 @@ int GameSetup::start_hosted_game(Dialog *page)
     for (i = 1; i < g_session_players.count; i++)
         if (since < (unsigned __int64)(g_session_players.elements[i].last_heard - start_asked))
             g_session_players.elements[i].last_heard = 0;
-#ifdef PORT                                 // one that has found out since that it lacks something is put out, too
+    // one that has found out since that it lacks something is put out, too
     for (i = g_session_players.count - 1; i > 0; i--)
         if (!(g_session_players.elements[i].player_flags & 2))
             put_player_out(i);
-#endif
     send_state(page, SEND_NO_NEW | 1, 0);
     int players = 0;
     for (i = 0; i < PLACES; i++)
@@ -1805,9 +1781,7 @@ int GameSetup::read_guest_messages(Dialog *page)
             flags = 0;
             g_players_changed = 0;
             end_reason = 6;
-#ifdef PORT
             moon_host_has_left();
-#endif
             page->message(TOLD_USED, 0x85, 0);
             close_transfer();
             return 0;
@@ -1849,9 +1823,8 @@ int GameSetup::begin_as_guest(const SessionSettings *game)
     flags &= ~1;
     transfers.set_size(0, -1, 1);
     missing_kind = 0;
-#ifdef PORT                                 // the original has nothing to miss, and is ready, before it has looked
+    // the original has nothing to miss, and is ready, before it has looked
     missing_kind = NOT_KNOWN_YET;
-#endif
     GUID own = file_id("LostSouls.exe", false);
     if (memcmp(&g_program_id, &own, sizeof own))
         return 0;
@@ -1893,14 +1866,13 @@ int GameSetup::take_session_settings(Dialog *page, const SessionSettings *game, 
         place_owners[i] = game->players_values[i];
     GUID id;
     *missing = missing_kind = find_missing_file(game, changed, &id);
-#ifdef PORT                                 // the original looks at the ids alone, not at what the files have in them
+    // the original looks at the ids alone, not at what the files have in them
     *missing = missing_kind = moon_what_is_missing(game, missing_kind);
     if (missing_kind & LEAVES) {
         lose(6);
         page->message(TOLD_USED, 0x85, 0);
         return 0;
     }
-#endif
     id = game->file_ids.elements[0];
     if (memcmp(&host_kind_id, &id, sizeof id)) {
         *changed |= 1;
@@ -1916,10 +1888,9 @@ int GameSetup::take_session_settings(Dialog *page, const SessionSettings *game, 
         *changed |= 2;
         host_land_id = game->file_ids.elements[2];
     }
-#ifdef PORT                                 // the host waits for it
+    // the host waits for it
     if (*changed & 3 && !send_to_others(SETUP_ALIVE, page, &missing_kind))
         return 0;
-#endif
     if (*changed & 3) {
         // A file that comes isn't of the game any more
         for (i = 0; i < transfers.count; i++) {
@@ -1940,11 +1911,8 @@ int GameSetup::take_session_settings(Dialog *page, const SessionSettings *game, 
         }
     }
     if (!(*changed & 0x20) || !(*changed & 0x40))
-#ifdef PORT                                 // all of them, not the first 15 bytes
+        // all of them, not the first 15 bytes
         memset(place_owners, -1, sizeof place_owners);
-#else
-        memset(place_owners, -1, PLACES);   // (of its 60 bytes)
-#endif
     if (*missing == 0)
         box(page, MISSING_ID)->set_shown(0);
     else if (((Button *)page->control(DOWNLOAD_ID))->is_checked())
@@ -2004,7 +1972,7 @@ void GameSetup::prepare_session_game(Dialog *page, const SessionSettings *game)
     flags &= ~0xc;
     unsigned found;                     // (not cleared: only its bits set are looked at)
     GUID id;
-#ifdef PORT                                 // told to the host too, or it would wait for this player in the game
+    // told to the host too, or it would wait for this player in the game
     missing_kind = moon_what_is_missing(game, find_missing_file(game, &found, &id));
     if (missing_kind) {
         send_to_others(SETUP_ALIVE, page, &missing_kind);
@@ -2012,9 +1980,6 @@ void GameSetup::prepare_session_game(Dialog *page, const SessionSettings *game)
             moon_left_because(moon_what_was_missing());
     }
     if (!missing_kind) {
-#else
-    if (!find_missing_file(game, &found, &id)) {
-#endif
         flags = 0x100;
         send_to_others(SETUP_ALIVE, page, &missing_kind);
         return;
@@ -2117,12 +2082,10 @@ int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
             stream->read(&asked.file_id, sizeof(GUID));
             if (player != g_own_player)
                 break;
-#ifdef PORT
             if (!moon_sends_files) {
                 moon_refused("the host asks for a file: none is sent");
                 break;
             }
-#endif
             if (transfers.count == 0) {
                 asked.transfer_flags = TRANSFER_SENT | 0x10;
                 asked.transfer_number = send_file_to_player(&asked.file_id, 0);
@@ -2173,12 +2136,10 @@ int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
             read_string(stream, &name);
             if (player != g_own_player)
                 break;
-#ifdef PORT
             if (!moon_sends_files) {
                 moon_refused("the host sends a file: none is taken");
                 break;
             }
-#endif
             if (transfers.count == 0) {
                 again.transfer_number = 0;
                 again.times_stopped = 0;
@@ -2206,10 +2167,8 @@ int GameSetup::read_transfer_messages(Dialog *page, Stream *stream)
             break;
         }
         case SAY_FILES:
-#ifdef PORT
             if (!moon_sends_files)
                 break;                  // (nobody needs to know what there is)
-#endif
             if (player == g_own_player)
                 good = send_to_others(SETUP_FILES, page, 0);
             break;
@@ -2351,18 +2310,14 @@ BYTE GameSetup::show_joined_session(Dialog *page)
     }
     memset(place_owners, -1, sizeof place_owners);
     flags = 1;
-#ifdef PORT
     missing_kind = NOT_KNOWN_YET;
-#endif
     read_ids(0x1406);
     ((Button *)page->control(DOWNLOAD_ID))->set_checked(1);
-#ifdef PORT
     if (!moon_sends_files) {
         ((Button *)page->control(DOWNLOAD_ID))->set_checked(0);
         ((Control *)page->control(DOWNLOAD_ID))->set_shown(0);
         ((Control *)page->control(MISSING_ID))->set_shown(0);
     }
-#endif
     g_host_last_heard = now();
     unused.release();
     text.release();
@@ -2371,7 +2326,7 @@ BYTE GameSetup::show_joined_session(Dialog *page)
 }
 
 // The matchmaker told of the session: its program, its name and its id
-static __forceinline void tell_session(const char *format)
+static inline void tell_session(const char *format)
 {
     ByteText line;
     line.copy(&g_shared_empty_text);
@@ -2410,9 +2365,8 @@ BYTE GameSetup::tell_session_opened(Dialog *page)
         flags |= 0x10;
         if (g_turn_flags & TURNS_LOBBY)
             tell_session(g_matchmaker_joined_format);
-#ifdef PORT                                 // what this machine lacks is there by now, and the page was cleared before
+        // what this machine lacks is there by now, and the page was cleared before
         return 1;
-#endif
     }
     ((ListControl *)page->control(LINES_ID))->clear();
     return 1;
@@ -2596,19 +2550,10 @@ BYTE GameSetup::leave_session(Dialog *page)
     } else if ((g_turn_flags & 0xf) == 5) {
         if ((flags & 0x100) || flags == 0x40)
             return 0;
-#ifdef PORT
         // The original looks for itself among the players that the host has named. One that leaves
         // before it has read them, or that has no place on the map and so isn't named, would stay
         // connected without a page, until the host puts it out for its silence
         end_session(0);
-#else
-        for (i = 0; i < g_session_players.count; i++) {
-            if (g_session_players.elements[i].number == g_own_player) {
-                put_player_out(i);
-                break;
-            }
-        }
-#endif
     }
     if (g_turn_flags & TURNS_LOBBY) {
         ByteText line;
@@ -2638,14 +2583,14 @@ BYTE GameSetup::leave_session(Dialog *page)
 
 // What a session says of itself, in bytes
 struct SessionText {
-    __forceinline SessionText(const SessionEntry::Session *its)
+    inline SessionText(const SessionEntry::Session *its)
     {
         wide.buffer = 0;
         wide.make(its->name);
         wide.to_bytes(&made);
         text.copy(&made);
     }
-    __forceinline ~SessionText()
+    inline ~SessionText()
     {
         text.release();
         made.release();
@@ -2657,7 +2602,7 @@ struct SessionText {
     ByteText text;
 };
 
-static __forceinline void add_session(ListControl *list, const char *text)
+static inline void add_session(ListControl *list, const char *text)
 {
     ByteText name;
     name.buffer = 0;
@@ -2673,7 +2618,7 @@ static __forceinline void add_session(ListControl *list, const char *text)
 }
 
 // Whether that's what the one in the list says
-static __forceinline int renamed(int index, const SessionEntry::Session *its)
+static inline int renamed(int index, const SessionEntry::Session *its)
 {
     SessionText said(its);
     return !same(g_sessions.elements[index].shown_text, said.text.buffer->text);
@@ -2681,8 +2626,8 @@ static __forceinline int renamed(int index, const SessionEntry::Session *its)
 
 // A session the connection found, put in the list, or what it says of itself
 // now. Its description's first character: '1' it's open, '3' or 8 it's over
-extern "C" int __stdcall list_found_session(const SessionEntry::Session *its, DWORD *timeout,
-                                            DWORD flags, ListControl *list)
+extern "C" int list_found_session(const SessionEntry::Session *its, DWORD *timeout,
+                                  DWORD flags, ListControl *list)
 {
     BYTE shown[0x104];
     ByteText text;
@@ -2749,14 +2694,14 @@ extern "C" int __stdcall list_found_session(const SessionEntry::Session *its, DW
 // --- a file that comes ---------------------------------------------------------
 
 // A new string is never 0, so letting go of it asks nothing
-static __forceinline void let_go(ByteText &text)
+static inline void let_go(ByteText &text)
 {
     ByteText::Buffer *buffer = text.buffer;
     if (--buffer->references == 0)
         deallocate(buffer);
 }
 
-static __forceinline void set_made(ByteText &to, const ByteText *made)
+static inline void set_made(ByteText &to, const ByteText *made)
 {
     let_go(to);
     to.copy(made);
@@ -2764,14 +2709,14 @@ static __forceinline void set_made(ByteText &to, const ByteText *made)
 
 // A string a function has made, let go of once it's been handed on
 struct Made : public ByteText {
-    __forceinline ~Made() { destroy(); }
-    __forceinline ByteText *to() { return this; }
+    inline ~Made() { destroy(); }
+    inline ByteText *to() { return this; }
 };
 
 // A path no file has yet: a map's or its .lnd's name, with a number if there's
 // one already
-extern "C" ByteText *__stdcall unused_map_path(ByteText *out, const ByteText *name,
-                                               int land)
+extern "C" ByteText *unused_map_path(ByteText *out, const ByteText *name,
+                                     int land)
 {
     int i = 1;
     ByteText path;

@@ -17,13 +17,13 @@ static CountedObject *const g_null_object_effects = 0;
 static CountedObject *const g_null_object_watching = 0;
 
 // The pools (src/pool.cpp)
-extern "C" void __stdcall free_effect(void *object);
-extern "C" void *__stdcall allocate_puff(unsigned size);
-extern "C" void __stdcall free_puff(void *object);
+extern "C" void free_effect(void *object);
+extern "C" void *allocate_puff(unsigned size);
+extern "C" void free_puff(void *object);
 
 // An entry for a mark at a point (src/objects.cpp)
-extern "C" int __stdcall mark_entry_at(unsigned entry, const Position *position,
-                                       unsigned *chosen);
+extern "C" int mark_entry_at(unsigned entry, const Position *position,
+                             unsigned *chosen);
 
 // The sines and cosines, by 256ths of a turn, and 256 of the renderer's
 // random numbers, a byte each
@@ -39,38 +39,38 @@ extern "C" Level *g_current_level;
 extern "C" DWORD g_tiles[256][256];
 
 // Whether two sets of kinds have one in common (src/production.cpp)
-extern "C" int __stdcall masks_match(unsigned a, unsigned b);
+extern "C" int masks_match(unsigned a, unsigned b);
 
-static __forceinline void clear(Position &position)
+static inline void clear(Position &position)
 {
     position.x = 0;
     position.y = 0;
     position.z = 0;
 }
 
-static __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
+static inline void set_mesh(Mesh *&slot, Mesh *mesh)
 {
     if (slot)
         slot->release_reference();
     slot = mesh;
 }
 
-static __forceinline float cosine(BYTE angle) { return g_cosines[angle]; }
-static __forceinline float sine(BYTE angle) { return g_sines[angle]; }
+static inline float cosine(BYTE angle) { return g_cosines[angle]; }
+static inline float sine(BYTE angle) { return g_sines[angle]; }
 
-static __forceinline int size(int value)
+static inline int size(int value)
 {
     return value < 0 ? -value : value;
 }
 
 // How far apart two points are: the larger difference and half the smaller,
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     return x < y ? y + x / 2 : x + y / 2;
 }
 
 // and of three the largest, half the next and a quarter of the last
-static __forceinline int distance(int x, int y, int z)
+static inline int distance(int x, int y, int z)
 {
     if (x > z) {
         if (x > y)
@@ -84,7 +84,7 @@ static __forceinline int distance(int x, int y, int z)
 
 // --- the puffs -------------------------------------------------------------
 
-static __forceinline Puff *new_puff()
+static inline Puff *new_puff()
 {
     Puff *puff = (Puff *)allocate_puff(sizeof(Puff));
     if (puff) {
@@ -101,7 +101,7 @@ static __forceinline Puff *new_puff()
     return 0;
 }
 
-static __forceinline void delete_puff(Puff *puff)
+static inline void delete_puff(Puff *puff)
 {
     if (puff) {
         if (puff->mesh)
@@ -110,7 +110,7 @@ static __forceinline void delete_puff(Puff *puff)
     }
 }
 
-static __forceinline PuffSource *new_trail()
+static inline PuffSource *new_trail()
 {
     PuffSource *trail = (PuffSource *)allocate_puff_source(sizeof(PuffSource));
     return trail ? trail->construct() : 0;
@@ -174,7 +174,7 @@ void PuffSource::own_release_all()
 
 // A puff read: its mesh the one of its owner's it had, its link the address
 // of the one before it as it was, which only says whether there's one
-static __forceinline void read_puff(Stream *stream, PuffSource *owner, Puff *puff)
+static inline void read_puff(Stream *stream, PuffSource *owner, Puff *puff)
 {
     read_value(stream, puff->place.x);
     read_value(stream, puff->place.y);
@@ -778,14 +778,14 @@ int WeaponChange::own_write(Stream *stream)
 }
 
 // A frame of its mesh's third animation shown, unless it hasn't that many
-static __forceinline void show_frame(MapObject *object, int frame)
+static inline void show_frame(MapObject *object, int frame)
 {
     if (frame < object->mesh->frames(2))
         object->animation_frames[2] = (BYTE)frame;
 }
 
 // An entry's value 0x14 by its id
-static __forceinline int time_of(int id)
+static inline int time_of(int id)
 {
     return g_parameters.groups.elements[id >> 16].entries[id & 0xffff].values[5].word;
 }
@@ -885,10 +885,9 @@ int WeaponChange::own_tick(int bits)
             if (on) {
                 if (on->child(0))
                     on->remove_child(on->child(0), -1);
-#ifdef PORT                                 // only taken off: the original makes an object of entry -1, and crashes
+                // only taken off: the original makes an object of entry -1, and crashes
                 if (weapon_entry == -1)
                     break;
-#endif
                 MapObject *second = (MapObject *)make_map_object(weapon_entry, 0, 0);
                 on->put_child(second, -1, 0);
                 second->set_up(static_cast<CActive *>(mounted_on)->number_of_weapon(this) + 1);

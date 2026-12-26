@@ -5,29 +5,23 @@
 #include "renderer.h"
 
 // A window's image, and one of its lines
-__forceinline const WindowLook *image(const Window *window)
+inline const WindowLook *image(const Window *window)
 {
     return window->images.elements[0];
 }
 
-__forceinline ScreenPicture *character(const WindowLook *image, int line, int index)
+inline ScreenPicture *character(const WindowLook *image, int line, int index)
 {
     return image->characters.elements[image->glyphs.elements[line].elements[index]];
 }
 
-#ifdef PORT
 extern int moon_numbers_between;        // how many of them were frames that aren't counted
-#endif
 
 void Window::draw_images(int how)
 {
     int i;
     if (scrolling_state)
-#ifdef PORT
         advance_scrolling(g_frame_number - moon_numbers_between, scroll_start);
-#else
-        advance_scrolling(g_frame_number, scroll_start);
-#endif
     g_dither(1);
     for (i = 0; i < image(this)->pieces.count; i++)
         image(this)->pieces.elements[i]->draw(how);
@@ -93,7 +87,7 @@ int Window::scroll_down_to(ScreenPicture *character)
 }
 
 // How much of a texture's part is cut off with this much of its place
-__forceinline float cut(const ScreenPicture *character, int off)
+inline float cut(const ScreenPicture *character, int off)
 {
     float part = (float)off / (character->screen_rect.bottom - character->screen_rect.top);
     if (part != 0.0f && part < 1.0f)

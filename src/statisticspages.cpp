@@ -11,20 +11,20 @@
 
 extern "C" HINSTANCE g_instance;        // the program's texts
 
-extern "C" void __stdcall name_by_race(WideText *name, int race);
+extern "C" void name_by_race(WideText *name, int race);
 // The computer's players' picture, the parameters' own: whether there's one
-extern "C" int __stdcall find_picture_file(ByteText *out);
-extern "C" ByteText *__cdecl join_path_called(ByteText *out, const char *directory,
-                                              const char *name, ...);
+extern "C" int find_picture_file(ByteText *out);
+extern "C" ByteText *join_path_called(ByteText *out, const char *directory,
+                                      const char *name, ...);
 // A text cut into lines of a width: how many
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look, int most,
-                                   int b);
+extern "C" int wrap_text(WideText *text, int width, Look *look, int most,
+                         int b);
 
 #pragma inline_depth(255)
 
 // The larger of two, as the library's max has it
-static __forceinline const int &larger_of(const int &first,
-                                          const int &second) { return first < second ? second : first; }
+static inline const int &larger_of(const int &first,
+                                   const int &second) { return first < second ? second : first; }
 
 // --- the players' names ---------------------------------------------------------
 
@@ -75,14 +75,14 @@ STATIC_STRING(g_player_picture_name, destruct_player_picture_name)
 extern "C" BYTE g_show_player_picture_statics;
 
 // A text of the program's
-static __forceinline void load(ByteText &text, unsigned id, char *buffer)
+static inline void load(ByteText &text, unsigned id, char *buffer)
 {
     unsigned length = LoadStringA(g_instance, id, buffer, 255);
     text.make(buffer, length);
 }
 
 // The picture of a race's players
-static __forceinline void race_picture(WideText &out, unsigned race)
+static inline void race_picture(WideText &out, unsigned race)
 {
     char directory_buffer[256], name_buffer[256];
     ByteText directory, name, file;
@@ -103,8 +103,8 @@ static __forceinline void race_picture(WideText &out, unsigned race)
 
 // A player's picture: the player's own, the one the computer's have, or the
 // race's
-extern "C" void __stdcall show_player_picture(const PartStatistics *part, Dialog *window,
-                                              const RECT *where)
+extern "C" void show_player_picture(const PartStatistics *part, Dialog *window,
+                                    const RECT *where)
 {
     START_STATIC(g_player_picture_name_text, g_show_player_picture_statics, 1,
                  destruct_player_picture_name_text)
@@ -177,14 +177,14 @@ void StatisticsPage::find_line_places(int *top, int *height)
 STATIC_TEXT(g_widest_number_text, destruct_widest_number_text)
 extern "C" BYTE g_make_lines_statics;
 
-static __forceinline int width_of(const WideText &text, Look *look)
+static inline int width_of(const WideText &text, Look *look)
 {
     SIZE size = measure_text(text.buffer->text, 0, look->found_font_called(0), -1, 0);
     return size.cx;
 }
 
 // The bar of a player's number, or none
-static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int line, int control, int player)
+static inline void add_bar(StatisticsPage *page, RECT &bar, int line, int control, int player)
 {
     if (page->graph_lines.elements[line].line_bits & 1) {
         ProgressBar *made = (ProgressBar *)allocate_cleared(sizeof(ProgressBar));
@@ -201,8 +201,8 @@ static __forceinline void add_bar(StatisticsPage *page, RECT &bar, int line, int
 }
 
 // The number itself, in the player's colour
-static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int line,
-                                     int control, int player)
+static inline void add_number(StatisticsPage *page, RECT &place, Look *number_look, int line,
+                              int control, int player)
 {
     TextControl *number = (TextControl *)allocate_cleared(sizeof(TextControl));
     number = number ? number->construct() : 0;
@@ -224,7 +224,7 @@ static __forceinline void add_number(StatisticsPage *page, RECT &place, Look *nu
 }
 
 // The place of a column's picture, square and in the middle
-static __forceinline void place_picture(RECT &title, int line_height, int width, int x, int middle)
+static inline void place_picture(RECT &title, int line_height, int width, int x, int middle)
 {
     int side = scaled(32.0f);
     if (side >= line_height)
@@ -236,9 +236,9 @@ static __forceinline void place_picture(RECT &title, int line_height, int width,
 }
 
 // The place of a column's name, on two lines where it's too wide
-static __forceinline void place_name(StatisticsPage *page, RECT &title, Look *look,
-                                     int line_height, int line, int width, int y, int middle,
-                                     int &column)
+static inline void place_name(StatisticsPage *page, RECT &title, Look *look,
+                              int line_height, int line, int width, int y, int middle,
+                              int &column)
 {
     if (wrap_text(&g_widest_number_text, width, look, 2, 0) > 1) {
         title.top = y - scaled(0.0f) / 2;
@@ -259,8 +259,8 @@ static __forceinline void place_name(StatisticsPage *page, RECT &title, Look *lo
 
 // The columns counted, the narrow ones of groups and the others, with the greatest number
 // of each
-static __forceinline void count_columns(StatisticsPage *page, int &columns, int &narrow,
-                                        int &most, int &narrow_most)
+static inline void count_columns(StatisticsPage *page, int &columns, int &narrow,
+                                 int &most, int &narrow_most)
 {
     int i, in_group = 0, left = 0, shown = 0, count = page->graph_lines.count;
     for (i = 0; i < count; i++) {
@@ -286,8 +286,8 @@ static __forceinline void count_columns(StatisticsPage *page, int &columns, int 
 
 // The names wider than their columns though they're cut in two get what they need, the
 // other columns what's left
-static __forceinline void share_width(StatisticsPage *page, Look *look, int room, int columns,
-                                      int narrow, int narrow_width, int &width)
+static inline void share_width(StatisticsPage *page, Look *look, int room, int columns,
+                               int narrow, int narrow_width, int &width)
 {
     int wide_width = 0, wide = 0;
     int count = page->graph_lines.count;
@@ -472,7 +472,7 @@ extern "C" BYTE g_make_statistics_page_statics, g_make_statistics_page_statics_2
 g_make_statistics_page_statics_3, g_make_statistics_page_statics_4;
 
 // Words copied (MFC's Copy)
-static __forceinline void copy_words(NumberArray &to, const NumberArray &from)
+static inline void copy_words(NumberArray &to, const NumberArray &from)
 {
     to.set_size_called(from.count, -1, 1);
     int *word = to.elements;
@@ -485,9 +485,9 @@ static __forceinline void copy_words(NumberArray &to, const NumberArray &from)
 struct New_line {
     int field_0[sizeof(GraphLine) / sizeof(int)];
 
-    __forceinline GraphLine &line() { return *(GraphLine *)field_0; }
-    __forceinline New_line(const WideText *text, int shown, unsigned bits, int what,
-                           int names, int whole, int player)
+    inline GraphLine &line() { return *(GraphLine *)field_0; }
+    inline New_line(const WideText *text, int shown, unsigned bits, int what,
+                    int names, int whole, int player)
     {
         line().text.init();
         start_empty(line().numbers, &NumberArrayBase::vftable);
@@ -502,7 +502,7 @@ struct New_line {
         line().whole_line = whole;
         line().statistics_index = player;
     }
-    __forceinline ~New_line()
+    inline ~New_line()
     {
         ((SortedNumberArray *)&line().grown_shares)->destruct();
         ((SortedNumberArray *)&line().grown_numbers)->destruct();
@@ -513,7 +513,7 @@ struct New_line {
 };
 
 // A line added at a page's end. Its bars' numbers aren't copied
-static __forceinline void add_line(GraphLineArray &lines, New_line &made)
+static inline void add_line(GraphLineArray &lines, New_line &made)
 {
     GraphLine &line = made.line();
     int index = lines.count;
@@ -529,12 +529,10 @@ static __forceinline void add_line(GraphLineArray &lines, New_line &made)
     copy_words(added.numbers, line.numbers);
     copy_words(added.grown_numbers, line.grown_numbers);
 }
-#ifdef PORT
-static __forceinline void add_line(GraphLineArray &lines, New_line &&made) { add_line(lines, made); }
-#endif
+static inline void add_line(GraphLineArray &lines, New_line &&made) { add_line(lines, made); }
 
 // The most of a number that a player has
-static __forceinline int most_of(StatisticsPage *page, int what)
+static inline int most_of(StatisticsPage *page, int what)
 {
     int most = 0;
     int parts = page->statistics->count;
@@ -552,7 +550,7 @@ static __forceinline int most_of(StatisticsPage *page, int what)
     name.ref(&string);
 
 // The units built, destroyed and lost, and those there are by their experience
-static __forceinline void add_unit_lines(StatisticsPage *page, unsigned &bits, int &i)
+static inline void add_unit_lines(StatisticsPage *page, unsigned &bits, int &i)
 {
     START_STATIC(g_statistics_units_build_text, g_make_statistics_page_statics_3, 8,
                  destruct_statistics_units_build_text)
@@ -584,7 +582,7 @@ static __forceinline void add_unit_lines(StatisticsPage *page, unsigned &bits, i
 }
 
 // The money mined, what it was spent on, and what was given or sent away
-static __forceinline void add_money_lines(StatisticsPage *page, unsigned &bits, int &whole)
+static inline void add_money_lines(StatisticsPage *page, unsigned &bits, int &whole)
 {
     START_STATIC(g_statistics_money_total_text, g_make_statistics_page_statics_2, 8,
                  destruct_statistics_money_total_text)
@@ -631,7 +629,7 @@ static __forceinline void add_money_lines(StatisticsPage *page, unsigned &bits, 
 }
 
 // A line summed over the players, and the most of them
-static __forceinline void add_up(StatisticsPage *page, int what)
+static inline void add_up(StatisticsPage *page, int what)
 {
     int all = 0, most = 0;
     int parts = page->statistics->count;

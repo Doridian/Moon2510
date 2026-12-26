@@ -10,7 +10,7 @@
 
 // A record put into or taken out of the kept designs of an index
 // (GameInterface::switch_later_record_of_race's)
-extern "C" void __stdcall switch_later_record(int index, const ProductionRecord *record);
+extern "C" void switch_later_record(int index, const ProductionRecord *record);
 
 static int word(const BYTE *params, int i)
 {

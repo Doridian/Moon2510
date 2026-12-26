@@ -56,14 +56,14 @@ enum {
         stream->status = STATUS_MISUSE
 
 // Whether a vehicle can be carried: one of the kinds that can, and down if it flies
-static __forceinline int can_be_carried(Vehicle *unit)
+static inline int can_be_carried(Vehicle *unit)
 {
     return unit && unit->entry_values[VALUE_MOVES] & MOVES_CAN_BE_CARRIED
         && (!unit->flies() || unit->is_down());
 }
 
 // The vehicle on a tile, held; 0 if there's none
-static __forceinline void find(int x, int y, int layer, Vehicle *&found)
+static inline void find(int x, int y, int layer, Vehicle *&found)
 {
     found = 0;
     standing_vehicle_on(x, y, layer, (CountedObject **)&found);
@@ -305,7 +305,7 @@ void Transporter::own_be_destroyed()
 
 // --- its action ---------------------------------------------------------------
 
-__forceinline int Transporter::give_up()
+inline int Transporter::give_up()
 {
     work = 0;
     set_gives_way(1);
@@ -314,14 +314,14 @@ __forceinline int Transporter::give_up()
     return 1;
 }
 
-__forceinline int Transporter::near_tile()
+inline int Transporter::near_tile()
 {
     if ((WORD)layer() != target_position.z)
         return 0;
     return beside(target_position.x, target_position.y);
 }
 
-__forceinline BYTE Transporter::way_to_tile(Vehicle *unit)
+inline BYTE Transporter::way_to_tile(Vehicle *unit)
 {
     if (flies())
         return transport_mount->entry_values[0x5c / 4] + unit->heading;
@@ -331,7 +331,7 @@ __forceinline BYTE Transporter::way_to_tile(Vehicle *unit)
 
 // Whether a vehicle that can be carried is one that can be taken now: one that
 // flies has to be down, with its wings folded
-static __forceinline int can_be_taken(Vehicle *unit)
+static inline int can_be_taken(Vehicle *unit)
 {
     if (unit->flies() &&
         (!unit->is_down() || ((unit->entry_values[VALUE_MOVES] & MOVES_MASK) == MOVES_WITH_ROTOR
@@ -342,7 +342,7 @@ static __forceinline int can_be_taken(Vehicle *unit)
 
 // The turn over what's to be taken, or what's to be put down, and the height it
 // needs; what's only dropped needs none
-static __forceinline int begin_turn(Transporter *transporter)
+static inline int begin_turn(Transporter *transporter)
 {
     Vehicle *unit;
     if (transporter->work == PUTS) {
@@ -396,7 +396,7 @@ static __forceinline int begin_turn(Transporter *transporter)
 }
 
 // Down to the unit it takes once that stands still
-static __forceinline void wait_for_unit(Transporter *transporter)
+static inline void wait_for_unit(Transporter *transporter)
 {
     Vehicle *unit;
     find(transporter->target_position.x, transporter->target_position.y,
@@ -416,7 +416,7 @@ static __forceinline void wait_for_unit(Transporter *transporter)
 }
 
 // The unit it came for taken, and up again
-static __forceinline void take_unit(Transporter *transporter)
+static inline void take_unit(Transporter *transporter)
 {
     if (!transporter->transport_mount->carried() && transporter->near_tile()) {
         Vehicle *unit;
@@ -442,7 +442,7 @@ static __forceinline void take_unit(Transporter *transporter)
 }
 
 // What it carries put on the tile it was told
-static __forceinline void put_unit(Transporter *transporter)
+static inline void put_unit(Transporter *transporter)
 {
     transporter->keep_tile_free(transporter->target_position.x, transporter->target_position.y,
         transporter->target_position.z, 0);
@@ -465,7 +465,7 @@ static __forceinline void put_unit(Transporter *transporter)
 }
 
 // What it carries let go where it is in the air
-static __forceinline void drop_unit(Transporter *transporter)
+static inline void drop_unit(Transporter *transporter)
 {
     if ((WORD)transporter->layer() == transporter->target_position.z
         && transporter->tile_x() == transporter->target_position.x
@@ -577,7 +577,7 @@ void Transporter::own_take_up_action()
 }
 
 // Whether it's where it can reach a tile: over it, flying, or beside it
-__forceinline int Transporter::beside(int x, int y)
+inline int Transporter::beside(int x, int y)
 {
     if (flies())
         return tile_x() == x && tile_y() == y;
@@ -676,7 +676,7 @@ void Transporter::tell_unit_to_wait(int all)
     release(unit);
 }
 
-__forceinline void Transporter::give_tile_back()
+inline void Transporter::give_tile_back()
 {
     if (keeps_tile_free) {
         keeps_tile_free = 0;
@@ -721,18 +721,18 @@ void Transporter::get_target_tile(Position *point)
 // --- its script's commands ---------------------------------------------------------
 
 // The commands only one that flies has, and those only one that carries something has
-static __forceinline int wants_flying(int command)
+static inline int wants_flying(int command)
 {
     return command == 6 || command == 0x32 || command == 0x33;
 }
 
-static __forceinline int wants_carried(int command)
+static inline int wants_carried(int command)
 {
     return command >= 0x30 && command <= 0x33;
 }
 
 // What a script says of a command
-static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
+static inline const WCHAR *name_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
     if (code->handlers.elements[slot].function)
@@ -740,7 +740,7 @@ static __forceinline const WCHAR *name_of(RunningScript *script, int slot)
     return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *second_of(RunningScript *script, int slot)
+static inline const WCHAR *second_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
     if (code->handlers.elements[slot].function)
@@ -748,7 +748,7 @@ static __forceinline const WCHAR *second_of(RunningScript *script, int slot)
     return g_empty_wide_text;
 }
 
-static __forceinline const WCHAR *description_of(RunningScript *script, int slot)
+static inline const WCHAR *description_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
     if (code->handlers.elements[slot].function)
@@ -756,7 +756,7 @@ static __forceinline const WCHAR *description_of(RunningScript *script, int slot
     return g_empty_wide_text;
 }
 
-static __forceinline int flag_of(RunningScript *script, int slot, int flag)
+static inline int flag_of(RunningScript *script, int slot, int flag)
 {
     LinkedScriptImage *code = script->script.loaded;
     if (code->handlers.elements[slot].function)
@@ -764,7 +764,7 @@ static __forceinline int flag_of(RunningScript *script, int slot, int flag)
     return 0;
 }
 
-static __forceinline int key_of(RunningScript *script, int slot)
+static inline int key_of(RunningScript *script, int slot)
 {
     LinkedScriptImage *code = script->script.loaded;
     if (code->handlers.elements[slot].function)
@@ -804,12 +804,12 @@ int Transporter::own_has_command(int command)
 // --- what its script asks -----------------------------------------------------
 
 // Whether a vehicle can stand on a kind of ground: on it, or afloat
-static __forceinline int stands_on(DWORD cell, int layer)
+static inline int stands_on(DWORD cell, int layer)
 {
     return g_ground_kinds_to_stand & 0xffff & 1 << ground(cell, layer);
 }
 
-static __forceinline int floats_on(DWORD cell, int layer)
+static inline int floats_on(DWORD cell, int layer)
 {
     return g_water_kinds & 1 << ground(cell, layer);
 }
@@ -895,7 +895,7 @@ int Transporter::own_can_take_unit_at(int x, int y, int layer)
     return 0;
 }
 
-static __forceinline int can_stand(int x, int y, int layer, int on_ground, int afloat)
+static inline int can_stand(int x, int y, int layer, int on_ground, int afloat)
 {
     DWORD cell = g_tiles[y][x];
     if (cell >> (layer * 3 + 12) & 7)
@@ -903,7 +903,7 @@ static __forceinline int can_stand(int x, int y, int layer, int on_ground, int a
     return (on_ground && stands_on(cell, layer)) || (afloat && floats_on(cell, layer));
 }
 
-static __forceinline int found(int x, int y, int layer)
+static inline int found(int x, int y, int layer)
 {
     DAT_007aaedc.x = x;
     DAT_007aaedc.y = y;

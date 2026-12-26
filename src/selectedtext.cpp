@@ -20,15 +20,15 @@
 extern "C" unsigned g_panels_shown;     // which panels are shown and where, by bit
 extern "C" int g_shortcuts_in_tips;     // the keys in them,
 extern "C" int g_shows_building_numbers;  // the buildings' numbers
-extern "C" CommandType *__stdcall command_type_of(int type);    // a command's type, or 0
+extern "C" CommandType *command_type_of(int type);              // a command's type, or 0
 extern "C" const WCHAR g_line_end[];    // the end of a line
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 // --- what an object is called -----------------------------------------------
 
 // An object's name: a unit's own, the one of what a building of kind 0x1a is
 // to become, a building's text, or its record's
-extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
+extern "C" void name_of_object(CountedObject *object, WideText *name)
 {
     if (!object) {
         empty_text(*name);
@@ -63,12 +63,12 @@ extern "C" void __stdcall name_of_object(CountedObject *object, WideText *name)
 extern "C" WideTextArrayInUse g_broken_words;
 extern "C" BYTE g_wrap_text_statics;
 
-void __cdecl destruct_broken_words()
+void destruct_broken_words()
 {
     g_broken_words.destruct();
 }
 
-static __forceinline void forget_words()
+static inline void forget_words()
 {
     if (g_broken_words.count > 0) {
         destruct_strings((ByteText *)g_broken_words.elements, g_broken_words.count);
@@ -76,7 +76,7 @@ static __forceinline void forget_words()
     }
 }
 
-static __forceinline void add_word(const WideText *word)
+static inline void add_word(const WideText *word)
 {
     int index = g_broken_words.count;
     g_broken_words.set_size(index + 1, -1, 1);
@@ -86,8 +86,8 @@ static __forceinline void add_word(const WideText *word)
 // A text broken with line feeds, between its words, so that no line is wider
 // than this in a look's font, in at most so many lines (-1: as many as it
 // takes); how many it makes. Its own line feeds stay
-extern "C" int __stdcall wrap_text(WideText *text, int width, Look *look,
-                                   int most_lines, int marked)
+extern "C" int wrap_text(WideText *text, int width, Look *look,
+                         int most_lines, int marked)
 {
     if (!(g_wrap_text_statics & 1)) {
         g_wrap_text_statics |= 1;
@@ -367,11 +367,7 @@ void SelectionPage::refresh()
     if (shown_kind != 2) {
         if (g_picture_replaces_texts) {
             if (!is_unit_list) {
-#ifdef PORT
                 int hp = 0, most = 0, shield = 0, most_shield = 0;     // with nothing selected
-#else
-                int hp, most, shield, most_shield;
-#endif
                 if (g_selected_object) {
                     MapObject *object = (MapObject *)g_selected_object;
                     hp = object->GetHP();
@@ -644,7 +640,7 @@ STATIC_TEXT(g_command_tip_text, destruct_command_tip_text)
 STATIC_TEXT(g_command_tip_keys_text, destruct_command_tip_keys_text)
 extern "C" WORD g_later_commands[8];    // the commands that have buttons elsewhere
 
-static __forceinline int elsewhere(WORD command)
+static inline int elsewhere(WORD command)
 {
     for (const WORD *other = g_later_commands; other < g_later_commands + 8; other++)
         if (*other == command)
@@ -652,7 +648,7 @@ static __forceinline int elsewhere(WORD command)
     return 0;
 }
 
-static __forceinline void add_text(WideTextArrayInUse *texts, const WideText *text)
+static inline void add_text(WideTextArrayInUse *texts, const WideText *text)
 {
     int index = texts->count;
     texts->set_size(index + 1, -1, 1);

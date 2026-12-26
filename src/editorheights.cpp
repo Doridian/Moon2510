@@ -7,9 +7,9 @@ extern "C" int g_picked_height;             // the height that was picked, or -1
 extern "C" int g_last_sunk_x;               // where the ground was sunk last
 extern "C" int g_last_sunk_y;
 
-extern "C" void __stdcall mark_steep_cells(RECT tiles);
-extern "C" int __stdcall is_all_water(int left, int top, int right, int bottom);
-extern "C" void __stdcall find_water(int left, int top, int right, int bottom);
+extern "C" void mark_steep_cells(RECT tiles);
+extern "C" int is_all_water(int left, int top, int right, int bottom);
+extern "C" void find_water(int left, int top, int right, int bottom);
 
 enum { LEFT_BUTTON = 1, RIGHT_BUTTON = 2 };
 
@@ -32,12 +32,12 @@ const int ROUGH_MIDDLE = 100;               // what the rough shapes have for no
 const int SUNK_BY = 0x400;
 const int MOST_TILES = 24;                  // of the brush, each way
 
-static __forceinline int in_edges(const RECT &edges, int x, int y)
+static inline int in_edges(const RECT &edges, int x, int y)
 {
     return y >= edges.top && x >= edges.left && y < edges.bottom && x < edges.right;
 }
 
-static __forceinline void clip(RECT &tiles)
+static inline void clip(RECT &tiles)
 {
     if (tiles.left <= g_current_level->edges.left)
         tiles.left = g_current_level->edges.left;
@@ -51,10 +51,10 @@ static __forceinline void clip(RECT &tiles)
 
 // The brush on some tiles of the level
 struct Brush {
-    __forceinline Brush(MapEditor *editor, const RECT &tiles)
+    inline Brush(MapEditor *editor, const RECT &tiles)
         : editor(editor), tiles(tiles), edges(g_current_level->edges) {}
 
-    __forceinline int shape(int x, int y) const
+    inline int shape(int x, int y) const
     {
         return (signed char)editor->brush_shape[y - tiles.top][x - tiles.left];
     }
@@ -62,7 +62,7 @@ struct Brush {
     // A height within its bounds: if it isn't and the ground's heights take up
     // all the room there is (g_editor_bits' bit 1), the bound, and otherwise
     // the whole ground is seen to and the point left. Whether to set it
-    __forceinline int not_above(int &height) const
+    inline int not_above(int &height) const
     {
         if (height > HIGHEST) {
             if (!(g_editor_bits & 2)) {
@@ -73,7 +73,7 @@ struct Brush {
         }
         return 1;
     }
-    __forceinline int not_below(int &height) const
+    inline int not_below(int &height) const
     {
         if (height < LOWEST) {
             if (!(g_editor_bits & 2)) {
@@ -84,7 +84,7 @@ struct Brush {
         }
         return 1;
     }
-    __forceinline int bounded(int &height) const
+    inline int bounded(int &height) const
     {
         return height > HIGHEST ? not_above(height) : not_below(height);
     }
@@ -105,7 +105,7 @@ struct Brush {
     EACH_POINT(brush, x, y)                                                    \
         if ((brush).shape(x, y))
 
-static __forceinline void raise(const Brush &brush)
+static inline void raise(const Brush &brush)
 {
     EACH_POINT(brush, x, y) {
         int height = g_ground_height[y][x] + brush.shape(x, y);
@@ -114,7 +114,7 @@ static __forceinline void raise(const Brush &brush)
     }
 }
 
-static __forceinline void lower(const Brush &brush)
+static inline void lower(const Brush &brush)
 {
     EACH_POINT(brush, x, y) {
         int height = g_ground_height[y][x] - brush.shape(x, y);
@@ -123,7 +123,7 @@ static __forceinline void lower(const Brush &brush)
     }
 }
 
-static __forceinline void roughen(const Brush &brush, int sign)
+static inline void roughen(const Brush &brush, int sign)
 {
     EACH_POINT_UNDER(brush, x, y) {
         int height = g_ground_height[y][x] + sign * (brush.shape(x, y) - ROUGH_MIDDLE);
@@ -132,13 +132,13 @@ static __forceinline void roughen(const Brush &brush, int sign)
     }
 }
 
-static __forceinline void make_level(const Brush &brush, int height)
+static inline void make_level(const Brush &brush, int height)
 {
     EACH_POINT_UNDER(brush, x, y)
         set_ground(x, y, height);
 }
 
-static __forceinline int highest_point(const Brush &brush)
+static inline int highest_point(const Brush &brush)
 {
     int highest = -100;
     EACH_POINT_UNDER(brush, x, y)
@@ -147,7 +147,7 @@ static __forceinline int highest_point(const Brush &brush)
     return highest;
 }
 
-static __forceinline int lowest_point(const Brush &brush)
+static inline int lowest_point(const Brush &brush)
 {
     int lowest = 1000000;
     EACH_POINT_UNDER(brush, x, y)
@@ -156,7 +156,7 @@ static __forceinline int lowest_point(const Brush &brush)
     return lowest;
 }
 
-static __forceinline int sum_of_points(const Brush &brush, int &count)
+static inline int sum_of_points(const Brush &brush, int &count)
 {
     int sum = 0;
     count = 0;
@@ -168,7 +168,7 @@ static __forceinline int sum_of_points(const Brush &brush, int &count)
 }
 
 // The four points beside one, itself for those out of the level, on the mean
-static __forceinline int mean_beside(const RECT &edges, int x, int y)
+static inline int mean_beside(const RECT &edges, int x, int y)
 {
     int sum = g_ground_height[y > edges.top ? y - 1 : y][x];
     sum += g_ground_height[y < edges.bottom - 1 ? y + 1 : y][x];
@@ -177,7 +177,7 @@ static __forceinline int mean_beside(const RECT &edges, int x, int y)
     return sum / 4;
 }
 
-static __forceinline void smooth(const Brush &brush)
+static inline void smooth(const Brush &brush)
 {
     int heights[MOST_TILES][MOST_TILES];    // the new ones, or -1
     const RECT &tiles = brush.tiles;
@@ -202,7 +202,7 @@ static __forceinline void smooth(const Brush &brush)
 
 // Each point away from the mean height by what the brush has there (sign 1),
 // or towards it (-1)
-static __forceinline void draw_apart(const Brush &brush, int mean, int sign)
+static inline void draw_apart(const Brush &brush, int mean, int sign)
 {
     EACH_POINT_UNDER(brush, x, y) {
         int height = g_ground_height[y][x];
@@ -217,7 +217,7 @@ static __forceinline void draw_apart(const Brush &brush, int mean, int sign)
 
 // A rough hill, taken back if every tile it's on is under water or a slope
 // beside it; the tiles are then one more each way
-static __forceinline void roughen_slopes(Brush &brush, RECT &tiles)
+static inline void roughen_slopes(Brush &brush, RECT &tiles)
 {
     roughen(brush, 1);
     tiles.left--;
@@ -229,7 +229,7 @@ static __forceinline void roughen_slopes(Brush &brush, RECT &tiles)
         roughen(brush, -1);
 }
 
-static __forceinline void pick_height(const Brush &brush)
+static inline void pick_height(const Brush &brush)
 {
     g_picked_height = -1;
     int count;
@@ -238,7 +238,7 @@ static __forceinline void pick_height(const Brush &brush)
         g_picked_height = sum / count;
 }
 
-static __forceinline void put_picked(const Brush &brush)
+static inline void put_picked(const Brush &brush)
 {
     if (g_picked_height <= 0)
         return;
@@ -248,7 +248,7 @@ static __forceinline void put_picked(const Brush &brush)
 }
 
 // Whether at most one of the nine points round one is far below their mean
-static __forceinline int is_even(int x, int y)
+static inline int is_even(int x, int y)
 {
     int sum = 0, far_below = 0;
     int i, j;
@@ -263,14 +263,14 @@ static __forceinline int is_even(int x, int y)
     return far_below <= 1;
 }
 
-static __forceinline void clear_kinds_round(int x, int y)
+static inline void clear_kinds_round(int x, int y)
 {
     for (int i = -1; i < 2; i++)
         for (int j = -1; j < 2; j++)
             set_kind(x + j, y + i, 0);
 }
 
-static __forceinline int sunk(int x, int y)
+static inline int sunk(int x, int y)
 {
     int height = g_ground_height[y][x] - SUNK_BY;
     return height < LOWEST ? LOWEST : height;
@@ -278,7 +278,7 @@ static __forceinline int sunk(int x, int y)
 
 // A point sunk, or again with the right button: one between it and the last
 // one too, if that's two tiles away
-static __forceinline void sink(int x, int y, int keys)
+static inline void sink(int x, int y, int keys)
 {
     if (keys & LEFT_BUTTON) {
         if (!is_even(x, y))
@@ -342,10 +342,9 @@ void MapEditor::change_heights(RECT tiles, int keys)
     case SHAPE_CONTRAST: {
         int count;
         int sum = sum_of_points(brush, count);
-#ifdef PORT                                 // a brush with no point in the level
+        // a brush with no point in the level
         if (!count)
             return;
-#endif
         int mean = sum / count;
         if (keys & LEFT_BUTTON)
             draw_apart(brush, mean, 1);

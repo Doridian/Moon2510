@@ -11,10 +11,10 @@
 #include "unitvalues.h"
 #include "vehiclebits.h"
 
-extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y);
-extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer);
-extern "C" unsigned __int64 __stdcall route_in_air(int x, int y, int to_x, int to_y, int facing);
-extern "C" unsigned __int64 __stdcall join_routes(unsigned __int64 first, unsigned __int64 second);
+extern "C" WORD search_air_way(int to_x, int to_y, int x, int y);
+extern "C" unsigned __int64 pack_air_route(int x, int y, int layer);
+extern "C" unsigned __int64 route_in_air(int x, int y, int to_x, int to_y, int facing);
+extern "C" unsigned __int64 join_routes(unsigned __int64 first, unsigned __int64 second);
 
 // The route's tiles from where it is: where, how each is flown over (bit 0:
 // up or down, bit 1: up), and the heights it can be flown over at
@@ -44,7 +44,7 @@ struct AirPlan {
 #define TAKEN(x, y) ((1 << top_half(x, y)) - 1 | g_heights_taken[y][x] & 0x7fff)
 
 // The heights from one to another, both in; and how it changes there
-static __forceinline int heights_between(int from, int to, BYTE &flags)
+static inline int heights_between(int from, int to, BYTE &flags)
 {
     int heights = 0;
     if (from == to) {
@@ -71,7 +71,7 @@ static __forceinline int heights_between(int from, int to, BYTE &flags)
 }
 
 // The one of these heights that's nearest, -1 if there's none
-static __forceinline int nearest(int heights, int wanted)
+static inline int nearest(int heights, int wanted)
 {
     int up = wanted;
     int down = wanted;
@@ -84,7 +84,7 @@ static __forceinline int nearest(int heights, int wanted)
     return -1;
 }
 
-static __forceinline int in_heights(int height)
+static inline int in_heights(int height)
 {
     if (height < 0)
         return 0;
@@ -92,7 +92,7 @@ static __forceinline int in_heights(int height)
 }
 
 // Its height on a tile where it stands
-__forceinline int Vehicle::stands_at(int x, int y)
+inline int Vehicle::stands_at(int x, int y)
 {
     Position position(x << 8, y << 8, 0);
     BYTE facing[3];                     // with how it leans, which is put there
@@ -103,7 +103,7 @@ __forceinline int Vehicle::stands_at(int x, int y)
 }
 
 // MFC's RemoveAll, the regions' destructor called
-static __forceinline void drop_all(RegionArray &regions)
+static inline void drop_all(RegionArray &regions)
 {
     if (regions.elements) {
         HeldReference *gone = (HeldReference *)regions.elements;
@@ -116,7 +116,7 @@ static __forceinline void drop_all(RegionArray &regions)
 }
 
 // It stays, its route forgotten but for where it is
-static __forceinline void stay_where_it_is(Vehicle *vehicle, int *height, int *after)
+static inline void stay_where_it_is(Vehicle *vehicle, int *height, int *after)
 {
     *height = *after = vehicle->position.z;
     vehicle->way &= ROUTE_REGIONS | 7;
@@ -125,7 +125,7 @@ static __forceinline void stay_where_it_is(Vehicle *vehicle, int *height, int *a
 
 // The heights chosen for the steps from the one planned on, in its route (as
 // many as it has room for) and taken
-static __forceinline void take_heights(Vehicle *vehicle, int planned, int last)
+static inline void take_heights(Vehicle *vehicle, int planned, int last)
 {
     int bits = planned * 8;
     for (int i = planned; i <= last; i++, bits += 8) {
@@ -149,7 +149,7 @@ static __forceinline void take_heights(Vehicle *vehicle, int planned, int last)
 }
 
 // The heights it can go up to where it starts, till the first that's taken
-static __forceinline void heights_from_ground(Vehicle *vehicle, int x, int y)
+static inline void heights_from_ground(Vehicle *vehicle, int x, int y)
 {
     int heights = 0;
     int up;
@@ -167,7 +167,7 @@ static __forceinline void heights_from_ground(Vehicle *vehicle, int x, int y)
 }
 
 // The height it's to be at in the end: the ground's or the highest if it's told to, or 4
-static __forceinline int wanted_height(Vehicle *vehicle)
+static inline int wanted_height(Vehicle *vehicle)
 {
     int wanted;
     if (vehicle->way & ROUTE_ENDS && vehicle->destination_flags & DESTINATION_HEIGHT)
@@ -178,7 +178,7 @@ static __forceinline int wanted_height(Vehicle *vehicle)
 }
 
 // Its route forgotten, to be looked for again to where it's going now
-static __forceinline void begin_route(Vehicle *vehicle, int x, int y)
+static inline void begin_route(Vehicle *vehicle, int x, int y)
 {
     drop_all(vehicle->route_regions);
     vehicle->routed_y = vehicle->destination_y;
@@ -188,7 +188,7 @@ static __forceinline void begin_route(Vehicle *vehicle, int x, int y)
 }
 
 // It goes on as it was decided the last time
-static __forceinline int go_on_as_decided(Vehicle *vehicle, int x, int y, int *height, int *after)
+static inline int go_on_as_decided(Vehicle *vehicle, int x, int y, int *height, int *after)
 {
     int to_x = x, to_y = y;
     step(to_x, to_y, (int)vehicle->way & 7);
@@ -207,7 +207,7 @@ static __forceinline int go_on_as_decided(Vehicle *vehicle, int x, int y, int *h
 }
 
 // The one that waits below it is let come up. 0 if that one is still busy
-static __forceinline int let_come_up(Vehicle *vehicle, int x, int y, int waits,
+static inline int let_come_up(Vehicle *vehicle, int x, int y, int waits,
     Held<Vehicle> &other)
 {
     if (((int)vehicle->route & 15) - 1 < 4) {
@@ -244,7 +244,7 @@ static __forceinline int let_come_up(Vehicle *vehicle, int x, int y, int waits,
 }
 
 // It has just left the ground: the one that waits to come there is let go on
-static __forceinline int let_come_after(Vehicle *vehicle, int x, int y, Held<Vehicle> &other)
+static inline int let_come_after(Vehicle *vehicle, int x, int y, Held<Vehicle> &other)
 {
     set_occupant(x, y, 0, OCCUPANT_MOVES);
     int to_x = x, to_y = y;
@@ -261,7 +261,7 @@ static __forceinline int let_come_after(Vehicle *vehicle, int x, int y, Held<Veh
 }
 
 // To the height it's to end at
-static __forceinline int go_to_end_height(Vehicle *vehicle, int x, int y, int *height, int *after)
+static inline int go_to_end_height(Vehicle *vehicle, int x, int y, int *height, int *after)
 {
     if (vehicle->route <= 15) {
         *after = vehicle->destination_height;
@@ -294,7 +294,7 @@ static __forceinline int go_to_end_height(Vehicle *vehicle, int x, int y, int *h
 
 // In a building, that says how it's to go through it. 1 if it did, with what the
 // way is in *result; 0 if it's left to the vehicle
-static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int next, int *height,
+static inline int go_through_building(Vehicle *vehicle, int x, int y, int next, int *height,
     int *after, int *result, Held<Building> &building, Held<Vehicle> &found)
 {
     int to_x = x, to_y = y;
@@ -354,7 +354,7 @@ static __forceinline int go_through_building(Vehicle *vehicle, int x, int y, int
 }
 
 // One step of the route is behind it
-static __forceinline void take_step_off(Vehicle *vehicle)
+static inline void take_step_off(Vehicle *vehicle)
 {
     unsigned __int64 steps = STEPS(vehicle->way);
     if (steps) {
@@ -367,7 +367,7 @@ static __forceinline void take_step_off(Vehicle *vehicle)
 
 // Whether its route has to be looked for from the start: it isn't whole, or it's to
 // go elsewhere now and the regions it goes through don't lead there
-static __forceinline int needs_new_route(Vehicle *vehicle)
+static inline int needs_new_route(Vehicle *vehicle)
 {
     int i = vehicle->route_regions.count;
     while (--i >= 0)
@@ -388,6 +388,7 @@ static __forceinline int needs_new_route(Vehicle *vehicle)
     for (i = vehicle->route_regions.count - 1; i >= 0; i--)
         if (vehicle->route_regions.elements[i].region == now)
             break;
+    // The original's slip, as in has_to_look (src/vehicleway.cpp)
     if (i < 0)
         remove_from(vehicle->route_regions, i + 1, vehicle->route_regions.count - i - 1);
     return vehicle->route_regions.count < 4 || before && before->find(now) < 0;
@@ -395,7 +396,7 @@ static __forceinline int needs_new_route(Vehicle *vehicle)
 
 // It's where it was going, but that tile is another's: whether there's one near it
 // to go to instead
-static __forceinline int goes_to_another_tile(Vehicle *vehicle, int x, int y)
+static inline int goes_to_another_tile(Vehicle *vehicle, int x, int y)
 {
     int near_x = x, near_y = y;
     vehicle->occupy_heights(0, x, y, ((int)vehicle->route & 15) - 1,
@@ -414,7 +415,7 @@ static __forceinline int goes_to_another_tile(Vehicle *vehicle, int x, int y)
 
 // The tiles that have their heights already put into the plan, the first one's
 // heights as wide as they can be if it's done afresh. at_x, at_y: the last of them
-static __forceinline int plan_what_is_chosen(Vehicle *vehicle, int x, int y, int fresh, int &at_x,
+static inline int plan_what_is_chosen(Vehicle *vehicle, int x, int y, int fresh, int &at_x,
     int &at_y)
 {
     memset(g_flight_tile_heights, 0, sizeof g_flight_tile_heights);
@@ -460,7 +461,7 @@ static __forceinline int plan_what_is_chosen(Vehicle *vehicle, int x, int y, int
 
 // Back from a tile that has no height left to the last one before it where it can
 // change its height, and hasn't yet: -1 if there's none
-static __forceinline int back_to_change(Vehicle *vehicle, int count)
+static inline int back_to_change(Vehicle *vehicle, int count)
 {
     int i = count;
     do {
@@ -480,7 +481,7 @@ static __forceinline int back_to_change(Vehicle *vehicle, int count)
 
 // The tiles of its route, and the heights each can be flown over at from the one
 // before: up to where there are none, or as far as it could get before (reached)
-static __forceinline void plan_heights(Vehicle *vehicle, int x, int y, AirPlan *plan)
+static inline void plan_heights(Vehicle *vehicle, int x, int y, AirPlan *plan)
 {
     int fresh = vehicle->route == 0;
     int reached = -1;
@@ -538,7 +539,7 @@ static __forceinline void plan_heights(Vehicle *vehicle, int x, int y, AirPlan *
 }
 
 // One more of the searches of a kind that a tick may have, if there's one left
-static __forceinline int may_search(int kind)
+static inline int may_search(int kind)
 {
     if ((int)g_flight_means[kind].numbers.elements[0] >= g_flight_means[kind].least
         || g_flight_means[kind].sum >= g_flight_means[kind].mean)
@@ -550,7 +551,7 @@ static __forceinline int may_search(int kind)
 
 // No height for the first step. 1 if it waits, with what the way is in *result; 0 if
 // the route is to be looked for again
-static __forceinline int waits_for_height(Vehicle *vehicle, int x, int y, int tries, int &searched,
+static inline int waits_for_height(Vehicle *vehicle, int x, int y, int tries, int &searched,
     int *height, int *after, int *result)
 {
     if (!g_flight_tile_heights[0]) {
@@ -577,13 +578,13 @@ static __forceinline int waits_for_height(Vehicle *vehicle, int x, int y, int tr
 }
 
 // The ground at one of the plan's tiles, twice its height
-static __forceinline int ground_at(int i)
+static inline int ground_at(int i)
 {
     return GROUND(g_flight_tiles[i].x, g_flight_tiles[i].y) * 2;
 }
 
 // The heights of one of the plan's tiles that can be flown to from those of another
-static __forceinline WORD heights_from(Vehicle *vehicle, int from, int i, int rise)
+static inline WORD heights_from(Vehicle *vehicle, int from, int i, int rise)
 {
     return vehicle->reachable_heights(g_flight_tile_heights[from],
                                       TAKEN(g_flight_tiles[i].x, g_flight_tiles[i].y),
@@ -591,7 +592,7 @@ static __forceinline WORD heights_from(Vehicle *vehicle, int from, int i, int ri
 }
 
 // The height it comes to the plan's new tiles at, -1 if there's none
-static __forceinline int height_before(Vehicle *vehicle, int first)
+static inline int height_before(Vehicle *vehicle, int first)
 {
     if (!g_flight_tile_flags[first - 1]) {
         for (int height = 0; height < 15; height++)
@@ -606,7 +607,7 @@ static __forceinline int height_before(Vehicle *vehicle, int first)
 
 // Where it changes its height, just before the new tiles: to the next one's. from: its
 // height, before: twice the ground's on the tile after it
-static __forceinline void change_height(Vehicle *vehicle, int first, int from, int before)
+static inline void change_height(Vehicle *vehicle, int first, int from, int before)
 {
     int last = first - 1;
     int x = g_flight_tiles[last].x;
@@ -630,7 +631,7 @@ static __forceinline void change_height(Vehicle *vehicle, int first, int from, i
 
 // One height for each of the new tiles: at the last the one nearest to what's wanted
 // there, and in between towards it
-static __forceinline void choose_heights(Vehicle *vehicle, const AirPlan *plan)
+static inline void choose_heights(Vehicle *vehicle, const AirPlan *plan)
 {
     int first = plan->first, last = plan->last;
     int before = plan->last_ground;
@@ -659,7 +660,7 @@ static __forceinline void choose_heights(Vehicle *vehicle, const AirPlan *plan)
 
 // Whether the next steps are to have their heights chosen: up to four ahead, once the
 // route is long enough or whole
-static __forceinline int wants_heights(Vehicle *vehicle)
+static inline int wants_heights(Vehicle *vehicle)
 {
     if (STEPS(vehicle->way) <= 9 && !(vehicle->way & ROUTE_ENDS))
         return 0;
@@ -669,7 +670,7 @@ static __forceinline int wants_heights(Vehicle *vehicle)
 }
 
 // The route looked for further, on from its last tile. 0 if there's no way
-static __forceinline int find_more(Vehicle *vehicle, int x, int y, int tries)
+static inline int find_more(Vehicle *vehicle, int x, int y, int tries)
 {
     int end_x = x, end_y = y;
     unsigned __int64 steps = STEPS(vehicle->way);

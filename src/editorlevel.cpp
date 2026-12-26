@@ -12,12 +12,12 @@
 
 extern "C" const char g_editor_wrong_objects_key[];  // "translateEditorWrongObjects"
 extern "C" const char g_editor_starting_point_required_key[];  // "translateEditorStartingPointRequired"
-extern "C" int __stdcall set_map_player(Player *player);
+extern "C" int set_map_player(Player *player);
 
 // --- players ----------------------------------------------------------------
 
 // A player made for the editor, which sees the whole level
-static __forceinline Player *make_player(int number, int race)
+static inline Player *make_player(int number, int race)
 {
     Player *player = make_game_player(number, number, race, 0, 0, 0, 0);
     for (int y = g_current_level->edges.top >> 2; y < g_current_level->edges.bottom >> 2; y++)
@@ -29,8 +29,8 @@ static __forceinline Player *make_player(int number, int race)
 }
 
 // A starting point's object put at a tile, and the level told
-__forceinline void MapEditor::put_start(Level *level, Player *player, int number,
-                                        int x, int y)
+inline void MapEditor::put_start(Level *level, Player *player, int number,
+                                 int x, int y)
 {
     MapObject *object = make_map_object(starting_point_entry, player->part_in(0), 1);
     let_go(point_objects[number]);
@@ -41,7 +41,7 @@ __forceinline void MapEditor::put_start(Level *level, Player *player, int number
 
 // --- shown ------------------------------------------------------------------
 
-__forceinline void MapEditor::count_resources()
+inline void MapEditor::count_resources()
 {
     WideText text;
     text.init();
@@ -114,7 +114,7 @@ void MapEditor::level_shown(Level *level)
 // --- checked before it's saved ----------------------------------------------
 
 // The part shown changed: what's at the mouse was the one's before
-__forceinline void MapEditor::drop_held()
+inline void MapEditor::drop_held()
 {
     if (chosen) {
         clear(chosen, g_null_object_editor);
@@ -123,7 +123,7 @@ __forceinline void MapEditor::drop_held()
 }
 
 // Whether a tile isn't a cliff and has a way out
-static __forceinline int can_start(int x, int y)
+static inline int can_start(int x, int y)
 {
     if ((int)(g_tiles[y][x] & 0xf) >= 8)
         return 0;
@@ -261,11 +261,7 @@ int MapEditor::check_starting_points(int says_missing)
     }
     if (says_missing) {
         WideText format, text;
-#ifdef PORT
         WCHAR missing[48];              // the original's 32 are too few for 14 players and more
-#else
-        WCHAR missing[32];
-#endif
         WCHAR *end = missing;
         format.init();
         text.init();
@@ -274,14 +270,11 @@ int MapEditor::check_starting_points(int says_missing)
             if (g_players[i]
                 && !(g_current_level->header.starting_points[i].start_flags & 1
                      && move_start_to_dry_tile(i))) {
-#ifdef PORT                              // whose swprintf has 32-bit characters
+                // whose swprintf has 32-bit characters
                 char number[8];
                 sprintf(number, "%d,", i);
                 for (int at = 0; !at || number[at - 1]; at++)
                     end[at] = number[at];
-#else
-                swprintf(end, L"%d,", i);
-#endif
                 end += wcslen(end);
             }
         if (wcslen(missing)) {

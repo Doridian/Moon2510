@@ -67,30 +67,30 @@ enum RepairPartValue {
 extern "C" Position g_repair_tile;
 
 // A frame of the mesh's third animation, unless it hasn't that many
-static __forceinline void show_frame(RepairPart *part, int frame)
+static inline void show_frame(RepairPart *part, int frame)
 {
     if (frame < part->mesh->frames(2))
         part->animation_frames[2] = (BYTE)frame;
 }
 
 // A unit or a building that's there: bits 1 and 2 of +4
-static __forceinline int is_there(CActive *object)
+static inline int is_there(CActive *object)
 {
     return IS_A(object, OBJECT_ACTIVE) && object->flags & FLAG_EXISTS
         && object->flags & FLAG_ON_MAP;
 }
 
-static __forceinline int is_building(CountedObject *object)
+static inline int is_building(CountedObject *object)
 {
     return IS_A(object, OBJECT_BUILDING);
 }
 
-static __forceinline int is_vehicle(CountedObject *object)
+static inline int is_vehicle(CountedObject *object)
 {
     return IS_A(object, OBJECT_VEHICLE);
 }
 
-static __forceinline void hold(RepairPart *&slot, MapObject *object)
+static inline void hold(RepairPart *&slot, MapObject *object)
 {
     CountedObject *old = slot;
     slot = (RepairPart *)object;
@@ -321,7 +321,7 @@ void RepairPart::turn_back()
 
 // --- the vehicle ------------------------------------------------------------
 
-extern "C" void __cdecl clear_repair_tile()
+extern "C" void clear_repair_tile()
 {
     g_repair_tile.copy(Position(0, 0, 0));
 }
@@ -494,14 +494,14 @@ void RepairVehicle::own_change_player(PlayerPart *part, int given)
 }
 
 // A record's name put together: UTF-16, whatever src/production.h says of it yet
-static __forceinline WideText *name_of(WideText *out, const ProductionRecord *record)
+static inline WideText *name_of(WideText *out, const ProductionRecord *record)
 {
     return name_of_record(out, record);
 }
 
 // The object made what its player could build now; if its name was the one put
 // together of what it was, it's put together again
-__forceinline void RepairVehicle::better(CActive *object)
+inline void RepairVehicle::better(CActive *object)
 {
     ProductionRecord before;
     before.construct_from_unit(object);
@@ -531,7 +531,7 @@ __forceinline void RepairVehicle::better(CActive *object)
 }
 
 // Whether the object it works on is still there, with a player and in its level
-static __forceinline int has_object(RepairVehicle *vehicle)
+static inline int has_object(RepairVehicle *vehicle)
 {
     CActive *object = (CActive *)vehicle->work_object;
     if (!object || !(object->flags & FLAG_EXISTS) || !(object->flags & FLAG_ON_MAP) || !object->player_part())
@@ -541,26 +541,26 @@ static __forceinline int has_object(RepairVehicle *vehicle)
     return same->player_part()->get_level() == level;
 }
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
 // Whether it's disabled or damaged
-static __forceinline int needs_repair(CActive *object)
+static inline int needs_repair(CActive *object)
 {
     return object->flags & FLAG_DISABLED || object->hit_points < object->max_hp();
 }
 
 // Whether a position is still in the tile it works on
-static __forceinline int in_tile(const Position &position, const Position &tile)
+static inline int in_tile(const Position &position, const Position &tile)
 {
     return tile.x == position.x >> 8 && tile.y == position.y >> 8
         && tile.z == position.z >> 13;
 }
 
 // Whether it can work on an object from where it is
-__forceinline int RepairVehicle::reaches(CActive *object)
+inline int RepairVehicle::reaches(CActive *object)
 {
     return (!object->is_wall() || object->is_flier_down())
         && object->distance_to_footprint(tile_x(), tile_y(), layer());
@@ -568,7 +568,7 @@ __forceinline int RepairVehicle::reaches(CActive *object)
 
 // Whether its part can capture an object: a disabled one, or with two others of
 // the part's values one that isn't
-__forceinline int RepairVehicle::captures(CActive *object)
+inline int RepairVehicle::captures(CActive *object)
 {
     if (object->flags & FLAG_DISABLED)
         return is_vehicle(object) && repair_part->can_capture_disabled_vehicles()
@@ -579,7 +579,7 @@ __forceinline int RepairVehicle::captures(CActive *object)
 
 // The object moved: followed (is_in_reach) if it can be worked on from here,
 // or let go of
-static __forceinline void follow(RepairVehicle *vehicle, CActive *object)
+static inline void follow(RepairVehicle *vehicle, CActive *object)
 {
     if (vehicle->reaches(object)) {
         vehicle->is_in_reach = 1;
@@ -590,7 +590,7 @@ static __forceinline void follow(RepairVehicle *vehicle, CActive *object)
 }
 
 // The part's animation, by what it does, run back
-__forceinline void RepairVehicle::draw_in()
+inline void RepairVehicle::draw_in()
 {
     if (current_work == WORK_REPAIR || current_work == WORK_BETTER)
         repair_part->start_animation();
@@ -600,28 +600,28 @@ __forceinline void RepairVehicle::draw_in()
         repair_part->show_drawing_in_from_paint();
 }
 
-static __forceinline void end_action(RepairVehicle *vehicle)
+static inline void end_action(RepairVehicle *vehicle)
 {
     vehicle->set_gives_way(1);
     vehicle->set_action_state(REPAIRER_IDLE);
 }
 
 // How many frames one of the part's animations has
-static __forceinline int frames_of(RepairVehicle *vehicle, int first)
+static inline int frames_of(RepairVehicle *vehicle, int first)
 {
     return vehicle->repair_part->entry_values[first + 1] - vehicle->repair_part->entry_values[first];
 }
 
 // The object's script is told (its event 5), with a number of ticks: by what
 // it's made of, about how long this step of the work takes
-static __forceinline void tell_object(RepairVehicle *vehicle, int ticks)
+static inline void tell_object(RepairVehicle *vehicle, int ticks)
 {
     ((CActive *)vehicle->work_object)->tell_served(ticks);
 }
 
 // Where the object is, and the turn there: its own, unless its part can turn
 // that far
-static __forceinline void begin_work(RepairVehicle *vehicle)
+static inline void begin_work(RepairVehicle *vehicle)
 {
     if (!has_object(vehicle)) {
         clear(vehicle->work_object, g_null_object_repair);
@@ -649,7 +649,7 @@ static __forceinline void begin_work(RepairVehicle *vehicle)
     vehicle->set_action_state(REPAIRER_TURN);
 }
 
-static __forceinline void turn_part(RepairVehicle *vehicle)
+static inline void turn_part(RepairVehicle *vehicle)
 {
     if (!vehicle->repair_part->turn_to(vehicle->work_angle)) {
         vehicle->set_action_state(REPAIRER_TURN_PART);
@@ -664,7 +664,7 @@ static __forceinline void turn_part(RepairVehicle *vehicle)
     vehicle->set_action_state(REPAIRER_REACH_OUT);
 }
 
-static __forceinline void begin_repair(RepairVehicle *vehicle)
+static inline void begin_repair(RepairVehicle *vehicle)
 {
     if (vehicle->work_object)
         tell_object(vehicle, frames_of(vehicle, FRAMES_WORK) + 10);
@@ -675,7 +675,7 @@ static __forceinline void begin_repair(RepairVehicle *vehicle)
 }
 
 // A part that can capture what isn't disabled takes another time for it
-static __forceinline void begin_capture(RepairVehicle *vehicle)
+static inline void begin_capture(RepairVehicle *vehicle)
 {
     vehicle->repair_part->show_capturing();
     if (vehicle->work_object && !(vehicle->work_object->flags >> 3 & 1)
@@ -690,7 +690,7 @@ static __forceinline void begin_capture(RepairVehicle *vehicle)
     vehicle->set_action_state(REPAIRER_CAPTURE);
 }
 
-static __forceinline void begin_painting(RepairVehicle *vehicle)
+static inline void begin_painting(RepairVehicle *vehicle)
 {
     int time = vehicle->work_object && is_building(vehicle->work_object)
         ? vehicle->repair_part->entry_values[PAINT_BUILDING_TIME]
@@ -703,7 +703,7 @@ static __forceinline void begin_painting(RepairVehicle *vehicle)
     vehicle->set_action_state(REPAIRER_PAINT);
 }
 
-static __forceinline void begin_bettering(RepairVehicle *vehicle)
+static inline void begin_bettering(RepairVehicle *vehicle)
 {
     if (vehicle->work_object)
         tell_object(vehicle, vehicle->repair_part->entry_values[BETTER_TIME]
@@ -715,7 +715,7 @@ static __forceinline void begin_bettering(RepairVehicle *vehicle)
 }
 
 // Every so many ticks some of its hit points, until it needs no more
-static __forceinline void repair_object(RepairVehicle *vehicle)
+static inline void repair_object(RepairVehicle *vehicle)
 {
     if (vehicle->is_in_reach || --vehicle->work_ticks > 0)
         return;
@@ -735,7 +735,7 @@ static __forceinline void repair_object(RepairVehicle *vehicle)
         clear(vehicle->work_object, g_null_object_repair);
 }
 
-static __forceinline void capture_object(RepairVehicle *vehicle)
+static inline void capture_object(RepairVehicle *vehicle)
 {
     if (!has_object(vehicle)) {
         clear(vehicle->work_object, g_null_object_repair);
@@ -756,7 +756,7 @@ static __forceinline void capture_object(RepairVehicle *vehicle)
 }
 
 // A tick of a work that's done all at once at its end: whether that's now
-static __forceinline int is_due(RepairVehicle *vehicle)
+static inline int is_due(RepairVehicle *vehicle)
 {
     if (vehicle->is_in_reach)
         return 0;
@@ -776,7 +776,7 @@ static __forceinline int is_due(RepairVehicle *vehicle)
     return 1;
 }
 
-static __forceinline void paint_object(RepairVehicle *vehicle)
+static inline void paint_object(RepairVehicle *vehicle)
 {
     ((CActive *)vehicle->work_object)->paint_as(vehicle->work_paint_number);
     clear(vehicle->work_object, g_null_object_repair);
@@ -785,7 +785,7 @@ static __forceinline void paint_object(RepairVehicle *vehicle)
 // The end of the part's animation: once more while there's work, else in
 // again, and if the object has moved, after it. STATE is REPAIRER_REPAIR,
 // _PAINT or _BETTER
-static __forceinline void work_on(RepairVehicle *vehicle, int state)
+static inline void work_on(RepairVehicle *vehicle, int state)
 {
     if (vehicle->repair_part->show_next_frame())
         return;
@@ -811,7 +811,7 @@ static __forceinline void work_on(RepairVehicle *vehicle, int state)
     vehicle->set_action_state(REPAIRER_DRAW_IN_THEN_BEGIN);
 }
 
-static __forceinline void work_on_capture(RepairVehicle *vehicle)
+static inline void work_on_capture(RepairVehicle *vehicle)
 {
     if (vehicle->repair_part->show_next_frame())
         return;
@@ -913,7 +913,7 @@ void RepairVehicle::own_take_up_action()
 }
 
 // Taken up on an object: its part drawn in first if it's out
-__forceinline void RepairVehicle::take_up(CountedObject *object, BYTE what)
+inline void RepairVehicle::take_up(CountedObject *object, BYTE what)
 {
     set_gives_way(0);
     if (is_out()) {
@@ -927,7 +927,7 @@ __forceinline void RepairVehicle::take_up(CountedObject *object, BYTE what)
 }
 
 // Or not: what it did ends
-__forceinline void RepairVehicle::refuse()
+inline void RepairVehicle::refuse()
 {
     repair_part->turn_back();
     if (is_out()) {

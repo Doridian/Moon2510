@@ -14,7 +14,7 @@
 
 #pragma inline_depth(255)
 
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 
 // The deleting destructor of an array's base (src/arrays.h)
 #define ARRAY_BASE_DELETED(name, destructor)                                \
@@ -23,12 +23,12 @@ extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runt
         return delete_array(this, &name::vftable, elements, flags);         \
     }
 
-static __forceinline void destruct_elements(ByteText *elements, int count)
+static inline void destruct_elements(ByteText *elements, int count)
 {
     destruct_strings(elements, count);
 }
 
-static __forceinline void construct_elements(ByteText *elements, int count)
+static inline void construct_elements(ByteText *elements, int count)
 {
     construct_strings(elements, count);
 }
@@ -61,7 +61,7 @@ UnitListArray *UnitListArray::construct()
 extern "C" CommandArray g_row_commands;   // commands
 extern "C" PositionArray g_row_tiles;     // tiles
 
-void __cdecl destruct_row_commands()
+void destruct_row_commands()
 {
     set_vftable(&g_row_commands, &CommandArrayBase::vftable);
     if (g_row_commands.elements) {
@@ -76,7 +76,7 @@ void __cdecl destruct_row_commands()
     set_vftable(&g_row_commands, &ArrayRoot::vftable);
 }
 
-void __cdecl destruct_row_tiles()
+void destruct_row_tiles()
 {
     destruct_array(&g_row_tiles, &PositionArrayBase::vftable, g_row_tiles.elements);
 }
@@ -85,7 +85,7 @@ void __cdecl destruct_row_tiles()
 
 extern "C" BYTE g_selected_object_gone;  // bit 0 once it's let go of
 
-void __cdecl destruct_selected_object()
+void destruct_selected_object()
 {
     if (!(g_selected_object_gone & 1)) {
         g_selected_object_gone |= 1;
@@ -93,7 +93,7 @@ void __cdecl destruct_selected_object()
     }
 }
 
-void __cdecl make_selected_object()
+void make_selected_object()
 {
     g_selected_object = 0;
     register_exit(destruct_selected_object);
@@ -143,7 +143,7 @@ int OrderedVehicleArray::write(Stream *stream)
 
 // What the sizes read change: the step, and the elements there let go of
 template <class A>
-static __forceinline void begin(A *array, int grow)
+static inline void begin(A *array, int grow)
 {
     if (grow != -1)
         array->grow_by = grow;
@@ -156,7 +156,7 @@ static __forceinline void begin(A *array, int grow)
 }
 
 template <class A>
-static __forceinline void read_sizes(Stream *stream, A *array, int &size)
+static inline void read_sizes(Stream *stream, A *array, int &size)
 {
     int grow = 0;
     read_value(stream, size);

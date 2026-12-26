@@ -1,0 +1,4 @@
+# The game `mends` (mends.script): the computer's platoons are told to keep the places they have.
+beside Scripts\Units\AI\Platoon.ecomp
+wait 10
+unit.#370(1)

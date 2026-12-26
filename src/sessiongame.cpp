@@ -7,9 +7,7 @@
 #include "misheader.h"
 #include "names.h"
 #include "serial.h"
-#ifdef PORT
 #include "../port/runtime/samegame.h"
-#endif
 
 extern "C" GUID g_program_id;           // the program's id: another one is another version
 extern "C" int g_times_state_told;      // how many times the host has told the state
@@ -20,16 +18,14 @@ extern "C" void construct_program_id()
     g_program_id = file_id("LostSouls.exe", false);
 }
 
-static __forceinline void write_int(Stream *stream, int value)
+static inline void write_int(Stream *stream, int value)
 {
     stream->write(&value, sizeof value);
 }
 
 int SessionSettings::write_settings(Stream *stream)
 {
-#ifdef PORT
     moon_write_sums(stream, this);
-#endif
     stream->write(&g_program_id, sizeof g_program_id);
     write_int(stream, g_times_state_told);
     write_int(stream, session_state);
@@ -54,9 +50,7 @@ int SessionSettings::write_settings(Stream *stream)
 
 int SessionSettings::read_settings(Stream *stream)
 {
-#ifdef PORT
     moon_read_sums(stream);
-#endif
     stream->read(&g_program_id, sizeof g_program_id);
     stream->read(&g_times_state_told, sizeof g_times_state_told);
     stream->read(&session_state, sizeof session_state);
@@ -94,12 +88,12 @@ MissionHeader *MissionHeader::copy_construct(const MissionHeader *other)
     return this;
 }
 
-static __forceinline int is_id(GUID id)
+static inline int is_id(GUID id)
 {
     return id != g_no_guid;
 }
 
-static __forceinline ByteText *path_of(ByteText *out, GUID id)
+static inline ByteText *path_of(ByteText *out, GUID id)
 {
     g_index.name_of_id(out, &id);
     return out;

@@ -24,9 +24,7 @@
 #include "port.h"
 #include "gamestate.h"
 #include "playercontrol.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int g_game_state;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" ScreenState g_panels_shown;
@@ -50,9 +48,7 @@ extern "C" Dialog *g_first_view_line;       // and the one between those and the
 extern "C" Dialog *g_text_panel;            // the messages'
 extern "C" Dialog *g_main_menu_dialog;      // the dialog on the main menu's page, held, or 0
 extern "C" Dialog *g_map_window;            // the map's
-#ifdef PORT
 bool moon_minimap_is_live();            // whether the map view's picture is the port's (mapview.h)
-#endif
 extern "C" Dialog *g_top_bar;               // the bar
 extern "C" ProductionPanel *g_production_panel;  // the panel of what the buildings do
 extern "C" Dialog *g_selection_panel;       // the panel of what's selected
@@ -63,30 +59,30 @@ static Dialog *const g_null_object_interface = 0;  // the null one
 
 // A rectangle returned
 struct Place : public RECT {
-    __forceinline const RECT *at() const { return this; }
+    inline const RECT *at() const { return this; }
 };
 
-extern "C" int __stdcall menu_page_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall production_panel_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" void __stdcall put_window_above(Dialog *window, Dialog *above);
-extern "C" void __stdcall put_below(Window *window, Window *other);
-extern "C" int __stdcall set_view_shown(int view, int shown);   // told a view's shown or not
-extern "C" int __stdcall use_view(int view);                    // the current one
-extern "C" void __stdcall place_view_called(int view, int *place, int camera);  // its place told
-extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once);
-extern "C" void __stdcall move_mission_button(int first, int level);
-extern "C" int __stdcall show_level_on_map(Level *level);       // the map is of this level
+extern "C" int menu_page_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int production_panel_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int console_line_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" void put_window_above(Dialog *window, Dialog *above);
+extern "C" void put_below(Window *window, Window *other);
+extern "C" int set_view_shown(int view, int shown);             // told a view's shown or not
+extern "C" int use_view(int view);                              // the current one
+extern "C" void place_view_called(int view, int *place, int camera);            // its place told
+extern "C" void move_camera(int camera, int level, int x, int y, int layer, int at_once);
+extern "C" void move_mission_button(int first, int level);
+extern "C" int show_level_on_map(Level *level);                 // the map is of this level
 extern "C" int redraw_whole_map();                              // drawn anew
-extern "C" int __stdcall open_level_bits();                     // the levels there are, a bit each
+extern "C" int open_level_bits();                               // the levels there are, a bit each
 extern "C" void show_level_name();
-extern "C" int __stdcall read_camera_records(Stream *stream);   // the cameras' records read
-extern "C" int __stdcall write_camera_records(Stream *stream);  // and written
-extern "C" Place __stdcall message_window_place(int *above);
-extern "C" int __stdcall panel_width(int across, int first);
-extern "C" int __stdcall panel_text_columns_width(int first);
+extern "C" int read_camera_records(Stream *stream);             // the cameras' records read
+extern "C" int write_camera_records(Stream *stream);            // and written
+extern "C" Place message_window_place(int *above);
+extern "C" int panel_width(int across, int first);
+extern "C" int panel_text_columns_width(int first);
 extern "C" int place_views();
-extern "C" void __stdcall place_view_corner(int view);
+extern "C" void place_view_corner(int view);
 extern "C" int make_selection_panel();
 extern "C" Dialog *g_focus_window;          // the window that has the keys, or 0
 extern "C" ByteText g_scheme_name;          // the scheme's name
@@ -100,18 +96,18 @@ extern "C" int g_mouse_position;        // where the mouse is, in eighths of a p
 extern "C" int g_mouse_position_y;
 extern "C" int g_mouse_wheel;
 extern "C" void hide_progress_out_of_line();
-extern "C" int __stdcall open_looks_file(const char *file);  // the looks read
-extern "C" int __stdcall load_cursors(const char *file);    // the cursors' file
-extern "C" Texture *__stdcall find_texture(const char *name);
+extern "C" int open_looks_file(const char *file);            // the looks read
+extern "C" int load_cursors(const char *file);              // the cursors' file
+extern "C" Texture *find_texture(const char *name);
 extern "C" void close_mission_window_state();
-extern "C" int __stdcall show_menu_page(int page);
+extern "C" int show_menu_page(int page);
 extern "C" int make_top_bar();          // the bar made
 extern "C" int make_view_lines();
 extern "C" int make_map_window();
 extern "C" int make_production_panel();
 extern "C" int make_message_window();
 extern "C" void place_view_lines();
-extern "C" void __stdcall give_keys_to(Dialog *window, int a);          // the window with the keys
+extern "C" void give_keys_to(Dialog *window, int a);                    // the window with the keys
 extern "C" BYTE g_mouse_buttons;        // bits: the mouse's buttons down
 extern "C" int g_view_cursor;           // the cursor: 0x24 for the views'
 extern "C" int g_menu_music_ticks;      // the ticks until the menu's music starts, or 0
@@ -124,52 +120,52 @@ extern "C" int g_tile_under_mouse_y;
 extern "C" int g_tile_under_mouse_layer;
 extern "C" Position g_mouse_tile;       // a static position, its bit and its destructor
 extern "C" BYTE g_mouse_tile_guard;
-extern "C" void __cdecl end_mouse_tiles();
-extern "C" int __cdecl register_exit(void (__cdecl *function)());  // the C runtime's atexit
+extern "C" void end_mouse_tiles();
+extern "C" int register_exit(void (*function)());                  // the C runtime's atexit
 extern "C" int g_focus_has_mouse;       // whether the window with the keys has the mouse too
 extern "C" BYTE g_window_key;           // the key pressed or released, by its place on the keyboard
-extern "C" Window *__stdcall window_at(int x, int y);
-extern "C" int __stdcall mouse_dragged(unsigned button, int *x, int *y);
-extern "C" int __stdcall tick_input(int ticks);     // the mouse and the keyboard read
-extern "C" int __stdcall tick_windows(int ticks);
+extern "C" Window *window_at(int x, int y);
+extern "C" int mouse_dragged(unsigned button, int *x, int *y);
+extern "C" int tick_input(int ticks);               // the mouse and the keyboard read
+extern "C" int tick_windows(int ticks);
 extern "C" int tick_mission_window();
-extern "C" void __stdcall scroll_view(int view, float across, float down); // a view moved,
-extern "C" void __stdcall change_view_distance(int view, float by);  // nearer or farther,
-extern "C" void __stdcall turn_view(int view, float by);        // turned,
-extern "C" void __stdcall tilt_view(int view, float by);        // and tilted
-extern "C" BYTE __stdcall is_command_key_down(int command);  // whether a command's key is down
-extern "C" void __stdcall play_race_music(int race);
+extern "C" void scroll_view(int view, float across, float down);           // a view moved,
+extern "C" void change_view_distance(int view, float by);            // nearer or farther,
+extern "C" void turn_view(int view, float by);                  // turned,
+extern "C" void tilt_view(int view, float by);                  // and tilted
+extern "C" BYTE is_command_key_down(int command);            // whether a command's key is down
+extern "C" void play_race_music(int race);
 extern "C" int is_paused();
-extern "C" void __stdcall update_map(int a);
+extern "C" void update_map(int a);
 extern "C" void save_screen_picture();  // a picture of the screen saved
-extern "C" int __stdcall press_window_key(int key, BYTE keys);
-extern "C" int __stdcall release_window_key(int key, BYTE keys);
-extern "C" int __stdcall send_left_press(int x, int y, BYTE keys);
-extern "C" int __stdcall send_left_release(int x, int y, BYTE keys);
-extern "C" int __stdcall send_right_press(int x, int y, BYTE keys);
-extern "C" int __stdcall send_right_release(int x, int y, BYTE keys);
-extern "C" int __stdcall send_press_anywhere(int x, int y, BYTE keys);
-extern "C" int __stdcall send_double_click(int x, int y, BYTE keys);
-extern "C" int __stdcall send_middle_press(int x, int y, BYTE keys);
-extern "C" int __stdcall send_middle_release(int x, int y, BYTE keys);
-extern "C" int __stdcall send_right_press_anywhere(int x, int y, BYTE keys);
-extern "C" int __stdcall send_right_double_click(int x, int y, BYTE keys);
-extern "C" int __stdcall send_middle_press_anywhere(int x, int y, BYTE keys);
-extern "C" int __stdcall send_middle_double_click(int x, int y, BYTE keys);
-extern "C" int __stdcall wheel_turned_at(int x, int y, int turned, BYTE keys);
+extern "C" int press_window_key(int key, BYTE keys);
+extern "C" int release_window_key(int key, BYTE keys);
+extern "C" int send_left_press(int x, int y, BYTE keys);
+extern "C" int send_left_release(int x, int y, BYTE keys);
+extern "C" int send_right_press(int x, int y, BYTE keys);
+extern "C" int send_right_release(int x, int y, BYTE keys);
+extern "C" int send_press_anywhere(int x, int y, BYTE keys);
+extern "C" int send_double_click(int x, int y, BYTE keys);
+extern "C" int send_middle_press(int x, int y, BYTE keys);
+extern "C" int send_middle_release(int x, int y, BYTE keys);
+extern "C" int send_right_press_anywhere(int x, int y, BYTE keys);
+extern "C" int send_right_double_click(int x, int y, BYTE keys);
+extern "C" int send_middle_press_anywhere(int x, int y, BYTE keys);
+extern "C" int send_middle_double_click(int x, int y, BYTE keys);
+extern "C" int wheel_turned_at(int x, int y, int turned, BYTE keys);
 extern "C" WORD g_told_players;         // the players a line for the others goes to, a bit each
 extern "C" WideText g_told_name;            // whom they are, before the line: a static, its bit
 extern "C" BYTE g_told_name_static;     // and its destructor
-extern "C" void __cdecl free_told();
+extern "C" void free_told();
 extern "C" const DWORD g_player_name_colours[16];  // the colours the players are named in
 // A line sent to these players, and the text of one that can be
-extern "C" int __stdcall send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
-extern "C" WideText *__stdcall format_said_line(WideText *out, const WCHAR *text, int a);
+extern "C" int send_line_to_players(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" WideText *format_said_line(WideText *out, const WCHAR *text, int a);
 extern "C" int g_ended_player_count;
 extern "C" int g_told_index;
 extern "C" ByteText g_look_scheme;      // the name of the player's race's scheme
 extern "C" HINSTANCE g_instance;        // the texts' module
-extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep);
+extern "C" int make_game_screen(int width, int height, const char *scheme, int keep);
 extern "C" int g_frame_count;           // the tick
 extern "C" int g_last_slide_frame;      // the one the panels last slid in
 extern "C" int g_controls_have_tips;    // whether the controls have tips
@@ -189,7 +185,7 @@ public:
 };
 
 // A camera of a view's, or the current one below 0
-static __forceinline Camera *camera_of(View *view, int index)
+static inline Camera *camera_of(View *view, int index)
 {
     if (index < 0)
         index = view->camera_index;
@@ -197,69 +193,67 @@ static __forceinline Camera *camera_of(View *view, int index)
 }
 
 // A view's level
-static __forceinline Level *view_level(View *view)
+static inline Level *view_level(View *view)
 {
     return g_levels[g_camera_records.elements[camera_of(view, -1)->record_index].level_index];
 }
 
-static __forceinline int upright()      // whether the panel is at the top or the bottom
+static inline int upright()             // whether the panel is at the top or the bottom
 {
     return (g_panels_shown.bits & 3) == 0 || (g_panels_shown.bits & 3) == 1;
 }
 
-static __forceinline int map_size()
+static inline int map_size()
 {
     return g_screen_scale >= 2.0f ? 256 : 128;
 }
 
 // The map's in its window: the port's is as large as there's room for
-static __forceinline int map_size_in(const RECT &inside)
+static inline int map_size_in(const RECT &inside)
 {
-#ifdef PORT
     if (moon_minimap_is_live())
         return max(map_size(), min(inside.right - inside.left, inside.bottom - inside.top));
-#endif
     return map_size();
 }
 
 
 
 template <class T>
-static __forceinline void take_window(T *&slot, T *window)
+static inline void take_window(T *&slot, T *window)
 {
     if (slot && --slot->references == 0)
         slot->deleting_destructor(1);
     slot = window;
 }
 
-static __forceinline Dialog *new_window(unsigned style, const RECT *rect,
-                                        Look *look)
+static inline Dialog *new_window(unsigned style, const RECT *rect,
+                                 Look *look)
 {
     Dialog *made = (Dialog *)allocate_cleared(sizeof *made);
     return made ? made->construct_made(style, rect, look) : 0;
 }
 
 // One of the bars between the views: slid in as the panels shown say
-static __forceinline Dialog *new_bar(const RECT *rect, Look *look)
+static inline Dialog *new_bar(const RECT *rect, Look *look)
 {
     Dialog *made = (Dialog *)allocate_cleared(sizeof *made);
     return made ? made->construct_made((g_panels_shown.bits & 0x80) << 21 | 0x400001, rect, look) : 0;
 }
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
-static __forceinline MessageText *new_line()
+static inline MessageText *new_line()
 {
     MessageText *line = (MessageText *)allocate_cleared(sizeof *line);
     return line ? line->construct() : 0;
 }
 
 // A piece of a look's first state
-static __forceinline const RECT &let_go_piece(Look *look, int index)
+static inline const RECT &let_go_piece(Look *look, int index)
 {
     HeldReference found;
     found.held = 0;
@@ -270,7 +264,7 @@ static __forceinline const RECT &let_go_piece(Look *look, int index)
 }
 
 // The font of a look's first state, its number read inline, or 0
-static __forceinline GameFont *first_font(Look *look)
+static inline GameFont *first_font(Look *look)
 {
     HeldReference found;
     found.held = 0;
@@ -287,7 +281,7 @@ static __forceinline GameFont *first_font(Look *look)
 
 // The map's window: a square, as large as the panel's width needs; how it
 // slides goes to the last three
-extern "C" Place __stdcall map_window_place(int shown, int *upright_slide, int *to, int *from)
+extern "C" Place map_window_place(int shown, int *upright_slide, int *to, int *from)
 {
     Place rect;
     rect.left = 0;
@@ -347,8 +341,8 @@ extern "C" Place __stdcall map_window_place(int shown, int *upright_slide, int *
 }
 
 // The first panel's, beside the map if by_map
-extern "C" Place __stdcall selection_panel_place(int shown, int by_map, int *upright_slide, int *to,
-                                                 int *from)
+extern "C" Place selection_panel_place(int shown, int by_map, int *upright_slide, int *to,
+                                       int *from)
 {
     Place rect;
     rect.left = 0;
@@ -405,7 +399,7 @@ extern "C" Place __stdcall selection_panel_place(int shown, int by_map, int *upr
 }
 
 // And the other's, beside the first if by_panel
-extern "C" Place __stdcall production_panel_place(int shown, int by_panel, int *upright_slide, int *to,
+extern "C" Place production_panel_place(int shown, int by_panel, int *upright_slide, int *to,
                                        int *from)
 {
     Place rect;
@@ -460,7 +454,7 @@ extern "C" Place __stdcall production_panel_place(int shown, int by_panel, int *
 
 // How wide a panel is, or how tall without upright: what 80 units leave
 // when its frames and its tabs are taken off
-extern "C" int __stdcall panel_width(int across, int first)
+extern "C" int panel_width(int across, int first)
 {
     Look **looks = g_looks;
     Look *window = looks[35];
@@ -484,7 +478,7 @@ extern "C" int __stdcall panel_width(int across, int first)
 }
 
 // What the panel's columns of texts take: four, or five
-extern "C" int __stdcall panel_text_columns_width(int first)
+extern "C" int panel_text_columns_width(int first)
 {
     const int *parts = g_looks[8]->held_values(0, 2);
     Look *look = g_looks[*parts];
@@ -625,7 +619,7 @@ extern "C" void drop_oldest_message()
     }
 }
 
-static __forceinline void place_view(View *view, const RECT &rect)
+static inline void place_view(View *view, const RECT &rect)
 {
     *(RECT *)&view->left = rect;
     place_view_called(view->view_number, &view->left, -1);
@@ -707,7 +701,7 @@ extern "C" int place_views()
 }
 
 // The square in a view's corner, a sixth of its size, moved off the map
-extern "C" void __stdcall place_view_corner(int index)
+extern "C" void place_view_corner(int index)
 {
     if (index < 0 || index >= 3)
         return;
@@ -893,7 +887,7 @@ extern "C" int make_view_lines()
 }
 
 // The messages' window: its place, and whether it's above them
-extern "C" Place __stdcall message_window_place(int *above)
+extern "C" Place message_window_place(int *above)
 {
     Place rect;
     int top;
@@ -1001,7 +995,7 @@ extern "C" int make_message_window()
 }
 
 // A button of the bar pressed or not, as what it shows is there or not
-static __forceinline void press(int id, int pressed)
+static inline void press(int id, int pressed)
 {
     if ((((Button *)g_top_bar->control(id))->is_checked() != 0) != (pressed != 0))
         ((Button *)g_top_bar->control(id))->set_checked(pressed);
@@ -1009,7 +1003,7 @@ static __forceinline void press(int id, int pressed)
 
 // The map shown or not. The panels slide one after the other: what's in the
 // way goes first (panel_message goes on)
-extern "C" void __stdcall show_map(int shown)
+extern "C" void show_map(int shown)
 {
     if (g_panels_shown.bits & 0x40 && shown)
         return;
@@ -1034,7 +1028,7 @@ extern "C" void __stdcall show_map(int shown)
 
 // The first panel made again beside the map, or without it, if that has
 // changed since
-static __forceinline void place_panel(int by_map)
+static inline void place_panel(int by_map)
 {
     if ((by_map && !(g_panels_shown.bits & 0x10000)) || (!by_map && g_panels_shown.bits & 0x10000)) {
         DWORD bits;
@@ -1049,7 +1043,7 @@ static __forceinline void place_panel(int by_map)
 }
 
 // The panel, the same way
-extern "C" void __stdcall show_selection_panel(int shown)
+extern "C" void show_selection_panel(int shown)
 {
     if (g_panels_shown.bits & 0x10 && shown)
         return;
@@ -1074,7 +1068,7 @@ extern "C" void __stdcall show_selection_panel(int shown)
         ((MapEditor *)g_interface)->show_preview(shown);
 }
 
-static __forceinline void set_shown(View *view)
+static inline void set_shown(View *view)
 {
     int shown = g_panels_shown.bits & 0x80 && !(g_panels_shown.bits & 0xc0000000) ? 1 : 0;
     view->is_shown = shown;
@@ -1082,7 +1076,7 @@ static __forceinline void set_shown(View *view)
 }
 
 // The second and the third view shown or not
-extern "C" void __stdcall show_other_views(int shown)
+extern "C" void show_other_views(int shown)
 {
     g_panels_shown.bits ^= ((shown ? 0x80 : 0) ^ g_panels_shown.bits) & 0x80;
     int show = shown ? 5 : 0;
@@ -1100,7 +1094,7 @@ extern "C" void __stdcall show_other_views(int shown)
         bring_view_to(level, current_view(), 1);
 }
 
-static __forceinline void assign_camera(Camera *&slot, Camera *camera)
+static inline void assign_camera(Camera *&slot, Camera *camera)
 {
     Camera *old = slot;
     slot = camera;
@@ -1111,7 +1105,7 @@ static __forceinline void assign_camera(Camera *&slot, Camera *camera)
 }
 
 // A camera on a level (looked up once there is room for it), and the room for a view
-static __forceinline Camera *new_camera(Level *const &level)
+static inline Camera *new_camera(Level *const &level)
 {
     Camera *camera = (Camera *)allocate_cleared(sizeof *camera);
     if (camera) {
@@ -1125,13 +1119,13 @@ static __forceinline Camera *new_camera(Level *const &level)
     return camera;
 }
 
-static __forceinline View *new_view()
+static inline View *new_view()
 {
     return (View *)allocate_cleared(sizeof(View));
 }
 
 // MFC's RemoveAt, inline, on the cameras' array
-static __forceinline void remove_camera(int index)
+static inline void remove_camera(int index)
 {
     int move = g_cameras.count - (index + 1);
     if (g_cameras.elements[index])
@@ -1143,7 +1137,7 @@ static __forceinline void remove_camera(int index)
 }
 
 // Two views' cameras exchanged
-extern "C" void __stdcall swap_views(int one, int other_view)
+extern "C" void swap_views(int one, int other_view)
 {
     if (one < 0 || one >= 3 || other_view < 0 || other_view >= 3)
         return;
@@ -1179,7 +1173,7 @@ extern "C" void show_next_level()
 }
 
 // A view brought to a level: 0 if there's none like it to see
-extern "C" int __stdcall bring_view_to(Level *level, View *view, int again)
+extern "C" int bring_view_to(Level *level, View *view, int again)
 {
     if (!(open_level_bits() & 1 << level_index(level)))
         return 0;
@@ -1197,7 +1191,7 @@ extern "C" int __stdcall bring_view_to(Level *level, View *view, int again)
 }
 
 // A view's camera brought to the surface or to the tunnels
-extern "C" int __stdcall show_surface_or_tunnels(int surface, View *view, int)
+extern "C" int show_surface_or_tunnels(int surface, View *view, int)
 {
     if (g_game_state == GAME_EDITOR)
         ((MapEditor *)g_interface)->view_changes();
@@ -1247,7 +1241,7 @@ extern "C" void show_level_name()
 }
 
 // The views' levels and what's shown, as a saved game has them
-extern "C" int __stdcall read_views(Stream *stream)
+extern "C" int read_views(Stream *stream)
 {
     read_camera_records(stream);
     for (int i = 0; i < 3; i++) {
@@ -1276,7 +1270,7 @@ extern "C" int __stdcall read_views(Stream *stream)
     return 1;
 }
 
-extern "C" int __stdcall write_views(Stream *stream)
+extern "C" int write_views(Stream *stream)
 {
     write_camera_records(stream);
     int value;
@@ -1299,7 +1293,7 @@ extern "C" int __stdcall write_views(Stream *stream)
     return 1;
 }
 
-static __forceinline void close(Dialog *&slot)
+static inline void close(Dialog *&slot)
 {
     slot->close(-1);
     if (slot)
@@ -1307,7 +1301,7 @@ static __forceinline void close(Dialog *&slot)
     slot = 0;
 }
 
-static __forceinline void close_inline(Dialog *&slot)
+static inline void close_inline(Dialog *&slot)
 {
     slot->close(-1);
     if (slot && --slot->references == 0)
@@ -1316,7 +1310,7 @@ static __forceinline void close_inline(Dialog *&slot)
 }
 
 // The screen's windows closed; bit 1 keeps the game's, 0 the main menu's
-extern "C" int __stdcall close_screen_windows(int keep)
+extern "C" int close_screen_windows(int keep)
 {
     if (!(keep & 2)) {
         if (g_map_window) {
@@ -1353,7 +1347,7 @@ extern "C" int __stdcall close_screen_windows(int keep)
     return 1;
 }
 
-static __forceinline int same_place(const RECT &a, const RECT &b)
+static inline int same_place(const RECT &a, const RECT &b)
 {
     return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
 }
@@ -1363,7 +1357,7 @@ static __forceinline int same_place(const RECT &a, const RECT &b)
 // What the panels' windows' procedures do first. Message 0x113, a frame
 // gone by: they slide, and the views with them. 0x14, one has stopped: the
 // next that isn't as it should be goes
-extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id, int param)
+extern "C" int panel_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case 0x113:
@@ -1464,7 +1458,7 @@ extern "C" int __stdcall panel_message(Dialog *window, unsigned message, int id,
 
 // A text the console's or the scripts' have, in the messages' window: for good, or
 // only until the next with once set
-extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting)
+extern "C" int show_lasting_text(const WCHAR *text, int lasting)
 {
     WideText shown;
     shown.init();
@@ -1497,7 +1491,7 @@ extern "C" int __stdcall show_lasting_text(const WCHAR *text, int lasting)
 }
 
 // A level's cameras for the views, when it's the first or another there is
-extern "C" void __stdcall make_level_cameras(Level *level)
+extern "C" void make_level_cameras(Level *level)
 {
     if (g_game_state >= GAME_NONE)
         return;
@@ -1536,7 +1530,7 @@ extern "C" void __stdcall make_level_cameras(Level *level)
 }
 
 // The cameras of a level that goes: its views show another, or go too
-extern "C" void __stdcall level_closed_in_views(Level *level)
+extern "C" void level_closed_in_views(Level *level)
 {
     for (int i = 0; i < g_cameras.count; i++)
         if (g_levels[g_camera_records.elements[g_cameras.elements[i]->record_index].level_index] == level)
@@ -1571,7 +1565,7 @@ extern "C" void __stdcall level_closed_in_views(Level *level)
     }
 }
 
-static __forceinline void drop_view(View *&view)
+static inline void drop_view(View *&view)
 {
     if (view)
         view->deleting_destructor(1);
@@ -1581,7 +1575,7 @@ static __forceinline void drop_view(View *&view)
 // The views and the screen for a state of the game: 4 and up the main menu's.
 // The three views show what there is: the surface, then the level the player
 // has his part in; without a surface, the levels one after the other
-extern "C" void __stdcall set_up_views(int state, int make)
+extern "C" void set_up_views(int state, int make)
 {
     ByteText scheme;
     scheme.init();
@@ -1707,14 +1701,14 @@ extern "C" void __stdcall set_up_views(int state, int make)
 
 // --- the interface itself ----------------------------------------------------------------
 
-static __forceinline void open_file(ByteText &path, int kind, const char *name)
+static inline void open_file(ByteText &path, int kind, const char *name)
 {
     resource_name(&path, kind, g_empty_text, name);
 }
 
 // The screen for a size, made again: its cursors, its looks, its buttons and
 // its fonts from the files a scheme's file names, unless it's the scheme there is
-extern "C" int __stdcall make_game_screen(int width, int height, const char *scheme, int keep)
+extern "C" int make_game_screen(int width, int height, const char *scheme, int keep)
 {
     g_panels_shown.bits &= ~0x1800000;
     g_screen_width = width;
@@ -1786,7 +1780,7 @@ extern "C" int __stdcall make_game_screen(int width, int height, const char *sch
 }
 
 // All of it as the program starts
-static __forceinline void share(Dialog *&slot, Dialog *window)
+static inline void share(Dialog *&slot, Dialog *window)
 {
     Dialog *old = slot;
     slot = window;
@@ -1881,12 +1875,12 @@ void InterfaceHolder::destruct()
 }
 
 // The console's GameInterface.Create and .Ground
-extern "C" void __stdcall create_game_screen(const char *scheme)
+extern "C" void create_game_screen(const char *scheme)
 {
     make_game_screen(g_screen_width, g_screen_height, scheme, 0);
 }
 
-extern "C" void __stdcall show_surface(int surface)
+extern "C" void show_surface(int surface)
 {
     if (current_view())
         show_surface_or_tunnels(surface, current_view(), 0);
@@ -1895,7 +1889,7 @@ extern "C" void __stdcall show_surface(int surface)
 // --- the mouse and the keys ----------------------------------------------------------------
 
 // The view at a point with no window over it, or -1
-static __forceinline int view_at(int x, int y)
+static inline int view_at(int x, int y)
 {
     int i;
     for (i = 2; i >= 0; i--) {
@@ -1911,7 +1905,7 @@ static __forceinline int view_at(int x, int y)
 }
 
 // How far into the eighth of the screen by an edge the mouse is: -1 to 1
-static __forceinline KeptFloat at_edge(int &at, int size)
+static inline KeptFloat at_edge(int &at, int size)
 {
     if (at <= 0) {
         at = 0;
@@ -1929,11 +1923,10 @@ static __forceinline KeptFloat at_edge(int &at, int size)
     return 1.0f;
 }
 
-static __forceinline KeptFloat size_of(KeptFloat value) { return value < 0.0f ? -value : value; }
+static inline KeptFloat size_of(KeptFloat value) { return value < 0.0f ? -value : value; }
 
 // What a key turns, tilts and zooms a view by in a frame; and what isn't done
 // in one that isn't counted
-#ifdef PORT
 bool moon_mission_window_ticks();       // src/missionwindow.cpp
 #define KEY_STEP (g_key_scroll_speed * moon_frame_share)
 #define IF_COUNTED(call) (!moon_is_between && call)
@@ -1943,16 +1936,11 @@ static void keep_mouse_on_screen()
     g_mouse_position = max(0, min(g_mouse_position, g_screen_width * 8));
     g_mouse_position_y = max(0, min(g_mouse_position_y, g_screen_height * 8));
 }
-#else
-#define KEY_STEP g_key_scroll_speed
-#define IF_COUNTED(call) call
-#endif
 
 // A frame gone by: the mouse and the commands' keys move, turn and zoom the
 // views' cameras. The mouse stays where it was while it turns one
-extern "C" void __stdcall tick_view_controls(int ticks)
+extern "C" void tick_view_controls(int ticks)
 {
-#ifdef PORT
     if (moon_is_between && moon_mission_window_ticks()) {
         // (what turns the globe is taken off the mouse's way in the counted ones)
         if (!(g_mouse_buttons & MK_RBUTTON))
@@ -1960,7 +1948,6 @@ extern "C" void __stdcall tick_view_controls(int ticks)
         keep_mouse_on_screen();
         return;
     }
-#endif
     tick_input(ticks);
     int wheel = g_mouse_wheel;
     BYTE buttons = g_mouse_buttons;
@@ -1968,13 +1955,11 @@ extern "C" void __stdcall tick_view_controls(int ticks)
     int y = g_mouse_position_y / 8;
     g_view_cursor = 0x24;
     if (IF_COUNTED(tick_mission_window())) {
-#ifdef PORT
         if (moon_is_smooth()) {
             keep_mouse_on_screen();
             tick_windows(ticks);
             return;
         }
-#endif
         int column = g_mouse_position / 8;
         int row = g_mouse_position_y / 8;
         if (column < 0)
@@ -2059,7 +2044,6 @@ extern "C" void __stdcall tick_view_controls(int ticks)
                 turn_view(g_view_index, KEY_STEP);
         }
     }
-#ifdef PORT
     // Eighths of a pixel are kept: the more often the mouse is read, the more
     // of its way they are
     if (!moon_is_smooth() || y != g_mouse_position_y / 8)
@@ -2069,11 +2053,6 @@ extern "C" void __stdcall tick_view_controls(int ticks)
     g_mouse_wheel = wheel;
     if (moon_is_between)
         return;                         // what follows goes by the counted frames
-#else
-    g_mouse_position_y = y * 8;
-    g_mouse_position = x * 8;
-    g_mouse_wheel = wheel;
-#endif
     if ((unsigned)g_frame_count % g_message_ticks == 0)
         drop_oldest_message();
     if (g_menu_music_ticks && --g_menu_music_ticks == 0)
@@ -2084,7 +2063,7 @@ extern "C" void __stdcall tick_view_controls(int ticks)
 }
 
 // Where the mouse is on the map, made the first time (0xffff over none)
-static __forceinline const Position &mouse_tile()
+static inline const Position &mouse_tile()
 {
     if (!(g_mouse_tile_guard & 1)) {
         g_mouse_tile_guard |= 1;
@@ -2159,7 +2138,7 @@ struct InputMessage {
     int repeat_time_or_wheel;
 };
 
-extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *event, BYTE keys)
+extern "C" int mouse_message(unsigned message, const InputMessage *event, BYTE keys)
 {
     if (!(~g_panels_shown.bits & 0x800000))
         return 0;
@@ -2303,7 +2282,7 @@ extern "C" int __stdcall mouse_message(unsigned message, const InputMessage *eve
 // --- the line for the console and the other players ----------------------------------------
 
 // Whether a line can go to a player: another one, a person who's still in
-static __forceinline int can_be_told(int player, WORD own)
+static inline int can_be_told(int player, WORD own)
 {
     return player != own && g_players[player] && g_players[player]->control != PLAYER_COMPUTER
         && g_players[player]->part_in(0)->get_ai()->features & 1;
@@ -2312,7 +2291,7 @@ static __forceinline int can_be_told(int player, WORD own)
 // Whom a line goes to, by a number: 0 all, 1 the allies, 2 those not hostile
 // either, from 3 one player. Gives their bits, and the game's text for them; 0
 // if there's none
-static __forceinline const char *told(int choice, WORD *to, Player *own_player, WORD own)
+static inline const char *told(int choice, WORD *to, Player *own_player, WORD own)
 {
     int i;
     *to = 0;
@@ -2345,8 +2324,8 @@ static __forceinline const char *told(int choice, WORD *to, Player *own_player, 
 
 // The next choice, or the one before, that there is anybody for: its text, and
 // its number and players; empty if there's none
-extern "C" WideText *__stdcall choose_next_told(WideText *out, int *choice, WORD *to,
-                                                int forward)
+extern "C" WideText *choose_next_told(WideText *out, int *choice, WORD *to,
+                                      int forward)
 {
     WideText text;
     text.init();
@@ -2398,7 +2377,7 @@ extern "C" WideText *__stdcall choose_next_told(WideText *out, int *choice, WORD
 }
 
 // Whom the line goes to chosen again
-static __forceinline void choose_told(int forward)
+static inline void choose_told(int forward)
 {
     WideText made;
     g_told_name.ref(choose_next_told(&made, &g_told_index, &g_told_players, forward));
@@ -2407,7 +2386,7 @@ static __forceinline void choose_told(int forward)
 
 // Whom the line goes to, left in the window; and the place that's left,
 // in rect. ask: rect isn't the window's own yet
-static __forceinline void show_told(Dialog *window, RECT &rect, int ask)
+static inline void show_told(Dialog *window, RECT &rect, int ask)
 {
     SIZE size = measure_text(g_told_name.buffer->text, 0x40,
                              first_font(g_looks[50]), -1, 0);
@@ -2422,7 +2401,7 @@ static __forceinline void show_told(Dialog *window, RECT &rect, int ask)
 }
 
 // And the line to type in, with the keys
-static __forceinline void show_typed(Dialog *window, const RECT &rect)
+static inline void show_typed(Dialog *window, const RECT &rect)
 {
     EditControl *line = (EditControl *)allocate_cleared(sizeof *line);
     line = line ? line->construct() : 0;
@@ -2434,7 +2413,7 @@ static __forceinline void show_typed(Dialog *window, const RECT &rect)
 
 // The line's window: made, the keys that choose whom it goes to in a game with
 // others (up, down), and the line typed: sent, or a command of the console's
-extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int console_line_procedure(Dialog *window, unsigned message, int id, int param)
 {
     if (!(g_told_name_static & 1)) {
         g_told_name_static |= 1;
@@ -2513,7 +2492,7 @@ extern "C" int __stdcall console_line_procedure(Dialog *window, unsigned message
     return result;
 }
 
-extern "C" void __cdecl free_told()
+extern "C" void free_told()
 {
     g_told_name.destroy();
 }

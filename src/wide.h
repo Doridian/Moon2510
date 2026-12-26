@@ -1,5 +1,4 @@
-// The interface on a screen wider than 4:3. Not the original's: off unless
-// asked for (run.py start --hook --wide), always on in the port.
+// The interface on a screen wider than 4:3. Not the original's.
 //
 // The looks' file gives the interface a scale across and one down, for the
 // screen it was made for (4:3), and read_looks_file multiplies them by the
@@ -14,7 +13,7 @@
 #ifndef WIDE_H
 #define WIDE_H
 
-__forceinline float interface_width(float width, float height)
+inline float interface_width(float width, float height)
 {
     float most = height * 4.0f / 3.0f;
     return width > most ? most : width;

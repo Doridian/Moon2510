@@ -21,25 +21,23 @@
 #include "port.h"
 #include "options.h"
 #include "state.h"
-#ifdef PORT
 #include "wide.h"
 #include "../port/runtime/smooth.h"
-#endif
 
-extern "C" int __stdcall start_graphics_device(int device, HWND window);  // the backend started,
-extern "C" void __stdcall stop_graphics_device(int window);         // and let go of
-extern "C" int __stdcall use_view(int view);        // the current one
-extern "C" void __stdcall set_distance_follows_slope(int set);  // the view's level is drawn, or not
-extern "C" void __stdcall choose_vertex_lighting(int how);  // how the vertices are lit
+extern "C" int start_graphics_device(int device, HWND window);            // the backend started,
+extern "C" void stop_graphics_device(int window);                   // and let go of
+extern "C" int use_view(int view);                  // the current one
+extern "C" void set_distance_follows_slope(int set);            // the view's level is drawn, or not
+extern "C" void choose_vertex_lighting(int how);            // how the vertices are lit
 extern "C" void measure_picture_edges();            // a picture taken, if one was asked for
 extern "C" void save_film_picture();                // the frames' times
 extern "C" void drop_unused_textures();
 extern "C" void count_frame();
 extern "C" void draw_interface();                   // the current view, and the windows over it
 extern "C" int mouse_over_map();                    // the windows' cursor,
-extern "C" int __stdcall cursor_over_map(MapObject *object, int x, int y);      // and the view's
+extern "C" int cursor_over_map(MapObject *object, int x, int y);                // and the view's
 extern "C" int is_paused();                         // whether the game is paused
-extern "C" void __stdcall set_game_state(int state);
+extern "C" void set_game_state(int state);
 extern "C" void FUN_004ede90();
 extern "C" void draw_falling_rain();
 extern "C" void draw_falling_snow();
@@ -132,7 +130,7 @@ extern "C" int g_damaged_selection_ticks;
 
 #define COUNT(array) (sizeof(array) / sizeof(*(array)))
 
-__forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
+inline void set_mesh(Mesh *&slot, Mesh *mesh)
 {
     if (slot)
         slot->release_reference();
@@ -146,7 +144,7 @@ __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
 // --- the start and the end ---------------------------------------------------------------
 
 // The light, the sun, the fog, the rain and the snow in each of the six parts of a day
-static __forceinline void set_climates()
+static inline void set_climates()
 {
     static const float light[PARTS][3] = {
         { 0.05f, 0.05f, 0.05f }, { 0.05f, 0.05f, 0.05f }, { 0.25f, 0.25f, 0.25f },
@@ -197,7 +195,7 @@ static __forceinline void set_climates()
 }
 
 // The renderer started on a device, over the window. 0 if it can't be
-extern "C" int __stdcall start_renderer(int device, HWND window)
+extern "C" int start_renderer(int device, HWND window)
 {
     if (!start_graphics_device(device, window))
         return 0;
@@ -240,7 +238,7 @@ extern "C" int __stdcall start_renderer(int device, HWND window)
 }
 
 // Let go of, the window too if asked
-extern "C" void __stdcall stop_renderer(int window)
+extern "C" void stop_renderer(int window)
 {
     set_texture(g_cursors_texture, 0);
     stop_graphics_device(window);
@@ -262,7 +260,7 @@ extern "C" void __stdcall stop_renderer(int window)
 }
 
 template <class T>
-__forceinline void release(T *&slot)
+inline void release(T *&slot)
 {
     if (slot)
         slot->Release();
@@ -281,7 +279,7 @@ void ShownFilm::close()
 }
 
 // The cursors' file; 0 if there's none
-extern "C" int __stdcall load_cursors(const char *file)
+extern "C" int load_cursors(const char *file)
 {
     Texture *texture = find_texture(file);
     set_texture(g_cursors_texture, texture);
@@ -289,7 +287,7 @@ extern "C" int __stdcall load_cursors(const char *file)
 }
 
 // The name of a movie to show, set, and given
-extern "C" void __stdcall set_movie(const char *name)
+extern "C" void set_movie(const char *name)
 {
     g_film_to_show.assign(name);
 }
@@ -302,7 +300,7 @@ extern "C" ByteText *next_movie()
 // --- the players' banners ----------------------------------------------------------------
 
 // A player's banner made black
-extern "C" void __stdcall clear_banner(Player *player)
+extern "C" void clear_banner(Player *player)
 {
     int colour = player->colour;
     if (g_banner_texture) {
@@ -312,7 +310,7 @@ extern "C" void __stdcall clear_banner(Player *player)
 }
 
 // A colour's banner from a texture's file
-extern "C" void __stdcall load_banner(ByteText *name, int colour)
+extern "C" void load_banner(ByteText *name, int colour)
 {
     Texture *texture = find_texture(name->chars());
     if (texture) {
@@ -329,14 +327,14 @@ extern "C" void __stdcall load_banner(ByteText *name, int colour)
 // The texts of the resources with the banners' directory and files
 #define TEXT_BANNERS 0x1000
 
-static __forceinline void load_text(ByteText &out, unsigned id)
+static inline void load_text(ByteText &out, unsigned id)
 {
     char text[256];
     unsigned length = LoadStringA(g_instance, id, text, 255);
     out.make(text, length);
 }
 
-static __forceinline void banner_file(ByteText &file, unsigned id)
+static inline void banner_file(ByteText &file, unsigned id)
 {
     ByteText directory, name, path;
     load_text(directory, TEXT_BANNERS);
@@ -349,7 +347,7 @@ static __forceinline void banner_file(ByteText &file, unsigned id)
 }
 
 // A player's banner its race's
-extern "C" void __stdcall set_race_banner(Player *player)
+extern "C" void set_race_banner(Player *player)
 {
     int colour = player->colour;
     ByteText file;
@@ -378,7 +376,7 @@ extern "C" void __stdcall set_race_banner(Player *player)
 
 // The screen under the mouse shown large, at the top; right, below: of which
 // pixels, from the mouse; at: where. Its texture is the caller's to let go of
-static __forceinline Texture *draw_zoomed(int below, int lines, float at)
+static inline Texture *draw_zoomed(int below, int lines, float at)
 {
     int x = (int)g_mouse_screen_x;
     int y = (int)g_mouse_screen_y + below;
@@ -407,7 +405,7 @@ static __forceinline Texture *draw_zoomed(int below, int lines, float at)
 // One of the cursors' images drawn, its point at x and y: the .tex says
 // where that is in it, how many ticks each of its four quarters is shown for,
 // and whether they go back and forth. once: only once, by the game's own count
-extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float height, int cursor, int once)
+extern "C" void draw_cursor_image(float x, float y, float width, float height, int cursor, int once)
 {
     g_cursors_texture->use(cursor, 0x1000);
     const TextureImage *image = &g_cursors_texture->texture_images.elements[cursor];
@@ -462,7 +460,7 @@ extern "C" void __stdcall draw_cursor_image(float x, float y, float width, float
 #define VIEW_CURSORS 0x24               // the numbers from here on: the view's to choose
 
 // The cursor drawn: up to four images over each other, a byte each
-extern "C" void __stdcall draw_cursor(MapObject *object)
+extern "C" void draw_cursor(MapObject *object)
 {
     int x = g_tile_under_mouse_x;
     int y = g_tile_under_mouse_y;
@@ -473,12 +471,10 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
         g_interface->close_building_tip();
     float width = g_half_screen_width * 0.1f;
     float height = g_projection_scale_y * -0.1f;
-#ifdef PORT
     // A tenth of half the screen's width: on a wide one as on 4:3 of its height
     float most = interface_width((float)g_screen_width_float, (float)g_screen_height_float) * 0.05f;
     width = most;
     height = height < 0 ? -most : most;
-#endif
     if (g_cursor_size)
         width = height = (float)g_cursor_size;
     g_mouse_screen_x = (float)(g_mouse_position / 8);
@@ -507,7 +503,7 @@ extern "C" void __stdcall draw_cursor(MapObject *object)
 
 #define LOGO_PART 192                   // the logo: three of these across, one down
 
-__forceinline void load_texture(Texture *&slot, const char *file)
+inline void load_texture(Texture *&slot, const char *file)
 {
     if (!slot)
         set_texture(slot, find_texture(file));
@@ -548,26 +544,26 @@ extern "C" void draw_logo()
 }
 
 // A colour the fog has now, or black, as the backend takes it
-static __forceinline void fog_colour(Colour &colour, int fog)
+static inline void fog_colour(Colour &colour, int fog)
 {
     colour.set(0, 0, 0);
     if (fog)
         colour.set(g_fog_colour[0], g_fog_colour[1], g_fog_colour[2]);
 }
 
-static __forceinline void fill(const RECT &place, DWORD colour, float z)
+static inline void fill(const RECT &place, DWORD colour, float z)
 {
     g_draw_rectangle((float)(unsigned)place.left, (float)(unsigned)place.right,
                      (float)(unsigned)place.top, (float)(unsigned)place.bottom, 0, 0, 0, 0, colour, z);
 }
 
-static __forceinline float shaken(float place, float by)
+static inline float shaken(float place, float by)
 {
     return (0x80 - rand() % 0x100) * by * (1 / 2304.0f) + place;
 }
 
 // A view of the game drawn; object: what's under the mouse
-static __forceinline void draw_view(int view, int first, int current, MapObject **object)
+static inline void draw_view(int view, int first, int current, MapObject **object)
 {
     g_kept_face_count = 0;
     g_frame_number++;
@@ -685,7 +681,7 @@ static __forceinline void draw_view(int view, int first, int current, MapObject 
 
 // A frame's time kept, and how far the land is drawn made less or more by
 // the last three
-static __forceinline void keep_time(__int64 time)
+static inline void keep_time(__int64 time)
 {
     if (!g_clock_rate)
         measure_clock_rate();
@@ -709,24 +705,20 @@ static __forceinline void keep_time(__int64 time)
 }
 
 // The screen drawn. still: the time doesn't go on in it
-#ifdef PORT
 // port/platform/: whether OpenGL is this thread's. The ticks' draws too, for the
 // progress of a level a script loads, and nothing is seen of it in the original
 bool moon_draws_here();
 void moon_draw_minimap();               // the map view, for this frame (port/runtime/minimap.cpp)
-#endif
 
 // A frame: each view, the current one last, the interface over them, and the cursor; the object
 // under the mouse is found on the way. still: the weather is left as it is
-extern "C" void __stdcall draw_screen(int still)
+extern "C" void draw_screen(int still)
 {
     HWND window = g_game_window;
     if (!g_renderer_running || GetForegroundWindow() != window)
         return;
-#ifdef PORT
     if (!moon_draws_here())
         return;
-#endif
     __int64 time = game_clock();
     if (g_only_interface_drawn) {
         g_frame_number++;
@@ -790,9 +782,7 @@ extern "C" void __stdcall draw_screen(int still)
             g_blend_off();
             use_view(current);
         }
-#ifdef PORT
         moon_views_drawn();
-#endif
         for (int i = 0; i < g_textures_a_frame; i++) {
             Texture *texture = make_texture(64, 64, 1, 0, 0);
             texture->use(0, 0x1000);
@@ -800,9 +790,7 @@ extern "C" void __stdcall draw_screen(int still)
                 texture->release_reference();
         }
         g_kept_face_count = 0;
-#ifdef PORT
         moon_draw_minimap();
-#endif
         draw_interface();
         if (g_film_player.is_shown())
             g_film_player.show_frame();
@@ -855,7 +843,7 @@ extern "C" void __stdcall draw_screen(int still)
 
 // Only the interface drawn from now on, as a game is loaded, over a last
 // picture of it; progress: its window, drawn with it. Or the game again
-extern "C" void __stdcall show_only_interface(int shown, Dialog *progress)
+extern "C" void show_only_interface(int shown, Dialog *progress)
 {
     if (!shown) {
         g_cursor_drawn = 1;

@@ -25,14 +25,14 @@ extern "C" Level *g_current_level;              // the current level
 extern "C" WORD g_heights_reached[2][256][256];  // by layer, how high what's on a tile reaches
 extern "C" BYTE g_random_bytes[256];            // random numbers
 
-extern "C" int __stdcall redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
-extern "C" int __stdcall put_on_ground(Position *position);
-extern "C" void __stdcall standing_vehicle_on(int x, int y, int layer, CountedObject **out);
+extern "C" int redraw_map_tile(unsigned a, unsigned x, unsigned y, unsigned layer);
+extern "C" int put_on_ground(Position *position);
+extern "C" void standing_vehicle_on(int x, int y, int layer, CountedObject **out);
 
 // The cells of a footprint, turned, and the rectangle around them, of a
 // place (src/unitroot.cpp)
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
+extern "C" void turned_footprint_rows(unsigned bits, unsigned __int64 *rows);
+extern "C" void edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges);
 
 // --- made, saved ------------------------------------------------------------
 
@@ -152,7 +152,7 @@ int Scenery::own_is_numbered()
     return !(entry_values[0x54 / 4] & NOT_THERE);
 }
 
-static __forceinline int shown_as(const DWORD *values)
+static inline int shown_as(const DWORD *values)
 {
     switch (values[0x54 / 4] & ~NOT_THERE) {
     case 2:
@@ -216,8 +216,8 @@ int Scenery::put_bridge_part(int x, int y, int facing, WORD height, BYTE kind)
 // --- put on the map and taken off -------------------------------------------
 
 // A number from the table for a pair, and for a third
-static __forceinline BYTE RANDOM(int a, int b) { return g_random_bytes[(a * b + a + b) % 256]; }
-static __forceinline BYTE RANDOM_3(int a, int b, int c)
+static inline BYTE RANDOM(int a, int b) { return g_random_bytes[(a * b + a + b) % 256]; }
+static inline BYTE RANDOM_3(int a, int b, int c)
 {
     return g_random_bytes[(a * b * c + a * b + a * c + b * c + a + b + c) % 255];
 }
@@ -290,7 +290,7 @@ int Scenery::put_on_map(int x, int y, unsigned layer, int facing, int a)
 }
 
 // The kind of ground a vehicle is on: 15 a tunnel, 0 a dug one
-static __forceinline int ground_at(int x, int y, unsigned layer)
+static inline int ground_at(int x, int y, unsigned layer)
 {
     const DWORD &tile = g_tiles[y][x];
     if (layer)
@@ -343,7 +343,7 @@ void Scenery::own_leave_map(int a)
 }
 
 // A tile's height as the bridges have it, the ground's or the water's
-static __forceinline int surface(int x, int y)
+static inline int surface(int x, int y)
 {
     int water = g_water_height[y][x] & 0x1fff;
     int ground = g_ground_height[y][x];
@@ -351,7 +351,7 @@ static __forceinline int surface(int x, int y)
 }
 
 // The rectangle around a tile, to be shown again
-static __forceinline void show_around(int x, int y)
+static inline void show_around(int x, int y)
 {
     RECT around;
     around.left = x - 1;
@@ -403,7 +403,7 @@ void Scenery::mark_broken_bridge_tile(int what, int x, int y, int facing)
 }
 
 // The height of a cell of a mesh's footprint, turned
-static __forceinline WORD cell_height(const Mesh *mesh, int turned, int column, int row)
+static inline WORD cell_height(const Mesh *mesh, int turned, int column, int row)
 {
     switch (turned) {
     default:
@@ -554,10 +554,10 @@ MapObject *Scenery::own_leave_remains(int amount, int kinds)
 
 // --- its mesh's slots -------------------------------------------------------
 
-static __forceinline int size(int value) { return value < 0 ? -value : value; }
+static inline int size(int value) { return value < 0 ? -value : value; }
 
 // How far, the shorter side counted half
-static __forceinline int distance(int across, int down)
+static inline int distance(int across, int down)
 {
     return across < down ? across / 2 + down : down / 2 + across;
 }
@@ -616,7 +616,7 @@ extern "C" const int g_wall_piece_turns[16];
 extern "C" const BYTE g_wall_piece_sides[4][6];
 
 // The cells of the grid, 4 tiles wide, a tile and those beside it are in
-static __forceinline void cells_around(int tile, int first, int end, int &from, int &to)
+static inline void cells_around(int tile, int first, int end, int &from, int &to)
 {
     if ((tile & 3) == 0) {
         from = (tile >> 2) - 1;
@@ -636,7 +636,7 @@ static __forceinline void cells_around(int tile, int first, int end, int &from, 
 struct Tile {
     WORD x, y;
 
-    __forceinline Tile(const Position &position)
+    inline Tile(const Position &position)
     {
         x = position.x;
         y = position.y;
@@ -646,7 +646,7 @@ struct Tile {
 };
 
 // The sides there are walls at beside a tile
-extern "C" BYTE __stdcall wall_sides_beside(int x, int y)
+extern "C" BYTE wall_sides_beside(int x, int y)
 {
     MapObject *object = 0;
     BYTE sides = 0;
@@ -690,8 +690,8 @@ extern "C" BYTE __stdcall wall_sides_beside(int x, int y)
 
 // For one about to be built: the piece a wall is at a tile, joining the walls
 // beside it and the next one (-1 for none), and how it's turned
-extern "C" void __stdcall find_wall_piece(int entry, int x, int y, int next_x, int next_y,
-                                          int *piece, int *facing)
+extern "C" void find_wall_piece(int entry, int x, int y, int next_x, int next_y,
+                                int *piece, int *facing)
 {
     if (!(entry_values(entry)[0x54 / 4].word & WALL)) {
         *piece = 0;
@@ -824,7 +824,7 @@ int Scenery::is_docking_place(const Position *place, int on, int *facing, int *h
 }
 
 // The place at a tile, put together
-static __forceinline void place_at(Position *place, int x, int y, const WORD &height)
+static inline void place_at(Position *place, int x, int y, const WORD &height)
 {
     place->x = x << 8;
     place->y = y << 8;

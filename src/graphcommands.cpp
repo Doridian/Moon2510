@@ -10,11 +10,11 @@
 
 // The one that's let go of by the destructor out of line
 struct Registered : public ConsoleEntry {
-    __forceinline ~Registered() { destruct_called(); }
+    inline ~Registered() { destruct_called(); }
 };
 
 // How the console takes a function that's given an object with the text
-typedef int (__stdcall *ObjectHandler)(ConsoleValue);
+typedef int (*ObjectHandler)(ConsoleValue);
 
 // Whether each function's were registered. Those that start with TRUE let go
 // of the first as of the others, before the next; without it it's kept to the end
@@ -61,18 +61,18 @@ extern "C" int g_console_shown;
 extern "C" int g_shows_reloading;
 extern "C" int g_textures_on;
 
-extern "C" int __stdcall follow_command();
-extern "C" int __stdcall follow_alpha_command();
-extern "C" int __stdcall look_at_command(const char *text);
-extern "C" int __stdcall delayed_look_at_command(const char *text);
-extern "C" int __stdcall save_screen_picture();
-extern "C" int __stdcall graph_ambient_command(const char *text);
-extern "C" int __stdcall graph_diffuse_command(const char *text);
-extern "C" void __stdcall graph_set_gamma_command(const char *text);
-extern "C" int __stdcall graph_tunnels_test_command();
-extern "C" void __stdcall clear_console();
-extern "C" int __stdcall read_colour(Colour *color, const char *text);
-extern "C" int __stdcall parse_colour(LightColour *color, const char *text);
+extern "C" int follow_command();
+extern "C" int follow_alpha_command();
+extern "C" int look_at_command(const char *text);
+extern "C" int delayed_look_at_command(const char *text);
+extern "C" int save_screen_picture();
+extern "C" int graph_ambient_command(const char *text);
+extern "C" int graph_diffuse_command(const char *text);
+extern "C" void graph_set_gamma_command(const char *text);
+extern "C" int graph_tunnels_test_command();
+extern "C" void clear_console();
+extern "C" int read_colour(Colour *color, const char *text);
+extern "C" int parse_colour(LightColour *color, const char *text);
 
 // The cameras'
 extern "C" void add_camera_settings()
@@ -212,7 +212,7 @@ extern "C" void add_terrain_commands()
             ->limits(0.0f, 1000.0f)->add()
             && Command().add_int_function("Graph.Tunnels.Test", graph_tunnels_test_command)->add()
             && Command().add_int_function("Graph.Tunnels.Reload",
-                                          (int (__stdcall *)())LoadTunnelsAtd)->add()
+                                          (int (*)())LoadTunnelsAtd)->add()
             && Command().add_float("Graph.DrawDistance", g_draw_distance)
             ->limits(0.0f, 1000.0f)->add()
             && Command().add_int("Graph.Fog.Smooth", g_fog_is_smooth)
@@ -249,7 +249,7 @@ extern "C" void start_terrain_commands()
 
 // Red, green and blue; and an alpha with them, 1 if there's none: whether it
 // was such a text
-extern "C" int __stdcall parse_colour(LightColour *color, const char *text)
+extern "C" int parse_colour(LightColour *color, const char *text)
 {
     float red, green, blue;
     if (sscanf(text, "%f,%f,%f", &red, &green, &blue) != 3)
@@ -260,7 +260,7 @@ extern "C" int __stdcall parse_colour(LightColour *color, const char *text)
     return 1;
 }
 
-extern "C" int __stdcall read_colour(Colour *color, const char *text)
+extern "C" int read_colour(Colour *color, const char *text)
 {
     float red, green, blue, alpha;
     int count = sscanf(text, "%f,%f,%f,%f", &red, &green, &blue, &alpha);

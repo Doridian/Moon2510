@@ -20,6 +20,8 @@ enum class ClockMode {
 };
 
 void clock_mode(ClockMode mode);
+void clock_speed(int times);            // the machine's clock runs so many times as fast, and waits are as much
+                                        // shorter: for the harness, before anything has asked for the time
 int64_t clock_now();                    // since the program started, never backwards
 uint32_t clock_milliseconds();
 void clock_step(int64_t counts);        // nothing if the clock is Real

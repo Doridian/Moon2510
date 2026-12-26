@@ -26,10 +26,10 @@ extern "C" DWORD g_cell_tiles[256][256];
 extern "C" BYTE g_cell_darkness[GRID_WIDTH][GRID_WIDTH];
 
 // The loading window's bar moved on by a step (src/playersave.cpp)
-extern "C" void __stdcall show_loading_step(int step);
-extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
-extern "C" void __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall ground_height_at(int x, int y);  // the ground's height
+extern "C" void show_loading_step(int step);
+extern "C" int ground_changed_in(Level *level, RECT tiles, int layer);
+extern "C" void redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int ground_height_at(int x, int y);            // the ground's height
 
 enum { NAME_LND = 0x1301 };
 
@@ -37,8 +37,8 @@ enum { NAME_LND = 0x1301 };
 
 // A land's file opened by its name, up to its grids; its tile set is the
 // level's already
-static __forceinline bool open_land(ObjectStream &land, const char *name, const GUID *id,
-                                    unsigned &magic)
+static inline bool open_land(ObjectStream &land, const char *name, const GUID *id,
+                             unsigned &magic)
 {
     IndexedFile *file = (IndexedFile *)allocate_cleared(sizeof(IndexedFile));
     land.construct_on(file ? file->construct_opened(
@@ -217,7 +217,7 @@ void Level::finish_loading()
 }
 
 // A tile nobody can go to
-static __forceinline void wall_off(int x, int y)
+static inline void wall_off(int x, int y)
 {
     g_heights_reached[0][y][x] = 0x1fff;
     g_tiles[y][x] = 0xff;
@@ -261,10 +261,8 @@ int Level::work_out_tiles(int bits)
         // rows of a wide level go past its end, in the original into the
         // grid that's just been cleared
         for (y = edges.top; y < edges.bottom; y++) {
-#ifdef PORT
             if (y * 128 + edges.right > (int)sizeof g_tile_nibbles)
                 break;
-#endif
             memset(&g_tile_nibbles[y][edges.left], 0, edges.right - edges.left);
         }
         for (y = edges.top; y < edges.bottom; y++)

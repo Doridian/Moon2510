@@ -9,9 +9,7 @@
 #include "meshpicture.h"
 #include "names.h"
 #include "renderer.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 
 extern "C" int g_nearer_is_smaller;
 extern "C" int g_view_index;           // the current view, below 0 for the interface's
@@ -20,7 +18,7 @@ extern "C" DWORD g_frame_count;         // the interface's
 extern "C" const float g_pi;            // pi
 
 // A place filled with a colour, as far as it can be
-static __forceinline void fill(float left, float right, float top, float bottom, DWORD color)
+static inline void fill(float left, float right, float top, float bottom, DWORD color)
 {
     if (g_nearer_is_smaller) {
         g_test_depth(0);
@@ -33,7 +31,7 @@ static __forceinline void fill(float left, float right, float top, float bottom,
 }
 
 // A mesh's reference set
-__forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
+inline void set_mesh(Mesh *&slot, Mesh *mesh)
 {
     Mesh *old = slot;
     slot = mesh;
@@ -43,7 +41,7 @@ __forceinline void set_mesh(Mesh *&slot, Mesh *mesh)
         old->release_reference();
 }
 
-__forceinline void HeldButtonMesh::set(ButtonMesh *mesh)
+inline void HeldButtonMesh::set(ButtonMesh *mesh)
 {
     ButtonMesh *old = this->mesh;
     this->mesh = mesh;
@@ -55,7 +53,7 @@ __forceinline void HeldButtonMesh::set(ButtonMesh *mesh)
 
 // --- the meshes by their number ----------------------------------------------------------
 
-__forceinline ControlTable::Entry *ControlTable::entry(unsigned number, unsigned &bucket) const
+inline ControlTable::Entry *ControlTable::entry(unsigned number, unsigned &bucket) const
 {
     bucket = (number >> 4) % bucket_count;
     if (!buckets)
@@ -67,7 +65,7 @@ __forceinline ControlTable::Entry *ControlTable::entry(unsigned number, unsigned
 }
 
 // MFC's Lookup: held, or 0
-__forceinline ButtonMesh *ControlTable::lookup(unsigned number) const
+inline ButtonMesh *ControlTable::lookup(unsigned number) const
 {
     ButtonMesh *mesh = 0;
     if (buckets)
@@ -82,7 +80,7 @@ __forceinline ButtonMesh *ControlTable::lookup(unsigned number) const
 }
 
 // MFC's NewAssoc
-__forceinline ControlTable::Entry *ControlTable::new_entry()
+inline ControlTable::Entry *ControlTable::new_entry()
 {
     if (!free_entries) {
         Entry *entry = (Entry *)(add_pool_block(&blocks, block_size, sizeof(Entry)) + 1);
@@ -101,7 +99,7 @@ __forceinline ControlTable::Entry *ControlTable::new_entry()
 }
 
 // MFC's operator []
-__forceinline HeldButtonMesh &ControlTable::at(unsigned number)
+inline HeldButtonMesh &ControlTable::at(unsigned number)
 {
     unsigned bucket;
     Entry *entry;
@@ -122,7 +120,7 @@ __forceinline HeldButtonMesh &ControlTable::at(unsigned number)
 }
 
 // MFC's RemoveAll
-__forceinline void ControlTable::remove_all()
+inline void ControlTable::remove_all()
 {
     if (buckets)
         for (unsigned i = 0; i < bucket_count; i++)
@@ -161,7 +159,7 @@ ControlTable *ControlTable::own_deleting_destructor(unsigned flags)
 }
 
 // MFC's RemoveKey
-__forceinline void ControlTable::remove(unsigned number)
+inline void ControlTable::remove(unsigned number)
 {
     if (!buckets)
         return;
@@ -380,16 +378,10 @@ void MeshButton::get_turn(float *about_x, float *about_y, float *about_z)
     *about_y = turn[1];
     *about_z = turn[2];
     if (control_flags & 0x100000) {
-#ifdef PORT
         double ticks = g_world_tick + (double)moon_tick_part();
         *about_x *= ticks;
         *about_y *= ticks;
         *about_z *= ticks;
-#else
-        *about_x *= g_world_tick;
-        *about_y *= g_world_tick;
-        *about_z *= g_world_tick;
-#endif
     }
 }
 

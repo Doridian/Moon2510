@@ -15,7 +15,7 @@
 #define LINE_SIZE 260
 
 // The line without what's before and after its text
-static __forceinline void trim(char *line)
+static inline void trim(char *line)
 {
     while (*line) {
         if (line[strlen(line) - 1] > ' ')
@@ -32,7 +32,7 @@ static __forceinline void trim(char *line)
     }
 }
 
-static __forceinline void read_line(IndexedFile *file, char *line)
+static inline void read_line(IndexedFile *file, char *line)
 {
     file->read_source_line(line, LINE_SIZE, 4, 0);
     trim(line);
@@ -42,8 +42,8 @@ static __forceinline void read_line(IndexedFile *file, char *line)
 // looked at
 #define NAME_LENGTH 7
 
-extern "C" int __stdcall read_colour_table(IndexedFile *file, char *line, const char *all,
-                                           const char *one, float table[PARTS][3])
+extern "C" int read_colour_table(IndexedFile *file, char *line, const char *all,
+                                 const char *one, float table[PARTS][3])
 {
     int part = 0;
     if (atoi(line + strlen(all) + 1) == PARTS) {
@@ -70,8 +70,8 @@ extern "C" int __stdcall read_colour_table(IndexedFile *file, char *line, const 
     return part == PARTS;
 }
 
-extern "C" int __stdcall read_fog_table(IndexedFile *file, char *line, const char *all,
-                                        const char *one, float *first, float *second, float *third)
+extern "C" int read_fog_table(IndexedFile *file, char *line, const char *all,
+                              const char *one, float *first, float *second, float *third)
 {
     int part = 0;
     if (atoi(line + strlen(all) + 1) == PARTS) {
@@ -102,8 +102,8 @@ extern "C" int __stdcall read_fog_table(IndexedFile *file, char *line, const cha
 // that these tables always stay as they are. And it gives up inside the first of them,
 // whose end load_terrain_look then takes for the file's: nothing after it counts. The
 // port reads all four numbers, unless it's to look as the original does.
-extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const char *all,
-                                          const char *one, float table[PARTS][4])
+extern "C" int read_light_table(IndexedFile *file, char *line, const char *all,
+                                const char *one, float table[PARTS][4])
 {
     int part = 0;
     if (atoi(line + strlen(all) + 1) == PARTS) {
@@ -115,10 +115,8 @@ extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const c
                     float red, green, blue, alpha;
                     // Not in the call itself, which compilers warn of
                     const char *format = "%f,%f,%f";
-#ifdef PORT
                     if (!original_look())
                         format = "%f,%f,%f,%f";
-#endif
                     if (sscanf(line + strlen(one) + 1, format, &red, &green, &blue, &alpha) != 4)
                         break;
                     table[part][0] = red;
@@ -137,14 +135,14 @@ extern "C" int __stdcall read_light_table(IndexedFile *file, char *line, const c
     return part == PARTS;
 }
 
-static __forceinline void set3(float table[PARTS][3], int part, float red, float green, float blue)
+static inline void set3(float table[PARTS][3], int part, float red, float green, float blue)
 {
     table[part][0] = red;
     table[part][1] = green;
     table[part][2] = blue;
 }
 
-static __forceinline void set4(float table[PARTS][4], int part, float grey, float alpha)
+static inline void set4(float table[PARTS][4], int part, float grey, float alpha)
 {
     table[part][0] = grey;
     table[part][1] = grey;
@@ -152,7 +150,7 @@ static __forceinline void set4(float table[PARTS][4], int part, float grey, floa
     table[part][3] = alpha;
 }
 
-static __forceinline void set_fog(int part, float first, float second, float third)
+static inline void set_fog(int part, float first, float second, float third)
 {
     g_fog_a[part] = first;
     g_fog_b[part] = second;
@@ -162,7 +160,7 @@ static __forceinline void set_fog(int part, float first, float second, float thi
 #define IS(line, name) (_strnicmp(line, name, sizeof(name) - 1) == 0)
 
 // What follows a setting's name, moved to the line's start
-static __forceinline void take_name(char *line, int length)
+static inline void take_name(char *line, int length)
 {
     char *c = line + length;
     do
@@ -178,7 +176,7 @@ static __forceinline void take_name(char *line, int length)
     }
 }
 
-extern "C" int __stdcall load_terrain_look(const char *tiles)
+extern "C" int load_terrain_look(const char *tiles)
 {
     if (!load_terrain_textures(tiles))
         return 0;

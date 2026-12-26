@@ -12,15 +12,16 @@
 #include "player.h"
 #include "objectkind.h"
 #include "researchlists.h"
+#include "../port/runtime/fixes.h"
 
 // An entry's values, by its id
-static __forceinline const ParameterValue *values(int id)
+static inline const ParameterValue *values(int id)
 {
     return g_parameters.groups.elements[id >> 16].entries[id & 0xffff].values;
 }
 
 // Whether a string is the text, inline (its operator ==)
-static __forceinline int is_text(const WideText &string, const WCHAR *text)
+static inline int is_text(const WideText &string, const WCHAR *text)
 {
     if (lstrlenW(text) != string.buffer->length)
         return 0;
@@ -28,17 +29,17 @@ static __forceinline int is_text(const WideText &string, const WCHAR *text)
 }
 
 // The order of the sorted arrays (is_less)
-extern "C" int __stdcall is_less(const int *element, int value);
+extern "C" int is_less(const int *element, int value);
 
 // A sorted array's constructor, inline but for its base's
-static __forceinline void construct(SortedNumberArray &array)
+static inline void construct(SortedNumberArray &array)
 {
     array.construct(is_less);
     set_vftable(&array, &SortedNumberArray::vftable);
 }
 
 // What a part holds in its own first place, or 0
-static __forceinline MapObject *held(MapObject *part)
+static inline MapObject *held(MapObject *part)
 {
     return (MapObject *)part->child(0);
 }
@@ -317,7 +318,7 @@ void ProductionRecordArray::set_size(int size, int grow, int release)
     array_set_size(this, size, grow, release);
 }
 
-__forceinline void ProductionRecordArray::destruct()
+inline void ProductionRecordArray::destruct()
 {
     set_vftable(this, &ProductionRecordArrayBase::vftable);
     if (elements) {
@@ -440,6 +441,10 @@ void PlayerResearch::take_over_research(Player *other)
     researched_items.copy(from->researched_items);
     open_items.copy(from->open_items);
     held_back_open_items.copy(from->held_back_open_items);
+    if (is_mended(MEND_HELD_RESEARCH))
+        held_back_items.copy(from->held_back_items);
+    else
+    // The original's slip: those whose turn hasn't come yet aren't held back any more
     held_back_items.copy(from->held_back_open_items);
     building_entries.copy(from->building_entries);
     for (int i = 0; i < 4; i++) {
@@ -541,12 +546,12 @@ int PlayerResearch::best_chassis(int id)
 
 // Whether two masks go together: the same in bit 0, and one of the others
 // in both
-static __forceinline int fits_together(unsigned mask, unsigned other)
+static inline int fits_together(unsigned mask, unsigned other)
 {
     return !((mask ^ other) & 1) && (mask & other & ~1);
 }
 
-extern "C" int __stdcall masks_match(unsigned mask, unsigned other)
+extern "C" int masks_match(unsigned mask, unsigned other)
 {
     if ((mask ^ other) & 1)
         return 0;
@@ -745,7 +750,7 @@ void PlayerResearch::enable_research(const char *name, int enabled)
 
 // An entry of a group into an array: the first one added, a later one in the
 // place of the one before it
-static __forceinline void put_entry(SortedNumberArray &array, int id)
+static inline void put_entry(SortedNumberArray &array, int id)
 {
     int level = id & 0xffff;
     if (level) {
@@ -994,7 +999,7 @@ void PlayerResearch::bring_designs_up_to_level(ProductionRecordArray *records, u
     }
 }
 
-void __stdcall PlayerResearch::replace_by_next_level(SortedNumberArray *array, unsigned id)
+void PlayerResearch::replace_by_next_level(SortedNumberArray *array, unsigned id)
 {
     unsigned level = id & 0xffff;
     if (level != 0) {
@@ -1009,7 +1014,7 @@ void __stdcall PlayerResearch::replace_by_next_level(SortedNumberArray *array, u
 // --- the records' sums --------------------------------------------------------
 
 // Whether an id is an entry's: its group, and it in the group
-static __forceinline int is_entry(int id)
+static inline int is_entry(int id)
 {
     return id != -1 && (id >> 16) < g_parameters.groups.count &&
         (id & 0xffff) < g_parameters.groups.elements[id >> 16].entry_count;
@@ -1017,7 +1022,7 @@ static __forceinline int is_entry(int id)
 
 // Values 4 and 5 of its entry and of everything in its places added up, and
 // value 0 of its shield's
-void __stdcall PlayerResearch::add_up_costs(ProductionRecord *record)
+void PlayerResearch::add_up_costs(ProductionRecord *record)
 {
     if (!is_entry(record->product))
         return;
@@ -1046,9 +1051,9 @@ void __stdcall PlayerResearch::add_up_costs(ProductionRecord *record)
 
 // What a piece of equipment does, for a player: four numbers, each -1 for
 // nothing (not decompiled)
-extern "C" void __stdcall weapon_values_with_best(const ParameterValue *values, int *a, int *b, int *c,
-                                                  int *d,
-                                                  PlayerResearch *player);
+extern "C" void weapon_values_with_best(const ParameterValue *values, int *a, int *b, int *c,
+                                        int *d,
+                                        PlayerResearch *player);
 
 void PlayerResearch::get_record_weapon_values(const ProductionRecord *record, int *hits, int *distance,
                                               int *flying,
@@ -1110,7 +1115,7 @@ void PlayerResearch::get_record_weapon_values(const ProductionRecord *record, in
 // Which of the lists a record goes in: bits 0 to 3 its kind (1, 2 or 4, by
 // ParameterGroup::record_kind), 0x10 when it's armed (its entry's kind, or something of a
 // group of type 2 in a place), else 0x20
-unsigned __stdcall PlayerResearch::list_flags_of_record(const ProductionRecord *record)
+unsigned PlayerResearch::list_flags_of_record(const ProductionRecord *record)
 {
     unsigned bits;
     if (record->product == -1)
@@ -1151,7 +1156,7 @@ unsigned __stdcall PlayerResearch::list_flags_of_record(const ProductionRecord *
 
 // What the two below do: the name of what's made, and the short one of what
 // it has in its first place
-static __forceinline WideText *made_name(WideText *out, int id, int part)
+static inline WideText *made_name(WideText *out, int id, int part)
 {
     WideText name;
     name.init();
@@ -1171,17 +1176,17 @@ static __forceinline WideText *made_name(WideText *out, int id, int part)
     return name.give(out);
 }
 
-extern "C" WideText *__stdcall name_of_record(WideText *out, const ProductionRecord *record)
+extern "C" WideText *name_of_record(WideText *out, const ProductionRecord *record)
 {
     return made_name(out, record->product, record->places[0].equipment);
 }
 
-extern "C" WideText *__stdcall name_of_design(WideText *out, const VehicleDesign *design)
+extern "C" WideText *name_of_design(WideText *out, const VehicleDesign *design)
 {
     return made_name(out, design->chassis, design->places[0].equipment);
 }
 
-void __stdcall PlayerResearch::make_design_name(VehicleDesign *design)
+void PlayerResearch::make_design_name(VehicleDesign *design)
 {
     WideText name;
     share(design->design_name, *name_of_design(&name, design));
@@ -1301,8 +1306,8 @@ void PlayerResearch::move_record(int id, int other)
     record.destruct_called();
 }
 
-int __stdcall PlayerResearch::improve_record(PlayerResearch *player, const ProductionRecord *from,
-                                             ProductionRecord *to)
+int PlayerResearch::improve_record(PlayerResearch *player, const ProductionRecord *from,
+                                   ProductionRecord *to)
 {
     ProductionRecord empty;
     *to = *empty.construct();
@@ -1349,7 +1354,7 @@ int __stdcall PlayerResearch::improve_record(PlayerResearch *player, const Produ
     return 1;
 }
 
-extern "C" int __stdcall record_uses_entry(int id, int type, const ProductionRecord *record)
+extern "C" int record_uses_entry(int id, int type, const ProductionRecord *record)
 {
     if (type == 1)
         return record->product == id;
@@ -1364,7 +1369,7 @@ extern "C" int __stdcall record_uses_entry(int id, int type, const ProductionRec
     return 0;
 }
 
-extern "C" int __stdcall are_records_alike(const ProductionRecord *a, const ProductionRecord *b)
+extern "C" int are_records_alike(const ProductionRecord *a, const ProductionRecord *b)
 {
     if ((a->product ^ b->product) & 0xffff0000)
         return 0;
@@ -1382,7 +1387,7 @@ extern "C" int __stdcall are_records_alike(const ProductionRecord *a, const Prod
 }
 
 // The index of the array's record like this one, or -1
-static __forceinline int index_like(ProductionRecordArray *records, const ProductionRecord *record)
+static inline int index_like(ProductionRecordArray *records, const ProductionRecord *record)
 {
     int count = records->count;
     for (int i = 0; i < count; i++)
@@ -1391,7 +1396,7 @@ static __forceinline int index_like(ProductionRecordArray *records, const Produc
     return -1;
 }
 
-extern "C" int __stdcall is_record_kept(int index, const ProductionRecord *record)
+extern "C" int is_record_kept(int index, const ProductionRecord *record)
 {
     if (index_like(&g_kept_records[index], record) != -1)
         return 1;

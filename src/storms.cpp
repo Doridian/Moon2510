@@ -8,10 +8,10 @@
 #include "angles.h"
 #include "objectkind.h"
 
-extern "C" void *__stdcall allocate_shot(unsigned size);   // the shots' pool
+extern "C" void *allocate_shot(unsigned size);             // the shots' pool
 
 // A shot by an entry of a group, for no player: all may see it
-static __forceinline Shot *make_shot(int entry)
+static inline Shot *make_shot(int entry)
 {
     Shot *made = (Shot *)allocate_shot(sizeof(Shot));
     Shot *shot = made ? made->construct() : 0;

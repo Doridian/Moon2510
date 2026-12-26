@@ -14,9 +14,9 @@ extern "C" const char g_teren8_name[];  // teren8
 extern "C" const char g_editor_noname_key[];  // "translateEditorNoname"
 extern "C" UnitCommand *g_kinds_command;    // the command a dialog gives as it's closed: the
 extern "C" UnitCommand *g_new_map_command;  // kinds' dialog, and the new map's
-extern "C" const GUID *__cdecl file_id_in_directory(unsigned id, const char *format, ...);
-extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall ground_changed_in(Level *level, RECT tiles, int layer);
+extern "C" const GUID *file_id_in_directory(unsigned id, const char *format, ...);
+extern "C" int redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int ground_changed_in(Level *level, RECT tiles, int layer);
 extern "C" void show_level_name();
 
 extern "C" int g_screen_width;          // the screen's width
@@ -50,15 +50,15 @@ enum {
     MENU_SAVE_AS = 0x9da7,
 };
 
-typedef int(__stdcall *DialogProcedure)(Dialog *dialog, unsigned message, int id, int param);
+typedef int(*DialogProcedure)(Dialog *dialog, unsigned message, int id, int param);
 
-extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int version);
-extern "C" int __stdcall statistics_dialog_message(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall open_map_dialog(Dialog *dialog, unsigned message, int id, int param);
-extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int SaveMisAndLnd(const char *name, const GUID *id, int version);
+extern "C" int statistics_dialog_message(Dialog *window, unsigned message, int id, int param);
+extern "C" int open_map_dialog(Dialog *dialog, unsigned message, int id, int param);
+extern "C" int save_dialog(Dialog *dialog, unsigned message, int id, int param);
 
 // A dialog of the resources opened, for its procedure to keep
-static __forceinline void open_dialog(int resource, DialogProcedure procedure)
+static inline void open_dialog(int resource, DialogProcedure procedure)
 {
     Dialog *dialog = (Dialog *)allocate_cleared(sizeof(Dialog));
     dialog = dialog ? dialog->construct_from_resource(MAKEINTRESOURCE(resource), 0) : 0;
@@ -66,18 +66,18 @@ static __forceinline void open_dialog(int resource, DialogProcedure procedure)
     dialog->give_up();
 }
 
-static __forceinline void press(Dialog *dialog, int id, int pressed)
+static inline void press(Dialog *dialog, int id, int pressed)
 {
     ((Button *)dialog->control(id))->set_checked(pressed);
 }
 
-static __forceinline int is_pressed(Dialog *dialog, int id)
+static inline int is_pressed(Dialog *dialog, int id)
 {
     return ((Button *)dialog->control(id))->is_checked();
 }
 
 // Which of the eight sets of the ground's kinds is chosen: the first if none is
-static __forceinline int chosen_kinds(Dialog *dialog)
+static inline int chosen_kinds(Dialog *dialog)
 {
     int kinds;
     for (kinds = 0; kinds < 8; kinds++)
@@ -87,7 +87,7 @@ static __forceinline int chosen_kinds(Dialog *dialog)
 }
 
 // The eighth set's button, shown only if the game's files have it
-static __forceinline void show_eighth(Dialog *dialog)
+static inline void show_eighth(Dialog *dialog)
 {
     GUID id = *file_id_in_directory(0x1104, g_empty_text, g_teren8_name);
     int there = memcmp(&id, &g_no_guid, sizeof(GUID));
@@ -96,7 +96,7 @@ static __forceinline void show_eighth(Dialog *dialog)
 
 // The dialog of a new map: its size, its ground's kinds and height, its kind
 // and its names. The command that makes it is given as it closes
-extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int new_map_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
     case TOLD_USED:
@@ -189,7 +189,7 @@ extern "C" int __stdcall new_map_dialog(Dialog *dialog, unsigned message, int id
 
 // The dialog of the level's properties: its ground's kinds, its kind, its
 // names and the height its colours on the map start from
-extern "C" int __stdcall level_properties_dialog(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int level_properties_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     switch (message) {
     case TOLD_USED:
@@ -297,12 +297,7 @@ void MapEditor::menu_command(int id)
                 text.release();
                 break;
             }
-#ifdef PORT
             save_map(g_editor_file_name.buffer->text);
-#else
-            g_current_level->SaveLnd(g_editor_file_name.buffer->text, &g_no_guid, 0);
-            SaveMisAndLnd(g_editor_file_name.buffer->text, &g_no_guid, 0);
-#endif
             break;
         }
         open_dialog(0x3c9d, save_dialog);

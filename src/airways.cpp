@@ -25,17 +25,17 @@ struct QueuedTile {
 };
 extern "C" QueuedTile g_way_queue[0x1000];
 
-extern "C" void *__cdecl move_bytes(void *to, const void *from, unsigned size);
+extern "C" void *move_bytes(void *to, const void *from, unsigned size);
 
 enum { AIR_CLOSED = 15, AIR_STEEP = 8, OUTSIDE = 0xfefe };
 
-static __forceinline int air_height(int x, int y)
+static inline int air_height(int x, int y)
 {
     return g_height_halves[y][x] >> 12;
 }
 
 // What going from a height to another costs, but for the height itself
-static __forceinline int climb(int from, int to)
+static inline int climb(int from, int to)
 {
     if (to < from - 1)
         return (from - to - 1) * from * 4;
@@ -45,7 +45,7 @@ static __forceinline int climb(int from, int to)
 }
 
 // Where the first tile as far or farther is
-static __forceinline int place_of(WORD distance, int count)
+static inline int place_of(WORD distance, int count)
 {
     int low = 0;
     int high = count;
@@ -61,7 +61,7 @@ static __forceinline int place_of(WORD distance, int count)
 
 // How far it is from a tile to another, or 0 if there's no way; it's left in
 // the distances, for pack_air_route
-extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y)
+extern "C" WORD search_air_way(int to_x, int to_y, int x, int y)
 {
     memset(g_searched_tiles.distances, 0xff, sizeof g_searched_tiles.distances);
     g_way_queue[0].x = (BYTE)x;
@@ -132,7 +132,7 @@ extern "C" WORD __stdcall search_air_way(int to_x, int to_y, int x, int y)
 }
 
 // The steps from a tile down the distances, up to 19 (src/regionways.cpp)
-extern "C" unsigned __int64 __stdcall pack_air_route(int x, int y, int layer)
+extern "C" unsigned __int64 pack_air_route(int x, int y, int layer)
 {
     unsigned __int64 route = 0;
     int height = air_height(x, y);

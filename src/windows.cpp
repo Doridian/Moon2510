@@ -10,12 +10,12 @@
 #include "windowmessages.h"
 #include "dialogflags.h"
 
-extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
-extern "C" int __stdcall remove_shown_window(Window *window);       // taken off the screen
-extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
+extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int remove_shown_window(Window *window);                 // taken off the screen
+extern "C" void give_keys_to(Dialog *window, int mouse);                // the window with the keys
 extern "C" void close_text_line_window();
-extern "C" void __stdcall hide_views(int hide);
-extern "C" void __stdcall pause_game(int pause);
+extern "C" void hide_views(int hide);
+extern "C" void pause_game(int pause);
 extern "C" int is_paused();             // whether the game stands still
 extern "C" int g_game_state;            // the game's kind: 4 and more in the main menu
 
@@ -25,7 +25,7 @@ extern "C" ScreenState g_panels_shown;
 
 // --- made --------------------------------------------------------------------------------
 
-__forceinline void Dialog::construct_window()
+inline void Dialog::construct_window()
 {
     Window::construct();
     title.buffer = 0;
@@ -105,7 +105,7 @@ int Dialog::make_dialog(unsigned style, const RECT *rect, Look *look)
 }
 
 // A size placed on the screen (src/windowbase.cpp)
-extern "C" RECT *__stdcall centred_on_screen(RECT *out, const SIZE *size, int);
+extern "C" RECT *centred_on_screen(RECT *out, const SIZE *size, int);
 
 RECT Dialog::screen_rect(const RECT *rect, Look *look, unsigned style)
 {
@@ -305,8 +305,8 @@ int Dialog::message(int message, int id, int param)
 
 // --- its procedure -----------------------------------------------------------------------
 
-int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
-                                                     unsigned message, int id, int param),
+int Dialog::set_procedure(int (*procedure)(Dialog *dialog,
+                                           unsigned message, int id, int param),
                           int opened_with, int modal, int hides_views)
 {
     if (!style)
@@ -336,7 +336,7 @@ int Dialog::set_procedure(int (__stdcall *procedure)(Dialog *dialog,
     return 1;
 }
 
-extern "C" int __stdcall message_box_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int message_box_procedure(Dialog *window, unsigned message, int id, int param)
 {
     if (message == TOLD_USED) {
         if (window->dialog_flags & DIALOG_PAUSED_GAME)
@@ -418,7 +418,7 @@ void Dialog::set_slide(int upright, int to, int from)
 }
 
 // Whether a window can slide from an edge: the panels are on one
-__forceinline int is_free(int edge)
+inline int is_free(int edge)
 {
     return g_game_state >= GAME_NONE || (g_panels_shown.bits & 3) != (DWORD)edge;
 }

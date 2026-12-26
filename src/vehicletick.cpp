@@ -19,7 +19,7 @@
 extern "C" const BYTE g_rotor_picture_speeds[4];
 
 // A vehicle's roll as it isn't turning: a step back to level
-static __forceinline void level_out(signed char &roll)
+static inline void level_out(signed char &roll)
 {
     if (roll > 0)
         roll--;
@@ -29,7 +29,7 @@ static __forceinline void level_out(signed char &roll)
 
 // Whether the grid's cell has another vehicle in the air at its tile that
 // goes on to the same heights: what it holds there is the other's too
-__forceinline int Vehicle::shares_air()
+inline int Vehicle::shares_air()
 {
     CellArray **cell = &g_cells[(position.y >> 10) * GRID_WIDTH + (position.x >> 10)];
     int i = -1;
@@ -56,7 +56,7 @@ __forceinline int Vehicle::shares_air()
 // The vehicle gone, after a fault: out of its list and its part's, not live
 // any more, and what it held of its tile, or of the air on its way, given
 // back unless another stands or flies there
-__forceinline void Vehicle::drop()
+inline void Vehicle::drop()
 {
     flags &= ~(FLAG_EXISTS | FLAG_ON_MAP);
     if (get_leader())

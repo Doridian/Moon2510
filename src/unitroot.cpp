@@ -20,13 +20,13 @@
 
 extern "C" DWORD g_turn_flags;          // the game's kind: bit 2 a multiplayer game
 // An object put on its tiles and taken off them
-extern "C" int __stdcall put_in_grid(MapObject *object, int x, int y);
-extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y);
+extern "C" int put_in_grid(MapObject *object, int x, int y);
+extern "C" int take_from_grid(MapObject *object, int x, int y);
 
 extern "C" Level *g_current_level;          // the current level
 
 // The pool the puffs' leavers come from (src/pool.cpp)
-extern "C" void *__stdcall allocate_puff_source(unsigned size);
+extern "C" void *allocate_puff_source(unsigned size);
 
 // The two counters PlacedObject::own_visit_once compares with, by its argument
 extern "C" int *g_visit_counters[2];
@@ -35,7 +35,7 @@ extern "C" int g_sound_frame;
 
 // Shows something at a tile (PlacedObject::show_on_tile's), for a player: its bits and a byte
 // of its own
-extern "C" int __stdcall mark_on_map(BYTE a, WORD player, BYTE b, int x, int y, int layer, int c);
+extern "C" int mark_on_map(BYTE a, WORD player, BYTE b, int x, int y, int layer, int c);
 
 extern "C" int set_visit_counters()
 {
@@ -221,7 +221,7 @@ void PlacedObject::count_in_cell()
 }
 
 // Its place in the map: what's on its tiles, and its count in its cell
-static __forceinline void off_map(PlacedObject *object)
+static inline void off_map(PlacedObject *object)
 {
     take_from_grid(object, -1, -1);
     if (object->player_part())
@@ -231,7 +231,7 @@ static __forceinline void off_map(PlacedObject *object)
         count_out(object->position.x >> 10, object->position.y >> 10, 15);
 }
 
-static __forceinline void on_map(PlacedObject *object)
+static inline void on_map(PlacedObject *object)
 {
     put_in_grid(object, -1, -1);
     if (object->player_part())
@@ -242,7 +242,7 @@ static __forceinline void on_map(PlacedObject *object)
 }
 
 // On which side of a cell a tile is, by its place in it, in tiles
-static __forceinline BYTE side(int across, int down)
+static inline BYTE side(int across, int down)
 {
     if (across < 0)
         return down < 0 ? 0x80 : down > 3 ? 4 : 0x10;
@@ -252,7 +252,7 @@ static __forceinline BYTE side(int across, int down)
 }
 
 // Which of the cells around the one a tile is in a cell is
-static __forceinline BYTE side_of(int cell_x, int cell_y, int x, int y)
+static inline BYTE side_of(int cell_x, int cell_y, int x, int y)
 {
     int down = cell_y * 4 - (y & 3);
     int across = cell_x * 4 - (x & 3);
@@ -516,11 +516,11 @@ int PlacedObject::move_to_tile(int x, int y, int layer, int facing)
 
 // The ground's height at a point, and the water's; how deep a vehicle may
 // go in it. put_on_ground_or_water gives the higher of the two
-extern "C" int __stdcall put_on_ground(Position *position);
-extern "C" int __stdcall put_on_water(Position *position);
+extern "C" int put_on_ground(Position *position);
+extern "C" int put_on_water(Position *position);
 extern "C" int g_floating_depth;
 
-extern "C" int __stdcall put_on_ground_or_water(Position *position)
+extern "C" int put_on_ground_or_water(Position *position)
 {
     int ground = put_on_ground(position);
     int water = put_on_water(position);
@@ -532,7 +532,7 @@ extern "C" int __stdcall put_on_ground_or_water(Position *position)
 }
 
 // What stands on a tile's layer, set
-static __forceinline void stand(int what, int x, int y, int layer)
+static inline void stand(int what, int x, int y, int layer)
 {
     DWORD *tile = &g_tiles[y][x];
     int shift = layer * 3 + 12;
@@ -619,7 +619,7 @@ int PlacedObject::height_on_tile(int x, int y, int layer)
 }
 
 // The function that gives a point's height, by the kind of ground
-static __forceinline HeightFunction height_on(int ground)
+static inline HeightFunction height_on(int ground)
 {
     if ((g_water_kinds & 1 << ground) || ground == 14)
         return put_on_water;
@@ -628,7 +628,7 @@ static __forceinline HeightFunction height_on(int ground)
 
 // How high a tile is on the surface: the bridge there, the water on what's
 // under it, or the ground
-extern "C" int __stdcall ground_height_at(int x, int y)
+extern "C" int ground_height_at(int x, int y)
 {
     CountedObject *bridge = 0;
     int height;
@@ -657,7 +657,7 @@ void PlacedObject::set_position(const Position *position)
 // blocked and its mesh has nothing there
 #define SHUT(way_x, way_y, shift) g_tiles[way_y][way_x] &= ~(1 << (shift));
 
-static __forceinline bool is_blocked(DWORD tile, int layer)
+static inline bool is_blocked(DWORD tile, int layer)
 {
     return (tile >> (layer * 3 + 12) & 7) == 4 || (layer == 0 && (tile & 15) == 5);
 }
@@ -729,13 +729,13 @@ extern "C" float g_sines[256];
 extern "C" int g_hover_sway;            // how far one hovering sways
 
 template <class T>
-static __forceinline const T &greater_of(const T &a, const T &b)
+static inline const T &greater_of(const T &a, const T &b)
 {
     return a < b ? b : a;
 }
 
 // A slope's angle, in 256ths of a turn
-static __forceinline BYTE tilt_of(int rise, int length)
+static inline BYTE tilt_of(int rise, int length)
 {
     return (BYTE)(int)(atan2(rise, length) * 40.74486710170301);
 }
@@ -772,9 +772,7 @@ int PlacedObject::settle_on_ground(Position *position, BYTE *facing, int everywh
         way[3] = (int)(extent[3] * down - extent[0] * across);
         point.z = position->z;
         int heights[5];                 // the last isn't set, but read
-#ifdef PORT
         heights[4] = 0;
-#endif
         for (int i = 0; i < 2; i++) {
             int to_x = way[corners[i][0]];
             int to_y = way[corners[i][1]];
@@ -917,8 +915,8 @@ BYTE PlacedObject::sides_reached(DWORD footprint, int x, int y)
 }
 
 // Its place, and more
-static __forceinline void place_with(const Position &place, const Position &more,
-                                     Position *out)
+static inline void place_with(const Position &place, const Position &more,
+                              Position *out)
 {
     out->copy(place);
     out->add(more);
@@ -997,8 +995,8 @@ int PlacedObject::take_plain_hit(int amount)
 }
 
 // A mask's bits' values in a table joined, from bit 15 down
-static __forceinline void join(const unsigned __int64 *table, unsigned bits,
-                               unsigned __int64 *joined)
+static inline void join(const unsigned __int64 *table, unsigned bits,
+                        unsigned __int64 *joined)
 {
     unsigned bit = 0x8000;
     *joined = 0;
@@ -1008,7 +1006,7 @@ static __forceinline void join(const unsigned __int64 *table, unsigned bits,
 }
 
 // Four rows of four bits put at the middle of eight of eight
-static __forceinline void spread(unsigned bits, unsigned __int64 *rows)
+static inline void spread(unsigned bits, unsigned __int64 *rows)
 {
     *rows = 0;
     for (int at = 9; at < 41; at += 8) {
@@ -1018,19 +1016,19 @@ static __forceinline void spread(unsigned bits, unsigned __int64 *rows)
 }
 
 extern "C" const unsigned __int64 g_footprint_part_rows[16];
-extern "C" void __stdcall spread_footprint(unsigned bits, unsigned __int64 *joined)
+extern "C" void spread_footprint(unsigned bits, unsigned __int64 *joined)
 {
     join(g_footprint_part_rows, bits, joined);
 }
 
-extern "C" void __stdcall turned_footprint_rows(unsigned bits, unsigned __int64 *rows)
+extern "C" void turned_footprint_rows(unsigned bits, unsigned __int64 *rows)
 {
     spread(bits, rows);
 }
 
 // The edges of the bits set in eight rows of eight, from the top left at a
 // point: the last column and row of each outside
-extern "C" void __stdcall edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges)
+extern "C" void edges_of_bits(unsigned __int64 bits, int x, int y, RECT *edges)
 {
     int left = 6;
     int right = -1;
@@ -1110,7 +1108,7 @@ int PlacedObject::find_tile_beside_but(const Position *from, int kind, int not_x
 
 // Whether something of a kind can stand on a tile's ground: 0 on land, 2 on
 // water, 1 on either
-static __forceinline bool can_stand(int column, int row, int layer, int kind)
+static inline bool can_stand(int column, int row, int layer, int kind)
 {
     if (kind == 0)
         return ((WORD)g_ground_kinds_to_stand & 1 << ground(g_tiles[row][column], layer)) != 0;
@@ -1123,7 +1121,7 @@ static __forceinline bool can_stand(int column, int row, int layer, int kind)
 }
 
 // About how far a point is from a tile's middle
-static __forceinline int far_from(const Position *from, int column, int row)
+static inline int far_from(const Position *from, int column, int row)
 {
     int down = size_of(from->y - row * 256 - 0x80);
     int across = size_of(from->x - column * 256 - 0x80);
@@ -1351,7 +1349,7 @@ void PlacedObject::set_seen_by(WORD bits)
 
 // Two tiles a byte, the even one in the high four bits: 0, or how many 64s
 // a value is over 0x180, rounded up
-static __forceinline void set_half(int x, int y, BYTE value)
+static inline void set_half(int x, int y, BYTE value)
 {
     BYTE *half = &g_tile_nibbles[y][x / 2];
     *half = (*half & (0xf << (x % 2 ? 4 : 0))) | (value << (x % 2 ? 0 : 4));
@@ -1401,7 +1399,7 @@ void PlacedObject::set_tile_occupant(int what, int x, int y, int layer, int heig
 
 // An area a tile wider on each side, within the level's edges; the last
 // column and row in it
-static __forceinline void widen(const RECT *area, RECT *wide)
+static inline void widen(const RECT *area, RECT *wide)
 {
     RECT edges = g_current_level->edges;
     wide->left = area->left > edges.left ? area->left - 1 : edges.left;
@@ -1412,7 +1410,7 @@ static __forceinline void widen(const RECT *area, RECT *wide)
 
 // leave_ways of what stands in an area on a layer, if it has ways: 1 if there
 // was any
-extern "C" int __stdcall leave_ways_in_area(const RECT *area, int layer)
+extern "C" int leave_ways_in_area(const RECT *area, int layer)
 {
     PlacedObject *object = 0;
     RECT wide;
@@ -1455,7 +1453,7 @@ extern "C" int __stdcall leave_ways_in_area(const RECT *area, int layer)
 }
 
 // Slot 320 called of all that stands there
-extern "C" int __stdcall settle_all_in(const RECT *area, int layer)
+extern "C" int settle_all_in(const RECT *area, int layer)
 {
     PlacedObject *object = 0;
     RECT wide;

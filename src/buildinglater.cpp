@@ -23,7 +23,7 @@ class SelectionCommandArrayBase { public: static const Vftable vftable; };
 static CountedObject *const g_null_object_building = 0;
 
 struct Edges : public RECT {
-    __forceinline Edges(int left_, int top_, int right_, int bottom_)
+    inline Edges(int left_, int top_, int right_, int bottom_)
     {
         left = left_;
         top = top_;
@@ -33,24 +33,24 @@ struct Edges : public RECT {
 };
 
 // The way (0 to 7) that a step goes, whatever its length
-static __forceinline int one(int value)
+static inline int one(int value)
 {
     return value < -1 ? -1 : value > 1 ? 1 : value;
 }
 
-static __forceinline int step_to(int x, int y)
+static inline int step_to(int x, int y)
 {
     for (int way = 0;; way++)
         if (one(x) == g_tile_ways[way].dx && one(y) == g_tile_ways[way].dy)
             return way;
 }
 
-static __forceinline int magnitude(int value)
+static inline int magnitude(int value)
 {
     return value < 0 ? -value : value;
 }
 
-static __forceinline int distance(int x, int y)
+static inline int distance(int x, int y)
 {
     return x > y ? y / 2 + x : x / 2 + y;
 }
@@ -292,7 +292,7 @@ void Building::be_taken_away()
 
 // --- its weapons that can look for targets themselves --------------------------
 
-static __forceinline int looks_itself(MapObject *object)
+static inline int looks_itself(MapObject *object)
 {
     return IS_A(object, OBJECT_WEAPON)
         && ((Weapon *)object)->firing_kind() == 10;

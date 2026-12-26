@@ -48,7 +48,7 @@ extern "C" BOOL CALLBACK add_monitor(int monitor, HDC context, RECT *place, LPAR
     return TRUE;
 }
 
-extern "C" int __stdcall monitor_index(int monitor)
+extern "C" int monitor_index(int monitor)
 {
     for (int i = 0; i < g_monitors.count; i++)
         if (g_monitors.elements[i].handle == monitor)
@@ -96,16 +96,16 @@ extern "C" LightColour g_ambient_light;  // the light everywhere,
 extern "C" LightColour g_scene_ambient_light;  // and that one as the hour has it, kept while an object
                                                // changes it
 
-extern "C" void __stdcall stop_opengl(int window);
-extern "C" void __stdcall stop_glide(int window);
-extern "C" void __stdcall stop_direct3d(int window);
-extern "C" int __stdcall start_opengl_device(const GraphicsDevice *device, HWND window);
-extern "C" int __stdcall start_glide_device(const GraphicsDevice *device, HWND window);
-extern "C" int __stdcall start_direct3d_device(const GraphicsDevice *device, HWND window);
+extern "C" void stop_opengl(int window);
+extern "C" void stop_glide(int window);
+extern "C" void stop_direct3d(int window);
+extern "C" int start_opengl_device(const GraphicsDevice *device, HWND window);
+extern "C" int start_glide_device(const GraphicsDevice *device, HWND window);
+extern "C" int start_direct3d_device(const GraphicsDevice *device, HWND window);
 
 extern "C" void forget_texture_uploads();
 
-static __forceinline void construct_elements(KeptLook *elements, int count)
+static inline void construct_elements(KeptLook *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(*elements));
     for (; count; count--, elements++)
@@ -113,14 +113,14 @@ static __forceinline void construct_elements(KeptLook *elements, int count)
             elements->construct();
 }
 
-static __forceinline void destruct_elements(KeptLook *elements, int count)
+static inline void destruct_elements(KeptLook *elements, int count)
 {
     for (; count; count--, elements++)
         elements->deleting_destructor(0);
 }
 
 // The backend stopped
-static __forceinline void stop_backend(int window)
+static inline void stop_backend(int window)
 {
     switch (g_renderer_backend) {
     case 1:
@@ -139,14 +139,14 @@ static __forceinline void stop_backend(int window)
 }
 
 // The renderer let go of, the window too if asked
-extern "C" void __stdcall stop_graphics_device(int window)
+extern "C" void stop_graphics_device(int window)
 {
     for (int i = 0; i < g_texture_table.count; i++)
         g_texture_table.elements[i]->forget_uploads();
     stop_backend(window);
 }
 
-static __forceinline void set_gamma(float red, float green, float blue)
+static inline void set_gamma(float red, float green, float blue)
 {
     g_gamma_red = red;
     g_gamma_green = green;
@@ -156,7 +156,7 @@ static __forceinline void set_gamma(float red, float green, float blue)
 }
 
 // A device of g_graphics_devices started, in its mode. 0 if it can't be
-extern "C" int __stdcall start_graphics_device(int index, HWND window)
+extern "C" int start_graphics_device(int index, HWND window)
 {
     if (g_renderer_backend) {
         forget_texture_uploads();
@@ -280,7 +280,6 @@ extern "C" int device_in_settings()
                 }
         }
     }
-#ifdef PORT
     // There's no setup program that chooses, and a window can have any size,
     // not only the four a device is given: the first device, in a mode of the
     // settings' size
@@ -298,7 +297,6 @@ extern "C" int device_in_settings()
         device->is_whole_screen = chosen.read_or(g_whole_screen_setting_name, 0);
         return 0;
     }
-#endif
     return -1;
 }
 
@@ -318,11 +316,7 @@ extern "C" int renderer_kind_in_settings()
         && chosen.has(g_kind_height_setting_name)
         && chosen.has(g_kind_depth_setting_name) && chosen.has(g_renderer_type_setting_name))
         return chosen.read_or(g_renderer_type_setting_name, -1);
-#ifdef PORT
     return 1;                               // OpenGL, the only one there is
-#else
-    return -1;
-#endif
 }
 
 // --- the edges of the pictures --------------------------------------------------------------
@@ -330,12 +324,12 @@ extern "C" int renderer_kind_in_settings()
 // The numbers a trial has: which of the offsets its place on the screen and
 // in the image have, three bits each. Only the first three offsets of each
 // are tried.
-static __forceinline int trial(int number, int which)
+static inline int trial(int number, int which)
 {
     return number >> which * 3 & 7;
 }
 
-static __forceinline int to_try(int number)
+static inline int to_try(int number)
 {
     return trial(number, 0) < 3 && trial(number, 1) < 3 && trial(number, 2) < 3
         && trial(number, 3) < 3;
@@ -349,7 +343,6 @@ extern "C" void measure_picture_edges()
 {
     if (!g_picture_edges_unmeasured)
         return;
-#ifdef PORT
     // Direct3D's answer, for either filter: the edges where they are, and the
     // image half of one of its 32 pixels further. OpenGL's was half a pixel
     // before both, by how the driver settled the edges on pixels' middles, and
@@ -364,7 +357,6 @@ extern "C" void measure_picture_edges()
         g_picture_edges_unmeasured = 0;
         return;
     }
-#endif
     Colour black = {0.0f, 0.0f, 0.0f, 1.0f};
     float in_image[8] = {1.0f / 64 + 1.0f / 65536, -1.0f / 64 + 1.0f / 65536, 0.0f, 1.0f / 64};
     float on_screen[8] = {0.5f, -0.5f, 0.0f, 1.0f};

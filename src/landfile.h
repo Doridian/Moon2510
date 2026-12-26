@@ -7,7 +7,7 @@
 #include "stream.h"
 
 // A text read (src/stream.cpp)
-extern "C" Stream *__stdcall read_string(Stream *stream, ByteText *out);
+extern "C" Stream *read_string(Stream *stream, ByteText *out);
 
 // The files' first numbers: "MD" or "LD", 0, and the version, the older one
 // written in the file itself and the newer in its index entry
@@ -20,14 +20,14 @@ enum {
 
 // A name made where it's handed over, let go of with the whole expression
 struct Name_maps : public ByteText {
-    __forceinline Name_maps() {}
+    inline Name_maps() {}
     // The one the index has for an id
-    __forceinline Name_maps(const GUID *id) { g_index.name_of_id(this, id); }
-    __forceinline ~Name_maps() { release(); }
-    __forceinline operator const char *() const { return buffer->text; }
+    inline Name_maps(const GUID *id) { g_index.name_of_id(this, id); }
+    inline ~Name_maps() { release(); }
+    inline operator const char *() const { return buffer->text; }
 };
 // The value the index has for a file, or 0
-static __forceinline unsigned value_of(const char *name)
+static inline unsigned value_of(const char *name)
 {
     IndexRecord entry;
     entry.construct();
@@ -39,7 +39,7 @@ static __forceinline unsigned value_of(const char *name)
     entry.destruct();
     return value;
 }
-static __forceinline unsigned value_of(const GUID *id)
+static inline unsigned value_of(const GUID *id)
 {
     ByteText name;
     unsigned value = value_of(g_index.name_of_id(&name, id)->buffer->text);
@@ -49,8 +49,8 @@ static __forceinline unsigned value_of(const GUID *id)
 
 // The first number, from the index entry or the file: whether it's one of
 // these two
-static __forceinline bool read_magic(ObjectStream &stream, unsigned &magic, unsigned newer,
-                                     unsigned older)
+static inline bool read_magic(ObjectStream &stream, unsigned &magic, unsigned newer,
+                              unsigned older)
 {
     if (magic & 0xffff0000)
         return stream.good() && magic == newer;
@@ -59,7 +59,7 @@ static __forceinline bool read_magic(ObjectStream &stream, unsigned &magic, unsi
 }
 
 // What's between a land's first number and its grids
-static __forceinline void skip_land_header(ObjectStream &land, unsigned magic, ByteText &name)
+static inline void skip_land_header(ObjectStream &land, unsigned magic, ByteText &name)
 {
     int skipped;
     land.read(&skipped, sizeof skipped);            // the size,

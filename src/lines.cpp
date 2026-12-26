@@ -7,16 +7,16 @@
 
 extern "C" const WCHAR g_line_break_mark[];  // a backslash and an n: a new line in a text
 // The colours and the like that a line ends with, for the next to begin with
-extern "C" int __stdcall find_last_mark(WideText *line, WideText *out);
+extern "C" int find_last_mark(WideText *line, WideText *out);
 
 enum { MEASURE = 0xc0 };                // as drawn, only its size
 
-static __forceinline int width_of(const WCHAR *text, GameFont *font)
+static inline int width_of(const WCHAR *text, GameFont *font)
 {
     return measure_text(text, MEASURE, font, -1, 0).cx;
 }
 
-static __forceinline void add_line(WideTextArrayInUse *lines, const WideText *line)
+static inline void add_line(WideTextArrayInUse *lines, const WideText *line)
 {
     int index = lines->count;
     lines->set_size(index + 1, -1, 1);
@@ -24,9 +24,9 @@ static __forceinline void add_line(WideTextArrayInUse *lines, const WideText *li
 }
 
 // A line that ends here: after the first, with the blank before it
-static __forceinline void end_line(WideTextArrayInUse *lines, WideText *line,
-                                   const WCHAR *blank, const WideText *before,
-                                   WideText *text, int from, int count)
+static inline void end_line(WideTextArrayInUse *lines, WideText *line,
+                            const WCHAR *blank, const WideText *before,
+                            WideText *text, int from, int count)
 {
     if (from <= 0) {
         WideText none;
@@ -46,8 +46,8 @@ static __forceinline void end_line(WideTextArrayInUse *lines, WideText *line,
 
 // hangs: the lines after the first begin below what follows its colon.
 // How many lines there are
-extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs, GameFont *font,
-                                        WideTextList *out)
+extern "C" int cut_into_lines(const WCHAR *text, int width, int hangs, GameFont *font,
+                              WideTextList *out)
 {
     WideTextArrayInUse *lines = (WideTextArrayInUse *)out;
     WideText all;
@@ -172,7 +172,7 @@ extern "C" int __stdcall cut_into_lines(const WCHAR *text, int width, int hangs,
 
 // A line without its marks: the icons', and those of a paragraph from the one
 // that starts it to the one that ends it
-extern "C" WideText *__stdcall text_without_marks(WideText *out, const WCHAR *text)
+extern "C" WideText *text_without_marks(WideText *out, const WCHAR *text)
 {
     WideText plain;
     plain.buffer = 0;

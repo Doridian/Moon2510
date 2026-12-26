@@ -14,17 +14,15 @@ struct HeldRegion {
     HeldRegion() : region(0) {}
     HeldRegion(MapRegion *region) : region(region) {}
     ~HeldRegion();
-#ifdef PORT
     // `there ? one : HeldRegion()` makes a copy where VC6 makes none: held
     inline HeldRegion(const HeldRegion &other);
-#endif
     void set(MapRegion *region);
 
     MapRegion *region;
 };
 
 // An array of regions, MFC's CArray: a vehicle has one, those its route goes through
-class __declspec(novtable) RegionArray {
+class RegionArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -38,7 +36,7 @@ public:
     void add_inline(MapRegion *region);         // the same with its SetSize inline
 
     // MFC's RemoveAt with a count of one, the element's destructor called
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         HeldReference *gone = (HeldReference *)&elements[index];
@@ -50,7 +48,7 @@ public:
     }
 
     // One made in a function, empty
-    __forceinline void start()
+    inline void start()
     {
         set_vftable(this, &vftable);
         elements = 0;
@@ -67,7 +65,7 @@ public:
 };
 
 // Numbers of two bytes
-class __declspec(novtable) NumberWordArray {
+class NumberWordArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int a);
@@ -78,7 +76,7 @@ public:
 
     void set_size(int size, int grow, int release);
 
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         if (move)
@@ -92,8 +90,8 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-extern "C" void *__stdcall allocate_map_region(unsigned size);
-extern "C" void __stdcall free_map_region(void *region);
+extern "C" void *allocate_map_region(unsigned size);
+extern "C" void free_map_region(void *region);
 
 // A region of the map (0x50 bytes; src/regionmake.cpp makes them): tiles
 // of one kind of ground that a vehicle can go between, in a sector of 16 by
@@ -109,19 +107,19 @@ public:
     // They come from a pool of theirs
     static void *operator new(size_t size) { return allocate_map_region(size); }
     static void operator delete(void *region) { free_map_region(region); }
-    __forceinline MapRegion(int x, int y, BYTE kind, const RECT &edges);
-    __forceinline MapRegion() {}
+    inline MapRegion(int x, int y, BYTE kind, const RECT &edges);
+    inline MapRegion() {}
 
     // One beside it added: the way there, 14 bits, and LINK_*
-    __forceinline void link(MapRegion *region, short way);
+    inline void link(MapRegion *region, short way);
     // One beside it taken out
-    __forceinline void unlink(int index)
+    inline void unlink(int index)
     {
         neighbours.remove_at(index);
         neighbour_ways.remove_at(index);
     }
     // Which of them it is, or -1
-    __forceinline int find(const MapRegion *region) const
+    inline int find(const MapRegion *region) const
     {
         int i = neighbours.count;
         while (--i >= 0)
@@ -144,7 +142,7 @@ public:
     NumberWordArray neighbour_ways;     // a number for each
 };
 
-__forceinline MapRegion::MapRegion(int x, int y, BYTE kind, const RECT &edges)
+inline MapRegion::MapRegion(int x, int y, BYTE kind, const RECT &edges)
 {
     construct();
     inner_x = x;
@@ -167,15 +165,13 @@ inline HeldRegion::~HeldRegion()
         region->less();
 }
 
-#ifdef PORT
 inline HeldRegion::HeldRegion(const HeldRegion &other) : region(other.region)
 {
     if (region)
         region->more();
 }
-#endif
 
-__forceinline void HeldRegion::set(MapRegion *region)
+inline void HeldRegion::set(MapRegion *region)
 {
     MapRegion *old = this->region;
     this->region = region;
@@ -206,7 +202,7 @@ enum {
     LINK_CLOSED = 0x8000                // and not that way
 };
 
-__forceinline void MapRegion::link(MapRegion *region, short way)
+inline void MapRegion::link(MapRegion *region, short way)
 {
     int index = neighbour_ways.count;
     neighbour_ways.set_size(index + 1, -1, 1);
@@ -227,7 +223,6 @@ inline void RegionArray::add_inline(MapRegion *region)
 extern "C" RegionArray g_sector_regions[2 * 16][16];
 extern "C" BYTE g_region_numbers[2][2][256][256];
 
-#ifdef PORT
 // The original's callers look a tile past the map's edges, too. Before the
 // table's start that reads the lists in front of it, where the original finds
 // 0 (the high byte of a virtual table's address, or an empty list's elements)
@@ -241,26 +236,18 @@ static inline int region_number_at(int x, int y, int layer, int kind)
     int number = (&g_region_numbers[0][0][0][0])[at];
     return number <= g_sector_regions[y / 16 + layer * 16][x / 16].count ? number : 0;
 }
-#endif
 
-static __forceinline MapRegion *region_at(int x, int y, int layer, int kind)
+static inline MapRegion *region_at(int x, int y, int layer, int kind)
 {
-#ifdef PORT
     int number = region_number_at(x, y, layer, kind);
     return number ? g_sector_regions[y / 16 + layer * 16][x / 16].elements[number - 1].region : 0;
-#else
-    return (g_region_numbers[layer][kind & 1][y][x]
-        ? (const HeldRegion &)g_sector_regions[y / 16 + layer * 16][x / 16]
-              .elements[g_region_numbers[layer][kind & 1][y][x] - 1]
-        : (const HeldRegion &)HeldRegion(0)).region;
-#endif
 }
 
 extern "C" DWORD g_tiles[256][256];             // by tile, y first: what's there
 
 // Whether one can go from a tile one step a way: a tile has the bits of four
 // ways, the others are its neighbours'
-static __forceinline int is_open(int x, int y, int layer, int way)
+static inline int is_open(int x, int y, int layer, int way)
 {
     int column = x;
     int row = y;

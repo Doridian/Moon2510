@@ -14,7 +14,7 @@
 
 // Whether a unit can start on a tile: above the water, not on the two
 // steepest slopes, and with a way out
-static __forceinline int is_start(int x, int y)
+static inline int is_start(int x, int y)
 {
     if (g_ground_height[y][x] <= (g_water_height[y][x] & 0x1fff))
         return 0;
@@ -28,7 +28,7 @@ static __forceinline int is_start(int x, int y)
 }
 
 // A starting point's or a marker's object taken away from a tile, if one's there
-static __forceinline int remove_point_object(int x, int y)
+static inline int remove_point_object(int x, int y)
 {
     CellArray *&cell = g_cells[(y >> 2) * GRID_WIDTH + (x >> 2)];
     int index = -1;

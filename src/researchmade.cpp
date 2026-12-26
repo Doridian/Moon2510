@@ -45,26 +45,26 @@ extern "C" WideText g_full_dialog_info_game_paused_in_gamedialogs_2_text;
 extern "C" int is_paused();             // whether the game is paused
 extern "C" int commands_are_blocked();
 extern "C" int get_pauses_in_research();
-extern "C" int __stdcall key_gives_command(int place, int key);
-extern "C" void __stdcall pause_game(int paused);
-extern "C" void __stdcall show_panel_tips(int shown);
-extern "C" int __stdcall research_tree_time_text(int time, WideText *out);
-extern "C" void __stdcall queue_state_text(int state, WideText *out);
-extern "C" Window *__stdcall child_window_at(int x, int y);
+extern "C" int key_gives_command(int place, int key);
+extern "C" void pause_game(int paused);
+extern "C" void show_panel_tips(int shown);
+extern "C" int research_tree_time_text(int time, WideText *out);
+extern "C" void queue_state_text(int state, WideText *out);
+extern "C" Window *child_window_at(int x, int y);
 extern "C" void destruct_full_dialog_info_game_paused_in_gamedialogs_1_text();
 extern "C" void destruct_full_dialog_info_game_paused_in_gamedialogs_2_text();
 
-static __forceinline int shift() { return (g_left_shift_key & 0x80) || (g_right_shift_key & 0x80); }
-static __forceinline int magnitude(int a) { return a < 0 ? -a : a; }
+static inline int shift() { return (g_left_shift_key & 0x80) || (g_right_shift_key & 0x80); }
+static inline int magnitude(int a) { return a < 0 ? -a : a; }
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
 // All the money of the player's labs
-static __forceinline int all_money()
+static inline int all_money()
 {
     Player *player = g_interface->get_part()->player;
     int money = 0;
@@ -76,7 +76,7 @@ static __forceinline int all_money()
 }
 
 // The queue's entry of an item, or -1
-static __forceinline int in_queue(const ResearchQueue *queue, int item)
+static inline int in_queue(const ResearchQueue *queue, int item)
 {
     for (int i = 0; i < queue->count; i++) {
         if (item == queue->elements[i].item_index)
@@ -275,10 +275,10 @@ STATIC_TEXT(g_full_dialog_info_game_paused_in_researchmade_2_text,
 
 // --- the labs' pages ------------------------------------------------------------------
 
-extern "C" int __stdcall researches_dialog_message(Dialog *window, unsigned message, int id,
-                                                   int param);
+extern "C" int researches_dialog_message(Dialog *window, unsigned message, int id,
+                                         int param);
 
-static __forceinline TabControl *new_tabs()
+static inline TabControl *new_tabs()
 {
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     return tabs ? tabs->construct() : 0;
@@ -322,8 +322,8 @@ int ResearchesDialog::open_researches(int paused, int page, int item)
     return 1;
 }
 
-extern "C" int __stdcall researches_dialog_message(Dialog *window, unsigned message, int id,
-                                                   int param)
+extern "C" int researches_dialog_message(Dialog *window, unsigned message, int id,
+                                         int param)
 {
     ResearchesDialog *dialog = (ResearchesDialog *)window;
     switch (message) {
@@ -444,7 +444,7 @@ void LabPage::make_scroll_buttons()
         down_button->enable(0);
 }
 
-extern "C" int __stdcall lab_line_height(Dialog *window)
+extern "C" int lab_line_height(Dialog *window)
 {
     RECT area = {0, 0, 0, 0};
     RECT inside = {0, 0, 0, 0};
@@ -462,7 +462,7 @@ extern "C" int __stdcall lab_line_height(Dialog *window)
 // --- the tree ---------------------------------------------------------------------------
 
 // The right button let go over an item: out of the queue
-static __forceinline void take_out_of_queue(ResearchTree *dialog, int param)
+static inline void take_out_of_queue(ResearchTree *dialog, int param)
 {
     if (dialog->is_dragging) {
         dialog->is_dragging = 0;
@@ -488,7 +488,7 @@ static __forceinline void take_out_of_queue(ResearchTree *dialog, int param)
 
 // A key let go: the tree moved by a row or column with the player's own keys, by a page
 // or to an end with the others
-static __forceinline void take_key(ResearchTree *dialog, int id, int param)
+static inline void take_key(ResearchTree *dialog, int id, int param)
 {
     if ((BYTE)param == VK_ESCAPE) {
         dialog->close(-1);
@@ -562,8 +562,8 @@ static __forceinline void take_key(ResearchTree *dialog, int id, int param)
     default_dialog_procedure(dialog, WM_KEYUP, id, param);
 }
 
-extern "C" int __stdcall research_tree_message(Dialog *window, unsigned message, int id,
-                                               int param);
+extern "C" int research_tree_message(Dialog *window, unsigned message, int id,
+                                     int param);
 
 // A button that can't scroll is hidden or disabled
 #define CANT_SCROLL(button)                                                               \
@@ -659,8 +659,8 @@ int ResearchTree::open_tree(int paused, int page, int item)
     return 1;
 }
 
-extern "C" int __stdcall research_tree_message(Dialog *window, unsigned message, int id,
-                                               int param)
+extern "C" int research_tree_message(Dialog *window, unsigned message, int id,
+                                     int param)
 {
     ResearchTree *dialog = (ResearchTree *)window;
     switch (message) {
@@ -966,11 +966,11 @@ STATIC_TEXT(g_research_node_state_text, destruct_research_node_state_text)
 
 // A text made of others, taken for one of them
 struct JoinedText : public WideText {
-    __forceinline JoinedText() {}
-    __forceinline ~JoinedText() { drop_text(*this); }
+    inline JoinedText() {}
+    inline ~JoinedText() { drop_text(*this); }
 };
 
-extern "C" void __stdcall research_node_tip(ResearchNode *place, WideText *out)
+extern "C" void research_node_tip(ResearchNode *place, WideText *out)
 {
     if (!place) {
         empty_text(*out);

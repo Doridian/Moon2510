@@ -5,7 +5,7 @@
 #include "widgets.h"
 #include "found.h"
 
-__forceinline int TextureTable::find(const char *name)
+inline int TextureTable::find(const char *name)
 {
     int low = 0;
     int high = count;
@@ -22,7 +22,7 @@ __forceinline int TextureTable::find(const char *name)
 }
 
 // A reference given up: with the last, it's taken out of them all
-static __forceinline int give_up(Texture *texture)
+static inline int give_up(Texture *texture)
 {
     int left = --texture->references;
     if (left == 0) {

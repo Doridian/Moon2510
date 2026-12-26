@@ -1,7 +1,5 @@
-// zlib 1.1.3's interface, as far as the streams use it: the game links
-// zlib 1.1.3, compiled /Gz, so its functions are __stdcall (make zlib-check;
-// docs/DECOMPILING.md). The names are zlib's own (zlib.h); the functions
-// stay the original's, bound by config/symbols.tsv.
+// zlib 1.1.3's interface, as far as the streams use it: the names are
+// zlib's own (zlib.h), and the system's zlib does the work (port/).
 #ifndef E2150_ZLIB_H
 #define E2150_ZLIB_H
 
@@ -28,8 +26,8 @@ struct z_stream_s {
     unsigned long total_out;
     char *msg;
     internal_state *state;
-    void *(__stdcall *zalloc)(void *opaque, unsigned items, unsigned size);
-    void (__stdcall *zfree)(void *opaque, void *address);
+    void *(*zalloc)(void *opaque, unsigned items, unsigned size);
+    void (*zfree)(void *opaque, void *address);
     void *opaque;
     int data_type;
     unsigned long adler;
@@ -38,12 +36,12 @@ struct z_stream_s {
 typedef z_stream_s z_stream;
 
 extern "C" {
-int __stdcall inflateInit_(z_stream *strm, const char *version, int stream_size);
-int __stdcall inflate(z_stream *strm, int flush);
-int __stdcall inflateEnd(z_stream *strm);
-int __stdcall deflateInit_(z_stream *strm, int level, const char *version, int stream_size);
-int __stdcall deflate(z_stream *strm, int flush);
-int __stdcall deflateEnd(z_stream *strm);
+int inflateInit_(z_stream *strm, const char *version, int stream_size);
+int inflate(z_stream *strm, int flush);
+int inflateEnd(z_stream *strm);
+int deflateInit_(z_stream *strm, int level, const char *version, int stream_size);
+int deflate(z_stream *strm, int flush);
+int deflateEnd(z_stream *strm);
 }
 
 #define inflateInit(strm) inflateInit_((strm), ZLIB_VERSION, sizeof(z_stream))

@@ -16,7 +16,7 @@
 
 extern "C" MapObject *g_designed_object;    // the unit it changes, or 0
 extern "C" int is_paused();                 // whether the game is paused
-extern "C" const MeshPose *__stdcall picture_meshes(int number, Mesh **meshes, int page);
+extern "C" const MeshPose *picture_meshes(int number, Mesh **meshes, int page);
 
 extern "C" int g_upgrade_shields_button_shown;  // there's a button for all the buildings' shields,
 extern "C" int g_old_upgrade_shields_button;  // with a look, not a text
@@ -33,43 +33,43 @@ enum { TEXT = 2, BUTTON = 3, DESCRIPTION = 6, FRAME = 7, TABS = 8, SEPARATOR = 2
        PAUSED = 37, NOT_PAUSED = 39, BACK = 41, ON = 42, CLOSE = 45, SAVE = 46, NEW = 52,
        RIGHT = 53, LEFT = 55, VALUES = 56, TITLE = 61 };
 
-static __forceinline int magnitude(int number)
+static inline int magnitude(int number)
 {
     return number < 0 ? -number : number;
 }
 
-static __forceinline Button *new_button()
+static inline Button *new_button()
 {
     Button *button = (Button *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
-static __forceinline MeshButton *new_picture()
+static inline MeshButton *new_picture()
 {
     MeshButton *button = (MeshButton *)allocate_cleared(sizeof *button);
     return button ? button->construct() : 0;
 }
 
-static __forceinline EditControl *new_edit()
+static inline EditControl *new_edit()
 {
     EditControl *edit = (EditControl *)allocate_cleared(sizeof *edit);
     return edit ? edit->construct() : 0;
 }
 
-static __forceinline ComboBox *new_list()
+static inline ComboBox *new_list()
 {
     ComboBox *list = (ComboBox *)allocate_cleared(sizeof *list);
     return list ? list->construct() : 0;
 }
 
-static __forceinline TabControl *new_tabs()
+static inline TabControl *new_tabs()
 {
     TabControl *tabs = (TabControl *)allocate_cleared(sizeof *tabs);
     return tabs ? tabs->construct() : 0;
 }
 
 // A page of records' constructor, inline
-static __forceinline ProductionItemPage *new_page()
+static inline ProductionItemPage *new_page()
 {
     ProductionItemPage *page = (ProductionItemPage *)allocate_cleared(sizeof *page);
     if (!page)
@@ -85,14 +85,14 @@ static __forceinline ProductionItemPage *new_page()
 }
 
 // A page's reference given up
-static __forceinline void let_go(ProductionItemPage *page)
+static inline void let_go(ProductionItemPage *page)
 {
     if (page && --page->references == 0)
         page->deleting_destructor(1);
 }
 
 // What a look says of a kind in its first state, or 0
-static __forceinline const int *found_values(Look *look, int kind)
+static inline const int *found_values(Look *look, int kind)
 {
     HeldReference found;
     found.held = 0;
@@ -107,13 +107,13 @@ static __forceinline const int *found_values(Look *look, int kind)
 }
 
 // A local text let go of: it always has one
-static __forceinline void drop(WideText &text)
+static inline void drop(WideText &text)
 {
     if (--text.buffer->references == 0)
         deallocate(text.buffer);
 }
 
-static __forceinline void give_text(WideText &to, const WideText &from)
+static inline void give_text(WideText &to, const WideText &from)
 {
     drop(to);
     to.buffer = from.buffer;
@@ -121,7 +121,7 @@ static __forceinline void give_text(WideText &to, const WideText &from)
 }
 
 // The first state's font, by the call that finds a state's first
-static __forceinline int title_line()
+static inline int title_line()
 {
     HeldReference found;
     found.held = 0;
@@ -183,7 +183,7 @@ STATIC_TEXT(g_full_dialog_info_game_paused_in_constructioncontrols_2_text,
             destruct_full_dialog_info_game_paused_in_constructioncontrols_2_text)
 
 // The building it is opened for: as one of the models shown, or by itself
-static __forceinline void show_object(ConstructionDialog *dialog, MapObject *object)
+static inline void show_object(ConstructionDialog *dialog, MapObject *object)
 {
     int model = -1;
     for (int i = 0; i < g_models_shown.count; i++) {
@@ -202,7 +202,7 @@ static __forceinline void show_object(ConstructionDialog *dialog, MapObject *obj
 }
 
 // The records by their kinds, ships only where a level has water
-static __forceinline void make_record_tabs(ConstructionDialog *dialog, RECT &models)
+static inline void make_record_tabs(ConstructionDialog *dialog, RECT &models)
 {
     models.left += magnitude(g_looks[FRAME]->height) / 2;
     models.right -= magnitude(g_looks[FRAME]->height) / 2;
@@ -230,7 +230,7 @@ static __forceinline void make_record_tabs(ConstructionDialog *dialog, RECT &mod
 }
 
 // The button for a design from nothing, with a picture
-static __forceinline void make_new_button(ConstructionDialog *dialog, const RECT &corner)
+static inline void make_new_button(ConstructionDialog *dialog, const RECT &corner)
 {
     int line;
     RECT scroll;
@@ -275,7 +275,7 @@ static __forceinline void make_new_button(ConstructionDialog *dialog, const RECT
 }
 
 // Over the tabs, from the right: the records saved, one taken out, and moved
-static __forceinline void make_record_buttons(ConstructionDialog *dialog, const RECT &models)
+static inline void make_record_buttons(ConstructionDialog *dialog, const RECT &models)
 {
     RECT scroll;
     Look *tabs = g_looks[TABS];
@@ -337,9 +337,9 @@ static __forceinline void make_record_buttons(ConstructionDialog *dialog, const 
 }
 
 // How many parts and models fit, and how wide each is then
-static __forceinline void measure_lists(ConstructionDialog *dialog, const RECT &parts,
-                                        const RECT &models, int parts_left, int parts_right,
-                                        int models_left, int models_right)
+static inline void measure_lists(ConstructionDialog *dialog, const RECT &parts,
+                                 const RECT &models, int parts_left, int parts_right,
+                                 int models_left, int models_right)
 {
     dialog->parts_place.left = parts_left;
     dialog->parts_place.right = parts_right;
@@ -360,8 +360,8 @@ static __forceinline void measure_lists(ConstructionDialog *dialog, const RECT &
 }
 
 // Those that scroll the models
-static __forceinline void make_model_arrows(ConstructionDialog *dialog, const RECT &models,
-                                            int high, int wide, int &models_right)
+static inline void make_model_arrows(ConstructionDialog *dialog, const RECT &models,
+                                     int high, int wide, int &models_right)
 {
     RECT scroll;
     scroll.right = models.right - scaled(8.0f);
@@ -383,8 +383,8 @@ static __forceinline void make_model_arrows(ConstructionDialog *dialog, const RE
 
 // The buttons that scroll the parts; how wide and high such buttons are, and how
 // far they leave the parts room
-static __forceinline void make_part_arrows(ConstructionDialog *dialog, const RECT &parts, int &high,
-                                           int &wide, int &parts_right)
+static inline void make_part_arrows(ConstructionDialog *dialog, const RECT &parts, int &high,
+                                    int &wide, int &parts_right)
 {
     Look *arrow = g_looks[ON];
     int ends = magnitude(arrow->height);
@@ -411,7 +411,7 @@ static __forceinline void make_part_arrows(ConstructionDialog *dialog, const REC
     dialog->enable_parts_forward(0);
 }
 
-static __forceinline void make_close_button(ConstructionDialog *dialog)
+static inline void make_close_button(ConstructionDialog *dialog)
 {
     RECT close = { 0, 0, 0, 0 };
     dialog->place_inside_frame(&close);
@@ -421,7 +421,7 @@ static __forceinline void make_close_button(ConstructionDialog *dialog)
 }
 
 // The name to be typed and the script to be chosen, each after its word
-static __forceinline void make_name_and_script(ConstructionDialog *dialog, const RECT &made)
+static inline void make_name_and_script(ConstructionDialog *dialog, const RECT &made)
 {
     int line;
     RECT list = { 0, 0, 0, 0 };
@@ -470,7 +470,7 @@ static __forceinline void make_name_and_script(ConstructionDialog *dialog, const
 }
 
 // The unit's state, in three lines
-static __forceinline void make_state(ConstructionDialog *dialog, const RECT &made)
+static inline void make_state(ConstructionDialog *dialog, const RECT &made)
 {
     int line;
     RECT list = { 0, 0, 0, 0 };
@@ -483,7 +483,7 @@ static __forceinline void make_state(ConstructionDialog *dialog, const RECT &mad
 }
 
 // What it adds up to: a text in each quarter
-static __forceinline void make_sums(ConstructionDialog *dialog, RECT &about)
+static inline void make_sums(ConstructionDialog *dialog, RECT &about)
 {
     int line;
     new_label()->make_byte_text(g_empty_text, 0x90000000, &about, dialog, CONSTRUCTION_ABOUT,
@@ -524,8 +524,8 @@ static __forceinline void make_sums(ConstructionDialog *dialog, RECT &about)
 }
 
 // The four parts' frames, and the design's picture
-static __forceinline void make_frames(ConstructionDialog *dialog, RECT &kinds, RECT &parts,
-                                      RECT &design, RECT &models, RECT &picture)
+static inline void make_frames(ConstructionDialog *dialog, RECT &kinds, RECT &parts,
+                               RECT &design, RECT &models, RECT &picture)
 {
     new_button()->make_by_text(g_empty_wide_text, 0x90000007, &kinds, dialog, CONSTRUCTION_KINDS_FRAME,
         g_looks[FRAME]);
@@ -542,8 +542,8 @@ static __forceinline void make_frames(ConstructionDialog *dialog, RECT &kinds, R
 }
 
 // The button for all the buildings' shields, and how wide it is
-static __forceinline void make_shields_button(ConstructionDialog *dialog, RECT &place,
-                                              SIZE &size, int &width)
+static inline void make_shields_button(ConstructionDialog *dialog, RECT &place,
+                                       SIZE &size, int &width)
 {
     if (g_upgrade_shields_button_shown
         && g_interface->get_part()->player->research->best_entries[6].count > 0) {
@@ -574,7 +574,7 @@ static __forceinline void make_shields_button(ConstructionDialog *dialog, RECT &
 
 // For buildings, from the right: the button for all their shields, once there are
 // any, the money, and whether the game is paused
-static __forceinline void make_buildings_bar(ConstructionDialog *dialog)
+static inline void make_buildings_bar(ConstructionDialog *dialog)
 {
     RECT place = { 0, 0, 0, 0 };
     SIZE size;
@@ -620,7 +620,7 @@ static __forceinline void make_buildings_bar(ConstructionDialog *dialog)
 
 // The buttons that add the design to the records and change one, as wide
 // as the wider text
-static __forceinline void make_design_buttons(ConstructionDialog *dialog, const RECT &made)
+static inline void make_design_buttons(ConstructionDialog *dialog, const RECT &made)
 {
     START_STATIC(g_measured_button_text, g_make_controls_statics_2, 4, destruct_measured_button_text)
     RECT button = { 0, 0, 0, 0 };
@@ -655,7 +655,7 @@ static __forceinline void make_design_buttons(ConstructionDialog *dialog, const 
 }
 
 // The button that stops the production and lets it go on, and how wide it is
-static __forceinline void make_pause_button(ConstructionDialog *dialog, RECT &place, int &width)
+static inline void make_pause_button(ConstructionDialog *dialog, RECT &place, int &width)
 {
     if (g_pause_production_button_shown) {
         if (g_old_pause_button) {
@@ -698,7 +698,7 @@ static __forceinline void make_pause_button(ConstructionDialog *dialog, RECT &pl
 
 // For units: the button that stops the production or lets it go on, and whether
 // the game is paused
-static __forceinline void make_units_bar(ConstructionDialog *dialog)
+static inline void make_units_bar(ConstructionDialog *dialog)
 {
     RECT place = { 0, 0, 0, 0 };
     SIZE size;
@@ -726,7 +726,7 @@ static __forceinline void make_units_bar(ConstructionDialog *dialog)
 }
 
 // The title, which says whether units or buildings are designed
-static __forceinline void make_title(ConstructionDialog *dialog)
+static inline void make_title(ConstructionDialog *dialog)
 {
     START_STATIC(g_construction_title_text, g_make_controls_statics, 1, destruct_construction_title_text)
     RECT place = { 0, 0, 0, 0 };

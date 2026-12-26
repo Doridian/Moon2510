@@ -21,9 +21,9 @@ extern "C" int g_followed_slope_before_button;  // put back by the last of these
 extern "C" const float g_pi;            // pi
 extern "C" const float g_button_camera_scale;  // 4: the scale of the button's camera
 
-extern "C" void __stdcall choose_vertex_lighting(int how);  // how the vertices are lit
+extern "C" void choose_vertex_lighting(int how);            // how the vertices are lit
 
-static __forceinline void set_light(LightColour &light, unsigned colour)
+static inline void set_light(LightColour &light, unsigned colour)
 {
     light.parts[0] = (colour & 0xff) * (1 / 256.0f);
     light.parts[1] = (colour >> 8 & 0xff) * (1 / 256.0f);
@@ -31,7 +31,7 @@ static __forceinline void set_light(LightColour &light, unsigned colour)
 }
 
 // The light everywhere and the sun's, as colours, and the sun's direction
-extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z)
+extern "C" void light_button_scene(unsigned ambient, unsigned sun, float x, float y, float z)
 {
     g_sun_vector.direction[0] = x;
     g_sun_vector.direction[1] = y;
@@ -42,14 +42,14 @@ extern "C" void __stdcall light_button_scene(unsigned ambient, unsigned sun, flo
 }
 
 // The mesh at the interface's tick, drawn: whether the mouse is on it
-static __forceinline int draw(Mesh *&mesh)
+static inline int draw(Mesh *&mesh)
 {
     mesh->animation_places = g_flash_frame;
     return mesh->draw(0) != 0;
 }
 
 // What stands on a mesh's slot: put there, as the mesh faces
-static __forceinline int draw_on(Mesh *&mesh, const float *slot)
+static inline int draw_on(Mesh *&mesh, const float *slot)
 {
     push_matrix();
     put_at(slot);
@@ -65,9 +65,9 @@ static __forceinline int draw_on(Mesh *&mesh, const float *slot)
 // A design: its chassis (or 0 for none at all), four things on its first four
 // slots, and one on the first slot of each of those; turned about x, y and z
 // and moved, seen from a distance and a height. Whether the mouse is on it.
-extern "C" int __stdcall draw_button_design(Mesh **meshes, const RECT *place, float distance,
-                                            float angle, float slope, float x, float y, float z,
-                                            float right, float down, int image)
+extern "C" int draw_button_design(Mesh **meshes, const RECT *place, float distance,
+                                  float angle, float slope, float x, float y, float z,
+                                  float right, float down, int image)
 {
     if (!meshes[0])
         return 1;
@@ -134,15 +134,15 @@ extern "C" int __stdcall draw_button_design(Mesh **meshes, const RECT *place, fl
 }
 
 // How far a place in the node is along one of the map's axes
-static __forceinline float on_map(int axis, float x, float y, float z)
+static inline float on_map(int axis, float x, float y, float z)
 {
     return z * g_node_to_map.rows[2][axis] + y * g_node_to_map.rows[1][axis]
         + x * g_node_to_map.rows[0][axis] + g_node_to_map.rows[3][axis];
 }
 
 // Another, moved from the last and turned: whether the mouse is on it
-extern "C" int __stdcall draw_added_button_mesh(Mesh *mesh, float turn, float lean, float roll,
-                                                float x, float y, float z)
+extern "C" int draw_added_button_mesh(Mesh *mesh, float turn, float lean, float roll,
+                                      float x, float y, float z)
 {
     push_matrix();
     g_node_to_map.rows[3][0] = on_map(0, x, y, z);
@@ -175,7 +175,7 @@ extern "C" int __stdcall draw_added_button_mesh(Mesh *mesh, float turn, float le
 
 // The end of it: the faces kept are drawn, and the view there was is the
 // current one again
-extern "C" void __stdcall end_button_scene(const RECT *)
+extern "C" void end_button_scene(const RECT *)
 {
     g_write_depth(0);
     g_draw_kept_faces(0);

@@ -34,7 +34,7 @@ extern "C" void construct_loaded_scripts()
 
 // --- the natives' functions -------------------------------------------------
 
-static __forceinline void destroy(NativeTable *table)
+static inline void destroy(NativeTable *table)
 {
     set_vftable(table, &Class_0075a9e4::vftable);
     if (table->elements) {
@@ -72,7 +72,7 @@ extern "C" void construct_natives()
 typedef HeldObjects<ScriptType, Class_00770c30> Types;
 
 template <class Array>
-static __forceinline void destroy_held_array(Array *array, const Vftable *table)
+static inline void destroy_held_array(Array *array, const Vftable *table)
 {
     set_vftable(array, table);
     if (array->elements) {

@@ -12,7 +12,7 @@ type watched struct {
 	// watch's own
 	heard   uint64    // the packets that had come
 	heardAt time.Time // when the last of them had
-	backAt  time.Time // when the last break in the network was over
+	backAt  time.Time // from when it can be slow after the last break in the network
 	takes   [int(slowTime / watchEvery)]int64
 	at      int
 }
@@ -22,8 +22,10 @@ type watched struct {
 func (p *player) look(now time.Time, hostHeld bool) bool {
 	w := &p.watched
 	if heard := p.conn.Heard(); heard != w.heard {
-		if now.Sub(w.heardAt) >= breakTime {
-			w.backAt = now
+		if silent := now.Sub(w.heardAt); !w.heardAt.IsZero() && silent >= breakTime {
+			// What was on its way goes out again after pauses that double, so the
+			// next time may be as far off as the break was long
+			w.backAt = now.Add(silent)
 		}
 		w.heard, w.heardAt = heard, now
 	}

@@ -98,23 +98,23 @@ struct BuildingValues {
 template <class T>
 class Held {
 public:
-    __forceinline Held(CountedObject *none, int) : object((T *)none) {}      // a null one
-    __forceinline Held(T *object) : object(object)
+    inline Held(CountedObject *none, int) : object((T *)none) {}             // a null one
+    inline Held(T *object) : object(object)
     {
         if (this->object)
             ++this->object->references;
     }
-    __forceinline Held(const Held &other) : object(other.object)
+    inline Held(const Held &other) : object(other.object)
     {
         if (object)
             ++object->references;
     }
-    __forceinline Held &operator=(const Held &other)
+    inline Held &operator=(const Held &other)
     {
         hold(object, other.object);
         return *this;
     }
-    __forceinline ~Held()
+    inline ~Held()
     {
         if (object)
             object->give_up();
@@ -125,14 +125,14 @@ public:
 
 // A unit and the supply vehicle on its way to it, both held
 struct HeldPair {
-    __forceinline void destroy()        // as a destructor does, the last first
+    inline void destroy()               // as a destructor does, the last first
     {
         if (supply_vehicle)
             supply_vehicle->give_up();
         if (unit)
             unit->give_up();
     }
-    __forceinline void let_go()         // the first's by a call
+    inline void let_go()                // the first's by a call
     {
         if (supply_vehicle)
             supply_vehicle->give_up();
@@ -162,7 +162,7 @@ public:
     void set_size(int size, int grow, int release);
 
     // MFC's RemoveAt with a count of one
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         HeldPair *gone = &elements[index];
@@ -173,7 +173,7 @@ public:
         count--;
     }
 
-    __forceinline void let_go_at(int index)
+    inline void let_go_at(int index)
     {
         int move = count - (index + 1);
         HeldPair *gone = &elements[index];
@@ -199,7 +199,7 @@ struct WaitingUnit {
 };
 
 // Called with words about to go: does nothing
-extern "C" void __stdcall destruct_words_called(int *words, int count);
+extern "C" void destruct_words_called(int *words, int count);
 
 // What a unit's distance costs it in the order of those that wait, in ticks
 // (Building::cost_to_reach): base_cost within ten tiles, and past them
@@ -216,7 +216,7 @@ template <class T>
 struct Room {
     DWORD words[sizeof(T) / 4];
 
-    __forceinline T *operator->() { return (T *)words; }
+    inline T *operator->() { return (T *)words; }
 };
 
 // An array of buildings, held (Building::joined_objects), of ObjectArray's shape
@@ -247,7 +247,7 @@ public:
     virtual UnitArray *deleting_destructor(unsigned flags);
 
     UnitArray *construct();             // the constructor: empty
-    __forceinline UnitArray *empty()        // the same inline
+    inline UnitArray *empty()               // the same inline
     {
         elements = 0;
         grow_by = 0;
@@ -267,21 +267,21 @@ public:
 };
 
 // How src/lists.h's remove gives back one that has become empty
-static __forceinline void delete_array(BuildingArray *array)
+static inline void delete_array(BuildingArray *array)
 {
     array->deleting_destructor(1);
 }
-static __forceinline void delete_array(UnitArray *array)
+static inline void delete_array(UnitArray *array)
 {
     array->deleting_destructor(1);
 }
 
 // A building's entry on the ground (layer 0), or the same kind's for the tunnels:
 // the next of its group
-extern "C" unsigned __stdcall entry_for_layer(unsigned entry, int layer);
+extern "C" unsigned entry_for_layer(unsigned entry, int layer);
 
 // The order of a SortedNumberArray of its shorter constructor: ascending
-extern "C" int __stdcall is_less(const int *element, int value);
+extern "C" int is_less(const int *element, int value);
 
 // The base of the arrays of words: its vtable is what their destructors leave
 class NumberArrayBase {
@@ -310,10 +310,10 @@ public:
     ObjectWithOrders *construct_called();
     ObjectWithOrders *construct_copy(const ObjectWithOrders *from);  // the copy constructor
 
-    __forceinline void construct();     // the same inline (src/building.cpp)
-    __forceinline void construct(CountedObject *object);    // with an object, held
-    __forceinline void destroy();
-    __forceinline void let_go();        // an element's, by its words' array's functions
+    inline void construct();            // the same inline (src/building.cpp)
+    inline void construct(CountedObject *object);           // with an object, held
+    inline void destroy();
+    inline void let_go();               // an element's, by its words' array's functions
     void destruct();
     ObjectWithOrders *deleting_destructor(unsigned flags);
 
@@ -333,7 +333,7 @@ public:
     virtual ObjectWithOrdersArray *deleting_destructor(unsigned flags);
 
     // The index of the object's, or -1
-    __forceinline int find(CountedObject *object)
+    inline int find(CountedObject *object)
     {
         for (int i = 0; i < count; i++)
             if (elements[i].object == object)
@@ -349,7 +349,7 @@ public:
     ObjectWithOrdersArray *base_deleting_destructor(unsigned flags);  // its base's deleting destructor
 
     // SetSize to none
-    __forceinline void remove_all()
+    inline void remove_all()
     {
         if (elements) {
             ObjectWithOrders *element = elements;
@@ -363,7 +363,7 @@ public:
     }
 
     // MFC's RemoveAt with a count of one
-    __forceinline void remove_at(int index)
+    inline void remove_at(int index)
     {
         int move = count - (index + 1);
         ObjectWithOrders *gone = &elements[index];
@@ -387,14 +387,14 @@ struct OutOfLineRect : public RECT {
 
 // The building beside a tile that carries the building's kind and has room
 // for one more, or 0
-extern "C" Building *__stdcall find_carrier_beside(Building *building, int x, int y,
-                                                   int layer);
+extern "C" Building *find_carrier_beside(Building *building, int x, int y,
+                                         int layer);
 
 // A tile a vehicle that comes out at a door can go to: the first free one ahead
 // within length and wide tiles of it, or the door's own
-extern "C" void __stdcall find_free_tile_ahead(int x, int y, int layer, int direction, int length,
-                                               int wide, const RECT *edges,
-                                               const Position *position);
+extern "C" void find_free_tile_ahead(int x, int y, int layer, int direction, int length,
+                                     int wide, const RECT *edges,
+                                     const Position *position);
 
 // Ammunition for one of a unit's weapons (12 bytes)
 struct AmmunitionLoad {
@@ -405,7 +405,7 @@ struct AmmunitionLoad {
 };
 
 // What a unit is brought
-class __declspec(novtable) AmmunitionLoadArray {
+class AmmunitionLoadArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -439,7 +439,7 @@ struct SupplyRequest {
     AmmunitionLoadArray ammunition;     // what
 };
 
-class __declspec(novtable) SupplyRequestArray {
+class SupplyRequestArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -515,9 +515,9 @@ public:
     void begin_supplying();             // its units in order, and the first set out to
     void sort_units_to_supply();
     void load_unit_weapons();           // its unit's weapons loaded
-    __forceinline SupplyRequest *current();
-    __forceinline void lower();
-    __forceinline void give_back();
+    inline SupplyRequest *current();
+    inline void lower();
+    inline void give_back();
 
     Building *loading_building;         // the building it loads at, held
     Position loading_place;             // where
@@ -596,7 +596,7 @@ public:
     void own_leave_map(int keeps_number);  // 16
     int own_put_at_tile(int x, int y, int layer, int direction, int flags);  // 13
     int own_give_command(UnitCommand *command);    // 377
-    __forceinline void forget(Building *other);         // no longer joined to it
+    inline void forget(Building *other);                // no longer joined to it
     void occupy_tiles(int what, int x, int y, int layer, int direction);     // 357: on its
                                         // tiles, or off them
     void move_hanging(const Position *position, const BYTE *directions);
@@ -616,8 +616,8 @@ public:
     void own_leave_level(Level *level);         // 15: a level going
     void own_be_destroyed();            // 61
     int own_tick(int bits);             // 40
-    __forceinline void go_with(int flags);
-    __forceinline void both_go(Building *next);
+    inline void go_with(int flags);
+    inline void both_go(Building *next);
     int own_read(Stream *stream);               // 1: src/buildingsaved.cpp
     int own_write(Stream *stream);              // 2
     // What the kinds do in a tick: tick_function is one of these
@@ -665,33 +665,33 @@ public:
     void drop_gone_waiting_units();     // those that wait and aren't its player's any more
                                         // dropped
     // Inline in src/buildingticks.cpp
-    __forceinline void mount(Held<CActive> &weapon, int entry, int place);
-    __forceinline void start_money();
-    __forceinline int sell();
-    __forceinline void add_load();
-    __forceinline void keep();
-    __forceinline void send_kept();
-    __forceinline void move_door();
-    __forceinline void set_money(int money);
-    __forceinline int pay(int amount, int reason);
-    __forceinline void make_next(int index);
-    __forceinline void point_at(int slot, Position *position);
-    __forceinline Shot *make_rocket();
-    __forceinline void aim(Shot *shot);
-    __forceinline Shot *shot() { return (Shot *)shot_in_silo; }
-    __forceinline void flash_door(int index);
-    __forceinline void take_off_map();
-    __forceinline void turn_work();
-    __forceinline void level_ground();
-    __forceinline void show_stock();
-    __forceinline void mark_door(int on);
-    __forceinline void unjoin(Building *other);
-    __forceinline int free_place();
-    __forceinline int is_joined(Building *other);
-    __forceinline int distance_to(Building *other);
-    __forceinline int shares_with(CActive *other);
-    __forceinline int keeps_apart(CActive *object);
-    __forceinline UnitCommand *send_away(CActive *vehicle);
+    inline void mount(Held<CActive> &weapon, int entry, int place);
+    inline void start_money();
+    inline int sell();
+    inline void add_load();
+    inline void keep();
+    inline void send_kept();
+    inline void move_door();
+    inline void set_money(int money);
+    inline int pay(int amount, int reason);
+    inline void make_next(int index);
+    inline void point_at(int slot, Position *position);
+    inline Shot *make_rocket();
+    inline void aim(Shot *shot);
+    inline Shot *shot() { return (Shot *)shot_in_silo; }
+    inline void flash_door(int index);
+    inline void take_off_map();
+    inline void turn_work();
+    inline void level_ground();
+    inline void show_stock();
+    inline void mark_door(int on);
+    inline void unjoin(Building *other);
+    inline int free_place();
+    inline int is_joined(Building *other);
+    inline int distance_to(Building *other);
+    inline int shares_with(CActive *other);
+    inline int keeps_apart(CActive *object);
+    inline UnitCommand *send_away(CActive *vehicle);
     int has_room_to_carry();            // whether there's room for one more carried
     BYTE can_carry_at(Building *building, int x, int y, int layer, int any, int occupied);
     void forget_building_to_carry(int x, int y);  // what it was to carry at a tile
@@ -784,7 +784,7 @@ public:
     void next_exit_point(Position *point, int *direction, int slot);    // the same; -1: the
                                         // next of two, or the other where it can't be stood on
     int get_makes_units();              // whether it makes units
-    __forceinline int makes_units()     // and inline
+    inline int makes_units()            // and inline
     {
         // A factory, the LC's, a base or a water base: by number, as not all that
         // include this have src/buildingkind.h
@@ -824,12 +824,12 @@ public:
     void remove_supplied_pair(CountedObject *other, CountedObject *object);  // a pair out of
                                         // its object_pairs
     int has_ammunition_for(CountedObject *object);
-    __forceinline int ammunition(int id);
+    inline int ammunition(int id);
     void own_fill_weapon(Weapon *weapon);
     void own_ask_for_supply();
     void refill_unit(CActive *unit);
-    __forceinline void fill(Weapon *weapon);
-    __forceinline void refill(Weapon *weapon);
+    inline void fill(Weapon *weapon);
+    inline void refill(Weapon *weapon);
     void set_tile_bits(int on, int x, int y, int direction);    // its tiles' bits 12 to 14
                                         // set to 4, or cleared
     void own_show_on_tiles(int shown);  // PlacedObject::show_on_tile for each of its tiles
@@ -842,9 +842,9 @@ public:
     int can_supply_any(CActive *unit);          // whether it can reach one that waits
     int is_load_worth_sending();        // whether those that wait need a load's worth
     void start_working();
-    __forceinline void destroy_wall(PlayerPart *part);
-    __forceinline void doom(int ticks);
-    __forceinline void drop_source();   // its supplier let go of
+    inline void destroy_wall(PlayerPart *part);
+    inline void doom(int ticks);
+    inline void drop_source();          // its supplier let go of
     CActive *nearest_idle_supply_unit();  // the nearest of its idle units
     int cost_to_reach(const WaitingUnit *unit);     // what its distance costs
     // A unit that waits for ammunition, for a supply centre (tick -1: from now)
@@ -862,9 +862,9 @@ public:
     void set_transport_centre_active(int active);  // whether transports come to it
     int get_is_transport_centre_active();
     void get_exit_target(Position *position);
-    __forceinline void tile_at(int slot, Position *point, int *direction);
-    __forceinline int nearest(int first, const Position *from, Position *point);
-    __forceinline void count_sent(int amount);      // money sent to base
+    inline void tile_at(int slot, Position *point, int *direction);
+    inline int nearest(int first, const Position *from, Position *point);
+    inline void count_sent(int amount);             // money sent to base
     int FUN_00434a40();
     int is_weather_ready();
     int get_state();
@@ -908,32 +908,32 @@ public:
     void say_no_power();
     void say_message_at(int message, const Position *position, int wait);   // its player told
 
-    __forceinline BuildingValues *values() { return (BuildingValues *)entry_values; }
+    inline BuildingValues *values() { return (BuildingValues *)entry_values; }
     // An animation's frame set, unless it's past the last
-    __forceinline void set_frame(int animation, int frame)
+    inline void set_frame(int animation, int frame)
     {
         if (frame < (int)mesh->frames(animation))
             animation_frames[animation] = frame;
     }
-    __forceinline void exit_at(const Position *position, int direction,
-                               Position *point, int *out);          // the same inline
+    inline void exit_at(const Position *position, int direction,
+                        Position *point, int *out);                 // the same inline
     // The same where it's known to have some
-    __forceinline int has_charge()
+    inline int has_charge()
     {
         if ((unsigned)energy_room > 0)
             return (unsigned)(energy * 100) / (unsigned)energy_room > 1;
         return 0;
     }
     // Whether it has something to give: over 1% of what it can store
-    __forceinline int has_stock()
+    inline int has_stock()
     {
         if (energy > 0 && (unsigned)energy_room > 0)
             return (unsigned)(energy * 100) / (unsigned)energy_room > 1;
         return 0;
     }
-    __forceinline int has_parts();      // whether it has a mount, or can have a shield
+    inline int has_parts();             // whether it has a mount, or can have a shield
     // The players that see it changed: its two objects told
-    __forceinline void show()
+    inline void show()
     {
         if (has_puff_sources) {
             WORD players = seen_by | seen_by_before;
@@ -1066,7 +1066,7 @@ public:
 
 // Whether the building's player and the other's owner are friends, by the bits of
 // this one's part
-__forceinline int Building::shares_with(CActive *other)
+inline int Building::shares_with(CActive *other)
 {
     PlayerPart *theirs = other->player_part();
     PlayerPart *part = player_part();
@@ -1079,7 +1079,7 @@ __forceinline int Building::shares_with(CActive *other)
 extern "C" const int g_arc_tangents[257];       // arctangents
 
 // The direction of a line, 256 a turn: 0 up the map, 0x40 along it
-static __forceinline int direction_of(int x, int y)
+static inline int direction_of(int x, int y)
 {
     if (y == 0)
         return x < 0 ? 0xc0 : 0x40;

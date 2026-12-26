@@ -8,14 +8,14 @@
 #include "views.h"
 
 extern "C" int close_map();                 // its surfaces let go of
-extern "C" int __stdcall show_map_level(Level *level);
-extern "C" int __stdcall forget_map_level(Level *level);
-extern "C" int __stdcall set_map_player(Player *player);
-extern "C" int __stdcall forget_map_player(Player *player);
+extern "C" int show_map_level(Level *level);
+extern "C" int forget_map_level(Level *level);
+extern "C" int set_map_player(Player *player);
+extern "C" int forget_map_player(Player *player);
 extern "C" void redraw_map();               // all of it drawn again
 
 // (src/mapview.cpp)
-extern "C" int __stdcall differ_on_map(int x, int y, int other_x, int other_y);
+extern "C" int differ_on_map(int x, int y, int other_x, int other_y);
 
 // Where it's drawn, a control of the screen's: 0 while there's none
 extern "C" MapScroller *g_map_scroller;
@@ -34,23 +34,22 @@ extern "C" int g_map_shades[8][SHADES];
 extern "C" DWORD g_map_mark_colours[32][4];  // the players' colours, by the kind of mark
 extern "C" const BYTE g_map_colour_by_kind[9];  // which of a player's colours a kind of object has
 
-extern "C" int __stdcall set_map_scale(int scale);
+extern "C" int set_map_scale(int scale);
 extern "C" int whole_map_scale();           // the scale that shows all of the level
-extern "C" int __stdcall load_map_colours(unsigned colours, unsigned players);
-extern "C" int __stdcall make_map_surfaces(MapScroller *map);
-extern "C" int __stdcall mark_on_map(BYTE kind, WORD players, BYTE player, int x, int y, int layer,
-                                     int shown);
-extern "C" int __stdcall redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer);
+extern "C" int load_map_colours(unsigned colours, unsigned players);
+extern "C" int make_map_surfaces(MapScroller *map);
+extern "C" int mark_on_map(BYTE kind, WORD players, BYTE player, int x, int y, int layer,
+                           int shown);
+extern "C" int redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer);
 extern "C" int light_camera_tiles();
-extern "C" int __stdcall unlight_map_tiles(int left, int top, int right, int bottom);
-extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
-extern "C" int __stdcall scroll_map_to(int x, int y);
-extern "C" int __stdcall map_surface_of_tile(int *x, int *y, int *last_x, int *last_y, int in_surface);
-extern "C" Level *__stdcall map_tiles_at_point(int *x, int *y, int *last_x, int *last_y);
-extern "C" int __stdcall bring_camera_to_map_point(int x, int y, int keys);
-extern "C" int __stdcall update_map(int a);
+extern "C" int unlight_map_tiles(int left, int top, int right, int bottom);
+extern "C" int redraw_map_area(int left, int top, int right, int bottom, int layer, int now);
+extern "C" int scroll_map_to(int x, int y);
+extern "C" int map_surface_of_tile(int *x, int *y, int *last_x, int *last_y, int in_surface);
+extern "C" Level *map_tiles_at_point(int *x, int *y, int *last_x, int *last_y);
+extern "C" int bring_camera_to_map_point(int x, int y, int keys);
+extern "C" int update_map(int a);
 
-#ifdef PORT
 // The port shows a picture of its own instead, made for each frame
 // (port/runtime/minimap.cpp)
 bool moon_minimap_is_live();            // whether it's that one
@@ -60,13 +59,10 @@ void moon_draw_minimap();               // drawn, before the windows are
 bool moon_take_mark(unsigned kind, unsigned player, int x, int y);  // a mark it asked an object for
 Level *moon_minimap_tiles(int *x, int *y, int *last_x, int *last_y);  // map_tiles_at_point's
 #define TILES_AT_POINT (moon_minimap_is_live() ? moon_minimap_tiles : map_tiles_at_point)
-#else
-#define TILES_AT_POINT map_tiles_at_point
-#endif
 
 // All of it drawn again, for the player's bit and those whose sight the
 // level's bits 8 to 11 ask for: its own, its allies', neutrals', enemies'
-static __forceinline void refresh()
+static inline void refresh()
 {
     int scale = g_map_level->map_scale;
     g_sight_shown_bit = g_shown_player->player_bit;

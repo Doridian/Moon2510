@@ -83,19 +83,19 @@ extern "C" int g_has_music;             // whether there's music
 extern "C" ScreenState g_panels_shown;
 extern "C" HINSTANCE g_instance;        // the texts' module
 
-extern "C" int __stdcall show_menu_page(int page);
-extern "C" void __stdcall play_music_command(int on);  // the music
+extern "C" int show_menu_page(int page);
+extern "C" void play_music_command(int on);            // the music
 extern "C" int is_paused();             // whether the game is paused
-extern "C" void __stdcall pause_game(int paused);
-extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, int id, int param);
+extern "C" void pause_game(int paused);
+extern "C" int video_page_message(Dialog *window, unsigned message, int id, int param);
 
-static __forceinline MoviePlayer &movie_of(Dialog *window)
+static inline MoviePlayer &movie_of(Dialog *window)
 {
     return ((MovieControl *)window->control(VIDEO_MOVIE))->movie_player;
 }
 
 // A film's file by its name: its path, empty if there's none
-static __forceinline void find_film(ByteText *path, const char *name)
+static inline void find_film(ByteText *path, const char *name)
 {
     ByteText file;
     find_file_path(path, resource_name(&file, 0x1701, g_empty_text, name)->buffer->text);
@@ -103,20 +103,20 @@ static __forceinline void find_film(ByteText *path, const char *name)
 }
 
 // One more name in an array of them
-static __forceinline void add_name(ByteTextArrayInUse &names, const ByteText &name)
+static inline void add_name(ByteTextArrayInUse &names, const ByteText &name)
 {
     int index = names.count;
     names.set_size(index + 1, -1, 1);
     names.elements[index].ref(&name);
 }
 
-static __forceinline void copy_names(ByteTextArrayInUse &names, const ByteTextArrayInUse &from)
+static inline void copy_names(ByteTextArrayInUse &names, const ByteTextArrayInUse &from)
 {
     names.set_size(from.count, -1, 1);
     copy_strings_called(names.elements, from.elements, from.count);
 }
 
-static __forceinline void clear_names(ByteTextArrayInUse &names)
+static inline void clear_names(ByteTextArrayInUse &names)
 {
     if (names.count > 0) {
         destruct_strings(names.elements, names.count);
@@ -125,7 +125,7 @@ static __forceinline void clear_names(ByteTextArrayInUse &names)
 }
 
 // The frame of a look around a place
-static __forceinline void add_frame(RECT &place, Look *look)
+static inline void add_frame(RECT &place, Look *look)
 {
     {
         RECT piece = found_piece(look, 3);
@@ -146,14 +146,14 @@ static __forceinline void add_frame(RECT &place, Look *look)
 }
 
 // From a screen of 640 by 480
-static __forceinline int across(int x) { return (int)(g_screen_width * x * (1 / 640.0f)); }
-static __forceinline int down(int y) { return (int)(g_screen_height * y * (1 / 480.0f)); }
+static inline int across(int x) { return (int)(g_screen_width * x * (1 / 640.0f)); }
+static inline int down(int y) { return (int)(g_screen_height * y * (1 / 480.0f)); }
 
 // --- opened ----------------------------------------------------------------------------
 
 // The page over the main menu, or with page -1 over the game: 0 in a
 // network's game
-extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *background)
+extern "C" Dialog *open_films_page(int page, BackgroundWindow *background)
 {
     g_page_after_film = page;
     assign_window(g_window_behind_film, (Dialog *)background);
@@ -204,7 +204,7 @@ extern "C" Dialog *__stdcall open_films_page(int page, BackgroundWindow *backgro
 
 // The page over the game for films that are new: all of a list, or the one of
 // that number at once; another waits until the page that's open is done
-extern "C" void __stdcall show_films(const ByteTextArrayInUse *films, int film)
+extern "C" void show_films(const ByteTextArrayInUse *films, int film)
 {
     if (g_game_state <= 3) {
         int several = 0;
@@ -284,9 +284,9 @@ extern "C" void __stdcall show_films(const ByteTextArrayInUse *films, int film)
 
 // The next line that isn't empty or a remark, without the spaces around it:
 // 0 at the end
-static __forceinline int is_over(const IndexedFile *file) { return file->status & STATUS_END; }
+static inline int is_over(const IndexedFile *file) { return file->status & STATUS_END; }
 
-extern "C" int __stdcall next_subtitle_line(IndexedFile *file)
+extern "C" int next_subtitle_line(IndexedFile *file)
 {
     do {
         if (is_over(file) || !file->read_wide_line(g_subtitle_line_buffer, 0x200, '\n')->good())
@@ -304,7 +304,7 @@ extern "C" int __stdcall next_subtitle_line(IndexedFile *file)
 // The block of a film's texts, from the line after its start on: a text's
 // place in the film and the text in quotes, and how far down it and the ones
 // after it are
-static __forceinline int read_subtitles(IndexedFile *file)
+static inline int read_subtitles(IndexedFile *file)
 {
     float at;
     float height = 0.95f;
@@ -345,7 +345,7 @@ static __forceinline int read_subtitles(IndexedFile *file)
 
 // What's said in a film, from the file that has it for all of them: 0 if
 // there's nothing
-extern "C" int __stdcall load_film_subtitles(const ByteText *film)
+extern "C" int load_film_subtitles(const ByteText *film)
 {
     WideText text;
     text.init();
@@ -391,7 +391,7 @@ extern "C" int __stdcall load_film_subtitles(const ByteText *film)
     return 0;
 }
 
-static __forceinline void close_line(Dialog *window, int id)
+static inline void close_line(Dialog *window, int id)
 {
     Window *line = window->control(id);
     if (line)
@@ -400,7 +400,7 @@ static __forceinline void close_line(Dialog *window, int id)
 
 // One of the texts shown on the film, in as many lines as it needs, or none
 // (-1)
-extern "C" void __stdcall show_subtitle(Dialog *window, int index)
+extern "C" void show_subtitle(Dialog *window, int index)
 {
     RECT place = {0, 0, 0, 0};
     WideText part;
@@ -475,7 +475,7 @@ extern "C" void __stdcall show_subtitle(Dialog *window, int index)
 }
 
 // Where in the film it is, as a number over it
-extern "C" void __stdcall show_film_place_text(Dialog *window, float at)
+extern "C" void show_film_place_text(Dialog *window, float at)
 {
     WideText text;
     text.init();
@@ -496,7 +496,7 @@ extern "C" void __stdcall show_film_place_text(Dialog *window, float at)
 
 // The film that's chosen in the list shown, from where the slider is: 0 if
 // there's none, or it can't be
-extern "C" int __stdcall show_chosen_film(Dialog *window)
+extern "C" int show_chosen_film(Dialog *window)
 {
     if (g_shown_film >= 0)
         movie_of(window).close();
@@ -531,8 +531,8 @@ extern "C" int __stdcall show_chosen_film(Dialog *window)
     return 0;
 }
 
-static __forceinline void list_films(const ByteTextArrayInUse *films, WideText &title, ByteText &key,
-                                     ComboBox *box)
+static inline void list_films(const ByteTextArrayInUse *films, WideText &title, ByteText &key,
+                              ComboBox *box)
 {
     for (int i = 0; i < films->count; i++) {
         {
@@ -549,7 +549,7 @@ static __forceinline void list_films(const ByteTextArrayInUse *films, WideText &
 
 // Its controls made, with the films' names; or without any the film about the
 // player's race: 0 if there isn't one either
-extern "C" int __stdcall fill_films_page(Dialog *window, const ByteTextArrayInUse *films)
+extern "C" int fill_films_page(Dialog *window, const ByteTextArrayInUse *films)
 {
     RECT place = {0, 0, 0, 0};
     WideText title;
@@ -699,7 +699,7 @@ extern "C" int __stdcall fill_films_page(Dialog *window, const ByteTextArrayInUs
 }
 
 // The page closed: over the menu or the game
-static __forceinline void close_page(Dialog *window, DWORD bits)
+static inline void close_page(Dialog *window, DWORD bits)
 {
     if (g_talk_options & MISSING) {
         g_talk_options &= ~(MISSING | bits);
@@ -712,7 +712,7 @@ static __forceinline void close_page(Dialog *window, DWORD bits)
 
 // The slider's place taken: the film goes on from there, and its texts from
 // the last one before it
-static __forceinline void go_to(Dialog *window, unsigned place)
+static inline void go_to(Dialog *window, unsigned place)
 {
     int before = g_next_subtitle;
     float at = place * 0.01f;
@@ -748,7 +748,7 @@ static __forceinline void go_to(Dialog *window, unsigned place)
 
 // The film is over: the next that waits is shown, or the page is closed if
 // it was only for this one
-static __forceinline void end_film(Dialog *window)
+static inline void end_film(Dialog *window)
 {
     Slider *slider;
     movie_of(window).close();
@@ -788,7 +788,7 @@ static __forceinline void end_film(Dialog *window)
     }
 }
 
-extern "C" int __stdcall video_page_message(Dialog *window, unsigned message, int id, int param)
+extern "C" int video_page_message(Dialog *window, unsigned message, int id, int param)
 {
     switch (message) {
     case WM_TIMER:

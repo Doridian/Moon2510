@@ -20,7 +20,7 @@ extern "C" NumberArray g_map_surfaces_changed;  // and whether they've changed
 // The tiles to draw again, by cell, in order (WordArray's shape)
 class SortedTileArray : public NumberArray {
 public:
-    int (__stdcall *is_before)(const unsigned *a, unsigned b);  // whether a comes first
+    int (*is_before)(const unsigned *a, unsigned b);            // whether a comes first
 };
 extern "C" SortedTileArray g_map_tiles_to_draw;
 
@@ -44,29 +44,29 @@ enum {
     SHOWS_ALL_PLAYERS = 0x1000
 };
 
-static __forceinline DWORD *surface(int index)
+static inline DWORD *surface(int index)
 {
     return g_map_surface_points.elements[index];
 }
 
-static __forceinline int surfaces()
+static inline int surfaces()
 {
     return g_map_surfaces_across * g_map_surfaces_across;
 }
 
-static __forceinline DWORD lighter(DWORD colour)
+static inline DWORD lighter(DWORD colour)
 {
     return (colour | 0x800000) * 2;
 }
 
-static __forceinline DWORD darker(DWORD colour)
+static inline DWORD darker(DWORD colour)
 {
     return colour >> 1 & 0xff7fffff | 0x80000000;
 }
 
 // --- the colours -------------------------------------------------------------
 
-static __forceinline void load(ByteText *out, unsigned id, char *text)
+static inline void load(ByteText *out, unsigned id, char *text)
 {
     unsigned length = LoadStringA(g_instance, id, text, 255);
     out->make_buffer(length);
@@ -76,7 +76,7 @@ static __forceinline void load(ByteText *out, unsigned id, char *text)
     buffer->text[length] = 0;
 }
 
-static __forceinline Texture *load_texture(unsigned id, char *directory, char *name)
+static inline Texture *load_texture(unsigned id, char *directory, char *name)
 {
     ByteText path;
     {
@@ -98,7 +98,7 @@ static __forceinline Texture *load_texture(unsigned id, char *directory, char *n
 
 // The colours of the map, and the players': two textures, by the numbers of
 // their names' resources
-extern "C" int __stdcall load_map_colours(unsigned colours, unsigned players)
+extern "C" int load_map_colours(unsigned colours, unsigned players)
 {
     char first[256];
     char second[256];
@@ -134,7 +134,7 @@ extern "C" int __stdcall load_map_colours(unsigned colours, unsigned players)
 
 // --- the surfaces ------------------------------------------------------------
 
-static __forceinline void let_go()
+static inline void let_go()
 {
     if (g_map_view_texture) {
         for (int i = 0; i < surfaces() * 2; i++)
@@ -146,16 +146,14 @@ static __forceinline void let_go()
 extern "C" int close_map()
 {
     let_go();
-#ifdef PORT
     moon_forget_minimap();
-#endif
     g_map_scroller = 0;
     return 1;
 }
 
 // The surfaces made for a place to draw on, as many as cover it; those there
 // were are let go of by the new number of them, as in the original
-extern "C" int __stdcall make_map_surfaces(MapScroller *map)
+extern "C" int make_map_surfaces(MapScroller *map)
 {
     int across = (map->screen_place.right - map->screen_place.left + SURFACE - 1) / SURFACE;
     g_map_surfaces_across = (map->screen_place.bottom - map->screen_place.top + SURFACE - 1) / SURFACE;
@@ -195,7 +193,7 @@ extern "C" int __stdcall make_map_surfaces(MapScroller *map)
 
 // The map at a scale, about the same middle: so many points a tile, or below
 // 0 so many tiles a point; 0 for all of the level
-extern "C" int __stdcall set_map_scale(int scale)
+extern "C" int set_map_scale(int scale)
 {
     if (!g_map_level || !g_map_scroller)
         return 0;
@@ -206,11 +204,9 @@ extern "C" int __stdcall set_map_scale(int scale)
     tiles.top += edge;
     tiles.right -= edge;
     tiles.bottom -= edge;
-#ifdef PORT
     // All of it is always shown, whatever a save from another screen says
     if (moon_minimap_is_live())
         scale = 0;
-#endif
     if (scale == 0)
         scale = whole_map_scale();
     if (scale == -1)
@@ -312,7 +308,7 @@ extern "C" int __stdcall set_map_scale(int scale)
 // --- what's on it ------------------------------------------------------------
 
 // Where a place is in the order of the tiles to draw again
-static __forceinline int find_tile(unsigned value)
+static inline int find_tile(unsigned value)
 {
     int low = 0;
     int high = g_map_tiles_to_draw.count;
@@ -326,7 +322,7 @@ static __forceinline int find_tile(unsigned value)
     return low;
 }
 
-static __forceinline void insert_tile(int index, unsigned value)
+static inline void insert_tile(int index, unsigned value)
 {
     int size = g_map_tiles_to_draw.count;
     if (index < size) {
@@ -342,18 +338,16 @@ static __forceinline void insert_tile(int index, unsigned value)
 
 // An object's mark put on a tile, or taken away; where there are more, the
 // tile is drawn again later (update_map)
-extern "C" int __stdcall mark_on_map(BYTE kind, WORD players, BYTE player, int x, int y, int layer,
-                                     int shown)
+extern "C" int mark_on_map(BYTE kind, WORD players, BYTE player, int x, int y, int layer,
+                           int shown)
 {
     if (!g_map_level || !g_map_scroller || !g_shown_player
         || !players && !(g_map_level->map_bits & SHOWS_ALL_PLAYERS))
         return 0;
     if (!(layer == 0 ? g_map_level->map_bits & SHOWS_SURFACE : g_map_level->map_bits & SHOWS_TUNNELS))
         return 0;
-#ifdef PORT
     if (moon_take_mark(kind, player, x, y))
         return 1;
-#endif
     int left = x;
     int top = y;
     int right, bottom;
@@ -397,7 +391,7 @@ struct Colours {
     int green;
     int red;
     int count;
-    __forceinline void add(DWORD colour)
+    inline void add(DWORD colour)
     {
         blue += colour & 0xff;
         green += colour >> 8 & 0xff;
@@ -406,14 +400,14 @@ struct Colours {
     }
 };
 
-static __forceinline int under_water(int x, int y, unsigned layer)
+static inline int under_water(int x, int y, unsigned layer)
 {
     return (layer == 0 ? g_ground_height[y][x] : 0x800) < (g_water_height[y][x] & 0x1fff);
 }
 
 // A tile drawn again after a change of what's asked for (1 what it has, 2 its
 // height, 4 a spot on it, 8 its ground), if the map shows that
-extern "C" int __stdcall redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer)
+extern "C" int redraw_map_tile(unsigned what, unsigned x, unsigned y, unsigned layer)
 {
     if (!g_map_level || (int)g_map_level->map_bits < 0 || !g_map_scroller)
         return 0;
@@ -520,7 +514,7 @@ extern "C" int __stdcall redraw_map_tile(unsigned what, unsigned x, unsigned y, 
 
 // --- what the camera shows ---------------------------------------------------
 
-static __forceinline void light(int at, int row, int column)
+static inline void light(int at, int row, int column)
 {
     DWORD &mark = surface(surfaces() + at)[row * SURFACE + column];
     if (!(mark & LIT)) {
@@ -531,7 +525,7 @@ static __forceinline void light(int at, int row, int column)
     }
 }
 
-static __forceinline void unlight(int at, int row, int column)
+static inline void unlight(int at, int row, int column)
 {
     DWORD &mark = surface(surfaces() + at)[row * SURFACE + column];
     if (mark & LIT) {
@@ -608,7 +602,7 @@ extern "C" int light_camera_tiles()
     return 1;
 }
 
-extern "C" int __stdcall unlight_map_tiles(int left, int top, int right, int bottom)
+extern "C" int unlight_map_tiles(int left, int top, int right, int bottom)
 {
     for (int y = top; y < bottom; y++) {
         for (int x = left; x < right; x++) {
@@ -629,20 +623,20 @@ extern "C" int __stdcall unlight_map_tiles(int left, int top, int right, int bot
 
 // --- all of it ---------------------------------------------------------------
 
-static __forceinline void fill(DWORD *to, DWORD colour, unsigned count)
+static inline void fill(DWORD *to, DWORD colour, unsigned count)
 {
     for (; count; count--)
         *to++ = colour;
 }
 
-static __forceinline void take_marks(DWORD *pixels, unsigned count)
+static inline void take_marks(DWORD *pixels, unsigned count)
 {
     for (unsigned i = 0; i < count; i++)
         pixels[i] &= LIT;
 }
 
 // Each object of a layer in the cells of an area of tiles puts its marks
-static __forceinline void put_marks(int left, int top, int right, int bottom, int tunnels)
+static inline void put_marks(int left, int top, int right, int bottom, int tunnels)
 {
     int last_row = (bottom + 3) >> 2;
     int last_column = (right + 3) >> 2;
@@ -662,7 +656,7 @@ static __forceinline void put_marks(int left, int top, int right, int bottom, in
 
 // An area of tiles drawn again, or all that's shown without one: now the
 // ground too, or only the marks
-extern "C" int __stdcall redraw_map_area(int left, int top, int right, int bottom, int layer, int now)
+extern "C" int redraw_map_area(int left, int top, int right, int bottom, int layer, int now)
 {
     if (!g_map_scroller || !g_shown_player || !g_map_level)
         return 0;
@@ -795,7 +789,7 @@ extern "C" int __stdcall redraw_map_area(int left, int top, int right, int botto
 // --- the control's -----------------------------------------------------------
 
 // Scrolled to a tile, from its edge
-extern "C" int __stdcall scroll_map_to(int x, int y)
+extern "C" int scroll_map_to(int x, int y)
 {
     if (!g_map_level || !g_map_scroller)
         return 0;
@@ -813,7 +807,7 @@ extern "C" int __stdcall scroll_map_to(int x, int y)
 
 // Which surface a tile is on, or -1 if it isn't shown; the tile made the
 // points it has there, from the surface's corner or the map's
-extern "C" int __stdcall map_surface_of_tile(int *x, int *y, int *last_x, int *last_y, int in_surface)
+extern "C" int map_surface_of_tile(int *x, int *y, int *last_x, int *last_y, int in_surface)
 {
     RECT room = g_map_scroller->inner_place();
     int scale = g_map_level->map_scale;
@@ -852,13 +846,13 @@ extern "C" int __stdcall map_surface_of_tile(int *x, int *y, int *last_x, int *l
 }
 
 // The camera of the view shown now
-static __forceinline Camera *shown_camera()
+static inline Camera *shown_camera()
 {
     return view_by_index(g_view_index)->cameras[view_by_index(g_view_index)->camera_index];
 }
 
 // The right button released on it: the camera goes there
-extern "C" int __stdcall bring_camera_to_map_point(int x, int y, int)
+extern "C" int bring_camera_to_map_point(int x, int y, int)
 {
     int last_x, last_y;
     if (TILES_AT_POINT(&x, &y, &last_x, &last_y) && !(g_panels_shown.bits & 0x1000000)) {
@@ -871,7 +865,7 @@ extern "C" int __stdcall bring_camera_to_map_point(int x, int y, int)
 // Every frame: the tiles with a mark less drawn again, those of a cell
 // together, what the camera shows lit, and the surfaces that changed let go
 // of by the renderer
-extern "C" int __stdcall update_map(int)
+extern "C" int update_map(int)
 {
     if (!g_map_view_texture)
         return 0;

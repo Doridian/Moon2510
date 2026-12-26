@@ -7,7 +7,7 @@
 #include "editor.h"
 
 // Every point given back (MFC's RemoveAll, inline)
-static __forceinline void empty_points(PointTable &points)
+static inline void empty_points(PointTable &points)
 {
     if (points.buckets)
         deallocate(points.buckets);
@@ -19,7 +19,7 @@ static __forceinline void empty_points(PointTable &points)
 }
 
 // A point of the level taken out of its numbers (MFC's RemoveKey, inline)
-static __forceinline void remove_point(PointTable &points, unsigned number)
+static inline void remove_point(PointTable &points, unsigned number)
 {
     if (!points.buckets)
         return;
@@ -38,7 +38,7 @@ static __forceinline void remove_point(PointTable &points, unsigned number)
 }
 
 // How many markers there are up to a number, less one
-static __forceinline int markers_up_to(Level *level, int number)
+static inline int markers_up_to(Level *level, int number)
 {
     int x, y;
     unsigned z;
@@ -51,7 +51,7 @@ static __forceinline int markers_up_to(Level *level, int number)
 }
 
 // Which line of the list a marker's is: -1 if there's no such marker
-static __forceinline int marker_line(int number)
+static inline int marker_line(int number)
 {
     int x, y;
     unsigned z;
@@ -62,7 +62,7 @@ static __forceinline int marker_line(int number)
 }
 
 // And how many starting points up to a player's, less one
-static __forceinline int points_up_to(Level *level, int player)
+static inline int points_up_to(Level *level, int player)
 {
     int line = -1;
     for (int i = 0; i <= player; i++)
@@ -71,14 +71,14 @@ static __forceinline int points_up_to(Level *level, int player)
     return line;
 }
 
-static __forceinline int point_line(int player)
+static inline int point_line(int player)
 {
     Level *level = g_current_level;
     return starting_x(level, player) >= 0 ? points_up_to(level, player) : -1;
 }
 
 // The object of the player's starting point taken up, or made, and put at a tile
-__forceinline void MapEditor::put_start_of_player(Level *const &level, int x, int y)
+inline void MapEditor::put_start_of_player(Level *const &level, int x, int y)
 {
     if (point_objects[player]) {
         ((MapObject *)point_objects[player])->leave_map(0);

@@ -14,13 +14,13 @@
 struct Reference {
     CountedObject *object;
 
-    __forceinline void destroy()
+    inline void destroy()
     {
         let_go(object);
     }
 };
 
-static __forceinline void destruct_elements(Reference *elements, int count)
+static inline void destruct_elements(Reference *elements, int count)
 {
     for (; count; count--, elements++)
         elements->destroy();
@@ -41,7 +41,7 @@ class OrderedVehicleElement;
 
 // An array as its base has it: only the last of the slots is its own
 #define ARRAY_BASE(name, destructor, T)                                     \
-    class __declspec(novtable) name {                                       \
+    class name {                                                            \
     public:                                                                 \
         virtual unsigned class_bits();                                      \
         virtual int read(int stream);                                            \
@@ -69,7 +69,7 @@ ARRAY_BASE(MessageTimesBase, deleting_destructor, MessageTime)
 class ResearchQueueBase { public: static const Vftable vftable; };
 
 // The base of the arrays of rectangles, and the array (0x14 bytes)
-class __declspec(novtable) RectangleArray {
+class RectangleArray {
 public:
     virtual unsigned class_bits();
     virtual int read(int stream);
@@ -84,7 +84,7 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-class __declspec(novtable) SavedRectangleArray {
+class SavedRectangleArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream
@@ -102,14 +102,14 @@ public:
     int grow_by;                        // the step it grows by
 };
 
-extern "C" Stream *__stdcall write_ordered_vehicle(Stream *stream,
-                                                   const OrderedVehicle *order);   // written
+extern "C" Stream *write_ordered_vehicle(Stream *stream,
+                                         const OrderedVehicle *order);             // written
 
-extern "C" Stream *__stdcall read_ordered_vehicle(Stream *stream,
-                                                  OrderedVehicle *order);          // and read
+extern "C" Stream *read_ordered_vehicle(Stream *stream,
+                                        OrderedVehicle *order);                    // and read
 
 // The array of a player's vehicles waiting (0x14 bytes)
-class __declspec(novtable) WaitingVehicleArray {
+class WaitingVehicleArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);
@@ -134,7 +134,7 @@ struct WaitingVehicleSlot {
 // An array and its elements let go of: the vtable of its base stored first.
 // T is what the elements are let go of as.
 template <class T, class A>
-static __forceinline void destruct_array(A *array, const Vftable *table, T *)
+static inline void destruct_array(A *array, const Vftable *table, T *)
 {
     set_vftable(array, table);
     if (array->elements) {
@@ -146,7 +146,7 @@ static __forceinline void destruct_array(A *array, const Vftable *table, T *)
 }
 
 template <class T, class A>
-static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsigned flags)
+static inline A *delete_array(A *array, const Vftable *table, T *as, unsigned flags)
 {
     destruct_array(array, table, as);
     if (flags & 1)
@@ -155,7 +155,7 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsi
 }
 
 // The values of files in the index
-class __declspec(novtable) FileValueArray {
+class FileValueArray {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read from a stream

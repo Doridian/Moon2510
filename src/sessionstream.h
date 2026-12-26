@@ -10,7 +10,7 @@
 
 // The game, empty
 struct SessionGame : public SessionSettings {
-    __forceinline SessionGame()
+    inline SessionGame()
     {
         set_vftable(&file_ids, &IdArray::vftable);
         file_ids.elements = 0;
@@ -24,7 +24,7 @@ struct SessionGame : public SessionSettings {
         memset(chosen_races, 0, sizeof chosen_races);
         file_ids.set_size(0, -1, 1);
     }
-    __forceinline ~SessionGame()
+    inline ~SessionGame()
     {
         if (choices) {
             deallocate(choices);
@@ -36,25 +36,25 @@ struct SessionGame : public SessionSettings {
 };
 
 // A stream over bytes in memory: read from them, or written to bytes of its own
-struct __declspec(novtable) MemoryStream : public ObjectStream {
-    __forceinline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
+struct MemoryStream : public ObjectStream {
+    inline MemoryStream(unsigned char **bytes, int *size, unsigned mode)
     {
         BufferStream *memory = (BufferStream *)allocate_cleared(sizeof(BufferStream));
         if (memory)
             memory = memory->construct_opened(bytes, size, mode, -1, 0);
         construct_on(memory);
     }
-    __forceinline ~MemoryStream() { destruct_called(); }
+    inline ~MemoryStream() { destruct_called(); }
 };
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };
 
-static __forceinline void write_number(ObjectStream *stream, int value)
+static inline void write_number(ObjectStream *stream, int value)
 {
     stream->write(&value, 4);
 }
 
-static __forceinline void write_text(ObjectStream *stream, const char *text)
+static inline void write_text(ObjectStream *stream, const char *text)
 {
     if (!text) {
         write_number(stream, 0);

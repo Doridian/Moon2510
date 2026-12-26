@@ -1,7 +1,7 @@
 // The renderer's interface (docs/RENDERER.md, slot by slot). It isn't a class:
 // it's a table of function pointers, globals side by side, which each backend's
 // start (OpenGL's is start_opengl) fills with its own functions and the rest of
-// the game calls. All are __stdcall. What each does is told by the three
+// the game calls. What each does is told by the three
 // backends' versions of it and its callers.
 //
 // With it what goes through it: a texture's images, the vertices, the faces
@@ -16,7 +16,7 @@
 // What of Direct3D's an image holds, let go of with it
 struct HeldComObject {
     void destruct();                    // the destructor
-    __forceinline void let_go()
+    inline void let_go()
     {
         if (object)
             object->Release();
@@ -64,19 +64,17 @@ struct TextureImage {
     HeldComObject direct3d_texture;        // and texture
     BYTE unknown_64[0x84 - 0x64];
     int is_small;                       // one of Glide's small ones, kept together
-#ifdef PORT
     int larger;                         // the player's picture in its place, 0: none (port/render/larger.h)
-#endif
 };
 
 // The image of a texture: a side, of 16 a turn, and two numbers more
-__forceinline TextureImage *image(const Texture *texture, unsigned side, int b, int c)
+inline TextureImage *image(const Texture *texture, unsigned side, int b, int c)
 {
     return &texture->texture_images.elements[texture->image(side, b, c)];
 }
 
 // A texture no longer held, its image let go of with the last hold
-static __forceinline void let_go_pixels(Texture *texture)
+static inline void let_go_pixels(Texture *texture)
 {
     if (--texture->writers == 0)
         image(texture, 0, 0, 0)->forget_upload();
@@ -84,13 +82,13 @@ static __forceinline void let_go_pixels(Texture *texture)
 
 // A texture's image, held while its pixels are used
 struct HeldPixels {
-    __forceinline HeldPixels(Texture *texture)
+    inline HeldPixels(Texture *texture)
     {
         held = texture;
         texture->writers++;
         pixels = image(texture, 0, 0, 0)->pixels;
     }
-    __forceinline ~HeldPixels()
+    inline ~HeldPixels()
     {
         let_go_pixels(held);
     }
@@ -119,11 +117,11 @@ public:
 };
 extern "C" HeldImageArray g_held_images;
 // One taken out of them
-extern "C" void __stdcall forget_held_image(TextureImage *texture);
+extern "C" void forget_held_image(TextureImage *texture);
 // So many images made, each with pixels of its own (what's in them isn't
 // cleared here: allocate_cleared does)
-extern "C" void __stdcall make_images(TextureImageArray *images, int count, int width, int height,
-                                      DWORD flags);
+extern "C" void make_images(TextureImageArray *images, int count, int width, int height,
+                            DWORD flags);
 
 // A point on the screen: x and y in pixels and z, the depth, 0 to 1. y goes
 // down, but up from the bottom under OpenGL: the sign of g_projection_scale_y, which
@@ -163,11 +161,7 @@ struct Colour {
 struct ScreenVertex {
     ScreenPoint screen_point;
     Colour colour;
-#ifdef PORT
     float fog;                          // 255 none, 0 nothing else (src/opengl.cpp)
-#else
-    BYTE unknown_1c[4];
-#endif
     float texture_coordinates[2];       // u, v, up to g_texture_scale
     int is_off_screen;                  // 1: off the screen, or out of depth: its faces aren't drawn
     float map_light[3];                 // the map's lights where it stands: red, green, blue
@@ -237,7 +231,7 @@ public:
     GraphicsMode *own_deleting_destructor(unsigned flags);  // slot 0: the deleting destructor
 
     // Made inline, the base's constructor called
-    __forceinline void construct()
+    inline void construct()
     {
         Counted::construct();
         field_8 = 0;
@@ -314,7 +308,7 @@ public:
 
 extern "C" MonitorArray g_monitors;
 // The monitor's index in them, or -1
-extern "C" int __stdcall monitor_index(int monitor);
+extern "C" int monitor_index(int monitor);
 
 // The devices there are, each backend's enumeration adding its own (the
 // array's code is shared with the vehicles', src/vehicle.h)
@@ -377,36 +371,35 @@ extern "C" int g_draws_unlit_faces;     // faces with a texture of flags 0x40 dr
 // The frame's start: cleared to the colour (red, green, blue, alpha, 0 to
 // 1) and the depth to 1, if clear is set; the depth range is back to 0 to
 // 1. 0 if it can't be drawn.
-extern "C" int (__stdcall *g_begin_frame)(const Colour *color, int clear);
+extern "C" int (*g_begin_frame)(const Colour *color, int clear);
 // The frame's end; show: put it on the screen
-extern "C" int (__stdcall *g_end_frame)(int show);
+extern "C" int (*g_end_frame)(int show);
 
 // A node's faces whose field_6 has a bit of mask, from g_drawn_vertices's
 // vertices; the ones facing away are left out. With a texture of flags
 // 0x80 they're kept for g_draw_kept_faces instead.
-extern "C" void (__stdcall *g_draw_faces)(Texture *texture, const MeshFaceArray *faces,
-                                          int mask);
+extern "C" void (*g_draw_faces)(Texture *texture, const MeshFaceArray *faces,
+                                int mask);
 // Whether the mouse (g_mouse_screen_x, g_mouse_screen_y) is on one of the faces
-extern "C" int (__stdcall *g_mouse_on_faces)(const MeshFaceArray *faces);
+extern "C" int (*g_mouse_on_faces)(const MeshFaceArray *faces);
 // The kept faces drawn (they're the caller's to forget: g_kept_face_count)
-extern "C" void (__stdcall *g_draw_kept_faces)(int a);
+extern "C" void (*g_draw_kept_faces)(int a);
 
 // A node's vertices to g_drawn_vertices: the one choose_vertex_lighting chooses of the next
 // three
-extern "C" int (__stdcall *g_project_vertices)(const MeshNode *node);
-extern "C" int (__stdcall *g_project_near_lights)(const MeshNode *node);  // with the lights near it
-extern "C" int (__stdcall *g_project_near_lights_sse)(const MeshNode *node);  // the same, for the SSE
-extern "C" int (__stdcall *g_project_sun_alone)(const MeshNode *node);  // with the sun alone
+extern "C" int (*g_project_vertices)(const MeshNode *node);
+extern "C" int (*g_project_near_lights)(const MeshNode *node);            // with the lights near it
+extern "C" int (*g_project_near_lights_sse)(const MeshNode *node);            // the same, for the SSE
+extern "C" int (*g_project_sun_alone)(const MeshNode *node);            // with the sun alone
 // The same, all one colour (red, green, blue, alpha). fog: when above 0,
 // the vertices' instead of the map's (below; OpenGL ignores it)
-extern "C" int (__stdcall *g_project_one_colour)(const MeshNode *node, const Colour *color,
-                                                 float fog);
+extern "C" int (*g_project_one_colour)(const MeshNode *node, const Colour *color,
+                                       float fog);
 // g_drawn_vertices's texture coordinates from the node's x and y, as a map
 // from above: u = x * scale + offset, times g_texture_scale
-extern "C" void (__stdcall *g_map_texture_from_above)(const MeshNode *node, float u, float u_scale,
-                                                      float v, float v_scale);
+extern "C" void (*g_map_texture_from_above)(const MeshNode *node, float u, float u_scale,
+                                            float v, float v_scale);
 
-#ifdef PORT
 // How far right, or up, a triangle's vertex may be for the triangle to be drawn.
 // The original says 2000 pixels whatever the picture's size, and one that's
 // wider lost what was at its right. A larger one than its 1024 has the room
@@ -415,85 +408,84 @@ inline float farthest_drawn(unsigned size)
 {
     return size <= 1024 ? 2000.0f : size + (2000.0f - 1024.0f);
 }
-#endif
 
 // Triangles, each vertex a point on the screen (x, y, z), its colour, u, v,
 // and, in most, its fog: 255 none, 0 all fog (Direct3D puts it in the
 // specular colour's alpha). OpenGL ignores it. Not drawn if a vertex is far off
 // the screen (2000 pixels) or out of depth.
 // Red, green, blue:
-extern "C" void (__stdcall *g_draw_opaque_fogged_triangle)(
+extern "C" void (*g_draw_opaque_fogged_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v);
 // The same with the fog:
-extern "C" void (__stdcall *g_draw_fogged_triangle)(
+extern "C" void (*g_draw_fogged_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog);
 // One alpha for the three (nothing calls it):
-extern "C" void (__stdcall *g_draw_alpha_triangle)(
+extern "C" void (*g_draw_alpha_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog, float alpha);
 // As g_draw_fogged_triangle, unless it faces away:
-extern "C" void (__stdcall *g_draw_facing_fogged_triangle)(
+extern "C" void (*g_draw_facing_fogged_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog);
 // Red, green, blue, alpha:
-extern "C" void (__stdcall *g_draw_tinted_triangle)(
+extern "C" void (*g_draw_tinted_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v);
-extern "C" void (__stdcall *g_draw_coloured_triangle)(
+extern "C" void (*g_draw_coloured_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog);
 // Unless it faces away:
-extern "C" void (__stdcall *g_draw_facing_tinted_triangle)(
+extern "C" void (*g_draw_facing_tinted_triangle)(
     const ScreenPoint *a, const Colour *a_color, float a_u, float a_v, float a_fog,
     const ScreenPoint *b, const Colour *b_color, float b_u, float b_v, float b_fog,
     const ScreenPoint *c, const Colour *c_color, float c_u, float c_v, float c_fog);
 // A rectangle: its edges in pixels, y down from the top whatever the
 // backend; its colour with red in the low byte and alpha in the high
-extern "C" void (__stdcall *g_draw_rectangle)(float left, float right, float top, float bottom,
-                                              float u_left, float u_right, float v_top, float v_bottom,
-                                              DWORD color, float z);
+extern "C" void (*g_draw_rectangle)(float left, float right, float top, float bottom,
+                                    float u_left, float u_right, float v_top, float v_bottom,
+                                    DWORD color, float z);
 
 // Textures: on or off (0: what's drawn next has none)
-extern "C" void (__stdcall *g_set_textured)(int on);
+extern "C" void (*g_set_textured)(int on);
 // One taken for what's drawn next, with its filter, and its blending: off
 // without alpha, else by alpha
-extern "C" void (__stdcall *g_take_texture)(const TextureImage *texture);
+extern "C" void (*g_take_texture)(const TextureImage *texture);
 // Uploaded, by its detail (0 if there's no room), and let go of
-extern "C" int (__stdcall *g_upload_texture)(TextureImage *texture);
-extern "C" void (__stdcall *g_release_texture)(TextureImage *texture);
+extern "C" int (*g_upload_texture)(TextureImage *texture);
+extern "C" void (*g_release_texture)(TextureImage *texture);
 // The three for textures whose +0x84 is set, which only Glide 3 has
-extern "C" void (__stdcall *g_take_small_texture)(const TextureImage *texture);
-extern "C" int (__stdcall *g_upload_small_texture)(TextureImage *texture);
-extern "C" void (__stdcall *g_release_small_texture)(TextureImage *texture);
+extern "C" void (*g_take_small_texture)(const TextureImage *texture);
+extern "C" int (*g_upload_small_texture)(TextureImage *texture);
+extern "C" void (*g_release_small_texture)(TextureImage *texture);
 // A film's frame put in the texture that's taken: 256 by 192 pixels, blue
 // in the low byte (MoviePlayer::show_picture)
-extern "C" int (__stdcall *g_put_film_frame)(const TextureImage *texture, const DWORD *pixels);
+extern "C" int (*g_put_film_frame)(const TextureImage *texture, const DWORD *pixels);
 // The filter: linear or nearest; and between levels
-extern "C" void (__stdcall *g_set_texture_filter)(int linear, int levels);
+extern "C" void (*g_set_texture_filter)(int linear, int levels);
 // Whether textures repeat, or stop at their edges
-extern "C" void (__stdcall *g_set_texture_repeat)(int repeat);
+extern "C" void (*g_set_texture_repeat)(int repeat);
 
 // States
-extern "C" void (__stdcall *g_blend_adding)();        // blending adds: source + screen
-extern "C" void (__stdcall *g_blend_off)();           // no blending
-extern "C" void (__stdcall *g_blend_alpha)();         // blending by alpha
-extern "C" void (__stdcall *g_write_depth)(int on);   // whether the depth is written
-extern "C" void (__stdcall *g_test_depth)(int test);  // drawn where it's as near or nearer, or always
-extern "C" void (__stdcall *g_dither)(int on);        // dithering
-extern "C" void (__stdcall *g_set_fog_colour)(const Colour *color);     // the fog's colour
-extern "C" void (__stdcall *g_set_fog)(int on);       // the fog
-extern "C" void (__stdcall *g_set_depth_part)(float near_z, float far_z);  // z's 0 to 1 is this part
+extern "C" void (*g_blend_adding)();                  // blending adds: source + screen
+extern "C" void (*g_blend_off)();                     // no blending
+extern "C" void (*g_blend_alpha)();                   // blending by alpha
+extern "C" void (*g_write_depth)(int on);             // whether the depth is written
+extern "C" void (*g_test_depth)(int test);            // drawn where it's as near or nearer, or always
+extern "C" void (*g_dither)(int on);                  // dithering
+extern "C" void (*g_set_fog_colour)(const Colour *color);               // the fog's colour
+extern "C" void (*g_set_fog)(int on);                 // the fog
+extern "C" void (*g_set_depth_part)(float near_z, float far_z);            // z's 0 to 1 is this part
                                                                        // of the depth
-extern "C" void (__stdcall *g_set_gamma)(float red, float green, float blue);   // the gamma
-extern "C" int (__stdcall *g_can_draw_two_textures)();  // whether it can draw a vertex's fog
+extern "C" void (*g_set_gamma)(float red, float green, float blue);             // the gamma
+extern "C" int (*g_can_draw_two_textures)();            // whether it can draw a vertex's fog
 
 // The terrain
 //
@@ -501,29 +493,29 @@ extern "C" int (__stdcall *g_can_draw_two_textures)();  // whether it can draw a
 // over it: arrows, terrains and resources, each a texture that its
 // caller, draw_ground, loads first. is_lit 0: the cells' triangles in plain
 // blue and green.
-extern "C" void (__stdcall *g_draw_terrain)(int is_lit, int arrows, int terrains, int resources);
+extern "C" void (*g_draw_terrain)(int is_lit, int arrows, int terrains, int resources);
 // The texture that's taken laid on the cells (x1, y1) to (x2, y2), those
 // in sight: turned by angle (256 a turn) around (x, y) on the map. left,
 // top, right and bottom are its size in cells. White:
-extern "C" void (__stdcall *g_lay_texture_on_cells)(int x1, int y1, int x2, int y2, float x, float y,
-                                                    int angle,
-                                                    float left, float top, float right, float bottom);
+extern "C" void (*g_lay_texture_on_cells)(int x1, int y1, int x2, int y2, float x, float y,
+                                          int angle,
+                                          float left, float top, float right, float bottom);
 // One colour, and whether it takes the terrain's fog:
-extern "C" void (__stdcall *g_draw_ground_rectangle)(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                                     float left, float top, float right, float bottom,
-                                                     const Colour *color, int fogged);
+extern "C" void (*g_draw_ground_rectangle)(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                           float left, float top, float right, float bottom,
+                                           const Colour *color, int fogged);
 // The terrain's own colours, and one alpha:
-extern "C" void (__stdcall *g_draw_lit_ground_rectangle)(int x1, int y1, int x2, int y2, float x, float y, int angle,
-                                                         float left, float top, float right, float bottom,
-                                                         float alpha, int fogged);
+extern "C" void (*g_draw_lit_ground_rectangle)(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                               float left, float top, float right, float bottom,
+                                               float alpha, int fogged);
 
 // Only Glide's start fills these three; OpenGL and Direct3D leave them
-extern "C" void (__stdcall *DAT_009fe204)(int a, int b);  // does nothing in Glide either
+extern "C" void (*DAT_009fe204)(int a, int b);            // does nothing in Glide either
 extern "C" void (*DAT_009fe2b8)();                        // a blend, which nothing calls
-extern "C" void (__stdcall *DAT_009fe33c)(int on);        // a state, which nothing sets
+extern "C" void (*DAT_009fe33c)(int on);                  // a state, which nothing sets
 
 // The screen's pixels from (left, top) to (right, bottom), red in the low
 // byte, a line at a time from the top
-extern "C" void (__stdcall *g_read_screen)(int left, int top, int right, int bottom, DWORD *pixels);
+extern "C" void (*g_read_screen)(int left, int top, int right, int bottom, DWORD *pixels);
 
 #endif

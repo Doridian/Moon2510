@@ -20,12 +20,12 @@ extern "C" Dialog *g_focus_window;          // the window that has the keys, or 
 static Dialog *const g_null_object_interface = 0;  // the null one
 extern "C" int g_message_answer;        // what a message's window was closed with: 6 for yes
 
-extern "C" void __stdcall remove_shown_window(Window *window);      // taken off the screen
-extern "C" void __stdcall set_tick_rate(int rate);  // the ticks a second set
-extern "C" int __stdcall set_game_paused(int pause);  // the game stopped, or on again
-extern "C" int __stdcall pause_network_game(int pause);  // the same in a network game
-extern "C" int __stdcall set_view_shown(int view, int shown);   // told a view's shown or not
-extern "C" int __stdcall use_view(int view);        // the current one
+extern "C" void remove_shown_window(Window *window);                // taken off the screen
+extern "C" void set_tick_rate(int rate);            // the ticks a second set
+extern "C" int set_game_paused(int pause);            // the game stopped, or on again
+extern "C" int pause_network_game(int pause);            // the same in a network game
+extern "C" int set_view_shown(int view, int shown);             // told a view's shown or not
+extern "C" int use_view(int view);                  // the current one
 extern "C" void place_view_lines();     // the views' and the panels' places
 extern "C" void place_views();
 extern "C" int make_top_bar();          // the panels made
@@ -34,24 +34,24 @@ extern "C" int make_view_lines();
 extern "C" int make_map_window();
 extern "C" int make_selection_panel();
 extern "C" int make_message_window();
-extern "C" int __stdcall close_screen_windows(int keep);
-extern "C" void __stdcall give_keys_to(Dialog *window, int mouse);      // the window with the keys
+extern "C" int close_screen_windows(int keep);
+extern "C" void give_keys_to(Dialog *window, int mouse);                // the window with the keys
 
 // The level's map
-extern "C" int __stdcall clear_map_scroller(MapScroller *map);  // it's gone
+extern "C" int clear_map_scroller(MapScroller *map);            // it's gone
 
 
 
 #include "mapview.h"
 #include "port.h"
 #include "gamestate.h"
-extern "C" int __stdcall right_clicked_on_small_map(int x, int y, int keys);
+extern "C" int right_clicked_on_small_map(int x, int y, int keys);
 
 // A camera's record filled: the level, where it looks, the layer, and
 // whether at once; -1 for what stays
-extern "C" void __stdcall move_camera(int camera, int level, int x, int y, int layer, int at_once);
+extern "C" void move_camera(int camera, int level, int x, int y, int layer, int at_once);
 
-extern "C" void __stdcall set_screen_size(int width, int height)
+extern "C" void set_screen_size(int width, int height)
 {
     g_panels_shown.quits_after = 0;
     g_panels_shown.field_3_30 = 0;
@@ -60,14 +60,14 @@ extern "C" void __stdcall set_screen_size(int width, int height)
 }
 
 // A view shown or not
-static __forceinline void show_view(View *view, int shown)
+static inline void show_view(View *view, int shown)
 {
     view->is_shown = shown;
     set_view_shown(view->view_number, shown);
 }
 
 // The screen made, for the bits below 4
-static __forceinline int make_screen()
+static inline int make_screen()
 {
     if (!make_view_lines() || !make_top_bar() || !make_map_window() || !make_selection_panel()
         || !make_production_panel()
@@ -83,7 +83,7 @@ static __forceinline int make_screen()
     return 1;
 }
 
-extern "C" void __stdcall set_panel_places(int bar_is_below, DWORD bits, int map_at_far_end)
+extern "C" void set_panel_places(int bar_is_below, DWORD bits, int map_at_far_end)
 {
     if (g_game_state < GAME_NONE) {
         g_panels_shown.bits ^= (((bar_is_below ? 8 : 0) | (map_at_far_end ? 4 : 0) | bits)
@@ -95,7 +95,7 @@ extern "C" void __stdcall set_panel_places(int bar_is_below, DWORD bits, int map
                                 ^ g_panels_shown.bits) & 0xf;
 }
 
-extern "C" int __stdcall set_panel_layout(DWORD bits)
+extern "C" int set_panel_layout(DWORD bits)
 {
     g_panels_shown.bits ^= (g_panels_shown.bits ^ bits) & 0xf;
     close_screen_windows(1);
@@ -125,7 +125,7 @@ extern "C" void close_text_line_window()
         remove_shown_window(window);
 }
 
-extern "C" void __stdcall show_production_panel(int show)
+extern "C" void show_production_panel(int show)
 {
     if (g_panels_shown.bits & 0x20 && show)
         return;
@@ -155,7 +155,7 @@ extern "C" void __stdcall show_production_panel(int show)
 }
 
 // The views hidden, for a page of the whole screen, or shown again
-extern "C" void __stdcall hide_views(int hide)
+extern "C" void hide_views(int hide)
 {
     if ((hide && g_panels_shown.bits & 0xc0000000) || (!hide && !(g_panels_shown.bits & 0xc0000000)))
         return;
@@ -172,7 +172,7 @@ extern "C" void __stdcall hide_views(int hide)
     }
 }
 
-extern "C" void __stdcall pause_game(int pause)
+extern "C" void pause_game(int pause)
 {
     if (g_game_state == GAME_CAMPAIGN || g_game_state == 1) {
         set_game_paused(pause);
@@ -181,14 +181,14 @@ extern "C" void __stdcall pause_game(int pause)
     }
 }
 
-extern "C" void __stdcall pause_and_show(int pause)
+extern "C" void pause_and_show(int pause)
 {
     pause_network_game(pause);
     if (g_interface)
         g_interface->show_pause(pause, 0);
 }
 
-extern "C" int __stdcall end_game_with_text(const WCHAR *text)
+extern "C" int end_game_with_text(const WCHAR *text)
 {
     if (!text) {
         g_message_answer = 6;
@@ -203,7 +203,7 @@ extern "C" int __stdcall end_game_with_text(const WCHAR *text)
     return 1;
 }
 
-extern "C" void __stdcall quit_after_game(int second)
+extern "C" void quit_after_game(int second)
 {
     if (!second)
         g_panels_shown.bits |= 0x200000;
@@ -216,7 +216,7 @@ extern "C" void __stdcall quit_after_game(int second)
 // Up by 5 ticks a second, to 50; down to 5; and as it was at first, 20. The
 // first four do nothing in a network game's client (state 2), the others
 // are the network's
-static __forceinline int faster()
+static inline int faster()
 {
     DWORD rate = g_ticks_a_second + 5;
     if (rate > 50)
@@ -225,7 +225,7 @@ static __forceinline int faster()
     return g_ticks_a_second;
 }
 
-static __forceinline int slower()
+static inline int slower()
 {
     DWORD rate = g_ticks_a_second - 5;
     if (rate < 5)
@@ -255,7 +255,7 @@ extern "C" int set_own_first_speed()
     return g_ticks_a_second;
 }
 
-extern "C" int __stdcall set_speed_unless_network(int rate)
+extern "C" int set_speed_unless_network(int rate)
 {
     if (g_game_state != 2)
         set_tick_rate(rate);
@@ -293,7 +293,7 @@ MapScroller *MapScroller::own_deleting_destructor(unsigned flags)
 }
 
 // The image made over all of it
-__forceinline void MapScroller::cover(ImageControl *image)
+inline void MapScroller::cover(ImageControl *image)
 {
     image->make_image_by_name(g_empty_wide_text, 0x90080000, 0, TEMPORARY(inner_place()), parent(), -1);
 }
@@ -324,7 +324,6 @@ void MapScroller::set_texture(Texture *texture, int scale)
     ((Dialog *)parent())->remove_child(old);
     cover(map_image);
     ImageControl *image = map_image;
-#ifdef PORT
     if (moon_minimap_is_live()) {
         ImageParts one = { 1, 1, 1 };
         ShownPart whole = { 0, 1, 0, 1 };
@@ -332,7 +331,6 @@ void MapScroller::set_texture(Texture *texture, int scale)
                             &whole, &one);
         return;
     }
-#endif
     part.right = (float)(image->screen_place.right - image->screen_place.left)
                      / (texture->texture_images.elements->width * scale);
     part.bottom = (float)(image->screen_place.bottom - image->screen_place.top)
@@ -362,7 +360,7 @@ int MapScroller::own_button_pressed(int x, int y, int keys)
     return 1;
 }
 
-__forceinline int MapScroller::captured()
+inline int MapScroller::captured()
 {
     int kept;
     return parent()->focus_child(&kept) == this && kept;

@@ -6,7 +6,7 @@
 #include "looks.h"
 #include "renderer.h"
 
-extern "C" int __stdcall read_looks_file(const char *file);  // the looks read
+extern "C" int read_looks_file(const char *file);            // the looks read
 
 // Rooms that are kept and only grow: one for a text's characters, one more
 extern "C" WCHAR *g_text_characters_room;
@@ -38,7 +38,7 @@ extern "C" void release_looks()
 
 // Another file of looks, if it is one (its value in the index): all windows
 // closed, and what there was let go of
-extern "C" int __stdcall open_looks_file(const char *file)
+extern "C" int open_looks_file(const char *file)
 {
     IndexRecord entry;
     entry.construct();
@@ -74,7 +74,7 @@ extern "C" int __stdcall open_looks_file(const char *file)
 }
 
 // Room for this many characters
-extern "C" WCHAR *__stdcall character_buffer(int length)
+extern "C" WCHAR *character_buffer(int length)
 {
     if (length && length > g_text_room_length) {
         if (g_text_characters_room) {
@@ -88,8 +88,8 @@ extern "C" WCHAR *__stdcall character_buffer(int length)
 }
 
 // The size a text of bytes takes
-extern "C" SIZE __stdcall measure_byte_text(const char *text, unsigned flags, GameFont *font,
-                                            int width, int *at)
+extern "C" SIZE measure_byte_text(const char *text, unsigned flags, GameFont *font,
+                                  int width, int *at)
 {
     ByteText bytes;
     bytes.make(text);
@@ -105,7 +105,7 @@ extern "C" SIZE __stdcall measure_byte_text(const char *text, unsigned flags, Ga
 }
 
 // A window put below all the others
-extern "C" void __stdcall put_window_lowest(Window *window)
+extern "C" void put_window_lowest(Window *window)
 {
     g_shown_windows.insert_at_inline(0, window);
     for (int i = g_shown_windows.count - 1; i > 0; i--)
@@ -114,7 +114,7 @@ extern "C" void __stdcall put_window_lowest(Window *window)
 }
 
 // The place in the screen's middle for something of this size
-extern "C" RECT *__stdcall centred_on_screen(RECT *out, const SIZE *size, int)
+extern "C" RECT *centred_on_screen(RECT *out, const SIZE *size, int)
 {
     int width = size->cx;
     int left = ((int)g_screen_width_float - width) / 2;

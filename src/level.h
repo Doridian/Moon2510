@@ -20,7 +20,7 @@ class Stream;
 // the game stores no vtable in those either. Nor does it set the fields a
 // kind has no use for before it copies all of them (Weather::add_rain to Weather::add_wind):
 // those hold what the stack had, as ours do.
-class __declspec(novtable) WeatherEffect {
+class WeatherEffect {
 public:
     virtual unsigned class_bits();
     virtual int read(Stream *stream);                   // read, and
@@ -208,7 +208,7 @@ public:
     }
 
     // MFC's Lookup, inline: whether there's a point by the number
-    __forceinline int lookup(unsigned key, unsigned &value)
+    inline int lookup(unsigned key, unsigned &value)
     {
         unsigned hash;
         Entry *entry = find(key, hash);
@@ -219,7 +219,7 @@ public:
     }
 
     // MFC's operator [], inline: the point by the number, made if there's none
-    __forceinline unsigned &at(unsigned key)
+    inline unsigned &at(unsigned key)
     {
         unsigned hash;
         Entry *entry;
@@ -236,7 +236,7 @@ public:
     }
 
     // MFC's InitHashTable, inline
-    __forceinline void make_buckets(unsigned count)
+    inline void make_buckets(unsigned count)
     {
         buckets = (Entry **)allocate_cleared(count * sizeof(Entry *));
         memset(buckets, 0, count * sizeof(Entry *));
@@ -244,7 +244,7 @@ public:
     }
 
     // MFC's NewAssoc, inline
-    __forceinline Entry *new_entry()
+    inline Entry *new_entry()
     {
         if (!free_entries) {
             BlockLink *block = add_pool_block(&blocks, block_entries, sizeof(Entry));
@@ -264,7 +264,7 @@ public:
     }
 
     // MFC's GetNextAssoc, inline: -1 stands for the first entry
-    __forceinline Entry *next(Entry *position, unsigned &key, unsigned &value)
+    inline Entry *next(Entry *position, unsigned &key, unsigned &value)
     {
         Entry *entry = position;
         if (entry == (Entry *)-1)
@@ -468,7 +468,7 @@ public:
     static const Vftable vftable;
 
     // MFC's Lookup, inline: whether there are numbers by the key
-    __forceinline int lookup(WORD key, ShortArray *&value)
+    inline int lookup(WORD key, ShortArray *&value)
     {
         Entry *entry = 0;
         if (buckets)
@@ -497,7 +497,7 @@ extern "C" WORD g_water_height[256][256];
 
 // An object put in a grid cell's array and taken out of it: the cell given,
 // or by its position
-extern "C" int __stdcall put_in_grid(MapObject *object, int x, int y);
-extern "C" int __stdcall take_from_grid(MapObject *object, int x, int y);
+extern "C" int put_in_grid(MapObject *object, int x, int y);
+extern "C" int take_from_grid(MapObject *object, int x, int y);
 
 #endif

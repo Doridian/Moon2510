@@ -15,12 +15,12 @@
 #include "objectkind.h"
 #include "windowmessages.h"
 
-extern "C" int __stdcall redraw_level(Level *level, int what);          // a level drawn again
-extern "C" int __stdcall editor_load_bmp_command(const char *text);
-extern "C" int __stdcall editor_update_command();
-extern "C" void __stdcall editor_clear_tunnels_command();
-extern "C" void __stdcall editor_repair_buildings_command();
-extern "C" void __stdcall editor_create_margins_command(const char *text);
+extern "C" int redraw_level(Level *level, int what);                    // a level drawn again
+extern "C" int editor_load_bmp_command(const char *text);
+extern "C" int editor_update_command();
+extern "C" void editor_clear_tunnels_command();
+extern "C" void editor_repair_buildings_command();
+extern "C" void editor_create_margins_command(const char *text);
 
 // --- the console's commands -------------------------------------------------
 
@@ -38,7 +38,7 @@ REGISTER(add_editor_load_bmp_command, g_editor_load_bmp_added, set_int_text_func
 extern "C" int g_game_state;            // the game's state: 3 the editor
 
 // The object put with the mouse given to a player, by number
-extern "C" int __stdcall set_held_object_player(int number)
+extern "C" int set_held_object_player(int number)
 {
     if (number < 0 || number >= 16 || !g_players[number] || g_game_state != GAME_EDITOR)
         return 0;
@@ -81,7 +81,7 @@ REGISTER(add_editor_create_margins_command, g_editor_create_margins_added, set_t
          g_editor_create_margins_name, editor_create_margins_command)
 
 // The level drawn again
-extern "C" int __stdcall editor_update_command()
+extern "C" int editor_update_command()
 {
     return redraw_level(g_current_level, 0);
 }
@@ -163,7 +163,7 @@ extern "C" void clear_editor_preview()
 
 // An array of strings given back
 template <class Array>
-static __forceinline void end(Array *array)
+static inline void end(Array *array)
 {
     set_vftable(array, &Array::vftable);
     if (array->elements) {
@@ -176,7 +176,7 @@ static __forceinline void end(Array *array)
 
 // --- its state --------------------------------------------------------------
 
-template <class STRING> static __forceinline void set_empty(STRING &string)
+template <class STRING> static inline void set_empty(STRING &string)
 {
     STRING empty;
     empty.init();
@@ -185,7 +185,7 @@ template <class STRING> static __forceinline void set_empty(STRING &string)
 }
 
 // Its two strings
-static __forceinline void clear_names()
+static inline void clear_names()
 {
     set_empty(g_editor_level_name);
     set_empty(g_editor_file_name);
@@ -397,7 +397,7 @@ int MapEditor::own_right_released_on_map(const Position *position, int keys)
 // --- its brushes ------------------------------------------------------------
 
 // The brush's force: its bit, and what it adds to heights and resources
-__forceinline void MapEditor::set_force(unsigned bit, int heights, int resources)
+inline void MapEditor::set_force(unsigned bit, int heights, int resources)
 {
     g_editor_bits = g_editor_bits & ~(EDIT_SMALL | EDIT_MIDDLE | EDIT_LARGE) | bit;
     height_step = heights;
@@ -487,7 +487,7 @@ void MapEditor::choose_ground_kind(int kind)
 // --- its screen -------------------------------------------------------------
 
 // The screen made again for the mode it's in
-static __forceinline void show_mode(MapEditor *editor)
+static inline void show_mode(MapEditor *editor)
 {
     editor->open_preview(0x10000000);
     if (g_editor_bits & 0x400)
@@ -525,14 +525,14 @@ void MapEditor::show_preview(int show)
 
 // --- its dialogs ------------------------------------------------------------
 
-extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int version);
+extern "C" int SaveMisAndLnd(const char *name, const GUID *id, int version);
 extern "C" const WCHAR g_invalid_name_format[];  // "!%s"
 extern "C" const char g_editor_invalid_name_key[];  // "translateEditorInvalidName"
 
 // The procedure of the dialog a level is saved with, by the name in its
 // child 0x46c: its .lnd and its .mis. A name that begins with '!' (the
 // game's own levels') isn't taken, unless the console's variable allows it
-extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, int param)
+extern "C" int save_dialog(Dialog *dialog, unsigned message, int id, int param)
 {
     if (message == TOLD_USED) {
         if (id == 2) {
@@ -555,18 +555,9 @@ extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, i
         invalid.release();
     }
     if (name.buffer->length) {
-#ifdef PORT
         ByteText map;
         save_map(name.to_bytes(&map)->buffer->text);
         map.release();
-#else
-        ByteText land;
-        g_current_level->SaveLnd(name.to_bytes(&land)->buffer->text, &g_no_guid, 0);
-        land.release();
-        ByteText mission;
-        SaveMisAndLnd(name.to_bytes(&mission)->buffer->text, &g_no_guid, 0);
-        mission.release();
-#endif
     }
     dialog->close(-1);
     name.release();
@@ -574,7 +565,7 @@ extern "C" int __stdcall save_dialog(Dialog *dialog, unsigned message, int id, i
 }
 
 // A window's procedure that does what every dialog's does
-extern "C" int __stdcall pass_to_default_procedure(Dialog *window, unsigned message, int id, int param)
+extern "C" int pass_to_default_procedure(Dialog *window, unsigned message, int id, int param)
 {
     return default_dialog_procedure(window, message, id, param);
 }
@@ -582,7 +573,7 @@ extern "C" int __stdcall pass_to_default_procedure(Dialog *window, unsigned mess
 extern "C" int g_screen_width;          // the screen's width, where the dialogs go
 extern "C" int g_screen_height;         // and its height
 
-extern "C" int __stdcall players_window_procedure(Dialog *window, unsigned message, int id, int param);
+extern "C" int players_window_procedure(Dialog *window, unsigned message, int id, int param);
 
 // The players' window opened: wider with more than 8 of them. Its places are
 // for a screen of 640 by 480
