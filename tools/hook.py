@@ -176,6 +176,10 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
 
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("MOON_JOBS", 8))) as pool:
         objs = list(pool.map(compile_one, sorted(srcdir.glob("*.cpp"))))
+    for made in outdir.glob("*.obj.made"):      # of a file that's gone or has another name now
+        if not (srcdir / made.name.removesuffix(".obj.made")).with_suffix(".cpp").exists():
+            made.with_suffix("").unlink(missing_ok=True)
+            made.unlink()
     print(f"hook: {srcdir.name}/: {build.end()}")
     return objs
 
