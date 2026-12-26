@@ -29,7 +29,7 @@ struct Place {
     vec4 ambient;                       // and how far the texture has moved
     uint scene;
     uint is_unlit, is_fogged;
-    uint unused;
+    float away_rest;
 };
 
 struct Cell {
@@ -54,6 +54,13 @@ Scene scene;
 Cell cell_at(int at) { return cells[scene.first_cell + uint(clamp(at, 0, scene.cell_count - 1))]; }
 vec4 light_of(Cell cell) { return vec4(cell.red, cell.green, cell.blue, cell.brightness); }
 
+// (dot's own order of adding up is the card's affair)
+float dot3(vec3 a, vec3 b)
+{
+    precise float sum = a.x * b.x + a.y * b.y + a.z * b.z;
+    return sum;
+}
+
 void main()
 {
     Place model = places[gl_InstanceIndex];
@@ -62,12 +69,19 @@ void main()
 
     // On the picture: the depth isn't divided by itself, and textures aren't corrected
     // for perspective, as everything else is drawn
-    float away = dot(model.away, from);
+    // Nodes lie in one another's faces, lamps for one, and which is seen goes by the depth's
+    // last bits: so the small numbers are added up first and the large one last, which rounds
+    // once, as the processor's more exact way does
+    precise vec3 near = vec3(dot3(model.across.xyz, place), dot3(model.up.xyz, place),
+                             dot3(model.away.xyz, place) + model.away_rest);
+    precise vec3 seen = near + vec3(model.across.w, model.up.w, model.away.w);
+    float away = seen.z;
     float scale = scene.tile_pixels / away;
-    vec2 pixel = vec2(dot(model.across, from), dot(model.up, from)) * scale + vec2(scene.middle_x, scene.middle_y);
+    vec2 pixel = seen.xy * scale + vec2(scene.middle_x, scene.middle_y);
     precise vec2 scaled = pixel * to_screen.xy;
     precise vec2 moved = scaled + to_screen.zw;
-    gl_Position = vec4(moved, away * scene.depth_scale + scene.depth_offset, 1.0);
+    precise float depth = away * scene.depth_scale + scene.depth_offset;
+    gl_Position = vec4(moved, depth, 1.0);
 
     // The map's lights, brightness and fog, between the middles of the four cells about it
     vec2 on_map = vec2(dot(model.map_x, from), dot(model.map_y, from));

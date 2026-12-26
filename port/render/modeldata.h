@@ -40,7 +40,7 @@ struct ModelPlace {
     float u_moved;                      // how far its texture has moved
     uint32_t scene;                     // of the pass's
     uint32_t is_unlit, is_fogged;
-    uint32_t unused;
+    float away_rest;                    // what away[3] lost as it was rounded to 32 bits
 };
 
 // How the map looks at a cell's middle: src/terrain.h's CellLook

@@ -158,7 +158,6 @@ bool render::draw_on_card(const MeshNode *node)
     if (!found->second.model)
         return false;
     ModelPlace place;
-    place.unused = 0;
     moon_model_place(node, &place);
     if (!is_plain_to_see(found->second, place))
         return false;

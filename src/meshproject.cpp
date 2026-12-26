@@ -616,8 +616,10 @@ void moon_model_place(const MeshNode *node, render::ModelPlace *place)
         double x = map.rows[i][0], y = map.rows[i][1], z = map.rows[i][2], one = i == 3;
         place->across[i] = x * camera.rows[0][0] + y * camera.rows[1][0] + one * camera.rows[3][0];
         place->up[i] = x * camera.rows[0][1] + y * camera.rows[1][1] + z * camera.rows[2][1] + one * camera.rows[3][1];
-        place->away[i] = x * camera.rows[0][2] + y * camera.rows[1][2] + z * camera.rows[2][2]
-            + one * camera.rows[3][2];
+        double away = x * camera.rows[0][2] + y * camera.rows[1][2] + z * camera.rows[2][2] + one * camera.rows[3][2];
+        place->away[i] = rounded(away);
+        if (i == 3)
+            place->away_rest = away - rounded(away);
         place->map_x[i] = x;
         place->map_y[i] = y;
         if (i < 3) {
