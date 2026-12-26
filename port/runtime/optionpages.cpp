@@ -15,6 +15,7 @@
 #include "../../src/windowmessages.h"
 #include "../../src/looks.h"
 #include "optionpages.h"
+#include "modspage.h"
 #include "template.h"
 
 extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
@@ -310,7 +311,7 @@ static int menu_options_message(Dialog *window, unsigned message, int id, int pa
 int moon_menu_button(int id)
 {
     if (id != MENU_OPTIONS)
-        return 0;
+        return moon_mods_button(id);
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     window = window->construct_from_resource(MAKEINTRESOURCE(OPTIONS_WINDOW), 0);
     show_menu(0);

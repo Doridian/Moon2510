@@ -112,6 +112,7 @@ static State host_state(Random &random)
     while (state.bytes.size() < SUMS)
         state.bytes += (char)random.below(256);
     state.bytes += random.fraction() < .2 ? text("") + text("") : text("\"A map\" (Map)") + text("\"A game\"");
+    state.bytes += text(random.one_of({0, 1}) ? "A mod, another" : "");
     state.bytes += some_id(random) + number(random.below(1000)) + number(kind) + places + races + number(choices)
         + Bytes(choices, 'c') + number(scripts) + number(files);
     for (int i = 0; i < files; i++)
@@ -236,7 +237,7 @@ static void take_names(Reader *in)
 {
     in->ask(!memcmp(in->take(sizeof moon_program_sum).data(), moon_program_sum, sizeof moon_program_sum), "another program's");
     in->take(SUMS - sizeof moon_program_sum);
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < 3; i++)
         for (char c : in->take_text())
             in->ask((BYTE)c >= ' ' && c != '<' && c != '>', "a name that can't be shown");
 }

@@ -208,6 +208,42 @@ port draws the others, and all of them, the counted ones too, show things on the
   5 a second, animated buttons, the cursor), the shaking of the view, the globe before a
   mission, and what flashes or blinks.
 
+### Mods
+
+A mod is a `.wd` archive or a folder in the directory `mods` of the player's
+(`~/.local/share/moon2510-player/mods`). The page "Mods" of the main menu
+(`port/runtime/modspage.cpp`) switches them on and off and puts them into an
+order. The choice is in the settings, and counts from the next start on, as the
+game fills its index then.
+
+- A file of a mod takes the place of the game's of that name, and of those of
+  mods before it, whatever the dates are (`port/runtime/mods.cpp`,
+  `moon_stamp`). Within one mod the newer file wins, as in the original. Names
+  in a folder count from the folder: `mods/X/Scripts/...` is `Scripts\...`.
+- What the game's index couldn't take in is refused (`port/runtime/archivecheck.cpp`):
+  an archive that's damaged, empty or no archive, a name of more than 120
+  characters, a path of more than 240, a file that says another archive has it.
+  The mod is never on then, and the page and the log say why. An empty file in a
+  folder is passed over. The same goes for `CustomWDFiles`.
+- Two mods with parameters of the same name (`.par`: units, weapons, research) can't
+  be mixed: the last one's are used, and the page says so.
+- Only the game's kinds of file are taken from a folder. Programs, modules and
+  their settings do nothing.
+- A model that a mod names and nobody has is shown as the game's stand-in, a
+  black box with red edges. The original looks for the stand-in too, but reads it
+  as the wrong kind of file, and making such a unit ends it (`read_mesh_file`,
+  src/meshes.cpp). OperationX has 11 of them without the unofficial patch 2.2.
+- `CustomWDFiles` in the player's directory works as in the original: always
+  on, the newer file wins. The page shows what's there.
+- A mod with scripts, units, models or maps changes the game. The names of
+  those, with a sum over their files, are written after the end of a saved
+  game, where the original's code doesn't look. A game saved with a mod that isn't on isn't loaded, and it's
+  said which one is needed; with another version, or more mods than then, the
+  player is asked first.
+- In a network game the host tells its mods with the sums of the other data
+  (`port/runtime/samegame.cpp`), and who has others is told so and leaves. Mods
+  with only graphics, sounds or texts don't count.
+
 ## The AppImage
 
 `make appimage` makes `build/appimage/Moon2510-DAY-COMMIT-x86_64.AppImage`: the
@@ -639,8 +675,8 @@ up the vehicle: no script of the game's does that.
 
 The scripts' i386 code is read and carried out one instruction at a time
 (`port/runtime/eco_machine.h`, called by `port/runtime/scripts.cpp`): 25
-instructions, whose memory operands are the script's variables and the
-function's frame only. No memory is made executable, and nothing of a script
+instructions, and four that only players' mods have (docs/FORMATS.md, "The code"),
+whose memory operands are the script's variables and the function's frame only. No memory is made executable, and nothing of a script
 is compiled into the port.
 
 A script's cell stays 32 bits. An object in one is a handle ("Addresses in
@@ -651,13 +687,43 @@ gives texts of its own. A function is a place in the code (`ScriptFunction`, the
 1), and every entry from the game goes through `run_script` (`src/script.h`).
 Each native is called by its C++ types: a template makes the call where it's
 registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't
-make, or that leaves the code, the stack or the variables, ends that call with
-a message that names the script and the place.
+make, or that leaves the code, the stack or the variables, ends that call: the
+log names the script and the place, and the player is told once for each script.
 
 `make eco-c-test` runs every script's every entry through it beside the
 original's code, with the same made-up natives: 190 scripts, 102,624 runs, 3.2
-million native calls, no difference; 79% of the blocks were reached. Scripts
-damaged on purpose haven't been tried.
+million native calls, no difference; 79% of the blocks were reached.
+`tools/eco_machine_test.py` (in `make selftest`) needs nothing of the game: the
+mods' four instructions beside the processor, code that tries to leave its
+stack, and code changed at random, under the compiler's checks.
+
+A script that a mod brings may be damaged or meant to do harm. Its image is
+only taken if its counts, texts, calls and descriptors are in it
+(`script_image_sound`), its code can't leave its own memory, and no native
+starts a program, or writes a file but through the platform's files, which
+change nothing outside the user's directory. Before a native
+is called, its arguments are looked at (`call_native`, `port/runtime/scripts.cpp`):
+
+- an object has to be there still and be of the kind the native's type says
+  (a mission, a player's part, a unit, a group, something on the map), a text
+  one of the script's or one a native gave, a variable the script's own;
+- a script can't give back an object more often than scripts took it, and what
+  keeps a script's variables in a saved game only works while one is saved or
+  loaded;
+- a number that a native uses without looking has to be one it has room for
+  (`port/runtime/nativenumbers.cpp`: a timer, a player, a goal, a text that has
+  to be there).
+
+A call that isn't good ends the script's call with the usual message, and the
+game goes on. A tile that's in no table isn't an error: nothing is done, and
+the script gets a 0. The game's own scripts give no fixed number that's refused.
+
+`MOON_TRY_NATIVES=TICK:RUNS[:NATIVE]` with the harness
+(`port/harness/natives.cpp`) calls every native with arguments by chance in
+copies of a running game, and says which of them ended a copy. What it found
+is where the numbers' rules come from. It isn't a proof: what a native writes a
+little beside its place doesn't always end a program, and what a series of good calls
+can do isn't tried. Mods are for players to trust, like any program.
 
 The natives' numbers are the order VC6 makes them in, the last argument first.
 C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each
