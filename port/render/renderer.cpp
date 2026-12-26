@@ -240,10 +240,19 @@ bool make_picture(int width, int height)
     return true;
 }
 
+// The game's textures let go of, to be uploaded again as they're used
+void forget_textures()
+{
+    for (int i = 0; i < g_texture_table.count; i++)
+        g_texture_table.elements[i]->forget_uploads();
+}
+
+bool card_needed;                       // not one that's a program
+
 bool open_device()
 {
     std::string why;
-    device.reset(open_vulkan(&why));
+    device.reset(open_vulkan(&why, card_needed));
     if (device)
         log_line("Vulkan draws%s: %s", device->checked() ? ", checked" : "", device->name().c_str());
     else
@@ -256,8 +265,7 @@ bool open_device()
 bool start_again()
 {
     log_line("the graphics card is started again");
-    for (int i = 0; i < g_texture_table.count; i++)
-        g_texture_table.elements[i]->forget_uploads();
+    forget_textures();
     drop_left_pictures();
     pictures.clear();
     free_pictures.clear();
@@ -757,6 +765,26 @@ void stop()
 }
 }
 
+void render::use_options(const Options &wanted)
+{
+    bool other_detail = wanted.full_textures != options.full_textures;
+    options = wanted;
+    if (!device || lost || !g_renderer_running)
+        return;                         // (its start takes them)
+    if (other_detail)
+        forget_textures();
+    if (!make_picture((int)g_device_width, (int)g_device_height))
+        lost = true;                    // started again with the next frame
+}
+
+void render::need_card(bool needed) { card_needed = needed; }
+
+int render::most_samples()
+{
+    return device && g_renderer_running && device->quality().samples < options.anti_aliasing
+        ? device->quality().samples : 0;
+}
+
 using namespace render;
 
 // Vulkan has Glide's place among the game's renderers: the setting
@@ -795,7 +823,6 @@ extern "C" int __stdcall start_glide_device(const GraphicsDevice *found, HWND wi
         ShowWindow(window, SW_SHOWNORMAL);
         size_window_called((int)width, (int)height);
     }
-    options = read_options();
     if (!make_picture((int)width, (int)height)) {
         log_line("no Vulkan: the card can't draw a picture of %u by %u", width, height);
         stop();
