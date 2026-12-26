@@ -79,12 +79,12 @@ jobs:
           if [ "$width" = narrow ] && [ -n "$KEPT" ]; then echo 'shares=[]'; else echo 'shares=[1, 2, 3, 4, 5, 6]'; fi >> "$GITHUB_OUTPUT"
         env:
           KEPT: ${{ steps.kept.outputs.cache-matched-key }}
-      # Fetched once for all jobs: GitHub refuses several that ask at the same time
+      # Fetched once for all jobs; one that lacks them tries by itself
       - uses: actions/cache@v6
         with:
           path: build/vulkan-headers
           key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
-      - run: python3 -I tools/vulkan_headers.py
+      - run: python3 -I tools/vulkan_headers.py || true
 
   lint-share:
     needs: lint-width
