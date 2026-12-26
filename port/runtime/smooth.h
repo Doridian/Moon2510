@@ -42,6 +42,7 @@ void moon_frame_over();
 // -1 to 0; and how far from the last counted frame to the next, 0 to 1
 float moon_tick_part();
 float moon_counted_part();
+int64_t moon_shown_at();                // the moment, by the clock
 
 // An object put where the frame shows it, until the views are drawn (smooth_objects.cpp)
 void moon_place(MapObject *object);
@@ -54,8 +55,9 @@ void moon_places_back();
 bool moon_frames_before(const MapObject *object, DWORD *frames, float *share);
 int moon_rotor(const MapObject *object, int angle);
 
-// A window has slid so far in a counted frame (smooth_windows.cpp)
+// A window has gone a step of its slide (smooth_windows.cpp)
 void moon_window_slid(Window *window, int x, int y);
+void moon_windows_go();                 // the steps that are due by the time the frame shows
 void moon_windows_counted();            // the next counted frame's begin
 void moon_windows_shift(bool there);    // all where the frame shows them, and back
 

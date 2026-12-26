@@ -173,6 +173,10 @@ extern "C" int __stdcall default_dialog_procedure(Dialog *window, unsigned messa
     case WM_CHAR:
         break;
     case WM_TIMER:
+#ifdef PORT
+        if (moon_is_smooth())
+            break;                      // the port slides them by the clock
+#endif
         window->step_slide_beside(0, 0, 0, 0);
         break;
     }

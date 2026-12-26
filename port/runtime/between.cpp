@@ -109,6 +109,7 @@ bool moon_is_smooth()
 bool moon_shows_between() { return asked_between() > 0 || moon_is_smooth(); }
 
 float moon_tick_part() { return drawing ? tick_share - 1 : 0; }
+int64_t moon_shown_at() { return shown_at; }
 float moon_counted_part() { return drawing ? counted_share : 1; }
 
 double moon_weather_often(double often)
@@ -139,6 +140,7 @@ void moon_frame_begins()
         tick_share = g_tick_length > 0 ? within_one(1 - (double)(g_next_tick_time - shown_at) / g_tick_length) : 1;
         counted_share = within_one((double)(shown_at - counted_at) / g_shortest_frame_interval);
         drawn_share = moon_frame_share;
+        moon_windows_go();
     } else if (!moon_is_between) {
         tick_share = counted_share = drawn_share = 1;
     }

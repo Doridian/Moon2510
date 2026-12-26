@@ -164,7 +164,8 @@ port draws the others, and all of them, the counted ones too, show things on the
 | units, what's on them, shots, effects, smoke, beams | between their places and angles at the last two ticks (`smooth_objects.cpp`) |
 | the parts of a mesh, tracks, rotors | between their last two animation frames (`smooth_meshes.cpp`) |
 | cameras that a script moves, or that follow a unit | with the ticks too |
-| windows and panels that slide, the credits | between their last two steps (`smooth_windows.cpp`) |
+| windows and panels that slide | on their way to the next step, and those go by a clock of their own (`smooth_windows.cpp`) |
+| the credits | between their last two steps |
 | rain and snow | fall on in each frame, with chances of their own |
 
 - **The world isn't touched.** What drawing needs elsewhere is put there with the ticks
@@ -173,6 +174,10 @@ port draws the others, and all of them, the counted ones too, show things on the
 - **It's up to a tick late**: 1/20 s at the usual speed, less at a faster one. What's
   under the pointer is found by drawing, so it's what's seen there. A window that
   slides takes clicks where its last step has put it.
+- **Windows slide a little faster than the original's**: `SLIDE_SPEED` in
+  `smooth_windows.cpp`, 1.15, is for all of them. The steps are the original's, from the
+  theme's looks (kind 3 in `Interface\dialogs*.dat`): 10 for ordinary windows, 5 or 10
+  for the game's panels, depending on the theme. The first is there in the frame of the click.
 - **What jumps isn't shown as a way**: an object that's new, has another mesh, changed
   between the surface and the tunnels, wasn't seen for four ticks or went farther than
   any does in a tick; a camera that's put somewhere; an animation that starts anew. An

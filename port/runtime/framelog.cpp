@@ -1,6 +1,7 @@
 // What moved in each drawn frame, for whoever measures it: MOON_FRAME_LOG=FILE has a
 // line a frame and one for each vehicle and shot in sight, as they're drawn. In
-// 1/1000 s, pixels, and 1/256 of a tile or of a turn.
+// 1/1000 s, pixels, and 1/256 of a tile or of a turn. A window: its place, its size and
+// which images its animated pictures are at.
 #include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,21 @@ static void tell_object(FILE *log, const char *name, const MapObject *object)
             object->position.z & 0x1fff, object->heading);
 }
 
+// Which of their images the animated pictures of a window and of what's in it are at, in all
+static unsigned animated(Window *window)
+{
+    unsigned sum = 0;
+    for (int i = 0; i < window->images.count; i++)
+        if (const WindowLook *look = window->images.elements[i])
+            for (int j = 0; j < look->pieces.count; j++)
+                if (look->pieces.elements[j]->animation & 0x10000000)
+                    sum += look->pieces.elements[j]->animation >> 16 & 0xfff;
+    Window *child;
+    for (int i = 0; (child = window->child_window(i)) != 0; i++)
+        sum += animated(child);
+    return sum;
+}
+
 void moon_log_frame()
 {
     static const char *asked = getenv("MOON_FRAME_LOG");
@@ -54,7 +70,9 @@ void moon_log_frame()
     fprintf(log, " tile %d %d\n", g_tile_under_mouse_x, g_tile_under_mouse_y);
     for (int i = 0; i < g_shown_windows.count; i++) {
         const RECT &place = g_shown_windows.elements[i]->screen_place;
-        fprintf(log, "window %p %d %d\n", (const void *)g_shown_windows.elements[i], (int)place.left, (int)place.top);
+        fprintf(log, "window %p %d %d %d %d %u\n", (const void *)g_shown_windows.elements[i], (int)place.left,
+                (int)place.top, (int)(place.right - place.left), (int)(place.bottom - place.top),
+                animated(g_shown_windows.elements[i]));
     }
     if (g_game_state >= GAME_NONE || g_view_index < 0)
         return;                         // nothing has been gathered
