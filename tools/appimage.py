@@ -65,7 +65,7 @@ class Container:
     """The compiler's, there from `with` to its end."""
 
     def __enter__(self) -> Container:
-        run("podman", "build", "-q", "-t", IMAGE, PARTS)
+        self.image = run("podman", "build", "-q", "-t", IMAGE, PARTS).strip()
         run("go", "mod", "download", cwd=hub.HUB, env=hub.environment())    # the container has no network
         jobs = os.environ.get("MOON_JOBS")
         places = [ROOT, *(Path(p) for p in run("go", "env", "GOROOT", "GOMODCACHE").split())]
@@ -97,7 +97,8 @@ def build(container: Container, again: bool, *more: str) -> Path:
     temporary = MADE / "tmp"                    # Go's, where the container sees it
     temporary.mkdir(exist_ok=True)
     env = {**os.environ, "MOON_BUILD": "-appimage", "PATH": f"{compilers}:{os.environ['PATH']}",
-           "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc"}
+           "TMPDIR": str(temporary), "GOCACHE": str(MADE / "gocache"), "CC": "gcc",
+           "MOON_COMPILER": container.image}     # (tools/objcache.py)
     done = subprocess.run([sys.executable, ROOT / "tools" / "port.py", "link", "--cxx", "g++", "--bits", "64",
                            "--window", "x11", *(["--again"] if again else []), *more], env=env, check=False)
     if done.returncode:

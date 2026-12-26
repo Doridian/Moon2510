@@ -222,7 +222,10 @@ MOON_USER=DIRECTORY build/lostsouls/port/g++-64/moon2510 --install orig-lostsoul
 
 It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
 undefined, writes that as assembly (`tools/port_link.py`) and links again
-until nothing is. The tables are derived from the player's executable, so they
+until nothing is. Only what changed is compiled, and what another worktree has
+compiled already is taken from there (docs/HOOK.md, "What is compiled again").
+The objects name their sources from the repository's root (`./src/unit.cpp`), so
+start gdb there, or tell it `set substitute-path . DIRECTORY`. The tables are derived from the player's executable, so they
 stay in `build/`:
 
 | File in `tables/` | What |

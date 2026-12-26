@@ -376,6 +376,7 @@ selftest: guard names-check symbols-check objects-check hooks-check pairs-check 
 	python3 -I -m py_compile tools/*.py
 	python3 -I tools/scripts_test.py
 	python3 -I tools/shown_test.py
+	python3 -I tools/objcache_test.py
 	python3 -I tools/shaders.py check
 
 # the network game's hub, which is Go: the library beside the native program and the
