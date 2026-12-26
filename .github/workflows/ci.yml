@@ -39,6 +39,20 @@ jobs:
           python3 tools/hub.py build
           python3 tools/hub.py check
 
+  network:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: What the setup's messages are packed with
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ zlib1g-dev
+      - name: What other machines send, good and changed (docs/NETPLAY.md, "What's checked")
+        run: python3 tools/setup_check.py
+      - name: Whole network games' turns, and each mend of the queue shown
+        run: |
+          python3 tools/turns_check.py --runs 300 -j 4
+          python3 tools/turns_check.py --mends --runs 300 -j 4
+
   lint:
     runs-on: ubuntu-26.04
     timeout-minutes: 20

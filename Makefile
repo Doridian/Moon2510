@@ -313,7 +313,7 @@ turns-check:
 	$(PY) tools/turns_check.py --runs 300
 	$(PY) tools/turns_check.py --mends --runs 300
 
-# what other machines send before a game, good and changed, looked through by the port's checks (docs/NETPLAY.md)
+# what other machines send before a game and in its turns, good and changed, looked through by the port's checks (docs/NETPLAY.md)
 setup-check:
 	$(PY) tools/setup_check.py
 
