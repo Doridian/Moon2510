@@ -702,7 +702,11 @@ int ScrollControl::set_range_upright(int low, int high)
                 take_called(bar_across, (ScrollBar *)new_bar());
                 Look *look = g_looks[this->look->freed_values(0, 2)[0]];
                 ScrollControlBar *across = (ScrollControlBar *)bar_across;
+#ifdef PORT
+                across->make(WS_POPUP | WS_VISIBLE, rect, window, this, look);
+#else
                 across->make(WS_POPUP | WS_VISIBLE | SBS_VERT, rect, window, this, look);
+#endif
                 bar_across->set_range(first, last, 1);
                 bar_across->set_called(value);
             }
@@ -1530,7 +1534,11 @@ int ListControl::set_line_selected(int line, int select)
     if (line < 0) {
         for (int i = 0; i < texts.count; i++) {
             selected_marks.elements[i] = select;
+#ifdef PORT
+            show_selected(i, select);
+#else
             show_selected((BYTE)select, select);
+#endif
         }
     } else if (selected_marks.elements[line] != select) {
         selected_marks.elements[line] = select;

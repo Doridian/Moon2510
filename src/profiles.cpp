@@ -28,7 +28,7 @@
 // --- the player --------------------------------------------------------------------
 
 // The kinds of players, by their races, and the skirmish's
-enum { KIND_UCS, KIND_ED, KIND_LC, KIND_SKIRMISH, KIND_EDITOR = -1, KIND_NONE = 0x80000000 };
+enum { KIND_UCS, KIND_ED, KIND_LC, KIND_SKIRMISH, KIND_EDITOR = -1, KIND_NONE = (int)0x80000000 };
 
 const int MAGIC_PLAYER = 0xd4955;
 
