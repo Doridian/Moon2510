@@ -1,0 +1,8 @@
+# The game `weather` (weather.script): saved (0xfff9, the harness's own; docs/HOOK.md,
+# "Orders") while it rains, snows and storms, that save loaded (0xfff8) 150 ticks later,
+# and once more as the first of them end.
+# Columns: tick	type	params (0x14 bytes, hex)	target	units
+6200	0xfff9	0000000000000000000000000000000000000000	-	
+6350	0xfff8	0000000000000000000000000000000000000000	-	
+6620	0xfff9	0000000000000000000000000000000000000000	-	
+6700	0xfff8	0000000000000000000000000000000000000000	-	

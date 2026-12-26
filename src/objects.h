@@ -186,7 +186,7 @@ class PuffSource;
 // g_tiles_with_mines
 class GroundMark : public TimedEffect {
 public:
-    virtual unsigned FUN_00461280();    // the low four bits of its entry's flags
+    unsigned FUN_00461280();            // slot 359: the low four bits of its entry's flags
 
     static const Vftable vftable;
 

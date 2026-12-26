@@ -9,9 +9,11 @@ on:
 
 jobs:
   selftest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04            # its g++ tells of the classes' tables (tools/port_facts.py form)
     steps:
       - uses: actions/checkout@v7
+      - name: OpenGL's headers, which some of src/'s take
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libgl-dev
       - name: Nothing of the game in the repository, the tools parse
         run: make selftest
 
