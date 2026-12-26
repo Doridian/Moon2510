@@ -344,6 +344,7 @@ int moon_draw_between(int left)
     const int count = asked_between();
     if (count > 0)
         for (int i = 1; i <= count; i++) {
+            // NOLINTNEXTLINE(clang-analyzer-optin.taint.TaintedDiv): count is more than 0
             tick_share = counted_share = (float)i / (float)(count + 1);
             draw_between();
         }
