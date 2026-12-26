@@ -20,12 +20,17 @@ static bool natively;                   // the window is for a renderer that dra
 static bool had_focus;                  // this window, once
 static WindowSize picture;              // the game's, whatever the window's size
 static bool full;                       // over the whole screen
+static bool window_held;                // none of that is to be changed now
+static Uint64 returned_at;              // back from there since, or 0
+static bool sized_later;                // the picture's size is to be the window's, soon after that
 static bool held;                       // the mouse is to be the window's own,
 static bool let_go;                     // the player has let it go
 static bool buttons[3];                 // as they were told
 static SDL_Scancode own;                // the window's own key that's down
 static float wheel_left;                // what's too little to tell yet, of the wheel
 static float motion_left[2];            // and of the motion
+
+static void size_after_return();
 
 static bool good(bool worked)
 {
@@ -273,6 +278,7 @@ void pump_events()
 {
     if (!window)
         return;
+    size_after_return();
     SDL_Event from;
     while (SDL_PollEvent(&from)) {
         Event event = {};
@@ -316,15 +322,20 @@ static SDL_Window *make_window(const char *title, int width, int height)
     return made;
 }
 
-bool open_window(const char *title, int width, int height)
+static bool start_video()
 {
-    close_window();
     // Its own handlers would end the program behind the game's back
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     SDL_SetHint(SDL_HINT_APP_ID, "moon2510");
     // Held, the mouse moves as far as the desktop's does
     SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
-    if (!good(SDL_InitSubSystem(SDL_INIT_VIDEO)))
+    return good(SDL_InitSubSystem(SDL_INIT_VIDEO));
+}
+
+bool open_window(const char *title, int width, int height)
+{
+    close_window();
+    if (!start_video())
         return false;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
@@ -354,6 +365,8 @@ void close_window()
     SDL_DestroyWindow(window);
     window = nullptr;
     natively = full = held = let_go = false;
+    sized_later = false;
+    returned_at = 0;
     memset(buttons, 0, sizeof buttons);
     own = SDL_SCANCODE_UNKNOWN;
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -373,13 +386,26 @@ void show_window(bool shown)
     }
 }
 
+static bool under_wayland()
+{
+    const char *driver = SDL_GetCurrentVideoDriver();
+    return driver && !strcmp(driver, "wayland");
+}
+
 void size_window(int width, int height)
 {
     if (!window || width <= 0 || height <= 0)
         return;
     picture = {width, height};
+    if (window_held)
+        return;
     tell_limits();
     if (full)
+        return;
+    // Under Wayland the desktop puts a window back where it was: a larger one asked for
+    // meanwhile keeps its corner, and runs off the screen. One that's back there is moved
+    sized_later = returned_at && under_wayland() && SDL_GetTicks() < returned_at + 250;
+    if (sized_later)
         return;
     // the window counts in the desktop's units, which can be larger than pixels
     float density = SDL_GetWindowPixelDensity(window);
@@ -387,8 +413,8 @@ void size_window(int width, int height)
         density = 1;
     int wide = (int)lroundf(width / density), high = (int)lroundf(height / density), was_wide, was_high;
     SDL_GetWindowSize(window, &was_wide, &was_high);
-    good(SDL_SetWindowSize(window, wide, high));
     if (wide != was_wide || high != was_high) {     // from its middle, not over the screen's edge
+        good(SDL_SetWindowSize(window, wide, high));
         int middle = (int)SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(window));
         SDL_SetWindowPosition(window, middle, middle);  // (Wayland places it itself, and refuses)
     }
@@ -399,14 +425,28 @@ void size_window(int width, int height)
 // frame off the screen
 void move_window(int, int) {}
 
+void hold_window(bool now_held)
+{
+    window_held = now_held;
+    if (!now_held && window)
+        size_window(picture.width, picture.height);
+}
+
 void fill_screen(bool filled)
 {
-    if (!window || full == filled)
+    if (!window || full == filled || window_held)
         return;
     full = filled;
     tell_limits();
     good(SDL_SetWindowFullscreen(window, filled));
+    returned_at = filled ? 0 : SDL_GetTicks();
     if (!filled)                        // the picture's size may be another by now
+        size_window(picture.width, picture.height);
+}
+
+static void size_after_return()
+{
+    if (sized_later)
         size_window(picture.width, picture.height);
 }
 
@@ -420,23 +460,81 @@ WindowSize window_inside()
     return size;
 }
 
-static const SDL_DisplayMode *screen_mode()
+bool fills_screen() { return window && full; }
+
+static WindowSize in_pixels(const SDL_DisplayMode &mode)
 {
-    return SDL_GetDesktopDisplayMode(window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay());
+    return {(int)lroundf(mode.w * mode.pixel_density), (int)lroundf(mode.h * mode.pixel_density)};
 }
 
-float screen_rate()
+static WindowSize size_of_display(SDL_DisplayID display)
 {
-    const SDL_DisplayMode *mode = screen_mode();
-    return mode ? mode->refresh_rate : 0;
+    const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(display);
+    return mode ? in_pixels(*mode) : WindowSize{0, 0};
+}
+
+// The displays are asked for before there's a window, too: SDL knows them only once
+// it's started
+static bool knows_displays()
+{
+    return SDL_WasInit(SDL_INIT_VIDEO) || start_video();
+}
+
+// The window's, or before there's one the one it's likely to come up on: desktops
+// take the pointer's (which Wayland doesn't tell of)
+static SDL_DisplayID display_of_window()
+{
+    if (window)
+        return SDL_GetDisplayForWindow(window);
+    SDL_DisplayID display = 0;
+    if (!under_wayland()) {
+        float x = 0, y = 0;
+        SDL_GetGlobalMouseState(&x, &y);
+        SDL_Point pointer = {(int)x, (int)y};
+        display = SDL_GetDisplayForPoint(&pointer);
+    }
+    return display ? display : SDL_GetPrimaryDisplay();
 }
 
 WindowSize screen_size()
 {
-    const SDL_DisplayMode *mode = screen_mode();
-    if (!mode)
+    if (!knows_displays())
         return {0, 0};
-    return {(int)lroundf(mode->w * mode->pixel_density), (int)lroundf(mode->h * mode->pixel_density)};
+    return size_of_display(display_of_window());
+}
+
+std::vector<WindowSize> screen_sizes()
+{
+    std::vector<WindowSize> sizes;
+    int count = 0;
+    SDL_DisplayMode **modes = knows_displays() ? SDL_GetFullscreenDisplayModes(display_of_window(), &count) : nullptr;
+    for (int i = 0; modes && i < count; i++)
+        sizes.push_back(in_pixels(*modes[i]));
+    SDL_free(modes);
+    return sizes;
+}
+
+float screen_rate()
+{
+    const SDL_DisplayMode *mode = knows_displays() ? SDL_GetDesktopDisplayMode(display_of_window()) : nullptr;
+    return mode ? mode->refresh_rate : 0;
+}
+
+// (it has the keyboard only once it's there)
+bool window_placed() { return window && SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS; }
+
+WindowSize largest_screen_size()
+{
+    WindowSize largest = {0, 0};
+    int count = 0;
+    SDL_DisplayID *displays = knows_displays() ? SDL_GetDisplays(&count) : nullptr;
+    for (int i = 0; displays && i < count; i++) {
+        WindowSize size = size_of_display(displays[i]);
+        if ((int64_t)size.width * size.height > (int64_t)largest.width * largest.height)
+            largest = size;
+    }
+    SDL_free(displays);
+    return largest;
 }
 
 // Under Wayland a window is only there with its first picture, and gets the
@@ -448,8 +546,7 @@ bool window_focused()
         return false;
     if (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)
         return had_focus = true;
-    const char *driver = SDL_GetCurrentVideoDriver();
-    return !had_focus && driver && !strcmp(driver, "wayland");
+    return !had_focus && under_wayland();
 }
 
 void hold_mouse(bool now)

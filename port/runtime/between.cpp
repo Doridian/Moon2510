@@ -20,6 +20,7 @@
 #include "../../src/state.h"
 #include "../../src/renderer.h"
 #include "../../src/view.h"
+#include "display.h"
 #include "runtime.h"
 #include "smooth.h"
 
@@ -94,9 +95,7 @@ static int rate()
     if (!shown || now - asked > 1000) {
         // (the display can be another one by now)
         asked = now;
-        shown = (int)lround(platform::screen_rate());
-        if (shown < 20)
-            shown = 60;
+        shown = moon_frame_limit(0);
     }
     return shown;
 }
@@ -342,7 +341,7 @@ static int draw_smoothly()
 
 int moon_draw_between(int left)
 {
-    const int count = std::max(asked_between(), 0);
+    const int count = std::clamp(asked_between(), 0, 100);
     for (int i = 1; i <= count; i++) {
         tick_share = counted_share = (float)i / (float)(count + 1);
         draw_between();
