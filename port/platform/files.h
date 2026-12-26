@@ -1,9 +1,9 @@
 // The files (docs/PLATFORM.md, "The files"), by the paths the game makes:
 // Windows', with a drive, "\" or "/" between the names, and case ignored.
 //
-// There are two drives and nothing else. G: is the player's install, which
-// is never written; U: the user's own directory, where all the game writes
-// goes. The game's settings for that are DataPath "G:\/>;U:\/>" and
+// There are three drives and nothing else. G: is the player's install and P:
+// what comes with the port, which are never written; U: the user's own directory,
+// where all the game writes goes, and P: is unknown to it. The game's settings are DataPath "G:\/>;U:\/>" and
 // OutputDir "U:\".
 //
 // Names are bytes, passed on as they are. Case is ignored for ASCII only.
@@ -18,10 +18,13 @@ namespace platform {
 
 constexpr char INSTALL_DRIVE = 'G';
 constexpr char USER_DRIVE = 'U';
+constexpr char PORT_DRIVE = 'P';
 
 // Where the drives are. The user's is made if it isn't there: false if it
 // can't be, or the install isn't a directory
 bool files_start(const std::string &install, const std::string &user);
+// Where what comes with the port is; without it, or if there's no such directory, P: is empty
+void files_of_port(const std::string &directory);
 
 // The user's directory for the port's things, by the system's custom
 // ($XDG_DATA_HOME/moon2510-player, or ~/.local/share/moon2510-player): empty if unknown

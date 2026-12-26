@@ -29,6 +29,9 @@ output pasted in wholesale, no text from the game, no Microsoft, Intel or
 in. The pre-commit hook (`make setup`) and CI run `tools/guard.py`, which
 refuses the game's files and kinds of file. Don't bypass it.
 
+The one exception is made already: the interface's redrawn pictures, `art/pictures/`
+(art/README.md). Ask before adding to them.
+
 ## What to work on now
 
 Most of the game is decompiled and the port plays (README.md, docs/PORT.md).

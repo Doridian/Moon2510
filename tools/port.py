@@ -521,6 +521,12 @@ def cmd_link(args: argparse.Namespace) -> int:
         print(f"port: {e}")
         return 1
     building().end()
+    # The pictures that come with the program, where it looks for them (port/runtime/main.cpp, shipped)
+    shared = OUT / "share" / "moon2510"
+    shared.mkdir(parents=True, exist_ok=True)
+    pictures = shared / "pictures"
+    if not pictures.is_symlink():
+        pictures.symlink_to(ROOT / "art" / "pictures")
     print(f"port: {program.relative_to(ROOT)}: {len(linker.vtables)} vtables, {len(linker.globals)} globals, "
           f"{len(linker.stubs)} names that stop")
     for kind, texts in linker.notes.items():

@@ -1196,7 +1196,7 @@ What the original doesn't have is off until it's asked for, and kept then:
 | --- | --- |
 | `--anti-aliasing 2`, `4`, `8`, `off` | smooth edges: so many samples a pixel (`AntiAliasing`) |
 | `--texture-filtering 16`, `2`, `4`, `8`, `standard` | anisotropic: ground and walls seen at a slant are sharper (`TextureFiltering`) |
-| `--own-pictures on`, `off` | the player's own pictures in place of the game's (below), by either renderer; on at first (`NoOwnPictures`) |
+| `--own-pictures on`, `off` | the redrawn pictures that come with the port, and the player's own, in place of the game's (below), by either renderer; on at first (`NoOwnPictures`) |
 | `--texture-detail full`, `standard` | each texture is uploaded in its full detail, whatever the game asks for by the distance (`TextureDetail`) |
 
 - With several samples a pixel, rectangles are put on whole pixels
@@ -1220,6 +1220,11 @@ can be in a directory further down (`Pictures/Anything/Interface/...`), so that
 collections lie side by side: what's in none comes first, then the first of
 them by name. Links to directories aren't followed. `tools/tex.py info` says
 which images a texture has.
+
+The pictures that come with the port (`art/pictures/`, art/README.md) are found
+the same way, after the player's: in `share/moon2510/pictures` beside the program's
+directory, where a build has a link to them and the AppImage a copy. The harness's programs
+don't look there: what they compare is the original's.
 
 What the game lays side by side needn't be the same again every 64 pixels:
 `dial64UCSs_003_32x4.png` is one picture for 32 of the image across and 4 down.
@@ -1250,8 +1255,7 @@ and right edges should join, and its upper and lower ones.
   it is where the game has drawn on an image since it was read.
 
 `port/platform/png.cpp` reads the files; its tests are in `make platform-check`.
-`tools/port_replay.py --own-pictures DIR` plays with such a directory. Pictures
-made from the game's own aren't ours to pass on: none are in the repository.
+`tools/port_replay.py --own-pictures DIR` plays with such a directory.
 
 For tests: `MOON_VULKAN_CHECK=1` has the validation layers look on, with their
 check of what's done at the same time; each thing they say is a line of the

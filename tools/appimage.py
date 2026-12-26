@@ -160,6 +160,7 @@ def make(again: bool) -> Path:
         fonts = shared / "moon2510" / "fonts"
         fonts.mkdir(parents=True)
         container.do("cp", *(f"/usr/share/fonts/{f}" for f in FONTS), fonts)
+        shutil.copytree(ROOT / "art" / "pictures", shared / "moon2510" / "pictures")
         licences(container, shared / "doc" / "moon2510", version)
         made = MADE / f"Moon2510-{version}-x86_64.AppImage"
         seconds = run("git", "-C", ROOT, "show", "-s", "--format=%ct", "HEAD").strip()
