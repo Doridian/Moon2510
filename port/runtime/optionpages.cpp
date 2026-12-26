@@ -12,6 +12,9 @@
 #include "../../src/port.h"
 #include "../../src/window.h"
 #include "../../src/widgets.h"
+#include "../../src/state.h"
+#include "../../src/gamestate.h"
+#include "../../src/views.h"
 #include "../../src/windowmessages.h"
 #include "../../src/looks.h"
 #include "optionpages.h"
@@ -20,7 +23,8 @@
 
 extern "C" int default_dialog_procedure(Dialog *window, unsigned message, int id, int param);
 
-extern "C" Dialog *g_main_menu_dialog;
+extern "C" int show_menu_page(int page);
+extern "C" ScreenState g_panels_shown;
 
 enum { OPTIONS_WINDOW = 0x3ca0, OPTIONS_TABS = 0x4ee };     // the original's
 
@@ -28,14 +32,16 @@ using platform::WindowSize;
 
 static void make_display_page(Template &page)
 {
-    enum { WIDTH = 434, LEFT = 16, BOX = 190, BOX_WIDTH = 224, DROPPED = 110, DROPS = 0x210003 };
-    static const struct { int id, top; const char *label; } choices[] = {
-        {TEXTURE_DETAIL, 191, "Texture detail"},
-        {TEXTURE_FILTERING, 168, "Texture filtering"},
-        {ANTI_ALIASING, 145, "Anti-aliasing"},
-        {RENDERER, 122, "translateDialogRenderer"},
-        {FRAME_LIMIT, 68, "Frame rate limit"},
-        {RESOLUTION, 24, "Resolution"},
+    enum { WIDTH = 434, LEFT = 16, BOX = 190, BOX_WIDTH = 224, DROPS = 0x210003 };
+    enum { BOX_HEIGHT = 16, LINE = 11, LONG = 110 };
+    // A list that has no room below its box goes above it, under the boxes there: each is as high as its lines
+    static const struct { int id, top, height; const char *label; } choices[] = {
+        {TEXTURE_DETAIL, 191, BOX_HEIGHT + 2 * LINE, "Texture detail"},
+        {TEXTURE_FILTERING, 168, BOX_HEIGHT + 5 * LINE, "Texture filtering"},
+        {ANTI_ALIASING, 145, BOX_HEIGHT + 4 * LINE, "Anti-aliasing"},
+        {RENDERER, 122, BOX_HEIGHT + 2 * LINE, "translateDialogRenderer"},
+        {FRAME_LIMIT, 68, LONG, "Frame rate limit"},
+        {RESOLUTION, 24, LONG, "Resolution"},
     };
     page.start_page(WIDTH, 290);
     page.put(BUTTON, FRAME, -1, 7, 7, WIDTH - 14, 87, "translateDialogVideoMode");
@@ -46,7 +52,7 @@ static void make_display_page(Template &page)
         page.put(LABEL, 0, -1, LEFT, one.top + 2, BOX - LEFT - 8, 12, one.label);
     // What comes later is above: a list drops down over the boxes below it
     for (auto &one : choices)
-        page.put(COMBO, DROPS, one.id, BOX, one.top, BOX_WIDTH, DROPPED, "");
+        page.put(COMBO, DROPS, one.id, BOX, one.top, BOX_WIDTH, one.height, "");
 }
 
 const void *moon_option_template(int number, const void *original)
@@ -69,7 +75,7 @@ const void *moon_option_template(int number, const void *original)
 
 static std::vector<WindowSize> g_sizes;     // by the box's lines; the first is 0 by 0
 static std::vector<int> g_frame_limits;
-static const int SAMPLES[] = {0, 4, 8};
+static const int SAMPLES[] = {0, 2, 4, 8};
 static const int FILTERING[] = {0, 2, 4, 8, 16};
 
 static DisplaySettings g_shown;             // as the page was opened,
@@ -284,17 +290,11 @@ int moon_options_message(Dialog *window, unsigned message, int id, int param)
     return original_pixels() ? 0 : moon_keys_message(window, message, id, param);
 }
 
-// The windows are clear, and the menu's buttons would show through this one
-static void show_menu(int shown)
-{
-    if (g_main_menu_dialog)
-        g_main_menu_dialog->show_window(shown);
-}
+// The menu slides in again, as after any of its pages
+void moon_show_menu_again() { show_menu_page(g_panels_shown.bits >> 8 & 0xff); }
 
 static int menu_options_message(Dialog *window, unsigned message, int id, int param)
 {
-    if (message == TOLD_CLOSED)
-        show_menu(1);
     if (message == TOLD_OPENED) {
         if (!add_display_page(window, 0))
             return 0;
@@ -305,17 +305,21 @@ static int menu_options_message(Dialog *window, unsigned message, int id, int pa
             || (message == WM_KEYUP && (BYTE)param == VK_ESCAPE))
             window->close(-1);
     }
+    if (message == TOLD_CLOSED)
+        moon_show_menu_again();
     return default_dialog_procedure(window, message, id, param);
 }
 
-int moon_menu_button(int id)
+bool moon_is_menu_button(int id) { return id == MENU_OPTIONS || id == MENU_MODS; }
+
+void moon_open_menu_window(int id)
 {
-    if (id != MENU_OPTIONS)
-        return moon_mods_button(id);
+    if (id == MENU_MODS) {
+        moon_open_mods();
+        return;
+    }
     Dialog *window = (Dialog *)allocate_cleared(sizeof(Dialog));
     window = window->construct_from_resource(MAKEINTRESOURCE(OPTIONS_WINDOW), 0);
-    show_menu(0);
     window->set_procedure(menu_options_message, 0, 1, 0);
     window->give_up();
-    return 1;
 }

@@ -10,7 +10,7 @@
 namespace render {
 
 struct Options {
-    int anti_aliasing;                  // samples a pixel: 0 off, 4 or 8
+    int anti_aliasing;                  // samples a pixel: 0 off, 2, 4 or 8
     int texture_filtering;              // 0 standard, else anisotropic, up to so much: 16
     bool own_pictures;                  // the player's pictures in place of the game's (larger.h)
     bool full_textures;                 // each texture in its full detail, not as the game asks by the distance

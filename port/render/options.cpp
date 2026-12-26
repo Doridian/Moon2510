@@ -22,7 +22,7 @@ static std::string key()
     return std::string(root) + "\\Moon2510";
 }
 
-static bool is_anti_aliasing(int samples) { return samples == 0 || samples == 4 || samples == 8; }
+static bool is_anti_aliasing(int samples) { return samples == 0 || samples == 2 || samples == 4 || samples == 8; }
 static bool is_filtering(int most) { return most == 0 || most == 2 || most == 4 || most == 8 || most == 16; }
 
 static int number(const char *name)

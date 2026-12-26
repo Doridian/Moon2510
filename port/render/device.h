@@ -72,7 +72,7 @@ struct Size { int width, height; };
 // What costs more than the original's picture and looks better. A card may have
 // less than is asked for (WebGPU has 4 samples at the most): it takes what it has
 struct Quality {
-    int samples;                        // of each pixel, for smooth edges: 1, 4 or 8
+    int samples;                        // of each pixel, for smooth edges: 1, 2, 4 or 8
     int anisotropy;                     // of textures seen at a slant, for those drawn smooth: 1 to 16
 
     bool operator==(const Quality &other) const
