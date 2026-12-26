@@ -175,7 +175,7 @@ const void *moon_page_template(const char *name, const void *original, unsigned 
             make_network_page(network, words);
         return network.words.data();
     }
-    if (!strcasecmp(name, "DIALOG00")) {
+    if (!strcasecmp(name, "DIALOG00") && !original_pixels()) {
         if (menu.words.empty())
             make_main_menu(menu, words, size);
         return menu.words.data();
