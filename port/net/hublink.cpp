@@ -7,17 +7,16 @@
 // Each call into it leaves the caller's thread as it was: the control
 // words of the x87 and SSE too, by which the game's numbers are what they are.
 #include "link.h"
+#include "../platform/system.h"
 #include <atomic>
-#include <dlfcn.h>
-#include <limits.h>
 #include <mutex>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
+#include <string>
 
-#define LIBRARY "libmoon2510-net.so"
+namespace os = platform::os;
+
 // As in port/net/hub/library/main.go
 static const int LIBRARY_VERSION = 2;
 
@@ -54,7 +53,7 @@ static thread_local char wrong[256];
 // The caller's thread as it was before a call: the control words of the x87 and SSE,
 // and which signals it has blocked
 class AsItWas {
-    sigset_t blocked;
+    os::BlockedSignals blocked;
 #if defined(__x86_64__)
     unsigned short x87;
     unsigned sse;
@@ -62,7 +61,6 @@ class AsItWas {
 public:
     AsItWas()
     {
-        pthread_sigmask(SIG_SETMASK, 0, &blocked);
 #if defined(__x86_64__)
         __asm__ __volatile__("fnstcw %0\n\tstmxcsr %1" : "=m"(x87), "=m"(sse));
 #endif
@@ -72,30 +70,7 @@ public:
 #if defined(__x86_64__)
         __asm__ __volatile__("fldcw %0\n\tldmxcsr %1" : : "m"(x87), "m"(sse));
 #endif
-        pthread_sigmask(SIG_SETMASK, &blocked, 0);
-    }
-};
-
-// Go has put its own handlers in front of the program's. They go back, so that a
-// fault is reported as in any game. SIGURG stays Go's: its threads nudge each other
-// with it, and nobody else has it
-class Handlers {
-    struct sigaction before[NSIG];
-    bool known[NSIG];
-public:
-    Handlers()
-    {
-        for (int number = 1; number < NSIG; number++)
-            known[number] = sigaction(number, 0, &before[number]) == 0;
-    }
-    void put_back()
-    {
-        for (int number = 1; number < NSIG; number++) {
-            struct sigaction now;
-            if (known[number] && number != SIGURG && sigaction(number, 0, &now) == 0
-                    && (now.sa_sigaction != before[number].sa_sigaction || now.sa_flags != before[number].sa_flags))
-                sigaction(number, &before[number], 0);
-        }
+        blocked.put_back();
     }
 };
 
@@ -111,20 +86,6 @@ static int none(const char *why)
     return 0;
 }
 
-// The library's path: beside the program, and looked for nowhere else
-static bool find_library(char *path, size_t size)
-{
-    ssize_t length = readlink("/proc/self/exe", path, size - 1);
-    if (length <= 0)
-        return false;
-    path[length] = 0;
-    char *name = strrchr(path, '/');
-    if (!name || name + 1 + sizeof LIBRARY > path + size)
-        return false;
-    strcpy(name + 1, LIBRARY);
-    return true;
-}
-
 static bool load()
 {
     static std::mutex loading;
@@ -132,36 +93,39 @@ static bool load()
     if (loaded)
         return true;
     static char unfit[256];             // why, once it's in the program for good and of no use
-    static char path[PATH_MAX];
     if (*unfit)
         return none(unfit);
-    if (!find_library(path, sizeof path) || access(path, F_OK) != 0) {
-        snprintf(wrong, sizeof wrong, "Playing over a network isn't in this build: there's no %s beside the program.", LIBRARY);
+    // Beside the program, and looked for nowhere else
+    std::string program = os::program_path();
+    std::string path = program.substr(0, program.rfind('/') + 1) + os::NET_LIBRARY;
+    if (program.empty() || !os::exists(path)) {
+        snprintf(wrong, sizeof wrong, "Playing over a network isn't in this build: there's no %s beside the program.", os::NET_LIBRARY);
         return false;
     }
-    Handlers handlers;
-    // Go can't be taken out of a program again
-    void *opened = dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+    // Go has put its own handlers in front of the program's once it's there. They go back,
+    // so that a fault is reported as in any game
+    os::keep_crash_handlers();
+    void *opened = os::open_library(path.c_str());
     if (!opened) {
-        const char *why = dlerror();
-        snprintf(wrong, sizeof wrong, "%s can't be opened: %s", LIBRARY, why ? why : "no reason given");
+        const char *why = os::library_error();
+        snprintf(wrong, sizeof wrong, "%s can't be opened: %s", os::NET_LIBRARY, why ? why : "no reason given");
         return false;
     }
     int version = 0;
-    int (*get_version)(void) = (int (*)(void))dlsym(opened, "moon_net_version");
+    int (*get_version)(void) = (int (*)(void))os::find_function(opened, "moon_net_version");
     if (get_version)
         version = get_version();        // (waits until Go has started, its handlers with it)
-    handlers.put_back();
+    os::put_back_crash_handlers();
     bool whole = version == LIBRARY_VERSION;
 #define ONE(result, name, takes) \
     if (whole) \
-        whole = (library.name = (result (*) takes)dlsym(opened, "moon_net_" #name)) != 0;
+        whole = (library.name = (result (*) takes)os::find_function(opened, "moon_net_" #name)) != 0;
     FUNCTIONS(ONE)
 #undef ONE
     if (!whole) {
         snprintf(unfit, sizeof unfit, "Playing over a network doesn't work: the file %s beside the program is of another "
             "version than the program (%d, not %d). Install the program and that file together, from one download.",
-            LIBRARY, version, LIBRARY_VERSION);
+            os::NET_LIBRARY, version, LIBRARY_VERSION);
         return none(unfit);
     }
     atexit(finish);

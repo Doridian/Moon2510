@@ -1,5 +1,5 @@
 #include "calls.h"
-#include <dlfcn.h>
+#include "../../platform/system.h"
 #include <stdlib.h>
 
 namespace render {
@@ -17,10 +17,10 @@ bool find_library_calls()
     static void *library;
     const char *name = getenv("MOON_VULKAN_LIBRARY");
     if (!library)
-        library = dlopen(name ? name : "libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+        library = platform::os::open_library(name ? name : platform::os::VULKAN_LIBRARY);
     if (!library)
         return false;
-    vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)dlsym(library, "vkGetInstanceProcAddr");
+    vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)platform::os::find_function(library, "vkGetInstanceProcAddr");
     if (!vkGetInstanceProcAddr)
         return false;
     bool all = true;
