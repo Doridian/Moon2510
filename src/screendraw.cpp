@@ -23,9 +23,7 @@
 #include "state.h"
 #ifdef PORT
 #include "wide.h"
-#ifdef PORT
 #include "../port/runtime/smooth.h"
-#endif
 #endif
 
 extern "C" int __stdcall start_graphics_device(int device, HWND window);  // the backend started,
