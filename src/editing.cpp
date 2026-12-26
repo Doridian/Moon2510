@@ -378,7 +378,11 @@ void EditControl::paste()
         const WCHAR *end;
         while ((end = wcschr(text, '\r')) != 0) {
             WideText line;
+#ifdef PORT
+            line.make(text, (unsigned)(end - text));
+#else
             line.make(text, (unsigned)(end - text) / sizeof(WCHAR));
+#endif
             put.append(line.chars());
             line.destroy();
             text = end + 1;

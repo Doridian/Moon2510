@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The checks of a network game's setup messages (port/runtime/setupcheck.cpp),
-with good messages and changed ones (port/tests/setup/).
+"""The checks of a network game's messages, with good ones and changed ones
+(port/tests/setup/): the setup's (port/runtime/setupcheck.cpp) and the turns'
+(port/runtime/turncheck.cpp).
 
   setup_check.py [--runs N] [--first N] [--cxx g++]
 """
@@ -18,16 +19,19 @@ from turns_check import SANITIZE  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", type=int, default=5000)
+    ap.add_argument("--runs", type=int, default=5000, help="of the setup's; four times as many of the turns'")
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--cxx", default="g++")
     args = ap.parse_args()
-    program = port.ROOT / "build" / "turns" / f"setup-{Path(args.cxx).name}"
-    program.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["nice", "-n", "10", args.cxx, *port.flags(args.cxx), "-O1", "-g", *SANITIZE,
-                    str(port.PORT / "tests" / "setup" / "main.cpp"), str(port.PORT / "runtime" / "setupcheck.cpp"),
-                    "-lz", "-o", str(program)], check=True)
-    return subprocess.run([str(program), str(args.first), str(args.runs)], check=False).returncode
+    bad = 0
+    for test, checked, runs in (("main", "setupcheck", args.runs), ("turnparts", "turncheck", 4 * args.runs)):
+        program = port.ROOT / "build" / "turns" / f"{checked}-{Path(args.cxx).name}"
+        program.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["nice", "-n", "10", args.cxx, *port.flags(args.cxx), "-O1", "-g", "-w", *SANITIZE,
+                        str(port.PORT / "tests" / "setup" / f"{test}.cpp"), str(port.PORT / "runtime" / f"{checked}.cpp"),
+                        "-lz", "-o", str(program)], check=True)
+        bad |= subprocess.run([str(program), str(args.first), str(runs)], check=False).returncode
+    return bad
 
 
 if __name__ == "__main__":

@@ -695,8 +695,8 @@ type that `src/` makes must be known to it (`make orders-check`). For the kinds 
 no game gives, the interface's own functions make each once, with what the
 game's player has.
 
-`tools/setup_check.py` tries the pages' checks with good messages and changed
-ones, `tools/netplay.py --garbage N` has program N give made-up orders in a real game of
+`tools/setup_check.py` tries the pages' checks, and the one of the turns' messages,
+with good messages and changed ones, `tools/netplay.py --garbage N` has program N give made-up orders in a real game of
 two programs, those that once ended a program first, and
 `tools/netplay.py --files N` sends files, whole and changed.
 

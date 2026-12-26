@@ -71,7 +71,7 @@ OUT = which.BUILD / "port" / "replay"
 ORIGINALS = which.BUILD / "port" / "original"
 SPEED = 4                       # --speed, when nothing asks for another
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "ui", "ui2", "battle", "battle2", "battle3",
-         "mission", "goals", "natives", "keys", "ed", "mouse", "weapons"]
+         "mission", "goals", "natives", "keys", "ed", "mouse", "weapons", "weather"]
 RUN = os.environ.get("E2150_RUN", "native")
 
 

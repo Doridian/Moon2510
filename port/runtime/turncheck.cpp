@@ -165,7 +165,9 @@ bool is_good(int code, int state, Bytes all, DWORD from)
         all.skip(4);
         return has_is_good(all);
     }
-    int next_order = g_turn_flags & TURNS_FOLLOWS || machine_of(from) < 0 ? 0 : g_next_order_numbers[machine_of(from)];
+    // (a part of a file is heard from whoever is in the session, with a number of the game or without)
+    int machine = machine_of(from);
+    int next_order = g_turn_flags & TURNS_FOLLOWS || machine < 0 || machine >= 16 ? 0 : g_next_order_numbers[machine];
     if (code != PART_SEVERAL)
         return part_is_good(code, all, next_order);
     while (all.left) {

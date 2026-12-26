@@ -5,9 +5,11 @@ built where the game isn't.
 
   port_facts.py make    the tables written anew from the player's executable,
                         after make import, make map and make classes
-  port_facts.py check   whether they're what the executable says
-  port_facts.py form    only whether they're whole and fit classes.tsv (CI:
-                        needs no executable)
+  port_facts.py check   whether they're what the executable says, and no
+                        vtable its code stores is missing, cut or run together
+  port_facts.py form    only whether they're whole, fit classes.tsv and have
+                        every slot that src/'s classes declare (CI: needs no
+                        executable, but g++)
 
   port-slots.tsv    which function stands in which slot of a class's vtable,
                     where it isn't the base class's
@@ -24,9 +26,13 @@ CLAUDE.md, "Nothing of the game".
 from __future__ import annotations
 
 import argparse
+import bisect
 import re
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
@@ -165,6 +171,50 @@ class Places:
         return next((end - address for start, end in game.FILLED if start <= address < end), 0)
 
 
+def whole_table(found: dict[int, list[int]], address: int) -> list[int] | None:
+    """The table at an address, or the one it's a slot of: a class whose first slot is
+    another's can be named by the first of its own (WeatherEffect)."""
+    return found.get(address) or next((slots for start, slots in found.items()
+                                       if start < address < start + 4 * len(slots)), None)
+
+
+def declared() -> dict[str, int]:
+    """{a class of src/'s headers: how many slots it declares, its bases' with them}, as
+    g++ lays them out."""
+    import port
+    headers = [f'#include "{f}"' for f in sorted((game.ROOT / "src").glob("*.h"))]
+    with tempfile.TemporaryDirectory() as directory:
+        probe = Path(directory) / "all.cpp"
+        probe.write_text("\n".join(["#include <windows.h>", *headers]) + "\n")
+        # (some headers are never in one file together and say so here: the classes come out all the same)
+        said = subprocess.run(["g++", *port.flags("g++"), "-w", "-fdump-lang-class", "-fsyntax-only", str(probe)],
+                              cwd=directory, capture_output=True, text=True, check=False).stderr
+        dumps = list(Path(directory).glob("*.class"))
+        text = dumps[0].read_text() if dumps else ""
+    found: dict[str, int] = {}
+    for m in re.finditer(r"^Vtable for ([\w:]+)\n.*: \d+ entries\n((?:.+\n)*)", text, re.M):
+        found[m[1]] = sum(("::" in line or "__cxa_pure" in line) and "_ZTI" not in line for line in m[2].splitlines())
+    if len(found) < 200:
+        raise FactsError(f"g++ told of {len(found)} classes in src/'s headers only:\n" + "\n".join(said.splitlines()[:5]))
+    return found
+
+
+def cut_tables() -> list[str]:
+    """The classes that declare slots their table hasn't got: a call of one, or of a slot
+    that's in no table, would go anywhere."""
+    places, found = Places(), tables()
+    classes_of_ours = declared()
+    wrong = []
+    for name, count in sorted(classes_of_ours.items()):
+        address = places.place(f"{name}::vftable")
+        if address is None or address < places.code_end:
+            continue            # (none of the original's, or a name taken from its constructor)
+        slots = whole_table(found, address)
+        if slots is None or len(slots) < count:
+            wrong.append(f"{name} declares {count} slots, its vtable at {address:08x} has {len(slots or [])}")
+    return wrong
+
+
 # --- what the executable says --------------------------------------------------------
 
 class Original(Places):
@@ -206,6 +256,21 @@ class Original(Places):
         text = self.pe.sections[0].get_data()
         return any(text[m.start() - 2:m.start()] != b"\xff\x15"
                    for m in re.finditer(re.escape(struct.pack("<I", address)), text))
+
+    def stored_tables(self) -> dict[int, set[int]]:
+        """{a vtable: where}: what the code stores as an object's first word (mov [x], table)
+        that starts with a function."""
+        section = self.pe.sections[0]
+        text = section.get_data()
+        start = self.base + (section.VirtualAddress or 0)
+        found: dict[int, set[int]] = {}
+        for m in re.finditer(rb"\xc7[\x00-\x07\x40-\x47\x80-\x87]", text):
+            mode = text[m.start() + 1]
+            at = m.end() + (mode & 7 == 4) + (4 if mode in (5, *range(0x80, 0x88)) else mode >> 6)
+            word = int.from_bytes(text[at:at + 4], "little")
+            if self.code_end <= word < self.end and word % 4 == 0 and self.is_code(self.words(word, 1)[0]):
+                found.setdefault(word, set()).add(start + m.start())
+        return found
 
     def field_given(self, address: int) -> Field | None:
         """Of a function that only gives a field of its object back: which."""
@@ -285,6 +350,28 @@ def facts(original: Original) -> dict[Path, str]:
             for path, lines in ((SLOTS, slots), (STARTS, first), (FIELDS, given))}
 
 
+def odd_tables(original: Original) -> list[str]:
+    """Where the tables aren't those the code stores: one of our functions stores one that
+    isn't there, or one ends before the functions do or runs on into the next."""
+    found, stored = tables(), original.stored_tables()
+    ours = sorted(int(line.split("\t")[0], 16) for line in (game.CONFIG / "hooks.tsv").read_text().splitlines()
+                  if ADDRESS.match(line))
+    inside = {f: f + original.exe.sizes.get(f, 0) for f in ours}
+    wrong = []
+    for table in sorted(stored.keys() - found.keys()):
+        for at in sorted(stored[table]):
+            f = ours[bisect.bisect(ours, at) - 1]
+            if f <= at < inside[f]:
+                wrong.append(f"{table:08x}, stored by {f:08x}, isn't in the tables")
+    for table, slots in found.items():
+        end = table + 4 * len(slots)
+        if within := [t for t in stored if table < t < end]:
+            wrong.append(f"{table:08x} runs on over {min(within):08x}")
+        elif end not in stored and end not in found and original.is_code(original.words(end, 1)[0]):
+            wrong.append(f"{table:08x} has {len(slots)} slots, and a function follows")
+    return wrong
+
+
 def filled(original: Original) -> tuple[tuple[int, int], ...]:
     """What game.py's `filled` should be: the data the file has, up to what starts as zero."""
     found: list[tuple[int, int]] = []
@@ -315,6 +402,11 @@ def main() -> int:
         try:
             print(f"port-facts: {len(tables())} vtables, {len(starts()[0])} functions before WinMain, "
                   f"{len(fields())} that give a field: ok")
+            if shutil.which("g++") is None:
+                print("port-facts: the slots src/ declares NOT CHECKED against them: no g++")
+            elif wrong := cut_tables():
+                print("\n".join(f"port-facts: {line}" for line in wrong))
+                return 1
         except (FactsError, KeyError, ValueError) as e:
             print(f"port-facts: {e}")
             return 1
@@ -340,6 +432,9 @@ def main() -> int:
                   + differences(old.splitlines(), text.splitlines()))
             bad += 1
         print(f"port-facts: {path.name}: {sum(line[0] != '#' for line in text.splitlines())} rows, {len(text)} bytes")
+    for line in odd_tables(original):
+        print(f"port-facts: {line}")
+        bad += 1
     return bad > 0
 
 

@@ -344,7 +344,11 @@ void GameInterface::format_wind(int strength, int x, int y, WideText *out)
         STATIC_LOOKED_UP(g_wind_direction_n_text, g_format_wind_statics, 0x20, destruct_wind_direction_n_text,
                          "translateWindDirectionN")
         from.ref(&g_wind_direction_n_text);
+#ifdef PORT
+    } else if (angle < 0xb0) {
+#else
     } else if (angle < 0x92) {
+#endif
         STATIC_LOOKED_UP(g_wind_direction_ne_text, g_format_wind_statics, 0x40,
                          destruct_wind_direction_ne_text,
                          "translateWindDirectionNE")
