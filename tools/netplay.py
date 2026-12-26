@@ -556,7 +556,7 @@ class Program:
     def start_screen(self) -> str:
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0", f"{SIZE}x24",
-                                        "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
+                                        "-extension", "RANDR", "-nolisten", "tcp"], pass_fds=(w,), stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:

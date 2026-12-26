@@ -192,8 +192,9 @@ class Native:
 
     def start_screen(self) -> None:
         r, w = os.pipe()
+        # (its RandR can say 1280x1024 of any screen, and SDL puts the window in the middle of that)
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
-                                        f"{self.size}x24", "-nolisten", "tcp"], pass_fds=(w,),
+                                        f"{self.size}x24", "-extension", "RANDR", "-nolisten", "tcp"], pass_fds=(w,),
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         with os.fdopen(r) as f:
