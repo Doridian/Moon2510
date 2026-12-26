@@ -79,6 +79,12 @@ jobs:
           if [ "$width" = narrow ] && [ -n "$KEPT" ]; then echo 'shares=[]'; else echo 'shares=[1, 2, 3, 4, 5, 6]'; fi >> "$GITHUB_OUTPUT"
         env:
           KEPT: ${{ steps.kept.outputs.cache-matched-key }}
+      # Fetched once for all jobs: GitHub refuses several that ask at the same time
+      - uses: actions/cache@v6
+        with:
+          path: build/vulkan-headers
+          key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
+      - run: python3 -I tools/vulkan_headers.py
 
   lint-share:
     needs: lint-width
@@ -99,6 +105,10 @@ jobs:
           path: ~/.cache/moon2510
           key: lint-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: lint-
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/vulkan-headers
+          key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
       - name: The libraries whose headers the port takes
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
       - name: Its share of the C++ files
@@ -148,6 +158,10 @@ jobs:
           pattern: lint-*
           merge-multiple: true
           path: ~/.cache/moon2510
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/vulkan-headers
+          key: vulkan-${{ hashFiles('tools/vulkan_headers.py') }}
       - name: The libraries whose headers the port takes
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++ pkg-config libsdl3-dev libfreetype-dev
       - name: No new findings (docs/LINTING.md)
